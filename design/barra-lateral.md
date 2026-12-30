@@ -36,7 +36,7 @@ Em Ativos, Conversas e Trabalhos têm um segundo seletor **Tudo / Não lidas** a
 
 Um Agente fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada, com nome, rosto, hora, até três linhas e um estado textual. Ancore o cartão na borda da prateleira de fixados para não cobrir o clique dos Agentes vizinhos. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
 
-Junto de Não lidas, as setas aparecem só quando uma resposta não lida fica fora da vista. Cada seta centraliza a linha mais próxima na direção indicada. Preserva seleção e rascunho, sem abrir, expandir grupos ou marcar a conversa como lida.
+Junto de Não lidas, as setas aparecem só quando uma resposta não lida fica fora da vista. Cada seta centraliza a linha mais próxima na direção indicada. Preserva seleção e rascunho, sem abrir, expandir grupos ou marcar a conversa como lida. Pelo teclado, o foco segue para a linha encontrada.
 
 Em uma conversa inativa com título, **Rascunho** fica junto ao nome na lista e abaixo do nome nos fixados. O texto fica no campo de mensagem. A marca aparece somente para texto por enviar neste computador, na conta e equipe atuais. Uma aprovação pendente mantém a indicação de que a pessoa precisa agir.
 

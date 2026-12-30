@@ -38,3 +38,67 @@ test('finds the nearest unread on both sides and ignores visible, filtered, read
   next.remove()
   expect(targets()).toEqual({})
 })
+
+test('the arrow brings the nearest unread to the middle and the keyboard goes along', async () => {
+  const win = new Window({ url: 'https://mexerica.local' })
+  let resized = () => {}
+  const globals: Record<string, unknown> = {
+    window: win,
+    navigator: win.navigator,
+    ResizeObserver: class {
+      constructor(measure: () => void) {
+        resized = measure
+      }
+      observe() {}
+      disconnect() {}
+    },
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+
+  for (const key of Object.getOwnPropertyNames(win))
+    if (!(key in globalThis)) globals[key] ??= Reflect.get(win, key)
+  for (const [key, value] of Object.entries(globals))
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+  const { act, createElement } = await import('react')
+  const { createRoot } = await import('react-dom/client')
+  const { UnreadDirections } = await import('./UnreadDirections')
+  const list = win.document.createElement('nav')
+  const row = win.document.createElement('div')
+  const opens = win.document.createElement('button')
+  const mount = win.document.createElement('div')
+  const scrolls: unknown[] = []
+  let opened = 0
+
+  row.setAttribute('data-unread-target', '')
+  row.append(opens)
+  list.append(row)
+  win.document.body.append(list, mount)
+  opens.addEventListener('click', () => {
+    opened += 1
+  })
+  list.getBoundingClientRect = () => new win.DOMRect(0, 100, 150, 200)
+  row.getBoundingClientRect = () => new win.DOMRect(0, 500, 150, 40)
+  Object.defineProperty(list, 'clientHeight', { value: 200 })
+  Object.defineProperty(row, 'offsetHeight', { value: 40 })
+  list.scrollBy = ((to: unknown) => scrolls.push(to)) as never
+  const root = createRoot(mount as unknown as HTMLElement)
+  const frame = () => act(() => new Promise<void>((done) => setTimeout(done, 40)))
+
+  await act(async () =>
+    root.render(createElement(UnreadDirections, { list: { current: list as never } })),
+  )
+  await frame()
+  const arrows = () => [...mount.querySelectorAll('button')]
+
+  expect(arrows().map((arrow) => arrow.getAttribute('aria-label'))).toEqual(['Next · Unread reply'])
+  await act(async () => arrows()[0]?.click())
+  expect(scrolls).toEqual([{ behavior: 'instant', top: 320 }])
+  expect(win.document.activeElement).toBe(opens)
+  expect(opened).toBe(0)
+
+  row.removeAttribute('data-unread-target')
+  resized()
+  await frame()
+  expect(arrows()).toEqual([])
+  await act(async () => root.unmount())
+})

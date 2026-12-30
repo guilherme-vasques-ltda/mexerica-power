@@ -597,6 +597,32 @@
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In a long list of Conversations, an arrow beside **Unread** shows when an unread reply is above or below what you see. Choose it to bring the nearest one into view, without opening it or marking it as read.",
+        "pt-BR": "Numa lista longa de Conversas, uma seta ao lado de **Não lidas** mostra quando há uma resposta não lida acima ou abaixo do que você vê. Escolha a seta para trazer a mais próxima para a tela, sem abrir nem marcar como lida.",
+        "pt-PT": "Numa lista longa de Conversas, uma seta ao lado de **Não lidas** mostra quando há uma resposta não lida acima ou abaixo do que vê. Escolha a seta para trazer a mais próxima para o ecrã, sem a abrir nem a marcar como lida.",
+        "es": "En una lista larga de Conversaciones, una flecha junto a **No leídas** muestra cuándo hay una respuesta sin leer por encima o por debajo de lo que ves. Elígela para traer la más cercana a la vista, sin abrirla ni marcarla como leída.",
+        "es-AR": "En una lista larga de Conversaciones, una flecha junto a **No leídas** muestra cuándo hay una respuesta sin leer por encima o por debajo de lo que ves. Elegila para traer la más cercana a la vista, sin abrirla ni marcarla como leída.",
+        "fr": "Dans une longue liste de Conversations, une flèche à côté de **Non lus** indique qu’une réponse non lue se trouve au-dessus ou en dessous de ce que vous voyez. Choisissez-la pour afficher la plus proche, sans l’ouvrir ni la marquer comme lue.",
+        "it": "In un lungo elenco di Conversazioni, una freccia accanto a **Non letto** mostra quando c’è una risposta non letta sopra o sotto ciò che vedi. Sceglila per portare in vista la più vicina, senza aprirla né segnarla come letta.",
+        "de": "In einer langen Liste von Gesprächen zeigt ein Pfeil neben **Ungelesen**, wenn eine ungelesene Antwort ober- oder unterhalb des sichtbaren Bereichs liegt. Wähle ihn, um die nächste anzuzeigen, ohne sie zu öffnen oder als gelesen zu markieren.",
+        "pl": "Na długiej liście Rozmów strzałka obok **Nieprzeczytane** pokazuje, że nieprzeczytana odpowiedź jest powyżej lub poniżej widocznej części. Wybierz ją, aby pokazać najbliższą, bez otwierania i oznaczania jako przeczytanej.",
+        "ru": "В длинном списке Разговоров стрелка рядом с **Непрочитано** показывает, что непрочитанный ответ находится выше или ниже видимой части. Нажмите её, чтобы показать ближайший, не открывая его и не отмечая прочитанным.",
+        "uk": "У довгому списку Розмов стрілка поруч із **Непрочитаний** показує, що непрочитана відповідь є вище або нижче видимої частини. Натисніть її, щоб показати найближчу, не відкриваючи й не позначаючи прочитаною.",
+        "id": "Di daftar Percakapan yang panjang, panah di samping **Belum dibaca** menunjukkan bila ada balasan belum dibaca di atas atau di bawah yang terlihat. Pilih panah itu untuk menampilkan yang terdekat, tanpa membukanya atau menandainya sudah dibaca.",
+        "ja": "会話の一覧が長いとき、**未読**の横の矢印が、見えている範囲の上や下に未読の返信があることを示します。矢印を選ぶと、開いたり既読にしたりせずに、いちばん近いものが表示されます。",
+        "ko": "대화 목록이 길 때 **읽지 않음** 옆의 화살표가 보이는 부분의 위나 아래에 읽지 않은 답장이 있음을 알려 줍니다. 화살표를 선택하면 열거나 읽음으로 표시하지 않고 가장 가까운 답장을 보여 줍니다.",
+        "zh-CN": "对话列表很长时，**未读**旁边的箭头会提示可见范围的上方或下方有未读回复。选择箭头即可显示最近的一条，不会打开它，也不会标为已读。",
+        "zh-TW": "對話清單很長時，**未讀**旁邊的箭頭會提示可見範圍的上方或下方有未讀回覆。選擇箭頭即可顯示最近的一則，不會開啟它，也不會標為已讀。",
+        "th": "ในรายการการสนทนาที่ยาว ลูกศรข้าง **ยังไม่ได้อ่าน** จะแสดงเมื่อมีคำตอบที่ยังไม่ได้อ่านอยู่เหนือหรือใต้ส่วนที่คุณเห็น เลือกลูกศรเพื่อเลื่อนไปยังรายการที่ใกล้ที่สุด โดยไม่เปิดหรือทำเครื่องหมายว่าอ่านแล้ว",
+        "hi": "बातचीत की लंबी सूची में, **अपठित** के पास का तीर बताता है कि दिख रहे हिस्से के ऊपर या नीचे कोई अपठित जवाब है। सबसे पास वाले को सामने लाने के लिए तीर चुनें। वह न खुलता है और न पढ़ा हुआ माना जाता है।",
+        "bn": "কথোপকথনের লম্বা তালিকায়, **অপঠিত**-এর পাশের তীর দেখায় যে দৃশ্যমান অংশের ওপরে বা নিচে অপঠিত উত্তর আছে। সবচেয়ে কাছেরটি সামনে আনতে তীরটি বেছে নিন। এতে সেটি খোলে না বা পঠিত হিসেবে চিহ্নিত হয় না।",
+        "ur": "بات چیت کی لمبی فہرست میں، **ان پڑھ** کے ساتھ تیر بتاتا ہے کہ نظر آنے والے حصے کے اوپر یا نیچے کوئی نہ پڑھا ہوا جواب ہے۔ قریب ترین جواب سامنے لانے کے لیے تیر منتخب کریں۔ وہ نہ کھلتا ہے اور نہ پڑھا ہوا شمار ہوتا ہے۔",
+        "gn": "Peteĩ Ñemongetakuéra rysýi pukúpe, peteĩ hu’y **Noñemoñe’ẽiva’ekue** ykére ohechauka oĩrõ ñembohovái noñemoñe’ẽiva yvate térã yvýpe pe rehecháva ári. Eiporavo pe hu’y eguerúvo pe hi’aguĩvéva, reipe’a’ỹre ha remoñe’ẽmahaicha rejapo’ỹre."
+      }
     }
   ]
 }

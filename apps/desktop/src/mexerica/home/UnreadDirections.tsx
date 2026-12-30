@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import type { RefObject } from 'react'
-
 import { unreadTargets } from './unreadTargets'
+
+import type { RefObject } from 'react'
 import type { Direction } from './unreadTargets'
 
 export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null> }) {
@@ -53,7 +53,7 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
     }
   }, [list])
 
-  function locate(direction: Direction) {
+  function locate(direction: Direction, byKeyboard: boolean) {
     const node = list.current
 
     if (!node) return
@@ -67,6 +67,9 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
         node.getBoundingClientRect().top -
         (node.clientHeight - row.offsetHeight) / 2,
     })
+    // The arrow may go away now, so the keyboard carries on from the row it found.
+    if (byKeyboard)
+      (row.matches('button') ? row : row.querySelector('button'))?.focus({ preventScroll: true })
   }
 
   if (!shown.above && !shown.below) return null
@@ -78,7 +81,7 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
           size="sm"
           label={t('Previous') + ' · ' + t('Unread reply')}
           icon={<ArrowUp />}
-          onClick={() => locate('above')}
+          onClick={(event) => locate('above', event.detail === 0)}
         />
       )}
       {shown.below && (
@@ -86,7 +89,7 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
           size="sm"
           label={t('Next') + ' · ' + t('Unread reply')}
           icon={<ArrowDown />}
-          onClick={() => locate('below')}
+          onClick={(event) => locate('below', event.detail === 0)}
         />
       )}
     </div>
