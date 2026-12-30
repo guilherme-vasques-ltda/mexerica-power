@@ -194,10 +194,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
       items: [opened],
     } = await listItems(itemScope)
 
+    if (!opened?.job) throw new Error('The run did not open a job')
     expect(opened.status).toBe('handled')
     expect(opened.jobPhase).toBeUndefined()
     await agentConversations().updateOne(
-      { sessionId: opened.job?.sessionId, teamId },
+      { sessionId: opened.job.sessionId, teamId },
       {
         $set: {
           taskReport: { id: 'report', status: 'done', summary: 'Order checked.', at: new Date() },

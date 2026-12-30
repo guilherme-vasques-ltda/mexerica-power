@@ -130,6 +130,7 @@ async function show(
         ),
       ),
     )
+
   await render()
   await settle()
 

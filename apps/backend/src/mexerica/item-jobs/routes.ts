@@ -197,6 +197,7 @@ export function registerTriggerItemJobRoutes(
     const actor = await triggerActor(c, c.req.query('teamId'))
 
     c.header('Cache-Control', 'private, no-store')
+
     return c.json(await listItems(await ownTrigger(c.req.param('triggerId'), actor, 'read')))
   })
 
