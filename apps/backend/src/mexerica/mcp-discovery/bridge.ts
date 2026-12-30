@@ -1,7 +1,8 @@
+import { config } from '@/config'
 import { fail, handleMcpHttpPayload, toolError, toolResult } from '@/lib/mcp/protocol'
 import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
 
-import { DISCOVERY_SURFACE } from './budget'
+import { catalogSurface } from './budget'
 import { isResultReference, parseResultView } from './result-view'
 import { resolveCatalogTool, searchCatalogTools } from './tool-search'
 
@@ -18,7 +19,7 @@ export type CatalogBridge<T extends CatalogTool = CatalogTool> = {
   result?(reference: string, view: ResultView): Promise<ToolResult>
 }
 
-function catalogHandlers<T extends CatalogTool>(bridge: CatalogBridge<T>) {
+function catalogHandlers<T extends CatalogTool>(bridge: CatalogBridge<T>, resultViews: boolean) {
   const handlers: [string, ToolHandler][] = [
     [
       'mcp_search',
@@ -32,11 +33,12 @@ function catalogHandlers<T extends CatalogTool>(bridge: CatalogBridge<T>) {
     [
       'mcp_call',
       async ({ tool, arguments: args, view: rawView, resultRef }) => {
-        const view = parseResultView(rawView)
+        const view = resultViews ? parseResultView(rawView) : undefined
 
-        if (rawView !== undefined && !view)
+        if (resultViews && rawView !== undefined && !view)
           return toolError('Use an explicit list path and valid view options.')
         if (resultRef !== undefined) {
+          if (!resultViews) return toolError('Local result views are disabled.')
           if (!view || !isResultReference(resultRef) || tool !== undefined || args !== undefined)
             return toolError('Use a result reference and a view without tool arguments.')
 
@@ -72,10 +74,12 @@ export async function serveCatalogBridge<T extends CatalogTool>(
 
   if (!input || input.batch)
     return Response.json(fail(null, -32600, 'Invalid catalog request.'), { status: 400, headers })
+
+  const resultViews = config.byos.mexericaMcpCatalogResultViews
   const { status, body } = await handleMcpHttpPayload(
     input.messages[0],
-    catalogHandlers(bridge),
-    DISCOVERY_SURFACE,
+    catalogHandlers(bridge, resultViews),
+    catalogSurface(resultViews),
   )
 
   return body === null

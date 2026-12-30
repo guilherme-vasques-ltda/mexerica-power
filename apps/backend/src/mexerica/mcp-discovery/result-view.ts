@@ -97,7 +97,17 @@ export function resultWindow(data: unknown, view: ResultView) {
     for (const row of matching) {
       const next = own(row, sum)
 
-      if (typeof next !== 'number' || !Number.isFinite(next) || !Number.isFinite(total + next))
+      if (typeof next !== 'number' || !Number.isFinite(next)) return
+      const currentSize = Math.abs(total)
+      const nextSize = Math.abs(next)
+      const larger = Math.max(currentSize, nextSize)
+
+      // Check remaining range before adding, so rounding cannot hide an overflow.
+      if (
+        larger > Number.MAX_SAFE_INTEGER ||
+        (Math.sign(total) === Math.sign(next) &&
+          Math.min(currentSize, nextSize) > Number.MAX_SAFE_INTEGER - larger)
+      )
         return
       total += next
     }

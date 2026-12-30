@@ -28,3 +28,18 @@ test('windows cap content bytes and sum does not coerce numeric strings', () => 
     parseResultView({ path: ['orders'], where: { field: 'amount', equals: {} } }),
   ).toBeUndefined()
 })
+
+test('sums numeric rows only within the safe magnitude at every step', () => {
+  const view = parseResultView({ path: ['orders'], sum: 'amount', limit: 0 })!
+  const sum = (...amounts: number[]) =>
+    resultWindow({ orders: amounts.map((amount) => ({ amount })) }, view)
+  const max = Number.MAX_SAFE_INTEGER
+
+  expect(sum(max - 2, 2)).toMatchObject({ sum: max })
+  expect(sum(1.25, -0.5)).toMatchObject({ sum: 0.75 })
+  expect(sum(max, 2)).toBeUndefined()
+  expect(sum(max, 0.25)).toBeUndefined()
+  expect(sum(0.25, max)).toBeUndefined()
+  expect(sum(max, 2, -2)).toBeUndefined()
+  expect(sum(-max, -2, 2)).toBeUndefined()
+})

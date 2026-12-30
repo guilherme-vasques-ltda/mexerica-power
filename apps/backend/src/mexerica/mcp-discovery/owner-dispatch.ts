@@ -185,17 +185,23 @@ export function ownerCatalogDispatch(
 
           const checked = await checkedResult(published, checker())
 
-          if (!retain || checked.isError || checked.structuredContent === undefined) return checked
+          if (!retain || checked.isError) return checked
           if (!(await allowsResult(state))) return unavailable()
-          const view = retain(checked, state)
+          const { reference, view } = retain(checked, state)
+          const [first] = checked.content
+          const warning = first?.type === 'text' && first.text === MODEL_CHECK_WARNING
 
-          if (!view || view.isError) return view ?? checked
-          const projection = await checkedView(
-            view,
-            checked.content.some(
-              (block) => block.type === 'text' && block.text === MODEL_CHECK_WARNING,
-            ),
-          )
+          if (!view) {
+            const text = reference
+              ? `The remote tool completed. Correct the list view using resultRef ${reference} to read this response locally.`
+              : 'The remote tool completed. A local list view is unavailable for this response.'
+            const content = [...checked.content]
+
+            content.splice(warning ? 1 : 0, 0, { type: 'text', text })
+
+            return { ...checked, content }
+          }
+          const projection = await checkedView(view, warning)
 
           return (await allowsResult(state)) ? projection : unavailable()
         } catch {

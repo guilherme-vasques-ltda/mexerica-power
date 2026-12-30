@@ -31,7 +31,10 @@ type Card = {
   requiresHuman: boolean
 }
 
-export type RetainResult = (result: ToolResult, source: LiveCatalogCall) => ToolResult | undefined
+export type RetainResult = (
+  result: ToolResult,
+  source: LiveCatalogCall,
+) => { reference?: string; view?: ToolResult }
 
 type Dispatch = {
   live(target: CatalogTarget): Promise<LiveCatalogCall | undefined>

@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test'
 
+import { config } from '@/config'
+
 import { serveCatalogBridge } from './bridge'
+
+import type { CatalogBridge } from './bridge'
 
 const search = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'mcp_search' } }
 const call = {
@@ -88,4 +92,43 @@ test('rejects duplicate keys before resolution rather than accepting the last ta
   })
 
   expect(response.status).toBe(400)
+})
+
+test('disabling local views leaves catalog search and ordinary calls available', async () => {
+  const enabled = config.byos.mexericaMcpCatalogResultViews
+  const bridge: CatalogBridge = {
+    read: () => Promise.resolve(entries),
+    call: (_, __, view) => {
+      expect(view).toBeUndefined()
+
+      return Promise.resolve({ content: [{ type: 'text', text: 'ordinary response' }] })
+    },
+  }
+
+  config.byos.mexericaMcpCatalogResultViews = false
+  try {
+    const list = await serveCatalogBridge(encode({ ...search, method: 'tools/list' }), bridge)
+    const declaration = await list.json()
+
+    expect(declaration).toMatchObject({
+      result: { tools: [{ name: 'mcp_search' }, { name: 'mcp_call' }] },
+    })
+    expect(JSON.stringify(declaration)).not.toContain('resultRef')
+    expect(JSON.stringify(declaration)).not.toContain('view')
+
+    const withView = {
+      ...call,
+      params: {
+        ...call.params,
+        arguments: { ...call.params.arguments, view: { path: ['rows'] } },
+      },
+    }
+    const response = await serveCatalogBridge(encode(withView), bridge)
+
+    expect(await response.json()).toMatchObject({
+      result: { content: [{ type: 'text', text: 'ordinary response' }] },
+    })
+  } finally {
+    config.byos.mexericaMcpCatalogResultViews = enabled
+  }
 })

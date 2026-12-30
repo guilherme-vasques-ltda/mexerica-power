@@ -653,5 +653,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         ])
       }
     })
+
+    test('keeps a successful result when the initial list path is missing', async () => {
+      const callsBefore = upstreamCalls.length
+
+      largeFixture = true
+      try {
+        const pending = rpc('mcp_call', {
+          tool: 'Library__find_records',
+          arguments: args,
+          view: { path: ['missing'], limit: 1 },
+        })
+
+        expect((await answer(await pendingCard())).status).toBe(204)
+        const result = await pending
+
+        expect(result.isError).toBeUndefined()
+        expect(result.structuredContent).toMatchObject({ data: { tags: expect.any(Array) } })
+        expect(result.content.slice(1, 1 + outsideOutputBlocks().length)).toEqual(
+          outsideOutputBlocks(),
+        )
+        const reference = /resultRef ([0-9a-f-]{36})/u.exec(result.content[0]?.text ?? '')?.[1]
+
+        expect(reference).toBeDefined()
+        const stepsAfterCall = [...steps]
+        const corrected = await rpc('mcp_call', {
+          resultRef: reference,
+          view: { path: ['data', 'orders'], limit: 1 },
+        })
+
+        expect(corrected.structuredContent).toMatchObject({
+          resultRef: reference,
+          rows: [{ id: 1 }],
+        })
+        const enabled = config.byos.mexericaMcpCatalogResultViews
+
+        config.byos.mexericaMcpCatalogResultViews = false
+        try {
+          const disabled = await rpc('mcp_call', {
+            resultRef: reference,
+            view: { path: ['data', 'orders'], limit: 1 },
+          })
+
+          expect(disabled.isError).toBe(true)
+          expect((await rpc('mcp_search')).structuredContent).toMatchObject({
+            hits: [{ name: 'Library__find_records' }],
+          })
+        } finally {
+          config.byos.mexericaMcpCatalogResultViews = enabled
+        }
+        expect(upstreamCalls).toHaveLength(callsBefore + 1)
+        expect(steps).toEqual(stepsAfterCall)
+      } finally {
+        largeFixture = false
+      }
+    })
   },
 )

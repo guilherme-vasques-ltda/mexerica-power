@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { verifyPreviewMcpToken, scopedPathAllowed } from '@/lib/claude-code-preview/mcp-token'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -94,26 +95,29 @@ export function createRuntimeCatalog(now = Date.now) {
             ...dispatch,
             live: async (input) => ((await live()) ? dispatch.live(input) : undefined),
           },
-          view &&
-            ((result, { policyRevision }) => {
-              if (result.structuredContent === undefined) return
-              const window = resultWindow(result.structuredContent, view)
+          view && config.byos.mexericaMcpCatalogResultViews
+            ? (result, { policyRevision }) => {
+                if (result.structuredContent === undefined) return {}
+                const reference = results.put(grant, grant.expires, {
+                  source: { target, policyRevision },
+                  json: JSON.stringify(result.structuredContent),
+                  warning: result.content.some(
+                    (block) => block.type === 'text' && block.text === MODEL_CHECK_WARNING,
+                  ),
+                })
 
-              if (!window)
-                return toolError('The remote tool ran, but the requested list view is unavailable.')
-              const reference = results.put(grant, grant.expires, {
-                source: { target, policyRevision },
-                json: JSON.stringify(result.structuredContent),
-                warning: result.content.some(
-                  (block) => block.type === 'text' && block.text === MODEL_CHECK_WARNING,
-                ),
-              })
+                if (!reference) return {}
+                const window = resultWindow(result.structuredContent, view)
 
-              if (reference) return toolResult({ ...window, resultRef: reference })
-            }),
+                return window
+                  ? { view: toolResult({ ...window, resultRef: reference }) }
+                  : { reference }
+              }
+            : undefined,
         )
       },
       async result(reference, view) {
+        if (!config.byos.mexericaMcpCatalogResultViews) return unavailable()
         const saved = results.get(reference, grant)
 
         if (!saved) return unavailable()
@@ -125,6 +129,7 @@ export function createRuntimeCatalog(now = Date.now) {
             tool.tool === source.target.tool &&
             tool.toolVersion === source.target.toolVersion,
         )
+
         if (!authorized) return unavailable()
         const window = resultWindow(JSON.parse(saved.json) as unknown, view)
         const dispatch = dispatchFor()
