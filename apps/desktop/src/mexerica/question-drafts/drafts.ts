@@ -8,6 +8,15 @@ const limit = 24
 const drafts = new Map<string, { place: UnsentPlace; states: QuestionState[] }>()
 let owner: string | undefined
 
+// The conversation and the Inbox may both have the question open, one of them off screen.
+const listeners = new Set<() => void>()
+
+export function subscribeDrafts(listener: () => void) {
+  listeners.add(listener)
+
+  return () => void listeners.delete(listener)
+}
+
 /** In the place of a draft sent, or whose question changed: nothing to restore, yet newer than any other. */
 export const OUTDATED: QuestionState[] = []
 
@@ -39,7 +48,12 @@ export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
  * These snapshots live only in this window. A new edit never changes another card's snapshot. One
  * emptied stays as empty, so a card kept off screen does not come back with the older answer.
  */
-export function rememberDraft(place: UnsentPlace | undefined, states: QuestionState[]) {
+export function rememberDraft(
+  place: UnsentPlace | undefined,
+  states: QuestionState[],
+  /** The card that wrote it, which already shows it. */
+  own?: () => void,
+) {
   const store = scopedDrafts()
 
   if (!store || !place) return
@@ -50,6 +64,7 @@ export function rememberDraft(place: UnsentPlace | undefined, states: QuestionSt
 
     if (oldest !== undefined) store.delete(oldest)
   }
+  for (const listener of listeners) if (listener !== own) listener()
 }
 
 export function forgetDraftsFor(requestId: string) {

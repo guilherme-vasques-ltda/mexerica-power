@@ -1,12 +1,33 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
 
-import type { AnswerFile, AnswerFilesPlace } from './useAnswerFiles'
+import type { AnswerFile, AnswerFilesPlace } from './answerFile'
 
 // Memory-only, scoped by the same account, conversation, question and revision as the form.
 const sentDrafts = new Map<string, { place: AnswerFilesPlace; files: AnswerFile[] }>()
 
 let account: string | undefined
+
+// The conversation and the Inbox may both have the question open, one of them off screen.
+const listeners = new Set<() => void>()
+
+/** Tells a card, now and later, of the files its question's other card changed. */
+export function followFiles(
+  key: string,
+  shown: () => readonly AnswerFile[],
+  changed: (files: AnswerFile[]) => void,
+) {
+  const listener = () => {
+    const files = savedDraft(key)
+
+    if (files && files !== shown()) changed(files)
+  }
+
+  listener()
+  listeners.add(listener)
+
+  return () => void listeners.delete(listener)
+}
 
 function clearLeftAccount() {
   const current = accountScoped('')
@@ -48,6 +69,7 @@ export function touchDraft(key: string, place: AnswerFilesPlace, files: AnswerFi
   sentDrafts.delete(key)
   if (!accountLeft()) sentDrafts.set(key, { place, files })
   if (sentDrafts.size > 20) sentDrafts.delete(sentDrafts.keys().next().value!)
+  for (const listener of listeners) listener()
 }
 
 export function clearAnswerFiles(place: { teamId?: string; sessionId: string; requestId: string }) {
