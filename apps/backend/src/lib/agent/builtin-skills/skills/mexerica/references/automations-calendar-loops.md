@@ -329,4 +329,6 @@ The server checks the deadline and permissions when it hands the read to the con
 
 ## Use a time range in a new Google Calendar event
 
-On Desktop in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. Check the proposed title, date and times. **Apply** fills the form. **Dismiss** keeps the original title and time. You can still edit before saving. A name in the title does not invite anyone. This suggestion is for new, timed events with an explicit day and a same-day range.
+With the Desktop app in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. You can also write a date, as in “Revisão 15/01 das 14h às 15h” or “Revisão dia 15 de janeiro das 14h às 15h”. A date that has gone by means next year. Check the proposed title, day and times. **Apply**, or Enter in the title, fills the form. **Dismiss** keeps your words and times. You can still edit, and nothing is created until you choose **Save**. A name in the title does not invite anyone.
+
+The suggestion is for new, timed events that start and end on the same day. It stays quiet when the day is missing or unclear, when there are two dates, and for events that repeat.

@@ -94,4 +94,4 @@ Na página de verificações e nos detalhes do Agente, **Metas** reúne fonte, a
 
 ## Sugestão de horário em um compromisso novo
 
-No calendário do Google, uma frase em português com dia e intervalo explícito mostra título, data e horários abaixo do título. Aplicar preenche o formulário. Dispensar conserva a frase e os horários. As duas ações preservam os convidados e não salvam o compromisso.
+No calendário do Google, uma frase em português com dia e intervalo explícito mostra título, data e horários abaixo do título. Aplicar, ou Enter no título, preenche o formulário e devolve o foco ao título. Enquanto a sugestão está à vista, Enter não salva. Dispensar conserva a frase e os horários. As duas ações preservam os convidados e não salvam o compromisso.
