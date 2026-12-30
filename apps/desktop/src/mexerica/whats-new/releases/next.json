@@ -601,6 +601,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "When a workflow step is repeated or handed over, the next Agent gets a short excerpt of the earlier failure only while the conversations and their access still match.",
+        "pt-BR": "Ao repetir ou passar uma etapa do fluxo, o próximo Agente recebe um trecho curto da falha anterior só se as conversas e o acesso continuarem os mesmos.",
+        "pt-PT": "Ao repetir ou passar uma etapa do fluxo, o Agente seguinte recebe um breve excerto da falha anterior apenas se as conversas e o acesso continuarem iguais.",
+        "es": "Al repetir o traspasar un paso del flujo, el siguiente Agente recibe un breve fragmento del fallo anterior solo si siguen siendo las mismas conversaciones y accesos.",
+        "es-AR": "Al repetir o pasar un paso del flujo, el próximo Agente recibe un fragmento breve del fallo anterior solo si no cambiaron las conversaciones ni los accesos.",
+        "fr": "Quand une étape est répétée ou transférée, l’Agent suivant reçoit un court extrait de l’échec précédent uniquement si les conversations et leurs accès n’ont pas changé.",
+        "it": "Quando ripeti o passi una fase del flusso, l’Agente successivo riceve un breve estratto dell’errore precedente solo se conversazioni e accessi non sono cambiati.",
+        "de": "Beim Wiederholen oder Übergeben eines Schritts erhält der nächste Agent nur dann einen kurzen Ausschnitt aus dem vorigen Fehler, wenn Unterhaltungen und Zugriff gleich geblieben sind.",
+        "pl": "Po ponowieniu lub przekazaniu kroku kolejny Agent otrzyma krótki fragment poprzedniego błędu tylko wtedy, gdy rozmowy i dostęp do nich się nie zmieniły.",
+        "ru": "При повторе или передаче этапа следующий Агент получает короткий отрывок из предыдущего отчёта об ошибке, только если разговоры и доступ к ним не изменились.",
+        "uk": "Після повторення чи передавання кроку наступний Агент отримує короткий уривок попереднього звіту про помилку, лише якщо розмови й доступ до них не змінилися.",
+        "id": "Saat langkah alur kerja diulang atau dialihkan, Agen berikutnya hanya menerima cuplikan singkat kegagalan sebelumnya jika percakapan dan aksesnya tetap sama.",
+        "ja": "ワークフローのステップを再実行または引き継ぐとき、会話とアクセス権が変わっていない場合に限り、次のエージェントに前回の失敗の短い抜粋が渡されます。",
+        "ko": "워크플로 단계가 반복되거나 인계될 때 대화와 접근 권한이 그대로인 경우에만 다음 에이전트에게 이전 실패의 짧은 발췌문이 전달됩니다.",
+        "zh-CN": "重复或交接工作流步骤时，只有会话及其访问权限没有变化，下一位智能体才会收到上一次失败的简短摘录。",
+        "zh-TW": "重試或交接工作流程步驟時，只有交談及其存取權限沒有變更，下一位代理才會收到上次失敗的簡短摘錄。",
+        "th": "เมื่อทำขั้นตอนเวิร์กโฟลว์ซ้ำหรือส่งต่อ เอเจนต์ถัดไปจะได้รับส่วนสั้น ๆ จากความล้มเหลวครั้งก่อนเฉพาะเมื่อการสนทนาและสิทธิ์เข้าถึงไม่เปลี่ยน",
+        "hi": "वर्कफ़्लो का चरण दोहराने या सौंपने पर, अगले एजेंट को पिछली विफलता का छोटा अंश तभी मिलता है जब बातचीत और उस तक पहुँच नहीं बदली हो।",
+        "bn": "ওয়ার্কফ্লোর ধাপ আবার চালানো বা হস্তান্তর করার সময়, কথোপকথন ও অ্যাক্সেস বদল না হলে তবেই পরের এজেন্ট আগের ব্যর্থতার একটি ছোট অংশ পায়।",
+        "ur": "ورک فلو کا مرحلہ دہرانے یا سونپنے پر اگلے ایجنٹ کو پچھلی ناکامی کا مختصر حصہ صرف تب ملتا ہے جب گفتگو اور اس تک رسائی نہ بدلی ہو۔",
+        "gn": "Ojejapo jeýrõ térã oñembohasárõ peteĩ tembiapo rape, Agente oúva ohupyty peteĩ vore mbyky mbaʼe nosẽ porãivaʼekuégui umi ñemongeta ha jeike nomoambuéiramo añoite."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Pointing with Skyberga is much faster on the Mac: the area follows the mouse as you drag, and the crop appears soon after you let go. After you point at something with Skyberga, write the question and press Return once to send it with the crop.",
         "pt-BR": "Apontar com a Skyberga ficou bem mais rápido no Mac: a área acompanha o mouse enquanto você arrasta, e o recorte aparece logo depois que você solta. Depois de apontar com a Skyberga, escreva a pergunta e aperte Enter uma vez para enviar com o recorte.",
         "pt-PT": "Apontar com a Skyberga ficou muito mais rápido no Mac: a área acompanha o rato enquanto arrasta, e o recorte aparece logo depois de soltar. Depois de apontar com a Skyberga, escreva a pergunta e prima Enter uma vez para a enviar com o recorte.",
