@@ -168,7 +168,6 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
         maxRetries: 0,
         ...(anthropic && {
           onProviderStreamEvent: anthropicActions(
-            agent.state.tools,
             () => {
               invalidAction = true
             },
@@ -275,7 +274,7 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
   const last = agent.state.messages.at(-1)
 
   if (invalidAction || pendingAction)
-    return send({ kind: 'error', reason: 'invalid_claude_action' })
+    return send({ kind: 'error', reason: 'invalid_messages_action' })
   if (!terminal && !['stop', 'length'].includes(last?.stopReason)) throw new Error('Turn failed')
   send({
     kind: 'done',

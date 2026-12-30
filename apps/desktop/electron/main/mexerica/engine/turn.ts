@@ -4,8 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 import { watchWorker } from '../resource-monitor/worker.ts'
 
-import { ClaudeActionError } from './claude-action-error.ts'
 import { engineVersion } from './inventory.ts'
+import { MessagesActionError } from './messages-action-error.ts'
 import { expectedSettings } from './policy.ts'
 import { startWorker } from './worker-process.ts'
 
@@ -32,6 +32,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   let monitor: ReturnType<typeof watchWorker>
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
+  let dispatchedAction = false
   const result = new Promise<Reply>((resolve, reject) => {
     const close = (error: Error) => {
       stage = 'closed'
@@ -80,6 +81,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           )
             return fail()
           plan?.executing(tool.name)
+          dispatchedAction = true
           void tool
             .run(
               message.args,
@@ -116,8 +118,8 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           break
         case 'error':
           close(
-            protocol === 'anthropic-messages' && message.reason === 'invalid_claude_action'
-              ? new ClaudeActionError()
+            protocol === 'anthropic-messages' && message.reason === 'invalid_messages_action'
+              ? new MessagesActionError(dispatchedAction)
               : failed(),
           )
       }

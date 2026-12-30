@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
 import { chatTurn, toollessTurn } from './chat-turn.ts'
-import { ClaudeActionError } from './claude-action-error.ts'
 import { earlyTurn } from './early-turn.ts'
+import { MessagesActionError } from './messages-action-error.ts'
 import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { Runtime } from './chat-turn.ts'
@@ -197,7 +197,7 @@ export async function prompt({
 
       return finish(stopReason)
     }
-    if (error instanceof ClaudeActionError) {
+    if (error instanceof MessagesActionError) {
       session.lastOutcome = { error: { message: error.message } }
       throw error
     }

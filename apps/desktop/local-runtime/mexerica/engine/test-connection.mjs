@@ -116,7 +116,7 @@ export function connections(root, identity, keys, watch, kind, card = 'other') {
   }
 }
 
-export const speak = async (res, anth, tool, wait, args, stopReason) => {
+export const speak = async (res, anth, tool, wait, args, { stop, lateBlock } = {}) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
   const send = (type, obj) =>
     res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...obj }) + '\n\n')
@@ -180,15 +180,16 @@ export const speak = async (res, anth, tool, wait, args, stopReason) => {
     text('beta')
   }
   if (anth) {
-    if (stopReason === null) {
+    if (stop === null) {
       res.end()
       return
     }
-    send('content_block_stop', { index: 0 })
+    if (!lateBlock) send('content_block_stop', { index: 0 })
     send('message_delta', {
-      delta: { stop_reason: stopReason ?? (tool ? 'tool_use' : 'end_turn'), stop_sequence: null },
+      delta: { stop_reason: stop ?? (tool ? 'tool_use' : 'end_turn'), stop_sequence: null },
       usage: { output_tokens: 5 },
     })
+    if (lateBlock) send('content_block_stop', { index: 0 })
     send('message_stop', {})
   } else {
     chat({}, tool ? 'tool_calls' : 'stop')
