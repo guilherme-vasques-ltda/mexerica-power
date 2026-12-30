@@ -4,6 +4,12 @@ a="        try? savedAccounts.reload()\n        #if DEBUG\n"; assert s.count(a)=
 s=s.replace(a,"""        try? savedAccounts.reload()
         Ensaio.start()
         if let t = ProcessInfo.processInfo.environment["ENSAIO_TOKEN"], !savedAccounts.hasRegistry { try? Keychain.write(t, for: Self.tokenKey) }
+        if let id = ProcessInfo.processInfo.environment["ENSAIO_DESTINO"] {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(9))
+                PushNotifications.shared.pendingTarget = PushTarget(teamId: "64b5f1c2e4b0a1d2c3e4f5a6", sessionId: id)
+            }
+        }
         #if DEBUG
 """)
 s+="""

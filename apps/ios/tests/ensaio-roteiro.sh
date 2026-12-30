@@ -1,8 +1,6 @@
-D() { xcrun simctl spawn "$U" defaults "$@"; }
-for c in light dark; do xcrun simctl ui "$U" appearance $c
-limpa; instala v83-1024; abre "$c 83 com conta" conta; abre "$c 83 usada"; instala fix-1024; abre "$c conserto por cima da 83"; abre "$c conserto por cima da 83, de novo"
-limpa; instala v83-1024; abre "$c 83 sem conta"; instala fix-1024; abre "$c conserto por cima da 83 sem conta"
-limpa; instala v83-1024; abre "$c 83 com conta" conta; instala v84-1024; abre "$c 84 por cima da 83"; instala fix-1024; abre "$c conserto por cima da 84 que caiu"
-limpa; instala v84-8192; abre "$c 84 usada com pilha grande" conta; D write $B mexerica.home.bar.order "inbox,aba-velha,berga,bots"; D read $B | cut -c1-200 | head -30; instala fix-1024; abre "$c conserto por cima da 84 usada, com aba que nao existe"
-limpa; instala v84-1024; abre "$c 84 sem conta"; instala fix-1024; abre "$c conserto por cima da 84 sem conta"
-done
+rodada() { for k in 8192 1024; do limpa; instala fix-$k; abre "$1 pilha=$k inicio" conta
+for d in berga-chat chat-release agent-ops; do export SIMCTL_CHILD_ENSAIO_DESTINO=$d; abre "$1 pilha=$k $d"; done; unset SIMCTL_CHILD_ENSAIO_DESTINO; done; }
+rodada iPhone
+ipad=$(xcrun simctl list devicetypes | sed -n 's/^iPad Pro 13-inch.*(\(com.*\))$/\1/p' | tail -1); xcrun simctl shutdown "$U"
+U=$(xcrun simctl create ensaio-ipad "$ipad" "$rt"); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null; echo "ENSAIO $ipad"
+rodada iPad
