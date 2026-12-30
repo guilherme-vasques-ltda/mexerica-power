@@ -8464,6 +8464,7 @@
   "Publish {name} to GitHub": "将 {name} 发布到 GitHub",
   "Published": "已发布",
   "Published Wiki page": "已发布的 Wiki 页面",
+  "Published in {conversation}": "已发布到“{conversation}”",
   "Published on the web": "已发布到网上",
   "Published pages": "已发布的页面",
   "Published pages are not available right now. Try again.": "已发布的页面目前不可用。请重试。",

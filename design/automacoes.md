@@ -81,3 +81,7 @@ No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o te
 ### Metas
 
 Na página de verificações e nos detalhes do Agente, **Metas** reúne fonte, alvo, prazo, próxima conferência e histórico. O cartão separa último valor confirmado de tentativa indisponível. A Torre mostra só metas que pedem atenção. Um alvo atingido oferece **Concluído**. A edição do alvo preserva o valor esperado em cada registro anterior. Os controles se reorganizam em janelas estreitas e o sentido do texto segue o idioma.
+
+### Conversa com publicação confirmada
+
+Em **Últimas execuções** do editor, quando o Power comprovar que uma execução de aviso com novidade publicou uma mensagem, mostrar **Publicado em** com o nome da conversa acessível. **Abrir conversa** volta à conversa e fica disponível quando não houver alterações por salvar. Se a publicação foi confirmada e a execução falhou depois, mostrar os dois fatos.

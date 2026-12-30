@@ -4,6 +4,7 @@ import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { canCopyAutomation } from '@/mexerica/automation-copy/policy'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
+import { readableNewsDestinations } from '@/mexerica/news-only/delivery-view'
 import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 
@@ -50,6 +51,8 @@ export async function listTriggers(
         )
       : null
 
+  const destinations = await readableNewsDestinations(rows, scope.userId, scope.teamId)
+
   return rows.map((trigger) => {
     const owns = canManageTrigger(trigger, scope.userId)
 
@@ -57,6 +60,7 @@ export async function listTriggers(
       ...serializeTrigger(trigger, {
         exposePrecheckUrl: owns,
         exposeReadsGate: trigger.userId === scope.userId,
+        readableNewsDestinations: destinations,
       }),
       ...(berga && trigger.targetSessionId === berga.sessionId
         ? { targetBerga: true as const }
@@ -88,7 +92,8 @@ export async function getTrigger(
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'read')
-  const canManage = canManageTrigger(trigger, typeof actor === 'string' ? actor : actor.userId)
+  const userId = typeof actor === 'string' ? actor : actor.userId
+  const canManage = canManageTrigger(trigger, userId)
   const target =
     canManage && trigger.targetSessionId
       ? await getConversationBySessionId(trigger.targetSessionId)
@@ -97,7 +102,8 @@ export async function getTrigger(
   return {
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger, {
-      exposeReadsGate: trigger.userId === (typeof actor === 'string' ? actor : actor.userId),
+      exposeReadsGate: trigger.userId === userId,
+      readableNewsDestinations: await readableNewsDestinations([trigger], userId, trigger.teamId),
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,

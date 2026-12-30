@@ -8464,6 +8464,7 @@
   "Publish {name} to GitHub": "GitHub에 {name} 게시",
   "Published": "게시됨",
   "Published Wiki page": "게시된 Wiki 페이지",
+  "Published in {conversation}": "{conversation}에 게시됨",
   "Published on the web": "웹에 게시됨",
   "Published pages": "게시된 페이지",
   "Published pages are not available right now. Try again.": "지금은 게시된 페이지를 사용할 수 없습니다. 다시 시도하세요.",

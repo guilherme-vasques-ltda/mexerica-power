@@ -8464,6 +8464,7 @@
   "Publish {name} to GitHub": "將 {name} 發布到 GitHub",
   "Published": "已發布",
   "Published Wiki page": "已發布的 Wiki 頁面",
+  "Published in {conversation}": "已發佈到「{conversation}」",
   "Published on the web": "已發布到網路上",
   "Published pages": "已發布的頁面",
   "Published pages are not available right now. Try again.": "已發布的頁面目前無法使用。請再試一次。",

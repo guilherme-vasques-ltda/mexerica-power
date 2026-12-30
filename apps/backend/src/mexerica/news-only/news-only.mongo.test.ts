@@ -29,6 +29,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { recordNewsDelivery } from './delivery'
 import { NO_NEWS_TOOL } from './tool-name'
 import { newsOnlyToolModule } from './tool'
 import { noNewsReason, openNewsTurn } from './turn'
@@ -159,7 +160,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an automation that speaks only o
 
         await agentConversations().updateOne(
           { sessionId },
-          { $set: { claudeCodePreviewContext: { activeTurnKey: 'turn' } } },
+          {
+            $set: { claudeCodePreviewContext: { activeTurnKey: 'turn', activeTurnOrigin: origin } },
+          },
         )
         const last = messages.findLastIndex((message) => message.role !== 'user')
 
@@ -223,6 +226,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an automation that speaks only o
 
     expect(await unread(CHAT)).toBe(true)
     expect(await runs()).toEqual([{ result: 'news' }])
+  })
+
+  test('a confirmed post keeps its other conversation while the original routine remains quiet', async () => {
+    await automation(TASK)
+    agent = async (sessionId) => {
+      const channel = await conversation(CHAT)
+      const wrong = {
+        ...context(sessionId),
+        callerTurnKey: 'old',
+        callerTurnOrigin: 'trigger' as const,
+      }
+      const verified = { ...context(sessionId), callerTurnOrigin: 'trigger' as const }
+
+      await recordNewsDelivery(verified, channel, 'post-that-was-not-saved')
+      const id = (await postAsAgent(
+        CHAT,
+        await conversation(BOT),
+        'Uma atualização.',
+        [],
+        undefined,
+        undefined,
+        sessionId,
+      ))!
+
+      await recordNewsDelivery(wrong, channel, id)
+      expect((await stored()).newsRuns?.[0]?.receiptChannelId).toBeUndefined()
+      await recordNewsDelivery(verified, channel, id)
+      await noNews(sessionId)
+    }
+    await fire(TASK)
+
+    const actor = { userId: OWNER, teamId: TEAM }
+
+    expect(await getTrigger(TRIGGER.toHexString(), actor)).toMatchObject({
+      newsRuns: [{ result: 'no-news', delivery: { sessionId: CHAT, title: 'Lia' } }],
+    })
+    await agentConversations().updateOne({ sessionId: CHAT }, { $set: { archivedAt: new Date() } })
+    const unavailable = await getTrigger(TRIGGER.toHexString(), actor)
+
+    expect(unavailable.newsRuns?.[0]?.delivery).toBeUndefined()
+    expect(unavailable.newsRuns?.[0]).not.toHaveProperty('receiptChannelId')
   })
 
   test('a Bot that ends without a word or the call leaves its chat unread', async () => {
