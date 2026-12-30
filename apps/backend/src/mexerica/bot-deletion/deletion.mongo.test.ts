@@ -366,6 +366,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
       createdAt: at,
       updatedAt: at,
     } as never)
+    await agentTriggers().insertOne({
+      teamId: TEAM,
+      userId: OWNER,
+      targetSessionId: names.group,
+      routineAgendaBotId: bot,
+      routineAgenda: 'accepted',
+      triggerType: 'cron',
+      enabled: true,
+      name: 'Weekly agenda',
+      messageTemplate: 'Read the agenda',
+      createdAt: at,
+      updatedAt: at,
+    })
+    const pending = (await (await preview()).json()) as { deletes: { triggers: number } }
+
+    expect(pending.deletes.triggers).toBe(2)
     const response = await confirm()
     const { deletion: shown } = (await response.json()) as { deletion: Record<string, unknown> }
 
@@ -396,6 +412,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
       new Set([names.task, names.group]),
     )
     expect(await agentTriggers().countDocuments({ targetSessionId: bot })).toBe(0)
+    expect(await agentTriggers().countDocuments({ routineAgendaBotId: bot })).toBe(0)
     expect(
       await db()
         .collection('mexerica_bot_voice')

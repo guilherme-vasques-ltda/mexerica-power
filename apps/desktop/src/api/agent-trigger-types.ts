@@ -241,6 +241,17 @@ export type AgentTriggerItems = {
 }
 
 export type AgentTriggerActionsApi = {
+  readRoutineAgenda(
+    teamId: string,
+    targetSessionId: string,
+    botId: string,
+  ): Promise<RoutineAgendaOffer>
+  chooseRoutineAgenda(
+    teamId: string,
+    targetSessionId: string,
+    botId: string,
+    choice: RoutineAgendaChoice,
+  ): Promise<RoutineAgendaOffer>
   agentTriggerItems(triggerId: string, teamId?: string): Promise<AgentTriggerItems>
   agentTriggerQuote(
     triggerId: string,

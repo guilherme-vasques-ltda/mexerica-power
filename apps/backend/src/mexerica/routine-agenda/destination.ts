@@ -90,7 +90,7 @@ export async function agendaDestination(
     canonical === targetSessionId &&
     internal(conversation, teamId, links) &&
     internal(bot, teamId, links)
-    ? conversation
+    ? { conversation, bot }
     : null
 }
 

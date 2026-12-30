@@ -8,7 +8,7 @@ import { agentTriggers, setupTriggerIndexes } from '@/lib/agent/trigger-db'
 import { triggerHistory } from '@/lib/agent/trigger-history'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { teams } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 import { useTriggerScheduler } from '@/lib/test/doubles/trigger-scheduler'
 import { removeAccess, seedTeam } from '@/mexerica/workflows/access-test-support'
 
@@ -107,9 +107,10 @@ async function conversation() {
   return { targetSessionId, botId }
 }
 
+type Chat = Awaited<ReturnType<typeof conversation>>
+
 const first = windowAccount()
 const second = windowAccount()
-type Chat = Awaited<ReturnType<typeof conversation>>
 const prepare = (chat: Chat, request = first) =>
   request('POST', '/routine-agenda', { ...chat, ...draftChoice })
 const getOffer = (chat: Chat, request = first) =>
@@ -130,6 +131,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await connectDb()
       await seedTeam(teamId, [userId, otherUser])
       await seedTeam(otherTeam, [userId])
+      const now = new Date()
+
+      await users().insertOne({
+        _id: new ObjectId(userId),
+        email: `${userId}@example.test`,
+        name: 'Agenda Owner',
+        username: userId,
+        avatarURL: '',
+        language: 'pt-BR',
+        createdAt: now,
+        updatedAt: now,
+      })
       await setupTriggerIndexes()
     })
     afterAll(async () => {
@@ -139,6 +152,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().deleteMany({ teamId })
       await removeAccess(teamId)
       await removeAccess(otherTeam)
+      await users().deleteOne({ _id: new ObjectId(userId) })
       await closeDb()
     })
 
@@ -255,10 +269,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const messages = await agentMessages().find({ sessionId: session.targetSessionId }).toArray()
 
       expect(messages).toHaveLength(1)
+      const source = await agentConversations().findOne({ sessionId: session.targetSessionId })
+
+      expect(source?.metadata?.locale).toBeUndefined()
       expect(messages[0]).toMatchObject({
         sessionId: session.targetSessionId,
         role: 'user',
-        parts: [{ type: 'text', text: 'Weekly agenda\n\nNo automations in the next 7 days.' }],
+        parts: [{ type: 'text', text: 'Weekly agenda\n\nNenhuma automação nos próximos 7 dias.' }],
       })
       expect(
         await agentMessages().countDocuments({

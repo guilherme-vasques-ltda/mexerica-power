@@ -11,6 +11,7 @@ import type { Hono } from 'hono'
 export function registerAgendaRoutes(routes: Hono<{ Variables: AuthVariables }>) {
   routes.get('/routine-agenda', async (c) => {
     const actor = await triggerActor(c, c.req.query('teamId'))
+
     if (isAgentCaller(actor))
       throw new AppError(403, 'forbidden', 'Only the owner can review the weekly agenda')
     const targetSessionId = c.req.query('targetSessionId')
@@ -24,6 +25,7 @@ export function registerAgendaRoutes(routes: Hono<{ Variables: AuthVariables }>)
 
   routes.post('/routine-agenda', async (c) => {
     const actor = withClient(c, await triggerActor(c, c.req.query('teamId')))
+
     if (isAgentCaller(actor))
       throw new AppError(403, 'forbidden', 'Only the owner can review the weekly agenda')
     const { targetSessionId, botId, action, name, timeZone, legacyInstructions } =

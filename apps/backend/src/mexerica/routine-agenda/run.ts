@@ -3,6 +3,7 @@ import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 import { normalizeLanguage } from '@/mexerica/error-copy'
+import { savedLanguage } from '@/mexerica/push-copy'
 
 import {
   agendaDestination,
@@ -57,14 +58,11 @@ export async function writeWeeklyAgenda(
 
   const destination = agendaDestinationOf(trigger)
 
-  if (
-    !teamId ||
-    !trigger._id ||
-    !destination ||
-    sessionId !== destination.targetSessionId ||
-    !(await agendaDestination(destination, trigger))
-  )
+  if (!teamId || !trigger._id || !destination || sessionId !== destination.targetSessionId)
     throw agendaUnavailable()
+  const linked = await agendaDestination(destination, trigger)
+
+  if (!linked) throw agendaUnavailable()
   const now = new Date()
   const rows = await agentTriggers()
     .find(
@@ -74,7 +72,11 @@ export async function writeWeeklyAgenda(
     .sort({ _id: 1 })
     .limit(config.agent.triggers.maxPerTeam)
     .toArray()
-  const language = normalizeLanguage(target.metadata?.locale) ?? 'en'
+  const language =
+    normalizeLanguage(linked.conversation.metadata?.locale) ??
+    (await savedLanguage(userId)) ??
+    normalizeLanguage(linked.bot.metadata?.locale) ??
+    'en'
   const format = new Intl.DateTimeFormat(language === 'gn' ? 'es' : language, {
     timeZone: trigger.timeZone ?? 'UTC',
     dateStyle: 'medium',
@@ -108,6 +110,7 @@ export async function writeWeeklyAgenda(
     { ...agendaDestinationFilter(destination, trigger), routineAgendaOffer: trigger._id },
     async (session) => {
       await fenceAgendaBot(destination.botId, trigger, session)
+
       const current = await agentTriggers().updateOne(
         {
           _id: trigger._id,

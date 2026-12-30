@@ -13,10 +13,10 @@ import type { TriggerActorContext } from '@/lib/agent/trigger-access'
 
 export async function readAgendaOffer(destination: AgendaDestination, actor: TriggerActorContext) {
   const { targetSessionId, botId } = destination
-  const target = await agendaDestination(destination, actor)
+  const linked = await agendaDestination(destination, actor)
 
-  if (!target) return { state: 'unavailable' as const }
-  const offer = target.routineAgendaOffer
+  if (!linked) return { state: 'unavailable' as const }
+  const offer = linked.conversation.routineAgendaOffer
 
   if (offer === 'declined') return { state: 'closed' as const }
   const scope = { userId: actor.userId, teamId: actor.teamId, targetSessionId }

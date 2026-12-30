@@ -124,6 +124,7 @@ mock.module('../../api', () => ({
       }
 
       model = { state: 'created', trigger: next }
+
       return next
     },
   },
