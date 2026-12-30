@@ -12,6 +12,8 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { groupQuestionAgentChoices } from './agentChoices'
+
 import type { GroupQuestion } from '../../../shared/mexerica/group-questions'
 import type { ChannelAgent } from '../../api/channel-face'
 
@@ -53,28 +55,9 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
     queryClient,
   )
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const members = agents.filter((choice) => !choice.externalLinkId && !choice.inactiveGuest)
-  const eligible = members.filter((choice) => !choice.groupPause?.paused)
+  const { eligible, label } = groupQuestionAgentChoices(agents)
   const canSchedule =
     questions.data?.enabled && eligible.some((choice) => choice.sessionId === agent)
-  const label = (id: string) => {
-    const picked = members.find((choice) => choice.sessionId === id)
-
-    if (!picked) return t('Agent')
-    if (members.filter((choice) => choice.title === picked.title).length === 1) return picked.title
-
-    const matches = eligible.filter(
-      (choice) => choice.title === picked.title && choice.ownerName === picked.ownerName,
-    )
-    const detail = [
-      picked.ownerName,
-      matches.length > 1 ? String(matches.indexOf(picked) + 1) : undefined,
-    ]
-      .filter(Boolean)
-      .join(' · ')
-
-    return picked.title + ' · ' + detail
-  }
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const failed = (error: unknown) =>
     toast.apiError(t('Could not save'), error, {
@@ -149,7 +132,7 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
                 options={[
                   { label: t('Choose a Bot'), value: '' },
                   ...eligible.map((choice) => ({
-                    label: label(choice.sessionId),
+                    label: label(choice.sessionId) ?? choice.title,
                     value: choice.sessionId,
                   })),
                 ]}
@@ -203,7 +186,7 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
                 <li key={row.id} className="space-y-1 rounded-md border border-line-control p-2">
                   <p className="whitespace-pre-wrap break-words text-sm text-main">{row.text}</p>
                   <p className="text-xs text-secondary">
-                    {label(row.agentId)} ·{' '}
+                    {label(row.agentId) ?? t('Agent')} ·{' '}
                     {new Date(row.dueAt).toLocaleString(undefined, {
                       timeZone: row.timeZone,
                       dateStyle: 'short',
