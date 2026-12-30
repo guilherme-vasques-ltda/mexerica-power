@@ -71,7 +71,9 @@ export function DirectorActivity({
             </p>
             {entry.note && (
               <p className="text-xs text-secondary">
-                {entry.kind === 'wake' ? wakeNoteLabel(entry.note) : entry.note}
+                {entry.kind === 'wake'
+                  ? wakeNoteLabel(entry.note, entry.items.length > 0)
+                  : entry.note}
               </p>
             )}
             {entry.items.length > 0 && (

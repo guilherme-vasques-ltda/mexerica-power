@@ -245,7 +245,7 @@ test('Director activity explains known check reasons and preserves notes and par
   assert.deepEqual(notes, [
     'Quiet hours were active.',
     'Focus mode was on.',
-    'The Director reached its daily limit for model checks.',
+    'The Director reached its daily limit for model checks, so these jobs have no AI analysis.',
     'AI usage reached the limit set for the Director.',
     'No AI model was available for this check.',
     'An error kept the Director from finishing the check.',

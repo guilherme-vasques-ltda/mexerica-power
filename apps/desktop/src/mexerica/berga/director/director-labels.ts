@@ -35,16 +35,23 @@ export function outcomeLabel(outcome: DirectorOutcome | undefined): string {
   }
 }
 
-export function wakeNoteLabel(note: string): string {
+/** `listed` when the check still showed jobs: a limit then only cost them the AI's look. */
+export function wakeNoteLabel(note: string, listed: boolean): string {
   switch (note) {
     case 'quiet_hours':
       return t('Quiet hours were active.')
     case 'focus':
       return t('Focus mode was on.')
     case 'daily_limit':
-      return t('The Director reached its daily limit for model checks.')
+      return listed
+        ? t(
+            'The Director reached its daily limit for model checks, so these jobs have no AI analysis.',
+          )
+        : t('The Director reached its daily limit for model checks.')
     case 'usage_limit':
-      return t('AI usage reached the limit set for the Director.')
+      return listed
+        ? t('AI usage reached the limit set for the Director, so these jobs have no AI analysis.')
+        : t('AI usage reached the limit set for the Director.')
     case 'no_model':
       return t('No AI model was available for this check.')
     case 'error':
