@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { inspect } from 'node:util'
 
 export const RUN_STREAM_MAXLEN = 50_000
@@ -56,6 +57,10 @@ export function streamKey(userId: string, streamId: string): string {
 }
 export function ownerKey(userId: string, streamId: string): string {
   return `${streamKey(userId, streamId)}:owner`
+}
+export const ADOPTING_KEY_SUFFIX = ':adopting'
+export function adoptingKey(userId: string, streamId: string): string {
+  return `${streamKey(userId, streamId)}${ADOPTING_KEY_SUFFIX}`
 }
 export function cancellationKey(userId: string, streamId: string): string {
   return `${streamKey(userId, streamId)}:cancel`
