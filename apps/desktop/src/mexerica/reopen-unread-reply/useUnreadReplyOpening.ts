@@ -99,7 +99,7 @@ export function useUnreadReplyOpening({
       if (!isCurrent(opening) || !target.isConnected) return
       const top = el.scrollTop + target.getBoundingClientRect().top - el.getBoundingClientRect().top
 
-      el.scrollTop = top - 16
+      el.scrollTo({ top: top - 16, behavior: 'instant' })
     }
 
     align()

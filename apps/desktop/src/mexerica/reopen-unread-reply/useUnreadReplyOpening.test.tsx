@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, useRef } from 'react'
+import { act, useLayoutEffect, useRef } from 'react'
 
 const dom = new Window()
 const resizeCallbacks = new Set<() => void>()
@@ -43,8 +43,7 @@ const onLoadEarlier = () => {
 
 function Conversation({ loaded = true }: { loaded?: boolean }) {
   const root = useRef<HTMLDivElement>(null)
-
-  start = useUnreadReplyOpening({
+  const { capture } = useUnreadReplyOpening({
     sessionId: 'work',
     root,
     intent,
@@ -54,7 +53,11 @@ function Conversation({ loaded = true }: { loaded?: boolean }) {
     loadingEarlier: false,
     onLoadEarlier,
     lockScrollToHistory,
-  }).capture
+  })
+
+  useLayoutEffect(() => {
+    start = capture
+  }, [capture])
 
   return <div ref={root}>{loaded && <div data-message-id="reply" />}</div>
 }
