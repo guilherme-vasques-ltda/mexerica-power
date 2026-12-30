@@ -14,7 +14,9 @@ const listeners = new Set<() => void>()
 export function subscribeDrafts(listener: () => void) {
   listeners.add(listener)
 
-  return () => void listeners.delete(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 /** In the place of a draft sent, or whose question changed: nothing to restore, yet newer than any other. */
