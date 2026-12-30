@@ -4,7 +4,7 @@
     <string name="mexerica_home_tabs">Główne karty</string>
     <string name="mexerica_home_new_section">Nowa sesja</string>
     <string name="mexerica_home_no_section">Moi Agenci</string>
-    <string name="mexerica_home_hint">Przytrzymaj Agent i przeciągnij do sesji. Dotknij nazwy, aby otworzyć lub zamknąć</string>
+    <string name="mexerica_home_hint">Przytrzymaj Agenta i przeciągnij go do sesji. Dotknij nazwy sesji, aby ją otworzyć lub zamknąć</string>
     <string name="mexerica_home_hint_dismiss">Ukryj wskazówkę</string>
     <string name="mexerica_home_section_open">Otwórz</string>
     <string name="mexerica_home_section_close">Zamknij</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Zmień nazwę sesji</string>
     <string name="mexerica_home_delete">Usuń</string>
     <string name="mexerica_home_delete_title">Usunąć sesję %1$s?</string>
-    <string name="mexerica_home_delete_body">Jego Agenci wracają do moi Agenci. Żaden Agent nie jest usuwany</string>
+    <string name="mexerica_home_delete_body">Jego Agenci wracają do sekcji Moi Agenci. Żaden Agent nie jest usuwany</string>
     <string name="mexerica_home_section_name">Imię</string>
     <string name="mexerica_home_section_placeholder">Np. Sklep, Klienci, Prywatne</string>
     <string name="mexerica_home_create">Utwórz</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">Możesz mieć do 50 sesji</string>
     <string name="mexerica_home_move_to">Przenieś do</string>
     <string name="mexerica_home_move_title">Przenieś %1$s do</string>
-    <string name="mexerica_home_move_new">Nowa sesja z tym Agent</string>
+    <string name="mexerica_home_move_new">Nowa sesja z tym Agentem</string>
     <string name="mexerica_home_current">Aktualny</string>
     <string name="mexerica_home_moved">%1$s przeniesiony do %2$s</string>
     <string name="mexerica_home_deleted">Sesja %1$s usunięta</string>
@@ -43,7 +43,7 @@
     <string name="mexerica_home_recent">Ostatnie wyszukiwania</string>
     <string name="mexerica_home_searching">wyszukiwanie</string>
     <string name="mexerica_home_nothing">Nic nie znaleziono</string>
-    <string name="mexerica_home_nothing_body">Brak Agent, zlecenia ani pytania z „%1$s”</string>
+    <string name="mexerica_home_nothing_body">Brak Agenta, zlecenia ani pytania z „%1$s”</string>
     <string name="mexerica_home_search_failed">Nie udało się wyszukać zleceń</string>
     <string name="mexerica_home_list">Lista</string>
     <string name="mexerica_home_agenda">Harmonogram</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Otwarta rozmowa</string>
     <string name="mexerica_home_toggle_failed">Nie udało się zmienić automatyzacji</string>
     <string name="mexerica_home_automation_of">Automatyzacja %1$s</string>
-    <string name="mexerica_home_drop_here">Przeciągnij Agenci tutaj</string>
-    <string name="mexerica_home_all_in_sections">wszyscy Agenci są w sesjach</string>
+    <string name="mexerica_home_drop_here">Przeciągnij tutaj Agentów</string>
+    <string name="mexerica_home_all_in_sections">Wszyscy Agenci są w sesjach</string>
     <string name="mexerica_home_rule_daily">Codziennie o %1$s</string>
     <string name="mexerica_home_rule_weekdays">W dni robocze o %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s o %2$s</string>

@@ -10,13 +10,15 @@ import { webhookKeyEnvs } from '../webhook-secrets'
 
 import { RING_CHECKS, RING_GAP_MS, bellKey, bellUrl, nextStep } from './bell-rules'
 import { bridgeLinks, live, member, unavailable } from './store'
+import { claimBell } from './sweep-bell'
 import { canFetch } from './turn-deadline'
 
 import type { Bell } from './bell-rules'
 import type { Link, Scope } from './store'
 
-const CLAIM_MS = 60_000
 const TIMEOUT_MS = 10_000
+
+type Pairs = readonly Scope[]
 
 const sealer = createSealer({
   subject: 'Grok routine key',
@@ -157,29 +159,17 @@ export async function ring(bell: Pick<Bell, 'url' | 'key'>, waiting: number): Pr
 
 type Due = Link & { bell: Bell }
 
-async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
-  const claim = randomUUID()
-  const now = new Date()
-  const claimed = await bridgeLinks().findOneAndUpdate(
-    {
-      teamId: { $nin: [...skipTeams] },
-      revoked: { $ne: true },
-      bearer: { $exists: true },
-      'bell.off': { $ne: true },
-      'bell.dueAt': { $lte: now },
-      $or: [{ 'bell.claimUntil': { $exists: false } }, { 'bell.claimUntil': { $lte: now } }],
-      $expr: { $gt: ['$expiresAt', '$$NOW'] },
-    },
-    { $set: { 'bell.claim': claim, 'bell.claimUntil': new Date(now.getTime() + CLAIM_MS) } },
-    { returnDocument: 'after' },
-  )
-
-  return claimed?.bell?.claim === claim ? (claimed as Due) : null
-}
-
 async function handle(link: Due) {
   const bell = link.bell
   const now = new Date()
+
+  if (
+    !(await bridgeLinks().findOne(
+      { _id: link._id, 'bell.claim': bell.claim, revoked: { $ne: true } },
+      { projection: { _id: 1 } },
+    ))
+  )
+    return
   const active = link.turns.filter(
     (turn) =>
       turn.expiresAt > now &&
@@ -260,11 +250,11 @@ async function handle(link: Due) {
   )
 }
 
-export async function ringDueBells(skipTeams: readonly string[] = [], limit = 10) {
+export async function ringDueBells(skipTeams: readonly string[] = [], limit = 10, allowed?: Pairs) {
   let done = 0
 
   for (; done < limit; done++) {
-    const link = await claimOne(skipTeams)
+    const link = await claimBell(randomUUID(), skipTeams, allowed)
 
     if (!link) break
     try {

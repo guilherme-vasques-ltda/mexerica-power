@@ -11,6 +11,7 @@ import { overviewQueues } from './agent-queues'
 import { SPACE_TOOL } from '../specialists/berga-tool'
 
 import { alwaysLoaded } from './always-loaded'
+import { invalidDeadlineTurn } from './deadline-reference'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
@@ -21,8 +22,8 @@ import { privateTurn } from './private-turn'
 export { offeredEmailFollowUp } from './email-follow-up-tool'
 export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
-import { consult, methodAction, noEdit, proposedBot, request, stop, text } from './tools-input'
-import { runMethodAction } from './tools-method'
+import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { METHOD_TOOL, runMethodAction } from './tools-method'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
@@ -49,6 +50,7 @@ type Input = {
     locale: string
     originChannelId?: string
     ownerRequestId?: string
+    callerTurnKey?: string
     requestSource?: RequestSource
   }
   turnKey: string
@@ -78,6 +80,8 @@ function tool<T extends z.ZodType>(
               'A new request from the owner is required. Check the existing request instead.',
             )
           }
+          if (name === 'berga_delegate' && invalidDeadlineTurn(ctx, data.data))
+            return toolError('Ask Berga in a private turn.')
           const scope = { teamId, userId }
           const originChannelId =
             ctx.turnOrigin === 'trigger' ? await ownerBotChat(sessionId, userId) : undefined
@@ -97,6 +101,7 @@ function tool<T extends z.ZodType>(
                 locale,
                 originChannelId,
                 requestSource,
+                ...(ctx.callerTurnKey ? { callerTurnKey: ctx.callerTurnKey } : {}),
                 ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
               },
               turnKey,
@@ -140,7 +145,7 @@ async function overview({ scope, actor }: Input) {
     towerPage(scope, undefined, true),
     catalogBerga(scope, { forAgent: true }),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
-    bergaBrief(scope),
+    bergaBrief(scope, { forAgent: true }),
     berga().delegationGuide?.(scope) ?? null,
   ])
 
@@ -207,14 +212,7 @@ export function leaderTools() {
       ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
     ...(config.mexericaBergaRequiredMethod
-      ? [
-          tool(
-            'berga_method',
-            'Inspect the exact required package Skill on an owned specialist, or recheck a waiting step in this private chat after the owner asks. Use the current step receipt from the overview. Rechecking never grants access.',
-            methodAction,
-            runMethodAction,
-          ),
-        ]
+      ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]
       : []),
     tool(
       'berga_propose_bot',

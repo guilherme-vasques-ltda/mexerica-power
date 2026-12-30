@@ -5,8 +5,7 @@ import { queryOptions } from '@tanstack/react-query'
 
 import { queryKeys } from '../../lib/query/keys.ts'
 import { askHome, HomeError } from '../home/client.ts'
-import { capability, request, taskScope } from '../personal-tasks/client.ts'
-import { unreachable } from '../personal-tasks/usePersonalTasks.ts'
+import { capability, request, taskScope, unreachable } from '../personal-tasks/client.ts'
 
 import { parseReminders } from './calendarPersonal.ts'
 

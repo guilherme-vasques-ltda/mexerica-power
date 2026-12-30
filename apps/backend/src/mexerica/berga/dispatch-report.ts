@@ -3,7 +3,7 @@ import { config } from '@/config'
 
 import { stepField } from './dispatch-deps'
 import { methodReportFilter } from './dispatch-method'
-import { bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
+import { bergaRequests, clip, isTerminal, LIMITS, MISSING_OUTCOME } from './dispatch-store'
 import { outcomeStatus, readStepOutcome } from './step-outcome'
 import { ingestRepeat } from './until/report'
 
@@ -27,7 +27,7 @@ function mappedReport(report: Report) {
       return {
         status: 'ready' as BergaStepStatus,
         reason: MISSING_OUTCOME_REASON,
-        reasonCode: 'missing_outcome' as const,
+        reasonCode: MISSING_OUTCOME,
       }
 
     return { status: outcomeStatus(parsed.kind), outcome: parsed }
@@ -70,6 +70,37 @@ async function ingestReportLegacy(doc: BergaRequestDoc, step: StoredStep, report
   return result.modifiedCount > 0
 }
 
+function canApplyReport(step: StoredStep, mapped: ReturnType<typeof mappedReport>, at: Date) {
+  const field = (name: string) => stepField(step.index, name)
+  const reviewOpen = {
+    status: 'running' as const,
+    stopRequestedAt: { $exists: false },
+    expiringAt: { $exists: false },
+    deadlineAt: { $gt: at },
+  }
+
+  if (mapped.reasonCode === MISSING_OUTCOME)
+    return {
+      ...reviewOpen,
+      // A plain ready already released any dependents. A later unverified report
+      // cannot retract that result or place an already finished request on hold.
+      $or: [
+        { [field('status')]: { $in: ['starting', 'running', 'waiting'] } },
+        { [field('status')]: 'ready', [field('reasonCode')]: MISSING_OUTCOME },
+      ],
+    }
+
+  const closesReview =
+    mapped.status === 'done' || mapped.status === 'blocked' || mapped.status === 'failed'
+
+  return {
+    $or: [
+      { [field('reasonCode')]: { $ne: MISSING_OUTCOME } },
+      ...(closesReview ? [reviewOpen] : []),
+    ],
+  }
+}
+
 /** A report changes its step once, and an older one never replaces a newer one; after an outcome, a different report is held for review. */
 export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, report: Report) {
   if (step.methodWait || (step.methodResumeAt && report.at < step.methodResumeAt)) return false
@@ -78,15 +109,12 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
   const field = (name: string) => stepField(step.index, name)
   const at = new Date()
   const mapped = mappedReport(report)
-  const refused = isTerminal(mapped.status)
-    ? ['pending', 'stopped', 'skipped', 'failed']
-    : ['pending', 'stopped', 'skipped']
   const set: Record<string, unknown> = {
     [field('status')]: mapped.status,
     [field('summary')]: clip(report.summary, LIMITS.summary),
     [field('reportId')]: report.id,
     [field('reportedAt')]: report.at,
-    ...(isTerminal(mapped.status) ? { [field('finishedAt')]: at } : {}),
+    ...(isTerminal(mapped.status) && !mapped.reasonCode ? { [field('finishedAt')]: at } : {}),
     updatedAt: at,
   }
   const unset: Record<string, ''> = {}
@@ -104,6 +132,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
   else unset[field('reason')] = ''
   if ('reasonCode' in mapped && mapped.reasonCode) set[field('reasonCode')] = mapped.reasonCode
   else unset[field('reasonCode')] = ''
+  if (mapped.reasonCode === MISSING_OUTCOME) unset[field('finishedAt')] = ''
 
   const result = await bergaRequests().updateOne(
     {
@@ -111,12 +140,17 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
       [field('sessionId')]: step.sessionId,
       ...methodReportFilter(step, report.at),
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
-      [field('status')]: { $nin: refused },
+      [field('status')]: { $nin: ['pending', 'stopped', 'skipped', 'failed'] },
       [field('reportId')]: { $ne: report.id },
       [field('outcome')]: { $exists: false },
-      $or: [
-        { [field('reportedAt')]: { $exists: false } },
-        { [field('reportedAt')]: { $lte: report.at } },
+      $and: [
+        canApplyReport(step, mapped, at),
+        {
+          $or: [
+            { [field('reportedAt')]: { $exists: false } },
+            { [field('reportedAt')]: { $lte: report.at } },
+          ],
+        },
       ],
     },
     {
@@ -135,7 +169,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
       ...methodReportFilter(step, report.at),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
-      [field('outcome')]: { $exists: true },
+      [field('outcome.at')]: { $lte: report.at },
       $or: [
         { [field('heldReport.at')]: { $exists: false } },
         { [field('heldReport.at')]: { $lte: report.at } },

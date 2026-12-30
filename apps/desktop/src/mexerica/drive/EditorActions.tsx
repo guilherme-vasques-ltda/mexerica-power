@@ -17,6 +17,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
 
+import { WikiPanel } from './WikiPanel'
 import { History } from './EditorHistory'
 import { Comments, Sharing } from './EditorPanels'
 
@@ -24,7 +25,7 @@ import type { EditorProps } from './contract'
 import type { Session } from './EditorSession'
 
 type Action = 'archive' | 'restore' | 'publish' | 'unpublish' | 'close'
-type Panel = 'history' | 'share' | 'comments'
+type Panel = 'wiki' | 'history' | 'share' | 'comments'
 type Props = Pick<EditorProps, 'wiki' | 'choices' | 'teamId' | 'onClose' | 'sharing'> & {
   session: Session
   selection: string
@@ -102,13 +103,16 @@ export function EditorActions({
   const publishable = !wiki && hasSequence && !head.archived && head.canPublish
   const manageable = !wiki && hasSequence && head.canManage
   const canShare = manageable && head.scope === 'personal' && !head.archived
+
+  if (panel === 'wiki' && !wiki && !publishable) close()
   const busy = Boolean(pending)
   const copy = dialog && confirmation(dialog.version)[dialog.action]
 
   const stale =
     dialog &&
     dialog.action !== 'close' &&
-    (dialog.version !== head.version ||
+    (((dialog.action === 'publish' || dialog.action === 'unpublish') && !publishable) ||
+      dialog.version !== head.version ||
       dialog.sequence !== head.sequence ||
       dialog.conflict !== session.manageConflict)
 
@@ -161,6 +165,21 @@ export function EditorActions({
           onClick={() => setPanel('share')}
         />
       )}
+      {head.references && (wiki || publishable) && (
+        <Button size="xs" variant="secondary" onClick={() => setPanel('wiki')}>
+          {t('Citations')}
+          {!wiki && head.needsReview && <strong> · {t('Needs review')}</strong>}
+        </Button>
+      )}
+      {panel === 'wiki' && (
+        <WikiPanel
+          key={JSON.stringify([teamId, head.id, head.sequence, head.edition])}
+          session={session}
+          teamId={teamId}
+          wiki={wiki}
+          close={close}
+        />
+      )}
       {publishable && (
         <Button
           size="xs"
@@ -178,7 +197,7 @@ export function EditorActions({
         ask={ask}
       />
       {panel === 'comments' && !wiki && <Comments {...shared} selection={selection} />}
-      {panel === 'history' && !wiki && <History session={session} teamId={teamId} close={close} />}
+      {panel === 'history' && !wiki && <History {...shared} teamId={teamId} />}
       {panel === 'share' && canShare && <Sharing {...shared} teamId={teamId} />}
       {dialog && !stale && copy && (
         <ConfirmDialog

@@ -150,7 +150,7 @@ struct AgentPage: View {
             .task(id: store.selectedTeam?.id) { await loadInvitations() }
             // A runtime that joined while the app was away shows when it comes back.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await store.loadRuntimes() }; Task { await loadInvitations() } }
+                if phase == .active { store.listChanges.touch(); Task { await store.loadRuntimes() }; Task { await loadInvitations() } }
             }
             .onChange(of: store.teamsPhase) { _, phase in if phase == .loaded { openPushTarget() } }
             .onChange(of: PushNotifications.shared.pendingTarget) { _, _ in openPushTarget() }
@@ -371,25 +371,10 @@ struct AgentPage: View {
                 .buttonStyle(.plain)
                 .disabled(store.creatingBot)
             } else {
-                NavigationLink(value: conversation.sessionId) {
-                    ConversationRow(conversation: conversation, hidden: item.hidden, depth: item.depth) {
-                        // Under a project, the line already says which.
-                        if item.depth == 0 { MexericaProjectTag(projectId: conversation.mexericaProjectId) }
-                        threads(item)
-                    }
-                        .background(alignment: .leading) {
-                            ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
-                        }
-                }
-                .navigationLinkIndicatorVisibility(.hidden)
+                taskLink(item)
             }
         }
-        .listRowBackground(selectionBackground(for: conversation.sessionId))
-        // The state gutter starts at the screen's edge; the row's own metrics place the rest.
-        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
-        .listSectionSeparator(.hidden, edges: .top)
-        // A separator would cut through the lines of an open tree.
-        .listRowSeparator(.hidden)
+        .modifier(AgentRowPlacement(background: selectionBackground(for: conversation.sessionId)))
         if page == .chats {
             row.conversationSwipeActions(
                 row: ConversationSwipeRowCapabilities(
@@ -413,16 +398,42 @@ struct AgentPage: View {
                 BotConversationPreview(conversation: conversation, title: store.title(of: conversation))
             }
         } else {
-            row.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if let acted, acted.canArchive {
-                    Button {
-                        if acted.isBot { archivingBot = acted }
-                        else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
-                    } label: { Label("Archive", image: "lucide-archive") }
-                    .tint(Theme.swipeAction)
-                }
+            row.swipeActions(edge: .trailing, allowsFullSwipe: false) { archiveAction(acted) }
+                .contextMenu { if let acted { rowActions(acted, tinted: false) } }
+        }
+    }
+
+    /// A row of the Tasks list, which can hold hundreds. It is always one view, with no `if` around it,
+    /// so the `List` builds only the rows on screen; `agentRow` makes it build every one to count them.
+    private func taskRow(_ item: NestedConversation) -> some View {
+        taskLink(item)
+            .modifier(AgentRowPlacement(background: selectionBackground(for: item.id)))
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) { archiveAction(item.conversation) }
+            .contextMenu { rowActions(item.conversation, tinted: false) }
+    }
+
+    private func taskLink(_ item: NestedConversation) -> some View {
+        NavigationLink(value: item.id) {
+            ConversationRow(conversation: item.conversation, hidden: item.hidden, depth: item.depth) {
+                // Under a project, the line already says which.
+                if item.depth == 0 { MexericaProjectTag(projectId: item.conversation.mexericaProjectId) }
+                threads(item)
             }
-            .contextMenu { if let acted { rowActions(acted, tinted: false) } }
+            .background(alignment: .leading) {
+                ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
+            }
+        }
+        .navigationLinkIndicatorVisibility(.hidden)
+    }
+
+    @ViewBuilder
+    private func archiveAction(_ row: AgentConversation?) -> some View {
+        if let row, row.canArchive {
+            Button {
+                if row.isBot { archivingBot = row }
+                else { Task { await store.archive(sessionId: row.sessionId, teamId: row.teamId) } }
+            } label: { Label("Archive", image: "lucide-archive") }
+            .tint(Theme.swipeAction)
         }
     }
 
@@ -586,7 +597,7 @@ struct AgentPage: View {
                 if unreadOnly || !store.search.isEmpty {
                     Section { ForEach(unreadOnly ? store.unreadTasks(keeping: openChat?.id) : ConversationNesting.nest(store.listedConversations)) { item in agentRow(item) } }
                 } else {
-                    WorkList { item in agentRow(item) }
+                    WorkList { item in taskRow(item) }
                 }
                 Section {
                     if !unreadOnly, !store.archived.isEmpty || store.archivedFailed {
@@ -685,6 +696,20 @@ struct AgentPage: View {
                        identifier: "bots.empty")
             // The list under it still takes the pull to refresh.
             .allowsHitTesting(false)
+    }
+}
+
+private struct AgentRowPlacement<Background: View>: ViewModifier {
+    let background: Background
+
+    func body(content: Content) -> some View {
+        content
+            .listRowBackground(background)
+            // The state gutter starts at the screen's edge; the row's own metrics place the rest.
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
+            .listSectionSeparator(.hidden, edges: .top)
+            // A separator would cut through the lines of an open tree.
+            .listRowSeparator(.hidden)
     }
 }
 

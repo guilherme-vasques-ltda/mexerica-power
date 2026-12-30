@@ -25,11 +25,17 @@ type Options = {
   permissions: () => Promise<MacPermissions>
   ask: (permission: MacPermission) => void
   surface: () => Pick<Sample, 'windowFrame'> | null
+  /** The window in front, looked at without holding the process. */
+  look: (signal: AbortSignal) => Promise<Sample | null>
+  /** Gets the capture helper ready while the person aims. */
+  ready: () => void
   own: () => boolean
   /** Whether the window in front may be looked at. */
   allowed: () => boolean
   /** The file that says the example was already shown. */
   seen: string
+  /** The gesture worked once more. */
+  learned?: () => void
   changed: () => void
 }
 
@@ -38,6 +44,8 @@ const FRONT_MS = 1_000
 /** The button waits this long for a click, so a forgotten one does not take a later click. */
 const AIM_MS = 30_000
 const WATCH_MS = 1_500
+/** The area dragged over is drawn again this often while the pointer rests or the crop is made. */
+const REDRAW_MS = 300
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export function createPointing(options: Options) {
@@ -46,6 +54,47 @@ export function createPointing(options: Options) {
   let lesson = false
   let aiming: ReturnType<typeof setTimeout> | undefined
   let watching: ReturnType<typeof setInterval> | undefined
+  let dragging: ReturnType<typeof setInterval> | undefined
+  let area: PointAim | undefined
+  let seen: Sample | null = null
+  let looking = false
+
+  const look = () => options.look(AbortSignal.timeout(FRONT_MS)).catch(() => null)
+
+  /** Draws at once over the window last seen. Only the crop needs a window looked at right then. */
+  function draw() {
+    const grant = controller.grant()
+
+    if (state() !== 'pointing') undraw()
+    else if (grant && area && seen) controller.setPointDragRegion(grant, area, seen)
+  }
+
+  function undraw() {
+    clearInterval(dragging)
+    dragging = undefined
+    area = undefined
+    seen = null
+  }
+
+  async function glance() {
+    if (looking) return
+    looking = true
+    const now = await look()
+
+    looking = false
+    if (state() === 'pointing') seen = now
+    draw()
+  }
+
+  function drag(aim: PointAim) {
+    area = aim
+    draw()
+    dragging ??= setInterval(() => {
+      draw()
+      void glance()
+    }, REDRAW_MS)
+    dragging.unref()
+  }
 
   function say(next: PointProblem | null) {
     clearTimeout(aiming)
@@ -83,6 +132,8 @@ export function createPointing(options: Options) {
     controller.beginPointing()
     if (state() === 'pointing') {
       say(null)
+      options.ready()
+      void glance()
 
       return true
     }
@@ -91,22 +142,26 @@ export function createPointing(options: Options) {
     return false
   }
 
+  /** The window under what was picked, or the one in front when its time is over. */
   async function front(aim: PointAim) {
     const x = 'width' in aim ? aim.x + aim.width / 2 : aim.x
     const y = 'width' in aim ? aim.y + aim.height / 2 : aim.y
     const until = Date.now() + FRONT_MS
 
-    while (Date.now() < until && state() === 'pointing') {
-      const frame = options.surface()?.windowFrame
+    for (;;) {
+      const now = await look()
+      const frame = now?.windowFrame
 
       if (
-        frame &&
-        x >= frame.x &&
-        y >= frame.y &&
-        x < frame.x + frame.width &&
-        y < frame.y + frame.height
+        Date.now() >= until ||
+        state() !== 'pointing' ||
+        (frame &&
+          x >= frame.x &&
+          y >= frame.y &&
+          x < frame.x + frame.width &&
+          y < frame.y + frame.height)
       )
-        return
+        return now
       await wait(60)
     }
   }
@@ -114,10 +169,26 @@ export function createPointing(options: Options) {
   async function take(aim?: PointAim) {
     clearTimeout(aiming)
     if (state() !== 'pointing') return
-    if (aim) await front(aim)
-    if (await controller.capturePointing({ aim })) {
+    const gesture = controller.grant()?.generation
+    let first: Sample | null = null
+    let taken = false
+
+    // Each try makes every check. The same window, changed for an instant, such as by a new title,
+    // gets a second one instead of asking the person to click again. Another window never does.
+    for (let tries = 0; !taken && tries < 2 && state() === 'pointing'; tries++) {
+      const now = await (aim ? front(aim) : look())
+
+      if (controller.grant()?.generation !== gesture) return
+      if (first && (now?.windowId !== first.windowId || now.appPid !== first.appPid)) break
+      first = now
+      taken = await controller.capturePointing({ aim, seen: now })
+      if (!now) break
+    }
+    if (!taken && controller.grant()?.generation !== gesture) return
+    if (taken) {
       say(null)
       learned()
+      options.learned?.()
     } else if (state() === 'pointing') await fail()
   }
 
@@ -127,9 +198,7 @@ export function createPointing(options: Options) {
       clearTimeout(aiming)
       controller.leavePointing()
     } else if (gesture === 'drag') {
-      const grant = controller.grant()
-
-      if (grant && aim) controller.setPointDragRegion(grant, aim)
+      if (aim) drag(aim)
     } else void take(aim)
   }
 
@@ -188,6 +257,7 @@ export function createPointing(options: Options) {
     close() {
       clearInterval(watching)
       clearTimeout(aiming)
+      undraw()
       problem = null
       lesson = false
     },

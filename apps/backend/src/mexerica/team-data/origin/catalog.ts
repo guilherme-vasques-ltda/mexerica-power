@@ -42,6 +42,7 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
     kept('A public client; only the person’s grants go'),
     kept('A public client; only the person’s grants go'),
   ],
+  mcp_oauth_connections: [none('Personal grants'), by('account-identity')],
   mcp_oauth_refresh_tokens: [none('Personal grants'), by('account-identity')],
   memory_runtime_attributions: [
     pending('purgeConversationAttribution(C) and D(T)'),

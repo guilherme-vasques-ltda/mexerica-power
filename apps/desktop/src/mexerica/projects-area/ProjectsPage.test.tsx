@@ -56,18 +56,24 @@ mock.module('../../components/ui/select', () => ({
     ),
 }))
 let manageOn = false
+let wikiFeatures: string[] = []
 
+let listRead = true
+let retries = 0
 const projectQueries = { ...(await import('../projects/queries')) }
 
 mock.module('../projects/queries', () => ({
   ...projectQueries,
-  useCapability: () => false,
+  useCapability: (_team: string, key: string) => wikiFeatures.includes(key),
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
   useProjectBotEnabled: () => false,
   useProjectCatalog: () => ({
-    projects: [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
-    complete: true,
+    projects: listRead ? [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }] : [],
+    complete: listRead,
+    loading: false,
+    failed: !listRead,
+    retry: () => retries++,
   }),
 }))
 let chatOffered = true
@@ -87,6 +93,9 @@ mock.module('../projects/DecisionExplorer', () => ({
       'data-project': props.initialProject,
       'data-decision': props.initialDecision,
     }),
+}))
+mock.module('../projects/ProjectNotes', () => ({
+  ProjectNotes: () => <div data-wiki-notes="" />,
 }))
 mock.module('./home/ProjectHome', () => ({ ProjectHome: () => null }))
 mock.module('./CaptainChat', () => ({
@@ -199,6 +208,32 @@ test('an older server keeps the page closed', async () => {
   }
 })
 
+test('shared projects offer a single Wiki entry for decisions and notes', async () => {
+  wikiFeatures = ['decisions', 'projectWiki']
+  const view = await render(P, 'ana')
+
+  try {
+    assert.equal(
+      [...view.container.querySelectorAll('button')].filter((item) => item.textContent === 'Wiki')
+        .length,
+      1,
+    )
+    await act(() => button(view.container, 'Wiki').click())
+    assert.deepEqual(view.opened, [['filter', `${P}/wiki`]])
+    const wiki = await render(`${P}/wiki`, 'ana')
+
+    try {
+      assert.ok(wiki.container.querySelector('[data-wiki-notes]'))
+      assert.ok(wiki.container.querySelector('[data-decision]'))
+    } finally {
+      await wiki.close()
+    }
+  } finally {
+    await view.close()
+    wikiFeatures = []
+  }
+})
+
 test('a Wiki address opens its exact decision even without the Projects area', async () => {
   enabled = false
   const view = await render(`${P}/wiki/${G}`, 'ana')
@@ -226,6 +261,31 @@ test('projects show groups, work going on and what waits for the person', async 
     assert.deepEqual(view.opened, [['filter', P]])
   } finally {
     await view.close()
+  }
+})
+
+test('a list that could not be read says so and tries again, never that there are no projects', async () => {
+  listRead = false
+  const view = await render('')
+
+  try {
+    assert.match(view.container.textContent ?? '', /Could not load the projects/)
+    assert.doesNotMatch(view.container.textContent ?? '', /0 projects|No projects yet/)
+    await act(() => button(view.container, 'Retry').click())
+    assert.equal(retries, 1)
+    enabled = false
+    const offline = await render('')
+
+    try {
+      assert.match(offline.container.textContent ?? '', /Could not load the projects/)
+      assert.doesNotMatch(offline.container.textContent ?? '', /not available on this server/)
+    } finally {
+      await offline.close()
+    }
+  } finally {
+    await view.close()
+    listRead = true
+    enabled = true
   }
 })
 

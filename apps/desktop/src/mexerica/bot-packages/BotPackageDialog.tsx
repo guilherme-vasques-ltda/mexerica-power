@@ -2,15 +2,23 @@ import { useBotRuntimeCard } from '../../components/channels/BotImportRuntime'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { mexeriquinhaArt } from '../mexeriquinhas'
+import { ReadFailed } from '../whatsapp/ReadFailed'
 
 import { isNewer } from './contract'
+import { InstalledRoutineChecks } from './InstalledRoutineChecks'
 import { Requirements } from './Requirements'
 import { packageText } from './texts'
 import { useAddPackage } from './use-add-package'
-import { useInstalledBots, useUpdateBotPackage } from './use-bot-packages'
+import {
+  packageRoutineReview,
+  useInstalledPackages,
+  useRoutineReviewOffer,
+  useUpdateBotPackage,
+} from './use-bot-packages'
 
 import type { BotPackageCard, PackageItem } from './contract'
 import type { ReactNode } from 'react'
@@ -61,14 +69,20 @@ export function BotPackageDialog({
   card,
   onClose,
   onOpen,
+  onNavigate,
 }: {
   teamId: string
   card: BotPackageCard
   onClose: () => void
   onOpen: (sessionId: string) => void
+  onNavigate: () => void
 }) {
   const runtime = useBotRuntimeCard(teamId)
-  const installed = useInstalledBots(teamId, card.id)
+  const installations = useInstalledPackages(teamId)
+  const installed = installations.data?.filter((bot) => bot.packageId === card.id) ?? []
+  const reviewEnabled = packageRoutineReview.use()
+  const routineReviewOffered = useRoutineReviewOffer()
+  const review = reviewEnabled && routineReviewOffered && card.routines.length > 0
   const update = useUpdateBotPackage(teamId)
   const { add, busy, error } = useAddPackage(teamId, card, (chatId) => {
     onOpen(chatId)
@@ -136,25 +150,47 @@ export function BotPackageDialog({
           </div>
         </div>
         {runtime.card}
+        {review && installations.isPending && (
+          <p className="text-xs text-tertiary">{t('Loading…')}</p>
+        )}
+        {review && installations.isError && (
+          <ReadFailed
+            text={t('Could not check routines')}
+            onRetry={() => void installations.refetch()}
+          />
+        )}
         {installed.length > 0 && (
           <section className="space-y-2" aria-label={packageText.have()}>
             <h4 className="font-medium">{packageText.have()}</h4>
             <ul className="space-y-2">
               {installed.map((bot) => (
-                <li key={bot.botId} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{bot.name || card.name}</span>
-                  {isNewer(card.version, bot.version) ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      aria-label={packageText.updateNamed(bot.name || card.name)}
-                      disabled={update.isPending || busy}
-                      onClick={() => update.mutate({ bot: bot.botId, packageId: card.id })}
-                    >
-                      {update.isPending ? packageText.updating() : packageText.update()}
-                    </Button>
-                  ) : (
-                    <span className="text-xs text-tertiary">{packageText.upToDate()}</span>
+                <li
+                  key={bot.botId}
+                  className={review ? 'space-y-2 border-t border-line-control py-2' : undefined}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <bdi className="min-w-0 truncate">{bot.name || card.name}</bdi>
+                    {isNewer(card.version, bot.version) ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={packageText.updateNamed(bot.name || card.name)}
+                        disabled={update.isPending || busy}
+                        onClick={() => update.mutate({ bot: bot.botId, packageId: card.id })}
+                      >
+                        {update.isPending ? packageText.updating() : packageText.update()}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-tertiary">{packageText.upToDate()}</span>
+                    )}
+                  </div>
+                  {review && (
+                    <InstalledRoutineChecks
+                      teamId={teamId}
+                      bot={bot.botId}
+                      names={card.routines}
+                      onNavigate={onNavigate}
+                    />
                   )}
                 </li>
               ))}
@@ -182,7 +218,7 @@ export function BotPackageDialog({
           {card.routines.length > 0 && (
             <Part title={packageText.routines()} count={card.routines.length}>
               <p className="text-xs">{packageText.routinesOff()}</p>
-              <Lines lines={card.routines} />
+              <Lines lines={card.routines.map(({ name }) => name)} />
             </Part>
           )}
           <Part title={packageText.instructions()}>

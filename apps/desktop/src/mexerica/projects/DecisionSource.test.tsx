@@ -7,6 +7,7 @@ import { act } from 'react'
 
 import type { DecisionRequest, DecisionRevision } from '../../../shared/mexerica/project-decisions'
 import type { ProjectOperation } from './contract'
+import type { ReactNode } from 'react'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -50,6 +51,8 @@ const before: DecisionRevision = {
 }
 let current = before
 let allowed = true
+let offline = false
+let checkedVersion = 2
 const calls: DecisionRequest[] = []
 const history: DecisionRevision[] = []
 const ok = (value: unknown) => ({ ok: true, value })
@@ -58,9 +61,41 @@ Object.assign(dom, {
   api: {
     mexericaProjects: async (_team: string, request: ProjectOperation) => {
       if (request.kind === 'capabilities')
-        return ok({ projects: 1, projectDecisions: 1, projectDecisionWrites: 1 })
+        return ok({
+          projects: 1,
+          projectDecisions: 1,
+          projectDecisionWrites: 1,
+          decisionDeliveryChecks: 1,
+          deliverables: 1,
+        })
+      if (request.kind === 'readDeliveryCheck')
+        return allowed
+          ? ok({
+              checkId: id,
+              canManage: true,
+              version: checkedVersion,
+              status: 'divergent',
+              expected: '2027-02-05T21:00:00.000Z',
+              expectedTimeZone: 'America/Sao_Paulo',
+              checkedAt: '2027-02-04T00:00:00Z',
+              items: [
+                {
+                  id,
+                  title: 'Draft page',
+                  revision: 1,
+                  status: 'divergent',
+                  value: '2027-02-05T20:00:00-03:00',
+                  line: 4,
+                },
+                null,
+              ],
+            })
+          : { ok: false, status: 404, message: 'Not found' }
+      if (request.kind === 'list') return ok({ projects: [{ ...project, canEdit: true }] })
+      if (request.kind === 'decisions') return ok({ items: [{ id, current }] })
       if (request.kind === 'decision') {
         calls.push(request)
+        if (offline) throw new Error('fetch failed')
 
         return allowed
           ? ok({
@@ -130,19 +165,20 @@ mock.module('../../components/ui/toast', () => ({ toast: { info: () => {}, apiEr
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { DecisionSource } = await import('./DecisionSource')
+const { DecisionExplorer } = await import('./DecisionExplorer')
 const body = dom.document.body
 let root: ReturnType<typeof createRoot>
 
-async function render(version?: number) {
+async function mount(page: ReactNode) {
   const node = dom.document.createElement('div')
 
   body.append(node)
   root = createRoot(node as unknown as HTMLElement)
-  await act(async () =>
-    root.render(<DecisionSource scope={scope} decisionId={id} version={version} />),
-  )
+  await act(async () => root.render(page))
   await tick()
 }
+const render = (version?: number) =>
+  mount(<DecisionSource scope={scope} decisionId={id} version={version} />)
 const tick = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 25))
@@ -155,6 +191,8 @@ afterEach(async () => {
   calls.length = 0
   current = before
   allowed = true
+  offline = false
+  checkedVersion = 2
 })
 async function click(name: string) {
   const button = [...body.querySelectorAll('button')].find(
@@ -180,6 +218,7 @@ async function fill(name: string, value: string) {
 
 test('a human previews and confirms a changed condition, then restores a version through a second preview', async () => {
   await render()
+  assert.doesNotMatch(body.textContent ?? '', /Check deliverables/)
   await click('Edit decision')
   await fill('Audience', 'South')
   await fill('Reason', 'New delivery area')
@@ -229,6 +268,107 @@ test('a card only shows the current decision, and a failed refresh hides its con
   assert.ok(!body.textContent?.includes('R$ 300'))
 })
 
+test('coming back to the window keeps the open editor, what was typed and what it started from', async () => {
+  const written = (summary: string) => ({ ...before.decision!, summary })
+
+  current = { ...before, decision: written('Written by Ana') }
+  await render()
+  await click('Edit decision')
+  await fill('Audience', 'South')
+  await fill('Reason', 'New delivery area')
+  current = { ...before, version: 2, decision: written('Written by Bia') }
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  await click('Preview')
+  const preview = calls.findLast((op) => op.kind === 'decisionPreview')
+
+  assert.ok(preview?.kind === 'decisionPreview' && preview.proposal.action === 'edit')
+  assert.equal(preview.proposal.reason, 'New delivery area')
+  assert.equal(preview.proposal.conditions[0]?.action, 'set')
+  // Sending Ana's untouched summary back would undo what Bia wrote.
+  assert.equal(preview.proposal.summary, undefined)
+})
+
+test('a card keeps its open editor and says so when someone else changes the decision', async () => {
+  await render(1)
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  assert.doesNotMatch(body.textContent ?? '', /This decision was replaced/)
+  current = { ...before, version: 2 }
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  assert.match(body.textContent ?? '', /This decision was replaced/)
+  await click('Preview')
+  assert.ok(
+    calls.some((op) => op.kind === 'decisionPreview' && op.proposal.reason === 'New delivery area'),
+  )
+})
+
+test('a decision picked from the list keeps its editor while the list is read again', async () => {
+  await mount(
+    <DecisionExplorer
+      teamId={scope.teamId}
+      userId={scope.userId}
+      initialProject={scope.projectId}
+      fixedProject
+    />,
+  )
+  const picker = body.querySelector<HTMLButtonElement>('[aria-label="Decision"]')!
+
+  await act(async () => picker.click())
+  await tick()
+  const option = [...body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === 'Campaign',
+  )
+
+  assert.ok(option)
+  await act(async () => option.click())
+  await tick()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  await click('Preview')
+  assert.ok(
+    calls.some((op) => op.kind === 'decisionPreview' && op.proposal.reason === 'New delivery area'),
+  )
+})
+
+test('coming back without a connection keeps what was typed', async () => {
+  await render()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  offline = true
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 1_200)))
+  const reason = [...body.querySelectorAll('label')]
+    .find((item) => item.textContent?.trim() === 'Reason')
+    ?.querySelector('input')
+
+  assert.equal(reason?.value, 'New delivery area')
+})
+
+test('losing access while editing closes the editor and hides the decision', async () => {
+  await render()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  allowed = false
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  assert.ok(body.textContent?.includes('This decision is unavailable.'))
+  assert.ok(!body.textContent?.includes('Campaign'))
+})
+
 test('revocation at confirmation closes the stale preview and refreshes the live card', async () => {
   await render()
   await click('Edit decision')
@@ -240,4 +380,60 @@ test('revocation at confirmation closes the stale preview and refreshes the live
   assert.equal(current.version, 1)
   assert.ok(body.textContent?.includes('This decision is unavailable.'))
   assert.ok(!body.textContent?.includes('R$ 300'))
+})
+
+function timedDecision(): DecisionRevision {
+  return {
+    ...before,
+    version: 2,
+    decision: {
+      subject: 'Campaign',
+      conditions: [
+        {
+          kind: 'deadline',
+          key: 'deadline',
+          label: 'Deadline',
+          value: {
+            kind: 'instant',
+            instant: '2027-02-05T21:00:00.000Z',
+            timeZone: 'America/Sao_Paulo',
+          },
+        },
+      ],
+    },
+  }
+}
+
+test('only a current timed decision can check its two drafts, and lost access retires evidence', async () => {
+  current = timedDecision()
+  await render(1)
+  assert.doesNotMatch(body.textContent ?? '', /Check deliverables/)
+  await click('View current decision')
+  await click('Check deliverables')
+  assert.match(body.textContent ?? '', /Different deadline/)
+  assert.match(body.textContent ?? '', /Draft page/)
+  assert.match(body.textContent ?? '', /Not verified/)
+  assert.doesNotMatch(body.textContent ?? '', /T21:00:00/)
+  assert.match(body.textContent ?? '', /6:00 PM America\/Sao_Paulo/)
+  assert.match(body.textContent ?? '', /8:00 PM America\/Sao_Paulo/)
+  await click('Choose deliverables')
+  assert.match(
+    body.textContent ?? '',
+    /Add this deadline as a separate paragraph in both deliverables/,
+  )
+  assert.match(body.textContent ?? '', /Deadline: 2027-02-05T21:00:00.000Z/)
+  await click('Cancel')
+  allowed = false
+  await click('Check again')
+  assert.doesNotMatch(body.textContent ?? '', /Draft page/)
+  assert.match(body.textContent ?? '', /Could not check/)
+})
+
+test('a newer decision blocks the old pairing while the current screen catches up', async () => {
+  current = timedDecision()
+  checkedVersion = 3
+  await render()
+  await click('Check deliverables')
+  assert.match(body.textContent ?? '', /This decision was replaced/)
+  assert.doesNotMatch(body.textContent ?? '', /Draft page|Choose deliverables/)
 })

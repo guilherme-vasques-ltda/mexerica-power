@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { isWindows } from '../../lib/platform.ts'
 
 import { sky } from './copy.ts'
+import { canPoint } from './point-rules.ts'
 import { DEFAULT_SHORTCUTS, shortcutWords } from './shortcut-rules.ts'
 
 import type {
@@ -82,9 +83,11 @@ export function BarPoint({
   onPoint,
   state,
   shortcut = DEFAULT_SHORTCUTS.pointAndAsk,
-}: BarWiring & { state?: SessionSnapshot['state']; shortcut?: string }) {
-  if (!onPoint || update.needs || update.ending) return null
-  if (state !== 'idle' && state !== 'error' && state !== 'paused_human') return null
+}: Pick<BarWiring, 'update' | 'onPoint'> & {
+  state?: SessionSnapshot['state']
+  shortcut?: string
+}) {
+  if (!onPoint || !canPoint({ update, onPoint }, state)) return null
 
   return (
     <PointHelp

@@ -5,6 +5,7 @@
 // usable credential and single-use consumption is an indexed deleteOne.
 
 import { db } from '@/lib/db'
+import { getNuphosUserForCredential } from '@/lib/identity'
 
 import { generateOpaqueToken, hashToken } from './tokens'
 
@@ -55,6 +56,7 @@ export type McpAuthCode = {
   codeChallenge: string
   scope: string
   resource: string
+  approvedAt?: Date
   expiresAt: Date
 }
 
@@ -72,6 +74,7 @@ export async function issueAuthCode(params: {
   codeChallenge: string
   scope: string
   resource: string
+  approvedAt: Date
 }): Promise<string> {
   const code = generateOpaqueToken()
 
@@ -83,6 +86,7 @@ export async function issueAuthCode(params: {
     codeChallenge: params.codeChallenge,
     scope: params.scope,
     resource: params.resource,
+    approvedAt: params.approvedAt,
     expiresAt: new Date(Date.now() + AUTH_CODE_TTL_MS),
   })
 
@@ -100,11 +104,27 @@ export async function consumeAuthCode(code: string): Promise<McpAuthCode | null>
   return record
 }
 
-// A grant was issued its TTL before it expires, so its issue time needs no
-// field of its own and is known for grants stored before this was read.
-export function authCodeIssuedAt(record: McpAuthCode): Date {
-  return new Date(record.expiresAt.getTime() - AUTH_CODE_TTL_MS)
+// When the person approved the grant. Codes and tokens issued from it keep this
+// time. Rows stored without it were issued their TTL before they expire.
+export function authCodeApprovedAt(record: McpAuthCode): Date {
+  return record.approvedAt ?? new Date(record.expiresAt.getTime() - AUTH_CODE_TTL_MS)
 }
+
+/**
+ * The user behind a grant, unless signed out everywhere since it was approved.
+ * That time is in whole seconds, so an approval within the same second is
+ * refused too.
+ */
+export function getGrantUser(userId: string, approvedAt: Date) {
+  return getNuphosUserForCredential(userId, new Date(approvedAt.getTime() - 1000))
+}
+
+/** The person's codes for one client that were issued by `cutoff`. */
+export const authCodesIssuedBy = (userId: string, clientId: string, cutoff: Date) => ({
+  userId,
+  clientId,
+  expiresAt: { $lte: new Date(cutoff.getTime() + AUTH_CODE_TTL_MS) },
+})
 
 // ─── Refresh tokens (rotated on use) ────────────────────────────────────────
 
@@ -112,21 +132,26 @@ export type McpRefreshToken = {
   _id: string // hashToken(token)
   clientId: string
   userId: string
+  /** The connection's grant (connections.ts); absent on tokens from before it was recorded. */
+  grantId?: string
   scope: string
   resource: string
+  approvedAt?: Date
   expiresAt: Date
 }
 
 export const mcpRefreshTokens = (): Collection<McpRefreshToken> =>
   db().collection<McpRefreshToken>('mcp_oauth_refresh_tokens')
 
-const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000
+export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 export async function issueRefreshToken(params: {
   clientId: string
   userId: string
+  grantId: string
   scope: string
   resource: string
+  approvedAt: Date
 }): Promise<string> {
   const token = generateOpaqueToken()
 
@@ -134,8 +159,10 @@ export async function issueRefreshToken(params: {
     _id: hashToken(token),
     clientId: params.clientId,
     userId: params.userId,
+    grantId: params.grantId,
     scope: params.scope,
     resource: params.resource,
+    approvedAt: params.approvedAt,
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
   })
 
@@ -156,16 +183,16 @@ export function refreshTokenIssuedAt(record: McpRefreshToken): Date {
   return new Date(record.expiresAt.getTime() - REFRESH_TOKEN_TTL_MS)
 }
 
-/**
- * Drops every code and refresh token the user holds, for "sign out
- * everywhere". Access tokens are refused by their `iat` (routes/mcp.ts).
- */
-export async function revokeAllMcpOAuthGrants(userId: string): Promise<void> {
-  await Promise.all([
-    mcpAuthCodes().deleteMany({ userId }),
-    mcpRefreshTokens().deleteMany({ userId }),
-  ])
+export function refreshTokenApprovedAt(record: McpRefreshToken): Date {
+  return record.approvedAt ?? refreshTokenIssuedAt(record)
 }
+
+/** The person's refresh tokens for one client that were issued by `cutoff`. */
+export const refreshTokensIssuedBy = (userId: string, clientId: string, cutoff: Date) => ({
+  userId,
+  clientId,
+  expiresAt: { $lte: new Date(cutoff.getTime() + REFRESH_TOKEN_TTL_MS) },
+})
 
 // TTL indexes so expired codes/tokens are reaped by Mongo, and a userId
 // index for revoking them all.

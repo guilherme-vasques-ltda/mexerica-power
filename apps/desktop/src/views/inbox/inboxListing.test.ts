@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -12,8 +13,10 @@ Object.defineProperty(globalThis, 'window', {
   configurable: true,
   value: { addEventListener: () => {}, removeEventListener: () => {} },
 })
+const list = mock.fn((_team: string, _options: { includeOnboarding: boolean }) => pages.shift())
+
 mock.module('../../api.ts', {
-  namedExports: { api: { agentListConversations: () => pages.shift() } },
+  namedExports: { api: { agentListConversations: list } },
 })
 
 const { createQueryClient } = await import('../../lib/query/client.ts')
@@ -82,5 +85,27 @@ test("a listing still loading for the team left behind does not hold back the sh
   stop()
   stuck.resolve(page('left'))
   await new Promise((resolve) => setImmediate(resolve))
+  client.clear()
+})
+
+test('chat, count and Inbox share one in-flight read with setup questions per team', async () => {
+  const client = createQueryClient()
+
+  list.mock.resetCalls()
+  pages.push(Promise.resolve(page('a')), Promise.resolve(page('b')))
+  const read = (team: string) => client.fetchQuery(inboxListingQuery(team))
+  const results = await Promise.all([read('a'), read('a'), read('a'), read('b')])
+
+  assert.deepEqual(
+    results.map((rows) => rows[0]?.sessionId),
+    ['a', 'a', 'a', 'b'],
+  )
+  assert.deepEqual(
+    list.mock.calls.map(({ arguments: [team, options] }) => [team, options.includeOnboarding]),
+    [
+      ['a', true],
+      ['b', true],
+    ],
+  )
   client.clear()
 })

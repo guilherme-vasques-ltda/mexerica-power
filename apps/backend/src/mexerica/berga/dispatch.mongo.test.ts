@@ -1,5 +1,7 @@
 // BERGA delegation against a real MongoDB, through the native Task and report paths.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -9,12 +11,17 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
 import { taskReports } from '@/lib/agent/task-reports'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
+
+import { entries } from '../notebooks/store'
+import { deliverables } from '../projects/deliverables/store'
+import { projects } from '../projects/store'
 
 import { freshHandoff } from './autonomy-handoff'
 import { defaultGateDeps } from './autopilot-gate'
@@ -32,6 +39,8 @@ import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
 import { checkProgress, ingestReport, startStep } from './dispatch-step'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { proposals } from './proposal-store'
+import { confirmReviewerExecution } from './reviewer-evidence'
+import { routePolicies } from './routing-policy'
 import { answerBergaProposal, proposeBerga } from './proposals'
 import { registerBerga } from './routes'
 
@@ -70,6 +79,7 @@ useAgentRunStore({
 useThreadRuntime({
   assertThreadRuntime: () => Promise.resolve(undefined),
   currentPick: () => ({}),
+  setThreadModel: () => Promise.resolve({}),
 })
 useConversationTurn({
   executeConversationTurn: (data, _target, text) => {
@@ -116,6 +126,8 @@ const requestOf = async () => (await bergaRequests().findOne({ userId: USER }))!
 /** What report_task records for a Task under a Bot, as the native tool does. */
 async function report(taskId: string, botId: string, status: TaskStatus, summary: string) {
   const reportId = id()
+  const data =
+    status === 'done' ? { outcome: 'done', evidence: 'Checked the original source.' } : undefined
 
   await taskReports().insertOne({
     _id: reportId,
@@ -126,11 +138,16 @@ async function report(taskId: string, botId: string, status: TaskStatus, summary
     reportId,
     status,
     summary,
+    ...(data ? { data } : {}),
     createdAt: new Date(),
   })
   await agentConversations().updateOne(
     { sessionId: taskId },
-    { $set: { taskReport: { id: reportId, status, summary, at: new Date() } } },
+    {
+      $set: {
+        taskReport: { id: reportId, status, summary, ...(data ? { data } : {}), at: new Date() },
+      },
+    },
   )
 
   return reportId
@@ -163,6 +180,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         .collection(name)
         .deleteMany({ userId: { $in: [USER, OTHER] } })
     await bergaRequests().deleteMany({ userId: USER })
+    await routePolicies().deleteMany({ userId: USER })
     Object.assign(bergaDispatchDeps, real)
     await closeDb()
   })
@@ -485,6 +503,216 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     expect(current.steps.map(({ status }) => status)).toEqual(['waiting', 'running', 'pending'])
     expect(stopped).toEqual([taskId, taskId])
     expect(started.map(({ botId }) => botId)).toEqual([INBOX, AGENDA])
+  })
+
+  test('uses the owner’s exact reviewer only for the authenticated turn', async () => {
+    const requiredReviewer = { runtimeId: 'runtime-1', modelId: 'reviewer-b' }
+    const turnKey = 'owner-message'
+    const strictActor = { ...actor, callerTurnKey: 'live-execution' }
+    const review = { ...one(INBOX)[0]!, runtimeId: 'runtime-1', model: 'reviewer-b' }
+
+    await agentConversations().updateOne(
+      { sessionId: BERGA },
+      {
+        $set: {
+          claudeCodePreviewContext: {
+            activeTurnKey: strictActor.callerTurnKey,
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: turnKey,
+            requiredReviewer,
+          },
+        },
+      },
+    )
+    await expect(dispatchBerga(actor, turnKey, [review])).rejects.toThrow('new message')
+    await expect(dispatchBerga(strictActor, turnKey, one(INBOX))).rejects.toThrow('chosen model')
+    await expect(dispatchBerga(strictActor, turnKey, [review, review])).rejects.toThrow(
+      'one review',
+    )
+    await expect(
+      dispatchBerga(strictActor, turnKey, [{ ...review, model: 'reviewer-a' }]),
+    ).rejects.toThrow('chosen model')
+    await expect(
+      dispatchBerga(strictActor, turnKey, [
+        {
+          ...review,
+          projectDeadline: { projectId: randomUUID(), decisionId: randomUUID(), version: 1 },
+        },
+      ]),
+    ).rejects.toThrow('one review')
+    bergaDispatchDeps.checkReviewerRuntime = () => Promise.reject(new Error('Computer is offline'))
+    await expect(dispatchBerga(strictActor, turnKey, [review])).rejects.toThrow('offline')
+    expect(await occupied()).toBe(0)
+    expect(started).toHaveLength(0)
+
+    bergaDispatchDeps.checkReviewerRuntime = () => Promise.resolve()
+    bergaDispatchDeps.pickRoute = () =>
+      Promise.resolve({ model: 'reviewer-b', runtimeId: 'runtime-1', reason: 'Owner choice' })
+    const request = await dispatchBerga(strictActor, turnKey, [review])
+    const doc = await requestOf()
+    const step = doc.steps[0]!
+    const task = await agentConversations().findOne({ sessionId: step.sessionId })
+
+    expect(request.steps[0]?.reviewer).toEqual({
+      requestedModel: 'reviewer-b',
+      confirmedModel: null,
+    })
+    expect(task?.delegation?.requiredReviewer).toEqual(requiredReviewer)
+    expect(step.requiredReviewer).toEqual(requiredReviewer)
+    expect(started).toHaveLength(1)
+
+    await confirmReviewerExecution({ scope, requestId: doc._id, key: step.key }, requiredReviewer, {
+      stopReason: 'end_turn',
+      quota: { model_usage: [{ model: 'reviewer-b', token_count: { outputTokens: 1 } }] },
+    })
+    await deliverTaskReport(await report(step.sessionId, INBOX, 'ready', 'Human check needed.'))
+    expect(turns.at(-1)?.text).toContain('"confirmedModel":"reviewer-b"')
+
+    await agentConversations().updateOne(
+      { sessionId: BERGA },
+      { $unset: { claudeCodePreviewContext: '' } },
+    )
+    bergaDispatchDeps.pickRoute = () => Promise.resolve({ reason: 'Bot machine' })
+    const normal = await dispatchBerga(actor, 'next-message', one(INBOX))
+
+    expect(normal.steps[0]?.reviewer).toBeUndefined()
+  })
+
+  test('Berga gives only the agreed field to the two authors and never repeats or guesses it', async () => {
+    const projectId = randomUUID()
+    const decisionId = randomUUID()
+    const cutoff = '2027-02-05T18:00:00-03:00'
+    const row = { projectId, decisionId, version: 1 }
+    const request = [INBOX, AGENDA].map((botId, index) => ({
+      botId,
+      title: index ? 'Email' : 'Page',
+      prompt: 'Check the draft.',
+      projectDeadline: row,
+    }))
+    const human = { ...actor, ownerRequestId: 'owner' }
+    const date = new Date()
+    const pair = [randomUUID(), randomUUID()]
+    const project = { teamId: TEAM, projectId }
+    const team = new ObjectId(TEAM)
+
+    try {
+      await teams().insertOne({
+        _id: team,
+        ownerID: new ObjectId(USER),
+        name: 'Two authors',
+        avatarUrl: '',
+        contactEmails: [],
+        createdAt: date,
+        updatedAt: date,
+        members: [{ userId: new ObjectId(USER), role: 'EDITOR', joinedAt: date }],
+      })
+      await projects().insertOne({
+        _id: projectId,
+        teamId: TEAM,
+        createdBy: USER,
+        name: 'Internal only',
+        folder: projectId,
+        repos: [],
+        instructions: 'Private rule',
+        memberIds: [],
+        visibility: 'private',
+        revision: 1,
+        createdAt: date,
+        updatedAt: date,
+      })
+      await db()
+        .collection<{ _id: string } & Record<string, unknown>>('mexerica_notebook_entries')
+        .insertOne({
+          _id: decisionId,
+          ...project,
+          target: 'project:' + projectId,
+          audience: 'project',
+          kind: 'decision',
+          decisionSubject: 'internal sale',
+          text: 'Private text',
+          forgottenAt: null,
+          version: 1,
+          decision: {
+            subject: 'Internal sale',
+            conditions: [
+              { key: 'limit', kind: 'text', label: 'private', value: 'Internal figure' },
+              {
+                key: 'deadline',
+                kind: 'deadline',
+                label: 'Deadline',
+                value: { kind: 'instant', instant: cutoff, timeZone: 'America/Sao_Paulo' },
+              },
+            ],
+          },
+          deadlineCheck: {
+            id: randomUUID(),
+            approvedBy: USER,
+            approvedAt: date,
+            decisionVersion: 1,
+            deliverableIds: pair,
+            approvedRevisions: [1, 1],
+          },
+        })
+      for (const [index, botId] of [INBOX, AGENDA].entries()) {
+        await deliverables().insertOne({
+          _id: pair[index]!,
+          ...project,
+          folder: '',
+          kind: 'file',
+          status: 'todo',
+          title: 'Internal material',
+          content: 'Private text',
+          link: null,
+          source: { by: 'bot', userId: USER, botId },
+          revision: 1,
+          createdAt: date,
+          updatedAt: date,
+        })
+      }
+      await expect(dispatchBerga(human, 'not-assigned', request)).rejects.toHaveProperty(
+        'status',
+        409,
+      )
+      await agentConversations().updateMany(
+        { ...scope, sessionId: { $in: [INBOX, AGENDA] } },
+        { $set: { mexericaProjectId: projectId } },
+      )
+      await expect(dispatchBerga(actor, 'missing-owner', request)).rejects.toHaveProperty(
+        'status',
+        403,
+      )
+      await expect(
+        dispatchBerga(human, 'wrong-pair', [request[0]!, request[0]!]),
+      ).rejects.toHaveProperty('status', 409)
+      expect(started).toHaveLength(0)
+      const first = await dispatchBerga(human, 'two-drafts', request)
+
+      expect((await dispatchBerga(human, 'two-drafts', request)).id).toBe(first.id)
+      expect(started).toHaveLength(2)
+      expect(new Set(started.map((item) => item.botId))).toEqual(new Set([INBOX, AGENDA]))
+      for (const { prompt } of started) {
+        expect(prompt).toContain('Deadline: ' + cutoff)
+        expect(prompt).not.toMatch(
+          /Internal figure|Internal sale|Private rule|Private text|Internal material/,
+        )
+        expect(prompt).not.toContain(decisionId)
+      }
+      expect(JSON.stringify(first)).not.toContain(cutoff)
+      await entries().updateOne({ ...project, _id: decisionId }, { $inc: { version: 1 } })
+      await expect(dispatchBerga(human, 'superseded', request)).rejects.toHaveProperty(
+        'status',
+        409,
+      )
+      expect(started).toHaveLength(2)
+    } finally {
+      await Promise.all([
+        deliverables().deleteMany(project),
+        entries().deleteMany(project),
+        projects().deleteOne({ _id: projectId }),
+        teams().deleteOne({ _id: team }),
+      ])
+    }
   })
 
   test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {

@@ -24,15 +24,18 @@ export type BergaRequestView = {
   updatedAt: string
   originSessionId: string
   canStop: boolean
+  canInspectAdjustments?: true
   steps: {
     index: number
     botId: string
     title: string
     status: BergaStepStatus
+    blockedBy?: number[]
     sessionId?: string
     canOpenInterruptedTask?: true
     reason?: string
     methodWait?: MethodWait
+    reviewer?: { requestedModel: string; confirmedModel: string | null }
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
     /** The condition a repeating step waits for, its limits and its attempts; absent for any other step. */

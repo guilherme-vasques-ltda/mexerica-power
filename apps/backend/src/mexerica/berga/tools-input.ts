@@ -5,6 +5,7 @@ import { config } from '@/config'
 
 import { packageKey, requiredMethodShape } from '../bot-packages/required-method'
 
+import { deadlineRef } from './deadline-reference'
 import { validTimeZone } from './brief-policy'
 import { untilShape } from './until/types'
 
@@ -18,6 +19,11 @@ const step = z
   })
   .strict()
 const delegation = step.extend({
+  projectDeadline: deadlineRef
+    .optional()
+    .describe(
+      'Only when the owner asks you to use a confirmed two-draft check. Use the same projectId, decisionId and version from the live decision card on exactly two independent steps for the two draft authors. Do not include decision text in the prompt. The server supplies just the approved deadline.',
+    ),
   model: text(500).optional(),
   runtimeId: text(256).optional(),
   effort: text(100).optional(),

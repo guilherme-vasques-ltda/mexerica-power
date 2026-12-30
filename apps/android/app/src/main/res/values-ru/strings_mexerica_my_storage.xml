@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Подключите мое хранилище</string>
-    <string name="mexerica_my_storage_intro">Храните новые файлы Агенты в своей корзине. Mexerica проверяет корзину перед сохранением, и ваш секретный ключ никогда не возвращается в приложение.</string>
+    <string name="mexerica_my_storage_intro">Храните новые файлы Агентов в своей корзине. Mexerica проверяет корзину перед сохранением, и ваш секретный ключ никогда не возвращается в приложение.</string>
     <string name="mexerica_my_storage_choose">Выберите услугу</string>
     <string name="mexerica_my_storage_testing">Проходит тестирование</string>
     <string name="mexerica_my_storage_bucket">Название сегмента</string>

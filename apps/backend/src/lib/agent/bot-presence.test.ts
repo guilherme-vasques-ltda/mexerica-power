@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, spyOn, test } from 'bun:test'
 
 import * as runtimeQuota from '@/lib/claude-code-preview/runtime-quota'
@@ -267,4 +268,23 @@ describe('an Antigravity Bot with one model family used up', () => {
       resetsAt: RESETS,
     })
   })
+})
+
+test('a connected host missing the tool shares only a fixed reason, even mid-turn', () => {
+  const instance = computer({
+    online: false,
+    agentUnavailable: true,
+    signedIn: false,
+    probeError: '/private/details',
+  })
+
+  expect(presence({ instance }, true)).toEqual({ state: 'offline', reason: 'agent_unavailable' })
+  expect(botPresence({ runtime: { instance }, busy: false, ownerRemoved: true })).toEqual({
+    state: 'offline',
+    reason: 'owner_removed',
+  })
+  expect(
+    presence({ instance: computer({ online: false, probeError: '/private/details' }) }),
+  ).toEqual({ state: 'offline', reason: 'computer_offline' })
+  expect(presence({ instance: computer() })).toEqual({ state: 'online' })
 })

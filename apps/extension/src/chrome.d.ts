@@ -141,7 +141,9 @@ declare global {
       ): Promise<string>
       onActivated: ChromeEvent<(activeInfo: { tabId: number; windowId: number }) => void>
       onCreated: ChromeEvent<(tab: chrome.tabs.Tab) => void>
-      onRemoved: ChromeEvent<(tabId: number) => void>
+      reload(tabId: number): Promise<void>
+      onRemoved: ChromeEvent<(tabId: number, info?: { isWindowClosing: boolean }) => void>
+      onReplaced: ChromeEvent<(addedTabId: number, removedTabId: number) => void>
       onUpdated: ChromeEvent<
         (
           tabId: number,
@@ -197,6 +199,7 @@ declare global {
     debugger: {
       attach(target: { tabId?: number }, requiredVersion: string): Promise<void>
       detach(target: { tabId?: number }): Promise<void>
+      getTargets(): Promise<{ tabId?: number; attached: boolean }[]>
       sendCommand<T = Record<string, unknown>>(
         target: { tabId?: number },
         method: string,

@@ -3,20 +3,21 @@ import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
-import { db } from '@/lib/db'
+import type { Context } from 'hono'
+import type { ClientSession } from 'mongodb'
+
+import { db, withTransaction } from '@/lib/db'
 import { consumeLocal, consumeQuota } from '@/lib/download-handoff-rate-limit'
-import { verifyEmailOtp } from '@/lib/email-otp'
+import { consumeEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { revokeAllCliTokens } from '@/lib/identity/cli-tokens'
 import { revokeAllUserSessions } from '@/lib/identity/sessions'
 import { mapUser, users } from '@/lib/identity/shared'
 import { sha256Hex } from '@/lib/journal/hashing'
-import { revokeAllMcpOAuthGrants } from '@/lib/oauth/store'
+import { revokeAllMcpOAuthGrants } from '@/lib/oauth/connections'
 import { clientIp } from '@/lib/request-origin'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { endConnectionsOf } from '@/mexerica/external-mcp/store'
-
-import type { Context } from 'hono'
 
 const attempts = () =>
   db().collection<{ _id: string; count: number; expiresAt: Date }>('password_login_attempts')
@@ -142,26 +143,85 @@ export async function setPasswordWithEmailCode(input: unknown) {
   if (typeof code !== 'string')
     throw new AppError(400, 'invalid_code', 'Enter the email verification code')
   const user = await verifyEmailOtp(email, code)
+
+  await updateVerifiedPassword(user.id, email, password)
+
+  return user
+}
+
+// A support recovery never adds a sign-in method to an externally managed account.
+export const supportAccount = {
+  passwordHash: { $type: 'string' as const, $ne: '' },
+  deletedAt: { $exists: false },
+  mexericaBlockedAt: { $exists: false },
+  moderationSuspendedAt: { $exists: false },
+  googleID: { $exists: false },
+  appleID: { $exists: false },
+  oidcID: { $exists: false },
+}
+
+/** Support can request a code. Only its recipient can choose the new password. */
+export async function resetFromSupport(
+  input: unknown,
+  barred: (id: string) => Promise<boolean>,
+  record: (id: string, session: ClientSession) => Promise<void>,
+) {
+  const { email, password } = credentials(input)
+  const { code } = input as { code?: unknown }
+
+  if (typeof code !== 'string' || !/^\d{6}$/u.test(code))
+    throw new AppError(400, 'invalid_code', 'Enter the email verification code')
+  const person = await users().findOne(
+    { email, ...supportAccount },
+    { projection: { _id: 1, passwordHash: 1 } },
+  )
+
+  if (!person) throw new AppError(400, 'invalid_code', 'Invalid code')
+  const id = person._id.toHexString()
+
+  if (await barred(id)) throw new AppError(400, 'invalid_code', 'Invalid code')
+  await consumeEmailOtp(email, code, `support-password:${id}`)
+  await updateVerifiedPassword(id, email, password, { previousHash: person.passwordHash, record })
+}
+
+async function updateVerifiedPassword(
+  id: string,
+  email: string,
+  password: string,
+  support?: {
+    previousHash: string | undefined
+    record: (id: string, session: ClientSession) => Promise<void>
+  },
+) {
   const passwordHash = await passwordWork(() =>
     Bun.password.hash(password, { algorithm: 'argon2id' }),
   )
-  const result = await users().updateOne(
-    { _id: new ObjectId(user.id), deletedAt: { $exists: false } },
-    {
-      $set: {
-        passwordHash,
-        sessionsInvalidBefore: Math.floor(Date.now() / 1000),
-        updatedAt: new Date(),
+  const change = async (session?: ClientSession) => {
+    const result = await users().updateOne(
+      {
+        _id: new ObjectId(id),
+        email,
+        deletedAt: { $exists: false },
+        ...(support ? { ...supportAccount, passwordHash: support.previousHash } : {}),
       },
-    },
-  )
+      {
+        $set: {
+          passwordHash,
+          sessionsInvalidBefore: Math.floor(Date.now() / 1000),
+          updatedAt: new Date(),
+        },
+      },
+      { session },
+    )
 
-  if (!result.matchedCount)
-    throw new AppError(401, 'unauthorized', 'Account is no longer available')
+    if (!result.matchedCount)
+      throw new AppError(401, 'unauthorized', 'Account is no longer available')
+    if (support && session) await support.record(id, session)
+  }
 
-  await signOutEverywhere(user.id)
+  await (support ? withTransaction(change) : change())
 
-  return user
+  await signOutEverywhere(id)
 }
 
 /**

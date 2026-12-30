@@ -127,10 +127,10 @@ struct HomeView: View {
                    responding: openChat?.id == home.berga.chatId && openChat?.session?.isStreaming == true)
     }
 
-    private var split: some View {
-        // Collapses to a single stack when compact; side by side when wide,
-        // such as iPhone Duo's inner display and iPad.
-        NavigationSplitView(columnVisibility: columns, preferredCompactColumn: compactColumn) {
+    // Each part of Home is its own `AnyView`. Together they are one type so deep that reading it at
+    // launch used up the main thread's stack, 1 MB on an iPhone, and the app closed (0.84.0).
+    private var sidebarRoot: AnyView {
+        AnyView(
             Group {
                 if let store, let plans, let connectors {
                     pageContent
@@ -155,6 +155,12 @@ struct HomeView: View {
                     Theme.canvas
                 }
             }
+        )
+    }
+
+    private var sidebarBar: AnyView {
+        AnyView(
+            sidebarRoot
             .navigationSplitViewColumnWidth(min: 380, ideal: 400, max: 500)
             // The title and workspace actions stay above the native home tabs.
             #if os(iOS)
@@ -205,6 +211,12 @@ struct HomeView: View {
             }
             .toolbar(hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
             .toolbarBackground(page == .areas && usesMexericaBar && !home.searchOpen ? .hidden : .automatic, for: .navigationBar)
+        )
+    }
+
+    private var sidebar: AnyView {
+        AnyView(
+            sidebarBar
             #if DEBUG
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showProfile = true } }
             #endif
@@ -273,6 +285,14 @@ struct HomeView: View {
                 if CommandLine.arguments.contains("-preview-logos") { LogoPreviewGrid() }
             }
             #endif
+        )
+    }
+
+    private var split: AnyView {
+        // Collapses to a single stack when compact; side by side when wide,
+        // such as iPhone Duo's inner display and iPad.
+        AnyView(NavigationSplitView(columnVisibility: columns, preferredCompactColumn: compactColumn) {
+            sidebar
         } detail: {
             // One stable root. Collapsed, swapping the column's root between
             // these views made a reopened chat appear and vanish at once: its
@@ -283,11 +303,11 @@ struct HomeView: View {
         }
         // Wide, the list stays beside the detail. The automatic style overlays
         // it on a portrait-shaped window, where picking a chat put it away.
-        .navigationSplitViewStyle(.automatic)
+        .navigationSplitViewStyle(.automatic))
     }
 
-    private var conversationColumn: some View {
-        ZStack {
+    private var conversationColumn: AnyView {
+        AnyView(ZStack {
             if let channel = openChat?.channel {
                 ChannelView(
                     channel: channel,
@@ -316,8 +336,8 @@ struct HomeView: View {
                     // Wide layouts expose the same task-creation sheet.
                     .toolbar { newAgentItem }
             } else if page == .inbox, let inbox, let question = inbox.list.first(where: { $0.id == inbox.selected }) {
-                InboxQuestionView(inbox: inbox, question: question)
-                    .id(question.id)
+                InboxQuestionView(inbox: inbox, question: question, store: store)
+                    .id([inbox.teamId, session.user?.id ?? "", question.id, String(question.request.revision ?? 0)])
             } else {
                 Theme.canvas.ignoresSafeArea()
             }
@@ -338,11 +358,11 @@ struct HomeView: View {
                     .onAppear { store?.follow(botTask) }
                     .onDisappear { store?.follow(scenePhase == .active ? openChat?.session : nil) }
             }
-        }
+        })
     }
 
-    private var panels: some View {
-        split
+    private var arrangedSplit: AnyView {
+        AnyView(split
         .accessibilityHidden(panel != nil)
         .overlay { quickPanel }
         .quickBerga(quickBerga, current: switcherChat)
@@ -355,7 +375,11 @@ struct HomeView: View {
             portraitWindow = isPortrait
         }
         .onChange(of: sidebarLayout, initial: true) { _, _ in resetSidebarVisibility() }
-        .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() }
+        .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() })
+    }
+
+    private var panels: AnyView {
+        AnyView(arrangedSplit
         // On the split view itself, so the detail column and pushed
         // destinations see the store too — not only pageContent.
         .sheet(item: $mexericaSheet) { destination in
@@ -403,11 +427,11 @@ struct HomeView: View {
         .environment(home)
         // Wide, a conversation shows its desktop beside it, with the list put away meanwhile.
         .environment(\.desktopBeside, desktopBeside)
-        .tint(Theme.brandAccent)
+        .tint(Theme.brandAccent))
     }
 
-    private var connectedHome: some View {
-        panels
+    private var connectedHome: AnyView {
+        AnyView(panels
         .onAppear {
             var token = session.token
             #if DEBUG
@@ -501,7 +525,7 @@ struct HomeView: View {
                 await inbox?.refresh()
                 try? await Task.sleep(for: .seconds(15))
             }
-        }
+        })
     }
 
     var body: some View {
@@ -513,7 +537,8 @@ struct HomeView: View {
             if !Task.isCancelled { privateRoomEnabled = enabled }
         }
         // The workspace loads with the shell, not with one tab: a page opened first needs it too (#4040).
-        .task(id: store != nil) { await loadWorkspace() }
+        // Read again once a Home opened offline is confirmed.
+        .task(id: "\(store != nil)/\(session.unverified)") { await loadWorkspace() }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
             panel = nil
             // Another team, or none left: the old team's questions leave the badge and the detail.
@@ -714,8 +739,8 @@ struct HomeView: View {
 
     private var inboxCount: Int { (inbox?.waiting.count ?? 0) + home.inboxExtras }
 
-    private var bergaLanding: some View {
-        BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
+    private var bergaLanding: AnyView {
+        AnyView(BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
                       question: inbox?.waiting.first, openQuestion: { question in
                           guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
                           show(.inbox)
@@ -725,13 +750,13 @@ struct HomeView: View {
                 let left = -swipe.translation.width
                 if left > 60 && left > abs(swipe.translation.height) * 1.5 { showPanel(.tower) }
             })
-            .accessibilityAction(named: Text("Control Tower")) { showPanel(.tower) }
+            .accessibilityAction(named: Text("Control Tower")) { showPanel(.tower) })
     }
 
-    private var pageContent: some View {
+    private var pageContent: AnyView {
         // UIKit puts a sixth tab behind a second navigation bar, even when the
         // system tab strip is hidden. Areas and You share one native slot.
-        TabView(selection: Binding(get: { page == .you ? HomePage.areas : page }, set: show)) {
+        AnyView(TabView(selection: Binding(get: { page == .you ? HomePage.areas : page }, set: show)) {
             if usesMexericaBar, home.berga.enabled {
                 Tab("Berga", image: "mexeriquinha-berga", value: HomePage.berga) {
                     bergaLanding.mexericaTab(true)
@@ -760,7 +785,7 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, askBerga: askBerga))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga)))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -905,6 +930,14 @@ struct HomeView: View {
         }
     }
 
+    /// Search calls this after Berga has opened and the draft is ready to review.
+    private func openSearchedBerga(_ sessionId: String) {
+        guard let store else { return }
+        let chat = quickBerga.session(for: sessionId, in: store)
+        show(.berga)
+        openChat = .init(session: chat, startWriting: true)
+    }
+
     /// Opening the home tab only reads activity. Only an explicit tap opens the private conversation.
     private func askBerga(_ text: String) { openBergaChat(text, writing: !text.isEmpty) }
 
@@ -1012,16 +1045,14 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private func homeList(_ tab: HomePage) -> some View {
+    private func homeList(_ tab: HomePage) -> AnyView {
         let list = AgentPage(page: .constant(tab),
                   openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
                   insetSelection: usesCompactWorkspaceSwitcher, separateBerga: usesMexericaBar)
         if tab == .agent {
-            MexericaTasksPage(openConversation: openListed) { list }
-        } else {
-            list
+            return AnyView(MexericaTasksPage(openConversation: openListed) { list })
         }
+        return AnyView(list)
     }
 
     @ViewBuilder
@@ -1078,11 +1109,13 @@ extension ToolbarContent {
 }
 
 #if DEBUG
-/// `-preview-logos`: every brand mark from the asset catalog, to eyeball
-/// that Xcode rendered each SVG.
+/// `-preview-logos`: the icon of every AI and service, to look at them together.
 private struct LogoPreviewGrid: View {
     private var names: [String] {
-        CredentialCatalog.providers.map(\.logo) + ["logo-claude", "logo-openai", "logo-grok", "logo-antigravity", "logo-opencode", "logo-deepseek"]
+        let runtimes = ["claude", "openai", "grok", "antigravity", "opencode", "deepseek", "hermes", "pi", "cursor", "codebuddy", "minimax"]
+        return runtimes.map { "logo-" + $0 } + ConnectAiCards.cards.compactMap(\.asset) + StorageService.allCases.map(\.asset)
+            + Connector.all.map(\.logo) + ["logo-gmail", "logo-instagram", "logo-google-calendar", "logo-google-drive"]
+            + MexericaOfficialMcp.known.map(\.logo)
     }
 
     var body: some View {
@@ -1091,7 +1124,7 @@ private struct LogoPreviewGrid: View {
                 ForEach(names, id: \.self) { name in
                     VStack(spacing: 6) {
                         BrandLogo(name: name, size: 40).foregroundStyle(Theme.heading)
-                        Text(name.replacingOccurrences(of: "logo-", with: "")).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        Text(ServiceMarks.id(name)).font(.system(size: 11)).foregroundStyle(Theme.muted)
                     }
                 }
             }

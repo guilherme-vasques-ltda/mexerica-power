@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pins_pin_bot">Контакт Агент</string>
+    <string name="pins_pin_bot">Закрепить Агента</string>
     <string name="pins_unpin_bot">Открепить Агент</string>
     <string name="pins_pin">Закрепить</string>
     <string name="pins_unpin">Открепить</string>
