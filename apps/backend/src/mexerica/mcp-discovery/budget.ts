@@ -18,11 +18,25 @@ export const DISCOVERY_SURFACE = {
     },
     {
       name: 'mcp_call',
-      description: 'Call a tool from the catalog using its qualified name from the search results.',
+      description: 'Call a qualified tool or read a saved response with resultRef and view.',
       inputSchema: {
         type: 'object',
-        properties: { tool: { type: 'string', maxLength: 194 }, arguments: { type: 'object' } },
-        required: ['tool'],
+        properties: {
+          tool: { type: 'string', maxLength: 194 },
+          arguments: { type: 'object' },
+          view: {
+            type: 'object',
+            required: ['path'],
+            properties: {
+              path: { type: 'array', items: { type: 'string' } },
+              offset: { type: 'integer' },
+              limit: { type: 'integer', description: '0 for totals only.' },
+              where: { type: 'object', description: '{field, equals} for exact matching.' },
+              sum: { type: 'string', description: 'Numeric field to sum.' },
+            },
+          },
+          resultRef: { type: 'string' },
+        },
         additionalProperties: false,
       },
     },

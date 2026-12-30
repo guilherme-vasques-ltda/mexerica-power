@@ -2,8 +2,10 @@ import { fail, handleMcpHttpPayload, toolError, toolResult } from '@/lib/mcp/pro
 import { readUniqueMcpMessages } from '@/mexerica/connection-policy-mcp'
 
 import { DISCOVERY_SURFACE } from './budget'
+import { isResultReference, parseResultView } from './result-view'
 import { resolveCatalogTool, searchCatalogTools } from './tool-search'
 
+import type { ResultView } from './result-view'
 import type { CatalogTool } from './tool-search'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
@@ -12,7 +14,8 @@ export const DISCOVERY_BODY_LIMIT = 16 * 1024
 
 export type CatalogBridge<T extends CatalogTool = CatalogTool> = {
   read(): Promise<readonly T[]>
-  call(target: T, args: Uint8Array): Promise<ToolResult>
+  call(target: T, args: Uint8Array, view?: ResultView): Promise<ToolResult>
+  result?(reference: string, view: ResultView): Promise<ToolResult>
 }
 
 function catalogHandlers<T extends CatalogTool>(bridge: CatalogBridge<T>) {
@@ -28,7 +31,17 @@ function catalogHandlers<T extends CatalogTool>(bridge: CatalogBridge<T>) {
     ],
     [
       'mcp_call',
-      async ({ tool, arguments: args }) => {
+      async ({ tool, arguments: args, view: rawView, resultRef }) => {
+        const view = parseResultView(rawView)
+
+        if (rawView !== undefined && !view)
+          return toolError('Use an explicit list path and valid view options.')
+        if (resultRef !== undefined) {
+          if (!view || !isResultReference(resultRef) || tool !== undefined || args !== undefined)
+            return toolError('Use a result reference and a view without tool arguments.')
+
+          return bridge.result?.(resultRef, view) ?? toolError('This result is unavailable.')
+        }
         if (
           typeof tool !== 'string' ||
           tool.length > 194 ||
@@ -38,7 +51,7 @@ function catalogHandlers<T extends CatalogTool>(bridge: CatalogBridge<T>) {
         const target = resolveCatalogTool(await bridge.read(), tool)
 
         return target
-          ? bridge.call(target, Buffer.from(JSON.stringify(args ?? {})))
+          ? bridge.call(target, Buffer.from(JSON.stringify(args ?? {})), view)
           : toolError('This tool is not available or its name is ambiguous. Search again.')
       },
     ],

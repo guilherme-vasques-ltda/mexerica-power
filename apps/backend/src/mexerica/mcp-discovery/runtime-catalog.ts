@@ -1,15 +1,27 @@
 import { verifyPreviewMcpToken, scopedPathAllowed } from '@/lib/claude-code-preview/mcp-token'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
+import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { MODEL_CHECK_WARNING } from '@/mexerica/outside-check/warning'
 
 import { createCatalogCache } from './catalog-cache'
 import { dispatchCatalogTool } from './dispatch'
+import { createResultCache } from './result-cache'
+import { resultWindow } from './result-view'
 
 import type { CatalogBridge } from './bridge'
 import type { CatalogHandoff, CatalogTarget } from './handoff'
 import type { DiscoveryAudience } from './presentation'
+import type { CachedResult } from './result-cache'
+import type { ToolResult } from '@/lib/mcp/protocol'
 import type { TeamMcpProxyDeps } from '@/lib/mcp/proxy'
 
-type Dispatch = Parameters<typeof dispatchCatalogTool>[2]
+type Dispatch = Parameters<typeof dispatchCatalogTool>[2] & {
+  readResult?(
+    source: CachedResult['source'],
+    view: ToolResult,
+    warning: boolean,
+  ): Promise<ToolResult>
+}
 export type OwnerBoundTurn = {
   turnId: string
   live(audience: DiscoveryAudience): Promise<boolean>
@@ -24,10 +36,14 @@ type Grant = { audience: DiscoveryAudience; turn: OwnerBoundTurn; expires: numbe
 
 const TTL_MS = 60_000
 const MAX_GRANTS = 128
+const unavailable = () => toolError('This saved result is unavailable for this turn.')
+const invalid = () =>
+  toolError('This result has no matching list view. Check the path, numeric field and window size.')
 
 export function createRuntimeCatalog(now = Date.now) {
   const grants = new Map<string, Grant>()
   const cache = createCatalogCache(now)
+  const results = createResultCache(now)
 
   const open: Open = async ({ agent, teamId, path, authorization, signal }) => {
     const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined
@@ -58,6 +74,8 @@ export function createRuntimeCatalog(now = Date.now) {
       (await turn.live(audience))
 
     if (!(await live())) return
+    const dispatchFor = () =>
+      turn.dispatch(audience, { signal, authorization: `Bearer ${token}`, live })
     const bridge: CatalogBridge<CatalogTarget> = {
       read: () =>
         cache.readTargets(audience, async () => {
@@ -66,13 +84,59 @@ export function createRuntimeCatalog(now = Date.now) {
 
           return (await live()) ? revisions : new Map<string, string>()
         }),
-      async call(target, args) {
-        const dispatch = turn.dispatch(audience, { signal, authorization: `Bearer ${token}`, live })
+      async call(target, args, view) {
+        const dispatch = dispatchFor()
 
-        return dispatchCatalogTool(target, args, {
-          ...dispatch,
-          live: async (input) => ((await live()) ? dispatch.live(input) : undefined),
-        })
+        return dispatchCatalogTool(
+          target,
+          args,
+          {
+            ...dispatch,
+            live: async (input) => ((await live()) ? dispatch.live(input) : undefined),
+          },
+          view &&
+            ((result, { policyRevision }) => {
+              if (result.structuredContent === undefined) return
+              const window = resultWindow(result.structuredContent, view)
+
+              if (!window)
+                return toolError('The remote tool ran, but the requested list view is unavailable.')
+              const reference = results.put(grant, grant.expires, {
+                source: { target, policyRevision },
+                json: JSON.stringify(result.structuredContent),
+                warning: result.content.some(
+                  (block) => block.type === 'text' && block.text === MODEL_CHECK_WARNING,
+                ),
+              })
+
+              if (reference) return toolResult({ ...window, resultRef: reference })
+            }),
+        )
+      },
+      async result(reference, view) {
+        const saved = results.get(reference, grant)
+
+        if (!saved) return unavailable()
+        const { source } = saved
+        const authorized = (await bridge.read()).some(
+          (tool) =>
+            tool.serverId === source.target.serverId &&
+            tool.connectionRevision === source.target.connectionRevision &&
+            tool.tool === source.target.tool &&
+            tool.toolVersion === source.target.toolVersion,
+        )
+        if (!authorized) return unavailable()
+        const window = resultWindow(JSON.parse(saved.json) as unknown, view)
+        const dispatch = dispatchFor()
+        const checked = await dispatch.readResult?.(
+          source,
+          window ? toolResult({ ...window, resultRef: reference }) : invalid(),
+          saved.warning,
+        )
+
+        return checked && results.get(reference, grant) === saved && (await live())
+          ? checked
+          : unavailable()
       },
     }
 
