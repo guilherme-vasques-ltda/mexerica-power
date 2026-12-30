@@ -15,17 +15,17 @@ const START = [
 ].join('|')
 
 const PROMISE = new RegExp(String.raw`^${LEAD}(?:${START})(?!\p{L})(?<rest>.*)$`, 'iu')
-/** "na sexta", "on Friday": the day the agent will do it. "As vendas de sexta" is what it looks up. */
-const ON_A_DAY = [
-  String.raw`(?:n[ao]|nest[ae]|ness[ae]|est[ae]|ess[ae]|até(?: [ao])?|próxim[ao]) (?:segunda|terça|quarta|quinta|sexta|sábado|domingo|semana|mês)|(?:semana|mês) que vem|(?<!do )dia \d|daqui a|em (?:\d+|uma?|dois|duas|três|alguns|algumas|poucos|poucas) (?:minutos?|horas?|dias?|semanas?)`,
-  String.raw`(?:on|by|this) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week)(?!['’])|in (?:\d+|an?|two|three|a few) (?:minutes?|hours?|days?|weeks?)`,
-  String.raw`(?:el|este|hasta el|próximo) (?:lunes|martes|miércoles|jueves|viernes|sábado|domingo|día \d)|(?:la )?(?:próxima semana|semana que viene)|(?:en|dentro de) (?:\d+|una?|unos|unas|dos|tres) (?:minutos?|horas?|días?|semanas?)`,
+/** "na sexta", "à tarde", "in ten minutes": when the agent will do it. "As vendas de sexta" is what it looks up. */
+const LATER = [
+  String.raw`de novo|novamente|(?:n[ao]|nest[ae]|ness[ae]|est[ae]|ess[ae]|até(?: [ao])?|próxim[ao]) (?:segunda|terça|quarta|quinta|sexta|sábado|domingo|semana|mês)(?!\s+(?:aba|coluna|linha|página|parte|planilha|opção|etapa|versão))|(?<!d[aeo] )(?:segunda|terça|quarta|quinta|sexta)-feira|(?:semana|mês) que vem|(?<!do )dia \d|daqui a|(?:à|esta|nesta|pela|de) (?:tarde|noite|manhã|madrugada)|n?o (?:fim|final) d[eoa] (?:dia|tarde|semana|mês|expediente)|em (?:\p{L}+ |\d+ ){1,2}(?:minutos?|horas?|dias?|semanas?|meses)`,
+  String.raw`again|(?:on |by |this )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?!['’]|\s+\p{L})|(?:this|in the|over the) (?:week|weekend|morning|afternoon|evening)(?!['’])|at noon|in (?:\p{L}+ |\d+ ){1,3}(?:minutes?|hours?|days?|weeks?|months?)`,
+  String.raw`de nuevo|otra vez|nuevamente|(?:el|este|hasta el|próximo) (?:lunes|martes|miércoles|jueves|viernes|sábado|domingo|día \d|fin de semana)|(?:la )?(?:próxima semana|semana que viene)|(?:esta|por la|de) (?:tarde|noche|mañana)|al final del? (?:día|mes|semana)|(?:en|dentro de) (?:\p{L}+ |\d+ ){1,2}(?:minutos?|horas?|días?|semanas?|meses)`,
 ].join('|')
 
 /** A set time, a condition, a caveat or a second thought: the sentence may be the whole answer. */
 const SAYS_MORE = new RegExp(
   String.raw`[.!?…:;]\s+\S|\?|\n|\d(?:h|:\d)|(?<!\p{L})(?:às|a las|at) \d|(?<!\p{L})(?:${[
-    ON_A_DAY,
+    LATER,
     'amanhã|depois|mais tarde|hoje|quando|assim que|após|enquanto|se precisar|todos?|todas?|cada|sempre|diariamente|mas|porque|pois|com (?:ele|ela|eles|elas|você)',
     'tomorrow|later|today|tonight|when|once|after|until|next|every|daily|always|but|because|with (?:you|them|him|her)',
     'mañana|después|luego|más tarde|hoy|cuando|cada|siempre|pero|porque',
