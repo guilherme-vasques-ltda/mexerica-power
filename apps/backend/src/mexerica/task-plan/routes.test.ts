@@ -154,7 +154,7 @@ test('two returns keep only the most recent returned evidence and require a new 
   expect((await post(firstReturn)).status).toBe(200)
   const reader = await (await get('read-only')).json()
 
-  expect(reader.plan.steps[0]).toEqual({
+  expect(reader).toHaveProperty('plan.steps[0]', {
     title: 'Outline',
     lastReturn: { evidence: 'Draft 1', reason: 'Add the outline link.' },
     accepted: false,
@@ -174,7 +174,7 @@ test('two returns keep only the most recent returned evidence and require a new 
   const accepted = await post({ action: 'accept', revision: 7 })
 
   expect(accepted.status).toBe(200)
-  expect((await accepted.json()).plan.steps[0]).toEqual({
+  expect(await accepted.json()).toHaveProperty('plan.steps[0]', {
     title: 'Outline',
     evidence: 'Draft 3',
     lastReturn: { evidence: 'Draft 2' },
