@@ -28,7 +28,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
-- Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
+- Voz, ditado na Caixa de Entrada e ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
 - Convites de Agentes no celular, navegação, widgets, CarPlay: [design/celular.md](design/celular.md)
 

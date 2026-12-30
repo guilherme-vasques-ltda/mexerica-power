@@ -119,3 +119,7 @@ On Desktop, if you can connect ElevenLabs and have no working connection, open *
 ### Repeated dictation on Desktop
 
 If the person asks to send a short dictation immediately and a phrase appears unusually often, the original text stays in the draft for review. Edit it, send it as written or clear it and dictate again. This does not send a second recording to the provider.
+
+### Dictate an Inbox answer on iPhone
+
+Open a regular question and tap **Other…** if the text field is hidden. Tap the microphone beside the field and then the square. Review the text added to the draft before sending. In a form only one field records at a time. Send waits until recording and transcription finish. The X cancels the take and keeps what you typed. Leaving the question or switching accounts or teams discards an unfinished recording. Credentials, approvals and dismissal reasons have no microphone.
