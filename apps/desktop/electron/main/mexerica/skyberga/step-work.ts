@@ -10,13 +10,15 @@ import { createStepPlace, opens } from './step-place.ts'
 import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
+import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
-import { readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
+import { editsDraft, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
+import type { PendingDraft } from './step-draft.ts'
 import type { Place } from './step-place.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
@@ -38,6 +40,7 @@ type Job = RecordOfWork & {
   asked: number
   steps: WorkStep[]
   finished: Promise<void>
+  lookupClosed: boolean
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -53,7 +56,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
-  const pending = new Map<string, Place>()
+  const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
@@ -61,7 +64,7 @@ export function createStepWork(deps: Deps) {
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
     const attempted = effects
-    const cleared = new Set<EndingKind>()
+    const countedUntil = new Map<EndingKind, number>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -75,6 +78,7 @@ export function createStepWork(deps: Deps) {
     const previous = shown?.turnId === current.turnId ? shown.place : null
     const place = createStepPlace({
       steps: current.steps,
+      turnId: current.turnId,
       shown: previous,
       drafts,
       pending,
@@ -123,7 +127,7 @@ export function createStepWork(deps: Deps) {
         const go = await deps.work.checkpoint(current.grant, signal)
 
         if (!go) return 'stopped'
-        if (go.lookAgain) cleared.clear()
+        if (go.lookAgain) countedUntil.clear()
         current.grant = go.grant
         if (
           step.selector?.role === 'AXSecureTextField' ||
@@ -167,7 +171,7 @@ export function createStepWork(deps: Deps) {
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue
         }
-        if (step.ends && !cleared.has(step.ends)) {
+        if (step.ends && (countedUntil.get(step.ends) ?? 0) <= index) {
           const kind = step.ends
 
           if (
@@ -184,11 +188,9 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
-          const held = await deps.hold.wait(
-            current.grant,
-            endingOf(current.steps, index, kind, target?.window.site),
-            signal,
-          )
+          const end = attempted.countableEnd(current.steps, index, target)
+          const notice = endingOf(current.steps.slice(0, end), index, kind, target?.window.site)
+          const held = await deps.hold.wait(current.grant, notice, signal)
 
           if (!held) return 'stopped'
           // Continue counts again, but only after the place is looked at again.
@@ -200,7 +202,7 @@ export function createStepWork(deps: Deps) {
             return 'cancelled'
           }
           current.grant = held.grant
-          cleared.add(kind)
+          countedUntil.set(kind, end)
         }
         const { generation } = current.grant
         const { outcome, sent, savedOnDesktop } = await run(step)
@@ -274,7 +276,8 @@ export function createStepWork(deps: Deps) {
         }
         if (step.step?.action === 'type_text') textInDoubt = true
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
-          if (step.step?.action === 'type_text') attempted.interrupted(current.steps, index, target)
+          if (step.step?.action === 'type_text' || editsDraft(step))
+            attempted.interrupted(current.steps, index, target)
           report('unconfirmed')
           await place.settle(index, false)
           break
@@ -390,9 +393,10 @@ export function createStepWork(deps: Deps) {
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) effects = effectRecord(typed)
       const abort = new AbortController()
+      const lookupClosed = dropped.turns.has(turnId)
 
       // A stop can get here before the steps it was meant for.
-      if (asked <= dropped.at || dropped.turns.has(turnId)) abort.abort()
+      if (asked <= dropped.at || lookupClosed) abort.abort()
       const next: Job = {
         id,
         receiptId: randomUUID(),
@@ -402,6 +406,7 @@ export function createStepWork(deps: Deps) {
         grant,
         steps,
         abort,
+        lookupClosed,
         report: startingReport(id, steps),
         finished: Promise.resolve(),
       }
@@ -418,21 +423,12 @@ export function createStepWork(deps: Deps) {
     drop({ at, turnId }: { at?: number; turnId?: string } = {}) {
       if (turnId !== undefined) dropped.turns = new Set([...dropped.turns, turnId].slice(-20))
       else dropped.at = Math.max(dropped.at, at ?? -1)
-      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at))
+      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at)) {
+        if (turnId !== undefined || at === undefined) job.lookupClosed = true
         job.abort.abort()
+      }
     },
-    /** The report once the work ends, or how far it got when `ms` is up. */
-    async wait(id: string, ms: number, sessionId?: string): Promise<WorkReport | null> {
-      const current = job
-
-      if (current?.id !== id || (sessionId && current.grant.sessionId !== sessionId)) return null
-      const timer = new AbortController()
-
-      await Promise.race([current.finished, pauseFor(ms, timer.signal)])
-      timer.abort()
-
-      return reported(current)
-    },
+    ...workLookup(() => job, reported),
   }
 }
 

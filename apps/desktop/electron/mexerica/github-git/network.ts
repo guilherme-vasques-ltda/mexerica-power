@@ -168,7 +168,7 @@ export async function localGit(
 export async function localGitPaths(
   root: string,
   args: string[],
-  options: Pick<RunOptions, 'signal'> = {},
+  options: Pick<RunOptions, 'signal' | 'env'> = {},
 ) {
   return (await run(root, args, options, true)).split('\0').filter(Boolean)
 }

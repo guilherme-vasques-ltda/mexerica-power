@@ -1,5 +1,7 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+For a simple preference question repeated during the same request in your private conversation, Mexerica keeps the already open card when the question, details and choices match. Reply to that card. A new request, a changed question or a question with an attachment can produce a new card. Permissions and approvals always stay separate. The server enables this by default and its administrator can turn it off.
+
 ## Find an Appearance setting on Desktop
 
 Ask Berga where to change the clock to 24 hours. Open **Settings → Appearance → Time format** and choose **System**, **12-hour** or **24-hour**. This changes only how times look: the time zone and scheduled times stay the same.

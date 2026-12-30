@@ -62,6 +62,12 @@ export const saves = ({ direct, saveAs }: Pick<WorkStep, 'direct' | 'saveAs'>) =
 const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
+export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
+
+/** It goes out to whatever is open. */
+export const goesOut = ({ ends, direct, stays }: WorkStep) =>
+  ends !== null || (!stays && returns(direct))
+
 const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
 const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
 const EDIT_TEXT = [

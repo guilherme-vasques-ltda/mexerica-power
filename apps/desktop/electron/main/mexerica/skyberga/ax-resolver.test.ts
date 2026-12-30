@@ -77,11 +77,11 @@ const words =
 
 test('the text or the picture inside a payment button is locked as the button', async () => {
   const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
-  const inside = (label: string) => ({
+  const inside = (label: string, role: string) => ({
     ...snapshot,
     nodes: [
       snapshot.nodes[0]!,
-      { ...snapshot.nodes[1]!, label },
+      { ...snapshot.nodes[1]!, label, role },
       {
         depth: 2,
         parent_index: 1,
@@ -93,9 +93,9 @@ test('the text or the picture inside a payment button is locked as the button', 
       },
     ],
   })
-  const lockOf = async (label: string) => {
+  const lockOf = async (label: string, role: string) => {
     const found = await resolver.resolve(
-      inside(label),
+      inside(label, role),
       { ...query, role: 'AXStaticText', label: 'R$ 50' },
       signal(),
     )
@@ -105,8 +105,10 @@ test('the text or the picture inside a payment button is locked as the button', 
     return found.target.lock
   }
 
-  assert.equal(await lockOf('Comprar agora'), 'payment')
-  assert.equal(await lockOf('Ver detalhes'), null)
+  for (const role of ['AXButton', 'AXMenuButton', 'AXPopUpButton', 'AXSplitButton']) {
+    assert.equal(await lockOf('Comprar agora', role), 'payment', role)
+    assert.equal(await lockOf('Ver detalhes', role), null, role)
+  }
 })
 
 test('a click on a group lands on the payment button at its center, and only a click', async () => {
@@ -151,6 +153,11 @@ test('a click on a group lands on the payment button at its center, and only a c
   assert.deepEqual(await around({}), [null, 'payment'])
   assert.deepEqual(await around({ label: 'Ver detalhes' }), [null, null])
   assert.deepEqual(await around({ frame: { x: 80, y: 50, width: 15, height: 8 } }), [null, null])
+  for (const role of ['AXMenuButton', 'AXPopUpButton', 'AXSplitButton']) {
+    assert.deepEqual(await around({ role }), [null, 'payment'], role)
+    assert.deepEqual(await around({ role, label: 'Ver detalhes' }), [null, null], role)
+  }
+  assert.deepEqual(await around({ role: 'AXStaticText' }), [null, null])
 })
 
 test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
@@ -469,6 +476,49 @@ test('a list item opens by its name whatever its preview says, and a control tha
     )
   assert.equal(standsIn('ana')('ana, vou excluir o arquivo'), false)
   assert.equal(standsIn('ana')('ana, vou excluir o arquivo', { role: 'AXRow' }), true)
+})
+
+test('explicit requests can still match the action shown on the control', () => {
+  assert.ok(standsIn('enviar')('enviar arquivo', { description: 'Enviar' }))
+  assert.ok(standsIn('não salvar')('não salvar arquivo', { title: 'Não salvar' }))
+  const move = 'переместить файл примера в корзину'
+
+  assert.ok(standsIn(move)(move))
+})
+
+test('a status does not change which action a partial label names', () => {
+  const save = standsIn('salvar')
+
+  assert.ok(save('salvar arquivo', { title: 'Arquivo não salvo' }))
+  assert.ok(save('salvar arquivo', { title: 'Not saved yet' }))
+  assert.ok(save('salvar arquivo', { title: 'Não enviar' }))
+  assert.ok(!save('salvar arquivo', { title: '💾 Não salvar arquivo' }))
+  assert.ok(!standsIn('save')('save file', { title: 'Do not save' }))
+  assert.ok(!standsIn('enregistrer')('enregistrer le brouillon', { title: 'Ne pas enregistrer' }))
+  assert.ok(!save('salvar arquivo', { title: '保存しない' }))
+  assert.ok(!standsIn('arquivo')('arquivo de teste', { description: '📤 Compartilhar arquivo' }))
+})
+
+test('compound words in a description keep their action', async () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('settled locally')
+  })
+  const pick = (description: string) =>
+    resolver.resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, label: 'Message thread', description },
+        ],
+      },
+      { ...query, label: 'Message', floor: 'allow' },
+      signal(),
+    )
+
+  assert.deepEqual(await pick('Auto-delete this message now'), { error: 'target_not_found' })
+  assert.deepEqual(await pick('📁 Auto‑delete this message now'), { error: 'target_not_found' })
+  assert.ok('target' in (await pick('Auto-save is on')))
 })
 
 test('a part of a name finds the button, except where a wrong click costs', async () => {

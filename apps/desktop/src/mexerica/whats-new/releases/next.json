@@ -107,6 +107,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Skyberga is better at finding the buttons you ask it to use.",
+        "pt-BR": "A Skyberga identifica melhor os botões que você pede para usar.",
+        "pt-PT": "A Skyberga identifica melhor os botões que lhe pede para usar.",
+        "es": "Skyberga identifica mejor los botones que le pides que use.",
+        "es-AR": "Skyberga identifica mejor los botones que le pedís que use.",
+        "fr": "Skyberga repère mieux les boutons que vous lui demandez d’utiliser.",
+        "it": "Skyberga individua meglio i pulsanti che gli chiedi di usare.",
+        "de": "Skyberga findet besser die Schaltflächen, die es für dich nutzen soll.",
+        "pl": "Skyberga lepiej rozpoznaje przyciski, o których użycie prosisz.",
+        "ru": "Skyberga точнее находит кнопки, которые вы просите нажать.",
+        "uk": "Skyberga точніше знаходить кнопки, які ви просите натиснути.",
+        "id": "Skyberga lebih mudah menemukan tombol yang Anda minta untuk digunakan.",
+        "ja": "Skyberga が、指定されたボタンをより正確に見つけられるようになりました。",
+        "ko": "Skyberga가 사용해 달라고 요청한 버튼을 더 정확하게 찾습니다.",
+        "zh-CN": "Skyberga 能更准确地找到你让它使用的按钮。",
+        "zh-TW": "Skyberga 能更準確地找到你請它使用的按鈕。",
+        "th": "Skyberga หาปุ่มที่คุณขอให้ใช้ได้แม่นยำขึ้น",
+        "hi": "Skyberga अब उन बटनों को बेहतर पहचानता है जिन्हें आप इस्तेमाल करने को कहते हैं।",
+        "bn": "Skyberga এখন আপনি যে বোতামগুলো ব্যবহার করতে বলেন, সেগুলো আরও ভালোভাবে চিনতে পারে।",
+        "ur": "Skyberga اب ان بٹنوں کو زیادہ درستگی سے ڈھونڈتا ہے جنہیں استعمال کرنے کو آپ کہتے ہیں۔",
+        "gn": "Skyberga ohechakuaa porãve umi votõ reipotáva oipuru."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Skyberga shows progress on long requests below the bar.",
         "pt-BR": "A Skyberga mostra o andamento de um pedido longo abaixo da barra.",
         "pt-PT": "O Skyberga mostra o andamento de um pedido demorado por baixo da barra.",
@@ -180,6 +206,32 @@
         "bn": "আপনার নিজের Mac-এ **জায়গা দেখুন** চাপলে **রক্ষণাবেক্ষণ এজেন্ট** খোলে। এটি দেখায় কী জায়গা নিচ্ছে এবং শুধু সেখানে আপনার অনুমোদিত অব্যবহৃত ক্যাশ ও বিল্ড সরায়। কী দিয়ে Mac ভরছে তা Berga-কেও জিজ্ঞাসা করতে পারেন।",
         "ur": "آپ کے اپنے Mac پر **جگہ دیکھیں** سے **دیکھ بھال ایجنٹ** کھلتا ہے۔ یہ دکھاتا ہے کہ کیا جگہ لے رہا ہے اور صرف وہی غیر استعمال شدہ کیش اور بلڈز ہٹاتا ہے جنہیں آپ وہیں منظور کریں۔ آپ Berga سے بھی پوچھ سکتے ہیں کہ Mac کس چیز سے بھر رہا ہے۔",
         "gn": "Nde Mac teépe, **Ehecha pa’ũ** oipe’a **Agente Ñangareko**. Ohechauka mba’épa ojagarra pa’ũ ha ombogue umi caché ha compilación ndojepurúiva remoneĩva upépe añoite. Ikatu avei reporandu Berga-pe mba’épa omyenyhẽ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga is better at recognizing order and receipt numbers.",
+        "pt-BR": "A Skyberga reconhece melhor os números de pedidos e comprovantes.",
+        "pt-PT": "A Skyberga reconhece melhor os números de encomendas e recibos.",
+        "es": "Skyberga reconoce mejor los números de pedidos y comprobantes.",
+        "es-AR": "Skyberga reconoce mejor los números de pedidos y comprobantes.",
+        "fr": "Skyberga reconnaît mieux les numéros de commande et de reçu.",
+        "it": "Skyberga riconosce meglio i numeri degli ordini e delle ricevute.",
+        "de": "Skyberga erkennt Bestell- und Belegnummern jetzt besser.",
+        "pl": "Skyberga lepiej rozpoznaje numery zamówień i potwierdzeń.",
+        "ru": "Skyberga точнее распознаёт номера заказов и квитанций.",
+        "uk": "Skyberga точніше розпізнає номери замовлень і квитанцій.",
+        "id": "Skyberga kini lebih baik dalam mengenali nomor pesanan dan tanda terima.",
+        "ja": "Skyberga が注文番号や領収書番号をより正確に読み取れるようになりました。",
+        "ko": "Skyberga가 주문 번호와 영수증 번호를 더 정확하게 인식합니다.",
+        "zh-CN": "Skyberga 能更准确地识别订单号和收据编号。",
+        "zh-TW": "Skyberga 能更準確地辨識訂單編號和收據編號。",
+        "th": "Skyberga อ่านหมายเลขคำสั่งซื้อและหมายเลขใบเสร็จได้แม่นยำขึ้น",
+        "hi": "Skyberga अब ऑर्डर और रसीद के नंबर बेहतर पहचानता है।",
+        "bn": "Skyberga এখন অর্ডার ও রসিদের নম্বর আরও ভালোভাবে চিনতে পারে।",
+        "ur": "Skyberga اب آرڈر اور رسید کے نمبر زیادہ درستگی سے پہچانتا ہے۔",
+        "gn": "Skyberga ohechakuaa porãve umi número pedido ha recibo rehegua."
       }
     },
     {
@@ -549,27 +601,27 @@
     {
       "kind": "improved",
       "text": {
-        "en": "Before sending an isolated copy, check what’s saved, selected in Git, and still local.",
-        "pt-BR": "Antes de enviar uma cópia isolada, confira o que foi salvo, selecionado no Git e ainda está só no computador.",
-        "pt-PT": "Antes de enviar uma cópia isolada, verifica o que já está guardado, selecionado no Git e ainda só no computador.",
-        "es": "Antes de enviar una copia aislada, revisa qué está guardado, seleccionado en Git y solo en tu equipo.",
-        "es-AR": "Antes de enviar una copia aislada, revisá qué está guardado, seleccionado en Git y solo en tu equipo.",
-        "fr": "Avant d’envoyer une copie isolée, vérifiez les versions enregistrées, les fichiers sélectionnés dans Git et les modifications locales.",
-        "it": "Prima di inviare una copia isolata, controlla cosa è salvato, selezionato in Git e ancora solo sul computer.",
-        "de": "Prüfe vor dem Senden einer isolierten Kopie, was gespeichert, in Git ausgewählt und noch lokal ist.",
-        "pl": "Przed wysłaniem odizolowanej kopii sprawdź, co zostało zapisane, wybrane w Git i pozostało lokalnie.",
-        "ru": "Перед отправкой изолированной копии проверьте, что сохранено, выбрано в Git и осталось только на компьютере.",
-        "uk": "Перед надсиланням ізольованої копії перевірте, що збережено, вибрано в Git і залишилося лише на комп’ютері.",
-        "id": "Sebelum mengirim salinan terpisah, periksa yang tersimpan, dipilih di Git, dan masih lokal.",
-        "ja": "分離コピーを送信する前に、保存済みの版、Git で選択したファイル、ローカルの編集を確認できます。",
-        "ko": "격리된 사본을 보내기 전에 저장된 버전, Git에서 선택한 파일, 기기에만 남은 편집을 확인할 수 있습니다.",
-        "zh-CN": "发送隔离副本前，可以查看已保存的版本、在 Git 中选中的文件和本地编辑。",
-        "zh-TW": "傳送隔離副本前，可以查看已儲存的版本、在 Git 中選取的檔案與本機編輯。",
-        "th": "ก่อนส่งสำเนาแยก ให้ตรวจดูเวอร์ชันที่บันทึก ไฟล์ที่เลือกใน Git และการแก้ไขที่ยังอยู่ในเครื่อง",
-        "hi": "अलग कॉपी भेजने से पहले देखें क्या सहेजा गया है, Git में क्या चुना गया है और क्या अभी सिर्फ़ कंप्यूटर पर है।",
-        "bn": "আলাদা কপি পাঠানোর আগে দেখুন কী সংরক্ষিত, কী Git-এ বাছাই করা, আর কী শুধু কম্পিউটারে আছে।",
-        "ur": "الگ نقل بھیجنے سے پہلے دیکھیں کیا محفوظ ہے، Git میں کیا منتخب ہے اور کیا ابھی صرف کمپیوٹر پر ہے۔",
-        "gn": "Emondo mboyve peteĩ kopia ijeheguíva, ehecha mba’épa oñeñongatu, ojeporavo Git-pe ha opyta ko komputadórape."
+        "en": "Send only the versions selected in Git and keep later drafts on this computer. Without a selection, adding the rest of the folder takes an explicit choice.",
+        "pt-BR": "Envie só as versões selecionadas no Git e deixe os rascunhos mais novos no computador. Sem seleção, escolha se quer incluir o resto da pasta.",
+        "pt-PT": "Envia só as versões selecionadas no Git e deixa os rascunhos mais recentes no computador. Sem seleção, escolhe se queres incluir o resto da pasta.",
+        "es": "Envía solo las versiones seleccionadas en Git y deja los borradores más nuevos en el equipo. Si no hay selección, elige si quieres incluir el resto de la carpeta.",
+        "es-AR": "Enviá solo las versiones seleccionadas en Git y dejá los borradores más nuevos en tu equipo. Si no hay selección, elegí si querés incluir el resto de la carpeta.",
+        "fr": "Envoyez seulement les versions sélectionnées dans Git et gardez les brouillons plus récents sur l’ordinateur. Sans sélection, choisissez si vous voulez inclure le reste du dossier.",
+        "it": "Invia solo le versioni selezionate in Git e lascia le bozze più recenti sul computer. Se non c’è una selezione, scegli se includere il resto della cartella.",
+        "de": "Sende nur die in Git ausgewählten Versionen und behalte neuere Entwürfe auf diesem Computer. Entscheide ohne Auswahl selbst, ob der Rest des Ordners mitgeht.",
+        "pl": "Wyślij tylko wersje wybrane w Git, a nowsze szkice zostaw na tym komputerze. Bez wyboru samodzielnie zdecyduj, czy dołączyć resztę folderu.",
+        "ru": "Отправляйте только версии, выбранные в Git, а более свежие черновики оставляйте на компьютере. Если ничего не выбрано, решите, включать ли остальное содержимое папки.",
+        "uk": "Надсилайте лише версії, вибрані в Git, а новіші чернетки залишайте на комп’ютері. Якщо нічого не вибрано, вирішіть, чи додавати решту папки.",
+        "id": "Kirim hanya versi yang dipilih di Git dan simpan draf terbaru di komputer ini. Jika belum memilih, tentukan apakah ingin menyertakan isi folder lainnya.",
+        "ja": "Git で選択した版だけを送信し、新しい下書きはこのコンピューターに残せます。選択がない場合は、フォルダー内の残りを含めるか選べます。",
+        "ko": "Git에서 선택한 버전만 보내고 이후 작성한 초안은 이 컴퓨터에 남겨 두세요. 선택한 항목이 없으면 폴더의 나머지를 포함할지 선택할 수 있습니다.",
+        "zh-CN": "只发送在 Git 中选中的版本，较新的草稿留在这台电脑上。未选中内容时，可选择是否包含文件夹中的其余更改。",
+        "zh-TW": "只傳送在 Git 中選取的版本，較新的草稿留在這台電腦。未選取內容時，可選擇是否包含資料夾中的其餘變更。",
+        "th": "ส่งเฉพาะเวอร์ชันที่เลือกใน Git และเก็บฉบับร่างใหม่กว่าไว้ในเครื่อง หากไม่ได้เลือก ให้ตัดสินใจว่าต้องการรวมส่วนที่เหลือของโฟลเดอร์หรือไม่",
+        "hi": "सिर्फ़ Git में चुने गए संस्करण भेजें और नए मसौदे इसी कंप्यूटर पर रखें। कुछ न चुना हो तो तय करें कि फ़ोल्डर का बाकी हिस्सा शामिल करना है या नहीं।",
+        "bn": "শুধু Git-এ বাছাই করা সংস্করণ পাঠান আর নতুন খসড়া এই কম্পিউটারেই রাখুন। কিছু বাছাই না করলে ফোল্ডারের বাকি অংশ যোগ করবেন কি না, তা নিজে ঠিক করুন।",
+        "ur": "صرف Git میں منتخب ورژن بھیجیں اور نئے مسودے اسی کمپیوٹر پر رکھیں۔ اگر کچھ منتخب نہیں تو طے کریں کہ فولڈر کا باقی حصہ شامل کرنا ہے یا نہیں۔",
+        "gn": "Emondo umi versión ojeporavóva Git-pe añoite ha eheja umi borrador ipyahuvéva ko komputadórape. Nereiporavóiramo mba’eve, eiporavo embojútapa hembýva ñongatuhágui."
       }
     },
     {
@@ -648,6 +700,32 @@
         "bn": "GitHub থেকে নেওয়া কোনো Skill আপডেট করার আগে **আপডেট পর্যালোচনা করুন** আপনার নির্দেশনা আর নতুনটি পাশাপাশি দেখায়, আর এখানে বদলানো ফাইলগুলোর তালিকা দেয়।",
         "ur": "GitHub کی کسی Skill کو اپ ڈیٹ کرنے سے پہلے **اپ ڈیٹ کا جائزہ لیں** آپ کی ہدایات اور نئی ہدایات ساتھ ساتھ دکھاتا ہے، اور یہاں تبدیل کی گئی فائلوں کی فہرست دیتا ہے۔",
         "gn": "Embopyahu mboyve peteĩ Skill oúva GitHub-gui, **Ehecha ñembopyahu** ohechauka nde instruccionkuéra ha umi ipyahúva ojoykére, ha omoĩ lista umi archivo oñemoambuéva ko’ápe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "If an Agent repeats the same simple question in one private request, answer it on the card that’s already open.",
+        "pt-BR": "Se um Agente repetir a mesma pergunta simples num pedido privado, responda no cartão que já está aberto.",
+        "pt-PT": "Se um Agente repetir a mesma pergunta simples num pedido privado, responde no cartão que já está aberto.",
+        "es": "Si un Agente repite la misma pregunta sencilla en un pedido privado, responde en la tarjeta que ya está abierta.",
+        "es-AR": "Si un Agente repite la misma pregunta sencilla en un pedido privado, respondé en la tarjeta que ya está abierta.",
+        "fr": "Si un Agent répète la même question simple dans une demande privée, répondez dans la carte déjà ouverte.",
+        "it": "Se un Agente ripete la stessa domanda semplice in una richiesta privata, rispondi nella scheda già aperta.",
+        "de": "Wiederholt ein Agent dieselbe einfache Frage in einer privaten Anfrage, antworte auf der bereits geöffneten Karte.",
+        "pl": "Jeśli Agent powtórzy to samo proste pytanie w prywatnej prośbie, odpowiedz na karcie, która jest już otwarta.",
+        "ru": "Если Агент повторит простой вопрос в рамках одного личного запроса, ответьте на уже открытой карточке.",
+        "uk": "Якщо Агент повторить просте запитання в межах одного приватного запиту, дайте відповідь у вже відкритій картці.",
+        "id": "Jika Agen mengulangi pertanyaan sederhana yang sama dalam satu permintaan pribadi, jawab di kartu yang sudah terbuka.",
+        "ja": "エージェントが同じ非公開リクエスト内で簡単な質問を繰り返したら、すでに開いているカードで回答できます。",
+        "ko": "에이전트가 하나의 비공개 요청에서 같은 간단한 질문을 반복하면 이미 열려 있는 카드에서 답할 수 있습니다.",
+        "zh-CN": "如果智能体在同一个私密请求中重复简单问题，请在已打开的卡片上回答。",
+        "zh-TW": "如果智慧體在同一個私人請求中重複簡單問題，請在已開啟的卡片上回答。",
+        "th": "หากเอเจนต์ถามคำถามง่าย ๆ เดิมซ้ำในคำขอส่วนตัวเดียวกัน ให้ตอบในบัตรที่เปิดอยู่",
+        "hi": "अगर एजेंट किसी निजी अनुरोध में वही आसान सवाल दोहराए, तो पहले से खुले कार्ड पर जवाब दें।",
+        "bn": "একটি ব্যক্তিগত অনুরোধে এজেন্ট একই সহজ প্রশ্ন আবার করলে আগে থেকে খোলা কার্ডেই উত্তর দিন।",
+        "ur": "اگر ایجنٹ کسی نجی درخواست میں وہی سادہ سوال دہرائے تو پہلے سے کھلے کارڈ پر جواب دیں۔",
+        "gn": "Peteĩ Agente oporandúramo jey upe porandu ndahasýiva peteĩ pedido ñemiguápe, embohovái pe tarjeta ojepe’ávape."
       }
     },
     {
@@ -778,6 +856,32 @@
         "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়। Skyberga দিয়ে কিছু দেখানোর পর প্রশ্ন লিখুন এবং ক্রপসহ পাঠাতে একবার Enter চাপুন।",
         "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔ Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔",
         "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi. Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "After you confirm a crop in Skyberga, the panel shows when it’s sending the crop and when it’s waiting for the answer.",
+        "pt-BR": "Depois de confirmar um recorte na Skyberga, o painel mostra quando está enviando o recorte e quando está esperando a resposta.",
+        "pt-PT": "Depois de confirmar um recorte na Skyberga, o painel mostra quando está a enviar o recorte e quando está a aguardar a resposta.",
+        "es": "Después de confirmar un recorte en Skyberga, el panel muestra cuándo se envía y cuándo se espera la respuesta.",
+        "es-AR": "Después de que confirmás un recorte en Skyberga, el panel muestra cuándo se envía y cuándo se espera la respuesta.",
+        "fr": "Après la confirmation d’un extrait dans Skyberga, le panneau indique quand l’extrait est en cours d’envoi et quand la réponse est attendue.",
+        "it": "Dopo aver confermato un ritaglio in Skyberga, il pannello mostra quando lo sta inviando e quando è in attesa della risposta.",
+        "de": "Nachdem Sie einen Ausschnitt in Skyberga bestätigt haben, zeigt das Fenster, wann er gesendet wird und wann die Antwort noch aussteht.",
+        "pl": "Po potwierdzeniu wycinka w Skyberga panel pokazuje, kiedy go wysyła, a kiedy czeka na odpowiedź.",
+        "ru": "После подтверждения фрагмента в Skyberga панель показывает, когда он отправляется и когда идёт ожидание ответа.",
+        "uk": "Після підтвердження фрагмента в Skyberga панель показує, коли його надсилає, а коли чекає на відповідь.",
+        "id": "Setelah Anda mengonfirmasi potongan gambar di Skyberga, panel menunjukkan kapan potongan gambar sedang dikirim dan kapan panel menunggu jawaban.",
+        "ja": "Skyberga で切り抜きを確認した後、パネルに切り抜きの送信中と回答待ちが表示されます。",
+        "ko": "Skyberga에서 잘라낸 이미지를 확인하면 패널에 이미지 전송 중인지 답변 대기 중인지 표시됩니다.",
+        "zh-CN": "在 Skyberga 中确认裁剪的图片后，面板会显示正在发送图片还是等待回答。",
+        "zh-TW": "在 Skyberga 中確認裁切的圖片後，面板會顯示正在傳送圖片還是等待回答。",
+        "th": "หลังจากยืนยันภาพที่ตัดใน Skyberga แผงจะแสดงว่ากำลังส่งภาพหรือกำลังรอคำตอบ",
+        "hi": "Skyberga में क्रॉप की पुष्टि करने के बाद, पैनल दिखाता है कि क्रॉप भेजा जा रहा है या जवाब का इंतज़ार है।",
+        "bn": "Skyberga-তে ক্রপ নিশ্চিত করার পরে, প্যানেল জানায় কখন ক্রপ পাঠানো হচ্ছে আর কখন উত্তরের অপেক্ষা চলছে।",
+        "ur": "Skyberga میں کراپ کی تصدیق کے بعد پینل بتاتا ہے کہ کراپ بھیجا جا رہا ہے یا جواب کا انتظار ہے۔",
+        "gn": "Remoneĩ rire ta’anga vore Skyberga-pe, pe panel ohechauka oñemondo hína térã oñeha’ãrõ hína ñembohovái."
       }
     },
     {
@@ -1168,6 +1272,32 @@
         "bn": "Skyberga কোনো অ্যাপ বা ওয়েবসাইট খোলার আগে গন্তব্য যাচাই করে।",
         "ur": "Skyberga کسی ایپ یا ویب سائٹ کو کھولنے سے پہلے منزل کی جانچ کرتی ہے۔",
         "gn": "Skyberga ohecha moõpa ohóta oipe’a mboyve peteĩ app térã sitio web."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Skyberga better distinguishes editing a message from sending it and doesn’t count the same attempt twice.",
+        "pt-BR": "A Skyberga separa melhor a edição de uma mensagem do envio e não conta a mesma tentativa duas vezes.",
+        "pt-PT": "A Skyberga distingue melhor a edição de uma mensagem do seu envio e não conta a mesma tentativa duas vezes.",
+        "es": "Skyberga distingue mejor entre editar un mensaje y enviarlo, y no cuenta el mismo intento dos veces.",
+        "es-AR": "Skyberga distingue mejor cuándo edita un mensaje y cuándo lo envía, y no cuenta dos veces el mismo intento.",
+        "fr": "Skyberga distingue mieux la modification d’un message de son envoi et ne compte pas deux fois la même tentative.",
+        "it": "Skyberga distingue meglio la modifica di un messaggio dal suo invio e non conta due volte lo stesso tentativo.",
+        "de": "Skyberga unterscheidet besser zwischen dem Bearbeiten und dem Senden einer Nachricht und zählt denselben Versuch nicht doppelt.",
+        "pl": "Skyberga lepiej odróżnia edytowanie wiadomości od jej wysyłania i nie liczy tej samej próby dwa razy.",
+        "ru": "Skyberga лучше отличает редактирование сообщения от его отправки и не считает одну попытку дважды.",
+        "uk": "Skyberga краще розрізняє редагування й надсилання повідомлення та не рахує ту саму спробу двічі.",
+        "id": "Skyberga lebih baik dalam membedakan pengeditan pesan dari pengirimannya dan tidak menghitung percobaan yang sama dua kali.",
+        "ja": "Skyberga はメッセージの編集と送信をより正確に区別し、同じ試行を二重に数えません。",
+        "ko": "Skyberga가 메시지 편집과 전송을 더 정확히 구분하며 같은 시도를 두 번 세지 않습니다.",
+        "zh-CN": "Skyberga 能更准确地区分编辑消息和发送消息，不会重复计入同一次尝试。",
+        "zh-TW": "Skyberga 能更準確地區分編輯與傳送訊息，不會重複計算同一次嘗試。",
+        "th": "Skyberga แยกการแก้ไขข้อความออกจากการส่งได้แม่นยำขึ้น และไม่นับความพยายามเดิมซ้ำ",
+        "hi": "Skyberga अब संदेश में बदलाव करने और उसे भेजने के बीच बेहतर फ़र्क करता है और एक ही कोशिश को दो बार नहीं गिनता।",
+        "bn": "Skyberga এখন বার্তা সম্পাদনা আর পাঠানোর মধ্যে আরও ভালোভাবে পার্থক্য করে এবং একই চেষ্টা দুবার গোনে না।",
+        "ur": "Skyberga اب پیغام میں ترمیم اور اسے بھیجنے میں بہتر فرق کرتا ہے اور ایک ہی کوشش کو دو بار نہیں گنتا۔",
+        "gn": "Skyberga oikuaa porãve mba’épa emohenda peteĩ marandu ha mba’épa emondo, ha ndoipapái mokõi jey peteĩ ñeha’ã."
       }
     },
     {

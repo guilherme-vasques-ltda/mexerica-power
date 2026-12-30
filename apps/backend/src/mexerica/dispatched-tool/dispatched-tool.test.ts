@@ -114,6 +114,9 @@ function toolLog() {
     attribute: () => {},
     complete: () => {},
     fail: (_id, error) => error,
+    discard: (id) => {
+      log.states.delete(id)
+    },
     list: () => [],
   }
 
