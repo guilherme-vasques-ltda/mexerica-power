@@ -33,10 +33,10 @@ enum ServiceMarksTests {
             }
             check(ServiceMarks.known(id) != nil, "\(id) shows an icon of ours")
         }
-        for slug in ["slackbot", "discordbot", "cloudflare_api_key", "azure_devops", "connect-storage-r2"] {
+        for slug in ["slackbot", "discordbot", "cloudflare_api_key", "azure_devops", "amazon_connect", "notion_mcp", "canva", "connect-storage-r2"] {
             check(ServiceMarks.needsPermission(slug), "\(slug) goes by its brand")
         }
-        for slug in ["canvas", "google-calendar", "outlook"] { check(!ServiceMarks.needsPermission(slug), "\(slug) is another brand") }
+        for slug in ["canvas", "google-calendar", "outlook", "hubspot", "stripe", "zoom", "alpha_vantage", "vantage_mcp"] { check(!ServiceMarks.needsPermission(slug), "\(slug) is another brand") }
         check(BotAvatars.runtimeMark("claude-code") == "mx-kind-ai" && BotAvatars.runtimeMark("codex") == "logo-openai"
               && BotAvatars.runtimeMark("future") == nil, "the mark on a face")
         check(ServiceMarks.brandAsset("logo-official-trello") == ServiceMarks.brandAsset("logo-trello"), "one icon per brand")

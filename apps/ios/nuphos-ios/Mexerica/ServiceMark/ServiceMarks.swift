@@ -56,7 +56,7 @@ enum ServiceMarks {
     /// the catalog's is not drawn.
     static let askFirst: Set = ["asana", "aws", "azure", "canva", "claude", "cloudflare", "discord", "gitlab", "grafana",
                                 "huawei", "linode", "notion", "slack", "vanta"]
-    private static let otherNames = ["amazonaws": "aws", "anthropic": "claude", "discordbot": "discord", "slackbot": "slack"]
+    private static let otherNames = ["amazon": "aws", "amazonaws": "aws", "anthropic": "claude", "discordbot": "discord", "slackbot": "slack"]
 
     /// By the catalog's names too, such as `slackbot` and `cloudflare_api_key`.
     static func needsPermission(_ name: String) -> Bool {
