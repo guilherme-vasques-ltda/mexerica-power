@@ -61,7 +61,7 @@ export function BotTemplatePicker({
         </div>
       )}
       <div className={`space-y-5 px-5 pb-5 text-sm text-primary ${all.length > 0 ? '' : 'pt-5'}`}>
-        {packages && <BotPackageRows packages={complete} {...packages} />}
+        {packages && <BotPackageRows packages={complete} {...packages} onNavigate={onClose} />}
         {before}
         {templates.isPending && <p className="text-secondary">{t('Loading templates…')}</p>}
         {templates.isError && (

@@ -26,8 +26,8 @@ aprovação de 20 s, o overlay nativo, o fluxo Apontar e Pedir e a tela de Confi
    A diferença é de forma, não só de cor.
 5. **Erro honesto.** Cada falha diz o que houve, o que o Skyberga **não** fez e o que a pessoa pode
    fazer. Nenhuma troca silenciosa de origem, de modo ou de sessão.
-6. **Enter só confirma o que está em foco e à vista.** Vale para a aprovação e para o envio do
-   recorte.
+6. **Enter só confirma o que está em foco e à vista.** Na aprovação, o cartão. No recorte, a
+   pergunta, com o recorte à vista.
 
 ## 2. Identidade reutilizada do Mexerica
 
@@ -505,20 +505,19 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
 - **Conteúdo, de cima para baixo:**
   1. Berga `precisa-resposta` + **Confira antes de enviar** + “Você apontou para um gráfico no
      Safari.” + fechar (`x`).
-  2. **O recorte**, até 424 × 206 pt, com a etiqueta **Recorte local**. Trechos cobertos são
+  2. **O recorte**, até 424 × 206 pt. Trechos cobertos são
      retângulos **Noite sólidos** (nunca desfoque).
-  3. Dois fatos: `shield-check` **Ainda não saiu deste Mac.** Só vai para o Mike se você enviar. ·
-     `eye-off` **3 trechos cobertos:** nome, e-mail e CPF.
+  3. `shield-check` Só vai para a Skyberga se você enviar. Só quando houver: `eye-off` **3 trechos
+     cobertos.** O tempo que falta aparece nos últimos 15 s.
   4. Composer de uma linha, em foco, com o que foi dito enquanto a pessoa apontava (editável).
-  5. Botões: **Enviar com o recorte** (primário, `⌘↵`), **Só o texto** (secundário), **Descartar**
-     (`esc`).
+  5. Botões: **Enviar com o recorte** (primário, `↵`) e **Só o texto** (secundário). Descartar é o `x` ou `esc`.
 - O nome do destinatário é o do Bot ou runtime da conversa ativa.
 - **Confirmação explícita [congelada]:** o recorte só sai por clique em **Enviar com o recorte**,
-  por `⌘↵`, ou por `Enter` **com esse botão em foco**.
-  - `Enter` no composer **não envia**: leva o foco para **Enviar com o recorte** (anel de foco à
-    vista). O segundo `Enter` envia. Vale a mesma guarda de 250 ms e de repetição do cartão de
-    aprovação.
-  - `Tab` segue para **Só o texto** e **Descartar**.
+  por `Enter` com a pergunta escrita, ou por `⌘↵` com ou sem pergunta. Antes de o recorte estar à
+  vista, nada sai.
+  - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou
+    sem pergunta.
+  - `Tab` segue para **Enviar com o recorte** e **Só o texto**.
 - **Só o texto** envia a pergunta e o rótulo redigido do alvo, sem imagem.
 - O recorte vive só na memória, por no máximo 60 s ou até o popup fechar. Nunca vai para disco nem
   para a auditoria.
@@ -755,7 +754,6 @@ Configurações e na dica do chip.
 | I did not switch to Mexerica Cloud: that choice is yours alone. | Não troquei para o Mexerica Cloud: essa escolha é só sua. |
 | Password field in focus                                         | Campo de senha em foco                                    |
 | Check before sending                                            | Confira antes de enviar                                   |
-| It has not left this Mac yet.                                   | Ainda não saiu deste Mac.                                 |
 | Send with the crop                                              | Enviar com o recorte                                      |
 | Text only                                                       | Só o texto                                                |
 | Discard                                                         | Descartar                                                 |

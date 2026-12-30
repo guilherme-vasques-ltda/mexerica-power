@@ -4,6 +4,7 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { firesBySlot } from '@/lib/agent/trigger-missed-runs'
 import { logError } from '@/lib/observability'
 
+import { enqueueCompletedSlots } from './routine-notices/completed'
 import { endedWell, recordGoodRuns } from './trigger-good-run'
 
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
@@ -71,7 +72,9 @@ export async function recordLateGoodRuns(
 ): Promise<void> {
   if (firesBySlot(messages).length === 0) return
   try {
-    if (endedWell(await lateOutcome(teamId, targetSessionId))) await recordGoodRuns(messages)
+    if (!endedWell(await lateOutcome(teamId, targetSessionId))) return
+    await recordGoodRuns(messages)
+    await enqueueCompletedSlots(targetSessionId, messages)
   } catch (error) {
     logError('mexerica.trigger.late_end_check_failed', error, { session_id: targetSessionId })
   }

@@ -75,6 +75,17 @@ export async function gateNewTeamSkill(scope: string, name: string, actor: Actor
   })
 }
 
+/** A person's or a Bot's change to `name` waits for an administrator; a held GitHub update does not count. */
+export async function changeAwaitsApproval(scope: string, name: string): Promise<boolean> {
+  if (!teamOfSkillScope(scope) || !active.enabled()) return false
+  const waiting = await active.store.waiting(scope, name)
+
+  return Boolean(waiting?.edit) && waiting?.source !== 'import'
+}
+
+export const skillChangeWaiting = () =>
+  new AppError(409, 'skill_change_waiting', 'A change to this skill is waiting for approval')
+
 /**
  * An administrator signed in to the app, or the server's own admin routes. A Bot, a task and a
  * CLI token never count as one, whoever owns them.
@@ -119,6 +130,7 @@ export async function gateTeamSkillWrite(
     change.writes,
     change.removeKeys,
     waiting?.edit,
+    waiting?.source === 'import' && actor.source === 'import',
   )
 
   await active.store.hold({
@@ -134,19 +146,27 @@ export async function gateTeamSkillWrite(
   return saved
 }
 
-/** `gateTeamSkillWrite` for the skill store's write, which describes it as a mutation. */
-export const gateSkillMutation = (
+/**
+ * `gateTeamSkillWrite` for the skill store's write, which describes it as a mutation. A GitHub
+ * update, which names the files it replaces, never lands on a change that waits: it would erase it.
+ */
+export async function gateSkillMutation(
   mutation: { scope: string; skillName: string; beforeEtags: Record<string, string>; actor: Actor },
   writes: readonly SkillObjectWrite[],
   removeKeys: ReadonlySet<string>,
-) =>
-  gateTeamSkillWrite(
-    mutation.scope,
-    mutation.skillName,
-    mutation.beforeEtags,
-    { writes, removeKeys },
-    mutation.actor,
+  options: { expectedEtags?: Record<string, string> } = {},
+) {
+  const { scope, skillName, beforeEtags, actor } = mutation
+
+  if (
+    options.expectedEtags &&
+    actor.source === 'import' &&
+    (await changeAwaitsApproval(scope, skillName))
   )
+    throw skillChangeWaiting()
+
+  return gateTeamSkillWrite(scope, skillName, beforeEtags, { writes, removeKeys }, actor)
+}
 
 /**
  * A change the store cannot keep aside: a delete, or a retry of a change already made. Under

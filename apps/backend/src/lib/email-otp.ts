@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { createHash, createHmac, hkdfSync, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHmac, hkdfSync, randomInt, timingSafeEqual } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
@@ -18,6 +18,10 @@ import { consumePairQuotaOrLocal } from '@/lib/local-quota'
 import { logError, logEvent } from '@/lib/observability'
 import { otpEmailHtml, requestedFrom } from '@/lib/email-otp-copy'
 import { BRAND_NAME } from '@/mexerica/brand'
+
+import { otpKey, sha256 } from './email-otp-scope'
+
+export { GESTAO_OTP_SCOPE } from './email-otp-scope'
 
 const CODE_TTL_MS = 10 * 60 * 1000
 const RESEND_COOLDOWN_MS = 60 * 1000
@@ -37,11 +41,7 @@ type EmailOtpDoc = {
   expiresAt: Date
 }
 
-export const GESTAO_OTP_SCOPE = 'gestao'
-
 const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
-const otpKey = (email: string, scope?: string) =>
-  scope ? `${scope === GESTAO_OTP_SCOPE ? 'gestao' : 'social-link'}:${sha256(email)}` : email
 
 export const discardScopedEmailOtp = (email: string, scope: string) =>
   otps().deleteOne({ email: otpKey(normalizeEmail(email), scope), scope })
@@ -286,10 +286,6 @@ function hashCode(email: string, code: string): string {
   }
 
   return createHmac('sha256', otpHmacKey).update(`${email}:${code}`).digest('hex')
-}
-
-function sha256(value: string): string {
-  return createHash('sha256').update(value).digest('hex')
 }
 
 function safeEqual(a: string, b: string): boolean {

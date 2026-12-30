@@ -59,6 +59,7 @@
     <string name="chat_plan_still_drafting">エージェントはまだこのプランを作成中です。手順、コスト、リスクがそろうと承認できます。</string>
     <string name="chat_plan_change_prompt">何を変更しますか？</string>
     <string name="chat_memory_recalled">メモリを参照 · %1$d</string>
+    <string name="chat_personal_recall_unavailable">今回はあなたの個人メモリを参照できませんでした。</string>
     <string name="chat_memory_details_unavailable">詳細を表示できません</string>
     <string name="chat_memory_hide_details">メモリの詳細を隠す</string>
     <string name="chat_memory_show_details">メモリの詳細を表示</string>

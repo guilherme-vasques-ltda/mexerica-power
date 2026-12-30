@@ -1,6 +1,136 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এজেন্ট যতক্ষণ এই চ্যাটে আছে, এর মালিক এখানে পোস্ট করা সবকিছু পড়তে পারেন। এখানে এটি শুধু উত্তর ও প্রতিক্রিয়া দেয়, মালিকের অ্যাকাউন্ট, ফাইল বা টুল ছাড়া।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Besitzer des Agenten kann lesen, was in diesem Chat gepostet wird, solange der Agent dabei ist. Hier antwortet und reagiert er nur, ohne die Konten, Dateien oder Werkzeuge seines Besitzers."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Aquí solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Acá solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le propriétaire de l’Agent peut lire ce qui est publié dans cette discussion tant que l’Agent y est. Ici, il ne fait que répondre et réagir, sans les comptes, les fichiers ni les outils de son propriétaire."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe Agente jára ikatu omoñe’ẽ oñembohasáva ko ñomongetápe pe Agente oĩ aja ipype. Ko’ápe ombohovái ha ohechauka iñandu añoite, ijára mba’ete, marandurenda ha tembiporu’ỹre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक एजेंट इस चैट में है, उसका मालिक यहाँ पोस्ट की गई बातें पढ़ सकता है। यहाँ यह केवल जवाब और प्रतिक्रिया देता है, मालिक के खातों, फ़ाइलों या टूल के बिना।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemilik Agen dapat membaca apa yang diposting di obrolan ini selama Agen ada di dalamnya. Di sini Agen hanya membalas dan memberi reaksi, tanpa akun, file, atau alat milik pemiliknya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprietario dell’Agente può leggere ciò che viene pubblicato in questa chat finché l’Agente ne fa parte. Qui risponde e reagisce soltanto, senza gli account, i file o gli strumenti del proprietario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントがこのチャットにいる間、エージェントのオーナーはここでの投稿を読めます。 ここでは返信とリアクションだけを行い、オーナーのアカウント、ファイル、ツールは使いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 이 채팅에 있는 동안 에이전트 소유자가 여기에 올라온 글을 읽을 수 있습니다. 여기서는 소유자의 계정, 파일, 도구 없이 답장과 반응만 합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściciel Agenta może czytać to, co jest publikowane w tym czacie, dopóki Agent w nim jest. Tutaj tylko odpowiada i reaguje, bez kont, plików i narzędzi właściciela."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui ele só responde e reage, sem as contas, os arquivos ou as ferramentas do dono."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui só responde e reage, sem as contas, os ficheiros ou as ferramentas do dono."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Владелец Агент может читать всё, что публикуется в этом чате, пока Агент в нём находится. Здесь он только отвечает и ставит реакции, без аккаунтов, файлов и инструментов владельца."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เจ้าของ เอเจนต์ อ่านสิ่งที่โพสต์ในแชตนี้ได้ตราบที่ เอเจนต์ ยังอยู่ในแชต ที่นี่ เอเจนต์ ทำได้แค่ตอบและแสดงความรู้สึก โดยไม่ใช้บัญชี ไฟล์ หรือเครื่องมือของเจ้าของ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Власник Агент може читати все, що публікують у цьому чаті, доки Агент у ньому. Тут він лише відповідає та ставить реакції, без облікових записів, файлів та інструментів власника."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب تک ایجنٹ اس چیٹ میں ہے، اس کا مالک یہاں پوسٹ کی گئی باتیں پڑھ سکتا ہے۔ یہاں یہ صرف جواب اور ردعمل دیتا ہے، مالک کے اکاؤنٹس، فائلوں یا ٹولز کے بغیر۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体在此聊天中时，它的所有者可以阅读这里发布的内容。 在这里它只能回复和回应表情，不会使用所有者的账号、文件或工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧體在這個聊天中時，它的擁有者可以閱讀這裡發布的內容。 在這裡它只能回覆和回應表情，不會使用擁有者的帳號、檔案或工具。"
+          }
+        }
+      }
+    },
     "Add search to your draft?" : {
       "localizations" : {
         "bn" : {
@@ -170169,6 +170299,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "智慧體 之間的轉交"
+          }
+        }
+      }
+    },
+    "I couldn’t look up your personal memories this time." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এবার আপনার ব্যক্তিগত স্মৃতিগুলো খুঁজে দেখতে পারিনি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesmal konnte ich deine persönlichen Erinnerungen nicht abrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu consulter vos souvenirs personnels cette fois-ci."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko jey ndaikatúi aheka ne manduʼakuéra tee."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार मैं आपकी निजी यादें नहीं देख सका।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kali ini saya tidak bisa mengakses ingatan pribadi Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa volta non ho potuto consultare i tuoi ricordi personali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回はあなたの個人メモリを参照できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번에는 개인 메모리를 조회하지 못했습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tym razem nie udało mi się sprawdzić Twoich osobistych wspomnień."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não consegui consultar suas lembranças pessoais desta vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desta vez, não consegui consultar as suas memórias pessoais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этот раз мне не удалось обратиться к вашим личным воспоминаниям."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั้งนี้ฉันไม่สามารถค้นความทรงจำส่วนตัวของคุณได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цього разу мені не вдалося звернутися до ваших особистих спогадів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس بار میں آپ کی ذاتی یادیں نہیں دیکھ سکا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次我未能查询你的个人记忆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次我未能查詢你的個人記憶。"
           }
         }
       }

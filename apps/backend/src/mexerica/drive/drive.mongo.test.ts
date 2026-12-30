@@ -21,6 +21,9 @@ import { discordAgentThreads } from '@/lib/discord/store'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 import { whatsappAgents } from '@/lib/whatsapp/store'
 import { requireAuth } from '@/middleware/auth'
+import { checkCorrection, correctionDocumentChecks } from '@/mexerica/research/correction'
+import { correctionAttempts, correctionStore } from '@/mexerica/research/correction-store'
+import { answered, researchDeps } from '@/mexerica/research/test-doubles'
 
 import { storageContext } from '../bot-storage/context'
 import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
@@ -37,8 +40,12 @@ import {
 import { purgeExpiredTrash } from '../bot-storage/trash'
 
 import { DEFAULT_FOLDERS } from './default-folders'
+import { insertLink, publicLinks } from './public-link-store'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
+import { watchDocuments } from './source-watch/documents'
+import { approveWatch, checkWatch, createWatch } from './source-watch/service'
+import { mongoSourceWatches, sourceWatches } from './source-watch/store'
 import { driveToolModule } from './tools'
 import { mongoProjectStore, projects } from '../projects/store'
 import { internalBot, internalChannel } from './turn-audience'
@@ -225,6 +232,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     const scope = { teamId: { $in: [team, otherTeam] } }
 
     await wikiSuggestions().deleteMany(scope)
+    await sourceWatches().deleteMany(scope)
+    await correctionAttempts().deleteMany(scope)
+    await publicLinks().deleteMany(scope)
     await documents().deleteMany(scope)
     await agentConversations().deleteMany(scope)
     await storageFiles().deleteMany(scope)
@@ -2174,6 +2184,134 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
         s3.destroy()
       }
     })
+
+  test('source-watch revision is atomic and keeps the private original', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const before = 'O prazo de troca é de 30 dias.'
+    const after = 'O prazo de troca é de 15 dias.'
+    const doc = await create(editor, { content: before })
+    const url = 'https://shop.example.test/troca'
+    const scope = { teamId: team, userId: editor }
+    const { deps: research, choices, state } = researchDeps()
+    const deps = { research, docs: watchDocuments(ctx), store: mongoSourceWatches }
+
+    await choices.setActive(editor, 'exa')
+    await choices.allowBot(editor, 'exa', bot.sessionId, true)
+    state.answer = () => answered({ results: [{ url, text: before }] })
+    const watch = await createWatch(deps, scope, {
+      botId: bot.sessionId,
+      documentIds: [doc.id],
+      statement: before,
+      service: 'exa',
+      url,
+    })
+
+    state.answer = () => answered({ results: [{ url, text: after }] })
+    const result = await checkWatch(deps, scope, watch.id, watch.revision)
+    const [proposal] = result.proposals
+
+    expect(proposal).toMatchObject({ original: before, replacement: after })
+    const approval = {
+      revision: result.revision,
+      documentId: doc.id,
+      version: proposal!.version,
+      sequence: proposal!.sequence,
+    }
+    const attempts = await Promise.allSettled([
+      approveWatch(deps, scope, watch.id, approval),
+      approveWatch(deps, scope, watch.id, approval),
+    ])
+
+    expect(attempts.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1)
+    expect(await read(editor, doc.id)).toMatchObject({ version: 2, content: after })
+    expect((await read(editor, doc.id)).publishedVersion).toBeUndefined()
+    expect(await read(editor, `${doc.id}?version=1`)).toMatchObject({ version: 1, content: before })
+    state.answer = () => answered({ results: [{ url, text: 'O prazo de troca é de 12 dias.' }] })
+    const latest = await mongoSourceWatches.get(scope, watch.id)
+    const further = await checkWatch(deps, scope, watch.id, latest!.revision)
+    const [pending] = further.proposals
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'personal',
+      ref: editor,
+      payerUserId: editor,
+    })
+
+    duringNextWrite(() =>
+      insertLink(
+        {
+          teamId: team,
+          spaceId: space._id,
+          kind: 'folder',
+          item: doc.folder,
+          createdBy: editor,
+        },
+        true,
+      ),
+    )
+    await expect(
+      approveWatch(deps, scope, watch.id, {
+        revision: further.revision,
+        documentId: doc.id,
+        sequence: pending!.sequence,
+        version: pending!.version,
+      }),
+    ).rejects.toThrow()
+    expect(await read(editor, doc.id)).toMatchObject({ version: 2, content: after })
+    expect(await checkWatch(deps, scope, watch.id, further.revision)).toMatchObject({
+      status: 'blocked',
+    })
+  })
+
+  test('a correction stops before a second reading after a direct or ancestor public link', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const claim = 'O prazo de troca é de 30 dias.'
+    const correction = 'O prazo de troca é de 15 dias.'
+    const sourceUrl = 'https://shop.example.test/trocas'
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'personal',
+      ref: editor,
+      payerUserId: editor,
+    })
+
+    for (const kind of ['document', 'folder'] as const) {
+      const doc = await create(editor, { content: claim, folder: 'Policies/Returns' })
+      const { deps: research, choices, state, calls } = researchDeps()
+      const deps = { research, store: correctionStore(), ...correctionDocumentChecks }
+
+      await choices.setActive(editor, 'exa')
+      await choices.allowBot(editor, 'exa', bot.sessionId, true)
+      state.answer = () => answered({ results: [{ url: sourceUrl, text: correction }] })
+      const input = {
+        attempt: `${state.now.getTime()}-${crypto.randomUUID()}`,
+        document: { id: doc.id, version: doc.version, sequence: doc.sequence! },
+        claim,
+        service: 'exa' as const,
+        sourceUrl,
+      }
+
+      expect(await checkCorrection(deps, bot, input)).toMatchObject({
+        first: { status: 'contradiction', excerpt: correction },
+      })
+      const link = await insertLink({
+        teamId: team,
+        spaceId: space._id,
+        kind,
+        item: kind === 'document' ? doc.id : 'Policies',
+        createdBy: editor,
+      })
+
+      expect((await read(editor, doc.id)).sequence).toBe(doc.sequence)
+      expect(await checkCorrection(deps, bot, { ...input, correction })).toMatchObject({
+        state: 'changed',
+        first: { status: 'unproven' },
+        second: undefined,
+      })
+      expect(calls).toHaveLength(1)
+      await publicLinks().deleteOne({ _id: link._id })
+    }
+  })
 
   test('a corrupt or missing published object never falls back to the draft', async () => {
     const { id: key } = await create(editor, { content: 'one' })

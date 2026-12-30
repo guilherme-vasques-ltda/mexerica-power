@@ -51,3 +51,7 @@ Lugares (iPhone, Ajustes › Lugares, `apps/ios/nuphos-ios/Mexerica/Places/`): l
 No iPhone e no Android, convite e domínio para a mesma equipe dão lugar a uma escolha pelo convite. A confirmação da entrada independe da atualização da lista. Ao criar um grupo, uma inclusão parcial preserva a conversa para nova tentativa. O seletor de colegas diferencia erro de lista vazia. O perfil explica quais caracteres o nome de usuário aceita.
 
 Ao renomear um Agente, envie apenas os campos alterados desde a abertura da tela. No iPhone, se a atualização falhar, mantenha a versão instalada visível ao lado do aviso quando o servidor a informar.
+
+## Convidar um Agente de um colega
+
+Em **Membros** e na criação de grupos, mostre o nome do Agente público junto ao nome do dono. Ao escolher um Agente de outra pessoa, abra o alerta do sistema com os dois nomes e explique o que o dono pode ler durante a participação. **Cancelar** mantém a lista como estava. **Adicionar Agente** confirma apenas aquela escolha. Na criação do grupo, o convite aguarda **Criar**. Remover a seleção e escolher novamente exige nova confirmação.

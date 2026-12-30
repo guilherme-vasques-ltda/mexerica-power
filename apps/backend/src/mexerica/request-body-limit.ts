@@ -109,6 +109,8 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/mexerica-vault\/files\/[^/]+$/, maxMiB: 11 },
   // A report sent from its card carries up to 1 MB of screenshots in base64 (support-tickets).
   { method: 'POST', path: /^\/agent\/mexerica-support\/reports\/[^/]+\/send$/, maxMiB: 2 },
+  // A request to fal.ai carries its pictures in base64 (images/relay-routes.ts).
+  { method: 'POST', path: /^\/mexerica-fal\/queue\/.+$/, maxMiB: 32 },
   // Chrome extension tool call results can carry a base64 JPEG viewport capture (routes.ts).
   {
     method: 'POST',

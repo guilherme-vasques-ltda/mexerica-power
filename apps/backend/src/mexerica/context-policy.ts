@@ -78,3 +78,11 @@ export async function savePolicy(actor: InstructionActor, change: z.infer<typeof
 
   return contextPolicy(actor.teamId, actor.userId)
 }
+
+/** The team pause overrides a personal preference without changing the preference itself. */
+export function pausedInstructions(policy: Awaited<ReturnType<typeof contextPolicy>>) {
+  return {
+    team: !policy.teamInstructions,
+    personal: !policy.teamInstructions || !policy.personalInstructions,
+  }
+}

@@ -19,9 +19,26 @@ Object.assign(globalThis, {
   sessionStorage: storage(),
 })
 let active = 'alex'
+let listFails = false
 
 mock.module('../api', () => ({
-  api: { authListAccounts: async () => [{ active: true, key: `${active}@fixture` }] },
+  api: {
+    authListAccounts: async () => {
+      if (listFails) throw new Error('unreadable')
+
+      return [
+        { active: true, key: `${active}@fixture` },
+        { active: false, key: 'kim@fixture' },
+      ]
+    },
+  },
+}))
+const keptTerms: (readonly string[])[] = []
+
+mock.module('../mexerica/broadcast-mode/broadcastTermsStore', () => ({
+  keepBroadcastTermsOf: (accounts: readonly string[]) => {
+    keptTerms.push(accounts)
+  },
 }))
 mock.module('../components/agent/panel/composerDrafts', () => ({ claimComposerDrafts: () => {} }))
 mock.module('../lib/analytics', () => ({ identifyUser: () => {} }))
@@ -78,4 +95,14 @@ test('a page that showed somebody else reloads for the next person, and goes on 
   putAway = false
   assert.equal((await enter('sam')).status, 'authenticated')
   assert.equal(reloads, 1)
+})
+
+test('hidden terms are kept for every account signed in here, and untouched when the list cannot be read', async () => {
+  keptTerms.length = 0
+  await signIn('alex')
+  assert.deepEqual(keptTerms, [['alex@fixture', 'kim@fixture']])
+  listFails = true
+  await signIn('alex')
+  listFails = false
+  assert.equal(keptTerms.length, 1)
 })

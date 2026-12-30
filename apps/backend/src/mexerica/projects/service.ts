@@ -93,7 +93,12 @@ export async function readProject(deps: ProjectDeps, actor: ProjectActor, id: st
   return doc
 }
 
-export async function createProject(deps: ProjectDeps, actor: ProjectActor, input: CreateProject) {
+export async function createProject(
+  deps: ProjectDeps,
+  actor: ProjectActor,
+  input: CreateProject,
+  selected?: { id: string; receipt: string; session: import('mongodb').ClientSession },
+) {
   if (!canCreateProject(actor.role))
     throw new AppError(403, 'forbidden', 'Viewers cannot create projects')
   const memberIds =
@@ -109,7 +114,7 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
 
   for (const folder of folders) {
     const doc: ProjectDoc = {
-      _id: randomUUID(),
+      _id: selected?.id ?? randomUUID(),
       teamId: actor.teamId,
       name: input.name,
       ...(input.category !== undefined ? { category: input.category } : {}),
@@ -121,11 +126,12 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
       memberIds,
       createdBy: actor.userId,
       revision: 1,
+      ...(selected && { selectionReceipt: selected.receipt }),
       createdAt: now,
       updatedAt: now,
     }
 
-    if (await deps.store.insert(doc)) return doc
+    if (await deps.store.insert(doc, selected?.session)) return doc
   }
   throw new AppError(409, 'project_folder_taken', 'Too many projects share this name')
 }
