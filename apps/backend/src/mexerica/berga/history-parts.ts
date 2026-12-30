@@ -3,11 +3,8 @@
 // turns the native history preamble keeps verbatim begin.
 import type { UIMessage } from 'ai'
 
-/** previewHistoryPreamble's own budget: turns inside it already reach the agent verbatim. */
-const PREAMBLE_BUDGET_CHARS = 32_000
-
 export const LINE_CHARS = 400
-const MAX_ITEMS = 12
+export const MAX_ITEMS = 12
 
 /** Tools whose completed call changed something: a new provider must not issue them again. */
 const ACTING_TOOLS = new Set([
@@ -117,27 +114,6 @@ function inputSummary(input: unknown): string {
   const label = value.question ?? value.title ?? value.name ?? value.requestId
 
   return typeof label === 'string' ? `: ${label}` : ''
-}
-
-/**
- * Where the turns the preamble carries verbatim start, measured as it measures
- * them (newest first). Only what lies before it is restated, so the block never
- * repeats the recent turns.
- */
-export function recentStart(prior: UIMessage[]): number {
-  let budget = PREAMBLE_BUDGET_CHARS
-
-  for (let index = prior.length - 1; index >= 0; index--) {
-    const message = prior[index]
-
-    if (!message || (message.role !== 'user' && message.role !== 'assistant')) continue
-    const length = JSON.stringify(message.parts).length
-
-    if (length > budget) return index + 1
-    budget -= length
-  }
-
-  return 0
 }
 
 /** The newest entries of a list, with a count of those left out. */
