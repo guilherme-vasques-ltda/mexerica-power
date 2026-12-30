@@ -242,4 +242,6 @@
     <string name="chat_trigger_run_paused">Она приостановлена и останется приостановленной после этого запуска.</string>
     <string name="chat_trigger_run_started">Автоматизация запущена. Если Агент занят, она выполнится, как только он освободится.</string>
     <string name="chat_trigger_run_failed">Не удалось запустить автоматизацию</string>
+    <string name="attachment_ref_image">Изображение %1$d</string>
+    <string name="attachment_ref_video">Видео %1$d</string>
 </resources>

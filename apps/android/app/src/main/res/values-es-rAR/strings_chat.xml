@@ -236,4 +236,6 @@
     <string name="chat_trigger_run_paused">Está en pausa y va a seguir en pausa después de esta ejecución.</string>
     <string name="chat_trigger_run_started">La automatización empezó. Si el Agente está ocupado, se ejecuta apenas quede libre.</string>
     <string name="chat_trigger_run_failed">No se pudo ejecutar la automatización</string>
+    <string name="attachment_ref_image">Imagen %1$d</string>
+    <string name="attachment_ref_video">Video %1$d</string>
 </resources>
