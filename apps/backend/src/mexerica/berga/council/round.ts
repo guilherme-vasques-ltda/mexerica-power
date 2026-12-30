@@ -1,3 +1,4 @@
+import { isOpen } from './store'
 import { COUNCIL_BUDGET } from './types'
 
 import type { CouncilDocument, CouncilRequest, CouncilRound, CouncilStage } from './types'
@@ -77,7 +78,6 @@ export function councilView(doc: CouncilDocument, round = doc.current): CouncilR
     mode,
     status,
     participants,
-    opinions,
     critique,
     replies,
     result,
@@ -99,7 +99,8 @@ export function councilView(doc: CouncilDocument, round = doc.current): CouncilR
     facts,
     constraints,
     participants,
-    opinions,
+    // A still-open first round may show its progress, but never a lone opinion.
+    opinions: hasTwo(round) || !isOpen(round) ? round.opinions : {},
     critique,
     replies,
     result,

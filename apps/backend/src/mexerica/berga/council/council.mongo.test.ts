@@ -57,6 +57,7 @@ const opinion = {
   assumption: 'Sales volume will not move.',
   test: 'Review historical demand.',
 }
+const different = { ...opinion, proposal: 'Try a discount.', assumption: 'Volume will rise.' }
 const critique = { blindSpot: 'Seasonality.', objection: 'A holiday could change demand.' }
 const result = {
   recommendation: 'Keep the normal price.',
@@ -307,25 +308,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test('two isolated opinions and blind review make exactly four stateless requests', async () => {
       const { id } = await confirm()
       const sent: string[] = []
-      const answers = [
-        { ...opinion, proposal: 'Finance reviewer supports https://private.example/path' },
-        opinion,
-        critique,
-        result,
-      ]
+      const firstOpinion = {
+        ...opinion,
+        proposal: 'Finance reviewer supports https://private.example/path',
+      }
+      const answers = [firstOpinion, different, critique, result]
       const ask: Ask = async (_scope, input) => {
         sent.push(input.user)
 
         return JSON.stringify(answers.shift())
       }
 
-      expect((await step(id, ask)).opinions.b).toBeUndefined()
+      expect((await step(id, ask)).opinions).toEqual({})
+      expect((await load(id)).current.opinions.a).toEqual(firstOpinion)
+      const detail = await checked<CouncilRequest>(await app.request(`${base}/${id}`))
+      const list = await checked<{ requests: CouncilRequest[] }>(await app.request(base))
+
+      expect(detail.opinions).toEqual({})
+      expect(list.requests.find((request) => request.id === id)?.opinions).toEqual({})
       await agentConversations().updateOne(
         { sessionId: originSessionId },
         { $set: { firstMessage: 'NEXT APPOINTMENT' } },
       )
       await Promise.all([step(id, ask), step(id, ask)])
       expect(sent).toHaveLength(2)
+      expect((await getCouncil(scope, id)).opinions).toEqual({ a: firstOpinion, b: different })
       await step(id, ask)
       const final = await step(id, ask)
 
@@ -366,7 +373,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const { id, deadlineAt } = await confirm()
 
       await step(id, answer(opinion))
-      expect((await control(id, 'pause')).status).toBe('paused')
+      expect(await control(id, 'pause')).toMatchObject({ status: 'paused', opinions: {} })
       expect((await step(id, answer(opinion))).callsUsed).toBe(1)
       expect((await control(id, 'resume')).deadlineAt).toBe(deadlineAt)
       await councils().updateOne(
@@ -413,6 +420,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await control(id, 'finish')).toMatchObject({
         status: 'partial',
         interruptionUnconfirmed: true,
+        opinions: { a: opinion },
+        missing: ['opinion_b', 'critic', 'judge'],
       })
       reply.resolve(JSON.stringify(opinion))
       expect((await pending).opinions).toEqual({ a: opinion })
