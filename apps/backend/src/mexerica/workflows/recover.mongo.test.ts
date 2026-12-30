@@ -77,7 +77,12 @@ const choose = (run: WorkflowRun, choice: RecoverChoice, by = ana, guidance?: st
     team,
     run._id.toHexString(),
     by,
-    { choice, version: run.version, ...(guidance ? { guidance } : {}) },
+    {
+      choice,
+      version: run.version,
+      ...(guidance ? { guidance } : {}),
+      ...(choice === 'retry' || choice === 'handoff' ? { checked: true } : {}),
+    },
     later(10),
   )
 
@@ -237,17 +242,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     expect(await read(run)).toEqual(settled)
   })
 
-  test('Resume from an older app and Cancel both work on it', async () => {
-    const resumed = await resumeRun(
-      team,
-      (await failedOnSecond())._id.toHexString(),
-      later(10),
-      ana,
-    )
+  test('an older app does not repeat a failed step without review, but can cancel', async () => {
+    const failed = await failedOnSecond()
+    const id = failed._id.toHexString()
 
-    expect(resumed).toMatchObject({ status: 'queued', stageIndex: 1, attempt: 0 })
-    expect(resumed.failure).toBeUndefined()
-    const ended = await cancelRun(team, (await failedOnSecond())._id.toHexString(), later(10), ana)
+    expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe('workflow_repeat_check_required')
+    expect(await read(failed)).toEqual(failed)
+    const ended = await cancelRun(team, id, later(10), ana)
 
     expect(ended).toMatchObject({ status: 'cancelled' })
     expect(ended.failure).toBeUndefined()
@@ -280,8 +281,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
           return Promise.resolve({ started: true })
         },
       })
-      if (action === 'resume') await resumeRun(team, id, later(10), ana)
-      else {
+      if (action === 'resume') {
+        expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe(
+          'workflow_repeat_check_required',
+        )
+        expect(await read(run)).toMatchObject({ status: 'paused', tokens: 12 })
+      } else {
         await recover(
           team,
           id,
@@ -289,6 +294,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
           {
             choice: action,
             version: run.version,
+            checked: true,
             ...(action === 'handoff' ? { sessionId: handoffSession } : {}),
           },
           later(10),
@@ -297,6 +303,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
       await sweepWorkflows(later(11))
       const stopped = await read(run)
 
+      if (action === 'resume') {
+        expect(wakes).toBe(0)
+
+        return
+      }
       expect(stopped).toMatchObject({
         status: 'failed',
         reason: 'token_cap',

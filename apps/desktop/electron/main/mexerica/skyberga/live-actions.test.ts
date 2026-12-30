@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
+
 import { createLiveDirect } from './live-actions.ts'
 
 import { readFocus } from './confirm-policy.ts'
@@ -65,6 +67,13 @@ const installed: Record<string, ResolvedQuickApp> = {
     name: 'Renamed',
     declared: 'PayPal',
     bundleId: 'com.example.renamed',
+    sensitive: false,
+    ownApp: false,
+  },
+  journal: {
+    name: 'Journal',
+    bundleName: 'Vault',
+    bundleId: 'com.example.diary',
     sensitive: false,
     ownApp: false,
   },
@@ -244,6 +253,30 @@ test('protected apps are refused, whether in front or asked to open', async () =
     'protected_app',
   )
   assert.equal(r.opened.length, 0)
+})
+
+test('Live opens only ordinary web destinations', async (t) => {
+  registerOwnOrigins(() => ['https://private.example.test'])
+  t.after(() => registerOwnOrigins(() => []))
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_url', url: 'https://public.example.test/' }), 'done')
+  for (const url of [
+    'https://private.example.test/',
+    'https://bank.example.test/',
+    'https://vault.bitwarden.com/',
+    'https://www.paypal.com/',
+  ])
+    assert.equal(await r.run({ action: 'open_url', url }), 'locked')
+  assert.equal(r.urls.length, 1)
+})
+
+test('Live checks the alternate bundle name before opening or switching', async () => {
+  const r = rig({ running: ['com.example.diary'] })
+
+  assert.equal(await r.run({ action: 'open_app', app: 'Journal' }), 'locked')
+  assert.equal(await r.run({ action: 'switch_app', app: 'com.example.diary' }), 'locked')
+  assert.deepEqual(r.opened, [])
 })
 
 test('secure input sends nothing: the gate pauses and the executor refusal is never done', async () => {

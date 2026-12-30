@@ -36,6 +36,7 @@ import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withItemJobs } from '@/mexerica/item-jobs/run'
 import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
@@ -63,6 +64,7 @@ import { continuedChatPost } from '@/mexerica/turn-pause/chat'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
 import { resumedInputs } from '@/mexerica/turn-human'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { workflowFailureLead } from '@/mexerica/workflows/failure-excerpt'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
@@ -353,6 +355,8 @@ export async function preparePreviewTurn(
 
     return null
   })
+
+  if (args.routineRecovery) await assertRecoveryAccount(args.routineRecovery, conversation)
   const topic = conversation?.botTopicOf !== undefined
   const engine =
     args.endpoint.provider === 'mexerica-engine'
@@ -531,7 +535,14 @@ export async function preparePreviewTurn(
             withUnattendedRun(
               await withStopPoints(
                 await withItemJobs(
-                  args.turnContext,
+                  [
+                    args.turnContext,
+                    args.resume
+                      ? ''
+                      : await workflowFailureLead(delivered, { sessionId, teamId, userId }),
+                  ]
+                    .filter(Boolean)
+                    .join('\n\n') || undefined,
                   { sessionId, teamId, turnKey: requestId },
                   args.origin,
                   delivered,

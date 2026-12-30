@@ -58,6 +58,7 @@ export type ResolvedQuickApp = {
   shown?: string
   /** The name the app says of itself, when it is neither of those. */
   declared?: string
+  bundleName?: string
   bundleId: string
   sensitive: boolean
   ownApp: boolean

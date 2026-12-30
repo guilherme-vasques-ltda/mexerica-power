@@ -1452,6 +1452,7 @@
   "POST /teams/:teamId/berga/requests/:id/pause": "member",
   "POST /teams/:teamId/berga/requests/:id/resume": "member",
   "POST /teams/:teamId/berga/requests/:id/stop": "member",
+  "POST /teams/:teamId/berga/routine-reconnect/:id": "member",
   "POST /teams/:teamId/berga/director/lessons": "member",
   "POST /teams/:teamId/berga/director/reset": "member",
   "POST /teams/:teamId/berga/director/wake": "member",

@@ -34,6 +34,7 @@ import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-b
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
+import type { RecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -46,6 +47,7 @@ export type PreviewChatTurnArgs = {
   scheduledTriggerId?: string
   /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
   automationId?: string
+  routineRecovery?: RecoveryAccount
   /** Its owner watches this run and answers what it asks: what the automation was when it started. */
   rehearsal?: string
   isolatedAutomation?: boolean

@@ -21,6 +21,7 @@ import { receiptsBefore, recordStep, stageOrigin } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
+import { assertRepeat, recoveryFailure } from './repetition'
 import { mayRunIn, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
@@ -191,6 +192,8 @@ export async function resumeRun(
   by?: string,
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
+
+  if (run.status === 'paused') assertRepeat(run, await recoveryFailure(run))
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)

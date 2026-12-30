@@ -2,6 +2,7 @@
 export const WORKFLOW_FAILURE_CAUSES = [
   'attempts_exhausted',
   'no_answer',
+  'interrupted',
   'reported',
   'bot_missing',
 ] as const
@@ -27,6 +28,7 @@ export type WorkflowFailure = {
   canGuide: boolean
   /** Older servers support the handoff without a preview. */
   canPreviewHandoff?: true
+  repeatRequired?: true
 }
 
 /** A failed step a person skipped, or marked as done after checking it. */
@@ -44,6 +46,7 @@ export type RecoverAnswer = {
   guidance?: string
   /** The person's own Bot conversation that takes the step over; only with `handoff`. */
   sessionId?: string
+  checked?: true
 }
 
 export type HandoffPreviewRequest = Pick<RecoverAnswer, 'version' | 'guidance'> & {

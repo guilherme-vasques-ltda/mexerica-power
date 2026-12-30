@@ -90,6 +90,38 @@ export function blankStates(questions: readonly DecisionQuestion[], typeable: bo
     : initialStates(questions, typeable)
 }
 
+export function matchingPlaces(
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+): number[] {
+  return after.map(({ question }) =>
+    before.filter((q) => q.question === question).length === 1 &&
+    after.filter((q) => q.question === question).length === 1
+      ? before.findIndex((q) => q.question === question)
+      : -1,
+  )
+}
+
+export function placesBefore(
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+  matching = matchingPlaces(before, after),
+) {
+  return matching.map((same, index) => {
+    if (same >= 0) return same
+    const old = before.at(index)?.question
+    const next = after[index]?.question
+    const replaced =
+      old !== undefined &&
+      before.filter((q) => q.question === old).length === 1 &&
+      after.filter((q) => q.question === next).length === 1 &&
+      !before.some((q) => q.question === next) &&
+      !after.some((q) => q.question === old)
+
+    return replaced ? index : -1
+  })
+}
+
 /**
  * A form's state once the Bot changed what it asks: nothing is picked, and the words typed stay
  * with their question, or in their place when that question is worded in another way. A field that
@@ -102,12 +134,11 @@ export function keepWords(
   after: readonly DecisionQuestion[],
   typeable: boolean,
   dictating?: number,
+  matching = matchingPlaces(before, after),
+  places = placesBefore(before, after, matching),
 ): QuestionState[] {
-  const stays = (index: number) => after.some((q) => q.question === before[index]?.question)
-
   return blankStates(after, typeable).map((blank, index) => {
-    const same = before.findIndex((q) => q.question === after[index]?.question)
-    const from = same < 0 && !stays(index) ? index : same
+    const from = places[index]
     const typed = states[from]
 
     if (!typed) return blank
@@ -116,7 +147,10 @@ export function keepWords(
     return {
       picked: [],
       other: typeable && (blank.other || (typed.other && Boolean(chosen))),
-      words: stripPhotoMarkers(typed.words),
+      words:
+        matching[index] >= 0 && after[index]?.options.length === 0
+          ? typed.words
+          : stripPhotoMarkers(typed.words),
     }
   })
 }

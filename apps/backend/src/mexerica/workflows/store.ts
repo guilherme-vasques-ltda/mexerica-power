@@ -7,6 +7,7 @@ import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
 import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
+import type { FailureExcerpt } from './failure-excerpt'
 import type {
   CancelledStage,
   RunHistoryEntry,
@@ -55,6 +56,7 @@ export type WorkflowRun = {
   confirmationDeadlineNotices?: ConfirmationDeadlineNotice[]
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
+  failureExcerpt?: FailureExcerpt
   /** The failed steps a person skipped or marked as done. */
   setAside?: SetAside[]
   /** The steps a person handed to another of their Bots. */
