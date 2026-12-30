@@ -1,6 +1,8 @@
 import { repairPhase, repairStepOf } from './repair.ts'
 
 import type {
+  ConfirmationReceipt,
+  ConfirmationWait,
   WorkflowCancelledStage,
   WorkflowRepairPhase,
   WorkflowRun,
@@ -58,4 +60,22 @@ export function stageStates(
 
     return 'current'
   })
+}
+
+/** Use current attempt status and only recorded advancement evidence for finished steps. */
+export function confirmationStageState(
+  stage: WorkflowStage,
+  state: StageState,
+  history: readonly ConfirmationReceipt[],
+  wait?: ConfirmationWait,
+): ConfirmationWait['status'] | 'resumed' | undefined {
+  if (stage.kind !== 'confirmation_wait') return undefined
+  if (wait?.stageKey === stage.key) return wait.status
+  if (
+    state === 'done' &&
+    history.some((receipt) => receipt.stageKey === stage.key && receipt.status === 'used')
+  )
+    return 'resumed'
+
+  return undefined
 }

@@ -110,7 +110,8 @@ describe('workflow receipts', () => {
     run.receipts = accept(run, '38 confirmed')
     run.stageIndex = 1
     run.status = 'waiting_approval'
-    const presented = presentRun(run, at, viewer)
+    const presented = presentRun(run, at, { userId: 'owner', canDecide: true })
+    const readOnly = presentRun(run, at, viewer)
 
     expect(presented.workflowRevision).toBe(4)
     expect(presented.stages.map((stage) => stage.title)).toEqual([
@@ -120,6 +121,8 @@ describe('workflow receipts', () => {
       'Check',
     ])
     expect(presented.stages[1]).toMatchObject({ prompt: 'Approve the original import?' })
+    expect(readOnly.stages[1]).toMatchObject({ title: 'Review', prompt: '' })
+    expect(readOnly.receipts).toEqual(presented.receipts)
     expect(presented.receipts).toEqual([
       { stageKey: 'work', at: at.toISOString(), status: 'recorded', output: '38 confirmed' },
     ])

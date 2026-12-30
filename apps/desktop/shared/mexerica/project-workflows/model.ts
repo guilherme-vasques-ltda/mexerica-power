@@ -154,6 +154,8 @@ export type WorkflowRun = {
   confirmationRequest?: string
   confirmationWait?: ConfirmationWait
   confirmationHistory?: ConfirmationReceipt[]
+  /** The viewer's permission to act on runs in this project. */
+  canDecide?: boolean
   status: WorkflowRunStatus
   queueWait?: QueueWait
   stageIndex: number

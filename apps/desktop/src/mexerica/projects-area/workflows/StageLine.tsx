@@ -7,7 +7,7 @@ import { t } from '../../../i18n'
 import { ConfirmationDetails } from './ConfirmationDetails'
 import { confirmationStatusLabel, runDateLabel, stageStateLabel } from './labels'
 import { isOpenRun } from './model'
-import { stageStates } from './stage-state'
+import { confirmationStageState, stageStates } from './stage-state'
 
 import type { WorkflowReceipt, WorkflowRun, WorkflowStage } from './model'
 import type { StageState } from './stage-state'
@@ -70,6 +70,19 @@ function stateTextClass(state: StageState): string {
   if (WAITING.has(state)) return 'text-status-attention'
 
   return 'text-tertiary'
+}
+
+function confirmationStageLabel(status: NonNullable<ReturnType<typeof confirmationStageState>>) {
+  if (status === 'waiting') return t('Waiting for external confirmation')
+  if (status === 'resumed') return t('Resumed automatically')
+
+  return confirmationStatusLabel(status)
+}
+
+function approvalAwareStageLabel(state: StageState, paused: boolean) {
+  if (state === 'waiting') return t('Waiting for a person to approve')
+
+  return stageStateLabel(state, paused)
 }
 
 function missingText(receipt?: WorkflowReceipt): string {
@@ -157,6 +170,8 @@ export function StageLine({
         const wait =
           current && run.confirmationWait?.stageKey === stage.key ? run.confirmationWait : undefined
         const history = run.confirmationHistory?.filter((row) => row.stageKey === stage.key) ?? []
+        const confirmation = confirmationStageState(stage, state, history, wait)
+        const attention = confirmation === 'expired' || confirmation === 'needs_review'
         const highlighted = current || FAILED.has(state) || state === 'may_finish'
 
         const label = (
@@ -164,10 +179,15 @@ export function StageLine({
             <span className={clsx('min-w-0 break-words', highlighted && 'font-medium')}>
               {stage.title}
             </span>
-            <span className={clsx('text-[12px]', stateTextClass(state))}>
-              {wait
-                ? confirmationStatusLabel(wait.status)
-                : stageStateLabel(state, run.status === 'paused')}
+            <span
+              className={clsx(
+                'text-[12px]',
+                attention ? 'text-status-attention' : stateTextClass(state),
+              )}
+            >
+              {confirmation
+                ? confirmationStageLabel(confirmation)
+                : approvalAwareStageLabel(state, run.status === 'paused')}
             </span>
             {handed && (
               <span className="min-w-0 break-words text-[12px] text-tertiary">
@@ -190,9 +210,7 @@ export function StageLine({
                   <Clock
                     className={clsx(
                       'size-4',
-                      wait.status === 'expired' || wait.status === 'needs_review'
-                        ? 'text-status-attention'
-                        : 'text-secondary',
+                      attention ? 'text-status-attention' : 'text-secondary',
                     )}
                     aria-hidden
                   />
