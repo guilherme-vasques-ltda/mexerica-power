@@ -122,39 +122,6 @@ describe('autonomous turn permission routing', () => {
     expect(authorized[0]?.knownTool).toEqual(known)
   })
 
-  test('waits for the update that says what a dispatched call runs', async () => {
-    const authorized: Record<string, unknown>[] = []
-    let known: { mcpToolName: string; input: unknown } = { mcpToolName: 'nuphos_tool', input: {} }
-    const handler = createClaudeCodeAutonomousUpdateHandler({
-      begin: () => ({
-        emit: () => {},
-        finish: () => {},
-        handleTool: () => {},
-        showPlan: () => 'acp-plan',
-        toolSteps: () => [],
-        knownTool: () => known,
-      }),
-      authorize: (args) => {
-        authorized.push(args)
-
-        return Promise.resolve({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
-      },
-    })
-
-    setTimeout(() => {
-      known = { mcpToolName: 'channel_post', input: { text: 'ok' } }
-    }, 5)
-    await handler.permission({
-      ...context,
-      request: {
-        ...request,
-        toolCall: { toolCallId: 'tool-1', title: 'nuphos-tools_nuphos_tool', rawInput: {} },
-      },
-    })
-
-    expect(authorized[0]?.knownTool).toEqual({ mcpToolName: 'channel_post', input: { text: 'ok' } })
-  })
-
   test('reuses the turn an autonomous update already opened', async () => {
     const h = harness()
 

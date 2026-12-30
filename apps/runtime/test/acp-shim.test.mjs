@@ -2300,3 +2300,37 @@ test('OpenCode reloads approvals when a session changes MCP servers', async () =
     assert.equal(changed['my_server_*'], undefined)
   })
 })
+
+// OpenAB passes nothing on while it waits for an answer, so the call's update has to go first.
+const ASKING_OPENCODE = `
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+const update = (sessionUpdate, rawInput) => send({ jsonrpc: '2.0', method: 'session/update',
+  params: { sessionId: 's1', update: { sessionUpdate, toolCallId: 'c1', rawInput } } })
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/prompt') {
+    update('tool_call', {})
+    send({ jsonrpc: '2.0', id: 900, method: 'session/request_permission',
+      params: { sessionId: 's1', toolCall: { toolCallId: 'c1', rawInput: {} } } })
+    update('tool_call_update', { tool: 'channel_post' })
+  }
+  if (m.id !== undefined) send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1' } })
+})
+`
+
+test('an OpenCode request goes on after the update that says what it runs', async () => {
+  await withShim(
+    'opencode',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'go' }] })
+      const order = notifications
+        .map((m) => m.params?.update?.sessionUpdate ?? m.method)
+        .filter((kind) => /^tool_call|permission/.test(kind))
+
+      assert.deepEqual(order, ['tool_call', 'tool_call_update', 'session/request_permission'])
+    },
+    ASKING_OPENCODE,
+  )
+})
