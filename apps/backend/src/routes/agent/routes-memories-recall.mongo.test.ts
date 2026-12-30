@@ -470,7 +470,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
               queries.length = 0
               const at = performance.now()
-              const result = await personalMemoryForTurn(turns, requestId, 0, resolution)!({
+              const result = await personalMemoryForTurn(turns, requestId, 0, resolution)!.load({
                 ...sent,
               })
 

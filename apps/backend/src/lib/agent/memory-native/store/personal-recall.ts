@@ -191,7 +191,12 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now =
 
 export async function personalRecall(input: Owner & { query: string; subject?: string }) {
   if (!input.userId || !input.teamId) return []
-  const filter = { ...personal(input), $and: [await availableTo(input.userId, input.teamId)] }
+  const eligibility = () => availableTo(input.userId, input.teamId).catch(() => undefined)
+  const allowed = await eligibility()
+
+  if (!allowed) return []
+  const policyUnavailable = new Error('Personal recall policy unavailable')
+  const filter = { ...personal(input), $and: [allowed] }
   const words = input.query.trimStart().startsWith('/')
     ? []
     : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
@@ -226,11 +231,13 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
           fields: { text: 1, title: 1 },
           text: recordText,
           projection: { ...projection, title: 1 },
-          scope: async () => ({
-            ...personal(input),
-            $and: [await availableTo(input.userId, input.teamId)],
-            recallTerms: { $exists: true },
-          }),
+          scope: async () => {
+            const current = await eligibility()
+
+            if (!current) throw policyUnavailable
+
+            return { ...personal(input), $and: [current], recallTerms: { $exists: true } }
+          },
           lexical: (current) =>
             agentMemories()
               .aggregate<AgentMemoryRecord>(
@@ -250,6 +257,10 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
                 { maxTimeMS: 150, allowDiskUse: false },
               )
               .toArray(),
+        }).catch((error: unknown) => {
+          if (error === policyUnavailable) return []
+
+          throw error
         })
       : [],
   ])

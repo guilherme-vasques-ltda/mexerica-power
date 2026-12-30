@@ -30,7 +30,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
-- Navegação do celular, widgets, CarPlay: [design/celular.md](design/celular.md)
+- Convites de Agentes no celular, navegação, widgets, CarPlay: [design/celular.md](design/celular.md)
 
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
@@ -118,6 +118,8 @@ Antes de criar, procure: Base UI, depois `src/components/ui/*` e `src/components
 Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocupa o campo vazio em texto secundário. Aceitar preenche o rascunho. A pessoa decide quando enviar.
 
 Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pedido privado original e só segue para o trabalho quando a pessoa confirma.
+
+Uma [aprovação de fluxo](design/aprovacao.md#56-aprovação) na Caixa de entrada indica quando o resultado que ela revisa foi retido.
 
 ## 6. Estados
 

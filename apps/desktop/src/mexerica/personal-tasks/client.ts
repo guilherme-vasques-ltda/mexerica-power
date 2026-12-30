@@ -19,6 +19,10 @@ export async function request(scope: TaskScope, operation: Request): Promise<Rep
   }
 }
 
+/** The server gave no usable answer: no connection, timeout, throttling or an error. */
+export const unreachable = (status: number) =>
+  status === 0 || status === 408 || status === 429 || status >= 500
+
 const known: Feature[] = [
   'details',
   'repeat',
@@ -63,7 +67,10 @@ export function usePersonalTasksCapability(scope: TaskScope, enabled = true) {
       queryFn: async () => {
         const result = await request(scope, { kind: 'capability' })
 
-        return result.ok ? capability(result.value) : null
+        if (result.ok) return capability(result.value)
+        if (unreachable(result.status)) throw new Error('Personal tasks unavailable')
+
+        return null
       },
       enabled: enabled && Boolean(scope.server && scope.userId && scope.teamId),
       staleTime: 0,

@@ -218,6 +218,52 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
   await act(async () => root.unmount())
 })
 
+test('the Inbox describes a withheld result on the approval and removes the notice on a new attempt', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const item = {
+    key: `workflow:${runId}:1:0`,
+    kind: 'workflow_waiting',
+    title: 'Conferir inscrições',
+    detail: 'Aprovar a lista?',
+    projectId,
+    runId,
+    at,
+  }
+  const render = async (raw: unknown) =>
+    act(async () =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items: parseAttention({ items: [raw] }),
+          onOpen: () => void 0,
+          onDismiss: () => void 0,
+        }),
+      ),
+    )
+  const approve = () =>
+    [...container.querySelectorAll('button')].find((el) => el.textContent === 'Approve')
+
+  await render(item)
+  assert.doesNotMatch(container.textContent ?? '', /Result withheld/)
+  assert.ok(approve())
+
+  await render({ ...item, resultWithheld: true })
+  const notice = approve()?.getAttribute('aria-describedby')
+
+  assert.ok(notice)
+  assert.equal(dom.document.getElementById(notice)?.textContent, 'Result withheld')
+  assert.match(container.textContent ?? '', /Aprovar a lista\?/)
+  assert.equal(approve()?.disabled, false)
+
+  await render({ ...item, key: `workflow:${runId}:1:1`, resultWithheld: 'true' })
+  assert.doesNotMatch(container.textContent ?? '', /Result withheld/)
+  assert.equal(approve()?.getAttribute('aria-describedby'), null)
+  await act(async () => root.unmount())
+})
+
 test('automatic checks paused over unread notices say why and lead to the Control tower', async () => {
   openedHrefs.length = 0
   const container = dom.document.createElement('div')

@@ -289,6 +289,7 @@ export type Part =
   | ToolPart
   | MemoryIngestPart
   | MemoryProvenancePart
+  | { type: 'data-personal-memory-recall'; data: { reason: 'unavailable' } }
   | TurnInterruptedPart
   | StepStartPart
 
