@@ -162,14 +162,18 @@ internal class OfflineHub(
     }
 
     /** Keeps [send] with its own copy of [attachments], in the order asked; [done] hears whether it is on disk. */
-    fun keep(token: String, send: KeptSend, attachments: List<ComposerAttachment>, done: (Boolean) -> Unit) {
+    fun keep(token: String, send: KeptSend, attachments: List<ComposerAttachment>, refused: List<KeptSend>?, done: (Boolean) -> Unit) {
         val account = shown?.takeIf { it.first == token }?.second?.account ?: return done(false)
         val chat = send.teamId to send.sessionId
-        saving[chat] = (saving[chat] ?: 0) + 1
+        val count = refused?.size ?: 1
+        saving[chat] = (saving[chat] ?: 0) + count
         scope.launch {
             val saved = order.withLock {
                 try {
                     withContext(io) {
+                        if (refused != null) return@withContext outbox.update(account) {
+                            it.appendRefused(token, server.account(), refused)
+                        }
                         val files = outbox.copy(account, attachments)
                         try { outbox.update(account) { it.copy(sends = it.sends + send.copy(files = files)) } }
                         catch (failure: Exception) { outbox.discard(account, files); throw failure }
@@ -180,7 +184,7 @@ internal class OfflineHub(
                 }
             }
             saved?.let(::show)
-            (saving.remove(chat) ?: 1).let { if (it > 1) saving[chat] = it - 1 }
+            (saving.remove(chat) ?: count).let { if (it > count) saving[chat] = it - count }
             done(saved != null)
             if (saved != null) { waiting(); sender.wake() }
         }
@@ -227,7 +231,9 @@ internal class OfflineChat(private val hub: OfflineHub, private val token: Strin
     fun percent(id: String): Int? = hub.progress[id]
     fun tryNow(id: String) = hub.tryNow(token, id)
     fun cancel(id: String) = hub.cancel(token, id)
-    fun keep(send: KeptSend, attachments: List<ComposerAttachment>, done: (Boolean) -> Unit) = hub.keep(token, send, attachments, done)
+    fun keep(send: KeptSend, attachments: List<ComposerAttachment>, done: (Boolean) -> Unit) = hub.keep(token, send, attachments, null, done)
+    fun keepRefused(batch: List<KeptSend>, done: (Boolean) -> Unit) =
+        hub.keep(token, batch.first(), emptyList(), batch, done)
 
     companion object { const val MAX_SENDS = 20 }
 }
