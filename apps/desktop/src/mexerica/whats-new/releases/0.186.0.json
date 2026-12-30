@@ -650,6 +650,32 @@
         "ur": "کمپیوٹر کی ایپ میں OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
         "gn": "Aplicación computadora-pe g̃uarãme, OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When you correct an answer in the **Inbox** before sending it, the conversation now shows the corrected version too.",
+        "pt-BR": "Quando você corrige uma resposta na **Caixa de entrada** antes de enviar, a conversa agora também mostra a versão corrigida.",
+        "pt-PT": "Quando corrige uma resposta na **Caixa de entrada** antes de a enviar, a conversa agora também mostra a versão corrigida.",
+        "es": "Cuando corriges una respuesta en la **Bandeja de entrada** antes de enviarla, la conversación ahora también muestra la versión corregida.",
+        "es-AR": "Cuando corregís una respuesta en la **Bandeja de entrada** antes de enviarla, la conversación ahora también muestra la versión corregida.",
+        "fr": "Quand vous corrigez une réponse dans la **Boîte de réception** avant de l’envoyer, la conversation affiche maintenant aussi la version corrigée.",
+        "it": "Quando correggi una risposta nella **Posta in arrivo** prima di inviarla, ora anche la conversazione mostra la versione corretta.",
+        "de": "Wenn du eine Antwort im **Posteingang** vor dem Senden korrigierst, zeigt jetzt auch das Gespräch die korrigierte Fassung.",
+        "pl": "Gdy poprawisz odpowiedź w sekcji **Skrzynka odbiorcza** przed wysłaniem, rozmowa też pokazuje teraz poprawioną wersję.",
+        "ru": "Если исправить ответ в разделе **Входящие** перед отправкой, в разговоре теперь тоже видна исправленная версия.",
+        "uk": "Якщо виправити відповідь у розділі **Вхідні** перед надсиланням, у розмові тепер теж видно виправлену версію.",
+        "id": "Saat Anda memperbaiki jawaban di **Kotak Masuk** sebelum mengirimnya, percakapan kini juga menampilkan versi yang sudah diperbaiki.",
+        "ja": "送信前の回答を**受信トレイ**で直すと、会話にも直した内容が表示されるようになりました。",
+        "ko": "보내기 전에 **받은 편지함**에서 답변을 고치면 이제 대화에도 고친 내용이 표시됩니다.",
+        "zh-CN": "发送前在**收件箱**中修改回答后，对话现在也会显示修改后的内容。",
+        "zh-TW": "傳送前在**收件匣**中修改回答後，對話現在也會顯示修改後的內容。",
+        "th": "เมื่อคุณแก้คำตอบใน**กล่องข้อความ**ก่อนส่ง ตอนนี้การสนทนาก็จะแสดงคำตอบที่แก้แล้วด้วย",
+        "hi": "भेजने से पहले **इनबॉक्स** में जवाब ठीक करने पर अब बातचीत में भी ठीक किया हुआ जवाब दिखता है।",
+        "bn": "পাঠানোর আগে **ইনবক্স**-এ উত্তর ঠিক করলে এখন কথোপকথনেও ঠিক করা উত্তরটি দেখা যায়।",
+        "ur": "بھیجنے سے پہلے **انباکس** میں جواب درست کرنے پر اب بات چیت میں بھی درست کیا ہوا جواب نظر آتا ہے۔",
+        "gn": "Remyatyrõrõ peteĩ ñembohovái **Bandeja de entrada**-pe remondo mboyve, ko’ág̃a ñemongeta ohechauka avei pe oñemyatyrõva’ekue."
+      }
     }
   ]
 }
