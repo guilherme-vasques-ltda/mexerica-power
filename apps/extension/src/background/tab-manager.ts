@@ -63,6 +63,11 @@ let hydrated = false
 let hydratePromise: Promise<void> | null = null
 let lastWrite = Promise.resolve()
 
+/** This worker's own links, so a storage failure never keeps a known tab from being let go. */
+let workerLinks: DebuggerLink[] = []
+/** Links a conversation let go of, which storage may still list after a failed write. */
+const letGo = new Set<string>()
+
 function sessionStorageArea() {
   const store = chrome.storage.session
 
@@ -185,21 +190,44 @@ async function readDebuggerLinks(store: chrome.storage.StorageArea): Promise<Deb
     : []
 }
 
+async function knownDebuggerLinks(): Promise<DebuggerLink[]> {
+  const stored = await (async () => readDebuggerLinks(sessionStorageArea()))().catch(() => {
+    recordDiag('warn', 'Chrome could not read which tabs to let go of.')
+
+    return []
+  })
+
+  return [...stored, ...workerLinks].filter(([id, key]) => !letGo.has(`${id} ${key}`))
+}
+
+async function dropDebuggerLinks(dropped: (link: DebuggerLink) => boolean): Promise<void> {
+  workerLinks = workerLinks.filter((link) => !dropped(link))
+  const store = sessionStorageArea()
+  const links = await readDebuggerLinks(store)
+  const kept = links.filter((link) => !dropped(link))
+
+  if (kept.length !== links.length) await store.set({ [DEBUGGER_LINKS_KEY]: kept })
+}
+
 export function rememberDebuggerLink(tabId: number, sessionKey: string): Promise<void> {
+  const same = ([id, key]: DebuggerLink) => id === tabId && key === sessionKey
+
   return queueSessionWrite(async () => {
     const store = sessionStorageArea()
     const links = await readDebuggerLinks(store)
 
-    if (!links.some(([id, key]) => id === tabId && key === sessionKey)) {
+    if (!links.some(same)) {
       await store.set({ [DEBUGGER_LINKS_KEY]: [...links, [tabId, sessionKey]] })
     }
+    letGo.delete(`${tabId} ${sessionKey}`)
+    if (!workerLinks.some(same)) workerLinks.push([tabId, sessionKey])
   })
 }
 
 export function debuggerTabsToRelease(sessionKey?: string): Promise<number[]> {
   return queueSessionWrite(async () => [
     ...new Set(
-      (await readDebuggerLinks(sessionStorageArea()))
+      (await knownDebuggerLinks())
         .filter(([, key]) => sessionKey === undefined || key === sessionKey)
         .map(([tabId]) => tabId),
     ),
@@ -210,26 +238,20 @@ export function canReleaseDebugger(tabId: number, sessionKey?: string): Promise<
   if (sessionKey === undefined) return Promise.resolve(true)
 
   return queueSessionWrite(async () => {
-    const store = sessionStorageArea()
-    const links = await readDebuggerLinks(store)
+    const links = await knownDebuggerLinks()
 
     if (!links.some(([id, key]) => id === tabId && key !== sessionKey)) return true
-    const kept = links.filter(([id, key]) => id !== tabId || key !== sessionKey)
-
-    if (kept.length !== links.length) await store.set({ [DEBUGGER_LINKS_KEY]: kept })
+    letGo.add(`${tabId} ${sessionKey}`)
+    await dropDebuggerLinks(([id, key]) => id === tabId && key === sessionKey).catch(() => {
+      recordDiag('warn', 'Chrome could not update which tabs to let go of.')
+    })
 
     return false
   })
 }
 
 export function forgetDebuggerLinks(tabId: number): Promise<void> {
-  return queueSessionWrite(async () => {
-    const store = sessionStorageArea()
-    const links = await readDebuggerLinks(store)
-    const kept = links.filter(([id]) => id !== tabId)
-
-    if (kept.length !== links.length) await store.set({ [DEBUGGER_LINKS_KEY]: kept })
-  })
+  return queueSessionWrite(() => dropDebuggerLinks(([id]) => id === tabId))
 }
 
 export function personHasTab(tabId: number): boolean {

@@ -1311,6 +1311,39 @@ function registerChromeTests(restartOnly: boolean) {
     expect((await look(back)).textExcerpt).not.toContain('Saved')
   }, 20_000)
 
+  for (const end of ['cancel', 'switch'] as const) {
+    test(`a running batch lets go of its tab after ${end}`, async () => {
+      await setAccess(true)
+      await fresh()
+      const { elements } = await look(back)
+      const actions = [
+        {
+          kind: 'click',
+          target: { ref: elements.find(({ text }) => text.startsWith('Slow'))!.ref },
+        },
+        { kind: 'wait', ms: 10_000 },
+      ]
+
+      await inExtension(`
+        port.postMessage({type:'execute-call',call:{callId:'ended-${end}',sessionId:'fixture',
+          agentName:'Bot',op:'act_batch',params:${JSON.stringify({ tabId: back, actions })}}});`)
+      await underway()
+      expect(await attachedTabs()).toContain(back)
+      await inExtension(
+        end === 'cancel'
+          ? "port.postMessage({type:'cancel-call',callId:'ended-cancel'})"
+          : "port.postMessage({type:'panel-prefs',sessionKey:'another',driverMode:'auto',backgroundMode:'tab-group'})",
+      )
+      const until = Date.now() + 3000
+
+      while ((await attachedTabs()).includes(back) && Date.now() < until) await Bun.sleep(20)
+      expect(await attachedTabs()).not.toContain(back)
+      await inExtension(
+        "port.postMessage({type:'panel-prefs',sessionKey:'s',driverMode:'auto',backgroundMode:'tab-group'})",
+      )
+    }, 20_000)
+  }
+
   test('stopping a running batch keeps a shared debugger for the other conversation', async () => {
     await setAccess(true)
     const shared = await inExtension<number>(

@@ -16,6 +16,7 @@ import {
   detachDebugger,
   installDebuggerListeners,
   onDebuggerDetach,
+  releaseDebuggerLink,
   releaseDebuggerLinks,
   setAttachCheck,
   withDebuggerScope,
@@ -123,7 +124,6 @@ type RunningBatch = {
   asking?: string
   capture?: AbortController
   confirmCapture?: () => Promise<boolean>
-  stopRelease?: Promise<void>
 }
 const runningBatches = new Map<string, RunningBatch>()
 
@@ -482,16 +482,10 @@ async function refreshBadges(): Promise<void> {
   await setToolbarBadge(panels.size > 0 ? 'connected' : 'idle')
 }
 
-function stopBatches(sessionKey?: string): Promise<void> {
-  const release = releaseDebuggerLinks(sessionKey)
-
+function stopBatches(sessionKey?: string): void {
   for (const batch of runningBatches.values()) {
-    if (sessionKey !== undefined && batch.sessionKey !== sessionKey) continue
-    batch.stopRelease = release
-    stopBatch(batch)
+    if (sessionKey === undefined || batch.sessionKey === sessionKey) stopBatch(batch)
   }
-
-  return release
 }
 
 function resolveWait(callId: string, approved: boolean, expectedTabId?: number): void {
@@ -507,7 +501,8 @@ function resolveWait(callId: string, approved: boolean, expectedTabId?: number):
  * Background tabs remain open and tracked in session storage so the user can inspect or resume.
  */
 async function stopSessionWork(sessionKey: string, primaryTabId: number | null): Promise<void> {
-  const release = stopBatches(sessionKey)
+  stopBatches(sessionKey)
+  const release = releaseDebuggerLinks(sessionKey)
 
   await ensureTabManagerHydrated().catch(reportTabLoadFailure)
   const waitTabIds = new Set<number>()
@@ -551,7 +546,8 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
 }
 
 async function stopAllWork(): Promise<void> {
-  const release = stopBatches()
+  stopBatches()
+  const release = releaseDebuggerLinks()
   for (const pending of [...pendingWaits.values()]) {
     pending.settle(false)
   }
@@ -1252,7 +1248,10 @@ async function performBatch(
     newPage: () => isUnreadPage(tabId),
   })
 
-  if (stopped()) await running?.stopRelease
+  // The stop let go of the tab, and a step on its way at that moment may have taken it again.
+  if (stopped()) {
+    await releaseDebuggerLink(tabId, running?.sessionKey).catch(reportTabLoadFailure)
+  }
   const page = stopped() ? null : await lookTab(tabId).catch(() => null)
   const shot =
     page && call.params.includeScreenshot

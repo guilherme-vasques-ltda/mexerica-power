@@ -103,13 +103,20 @@ test('an ordinary detach failure does not satisfy a simultaneous confirmed detac
   expect(calls).toEqual(['attach', 'detach'])
 })
 
-const storage = (write: () => void | Promise<void> = () => {}) => {
+const storage = (
+  write: () => void | Promise<void> = () => {},
+  read: () => void | Promise<void> = () => {},
+) => {
   const saved = {}
   const page = g.chrome as { storage?: unknown }
 
   page.storage = {
     session: {
-      get: async () => structuredClone(saved),
+      get: async () => {
+        await read()
+
+        return structuredClone(saved)
+      },
       set: async (change: Record<string, unknown>) => {
         await write()
         Object.assign(saved, structuredClone(change))
@@ -197,6 +204,27 @@ test('a failed cleanup write keeps a retryable link without keeping the native s
   await releaseDebuggerLinks('fixture-scope')
   expect(await debuggerTabsToRelease('fixture-scope')).toEqual([])
 })
+
+for (const broken of ['read', 'write'] as const) {
+  test(`a registry that fails to ${broken} still lets a known tab go, one conversation at a time`, async () => {
+    let fails = false
+    const failure = () => {
+      if (fails) throw new Error('Temporary storage failure.')
+    }
+    const tab = broken === 'read' ? 912 : 913
+
+    storage(broken === 'write' ? failure : undefined, broken === 'read' ? failure : undefined)
+    for (const sessionKey of [`one-${broken}`, `two-${broken}`]) {
+      await withDebuggerScope(tab, { sessionKey, isCurrent: () => true }, () => attachDebugger(tab))
+    }
+    fails = true
+    await releaseDebuggerLinks(`one-${broken}`)
+    expect(isAttached(tab)).toBe(true)
+    await releaseDebuggerLinks(`two-${broken}`)
+    expect(isAttached(tab)).toBe(false)
+    expect(calls).toEqual(['attach', 'detach'])
+  })
+}
 
 test('the developer tools of the person do not keep a tab from being let go', async () => {
   const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger

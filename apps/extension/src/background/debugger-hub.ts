@@ -197,7 +197,8 @@ async function forgetStoppedTab(tabId: number) {
   if (chrome.storage?.session) await forgetDebuggerLinks(tabId).catch(recordReleaseFailure)
 }
 
-function releaseDebuggerLink(tabId: number, sessionKey?: string): Promise<void> {
+/** Ends one conversation's use of a tab, keeping the session another conversation still uses. */
+export function releaseDebuggerLink(tabId: number, sessionKey?: string): Promise<void> {
   const previous = releasing.get(tabId) ?? Promise.resolve()
 
   markReleaseStarted(tabId)
@@ -216,13 +217,7 @@ function releaseDebuggerLink(tabId: number, sessionKey?: string): Promise<void> 
 }
 
 export async function releaseDebuggerLinks(sessionKey?: string): Promise<void> {
-  const ids = new Set(
-    await debuggerTabsToRelease(sessionKey).catch(() => {
-      recordReleaseFailure()
-
-      return []
-    }),
-  )
+  const ids = new Set(await debuggerTabsToRelease(sessionKey))
 
   if (sessionKey === undefined) for (const id of attachedTabIds()) ids.add(id)
   await Promise.all(
