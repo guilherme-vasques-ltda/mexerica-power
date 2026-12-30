@@ -220,6 +220,28 @@ export async function sweepRoutineReconnects() {
   for (const trigger of due) await dispatchRoutineRecovery(trigger).catch(logDispatchError)
 }
 
+export function startRoutineReconnectSweep() {
+  let sweeping = false
+  const sweep = async () => {
+    if (sweeping) return
+    sweeping = true
+    try {
+      await sweepRoutineReconnects()
+    } catch (error) {
+      logError('agent.trigger.reconnect_sweep_failed', error)
+    } finally {
+      sweeping = false
+    }
+  }
+
+  void sweep()
+  const timer = setInterval(() => void sweep(), DISPATCH_LEASE_MS)
+
+  timer.unref()
+
+  return () => clearInterval(timer)
+}
+
 /** A recovery parked behind another turn must still be safe when it reaches the front. */
 export async function admitRoutineRecovery(
   triggerId: string,
