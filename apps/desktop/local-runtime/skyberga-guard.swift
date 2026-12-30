@@ -741,6 +741,19 @@ private func loopback(_ host: String) -> Bool {
     return bytes.prefix(10).allSatisfy { $0 == 0 } && bytes[10] == 0xff && bytes[11] == 0xff && bytes[12] == 127
 }
 
+/// The path with its "." and ".." steps resolved, as a browser does before reading it.
+private func resolved(_ path: String) -> String {
+    var parts: [Substring] = []
+    for part in path.split(separator: "/", omittingEmptySubsequences: false).dropFirst() {
+        switch part.lowercased().replacingOccurrences(of: "%2e", with: ".") {
+        case "..": _ = parts.popLast()
+        case ".": break
+        default: parts.append(part)
+        }
+    }
+    return "/" + parts.joined(separator: "/")
+}
+
 func pageTakesExecution(_ url: URL) -> Bool {
     guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
           let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -749,7 +762,7 @@ func pageTakesExecution(_ url: URL) -> Bool {
     if host == "colab.research.google.com" { return true }
     guard loopback(host) else { return false }
     // Decoded once, with repeated slashes joined; a bad escape keeps the path as written.
-    let written = components.percentEncodedPath
+    let written = resolved(components.percentEncodedPath)
     let path = (written.removingPercentEncoding ?? written)
         .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
     return path.range(of: executionPath, options: .regularExpression) != nil

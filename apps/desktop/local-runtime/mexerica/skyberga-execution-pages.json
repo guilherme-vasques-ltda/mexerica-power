@@ -43,5 +43,8 @@
   [false, "http://127.example.test/terminals/1"],
   [false, "https://example.test/notebooks/demo.ipynb"],
   [false, "https://colab.research.google.com.example.test/"],
+  [true, "http://localhost:8888/docs/../terminals/1"],
+  [true, "http://localhost:8888/./docs/%2E%2E/terminals/1"],
+  [false, "http://localhost:8888/notebooks/../docs/demo.ipynb"],
   [false, "ftp://localhost/terminals/1"]
 ]

@@ -345,6 +345,17 @@ static class Windows {
     } catch (ArgumentException) { return path; }
   }
 
+  /** The path with its "." and ".." steps resolved, as a browser does before reading it. */
+  static string Resolved(string path) {
+    var parts = new List<string>();
+    foreach (var part in path.Split('/').Skip(1)) {
+      var step = part.ToLowerInvariant().Replace("%2e", ".");
+      if (step == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); }
+      else if (step != ".") parts.Add(part);
+    }
+    return "/" + string.Join("/", parts);
+  }
+
   /** This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6. */
   static bool Loopback(Uri url, string host) {
     if (host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ||
@@ -364,7 +375,7 @@ static class Windows {
     if (!Loopback(url, host)) return false;
     // The path as the browser wrote it: this runtime rewrites escapes in AbsolutePath.
     var written = Regex.Match(url.OriginalString, @"^[^/]*//[^/?#]*([^?#]*)").Groups[1].Value;
-    var path = Regex.Replace(Decoded(written), "/{2,}", "/").ToLowerInvariant();
+    var path = Regex.Replace(Decoded(Resolved(written)), "/{2,}", "/").ToLowerInvariant();
     return Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[\s\S]+\.ipynb/?)\z");
   }
 }
