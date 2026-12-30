@@ -54,6 +54,9 @@ export type Surface = SurfaceIdentity & {
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
   pageTimedOut?: boolean
+  /** When its app started, and the helper's number for the tab in it: only `crop-tab.ts` reads these. */
+  startTime?: string
+  tab?: string
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
