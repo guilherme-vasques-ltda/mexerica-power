@@ -18,7 +18,7 @@ export function newsRunLabel(result?: AgentTriggerNewsRun['result']) {
 export function newsRunsSummary(runs?: AgentTriggerNewsRun[]) {
   const shown = shownNewsRuns(runs)
 
-  if (!shown.length) return t('No runs yet')
+  if (!shown.length) return undefined
 
   const completed = shown.filter(({ result }) => result === 'news' || result === 'no-news').length
   const failed = shown.filter(({ result }) => result === 'failed').length

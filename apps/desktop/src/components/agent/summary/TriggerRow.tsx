@@ -56,6 +56,7 @@ export function TriggerRow({
       ? `${rule} · ${t('Waiting for webhook')}`
       : rule
   const conditions = eventConditions(trigger)
+  const newsSummary = trigger.notifyMode === 'news' ? newsRunsSummary(trigger.newsRuns) : undefined
 
   return (
     <div>
@@ -84,10 +85,8 @@ export function TriggerRow({
                 <span className="text-status-warning"> · {t('Only the incoming text')}</span>
               )}
             </span>
-            {trigger.notifyMode === 'news' && (
-              <span className="break-words text-xs leading-4 text-secondary">
-                {newsRunsSummary(trigger.newsRuns)}
-              </span>
+            {newsSummary && (
+              <span className="break-words text-xs leading-4 text-secondary">{newsSummary}</span>
             )}
           </span>
         </button>
@@ -132,7 +131,7 @@ export function TriggerRow({
           ))}
           {/* A paused row already says why above. */}
           {trigger.triggerType === 'cron' && trigger.enabled && <NextRuns trigger={trigger} />}
-          {trigger.notifyMode === 'news' && <TriggerNewsRuns runs={trigger.newsRuns} compact />}
+          {newsSummary && <TriggerNewsRuns runs={trigger.newsRuns} compact />}
           <div className="flex flex-wrap gap-2">
             <EditTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />
             <RunTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />

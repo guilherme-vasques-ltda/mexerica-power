@@ -109,7 +109,7 @@ const newsRuns = [
   newsRun(16),
 ]
 
-test('only quiet automations show a summary, including empty and single-run history', async () => {
+test('only quiet automations with recorded runs show a summary', async () => {
   for (const notifyMode of [undefined, 'always'] as const) {
     const page = await mount({ ...quietTrigger, notifyMode, newsRuns }, true)
 
@@ -119,11 +119,13 @@ test('only quiet automations show a summary, including empty and single-run hist
   }
 
   for (const newsRuns of [undefined, []]) {
-    const page = await mount({ ...quietTrigger, newsRuns }, true)
+    for (const expanded of [false, true]) {
+      const page = await mount({ ...quietTrigger, newsRuns }, expanded)
 
-    assert.match(page.text, /No runs yet/)
-    assert.equal(page.container.querySelector('[aria-label="Latest runs"]'), null)
-    await page.unmount()
+      assert.doesNotMatch(page.text, /Latest runs|No runs yet/)
+      assert.equal(page.container.querySelector('[aria-label="Latest runs"]'), null)
+      await page.unmount()
+    }
   }
 
   const one = await mount({ ...quietTrigger, newsRuns: [newsRun(12, 'no-news')] }, false)
