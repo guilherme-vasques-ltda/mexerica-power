@@ -34,9 +34,7 @@ final class MyStorageUITests: XCTestCase {
         shot("files-upload-\(style)")
 
         let connect = connectLink(in: app)
-        // Under the navigation bar the link still counts as hittable, and the tap goes to the bar.
-        let barEnd = app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max() ?? 0
-        for _ in 0..<6 where !(connect.isHittable && connect.frame.minY > barEnd) { app.swipeDown(velocity: .slow) }
+        pullBelowBar(connect, in: app)
         connect.tap()
         XCTAssertTrue(item("mexerica-my-storage-service-r2", in: app).waitForExistence(timeout: 10), "The page lists no services")
         XCTAssertFalse(item("mexerica-my-storage-service-s3", in: app).exists, "The generic S3 entry is shown")
@@ -80,7 +78,7 @@ final class MyStorageUITests: XCTestCase {
         reach(save, in: app)
         XCTAssertFalse(save.isEnabled, "Saving is offered without the keys")
         guard style == "Light" else { return }
-        for _ in 0..<6 where !guide.isHittable { app.swipeDown() }
+        pullBelowBar(guide, in: app)
         guide.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "The guide does not open in Safari")
@@ -131,6 +129,12 @@ final class MyStorageUITests: XCTestCase {
         let screen = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 60)
         for _ in 0..<6 where !(element.exists && element.isHittable && screen.contains(element.frame)) { app.swipeUp() }
         XCTAssertTrue(element.isHittable, "\(element) cannot be reached")
+    }
+
+    /// Partly under the navigation bar an element still counts as hittable, and the tap goes to the bar.
+    private func pullBelowBar(_ element: XCUIElement, in app: XCUIApplication) {
+        let barEnd = app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max() ?? 0
+        for _ in 0..<6 where !(element.isHittable && element.frame.minY > barEnd) { app.swipeDown(velocity: .slow) }
     }
 
     private func launch(connected: Bool, style: String) throws -> XCUIApplication {
