@@ -264,6 +264,20 @@ describe('local runtime catalog', () => {
     expect(parseLocalRuntimeUrl(codex.url)).toMatchObject({ provider: 'codex' })
   })
 
+  test('a paused computer or a tunnel without a report is not a missing tool', async () => {
+    const id = localRuntimeId({ ...ref, provider: 'codex' })
+
+    for (const report of [
+      { ...online(), status: { agents: {}, computerPaused: true } },
+      { conn: 'c1', seenAt: Date.now() },
+    ]) {
+      presence = report
+      await expect(
+        resolveLocalRuntimeEndpoint('t1', id, 'owner', 'control', registered('codex')),
+      ).rejects.toMatchObject({ code: 'runtime_offline', details: { cause: 'no_presence' } })
+    }
+  })
+
   test('an agent the computer is not running is offline even while its tunnel is up', async () => {
     const codexId = localRuntimeId({ ...ref, provider: 'codex' })
 
