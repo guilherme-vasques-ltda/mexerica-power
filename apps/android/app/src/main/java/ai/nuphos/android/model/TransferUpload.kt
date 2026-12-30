@@ -4,7 +4,6 @@ package ai.nuphos.android.model
 /** A display projection only. The original parts and wire payload are never rewritten. */
 data class TransferUpload(val groupId: String, val names: List<String>) {
     companion object {
-        private val IMAGE_NAME = Regex("""\.(png|jpe?g|gif|webp|bmp)$""", RegexOption.IGNORE_CASE)
         private val id = Regex("[a-fA-F0-9]{24}")
         private val instruction = Regex(
             """\[The user uploaded ([0-9]+) file\(s\) to the (?:Nuphos|Mexerica) file-transfer store \(transfer group ([a-fA-F0-9]{24})\): ([^\r\n]+?)\. To work with them, load the file-transfer skill and pull them into the sandbox: bash skills/file-transfer/scripts/transfer-pull\.sh "\${'$'}TEAM" \2 \./uploads](?: Open and read the pulled image files before answering image questions\.)?""",
@@ -45,7 +44,7 @@ data class TransferUpload(val groupId: String, val names: List<String>) {
                     if (count == 1) names.remove(name) else names[name] = count - 1
                     true
                 }
-                var remaining = names.entries.sumOf { (name, count) -> if (IMAGE_NAME.containsMatchIn(name)) count else 0 }
+                var remaining = names.entries.sumOf { (name, count) -> if (refKind(name) == RefKind.Image) count else 0 }
                 return unmatched.filterNot { image ->
                     val name = image.filename?.trim()
                     val duplicate = remaining > 0 && (name.isNullOrEmpty() || name == "Image")
