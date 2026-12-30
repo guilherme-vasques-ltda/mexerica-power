@@ -121,11 +121,15 @@ export function useComposerActions(
   }
 
   const phrases = usePhraseCompletion(state, !readOnly)
+  const hasExtraDraft = useStableCallback(
+    () => pastes.hasPending() || secretGuard.hasSecretDraft || Boolean(composeOutgoing),
+  )
 
   useComposerSeed(state, {
     readOnly,
     sendBlocked,
     streaming,
+    hasExtraDraft,
     pendingSeed,
     onSend,
     onSeedConsumed,

@@ -144,6 +144,8 @@ Object.assign(window, {
 })
 const { createRoot } = await import('react-dom/client')
 const { Composer } = await import('./Composer')
+const { useLocalPromptSeed } = await import('../visualize/visualizePromptContext')
+const { FirstTaskExample } = await import('../../../mexerica/berga/FirstTaskExample')
 const { EMPTY_CREDENTIAL_ACCESS, EMPTY_CREDENTIAL_OPTIONS } = await import('./constants')
 const { MexericaLiveCall } = await import('../../../mexerica/voice/live-call/LiveCall')
 const { AgentHomePage } = await import('./AgentHomePage')
@@ -665,6 +667,135 @@ test('offline, Send itself keeps the message; an older server gets only text', a
     assert.equal(editor.textContent, '')
   } finally {
     await close()
+  }
+})
+
+test('the Berga order example prepares one editable starter and keeps attachments and drafts', async () => {
+  const onSend = mock((_text: string, _paths: string[]) => true)
+  const team = 'team-first-task'
+  const sessionId = 'berga-first-task'
+  const key = `${team}:${sessionId}`
+  const warm = spyOn(window.api, 'agentGetSessionConfig')
+
+  claimComposerDrafts('first-task-person')
+
+  function Trial({ session = sessionId, queued = false }: { session?: string; queued?: boolean }) {
+    const [composer, setComposer] = useState<HTMLDivElement | null>(null)
+    const draftKey = `${team}:${session}`
+    const prompt = useLocalPromptSeed(null, undefined, true, draftKey, !queued)
+
+    return (
+      <>
+        {composer && (
+          <FirstTaskExample
+            key={draftKey}
+            composer={composer}
+            prepare={prompt.insertIntoEmpty ?? null}
+          />
+        )}
+        <div ref={setComposer}>
+          <Composer
+            key={draftKey}
+            {...common}
+            onSend={onSend}
+            draftKey={draftKey}
+            pendingSeed={prompt.seed}
+            onSeedConsumed={prompt.consumed}
+            conversationLabel="Berga"
+          />
+        </div>
+      </>
+    )
+  }
+
+  const { host, render, close } = await mount(<Trial />)
+  const editor = () => host.querySelector<HTMLElement>('[role=textbox]')!
+  const button = (label: string) =>
+    [...host.querySelectorAll('button')].find(
+      (item) => (item.getAttribute('aria-label') ?? item.textContent?.trim()) === label,
+    )!
+  const click = async (label: string) => {
+    const item = button(label)
+
+    assert.ok(item, label)
+    await act(() => item.click())
+  }
+  const nextFrame = () =>
+    act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+
+  try {
+    await click('Organize customer orders')
+    assert.equal(document.activeElement?.textContent, 'Fictional order for 20 kits')
+    assert.match(host.textContent ?? '', /Example · nothing was sent/)
+    await click('Back')
+    assert.equal(document.activeElement, button('Organize customer orders'))
+    await click('Organize customer orders')
+    const ownOrder = button('Use my own order')
+
+    await act(() => {
+      ownOrder.click()
+      ownOrder.click()
+    })
+    await nextFrame()
+    assert.equal(
+      editor().textContent,
+      'Organize the order below, point out what’s missing, and suggest a reply.',
+    )
+    assert.equal(document.activeElement, editor())
+    assert.equal(warm.mock.calls.length, 0)
+    assert.equal(onSend.mock.calls.length, 0)
+    await act(() => {
+      editor().textContent = 'Organize my order for two shirts'
+      editor().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await click('Send')
+    assert.deepEqual(
+      onSend.mock.calls.map((call) => call.slice(0, 2)),
+      [['Organize my order for two shirts', []]],
+    )
+
+    await render(<Trial session="another" />)
+    saveComposerDraft(key, { text: '', filePaths: ['/project/order.txt'], folderPaths: [] })
+    await render(<Trial />)
+    await click('Organize customer orders')
+    await click('Use my own order')
+    await nextFrame()
+    assert.equal(editor().textContent, '')
+    assert.ok(host.querySelector('[data-attachment-path]'))
+
+    await render(<Trial session="another" />)
+    saveComposerDraft(key, { text: 'Existing order draft', filePaths: [], folderPaths: [] })
+    await render(<Trial />)
+    await click('Organize customer orders')
+    await click('Use my own order')
+    await nextFrame()
+    assert.equal(editor().textContent, 'Existing order draft')
+
+    await render(<Trial session="waiting" queued />)
+    await click('Organize customer orders')
+    await click('Use my own order')
+    await nextFrame()
+    assert.equal(editor().textContent, '')
+    assert.equal(document.activeElement, editor())
+    assert.equal(onSend.mock.calls.length, 1)
+
+    await render(<Trial session="skip" />)
+    await click('Skip')
+    assert.equal(document.activeElement, editor())
+    assert.equal(host.querySelector('[data-berga-first-task]'), null)
+    await render(<Trial session="escape" />)
+    await click('Organize customer orders')
+    await act(() =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }),
+      ),
+    )
+    assert.equal(document.activeElement, editor())
+    assert.equal(host.querySelector('[data-berga-first-task]'), null)
+  } finally {
+    await close()
+    clearComposerDrafts()
+    warm.mockRestore()
   }
 })
 

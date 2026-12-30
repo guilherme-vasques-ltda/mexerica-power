@@ -100,3 +100,90 @@ test('a suggested prompt cannot cross conversation boundaries before it is sent'
     await act(() => root.unmount())
   }
 })
+
+test('a first-task starter is discarded on a scope or availability change before insertion', async () => {
+  const host = dom.document.createElement('div')
+  const root = createRoot(host as unknown as HTMLElement)
+  const insert = dom.document.createElement('div') as unknown as HTMLDivElement
+  const inserted: string[] = []
+  const sent: string[] = []
+  let prepare: ((text: string) => void) | undefined
+  const state = {
+    ref: { current: insert },
+    readText: () => '',
+    readFilePaths: () => [],
+    composingRef: { current: false },
+    seedAlreadySeen: () => false,
+  } as unknown as ComposerState
+
+  function Composer({ scope, allowed }: { scope: string; allowed: boolean }) {
+    const prompt = useLocalPromptSeed(null, undefined, true, scope, allowed)
+
+    prepare = prompt.insertIntoEmpty
+    useComposerSeed(state, {
+      readOnly: false,
+      sendBlocked: false,
+      streaming: false,
+      pendingSeed: prompt.seed,
+      onSeedConsumed: prompt.consumed,
+      clearDraft: () => {},
+      insertText: (text) => inserted.push(text),
+      insertMention: () => {},
+      onSend: (text) => {
+        sent.push(text)
+
+        return true
+      },
+    })
+
+    return null
+  }
+
+  const render = (scope: string, allowed = true) =>
+    act(() => root.render(<Composer {...{ scope, allowed }} />))
+  const flushFrames = () =>
+    act(() => {
+      for (const [id, frame] of frames) {
+        frames.delete(id)
+        frame(0)
+      }
+    })
+
+  try {
+    const original = JSON.stringify(['user', 'team', 'tab', 'session'])
+
+    for (const next of [
+      ['user', 'team', 'another-tab', 'another-session'],
+      ['user', 'another-team', 'tab', 'session'],
+      ['another-user', 'team', 'tab', 'session'],
+    ]) {
+      await render(original)
+      const oldPrepare = prepare
+
+      await act(() => oldPrepare?.('Starter in the original chat'))
+      await render(JSON.stringify(next))
+      await act(() => oldPrepare?.('Stale click'))
+      await flushFrames()
+      assertNoInsertion()
+    }
+    await render(original)
+    await act(() => prepare?.('A pending send arrives'))
+    await render(original, false)
+    await flushFrames()
+    await render(original)
+    await flushFrames()
+    assertNoInsertion()
+
+    await act(() => prepare?.('The current empty draft'))
+    await flushFrames()
+    expect(inserted).toEqual(['The current empty draft'])
+    expect(sent).toEqual([])
+  } finally {
+    await act(() => root.unmount())
+  }
+
+  function assertNoInsertion() {
+    expect(inserted).toEqual([])
+    expect(sent).toEqual([])
+  }
+})

@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { useFirstTaskExample } from '../../../mexerica/berga/useFirstTaskExample'
 import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
 import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
@@ -125,6 +126,20 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
   const offline = useOfflineOutbox(c, currentUserId, 'conversation')
+  const shown = activeTab && !switchingConversation ? activeTab : null
+  const conversationVisible = c.visible && c.showingConversationPage
+  const composerScope = JSON.stringify([currentUserId, teamId, activeTab?.id, activeTab?.sessionId])
+  const firstTask = useFirstTaskExample(shown, teamId, currentUserId, conversationVisible)
+  const firstTaskCanPrepare =
+    firstTask &&
+    shown &&
+    !shown.queued?.length &&
+    !shown.queueHeld &&
+    !shown.computerWaitOffer &&
+    !shown.computerWaitRecovery?.length &&
+    offline.ready &&
+    !offline.items.length &&
+    !offline.busy
   // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
   const queueCapabilities = useQueueCapabilities()
   const activeMessages = activeTab?.messages
@@ -137,7 +152,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     pendingPromptReady,
     onPromptConsumed,
     Boolean(activeTab && !activeTab.readOnly),
-    JSON.stringify([teamId, activeTab?.sessionId]),
+    composerScope,
+    Boolean(firstTaskCanPrepare),
   )
   // A send refused mid-way because its computer went offline, with the server's offer (MEP-796).
   const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
@@ -267,7 +283,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     ownMode ? voiceSuspension : undefined,
   )
 
-  const shown = activeTab && !switchingConversation ? activeTab : null
   const conversationRefresh = useMemo(
     () =>
       shown && currentUserId && c.visible && !shown.streaming
@@ -493,7 +508,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                           <RetainedConversations
                             tabs={c.tabs}
                             shown={shown}
-                            visible={c.visible && c.showingConversationPage}
+                            visible={conversationVisible}
                             teamId={teamId}
                             isTeamAdmin={isTeamAdmin}
                             currentUrl={url}
@@ -507,6 +522,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                             onOpenAgentSettings={onOpenAgentSettings}
                             onEditMessage={editMessage}
                             onSendPrompt={(text) => stableSendInActive(text, [])}
+                            firstTaskDraft={
+                              firstTask ? (prompt.insertIntoEmpty ?? null) : undefined
+                            }
                             onQuote={quote.handleQuoteSelection}
                           />
                         </ContinueReplyContext.Provider>
@@ -523,7 +541,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             onKeyDown={quote.handleComposerKeyDown}
           >
             {shown && composerProps && (
-              <ChatColumn key={shown.sessionId}>
+              <ChatColumn key={composerScope}>
                 {c.visible && c.showingConversationPage && (
                   <ReplyAnnouncement
                     name={composerProps.conversationLabel}

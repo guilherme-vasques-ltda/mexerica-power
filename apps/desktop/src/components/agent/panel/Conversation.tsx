@@ -9,6 +9,7 @@ import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRout
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
+import { FirstTaskExample } from '../../../mexerica/berga/FirstTaskExample'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
@@ -55,6 +56,7 @@ export function Conversation({
   onOpenAgentSettings,
   onEditMessage,
   onSendPrompt,
+  firstTaskDraft,
   isTeamAdmin = false,
   onLoadEarlier,
   onMessageFeedback,
@@ -194,7 +196,18 @@ export function Conversation({
           }}
         >
           <ChatColumn>
-            {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
+            {tab.berga &&
+              !tab.messages.length &&
+              !tab.streaming &&
+              (firstTaskDraft !== undefined && berga && composer && !history ? (
+                <FirstTaskExample
+                  key={JSON.stringify([currentUserId, teamId, tab.id, tab.sessionId])}
+                  composer={composer}
+                  prepare={firstTaskDraft}
+                />
+              ) : (
+                <BergaWelcome />
+              ))}
             {history && (
               <HistoryExcerpt
                 {...{ history, tab, teamId, onOpenNuphosLink }}

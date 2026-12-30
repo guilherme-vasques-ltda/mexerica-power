@@ -48,6 +48,8 @@ export type AgentPromptSeed = {
   // Clear the composer before inserting — prefill shortcuts replace any
   // existing draft instead of stacking onto it on repeated clicks.
   replace?: boolean
+  /** An optional starter that is inserted only into a completely empty composer. */
+  onlyIfEmpty?: boolean
   // Instruction for the bot that the chat never shows; sent with the seed.
   handoff?: CloudSetupHandoffPart
 }

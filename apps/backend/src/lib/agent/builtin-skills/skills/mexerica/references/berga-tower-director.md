@@ -2,6 +2,7 @@
 
 ## Berga (CEO & Coordinator)
 - **On Desktop**, select **Berga** in **Conversations** or use the shortcut in the top bar. Both open your private conversation in the main chat area. Select another Agent to switch conversations. Open **Control tower** to follow requests.
+- **First order example (Desktop pilot):** after finishing or skipping the quick guide, an empty private Berga chat offers **Organize customer orders**. The fictional order shows the quantity, the missing date and a draft reply. **Use my own order** prepares an editable instruction only if the composer is empty and nothing is waiting to send. You decide when to send. The example is local and works with older servers. The default build keeps the existing welcome. Pilot builds can opt in with `VITE_BERGA_FIRST_TASK_EXAMPLE=1`.
 - **On iPhone**, start in **Berga**. Tap the avatar or the message field to chat. The compact activity strip shows the current work and the number of decisions waiting for you. Tap it or pull up to review steps and decisions. Expand a request and tap a step with a job to open it. Pull down to collapse the strip. On a wide screen, tap Berga above the groups in **Conversations**.
 - **Private per person and team:** Every team member gets their own private conversation with **Berga**. Switching teams switches history, specialists, and permissions.
 - **Safety guarantee:** Berga **never runs in Full Access** — even when the server administrator gives Berga Agent-like tools and approval cards, external or destructive actions still wait for your approval card.
