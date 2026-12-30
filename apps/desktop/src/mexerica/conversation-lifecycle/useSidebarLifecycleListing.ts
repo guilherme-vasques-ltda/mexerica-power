@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { useTellOpeningShown } from '../opening/useTellOpeningShown'
 
 import { hasLifecycleField } from './api'
 import { newestChatsQuery } from './newestChats'
@@ -25,6 +26,8 @@ export function useSidebarLifecycleListing(teamId: string) {
   const { data: whole, isRefetchError: behind, isError: failed } = useAgentSessions(teamId)
   const { data: newest } = useQuery(newestChatsQuery(teamId))
   const shares = lifecyclePref && (supported || asking)
+
+  useTellOpeningShown(Boolean(newest ?? whole))
   const shared = useMemo(() => {
     const rows = shares ? sharedListing(whole, lifecycleFilter) : undefined
 
