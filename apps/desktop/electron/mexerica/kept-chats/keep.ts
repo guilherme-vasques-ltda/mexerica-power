@@ -59,18 +59,23 @@ export function keepListing(
       return
     }
     if (!(await switchedOn(account))) return
-    state.written.set(key, { at: Date.now(), rows })
+    state.written.set(key, { teamId, kind, at: Date.now(), rows, all })
     await change(account, (record) => {
-      const now = Date.now()
-      const known = listedRows(record, teamId, now)
-      const kept = rowsToKeep(all, known)
-      const open = new Set(kept.map((row) => row.sessionId))
-      const shut = new Set(all.flatMap((row) => (open.has(row.sessionId) ? [] : [row.sessionId])))
+      // Agents and their chats are listed apart, in any order: neither is judged without the other.
+      const listed = [...state.written.values()].filter((list) => list.teamId === teamId)
+      const every = listed.flatMap((list) => list.all)
+      const known = listedRows(record, teamId, Date.now())
+      const kept = new Map(rowsToKeep(every, known).map((row) => [row.sessionId, row]))
+      const shut = new Set(every.map((row) => row.sessionId).filter((id) => !kept.has(id)))
+      const lists = listed.map((list) => [
+        list.kind,
+        { at: list.at, rows: list.all.flatMap((row) => kept.get(row.sessionId) ?? []) },
+      ])
 
       return {
         lists: {
           ...record.lists,
-          [teamId]: { ...record.lists[teamId], [kind]: { at: now, rows: kept } },
+          [teamId]: { ...record.lists[teamId], ...Object.fromEntries(lists) },
         },
         chats: record.chats.filter((chat) => !shut.has(chat.sessionId)),
       }
@@ -208,6 +213,9 @@ export function confirmLater(account: SignedIn | null) {
 export function keepOnlyTeams(account: SignedIn | null, teamIds: string[]) {
   if (!account) return
   aside(async () => {
+    const { written } = sessionOf(account)
+
+    for (const [key, list] of written) if (!teamIds.includes(list.teamId)) written.delete(key)
     await change(account, (record) => {
       const gone = (teamId: string) => !teamIds.includes(teamId)
 

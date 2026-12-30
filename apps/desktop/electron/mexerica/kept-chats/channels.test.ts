@@ -145,6 +145,29 @@ test('a chat is kept once opened, never for being read ahead', async () => {
   )
 })
 
+test('an Agent’s chat is kept whichever list comes first, and never a reserved one’s', async () => {
+  const chat = { ...detail('chat'), kind: 'channel', agentSessionIds: ['bot'] } as never
+  const chats = { ...page(), conversations: [{ ...row('chat'), agentSessionIds: ['bot'] }] }
+  const bots = (more = {}) => ({ ...page(), conversations: [{ ...row('bot'), ...more }] })
+  const texts = async () => (await read['mexerica:keptChat']({}, 't1', 'chat'))?.map((m) => m.text)
+
+  kept.keepListing(account(), 't1', { ...sidebar, kind: 'channel' }, chats)
+  kept.keepChat(account(), 't1', { tail: 30 }, chat)
+  open({}, 't1', 'chat')
+  await settle()
+  assert.equal(await texts(), undefined)
+  kept.keepListing(account(), 't1', sidebar, bots())
+  await settle()
+  assert.deepEqual(await texts(), ['oi chat'])
+  assert.equal((await read['mexerica:keptChats']({}, 't1')).length, 2)
+  reopen()
+  kept.keepListing(account(), 't1', { ...sidebar, kind: 'channel' }, chats)
+  kept.keepListing(account(), 't1', sidebar, bots({ reservedFromBots: true }))
+  await settle()
+  assert.equal(await texts(), undefined)
+  assert.deepEqual(await read['mexerica:keptChats']({}, 't1'), [])
+})
+
 test('with the switch off nothing is written, and turning it off erases what there was', async () => {
   on = false
   await keepOne()
