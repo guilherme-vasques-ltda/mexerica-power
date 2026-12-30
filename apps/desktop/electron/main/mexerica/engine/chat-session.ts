@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
 import { chatTurn, toollessTurn } from './chat-turn.ts'
+import { ClaudeActionError } from './claude-action-error.ts'
 import { earlyTurn } from './early-turn.ts'
 import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 
@@ -190,11 +191,15 @@ export async function prompt({
     return coverage
       ? { ...result, _meta: { [responsesAttachmentMeta]: { version: 1, coverage } } }
       : result
-  } catch {
+  } catch (error) {
     if (turn.request.signal.aborted) {
       stopReason = 'cancelled'
 
       return finish(stopReason)
+    }
+    if (error instanceof ClaudeActionError) {
+      session.lastOutcome = { error: { message: error.message } }
+      throw error
     }
     session.lastOutcome = { error: { message: 'Request failed' } }
     throw unavailable()

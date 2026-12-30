@@ -1992,6 +1992,7 @@
   "Claude Code, Codex and Pi use it on your own messages and automations when nothing is connected for them in the app. The cost goes to your account with that AI.": "जब ऐप में Claude Code, Codex और Pi के लिए कुछ कनेक्ट नहीं होता, तब वे आपके अपने संदेशों और ऑटोमेशन के लिए इसका इस्तेमाल करते हैं। खर्च उस AI के आपके खाते से लिया जाता है।",
   "Claude cites passages from the PDF as sources. Mexerica does not check them.": "Claude PDF के अंशों को स्रोत के रूप में उद्धृत करता है। Mexerica उनकी जाँच नहीं करता।",
   "Claude doesn’t report plan usage for a long-lived access code or an API key.": "लंबे समय तक चलने वाले एक्सेस कोड या API कुंजी के लिए Claude प्लान का उपयोग नहीं बताता।",
+  "Claude returned an incomplete or invalid action.": "Claude ने अधूरी या अमान्य कार्रवाई लौटाई।",
   "Clean up a recording": "किसी रिकॉर्डिंग को साफ़ करें",
   "Clear": "साफ़ करें",
   "Clear all": "सब साफ़ करें",

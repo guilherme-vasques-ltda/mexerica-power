@@ -1992,6 +1992,7 @@
   "Claude Code, Codex and Pi use it on your own messages and automations when nothing is connected for them in the app. The cost goes to your account with that AI.": "アプリで何も接続されていないとき、Claude Code、Codex、Pi があなた自身のメッセージとオートメーションにこのキーを使います。料金はその AI のあなたのアカウントに請求されます。",
   "Claude cites passages from the PDF as sources. Mexerica does not check them.": "Claude は PDF の箇所を出典として引用します。Mexerica はその内容を確認しません。",
   "Claude doesn’t report plan usage for a long-lived access code or an API key.": "長期間有効なアクセスコードや API キーでは、Claude はプランの使用量を報告しません。",
+  "Claude returned an incomplete or invalid action.": "Claude が不完全または無効な操作を返しました。",
   "Clean up a recording": "録音のノイズを除去",
   "Clear": "クリア",
   "Clear all": "すべてクリア",

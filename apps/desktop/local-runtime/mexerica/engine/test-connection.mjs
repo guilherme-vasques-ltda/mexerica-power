@@ -116,7 +116,7 @@ export function connections(root, identity, keys, watch, kind, card = 'other') {
   }
 }
 
-export const speak = async (res, anth, tool, wait, args) => {
+export const speak = async (res, anth, tool, wait, args, stopReason) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
   const send = (type, obj) =>
     res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...obj }) + '\n\n')
@@ -156,7 +156,11 @@ export const speak = async (res, anth, tool, wait, args) => {
   } else chat({ role: 'assistant' })
   if (tool) {
     if (anth) {
-      for (const part of args ? [JSON.stringify(args)] : ['{"fil', 'ter":"shar', 'ed"}'])
+      for (const part of typeof args === 'string'
+        ? [args]
+        : args
+          ? [JSON.stringify(args)]
+          : ['{"fil', 'ter":"shar', 'ed"}'])
         block({ type: 'input_json_delta', partial_json: part })
     } else
       chat({
@@ -178,7 +182,7 @@ export const speak = async (res, anth, tool, wait, args) => {
   if (anth) {
     send('content_block_stop', { index: 0 })
     send('message_delta', {
-      delta: { stop_reason: tool ? 'tool_use' : 'end_turn', stop_sequence: null },
+      delta: { stop_reason: stopReason ?? (tool ? 'tool_use' : 'end_turn'), stop_sequence: null },
       usage: { output_tokens: 5 },
     })
     send('message_stop', {})

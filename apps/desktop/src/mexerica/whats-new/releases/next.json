@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When Claude returns an incomplete or invalid action, the conversation explains why it failed. If your AI already receives images in the conversation, you can refer to them by number, even when one is left out.",
+        "pt-BR": "Se o Claude devolver uma ação incompleta ou inválida, a conversa avisa por que ela falhou. Se sua IA já recebe imagens na conversa, você pode falar delas pelo número, mesmo quando uma fica de fora.",
+        "pt-PT": "Se o Claude devolver uma ação incompleta ou inválida, a conversa explica por que falhou. Se a tua IA já recebe imagens na conversa, podes referir-te a elas pelo número, mesmo quando uma fica de fora.",
+        "es": "Si Claude devuelve una acción incompleta o no válida, la conversación explica por qué falló. Si tu IA ya recibe imágenes en la conversación, puedes referirte a ellas por número, aunque alguna quede fuera.",
+        "es-AR": "Si Claude devuelve una acción incompleta o no válida, la conversación explica por qué falló. Si tu IA ya recibe imágenes en la conversación, podés referirte a ellas por número, aunque alguna quede afuera.",
+        "fr": "Si Claude renvoie une action incomplète ou non valide, la conversation indique pourquoi elle a échoué. Si votre IA reçoit déjà des images dans la conversation, vous pouvez les désigner par leur numéro, même si l’une est omise.",
+        "it": "Se Claude restituisce un’azione incompleta o non valida, la conversazione spiega perché non è riuscita. Se la tua IA riceve già immagini nella conversazione, puoi indicarle per numero anche quando una viene omessa.",
+        "de": "Wenn Claude eine unvollständige oder ungültige Aktion zurückgibt, steht in der Unterhaltung, warum sie fehlgeschlagen ist. Wenn deine KI dort schon Bilder empfängt, kannst du sie nach Nummer nennen, auch wenn eines weggelassen wird.",
+        "pl": "Jeśli Claude zwróci niepełną lub nieprawidłową akcję, w rozmowie pojawi się informacja o przyczynie. Jeśli Twoja AI już otrzymuje w rozmowie obrazy, możesz wskazywać je numerami, nawet gdy któryś zostanie pominięty.",
+        "ru": "Если Claude вернёт неполное или недопустимое действие, в беседе появится причина сбоя. Если ваш ИИ уже получает изображения в беседе, их можно называть по номерам, даже если одно из них пропущено.",
+        "uk": "Якщо Claude поверне неповну або недійсну дію, у розмові буде вказано причину збою. Якщо ваш ШІ вже отримує зображення в розмові, їх можна називати за номерами, навіть коли одне з них пропущено.",
+        "id": "Jika Claude mengembalikan tindakan yang tidak lengkap atau tidak valid, percakapan menjelaskan penyebab kegagalannya. Jika AI Anda sudah menerima gambar dalam percakapan, Anda dapat menyebutnya berdasarkan nomor, meski ada gambar yang tidak disertakan.",
+        "ja": "Claude が不完全または無効な操作を返すと、会話に失敗の理由が表示されます。会話で画像を受け取れる AI なら、一部が省かれても番号で指定できます。",
+        "ko": "Claude가 불완전하거나 잘못된 작업을 반환하면 대화에 실패 이유가 표시됩니다. 대화에서 이미지를 받을 수 있는 AI라면 일부 이미지가 빠져도 번호로 가리킬 수 있습니다.",
+        "zh-CN": "如果 Claude 返回不完整或无效的操作，对话会说明失败原因。如果你的智能体已能在对话中接收图片，即使某张图片被省略，也可以按编号指代。",
+        "zh-TW": "如果 Claude 傳回不完整或無效的動作，對話會說明失敗原因。如果你的 AI 已能在對話中接收圖片，即使某張圖片被略過，也能用編號指稱。",
+        "th": "ถ้า Claude ส่งการดำเนินการที่ไม่สมบูรณ์หรือไม่ถูกต้อง บทสนทนาจะบอกสาเหตุที่ล้มเหลว ถ้า AI ของคุณรับรูปภาพในบทสนทนาอยู่แล้ว คุณสามารถอ้างถึงรูปด้วยหมายเลขแม้จะมีรูปที่ไม่ถูกส่ง",
+        "hi": "अगर Claude अधूरी या अमान्य कार्रवाई लौटाता है, तो बातचीत में विफलता का कारण दिखता है। अगर आपकी AI को बातचीत में पहले से तस्वीरें मिलती हैं, तो किसी तस्वीर के छूट जाने पर भी आप उसके नंबर से उसका ज़िक्र कर सकते हैं।",
+        "bn": "Claude অসম্পূর্ণ বা অবৈধ কাজ ফেরত দিলে কথোপকথনে ব্যর্থতার কারণ দেখাবে। আপনার AI কথোপকথনে আগে থেকেই ছবি পেলে, কোনো ছবি বাদ গেলেও নম্বর দিয়ে তা উল্লেখ করতে পারবেন।",
+        "ur": "اگر Claude نامکمل یا غلط کارروائی واپس بھیجے تو گفتگو میں ناکامی کی وجہ دکھائی جاتی ہے۔ اگر آپ کی AI پہلے ہی گفتگو میں تصاویر وصول کرتی ہے تو کسی تصویر کے شامل نہ ہونے پر بھی آپ نمبر سے اس کا ذکر کر سکتے ہیں۔",
+        "gn": "Claude omboúramo peteĩ tembiapo noĩmbáiva térã ndoikóiva, pe ñomongeta omombe’u mba’érepa ndoikói. Ne IA ohupytýramo ta’anga pe ñomongetápe, ikatu ere inúmero, peteĩ ta’anga ndojehechaukáiramo jepe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "What was called a Bot is now called an **Agent**. Nothing changes in the ones you already created.",

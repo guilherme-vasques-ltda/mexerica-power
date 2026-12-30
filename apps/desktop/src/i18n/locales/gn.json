@@ -1992,6 +1992,7 @@
   "Claude Code, Codex and Pi use it on your own messages and automations when nothing is connected for them in the app. The cost goes to your account with that AI.": "Claude Code, Codex ha Pi oipuru ne marandu ha ne automatización-kuérape ndaipóri jave mba'eve oñembojoajúva chupekuéra g̃uarã app-pe. Pe gasto osẽ ne cuenta-gui upe IA-pe.",
   "Claude cites passages from the PDF as sources. Mexerica does not check them.": "Claude ohechauka PDF pehẽngue ojeguerekoháicha. Mexerica nohechajeýi umíva.",
   "Claude doesn’t report plan usage for a long-lived access code or an API key.": "Claude nomombe’úi plan jepuru código de acceso ipukúva térã clave API-pe g̃uarã.",
+  "Claude returned an incomplete or invalid action.": "Claude ombou peteĩ tembiapo noĩmbáiva térã ndoikóiva.",
   "Clean up a recording": "Emopotĩ peteĩ grabasión",
   "Clear": "Mopotĩ",
   "Clear all": "Emopotĩ opa mba’e",

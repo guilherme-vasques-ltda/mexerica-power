@@ -28,6 +28,10 @@ function outdatedDesktopText(message: string): string | undefined {
 // The server's own sentences for a failure the person can fix, whole, so a raw error never matches.
 const NEXT_STEPS: [RegExp, () => string][] = [
   [
+    /^Claude returned an incomplete or invalid action\.$/u,
+    () => t('Claude returned an incomplete or invalid action.'),
+  ],
+  [
     /Nuphos on this computer is out of date\. Update it there, then try again\.$/u,
     () =>
       t('Nuphos on this computer is out of date. Update it there, then send your message again.'),

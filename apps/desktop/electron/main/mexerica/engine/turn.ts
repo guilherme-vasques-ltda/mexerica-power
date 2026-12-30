@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 import { watchWorker } from '../resource-monitor/worker.ts'
 
+import { ClaudeActionError } from './claude-action-error.ts'
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 import { startWorker } from './worker-process.ts'
@@ -32,10 +33,11 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
   const result = new Promise<Reply>((resolve, reject) => {
-    const fail = () => {
+    const close = (error: Error) => {
       stage = 'closed'
-      reject(failed())
+      reject(error)
     }
+    const fail = () => close(failed())
 
     const activity = () => {
       clearTimeout(timer)
@@ -110,8 +112,14 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         case 'ready':
         case 'settings':
         case 'resourceUsage':
-        case 'error':
           fail()
+          break
+        case 'error':
+          close(
+            protocol === 'anthropic-messages' && message.reason === 'invalid_claude_action'
+              ? new ClaudeActionError()
+              : failed(),
+          )
       }
     }
 

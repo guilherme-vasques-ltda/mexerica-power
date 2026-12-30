@@ -163,6 +163,8 @@ async function chat(t, file, kind, scenario) {
       body.tools.map((tool) => tool.name ?? tool.function.name),
       Object.keys(actions),
     )
+    if (scenario?.action)
+      return speak(res, anth, 'channel_post', false, scenario.action.input, scenario.action.stop)
     if (checkRefusals && !models) {
       // A malformed argument and a declined call must both leave this turn usable.
       assert.ok(!raw.includes('internal refusal details'))
@@ -221,6 +223,19 @@ async function chat(t, file, kind, scenario) {
   }
   const result = await client.call('session/prompt', message(sessionId, 'chat ' + channelId, meta))
   if (failed) throw failed
+  if (scenario?.action) {
+    assert.equal(result.result, undefined)
+    assert.deepEqual(result.error, {
+      code: -32003,
+      message: 'Claude returned an incomplete or invalid action.',
+      data: { kind: 'invalid_claude_action' },
+    })
+    assert.equal(providerRequests, 1)
+    assert.equal(calls, 0)
+    assert.ok(watch.clean(JSON.stringify(client.updates)))
+    watch.verify()
+    return
+  }
   assert.deepEqual(result.result, { stopReason: 'end_turn' })
   assert.equal(calls, 4)
   assert.equal(models, 5)
@@ -256,6 +271,21 @@ async function chat(t, file, kind, scenario) {
 export const flowTimeout = process.platform === 'darwin' && process.arch === 'x64' ? 180000 : 30000
 
 export function chatSessions(file) {
+  for (const action of [
+    { label: 'truncated JSON', input: '{"channelId":"example","text":"hi"' },
+    { label: 'missing field', input: { channelId } },
+    {
+      label: 'provider schema failure',
+      input: actions.channel_post,
+      stop: 'schema_enforcement_failed',
+    },
+  ])
+    test(
+      `Claude: ${action.label} fails once without dispatching the action`,
+      { timeout: flowTimeout },
+      (t) => chat(t, file, 'direct', { protocol: 'anthropic-messages', action }),
+    )
+
   for (const kind of ['direct', 'card', 'managed'])
     test(
       'ACP ' + kind + ' streams with exactly four text actions and a credential renewal',

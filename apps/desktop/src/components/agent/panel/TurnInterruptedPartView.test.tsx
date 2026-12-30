@@ -146,6 +146,10 @@ test('a failure without a cause says its next step, and hides an unknown raw err
     )
 
   assert.match(
+    shown('Claude returned an incomplete or invalid action.'),
+    /Claude returned an incomplete or invalid action\./u,
+  )
+  assert.match(
     shown(
       "This computer couldn't reach the model provider's API. Check its network, proxy or VPN, then resend your message.",
     ),

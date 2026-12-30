@@ -6,6 +6,7 @@ export const RUNTIME_INTERNAL_ERROR_CODE = 'runtime_internal_error'
 export const MESSAGE_TOO_LARGE_CODE = 'message_too_large'
 
 const RUNTIME_FAILURES = {
+  invalid_claude_action: 'Claude returned an incomplete or invalid action.',
   [RUNTIME_DISK_FULL_CODE]:
     'The computer this Bot or Task runs on is out of disk space, so this turn could not run. Ask someone who manages that computer to free space, or switch to another runtime, then resend your message.',
   [RUNTIME_INTERNAL_ERROR_CODE]:
@@ -34,6 +35,8 @@ function runtimeFailureCode(error: unknown): keyof typeof RUNTIME_FAILURES | und
 
   for (let cause = error; cause instanceof Error; cause = cause.cause) messages.push(cause.message)
   if (messages.some((message) => DISK_FULL.test(message))) return RUNTIME_DISK_FULL_CODE
+  if (error instanceof OpenAbRpcError && error.kind === 'invalid_claude_action')
+    return 'invalid_claude_action'
   if (error instanceof OpenAbRpcError && promptTooLarge(error)) return MESSAGE_TOO_LARGE_CODE
   if (error instanceof OpenAbRpcError && BARE_INTERNAL_ERROR.test(error.message.trim())) {
     return RUNTIME_INTERNAL_ERROR_CODE

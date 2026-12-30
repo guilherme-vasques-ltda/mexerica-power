@@ -1992,6 +1992,7 @@
   "Claude Code, Codex and Pi use it on your own messages and automations when nothing is connected for them in the app. The cost goes to your account with that AI.": "当应用中没有为 Claude Code、Codex 和 Pi 连接任何 AI 时，它们会在你自己的消息和自动化中使用该密钥。费用由你在该 AI 的账户承担。",
   "Claude cites passages from the PDF as sources. Mexerica does not check them.": "Claude 会把 PDF 中的段落作为来源引用。Mexerica 不会核对这些引用。",
   "Claude doesn’t report plan usage for a long-lived access code or an API key.": "使用长期访问码或 API 密钥时，Claude 不报告套餐用量。",
+  "Claude returned an incomplete or invalid action.": "Claude 返回了不完整或无效的操作。",
   "Clean up a recording": "清理录音噪声",
   "Clear": "清除",
   "Clear all": "全部清除",
