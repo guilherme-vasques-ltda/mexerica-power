@@ -342,6 +342,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
       personalMemory: prepared.personalMemory,
       projectMemory:
+        prepared.accessOptions?.routineConnections ||
         prepared.publicSearchRevision ||
         engineTopicRelay?.scope === 'answer' ||
         engineTopicRelay?.scope === 'topic'

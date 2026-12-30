@@ -753,6 +753,58 @@
         "ur": "سرور کے دوبارہ شروع ہوتے وقت بھیجا گیا پیغام اب جواب کے بغیر نہیں رہتا۔ ایپ اسے محفوظ رکھتی ہے اور خود دوبارہ بھیج دیتی ہے۔",
         "gn": "Peteĩ marandu reguerahaukáva pe servidor oñepyrũ jave jey ndopytavéima ñembohovái’ỹre. App oñongatu ha omondo jey ijehegui."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "With OpenCode 2, an Agent schedules work only with Mexerica’s automations, where you can see and stop it. It no longer creates OpenCode’s own automations or opens separate OpenCode sessions.",
+        "pt-BR": "Com o OpenCode 2, um Agente só agenda trabalho pelas automações do Mexerica, onde você vê e pode parar. Ele não cria mais automações do próprio OpenCode nem abre sessões separadas nele.",
+        "pt-PT": "Com o OpenCode 2, um Agente só agenda trabalho pelas automações do Mexerica, onde o pode ver e parar. Já não cria automações do próprio OpenCode nem abre sessões separadas nele.",
+        "es": "Con OpenCode 2, un Agente solo programa trabajo con las automatizaciones de Mexerica, donde puedes verlo y detenerlo. Ya no crea automatizaciones propias de OpenCode ni abre sesiones aparte en él.",
+        "es-AR": "Con OpenCode 2, un Agente solo programa trabajo con las automatizaciones de Mexerica, donde podés verlo y detenerlo. Ya no crea automatizaciones propias de OpenCode ni abre sesiones aparte en él.",
+        "fr": "Avec OpenCode 2, un Agent ne planifie du travail qu’avec les automatisations de Mexerica, où vous pouvez le voir et l’arrêter. Il ne crée plus d’automatisations propres à OpenCode et n’y ouvre plus de sessions séparées.",
+        "it": "Con OpenCode 2, un Agente programma il lavoro solo con le automazioni di Mexerica, dove puoi vederlo e fermarlo. Non crea più automazioni proprie di OpenCode né vi apre sessioni separate.",
+        "de": "Mit OpenCode 2 plant ein Agent Arbeit nur noch über die Automatisierungen von Mexerica, wo du sie siehst und stoppen kannst. Er erstellt keine eigenen Automatisierungen in OpenCode mehr und öffnet dort keine separaten Sitzungen.",
+        "pl": "Z OpenCode 2 Agent planuje pracę tylko przez automatyzacje Mexerica, gdzie możesz ją zobaczyć i zatrzymać. Nie tworzy już własnych automatyzacji OpenCode ani nie otwiera w nim osobnych sesji.",
+        "ru": "С OpenCode 2 Агент планирует работу только через автоматизации Mexerica, где вы её видите и можете остановить. Он больше не создаёт автоматизации самого OpenCode и не открывает в нём отдельные сеансы.",
+        "uk": "З OpenCode 2 Агент планує роботу лише через автоматизації Mexerica, де ви її бачите й можете зупинити. Він більше не створює автоматизацій самого OpenCode і не відкриває в ньому окремих сеансів.",
+        "id": "Dengan OpenCode 2, Agen hanya menjadwalkan pekerjaan lewat otomatisasi Mexerica, tempat Anda bisa melihat dan menghentikannya. Agen tidak lagi membuat otomatisasi milik OpenCode atau membuka sesi terpisah di sana.",
+        "ja": "OpenCode 2 を使うエージェントが作業を予約するときは、確認も停止もできる Mexerica の自動化だけを使います。OpenCode 自体の自動化を作ったり、別のセッションを開いたりすることはなくなりました。",
+        "ko": "OpenCode 2를 사용하는 에이전트는 이제 직접 보고 멈출 수 있는 Mexerica 자동화로만 작업을 예약합니다. OpenCode 자체 자동화를 만들거나 별도 세션을 열지 않습니다.",
+        "zh-CN": "使用 OpenCode 2 时，智能体只通过 Mexerica 的自动化安排工作，你可以在那里查看和停止。它不再创建 OpenCode 自带的自动化，也不再在其中打开单独的会话。",
+        "zh-TW": "使用 OpenCode 2 時，智慧體只透過 Mexerica 的自動化安排工作，你可以在那裡查看和停止。它不再建立 OpenCode 自帶的自動化，也不再在其中開啟單獨的工作階段。",
+        "th": "เมื่อใช้ OpenCode 2 เอเจนต์จะตั้งเวลางานผ่านระบบอัตโนมัติของ Mexerica เท่านั้น ซึ่งคุณดูและหยุดได้ เอเจนต์จะไม่สร้างระบบอัตโนมัติของ OpenCode เองหรือเปิดเซสชันแยกใน OpenCode อีก",
+        "hi": "OpenCode 2 के साथ, एजेंट अब काम सिर्फ़ Mexerica के ऑटोमेशन से शेड्यूल करता है, जहाँ आप उसे देख और रोक सकते हैं। वह अब OpenCode के अपने ऑटोमेशन नहीं बनाता और उसमें अलग सत्र नहीं खोलता।",
+        "bn": "OpenCode 2 ব্যবহার করলে এজেন্ট এখন শুধু Mexerica-র অটোমেশন দিয়ে কাজের সময় ঠিক করে, যেখানে আপনি তা দেখতে ও থামাতে পারেন। এটি আর OpenCode-এর নিজস্ব অটোমেশন তৈরি করে না বা সেখানে আলাদা সেশন খোলে না।",
+        "ur": "OpenCode 2 کے ساتھ، ایجنٹ اب کام صرف Mexerica کی آٹومیشنز سے شیڈول کرتا ہے، جہاں آپ اسے دیکھ اور روک سکتے ہیں۔ وہ اب OpenCode کی اپنی آٹومیشنز نہیں بناتا اور نہ اس میں الگ سیشن کھولتا ہے۔",
+        "gn": "OpenCode 2 ndive, Agente omohenda tembiapo Mexerica automatización rupive añoite, upépe ikatu rehecha ha rejoko. Ndojapovéima OpenCode automatización tee ha ndoipe’avéima upépe ambue sesión."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "What you type in a decision or a document is kept when someone else changes or archives it.",
+        "pt-BR": "O que você escreve numa decisão ou num documento continua lá quando outra pessoa muda ou arquiva o original.",
+        "pt-PT": "O que escreve numa decisão ou num documento mantém-se quando outra pessoa altera ou arquiva o original.",
+        "es": "Lo que escribes en una decisión o en un documento se conserva cuando otra persona cambia o archiva el original.",
+        "es-AR": "Lo que escribís en una decisión o en un documento se conserva cuando otra persona cambia o archiva el original.",
+        "fr": "Ce que vous écrivez dans une décision ou un document est conservé quand une autre personne modifie ou archive l’original.",
+        "it": "Quello che scrivi in una decisione o in un documento resta quando un’altra persona modifica o archivia l’originale.",
+        "de": "Was du in einer Entscheidung oder einem Dokument schreibst, bleibt erhalten, wenn jemand anderes das Original ändert oder archiviert.",
+        "pl": "To, co piszesz w decyzji lub dokumencie, zostaje, gdy ktoś inny zmieni lub zarchiwizuje oryginał.",
+        "ru": "Текст, который вы пишете в решении или документе, сохраняется, если кто-то другой изменит или архивирует оригинал.",
+        "uk": "Текст, який ви пишете в рішенні чи документі, зберігається, якщо хтось інший змінить або архівує оригінал.",
+        "id": "Yang Anda tulis di keputusan atau dokumen tetap ada saat orang lain mengubah atau mengarsipkan aslinya.",
+        "ja": "決定やドキュメントに書いている内容は、ほかの人が元の内容を変更またはアーカイブしても残ります。",
+        "ko": "결정이나 문서에 쓰던 내용은 다른 사람이 원본을 바꾸거나 보관해도 그대로 남습니다.",
+        "zh-CN": "他人更改或归档原内容时，您在决定或文档中输入的文字会保留。",
+        "zh-TW": "他人變更或封存原內容時，您在決定或文件中輸入的文字會保留。",
+        "th": "ข้อความที่คุณเขียนในการตัดสินใจหรือเอกสารจะยังอยู่ แม้คนอื่นจะแก้ไขหรือเก็บต้นฉบับเข้าคลัง",
+        "hi": "किसी निर्णय या दस्तावेज़ में आप जो लिखते हैं, वह किसी और के मूल को बदलने या संग्रहित करने पर भी बना रहता है।",
+        "bn": "কোনো সিদ্ধান্ত বা নথিতে আপনি যা লেখেন, অন্য কেউ মূলটি বদলালে বা আর্কাইভ করলেও তা থেকে যায়।",
+        "ur": "کسی فیصلے یا دستاویز میں آپ جو لکھتے ہیں، وہ کسی اور کے اصل کو بدلنے یا آرکائیو کرنے پر بھی باقی رہتا ہے۔",
+        "gn": "Umi mba’e rehaíva peteĩ decisión térã kuatiápe opyta ambue tapicha omoambue térã oarchiva jave pe ypykue."
+      }
     }
   ]
 }

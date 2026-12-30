@@ -9,12 +9,7 @@ import { useDrivePublicLinks } from './useDriveEnabled'
 import type { DriveTarget, LinkedItem } from './contract'
 import type { DriveItem } from './items'
 
-export const publicLinksKey = (teamId: string, userId: string) => [
-  ...queryKeys.team(teamId),
-  'drive',
-  userId,
-  'public-links',
-]
+export const publicLinksKey = queryKeys.drivePublicLinks
 
 /** The public links of one place. A Bot's space has none. */
 export function usePublicLinks(teamId: string, userId: string, target: DriveTarget | null) {

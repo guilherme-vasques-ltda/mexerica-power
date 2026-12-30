@@ -2,13 +2,13 @@ import { useBotRuntimeCard } from '../../components/channels/BotImportRuntime'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { mexeriquinhaArt } from '../mexeriquinhas'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 
-import { isNewer } from './contract'
+import { isNewer, providerName } from './contract'
 import { InstalledRoutineChecks } from './InstalledRoutineChecks'
 import { Requirements } from './Requirements'
 import { packageText } from './texts'
@@ -23,9 +23,19 @@ import {
 import type { BotPackageCard, PackageItem } from './contract'
 import type { ReactNode } from 'react'
 
-function Part({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+function Part({
+  title,
+  count,
+  children,
+  open,
+}: {
+  title: string
+  count?: number
+  children: ReactNode
+  open?: boolean
+}) {
   return (
-    <details className="p-3">
+    <details className="p-3" open={open}>
       <summary className="cursor-pointer font-medium">
         {title}
         {count !== undefined && <span className="text-tertiary"> · {count}</span>}
@@ -41,6 +51,29 @@ function Lines({ lines }: { lines: string[] }) {
       {lines.map((line) => (
         <li key={line} dir="auto">
           {line}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function RoutineLines({ routines }: { routines: BotPackageCard['routines'] }) {
+  const format = new Intl.ListFormat(locale)
+
+  return (
+    <ul className="list-disc space-y-1 ps-5">
+      {routines.map(({ key, name, connections }) => (
+        <li key={key} dir="auto">
+          {name}
+          {connections && (
+            <p className="text-xs">
+              {connections.length
+                ? t('When you turn it on, it can use: {connections}.', {
+                    connections: format.format(connections.map(providerName)),
+                  })
+                : t('When you turn it on, it uses no connections.')}
+            </p>
+          )}
         </li>
       ))}
     </ul>
@@ -216,9 +249,13 @@ export function BotPackageDialog({
             <Lines lines={card.memories} />
           </Part>
           {card.routines.length > 0 && (
-            <Part title={packageText.routines()} count={card.routines.length}>
+            <Part
+              title={packageText.routines()}
+              count={card.routines.length}
+              open={card.routines.some((routine) => routine.connections !== undefined) || undefined}
+            >
               <p className="text-xs">{packageText.routinesOff()}</p>
-              <Lines lines={card.routines.map(({ name }) => name)} />
+              <RoutineLines routines={card.routines} />
             </Part>
           )}
           <Part title={packageText.instructions()}>

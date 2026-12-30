@@ -18,6 +18,7 @@ const runtimeRules = (shell) => ({
   bash: shell,
   shell,
   execute: 'deny',
+  'opencode_session_*': 'deny',
 })
 const agents = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent
 
@@ -267,6 +268,22 @@ test('Code Mode is denied last, globally and in every agent, whatever a configur
     'review',
     'title',
   ])
+})
+
+test('OpenCode 2.x starts nothing that runs outside the conversation, whatever a configuration allows', () => {
+  const allow = { 'opencode_session_*': 'allow', '*': 'allow' }
+  const config = sessionPolicy({
+    automations: true,
+    permission: allow,
+    agent: { explore: { permission: allow }, review: { permission: 'allow' } },
+  })
+
+  assert.equal(config.automations, false)
+  for (const { permission: rules } of [config, ...Object.values(config.agent)])
+    assert.deepEqual(Object.entries(rules).slice(-2), [
+      ['opencode_session_*', 'deny'],
+      ['execute', 'deny'],
+    ])
 })
 
 test('the experiments of OpenCode 1.x do not leave Code Mode as the only way to the tools', () => {

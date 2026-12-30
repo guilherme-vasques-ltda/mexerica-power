@@ -49,6 +49,7 @@ const installedPackage = {
 }
 let offered = true
 let routineReviewOffered = false
+let routineConnectionsOffered = false
 let catalogCard = card
 let installed: unknown[] = []
 let conflict = false
@@ -89,7 +90,16 @@ Object.defineProperty(dom, 'api', {
       calls.push({ method, path, body })
       if (path.endsWith('/capabilities'))
         return offered
-          ? { ok: true, body: { botPackages: { version: 1, routineReview: routineReviewOffered } } }
+          ? {
+              ok: true,
+              body: {
+                botPackages: {
+                  version: 1,
+                  routineReview: routineReviewOffered,
+                  routineConnections: routineConnectionsOffered,
+                },
+              },
+            }
           : { ok: false, status: 404 }
       if (path.endsWith('/installed')) return { ok: true, body: { bots: installed } }
       if (method === 'PUT' && conflict) return { ok: false, status: 409, code: 'package_changed' }
@@ -218,6 +228,7 @@ afterEach(async () => {
   queryClient.clear()
   offered = true
   routineReviewOffered = false
+  routineConnectionsOffered = false
   catalogCard = card
   conflict = false
   offline = false
@@ -234,6 +245,34 @@ test('an older server is offered no complete Bot and is asked nothing else', asy
 
   assert.equal(view.innerHTML, '')
   assert.equal(calls.length, 1)
+})
+
+test('a scoped package is hidden from a server that cannot enforce its routine connections', async () => {
+  catalogCard = { ...card, routines: [{ key: 'scope', name: 'Private summary', connections: [] }] }
+  const view = await render(<Rows />)
+
+  assert.equal(view.innerHTML, '')
+})
+
+test('routine connections are visible on the package sheet before adding the Agent', async () => {
+  routineConnectionsOffered = true
+  catalogCard = {
+    ...card,
+    routines: [
+      { key: 'none', name: 'Public summary', connections: [] },
+      { key: 'mail', name: 'Inbox summary', connections: ['gmail'] },
+    ],
+  }
+  await render(<Rows />)
+  await act(async () => dom.document.querySelector('button')?.click())
+  await settle()
+
+  const scope = [...dom.document.querySelectorAll('details[open]')].find((part) =>
+    part.textContent?.includes('Public summary'),
+  )
+
+  assert.ok(scope?.textContent?.includes('When you turn it on, it uses no connections.'))
+  assert.ok(scope?.textContent?.includes('When you turn it on, it can use: Gmail.'))
 })
 
 test('the sheet shows everything the Bot brings and needs before it is added', async () => {
@@ -512,6 +551,7 @@ test('find Fiscal Brasil, inspect its guide and add it without connections or ac
   const { BotTemplatePicker } = await import('../../components/channels/BotTemplatePicker')
   const chats: string[] = []
 
+  routineConnectionsOffered = true
   catalogCard = listBotPackages().find((entry) => entry.id === 'gestao-tributaria-br')!
   await render(
     <BotTemplatePicker
@@ -542,6 +582,7 @@ test('find Fiscal Brasil, inspect its guide and add it without connections or ac
   for (const text of ['/inicio', '/guia', '/pgfn', '/china', 'They arrive turned off.']) {
     assert.ok(page().includes(text), text)
   }
+  assert.equal(page().split('When you turn it on, it uses no connections.').length - 1, 6)
   await press('Add Agent')
   assert.deepEqual(imports, [
     catalogCard.id,

@@ -281,6 +281,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       botTopicQuestionIds: params.botTopicQuestionIds,
       scheduledTriggerId: params.scheduledTriggerId,
       automationId: params.automationId,
+      packageRoutineId: params.packageRoutineId,
       rehearsal: params.rehearsal,
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,

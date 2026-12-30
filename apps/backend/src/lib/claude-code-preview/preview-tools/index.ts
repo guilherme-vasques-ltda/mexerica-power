@@ -299,6 +299,25 @@ export function toolModulesForRuntime(
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+  if (ctx.packageRoutine) {
+    const { webSearchToolModule } = await import('@/mexerica/websearch/tools')
+    const bundle = await botPackageToolModule(ctx)
+    const web = webSearchToolModule(ctx)
+
+    return toolModulesForRuntime(
+      brandModules(
+        markOutsideTools(
+          [
+            onlyTool(bundle, 'read_bot_package'),
+            onlyTool(web, 'web_search'),
+            onlyTool(web, 'web_fetch'),
+          ],
+          ctx,
+        ),
+      ),
+      ctx.agentRuntime,
+    )
+  }
   if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
       brandModules(

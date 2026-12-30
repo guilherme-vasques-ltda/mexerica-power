@@ -14,6 +14,7 @@ import {
 } from '../composio/use-catalog'
 
 import {
+  cardsCompatibleWithOffer,
   parseBotPackage,
   parseInstalledBots,
   parsePackagesOffer,
@@ -52,7 +53,9 @@ function usePackageCatalog() {
 
         return {
           cards: parsePackagesOffer(offered)
-            ? (await window.api.mexericaBotPackages()).map(localizePackageCard)
+            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered).map(
+                localizePackageCard,
+              )
             : [],
           routineReview: parseRoutineReviewOffer(offered),
         }
