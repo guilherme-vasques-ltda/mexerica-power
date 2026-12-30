@@ -96,6 +96,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     expect(await takeChannelHandoff(channel, 'agent-a')).toBe(false)
     // Agent C will not see its own later post on reconnect. Post 7 was never admitted.
     const discussion = (await agentConversations().findOne(scope))!
+
     expect(hasChannelWake(discussion, [{ index: 7, sender: { type: 'agent' } }])).toBe(false)
   },
 )
