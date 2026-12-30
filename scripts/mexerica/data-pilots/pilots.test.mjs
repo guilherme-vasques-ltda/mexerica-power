@@ -215,6 +215,34 @@ test('Drive lists and counts only proven children, opens descendants and blocks 
   assert.deepEqual(calls.body, ['nested'])
 })
 
+test('Drive omits files without a MIME type or with shortcut metadata from reads, listings and counts', async () => {
+  const { access, data, calls } = driveFixture()
+  const offer = data.get('offer')
+  const shortcutDetails = { targetId: 'invoice' }
+
+  for (const metadata of [
+    { ...offer, mimeType: undefined, shortcutDetails },
+    { ...offer, mimeType: undefined },
+    { ...offer, shortcutDetails },
+  ]) {
+    data.set('offer', metadata)
+    assert.deepEqual(await access({ operation: 'open', id: 'offer' }), { state: 'denied' })
+    assert.deepEqual(await access({ operation: 'list', id: 'proposals' }), {
+      state: 'allowed',
+      data: [{ id: 'early', name: 'Em avaliação' }],
+    })
+    assert.deepEqual(await access({ operation: 'count', id: 'proposals' }), {
+      state: 'allowed',
+      data: 1,
+    })
+  }
+  data.get('early').shortcutDetails = shortcutDetails
+  assert.deepEqual(await access({ operation: 'open', id: 'nested' }), { state: 'denied' })
+  data.get('proposals').shortcutDetails = shortcutDetails
+  assert.deepEqual(await access({ operation: 'list', id: 'proposals' }), { state: 'denied' })
+  assert.deepEqual(calls.body, [])
+})
+
 test('Drive rechecks moved folders, incomplete listings and revocation during reads', async () => {
   const { access, data, calls, live, force } = driveFixture()
 

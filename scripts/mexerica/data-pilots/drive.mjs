@@ -24,11 +24,15 @@ export function createDriveFolderProof({ scope, loadPolicy, head, children, body
       seen.add(current)
       if (current === root.id) return requested ?? root
       const file = await head(current, scope)
+      const mimeType = typeof file?.mimeType === 'string' ? file.mimeType.trim() : ''
 
       if (
         file?.id !== current ||
         file.trashed !== false ||
-        file.mimeType === shortcutType ||
+        !mimeType ||
+        mimeType !== file.mimeType ||
+        mimeType.toLowerCase() === shortcutType ||
+        Object.hasOwn(file, 'shortcutDetails') ||
         file.driveId !== root.driveId ||
         (requested && file.mimeType !== folderType) ||
         !Array.isArray(file.parents) ||
@@ -48,7 +52,12 @@ export function createDriveFolderProof({ scope, loadPolicy, head, children, body
       if (!(await live())) return denied
       const root = await head(scope.folderId, scope)
 
-      if (root?.id !== scope.folderId || root.trashed !== false || root.mimeType !== folderType)
+      if (
+        root?.id !== scope.folderId ||
+        root.trashed !== false ||
+        root.mimeType !== folderType ||
+        Object.hasOwn(root, 'shortcutDetails')
+      )
         return denied
       const selected = await inFolder(id, root)
 
