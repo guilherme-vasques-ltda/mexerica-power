@@ -66,6 +66,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     const warn = (event: BeforeUnloadEvent) => {
       // Another account takes this window: the text is backed up for who typed it.
       if (accountLeft() && key && backedUp(key)) return
+      // The window already said which documents are not saved.
+      if (event.defaultPrevented) return
       event.preventDefault()
       toast.info(t('Unsaved changes'), t('Save or discard the pending changes, then try again.'))
     }

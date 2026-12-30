@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { RESTART_IDLE_PROBE } from '../../../shared/mexerica/restart-activity'
 import { composerDraftPending } from '../../components/agent/panel/composerDrafts'
 import { getRuntimeStates } from '../../lib/agentRuntimeStates'
+import { leftDrafts } from '../drive/leftDrafts'
 import { supportDraftPending } from '../support-chat/draft'
 
 import { rendererHasRestartActivity } from './restartActivity'
@@ -52,6 +53,7 @@ export function useRestartProbe(active: boolean) {
         !work &&
         !composerDraftPending() &&
         !supportDraftPending() &&
+        !leftDrafts().length &&
         !rendererHasRestartActivity() &&
         !dialogOpen()
       )
