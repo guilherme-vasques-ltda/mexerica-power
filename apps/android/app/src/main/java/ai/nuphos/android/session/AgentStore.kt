@@ -448,8 +448,11 @@ class AgentStore(
             return makeBotChat(team, botId, ::current)?.also { read() }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
-            if (current()) { botChatError = Words(R.string.fixed_bot_open_failed); botChatFailedId = botId }
+        } catch (e: Exception) {
+            if (current()) {
+                botChatError = Words(if (e is java.io.IOException) R.string.mexerica_kept_needs_connection else R.string.fixed_bot_open_failed)
+                botChatFailedId = botId
+            }
             return null
         } finally {
             if (workspaceRevision == workspace) openingBotId = null
