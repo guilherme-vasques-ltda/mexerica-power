@@ -649,6 +649,32 @@
         "ur": "Mac پر Skyberga پینل کے تمام پیغامات اب اردو میں ہیں: کیا ہو رہا ہے، کام کیوں رکا، Live اور جوابات۔ ان میں سے کئی اب تک انگریزی میں تھے۔",
         "gn": "Mac-pe, opa marandu Skyberga panel-pegua oĩ ko’ág̃a guaraníme: mba’épa ojapo, mba’érepa opyta, Live ha ñembohovái. Heta oĩ gueteri kuri inglés-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "With OpenCode, an Agent no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
+        "pt-BR": "Com o OpenCode, um Agente não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
+        "pt-PT": "Com o OpenCode, um Agente já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
+        "es": "Con OpenCode, un Agente ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "es-AR": "Con OpenCode, un Agente ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "fr": "Avec OpenCode, un Agent ne s’arrête plus pour demander votre autorisation juste pour vous répondre. Ce qui nécessite votre autorisation la demande toujours.",
+        "it": "Con OpenCode, un Agente non si ferma più a chiedere la tua autorizzazione solo per risponderti. Ciò che richiede la tua autorizzazione continua a chiederla.",
+        "de": "Mit OpenCode hält ein Agent nicht mehr an, um deine Freigabe nur für eine Antwort einzuholen. Was deine Freigabe braucht, fragt weiterhin danach.",
+        "pl": "Z OpenCode Agent nie zatrzymuje się już, by prosić o Twoją zgodę tylko po to, żeby odpowiedzieć. To, co wymaga Twojej zgody, nadal o nią prosi.",
+        "ru": "С OpenCode Агент больше не останавливается, чтобы спросить разрешение просто на ответ. Там, где ваше разрешение нужно, он по-прежнему спрашивает.",
+        "uk": "З OpenCode Агент більше не зупиняється, щоб просити дозвіл лише на відповідь. Там, де ваш дозвіл потрібен, він і далі запитує.",
+        "id": "Dengan OpenCode, Agen tidak lagi berhenti untuk meminta persetujuan Anda hanya untuk menjawab. Hal yang memerlukan persetujuan Anda tetap memintanya.",
+        "ja": "OpenCode を使うエージェントが、返信するだけのために承認を求めて止まることはなくなりました。承認が必要な操作では、これまでどおり確認します。",
+        "ko": "OpenCode를 사용하는 에이전트가 답변만 하려고 승인을 요청하며 멈추는 일이 없어졌습니다. 승인이 필요한 작업은 계속 승인을 요청합니다.",
+        "zh-CN": "使用 OpenCode 时，智能体不会再仅仅为了回复你而停下来请求授权。需要你授权的操作仍会请求授权。",
+        "zh-TW": "使用 OpenCode 時，智慧體不會再只為了回覆你而停下來請求授權。需要你授權的操作仍會請求授權。",
+        "th": "เมื่อใช้ OpenCode เอเจนต์จะไม่หยุดเพื่อขอการอนุมัติจากคุณเพียงเพื่อตอบอีกต่อไป สิ่งที่ต้องได้รับการอนุมัติจากคุณยังคงขอเหมือนเดิม",
+        "hi": "OpenCode के साथ, एजेंट अब सिर्फ़ जवाब देने के लिए आपकी मंज़ूरी माँगने को नहीं रुकता। जिसके लिए आपकी मंज़ूरी चाहिए, वह अब भी माँगी जाती है।",
+        "bn": "OpenCode ব্যবহার করলে এজেন্ট এখন আর শুধু উত্তর দেওয়ার জন্য আপনার অনুমোদন চাইতে থামে না। যে কাজে আপনার অনুমোদন দরকার, তা এখনও চাওয়া হয়।",
+        "ur": "OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
+        "gn": "OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
+      }
     }
   ]
 }
