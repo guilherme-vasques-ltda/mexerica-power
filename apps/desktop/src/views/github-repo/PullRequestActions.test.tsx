@@ -3,7 +3,14 @@ import { expect, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { GithubCliResult, GithubPRDetail, GithubPullRef, GithubReviewEvent } from '../../types'
+import type {
+  GithubCliResult,
+  GithubInstallation,
+  GithubPRDetail,
+  GithubPullRef,
+  GithubRepository,
+  GithubReviewEvent,
+} from '../../types'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -33,10 +40,16 @@ const pull = {
   state: 'open',
   merged: false,
   draft: false,
+  commits: 1,
+  headRef: 'fix',
+  baseRef: 'main',
+  additions: 1,
+  deletions: 0,
 }
 const reviews: Array<{ head: string; event: GithubReviewEvent; body: string }> = []
 const merges: string[] = []
 let result: GithubCliResult = { ok: true }
+let refreshedPull: GithubPRDetail
 
 mock.module('../../api', () => ({
   api: {
@@ -54,6 +67,8 @@ mock.module('../../api', () => ({
   },
 }))
 mock.module('../../components/Avatar', () => ({ Avatar: () => null }))
+mock.module('../../components/agent/MessageResponse', () => ({ MessageResponse: () => null }))
+mock.module('../../components/Timestamp', () => ({ Timestamp: () => null }))
 mock.module('../../components/ui/select', () => ({ AppSelect: () => null }))
 mock.module('../../components/ui/toast', () => ({
   toast: { apiError: () => {}, error: () => {}, success: () => {} },
@@ -61,11 +76,22 @@ mock.module('../../components/ui/toast', () => ({
 mock.module('../../mexerica/prompt-link/CopyPromptLinkButton', () => ({
   CopyPromptLinkButton: () => null,
 }))
+mock.module('./ChangedFile', () => ({ ChangedFile: () => null, DiffLine: () => null }))
+mock.module('./ChangedFilesTree', () => ({ ChangedFilesTree: () => null }))
+mock.module('./PullRequestMergeBox', () => ({ PullRequestMergeBox: () => null }))
+mock.module('./PullRequestSidebar', () => ({ PullRequestSidebar: () => null }))
+mock.module('./pullRequestStatus', () => ({
+  pullRequestStatus: () => ({ timeline: [], review: { reviewers: [] } }),
+}))
+mock.module('./useGithubPull', () => ({
+  useGithubPull: () => ({ pull: refreshedPull, error: null, reload: () => {} }),
+}))
 
 const { PullRequestActions } = await import('./PullRequestActions')
+const { GithubPullRequestView } = await import('../GithubPullRequestView')
 const { createRoot } = await import('react-dom/client')
 
-function mountActions() {
+function mountActions(view: 'actions' | 'pull' = 'actions') {
   const host = dom.document.createElement('div')
   const root = createRoot(host as unknown as HTMLElement)
   const button = (label: string) =>
@@ -81,12 +107,31 @@ function mountActions() {
     button,
     render: (headSha: string) =>
       act(async () => {
+        refreshedPull = {
+          ...pull,
+          headSha,
+          number: 7,
+          files: [],
+          changedFiles: 0,
+        } as GithubPRDetail
         root.render(
-          <PullRequestActions
-            pull={{ ...pull, headSha } as GithubPRDetail}
-            pullRef={target(headSha)}
-            onChanged={() => {}}
-          />,
+          view === 'pull' ? (
+            <GithubPullRequestView
+              teamId="team"
+              installation={{ installationId: 1 } as GithubInstallation}
+              repo={{ fullName: 'team/repo', name: 'repo' } as GithubRepository}
+              pullNumber={7}
+              refreshKey={0}
+              onCount={() => {}}
+              onLoaded={() => {}}
+            />
+          ) : (
+            <PullRequestActions
+              pull={refreshedPull}
+              pullRef={target(headSha)}
+              onChanged={() => {}}
+            />
+          ),
         )
       }),
     type: (text: string) =>
@@ -152,6 +197,34 @@ test('a head rejected by GitHub stays blocked until a new version has been read'
     expect(view.button('Merge')?.disabled).toBe(true)
     await view.render(b)
     expect(view.button('Confirm current version')?.disabled).toBe(false)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a refresh on Files changed cannot confirm a version when returning to Conversation', async () => {
+  const view = mountActions('pull')
+
+  try {
+    await view.render(a)
+    await view.type('Draft for the first version.')
+    await view.click('Files changed (0)')
+    expect(Boolean(view.button('Approve')?.closest('[hidden]'))).toBe(true)
+    await view.render(b)
+    await view.click('Conversation (0)')
+
+    expect(view.button('Approve')?.closest('[hidden]')).toBeNull()
+    expect(view.button('Approve')?.disabled).toBe(true)
+    expect(view.button('Merge')?.disabled).toBe(true)
+    expect(view.host.querySelector('textarea')?.value).toBe('Draft for the first version.')
+    await view.click('Approve')
+    await view.click('Merge')
+    expect(reviews).toEqual([])
+    expect(merges).toEqual([])
+
+    await view.click('Confirm current version')
+    await view.click('Merge')
+    expect(merges).toEqual([b])
   } finally {
     await view.close()
   }

@@ -15,6 +15,11 @@ useByosGithub({
 
 const SHA = 'abc123'
 
+type ReviewResult = {
+  reviewsComplete: boolean
+  reviews: { state: string; commitSha: string | null }[]
+}
+
 const pull = {
   number: 7,
   title: 'Fix',
@@ -149,7 +154,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     })
 
     const res = await app.request('/repositories/acme/app/pulls/7')
-    const result = await res.json()
+    const result = (await res.json()) as ReviewResult
 
     expect(res.status).toBe(200)
     expect(result.reviewsComplete).toBe(true)
@@ -170,7 +175,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     })
 
     const res = await app.request('/repositories/acme/app/pulls/7')
-    const result = await res.json()
+    const result = (await res.json()) as ReviewResult
 
     expect(res.status).toBe(200)
     expect(result.reviewsComplete).toBe(false)

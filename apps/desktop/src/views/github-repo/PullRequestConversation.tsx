@@ -245,18 +245,20 @@ function CommitsCard({ commits }: { commits: GithubPRCommit[] }) {
 }
 
 export function PullRequestConversation({
+  hidden,
   pull,
   status,
   pullRef,
   onChanged,
 }: {
+  hidden: boolean
   pull: GithubPRDetail
   status: PullRequestStatus
   pullRef: GithubPullRef
   onChanged: () => void
 }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+    <div hidden={hidden} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="mx-auto max-w-3xl space-y-4 px-3 py-3 @sm:px-4 @sm:py-4 @xl:px-5 @xl:py-5">
         <PullRequestSidebar pull={pull} reviewers={status.review.reviewers} />
         <main className="min-w-0 space-y-4">
