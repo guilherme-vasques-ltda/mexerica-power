@@ -735,21 +735,41 @@ private final class PointRaise {
     }
 }
 
-private func pointWindow(at point: CGPoint) -> PointWindow? {
-    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] else { return nil }
-    var first = true
-    for row in rows where row[kCGWindowLayer as String] as? Int == 0 {
-        defer { first = false }
-        guard let dict = row[kCGWindowBounds as String] as? NSDictionary,
-              let bounds = CGRect(dictionaryRepresentation: dict), bounds.contains(point)
-        else { continue }
-        guard let id = row[kCGWindowNumber as String] as? CGWindowID, id != kCGNullWindowID,
-              let pid = row[kCGWindowOwnerPID as String] as? pid_t, pid > 1 else { return nil }
-        return PointWindow(id: id, pid: pid, bounds: bounds,
-                           raise: !first || NSWorkspace.shared.frontmostApplication?.processIdentifier != pid)
+private struct WindowRow {
+    let id: CGWindowID
+    let pid: pid_t
+    let bounds: CGRect
+}
+
+/// The window a press belongs to, with the rows from front to back. What the front app draws over
+/// its focused window, such as a balloon, stands for that window, as in the look at the screen.
+private func pressedWindow(_ rows: [WindowRow], at point: CGPoint, front: pid_t?,
+                           focused: () -> CGWindowID?) -> PointWindow? {
+    guard let index = rows.firstIndex(where: { $0.bounds.contains(point) }) else { return nil }
+    let hit = rows[index]
+    guard hit.id != kCGNullWindowID, hit.pid > 1 else { return nil }
+    // Accessibility is asked only when the same app has another window under the point.
+    let under = rows.dropFirst(index + 1).filter { $0.pid == hit.pid && $0.bounds.contains(point) }
+    if hit.pid == front, !under.isEmpty, let id = focused(),
+       let window = under.first(where: { $0.id == id }) {
+        return PointWindow(id: window.id, pid: window.pid, bounds: window.bounds, raise: false)
     }
-    return nil
+    return PointWindow(id: hit.id, pid: hit.pid, bounds: hit.bounds, raise: index > 0 || hit.pid != front)
+}
+
+private func pointWindow(at point: CGPoint) -> PointWindow? {
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return nil }
+    let rows = list.filter { $0[kCGWindowLayer as String] as? Int == 0 }.map { row in
+        WindowRow(id: row[kCGWindowNumber as String] as? CGWindowID ?? kCGNullWindowID,
+                  pid: row[kCGWindowOwnerPID as String] as? pid_t ?? 0,
+                  bounds: (row[kCGWindowBounds as String] as? NSDictionary)
+                      .flatMap { CGRect(dictionaryRepresentation: $0) } ?? .null)
+    }
+    let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    return pressedWindow(rows, at: point, front: front) {
+        keyWindow(list, bounded: true)?[kCGWindowNumber as String] as? CGWindowID
+    }
 }
 
 /// The click never reaches the app, so a window that was behind comes to the front from here.
@@ -871,7 +891,8 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
 
 // The window of the front app that takes the keys. A bubble it opened, such as Chrome's offer to
 // translate, is drawn above that window without taking its place.
-func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
+// `bounded` is for the event tap, which must not wait long for an app.
+func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: Any]? {
     guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
           windows.first(where: { $0[kCGWindowLayer as String] as? Int == 0 })?[kCGWindowOwnerPID as String]
             as? Int32 == pid, AXIsProcessTrusted() else { return nil }
@@ -879,8 +900,11 @@ func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
     AXUIElementSetMessagingTimeout(app, 0.05)
     var value: AnyObject?
     guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
-          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
-          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    let element = unsafeBitCast(value, to: AXUIElement.self)
+    // The app's timeout does not pass on to its window.
+    if bounded { AXUIElementSetMessagingTimeout(element, 0.05) }
+    guard let focused = axFrame(element) else { return nil }
     return windows.first { row in
         guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
               let info = row[kCGWindowBounds as String] as? [String: Any],
@@ -1135,6 +1159,29 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(tabs.number([], in: "v") == nil)
     precondition(!past.contains(tabs.number([(two, "https://a.example/"), (one, "https://a.example/#2")], in: "v")))
     precondition(TabTrack().number([(one, "https://a.example/#1")], in: "w") != first)
+    var reads = 0
+    func row(_ id: CGWindowID, _ pid: pid_t, _ x: CGFloat, _ width: CGFloat) -> WindowRow {
+        WindowRow(id: id, pid: pid, bounds: CGRect(x: x, y: 0, width: width, height: 100))
+    }
+    func choose(_ rows: [WindowRow], _ x: CGFloat, front: pid_t = 7, focused: CGWindowID? = 1) -> PointWindow? {
+        pressedWindow(rows, at: CGPoint(x: x, y: 50), front: front) {
+            reads += 1
+            return focused
+        }
+    }
+    // A balloon (2) over the focused window (1), one of the same app behind (3) and another app's (4).
+    let stacked = [row(2, 7, 100, 50), row(1, 7, 0, 300), row(3, 7, 250, 200), row(4, 8, 400, 200)]
+    let balloon = choose(stacked, 120)
+    precondition(balloon?.id == 1 && balloon?.raise == false && reads == 1)
+    precondition(choose(stacked, 120, focused: nil)?.id == 2) // The read failed.
+    precondition(choose(stacked, 120, focused: 2)?.id == 2) // It is the one focused, such as a sheet.
+    precondition(choose(stacked, 120, front: 8)?.id == 2 && reads == 3)
+    precondition(choose(stacked, 50)?.id == 1 && reads == 3) // A plain click asks nothing.
+    let behind = choose(stacked, 350) // The window behind, beside the focused one.
+    precondition(behind?.id == 3 && behind?.raise == true && reads == 3)
+    precondition(choose(stacked, 270)?.id == 1 && reads == 4) // Already the focused one.
+    precondition(choose([row(5, 7, 0, 100), row(6, 7, 0, 100), row(1, 7, 500, 100)], 50)?.id == 5)
+    precondition(choose(stacked, 700) == nil && choose([row(0, 7, 0, 100)], 50) == nil)
     let chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
     var escape = EscapeSequence()
