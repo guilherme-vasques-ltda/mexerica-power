@@ -238,6 +238,7 @@ export function RunCard({
       {!unavailable && approvalPrompt && (
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>
+          <RunResult run={run} approval />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -265,7 +266,7 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      {!unavailable && <RunResult run={run} open={phase === 'awaiting'} />}
+      {!unavailable && !approvalPrompt && <RunResult run={run} />}
       <AppAlertDialog
         open={confirmCancel}
         destructive

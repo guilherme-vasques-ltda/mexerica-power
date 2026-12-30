@@ -23,6 +23,9 @@ export type SendEmailInput = {
 /** The provider refused the address itself: no retry can deliver to it. */
 export class InvalidRecipientError extends Error {}
 
+/** The provider did not take the message because too many were sent: it can go later. */
+export class EmailRateLimitError extends Error {}
+
 export function isEmailConfigured(): boolean {
   return Boolean(config.email.resendApiKey && config.email.from)
 }
@@ -62,6 +65,7 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
     if (res.status === 422 && body.includes('`to`')) {
       throw new InvalidRecipientError(`Resend refused the recipient${detail}`)
     }
+    if (res.status === 429) throw new EmailRateLimitError(`Resend is limiting sends${detail}`)
     throw new Error(`Resend send failed: HTTP ${String(res.status)}${detail}`)
   }
 }

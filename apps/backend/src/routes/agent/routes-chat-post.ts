@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { config } from '@/config'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { sentContentHash } from '@/lib/agent/sent-content-hash'
 import { randomUUID } from 'node:crypto'
 
@@ -10,6 +12,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
+import { reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { assertNotHeldChat } from './chat-held-message'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
@@ -19,9 +22,10 @@ import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
+import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { resolveChatConversation } from './chat-conversation'
-import { admitChatPost } from './chat-post-admission'
+import { admitChatPost, askRuntime } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
 import { persistAppTurn } from './chat-post-run'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
@@ -36,6 +40,7 @@ import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-boun
 import { acceptClientTail, normalizeIncomingChat, validateChatBody } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
+import { appendAgentRunFrame } from './run-frames'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
 import { isQueued, queuedReply } from './session-queue-sign-in'
@@ -46,12 +51,23 @@ import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
 import type { IncomingChatBody } from './chat-validate'
 import type { AgentRunTrace, InternalChatCtx } from './types'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
-agent.use(
-  '/chat',
-  sendOnce((c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId))),
+const chatReceipt = sendOnce((c, teamId) =>
+  resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
 )
-agent.post('/chat', async (c) => {
+
+agent.use('/chat', chatReceipt)
+agent.post('/chat', (c) => withRequestReads(() => postChat(c)))
+agent.post('/review/chat', (c) => {
+  if (!fromSignedInApp(c))
+    throw new AppError(403, 'berga_sign_in_required', 'Sign in to open Berga.')
+
+  return withRequestReads(() => postChat(c, true))
+})
+
+async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview = false) {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
   const locale = c.req.header('X-Atlas-Locale') ?? 'en-US'
@@ -69,6 +85,17 @@ agent.post('/chat', async (c) => {
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
 
+  if (
+    requiredReview &&
+    (!config.mexericaBergaRequiredReviewer ||
+      !isBerga(conversationForResume) ||
+      conversationForResume?.userId !== userId ||
+      body.continueAfterInterruption ||
+      body.decisionReplyTo !== undefined ||
+      body.resume)
+  )
+    throw reviewerTurnRefused()
+
   if (conversationForResume?.botTopicOf && isAgentCaller(c))
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
@@ -82,6 +109,10 @@ agent.post('/chat', async (c) => {
       },
       userId,
     )
+  const asked = body.resume ? undefined : askRuntime(id, conversationForResume)
+
+  // Read at admission; a request refused before it leaves the answer unread.
+  asked?.catch(() => {})
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
@@ -107,6 +138,12 @@ agent.post('/chat', async (c) => {
     c.get('cliToken'),
     teamId,
   )
+
+  if (
+    requiredReview &&
+    parseMessageMetadata(clientView.at(-1)?.metadata)?.modelHint?.required !== true
+  )
+    throw reviewerTurnRefused()
   const slackThread =
     !body.resume && conversationForResume
       ? await findSlackBoundThread(id, conversationForResume.metadata?.source)
@@ -194,6 +231,7 @@ agent.post('/chat', async (c) => {
     appClick(c.var, conversationForResume),
     isAgentCaller(c),
     Boolean(media),
+    asked,
   ).catch((error: unknown) => tellOlderDesktop(c, body, error))
 
   if (admission instanceof Response) return admission
@@ -332,10 +370,13 @@ agent.post('/chat', async (c) => {
       direct: true,
       storedTurn,
       ...heldTopic(body, conversationForResume),
-      ...(composer &&
-        conversationForResume && {
-          onPersisted: () => closeCardsForAcceptedSend(conversationForResume, composer),
-        }),
+      ...((requiredReview || (composer && conversationForResume)) && {
+        onPersisted: async () => {
+          if (requiredReview) appendAgentRunFrame(run, 'data: {"type":"atlas-review-accepted"}\n\n')
+          if (composer && conversationForResume)
+            await closeCardsForAcceptedSend(conversationForResume, composer)
+        },
+      }),
     })
 
     return streamAgentRunResponse(run, body.resumeFrom)
@@ -343,4 +384,4 @@ agent.post('/chat', async (c) => {
     releaseAgentRunClaim?.()
     throw err
   }
-})
+}

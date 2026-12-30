@@ -186,7 +186,7 @@ private struct MexericaDeviceAppsLink: ViewModifier {
     @Environment(\.scenePhase) private var phase
 
     private var running: MexericaDeviceAppsClient.Running? {
-        guard phase != .background, session.aiConsentAccepted, let token = session.token,
+        guard phase != .background, AgeCheck.shared.opens, session.aiConsentAccepted, let token = session.token,
               case .signedIn(let user) = session.state
         else { return nil }
         return .init(userId: user.id, token: token)

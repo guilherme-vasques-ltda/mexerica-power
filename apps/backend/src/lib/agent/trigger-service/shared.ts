@@ -22,7 +22,6 @@ import type {
   TriggerType,
   WebhookAuthMode,
 } from '../trigger-db'
-
 import type { NotifyMode } from '@/mexerica/news-only/mode'
 
 /** Who is performing a trigger mutation, and on whose behalf. */
@@ -48,6 +47,7 @@ export type CreateTriggerInput = {
   itemJobs?: boolean
   requireQuote?: boolean
   notifyMode?: NotifyMode
+  reserve?: Exclude<AgentTrigger['reserve'], undefined>
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
@@ -209,9 +209,12 @@ export function serializeTrigger(
     reserve: _reserve,
     webhookSecret,
     webhookSigningSecret,
+    completionEmail: _completionEmail,
+    completionEmailEpoch: _completionEmailEpoch,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
+    savingsTrial: _savingsTrial,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
     ...rest

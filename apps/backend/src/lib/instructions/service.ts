@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { canManageTeamInstructions, INSTRUCTION_LIMITS } from '@/lib/instructions/schema'
 import { parseObjectId } from '@/lib/objectid'
+import { contextPolicy, pausedInstructions } from '@/mexerica/context-policy'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 import { readResponseStyle } from '@/mexerica/response-style/store'
 import { agentInstructions } from '@/models'
@@ -33,6 +34,7 @@ export type InstructionListing = {
   team: SerializedInstruction[]
   personal: SerializedInstruction[]
   canManageTeam: boolean
+  off: ReturnType<typeof pausedInstructions>
   limits: typeof INSTRUCTION_LIMITS
   responseStyle: EffectiveResponseStyle
 }
@@ -107,15 +109,17 @@ async function findOwnedInstruction(
 
 export async function listInstructions(actor: InstructionActor): Promise<InstructionListing> {
   const teamId = parseObjectId(actor.teamId, 'teamId')
-  const [team, personal, responseStyle] = await Promise.all([
+  const [team, personal, responseStyle, policy] = await Promise.all([
     findScopeInstructions(teamId, 'team', actor.userId),
     findScopeInstructions(teamId, 'personal', actor.userId),
     readResponseStyle(actor.teamId),
+    contextPolicy(actor.teamId, actor.userId),
   ])
 
   return {
     team: team.map(serializeInstruction),
     personal: personal.map(serializeInstruction),
+    off: pausedInstructions(policy),
     canManageTeam: canManageTeamInstructions(actor.role),
     limits: INSTRUCTION_LIMITS,
     responseStyle,

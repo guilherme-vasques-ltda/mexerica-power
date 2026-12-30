@@ -124,7 +124,8 @@ export const deviceApi = {
     return () => ipcRenderer.off('localRuntime:state', handler)
   },
   localRuntimeRefresh: () => ipcRenderer.invoke('localRuntime:refresh'),
-  localRuntimeAdopt: (provider: string) => ipcRenderer.invoke('localRuntime:adopt', provider),
+  localRuntimeAdopt: (provider: string, offer?: string) =>
+    ipcRenderer.invoke('localRuntime:adopt', provider, offer),
   localRuntimeFindInstalled: () => ipcRenderer.invoke('localRuntime:findInstalled'),
   localRuntimeLocateAgent: (provider: string) =>
     ipcRenderer.invoke('localRuntime:locateAgent', provider),

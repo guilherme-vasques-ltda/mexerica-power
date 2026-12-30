@@ -5,6 +5,10 @@ import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
 import { botFaceCapabilities } from '../mexerica/bot-faces.ts'
 import { agentAccount, callJson, teamQuery } from './http.ts'
 
+import type {
+  GroupBotPauseReceipt,
+  GroupBotPauseReview,
+} from '../../shared/mexerica/group-bot-pause'
 import type { ChannelAgent, ChannelMention } from '../../src/api/agent-types'
 import type {
   BotGuestChat,
@@ -80,6 +84,30 @@ export async function listChannelAgents(
   teamId: string,
 ): Promise<{ agents: ChannelAgent[] }> {
   return callJson('GET', `${at(channelId)}/agents${teamQuery(teamId)}`)
+}
+
+const groupBotPausePath = (channelId: string, teamId: string, botId: string) =>
+  `${at(channelId)}/agents/${encodeURIComponent(botId)}/group-pause${teamQuery(teamId)}`
+
+export function reviewGroupBotPause(
+  channelId: string,
+  teamId: string,
+  botId: string,
+): Promise<GroupBotPauseReview> {
+  return callJson('GET', groupBotPausePath(channelId, teamId, botId))
+}
+
+export async function changeGroupBotPause(
+  channelId: string,
+  teamId: string,
+  botId: string,
+  receipt?: GroupBotPauseReceipt,
+): Promise<void> {
+  await callJson(
+    'PATCH',
+    groupBotPausePath(channelId, teamId, botId),
+    receipt ? { paused: false, receipt } : { paused: true },
+  )
 }
 
 /** The Bot's checklist in the viewer's own private chat, as the server projects it. */

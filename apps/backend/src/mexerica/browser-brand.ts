@@ -27,6 +27,12 @@ export const browserCopy = {
     instructions:
       'Abra o Mexerica na área de trabalho e entre com o e-mail que recebeu o convite. Se ainda não tiver o app, peça o instalador a quem enviou o convite.',
   },
+  conversation: {
+    title: 'Abrir conversa · Mexerica',
+    heading: 'Abrindo a conversa no Mexerica…',
+    instructions:
+      'Se o app não abriu, use o botão abaixo. Você precisa ter o Mexerica instalado neste aparelho e entrar com a sua conta.',
+  },
   oauth: {
     title: 'Autorizar · Mexerica',
     heading: 'Autorizar acesso',

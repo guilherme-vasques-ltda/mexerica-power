@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">向右滑動</string>
     <string name="mexerica_swipe_left">向左滑動</string>
     <string name="mexerica_swipe_full">完整滑動</string>
-    <string name="mexerica_swipe_full_help">在 對話 列表中，一直滑到底即可無需點按按鈕執行動作。封存智慧體時仍會先要求確認。</string>
+    <string name="mexerica_swipe_full_help">在對話中，一直滑到底即可無需點按按鈕執行動作。封存智慧體時仍會先要求確認。</string>
     <string name="mexerica_swipe_none">無</string>
 </resources>

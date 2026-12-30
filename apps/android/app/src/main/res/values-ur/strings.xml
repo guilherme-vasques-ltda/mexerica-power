@@ -34,12 +34,12 @@
     <string name="bypass_permissions">مکمل رسائی</string>
     <string name="shell_desktop_trackpad">پوائنٹر کے لیے گھسیٹیں۔ کلک کے لیے ٹیپ کریں؛ اسکرول کے لیے دو انگلیاں۔</string>
     <string name="reply_failed_tools">یہ ماڈل ٹولز کو قبول نہیں کرتا ہے۔ دوسرا ماڈل منتخب کریں۔</string>
-    <string name="reply_failed_offline">ایجنٹ کا کمپیوٹر آف ہے یا کنیکٹ نہیں ہے۔</string>
-    <string name="reply_failed_auth">ایجنٹ کی کلید یا فراہم کنندہ مسترد ہو گیا۔</string>
+    <string name="reply_failed_offline">ایجنٹ کا کمپیوٹر بند ہے یا کنیکٹ نہیں ہے۔</string>
+    <string name="reply_failed_auth">ایجنٹ کی کلید یا فراہم کنندہ مسترد کر دیا گیا۔</string>
     <string name="reply_failed_usage">استعمال کی حد پوری ہو گئی۔</string>
-    <string name="reply_failed_timeout">ایجنٹ نے جواب دینے میں دیر کی۔</string>
-    <string name="reply_failed_opencode_config">اس کمپیوٹر پر Mexerica پرانا ہے۔ ایپ اپ ڈیٹ کریں۔</string>
-    <string name="reply_failed_no_model">کوئی ماڈل نہیں چنا گیا۔ اس ایجنٹ کے لیے AI جوڑیں یا ماڈل چنیں۔</string>
+    <string name="reply_failed_timeout">ایجنٹ نے جواب دینے میں بہت دیر لگائی۔</string>
+    <string name="reply_failed_opencode_config">اس کمپیوٹر پر Mexerica اس ایجنٹ کے لیے پرانا ہے۔ ایپ اپ ڈیٹ کریں۔</string>
+    <string name="reply_failed_no_model">کوئی ماڈل منتخب نہیں کیا گیا ہے۔ ایک AI منسلک کریں یا اس ایجنٹ کے لیے ایک ماڈل منتخب کریں، پھر پیغام دوبارہ بھیجیں۔</string>
     <string name="reply_failed_unknown">ایجنٹ جواب نہیں دے سکا۔</string>
     <string name="reply_failed_chat_model_incompatible">یہ ماڈل گفتگو کے لیے نہیں ہے۔ کوئی دوسرا ماڈل منتخب کریں۔</string>
 </resources>

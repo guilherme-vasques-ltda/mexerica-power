@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
+import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
@@ -37,7 +37,7 @@ export function GuestsField({
     <div className="space-y-1.5">
       <span className="block text-sm text-main">{t('Guests')}</span>
       <div className="flex gap-2">
-        <InputGroup className="min-w-0 flex-1">
+        <InputGroup className={`${fieldClass} flex h-8 min-w-0 flex-1 items-center`}>
           <InputGroupInput
             type="email"
             multiple

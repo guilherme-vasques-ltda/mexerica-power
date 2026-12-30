@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { removeProjectDeliverables } from './deliverables/store'
 
 import type { ProjectDoc } from './schema'
+import type { ClientSession } from 'mongodb'
 
 export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
 
@@ -16,7 +17,7 @@ export type ProjectStore = {
   list(teamId: string): Promise<ProjectDoc[]>
   get(teamId: string, id: string): Promise<ProjectDoc | null>
   /** Saves a new project; false when its folder is taken in the team. */
-  insert(doc: ProjectDoc): Promise<boolean>
+  insert(doc: ProjectDoc, session?: ClientSession): Promise<boolean>
   /** Saves over `expectedRevision`; null when another change landed first. */
   update(
     teamId: string,
@@ -30,7 +31,7 @@ export type ProjectStore = {
 
 let indexes: Promise<unknown> | undefined
 
-function ready() {
+export function prepareProjectStore() {
   indexes ??= Promise.all([
     projects().createIndex(
       { teamId: 1, folder: 1 },
@@ -48,14 +49,20 @@ function ready() {
 export const mongoProjectStore: ProjectStore = {
   list: (teamId) => projects().find({ teamId }).sort({ createdAt: 1, _id: 1 }).limit(500).toArray(),
   get: (teamId, id) => projects().findOne({ _id: id, teamId }),
-  async insert(doc) {
-    await ready()
+  async insert(doc, session) {
+    await prepareProjectStore()
+    // An insert with a duplicate folder would abort the entire transaction.
+    if (
+      session &&
+      (await projects().findOne({ teamId: doc.teamId, folder: doc.folder }, { session }))
+    )
+      return false
     try {
-      await projects().insertOne(doc)
+      await projects().insertOne(doc, { session })
 
       return true
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) return false
+      if (!session && error instanceof MongoServerError && error.code === 11000) return false
       throw error
     }
   },

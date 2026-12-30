@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { latestRuns } from '@/lib/agent/github-pull-health'
@@ -5,6 +6,8 @@ import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { githubJsonFor, handleGithubError } from '@/routes/github-installations/shared'
+
+import { readPullReviews } from './pull-reviews'
 
 import type { GithubInstallationVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -42,15 +45,6 @@ type RawPull = {
   requested_reviewers: User[]
   assignees: User[]
   milestone: { title: string } | null
-}
-
-type RawReview = {
-  id: number
-  user: User | null
-  state: string
-  body: string | null
-  submitted_at: string | null
-  html_url: string
 }
 
 type RawComment = {
@@ -152,7 +146,7 @@ export function registerGithubPullDetailRoute(
 
         if ((unreadableUntil.get(key) ?? 0) > Date.now()) await pull
         const details = Promise.all([
-          githubJson<RawReview[]>(`/pulls/${String(pullNumber)}/reviews?per_page=100`),
+          readPullReviews(githubJson, pullNumber),
           githubJson<RawComment[]>(`/issues/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawComment[]>(`/pulls/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawCommit[]>(`/pulls/${String(pullNumber)}/commits?per_page=100`),
@@ -165,7 +159,7 @@ export function registerGithubPullDetailRoute(
         const pr = await pull
 
         unreadableUntil.delete(key)
-        const [rawReviews, rawComments, rawReviewComments, rawCommits, rawFiles, rawChecks] =
+        const [reviewList, rawComments, rawReviewComments, rawCommits, rawFiles, rawChecks] =
           await details
         const conversation = [...rawComments, ...rawReviewComments].sort((a, b) =>
           a.created_at.localeCompare(b.created_at),
@@ -205,7 +199,8 @@ export function registerGithubPullDetailRoute(
             avatarUrl: user.avatar_url,
           })),
           milestone: pr.milestone?.title ?? null,
-          reviews: rawReviews.map((review) => ({
+          reviewsComplete: reviewList.complete,
+          reviews: reviewList.reviews.map((review) => ({
             id: review.id,
             author: review.user?.login ?? 'ghost',
             authorAvatarUrl: review.user?.avatar_url ?? '',
@@ -213,6 +208,7 @@ export function registerGithubPullDetailRoute(
             body: review.body,
             submittedAt: review.submitted_at,
             htmlUrl: review.html_url,
+            commitSha: review.commit_id ?? null,
           })),
           conversation: conversation.map((comment) => ({
             id: comment.id,

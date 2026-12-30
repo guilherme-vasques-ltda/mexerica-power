@@ -77,14 +77,17 @@ export const xlsxPreviewScenarios: Scenario[] = [
       await page.waitForTimeout(400)
       await page.screenshot({ path: `${artifacts}/xlsx-card-hover-light.png` })
       await page.getByRole('button', { name: 'Preview sample.xlsx', exact: true }).click()
-      await page.getByRole('cell', { name: '120', exact: true }).waitFor()
+      await page.getByRole('gridcell', { name: '120', exact: true }).waitFor()
       await page.waitForTimeout(800)
       await page.screenshot({ path: `${artifacts}/xlsx-overview-light.png` })
       await page.getByRole('combobox', { name: 'Worksheet' }).click()
       await page.getByRole('option', { name: 'Details', exact: true }).click()
       await menuClosed(page)
       await page
-        .getByRole('cell', { name: '<script>globalThis.xlsxExecuted=true</script>', exact: true })
+        .getByRole('gridcell', {
+          name: '<script>globalThis.xlsxExecuted=true</script>',
+          exact: true,
+        })
         .waitFor()
       assert.equal(
         await page.evaluate(() => (window as unknown as { xlsxExecuted?: boolean }).xlsxExecuted),

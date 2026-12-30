@@ -57,7 +57,7 @@
     <string name="mexerica_catalog_grid_line_maps">Mappe, luoghi e meteo.</string>
     <string name="mexerica_catalog_grid_finance">Finanza</string>
     <string name="mexerica_catalog_grid_line_finance">Pagamenti e contabilità.</string>
-    <string name="mexerica_catalog_grid_ai">IA e Agente</string>
+    <string name="mexerica_catalog_grid_ai">IA e agenti</string>
     <string name="mexerica_catalog_grid_line_ai">Modelli e strumenti IA.</string>
     <string name="mexerica_catalog_grid_line_other">Un altro servizio che i tuoi Agenti possono usare.</string>
 </resources>

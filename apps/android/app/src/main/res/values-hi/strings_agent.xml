@@ -32,7 +32,7 @@
     <string name="agent_unlinking">अलग किया जा रहा है…</string>
     <string name="agent_turn_into_task">एक काम में बदलें</string>
     <string name="agent_make_bot">इसे एजेंट बनाएं</string>
-    <string name="agent_archive_bot">पुरालेख एजेंट</string>
+    <string name="agent_archive_bot">एजेंट संग्रहित करें</string>
     <string name="agent_collapsed">सिमटा हुआ</string>
     <string name="agent_expanded">फैला हुआ</string>
     <plurals name="agent_show_sub_agents">
