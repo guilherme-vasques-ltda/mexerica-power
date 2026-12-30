@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">ٹیم درخواست مسترد ہوئی۔</string>
     <string name="shell_workspace_conflict">ٹیم درخواست میں تضاد ہے۔ تازہ کریں۔</string>
     <string name="shell_workspace_unconfirmed">نتیجہ مصدقہ نہیں ہوا۔</string>
-    <string name="shell_bot_no_runtime">اس ٹیم میں ابھی AI انجن نہیں۔ پہلے ایک شامل کریں۔</string>
-    <string name="shell_bot_chat_failed">ایجنٹ بن گیا مگر چیٹ نہیں کھلی۔</string>
+    <string name="shell_bot_no_runtime">اس ٹیم میں ابھی کوئی AI انجن نہیں ہے۔ Runtimes صفحے پر ایک شامل کریں، پھر اپنا ایجنٹ بنائیں۔</string>
+    <string name="shell_bot_chat_failed">ایجنٹ بن گیا مگر اس کی چیٹ نہیں کھلی۔ دوبارہ کوشش کریں۔</string>
     <string name="shell_bot_create_failed">یہ ایجنٹ نہیں بن سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="shell_chat_fallback_title">گپ شپ</string>
     <string name="shell_rename_failed">اس کام کا نام نہیں بدلا جا سکا۔</string>
     <string name="shell_action_failed">کارروائی ناکام ہو گئی۔ تازہ کر کے دوبارہ کوشش کریں۔</string>
-    <string name="shell_bot_now_chat_failed">اب یہ ایجنٹ ہے مگر چیٹ نہیں کھلی۔</string>
+    <string name="shell_bot_now_chat_failed">اب یہ ایجنٹ ہے مگر اس کی چیٹ نہیں کھل سکی۔ دوبارہ کوشش کرنے کے لیے اسے گفتگو سے کھولیں۔</string>
     <string name="shell_watch_refresh_failed">حالت تازہ نہیں ہوئی۔</string>
     <string name="shell_watch_saved_refresh_failed">تبدیلی محفوظ مگر حالت تازہ نہیں ہوئی۔</string>
     <string name="shell_watch_update_failed">حالت اپ ڈیٹ نہیں ہوئی۔</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">کام الگ نہیں کیا جا سکا۔</string>
     <string name="shell_task_list_interrupted">ٹاسکس کی فہرست تازہ ہونا رکا۔</string>
     <string name="shell_inbox_empty_title">آپ سب کچھ دیکھ چکے ہیں</string>
-    <string name="shell_inbox_empty_body">جب کسی ایجنٹ یا ٹاسک کو فیصلہ چاہیے تو وہ یہاں نظر آتا ہے۔</string>
+    <string name="shell_inbox_empty_body">جب کسی ایجنٹ یا ٹاسک کو آپ کے فیصلے کی ضرورت ہو، تو وہ یہاں نظر آتا ہے۔ جواب دیں اور یہ ان باکس سے ہٹ جائے گا۔</string>
     <string name="shell_inbox_no_team_body">ٹیم میں شامل ہونے پر درخواستیں یہاں نظر آئیں گی۔</string>
     <string name="shell_inbox_no_team_title">ابھی کوئی ٹیم نہیں</string>
     <string name="shell_clear">صاف کریں</string>

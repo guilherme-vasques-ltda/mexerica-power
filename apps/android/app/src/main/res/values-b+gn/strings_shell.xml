@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">Aty jerure noñemoneĩri.</string>
     <string name="shell_workspace_conflict">Aty jerure ojoavy. Embopyahu.</string>
     <string name="shell_workspace_unconfirmed">Ndaikatúi oñemoneĩ resultado.</string>
-    <string name="shell_bot_no_runtime">Ko aty ndoguerekói motor IA gueteri. Emoĩ raẽ.</string>
-    <string name="shell_bot_chat_failed">Agente ojejapo pero chat ndojepe’ái.</string>
+    <string name="shell_bot_no_runtime">Ko aty ndoguerekói motor IA gueteri. Emoĩ peteĩ Runtimes kuatiaroguépe, upéi ejapo ne Agente.</string>
+    <string name="shell_bot_chat_failed">Agente ojejapo, ha katu ichat ndojepe’ái. Eha’ã jey.</string>
     <string name="shell_bot_create_failed">Ndaikatúi ojejapo ko Agente. Eha’ã jey.</string>
     <string name="shell_chat_fallback_title">Ñe’ẽñemi</string>
     <string name="shell_rename_failed">Ndaikatúi oñemoambue tembiapo réra.</string>
     <string name="shell_action_failed">Tembiapo ojavy. Embopyahu ha eha’ã jey.</string>
-    <string name="shell_bot_now_chat_failed">Ko’ág̃a Agente ha’e pero chat ndojepe’ái.</string>
+    <string name="shell_bot_now_chat_failed">Ko’ág̃a ha’e peteĩ Agente, ha katu ichat ndaikatúi ojepe’a. Eipe’a Ñemongeta guive eha’ã jey hag̃ua.</string>
     <string name="shell_watch_refresh_failed">Ndaikatúi oñembopyahu estado.</string>
     <string name="shell_watch_saved_refresh_failed">Oñeñongatu pero estado noñembopyahúi.</string>
     <string name="shell_watch_update_failed">Ndaikatúi oñembopyahu estado.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Ndaikatúi ojepe’a joaju tembiapógui.</string>
     <string name="shell_task_list_interrupted">Tembiapo rysýi ñembopyahu ojejoko.</string>
     <string name="shell_inbox_empty_title">Opavave peẽ pejejagarra</string>
-    <string name="shell_inbox_empty_body">Agente térã tembiapo oikotevẽ vove desisión ojechauka ápe.</string>
+    <string name="shell_inbox_empty_body">Peteĩ Agente térã tembiapo oikotevẽ jave redesidi peteĩ mba’e, ojehechauka ko’ápe. Embohovái ha osẽ Bandeja de Entrada-gui.</string>
     <string name="shell_inbox_no_team_body">Reike vove atýpe ojechaukáta jerure ápe.</string>
     <string name="shell_inbox_no_team_title">Ndaipóri aty gueteri</string>
     <string name="shell_clear">Emopotĩ</string>

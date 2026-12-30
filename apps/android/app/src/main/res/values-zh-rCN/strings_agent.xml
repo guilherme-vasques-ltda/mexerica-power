@@ -24,7 +24,7 @@
     <string name="agent_start_task_beside">在此列表旁的窗格中开始工作。</string>
     <string name="agent_load_more_tasks">加载更多工作</string>
     <string name="agent_load_more">加载更多</string>
-    <string name="agent_sub_agent_level">子 Agent 第 %1$d 层</string>
+    <string name="agent_sub_agent_level">子智能体第 %1$d 层</string>
     <string name="agent_rename">重命名</string>
     <string name="agent_watch">关注</string>
     <string name="agent_unwatch">取消关注</string>
@@ -48,7 +48,7 @@
     <string name="agent_no_project">无项目</string>
     <string name="agent_unlink_task_title">要取消关联工作吗？</string>
     <string name="agent_unlink_task_body">“%1$s”将在工作列表中单独显示。它的消息和共享权限保持不变。</string>
-    <string name="agent_select_runtime_before_start">启动新的 Agent 前，请先选择可用的运行环境。</string>
+    <string name="agent_select_runtime_before_start">启动新的智能体前，请先选择可用的运行环境。</string>
     <string name="agent_show_task_actions">显示工作操作</string>
     <string name="agent_archive_bot_title">要归档智能体吗？</string>
     <string name="agent_archive_bot_body">“%1$s”和你与它的对话会一起归档。</string>
@@ -143,7 +143,7 @@
     <string name="agent_manage_runtimes">管理运行环境</string>
     <string name="agent_for_new_tasks">用于新工作。现有工作会保留当前的运行环境。</string>
     <string name="agent_retry_runtime_list">重新加载运行环境列表</string>
-    <string name="agent_reselect_runtime">所选运行环境不可用。启动新的 Agent 前，请选择已保存且已启用的运行环境。</string>
+    <string name="agent_reselect_runtime">所选运行环境不可用。启动新的智能体前，请选择已保存且已启用的运行环境。</string>
     <string name="agent_no_available_runtimes">没有可用的运行环境。</string>
     <string name="agent_manage_computers_runtimes">管理电脑和运行环境</string>
     <string name="agent_refresh_runtimes">刷新运行环境</string>

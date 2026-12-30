@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Bearbeiten</string>
     <string name="chat_trigger_edit_draft">„Bearbeite deinen Auslöser „%1$s“: “</string>
     <string name="chat_trigger_ask_to_change">Bitte hier, diesen Auslöser zu ändern.</string>
-    <string name="chat_trigger_event_only_hint">Diese Automatisierung verwendet nur den eingehenden Text. Damit der Agent agiert, schreibst du, was er tun soll, zum Beispiel: Tust du, was im folgenden Text verlangt wird.</string>
+    <string name="chat_trigger_event_only_hint">Diese Automatisierung verwendet nur den eingehenden Text. Damit der Agent handelt, schreib, was er tun soll, zum Beispiel: Tu, was im folgenden Text verlangt wird.</string>
     <string name="chat_trigger_event_only_short">Nur der eingehende Text</string>
     <string name="chat_image_preparing">Bild wird vorbereitet…</string>
     <string name="chat_image_share">Bild teilen</string>
@@ -93,7 +93,7 @@
     <string name="chat_share_copied">Kopiert</string>
     <string name="chat_share_copy_link">Link kopieren</string>
     <string name="chat_menu_copy_task_id">Auftrags-ID kopieren</string>
-    <string name="chat_menu_copy_bot_id">Kopiere die Agent-ID</string>
+    <string name="chat_menu_copy_bot_id">Agent-ID kopieren</string>
     <string name="chat_share_link">Link teilen</string>
     <string name="chat_share_retry">Teilen erneut versuchen</string>
     <string name="chat_share_general_access">Allgemeiner Zugriff</string>

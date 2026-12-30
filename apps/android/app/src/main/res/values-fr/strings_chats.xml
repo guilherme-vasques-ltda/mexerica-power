@@ -74,7 +74,7 @@
     <string name="chats_presence_unavailable">Indisponible</string>
     <string name="chats_presence_note">%1$s %2$s</string>
     <string name="chats_presence_why_computer">L’ordinateur sur lequel tourne cet Agent est en veille ou déconnecté.</string>
-    <string name="chats_presence_why_sign_in">Cet Agent est déconnecté de son ordinateur.</string>
+    <string name="chats_presence_why_sign_in">Cet Agent n’est plus connecté à son compte sur son ordinateur.</string>
     <string name="chats_presence_why_usage">Cet Agent a épuisé son quota.</string>
     <string name="chats_presence_why_deleted">L’environnement d’exécution de cet Agent a été supprimé.</string>
     <string name="chats_presence_why_disabled">L’environnement d’exécution de cet Agent a été désactivé.</string>

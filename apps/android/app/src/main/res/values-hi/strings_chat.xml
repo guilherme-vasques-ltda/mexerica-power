@@ -93,7 +93,7 @@
     <string name="chat_share_copied">नकल की गई</string>
     <string name="chat_share_copy_link">लिंक कॉपी करें</string>
     <string name="chat_menu_copy_task_id">काम कोड कॉपी करें</string>
-    <string name="chat_menu_copy_bot_id">एजेंट कोड कॉपी करें</string>
+    <string name="chat_menu_copy_bot_id">एजेंट ID कॉपी करें</string>
     <string name="chat_share_link">लिंक साझा करें</string>
     <string name="chat_share_retry">साझा करना फिर से आज़माएँ</string>
     <string name="chat_share_general_access">सामान्य एक्सेस</string>

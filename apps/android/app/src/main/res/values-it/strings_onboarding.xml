@@ -73,7 +73,7 @@
     <string name="onboarding_claim_title_naming">Assegna un nome al tuo primo Agente</string>
     <string name="onboarding_claim_title_created">Saluta %1$s</string>
     <string name="onboarding_claim_detail_offer">Mexerica è già pronto sopra, così i tuoi Agenti possono iniziare subito. Puoi anche collegare il tuo computer quando vuoi.</string>
-    <string name="onboarding_claim_detail_offer_opencode">OpenCode è già pronto sopra, così i tuoi Agenti possono iniziare subito. Puoi anche collegare il tuo computer quando vuoi.</string>
+    <string name="onboarding_claim_detail_offer_opencode">OpenCode è già pronto su di esso, così i tuoi Agenti possono iniziare subito. Puoi anche collegare il tuo computer quando vuoi.</string>
     <string name="onboarding_claim_detail_claimed">Preparazione del computer…</string>
     <string name="onboarding_claim_detail_starting">Mentre si avvia, scegli un volto per il primo Agente.</string>
     <string name="onboarding_claim_detail_slow">Puoi continuare ora. Il computer continua ad avviarsi in background.</string>
@@ -87,7 +87,7 @@
     <string name="onboarding_claim_skip">Userò il mio computer</string>
     <string name="onboarding_claim_computer">Il tuo computer Nuphos</string>
     <string name="onboarding_claim_powered_by">Offerto da [InstaBox](https://instabox.sh)</string>
-    <string name="onboarding_claim_face">Il tuo primo volto di Agente</string>
+    <string name="onboarding_claim_face">Il volto del tuo primo Agente</string>
     <string name="onboarding_claim_name_field">Dai un nome all’Agente</string>
     <string name="onboarding_claim_name_label">Nome dell’Agente</string>
     <string name="onboarding_claim_greeting">Ciao! Sono %1$s. Posso leggere le tue email, gestire il calendario e prendere appunti. Da cosa partiamo?</string>
@@ -100,7 +100,7 @@
     <string name="onboarding_claim_check_connecting">Connessione a Nuphos</string>
     <string name="onboarding_claim_slow">Ci sta mettendo più del solito</string>
     <string name="onboarding_claim_ready">Pronto</string>
-    <string name="onboarding_claim_instabox_body">InstaBox gestisce computer. Il tuo computer Nuphos è uno di questi, così gli Agenti continuano a lavorare anche con telefono bloccato.</string>
+    <string name="onboarding_claim_instabox_body">InstaBox gestisce computer. Il tuo computer Nuphos è uno di questi, così i tuoi Agenti tengono file e strumenti in un unico posto e continuano a lavorare quando il telefono è bloccato.</string>
     <string name="onboarding_claim_instabox_visit">Visita instabox.sh</string>
     <string name="onboarding_claim_failed">Il computer gratuito non si è avviato. Puoi usare il tuo.</string>
     <string name="onboarding_claim_nubie_failed">Impossibile configurare Mexeriquinha. Riprova.</string>
