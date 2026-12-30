@@ -933,9 +933,11 @@ e o comportamento quando ela falta.
 - A prévia é largada no mesmo instante em que a seleção muda, os 60 s acabam, o recorte é
   descartado ou o painel fecha. Se for `blob:`, é revogada ali. Uma resposta que chega depois disso
   é revogada na chegada e nunca desenhada.
-- **Enviar com o recorte** manda `confirmPointingCrop` com `confirmed: true`; o texto só segue para
-  a conversa se o processo principal aceitar. Se recusar: “O recorte não foi enviado. A sua
-  pergunta está na caixa abaixo.”
+- **Enviar com o recorte** manda `confirmPointingCrop` com `confirmed: true`. Com pergunta, o texto
+  só segue se o processo principal aceitar, e vai na mesma mensagem que o recorte. Sem pergunta,
+  o painel indica `cropOnly: true`: após o envio ao armazenamento ser confirmado, o recorte entra
+  na fila sem esperar por texto. Uma pergunta enviada depois é outra mensagem. Se o recorte for
+  recusado, o painel diz “O recorte não foi enviado” e só menciona a pergunta se ela voltar à caixa.
 - **Só o texto** e **Descartar** mandam `confirmed: false`.
 
 ### 16.4 Voz

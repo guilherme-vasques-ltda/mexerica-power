@@ -119,6 +119,26 @@ test('an explicitly uncaptioned crop does not wait for or take the next question
   assert.deepEqual(parts(1), [{ type: 'text', text: 'outra pergunta' }])
 })
 
+test('stopping right after an uncaptioned crop aborts it and drops the queue', async () => {
+  const { chat, turns, replies, aborted } = setup()
+
+  chat.attach(place, part, true)
+  await Promise.resolve()
+  const sent = turns[0]!
+
+  chat.ask(place, 'pergunta na fila')
+  chat.attach(place, part, true)
+  assert.equal(replies.at(-1)?.waiting, 2)
+  chat.end()
+  assert.deepEqual(aborted, [sent.args.streamId])
+  assert.equal(chat.current(), null)
+  sent.frame({ type: 'text-delta', delta: 'resposta tardia' })
+  sent.end()
+  await settle()
+  assert.equal(chat.current(), null)
+  assert.equal(turns.length, 1)
+})
+
 test('words that never arrived go back to the box, and those that did are not offered again', async () => {
   const { chat, turns, replies, back } = setup()
 
