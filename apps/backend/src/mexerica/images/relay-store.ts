@@ -96,7 +96,14 @@ export const mongoFalRelayStore = (): FalRelayStore => ({
     await falPassCollection().insertOne(pass)
     if (pass.digests.length)
       await falPassCollection().updateMany(
-        { botId: pass.botId, state: 'waiting', batchId: { $ne: pass.batchId } },
+        {
+          botId: pass.botId,
+          state: 'waiting',
+          $or: [
+            { validUntil: { $lt: pass.validUntil } },
+            { validUntil: pass.validUntil, batchId: { $lt: pass.batchId } },
+          ],
+        },
         { $set: { state: 'replaced' } },
       )
   },

@@ -68,6 +68,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('fal.ai passes with MongoDB', () 
     expect((await store.batch(second.batchId))?.state).toBe('waiting')
   })
 
+  test('of two batches asked for at once, one stays open', async () => {
+    for (let round = 0; round < 10; round++) {
+      const botId = `bot-${id()}`
+      const pair = [batch(), batch()].map((pass) => ({ ...pass, botId }))
+
+      await Promise.all(pair.map((pass) => store.give(pass)))
+      const states = await Promise.all(
+        pair.map(async ({ batchId }) => (await store.batch(batchId))?.state),
+      )
+
+      expect(new Set(states)).toEqual(new Set(['replaced', 'waiting']))
+    }
+  })
+
   test('a pass is read until it expires', async () => {
     const pass = batch()
 

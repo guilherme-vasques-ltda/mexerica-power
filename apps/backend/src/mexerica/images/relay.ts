@@ -7,6 +7,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
+import { withoutFiles } from './estimate'
 import { falApp, falRelayFollow, falRelaySubmit, falTicket, isFalEndpoint } from './fal'
 import { imageAccess, sendOutcome } from './orders'
 import { ORDER_KEPT_MS } from './store'
@@ -114,9 +115,9 @@ export function readRequest(endpoint: string, bytes: Uint8Array) {
     const input: unknown = JSON.parse(text)
 
     if (typeof input === 'object' && input !== null && !Array.isArray(input)) {
-      const { prompt } = input as { prompt?: unknown }
+      const said = JSON.stringify(input, withoutFiles)
 
-      if (typeof prompt === 'string' && redactSecretsSync(prompt) !== prompt)
+      if (redactSecretsSync(said) !== said)
         throw new AppError(422, 'fal_secret', 'The text looks like it holds a password or key')
 
       return { text, input: input as Record<string, unknown> }

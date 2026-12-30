@@ -199,16 +199,9 @@ export async function lote(arquivo,aprovacao,opcoes){
   const config=new Map(trabalho.map(item=>[item.id,conexao(item,opcoes)]));
   const novosFal=novos.filter(p=>p.provedor==='fal.ai');
   if(novosFal.length&&!await conferirPasse(novosFal,config.get(novosFal[0].id))){
-    // Se a aprovação chegar no meio, o que já saiu fica no diário e a próxima execução continua.
-    const diario=join(dir,plano.diario);
-    let envios=0;
-    for(const item of novosFal){
-      const resultado=await enviar(dir,item,config.get(item.id));
-      if(resultado.status==='aguardando-aprovacao')continue;
-      if(!existsSync(diario))abrirDiario(diario,novos);
-      marcar(dir,plano.diario,item.id);envios++;
-    }
-    return {...simular(caminho),status:'aguardando-aprovacao',envios,consultas:0,aviso:avisoCartao};
+    // Se a aprovação chegar no meio, só a próxima execução envia.
+    for(const item of novosFal)await enviar(dir,item,{...config.get(item.id),soMostrar:true});
+    return {...simular(caminho),status:'aguardando-aprovacao',aviso:avisoCartao};
   }
   const diario=join(dir,plano.diario);
   if(!existsSync(diario))abrirDiario(diario,novos);

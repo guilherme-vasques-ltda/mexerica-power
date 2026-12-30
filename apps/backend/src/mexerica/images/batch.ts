@@ -3,7 +3,7 @@
 // person's yes to all of it lets the pass send. A batch never changes: another one is another card.
 import { AppError } from '@/lib/errors'
 
-import { falEstimate, isFileValue, readEstimate } from './estimate'
+import { falEstimate, isFileValue, readEstimate, withoutFiles } from './estimate'
 import { cleanPrompt, imageAccess } from './orders'
 import { botOfPass, falDigest, PASS_TTL_MS, passKey, readRequest, sha256 } from './relay'
 
@@ -27,13 +27,12 @@ const countFiles = (value: unknown): number => {
   return Object.values(value).reduce<number>((sum, item) => sum + countFiles(item), 0)
 }
 
-const withoutFiles = (_key: string, value: unknown) => (isFileValue(value) ? '[file]' : value)
-
 const settingsOf = (input: Record<string, unknown>) =>
   Object.entries(input)
-    .filter(([name, value]) => name !== 'prompt' && !isFileValue(value))
+    .filter(([name, value]) => name !== 'prompt' || typeof value !== 'string')
     .map(([name, value]) => {
-      const said = typeof value === 'string' ? value : JSON.stringify(value, withoutFiles)
+      const kept = withoutFiles(name, value)
+      const said = typeof kept === 'string' ? kept : JSON.stringify(kept, withoutFiles)
 
       return { name: cleanPrompt(name), value: cleanPrompt(said) }
     })

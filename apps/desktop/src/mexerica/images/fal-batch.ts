@@ -81,6 +81,11 @@ export function falBatchId(part: { toolName: string; input?: unknown }): string 
   return isRecord(card) && isText(card.batchId) && BATCH_ID.test(card.batchId) ? card.batchId : null
 }
 
-/** Whether every request of the batch makes a video, by what fal.ai calls its model. */
+/** Whether every request makes one video, by what fal.ai calls its model: then the count is of videos. */
 export const isVideoBatch = ({ items }: FalBatch) =>
-  items.length > 0 && items.every(({ model }) => /video|h3-max/iu.test(model))
+  items.length > 0 &&
+  items.every(
+    ({ model, settings }) =>
+      /video|h3-max/iu.test(model) &&
+      settings.every(({ name, value }) => !/^num_(?!frames)/iu.test(name) || value === '1'),
+  )

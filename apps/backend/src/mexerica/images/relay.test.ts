@@ -306,6 +306,60 @@ describe('approving a batch', () => {
     expect(await see()).toMatchObject({ state: 'waiting', costUsd: null })
   })
 
+  test('every text is on the card, wherever it is and however it begins', async () => {
+    const body = JSON.stringify({
+      prompt: ['First shot', 'Second shot'],
+      text: 'Data: 30 de dezembro. O mercado abre cedo.',
+      link: 'https: this is not an address',
+      image_url: 'https://files.example.com/a.png',
+    })
+    const pass = await askedPass([falDigest(MODEL, body)])
+
+    await show(pass, body)
+    const [item] = (await see()).items as { files: number; settings: object[] }[]
+
+    expect(item).toMatchObject({ files: 1 })
+    expect(item!.settings).toEqual([
+      { name: 'prompt', value: '["First shot","Second shot"]' },
+      { name: 'text', value: 'Data: 30 de dezembro. O mercado abre cedo.' },
+      { name: 'link', value: 'https: this is not an address' },
+      { name: 'image_url', value: '[file]' },
+    ])
+  })
+
+  test('a key in any field is refused, and neither kept nor sent to be priced', async () => {
+    const secret = `ghp_${'a1B2'.repeat(9)}`
+
+    for (const extra of [{ hf_token: secret }, { loras: [{ note: secret }] }]) {
+      const body = JSON.stringify({ prompt: 'Uma feira', ...extra })
+      const pass = await askedPass([falDigest(MODEL, body)])
+
+      expect((await show(pass, body)).body.error?.code).toBe('fal_secret')
+    }
+    expect(JSON.stringify([...relay.passes.values()])).not.toContain(secret)
+    expect(estimates).toHaveLength(0)
+  })
+
+  test('only what sets the price is told to be priced; other words are only counted', async () => {
+    const body = JSON.stringify({
+      input: 'Guilherme',
+      names: ['Maria'],
+      resolution: '1080p',
+      duration: '5',
+    })
+    const pass = await askedPass([falDigest(MODEL, body)])
+
+    await show(pass, body)
+    expect(JSON.parse(estimates[0]!.body!)).toEqual({
+      items: [
+        {
+          endpoint_id: MODEL,
+          input: { input: 'xxxxxxxxx', names: ['xxxxx'], resolution: '1080p', duration: '5' },
+        },
+      ],
+    })
+  })
+
   test('nobody but the person approves: not the Bot, its run, its pass or anyone else', async () => {
     const pass = await askedPass()
 

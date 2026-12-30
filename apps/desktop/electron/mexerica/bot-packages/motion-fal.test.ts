@@ -49,6 +49,8 @@ const APP = 'fal-ai/ltx-2.3'
 let calls: { url: string; init: RequestInit }[] = []
 let digests: string[] = []
 let state = 'approved'
+/** Runs as the server is shown a request. */
+let shown = () => {}
 let refused: { status: number; code: string } | null = null
 let dir = ''
 
@@ -58,7 +60,11 @@ const fetchImpl = (async (url: string, init: RequestInit) => {
   if (refused)
     return reply(refused.status, { error: { code: refused.code, message: 'Said by the server' } })
   if (url === `${BASE}/pass`) return reply(200, { digests, state })
-  if (url.startsWith(`${BASE}/pass/`)) return reply(200, { shown: true })
+  if (url.startsWith(`${BASE}/pass/`)) {
+    shown()
+
+    return reply(200, { shown: true })
+  }
   const at = `https://queue.fal.run/${APP}/requests/${ID}`
 
   if (init.method === 'POST')
@@ -76,6 +82,7 @@ beforeEach(() => {
   calls = []
   digests = []
   state = 'approved'
+  shown = () => {}
   refused = null
   dir = mkdtempSync(join(root, 'filme-'))
   writeFileSync(join(dir, 'tomada.json'), JSON.stringify(REQUEST))
@@ -127,7 +134,7 @@ test('until the person approves, a request is only shown on the card', async () 
   state = 'waiting'
   assert.equal((await pedir(file(), id, { passe, fetchImpl })).status, 'aguardando-aprovacao')
   assert.equal(calls.at(-1)!.url, `${BASE}/pass/${APP}/text-to-video/fast`)
-  const shown = calls.at(-1)!.init.body
+  const body = calls.at(-1)!.init.body
 
   assert.deepEqual(receipts(), [])
   state = 'refused'
@@ -136,7 +143,7 @@ test('until the person approves, a request is only shown on the card', async () 
   state = 'approved'
   assert.equal((await pedir(file(), id, { passe, fetchImpl })).status, 'waiting')
   assert.equal(calls.at(-1)!.url, `${BASE}/${APP}/text-to-video/fast`)
-  assert.equal(calls.at(-1)!.init.body, shown)
+  assert.equal(calls.at(-1)!.init.body, body)
 })
 
 test('a key of the person’s own still goes straight to fal.ai', async () => {
@@ -197,11 +204,14 @@ test('a batch checks the pass before it writes anything, then sends each request
   assert.deepEqual(receipts(), [])
   digests = preview.pedidos.map(({ envio }) => envio)
   state = 'waiting'
-  const shown = await lote(briefing, preview.id, { passe, fetchImpl })
+  // The approval arrives while the batch is still being shown: only the next run sends.
+  shown = () => {
+    state = 'approved'
+  }
+  const first = await lote(briefing, preview.id, { passe, fetchImpl })
 
-  assert.deepEqual([shown.status, shown.envios], ['aguardando-aprovacao', 0])
+  assert.deepEqual([first.status, first.envios], ['aguardando-aprovacao', 0])
   assert.deepEqual(receipts(), [])
-  state = 'approved'
   const sent = await lote(briefing, preview.id, { passe, fetchImpl })
 
   assert.deepEqual([sent.status, sent.envios], ['aguardando', 1])

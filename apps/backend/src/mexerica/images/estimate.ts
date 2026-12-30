@@ -5,12 +5,20 @@ import { z } from 'zod'
 
 import type { FalRequest } from './fal'
 
-const URL_LIKE = /^(?:https?:|data:)/iu
+/** An address and nothing else: a text that only begins like one is still a text. */
+const ADDRESS = /^(?:https?:\/\/\S+|data:[^\s,]*,\S*)$/iu
 const WRITTEN = /prompt|text|lyrics|caption|description|script/iu
+/** What prices depend on. Any other word is only counted. */
+const PRICED =
+  /resolution|aspect|ratio|size|quality|duration|seconds|format|fps|mode|tier|version/iu
 const SETTING = /^[\w.:-]{1,40}$/u
 const STAND_IN = 'https://example.com/file.png'
 
-export const isFileValue = (value: unknown) => typeof value === 'string' && URL_LIKE.test(value)
+export const isFileValue = (value: unknown) => typeof value === 'string' && ADDRESS.test(value)
+
+/** Says that a file is there, never what is in it. */
+export const withoutFiles = (_name: string, value: unknown) =>
+  isFileValue(value) ? '[file]' : value
 
 /** Undefined when the price depends on a file only fal.ai could measure. */
 function masked(value: unknown, name: string): unknown {
@@ -27,7 +35,9 @@ function masked(value: unknown, name: string): unknown {
   if (typeof value !== 'string') return value
   if (isFileValue(value)) return /video|audio/iu.test(name) ? undefined : STAND_IN
 
-  return !WRITTEN.test(name) && SETTING.test(value) ? value : 'x'.repeat(value.length)
+  return PRICED.test(name) && !WRITTEN.test(name) && SETTING.test(value)
+    ? value
+    : 'x'.repeat(value.length)
 }
 
 /** Null when there is nothing worth asking. */

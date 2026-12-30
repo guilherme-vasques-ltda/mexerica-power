@@ -114,6 +114,12 @@ describe('a batch for fal.ai', () => {
       assert.match(place.textContent!, said)
   })
 
+  test('a request for several videos is counted as a request', async () => {
+    batch = { ...waiting, items: [{ ...item, settings: [{ name: 'num_videos', value: '4' }] }] }
+    await show()
+    assert.match(place.textContent!, /Requests1/)
+  })
+
   test('approves exactly what it shows, and tells the Agent', async () => {
     await show()
     await press('Approve batch')
