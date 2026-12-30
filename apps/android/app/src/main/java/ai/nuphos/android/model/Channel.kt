@@ -73,6 +73,7 @@ data class BotPresence(val state: String, val reason: String? = null, val resets
     fun note(viewer: Viewer, now: Instant = Instant.now()): String? {
         if (state != "offline") return null
         val why = when (reason) {
+            "agent_unavailable" -> R.string.chats_presence_why_tool
             "computer_offline" -> R.string.chats_presence_why_computer
             "sign_in_required" -> R.string.chats_presence_why_sign_in
             "usage_limit" -> R.string.chats_presence_why_usage

@@ -130,6 +130,8 @@ An Agent that works with fal.ai on its own, such as **Mexerica Motion**, uses th
 
 ## Computers (`Settings → Computers & AI`)
 
+On iPhone and Android, check the member list for **Unavailable**. When only the tool is missing, the chat skips the computer offline banner. The owner can change tools.
+
 On Desktop, a connected computer can show one of its tools as **Unavailable**. Check that the tool is running on that computer and try again. For a new conversation, you can choose another tool.
 
 On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.

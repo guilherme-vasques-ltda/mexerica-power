@@ -71,6 +71,7 @@
     <string name="chats_presence_usage">Ojeporu’ỹre</string>
     <string name="chats_presence_unavailable">Ndojeguerekói</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">Pe komputadóra oñembojoaju, hákatu ndaikatúi ojeporu pe tembiporu.</string>
     <string name="chats_presence_why_computer">Pe komputadóra ko Agente ombaꞌapóva oke térã oñembogue.</string>
     <string name="chats_presence_why_sign_in">Ko Agente osẽ icuenta-gui ikomputadórape.</string>
     <string name="chats_presence_why_usage">Ko Agente jepuru opáma.</string>
