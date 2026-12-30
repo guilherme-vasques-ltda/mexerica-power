@@ -4,7 +4,10 @@ import { bodyLimit } from 'hono/body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { ownsPersonalNote } from '../personal-notes/store'
+
 import { personalTasksEnabled } from './availability'
+import { id } from './command'
 import { notFound } from './errors'
 import { operation } from './model'
 import { createPersonalTasksService, mongoPersonalTasks } from './store'
@@ -19,6 +22,7 @@ type Deps = {
   /** Time set aside in the Agenda; off, it is neither offered nor read nor written. */
   blocks?: () => boolean
   completionNotices?: () => boolean
+  ownsNote?: (owner: Owner, id: string) => Promise<boolean>
   server: string
   service: ReturnType<typeof createPersonalTasksService>
 }
@@ -28,6 +32,7 @@ export function createPersonalTasksRoutes(
     enabled: personalTasksEnabled,
     blocks: () => config.mexericaPersonalTasks.blocks,
     completionNotices: () => config.mexericaPersonalTasks.completionNotices,
+    ownsNote: ownsPersonalNote,
     server: config.auth.publicBaseUrl,
     service: createPersonalTasksService(mongoPersonalTasks, config.auth.jwtSecret ?? ''),
   },
@@ -75,6 +80,7 @@ export function createPersonalTasksRoutes(
         'archive',
         ...(blocksOn() ? ['blocks'] : []),
         ...(completionNoticesOn() ? ['completionNotices'] : []),
+        ...(deps.ownsNote ? ['meetingTasks'] : []),
       ],
       teamName: c.get('team').name,
     }),
@@ -82,6 +88,14 @@ export function createPersonalTasksRoutes(
   app.get('/snapshot', async (c) =>
     c.json(offered(await deps.service.snapshot(c.get('personalTasksOwner')))),
   )
+  app.get('/meeting-links/:id', async (c) => {
+    const noteId = id.safeParse(c.req.param('id'))
+    const owner = c.get('personalTasksOwner')
+
+    if (!noteId.success || !(await deps.ownsNote?.(owner, noteId.data))) return notFound()
+
+    return c.json(await deps.service.meetingLinks(owner, noteId.data))
+  })
   app.post('/apply', bodyLimit({ maxSize: 16_384 }), async (c) => {
     const body: unknown = await c.req.json().catch(() => null)
     const parsed = operation.safeParse(body)
@@ -101,10 +115,11 @@ export function createPersonalTasksRoutes(
         'Setting time aside is turned off on this server.',
       )
 
-    const { revision, snapshot } = await deps.service.apply(
-      c.get('personalTasksOwner'),
-      parsed.data,
-    )
+    const owner = c.get('personalTasksOwner')
+    const step = parsed.data.kind === 'item.create' && parsed.data.meetingStep
+
+    if (step && !(await deps.ownsNote?.(owner, step.noteId))) return notFound()
+    const { revision, snapshot } = await deps.service.apply(owner, parsed.data)
 
     // The whole list only for who shows it: the others read just whether it worked.
     return c.json(

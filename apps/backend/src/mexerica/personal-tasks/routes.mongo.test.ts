@@ -9,6 +9,8 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { teamsRoutes } from '@/routes/teams'
 
+import { createPersonalNotesService, eraseTeamPersonalNotes } from '../personal-notes/store'
+
 import { RECEIPT_WINDOW_MS } from './model'
 import { createPersonalTasksService, eraseTeamPersonalTasks, mongoPersonalTasks } from './store'
 
@@ -80,6 +82,7 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
   afterAll(async () => {
     await Promise.all([
       ...[team, otherTeam].map((id) => eraseTeamPersonalTasks(id.toHexString())),
+      eraseTeamPersonalNotes(team.toHexString()),
       userSessions().deleteMany({ userId: { $in: userIds.map((id) => id.toHexString()) } }),
       users().deleteMany({ _id: { $in: userIds } }),
       teams().deleteMany({ _id: { $in: [team, otherTeam] } }),
@@ -196,6 +199,132 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
       200,
     )
     expect((await read()).blocks).toMatchObject([{ id: block, status: 'done' }])
+  })
+
+  test('keeps one task per meeting step across races, reconnects, edits and deletion', async () => {
+    const owner = await signIn(first)
+    const admin = await signIn(second)
+    const noteId = crypto.randomUUID()
+    const stepId = 'a'.repeat(64)
+    const anotherStep = 'b'.repeat(64)
+    const path = `meeting-links/${noteId}`
+    const fields = { title: 'Prepare proposal', listId: 'inbox', priority: 'none', due: null }
+    const create = (id: string, step = stepId, replaceTaskId?: string) => ({
+      kind: 'item.create',
+      opId: op(),
+      id,
+      fields,
+      meetingStep: { noteId, stepId: step, replaceTaskId },
+    })
+    const id = crypto.randomUUID()
+    const notes = createPersonalNotesService(config.auth.jwtSecret ?? '')
+
+    await notes.apply(
+      {
+        server: config.auth.publicBaseUrl,
+        teamId: team.toHexString(),
+        userId: first.toHexString(),
+      },
+      {
+        kind: 'note.create',
+        id: noteId,
+        opId: op(),
+        fields: { title: 'Sample meeting', body: '', category: 'meetings' },
+      },
+    )
+
+    expect((await admin(path)).status).toBe(404)
+    expect((await admin('apply', create(id))).status).toBe(404)
+    expect((await owner(path, undefined, otherTeam)).status).toBe(404)
+    expect((await owner('apply', create(id), otherTeam)).status).toBe(404)
+    const attempts = [create(id), create(crypto.randomUUID())]
+    const raced = await Promise.all(attempts.map((command) => owner('apply', command)))
+
+    expect(raced.map(({ status }) => status)).toEqual([200, 200])
+    const read = async () =>
+      (await (await owner(path)).json()) as { taskId: string; stepId: string; deleted: boolean }[]
+    const [firstLink] = await read()
+
+    expect(firstLink).toMatchObject({ stepId, deleted: false })
+    if (!firstLink) throw new Error('Missing meeting link')
+
+    const extraId = crypto.randomUUID()
+
+    expect((await owner('apply', create(extraId, anotherStep))).status).toBe(200)
+    expect(await read()).toEqual([
+      firstLink,
+      { taskId: extraId, stepId: anotherStep, deleted: false },
+    ])
+
+    await closeDb()
+    await connectDb()
+    expect((await owner('apply', create(crypto.randomUUID()))).status).toBe(200)
+    const snapshot = async () =>
+      (await (await owner('snapshot')).json()) as {
+        items: { id: string; rev: number; title: string; completedAt: string | null }[]
+        meetingLinks?: unknown
+      }
+    const matching = (await snapshot()).items.filter((task) => task.title === fields.title)
+
+    expect(matching.map(({ id }) => id)).toEqual([firstLink.taskId, extraId])
+    expect((await snapshot()).meetingLinks).toBeUndefined()
+    const change = async (kind: string, fields?: { title: string }) => {
+      const item = (await snapshot()).items.find(({ id }) => id === firstLink.taskId)
+
+      expect(
+        (
+          await owner('apply', {
+            kind,
+            opId: op(),
+            id: firstLink.taskId,
+            baseRev: item?.rev,
+            fields,
+          })
+        ).status,
+      ).toBe(200)
+    }
+
+    await change('item.edit', { ...fields, title: 'Renamed proposal' })
+    await change('item.complete')
+    expect((await snapshot()).items.find(({ id }) => id === firstLink.taskId)).toMatchObject({
+      title: 'Renamed proposal',
+      completedAt: expect.any(String),
+    })
+    expect((await read())[0]).toEqual(firstLink)
+    await change('item.delete')
+    expect((await owner('apply', create(crypto.randomUUID()))).status).toBe(200)
+    expect((await read()).find((link) => link.stepId === stepId)).toEqual({
+      ...firstLink,
+      deleted: true,
+    })
+    const newId = crypto.randomUUID()
+
+    expect((await owner('apply', create(newId, stepId, firstLink.taskId))).status).toBe(200)
+    expect((await read()).find((link) => link.stepId === stepId)).toEqual({
+      stepId,
+      taskId: newId,
+      deleted: false,
+    })
+    const replacement = (await snapshot()).items.find(({ id }) => id === newId)
+
+    expect(
+      (
+        await owner('apply', {
+          kind: 'item.delete',
+          opId: op(),
+          id: newId,
+          baseRev: replacement?.rev,
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      (await owner('apply', create(crypto.randomUUID(), stepId, firstLink.taskId))).status,
+    ).toBe(200)
+    expect((await read()).find((link) => link.stepId === stepId)).toEqual({
+      stepId,
+      taskId: newId,
+      deleted: true,
+    })
   })
 
   test('rechecks expiration at the transaction write boundary', async () => {

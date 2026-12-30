@@ -7,7 +7,8 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
-import { MeetingNextSteps, MeetingSummaryLine } from '../meetings/MeetingSummary'
+import { MeetingNextSteps } from '../meetings/MeetingNextSteps'
+import { MeetingSummaryLine } from '../meetings/MeetingSummary'
 import { CategoryPicker } from '../personal-areas/CategoryPicker'
 
 import { apply, describe, fieldsOf, saveNote, when } from './actions'
@@ -35,6 +36,7 @@ export function NoteEditor({
   summary,
   onGone,
   onBack,
+  onOpenTask,
 }: Props & {
   note: Note
   categories: readonly Category[]
@@ -44,6 +46,7 @@ export function NoteEditor({
   summary: boolean
   onGone: () => void
   onBack: () => void
+  onOpenTask?: (id: string) => void
 }) {
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const [server, setServer] = useState<Note>()
@@ -250,7 +253,13 @@ export function NoteEditor({
       <div className="note-paper" data-color={draft.color || undefined}>
         <NoteBody draft={draft} readOnly={status === 'conflict'} edit={edit} />
       </div>
-      <MeetingNextSteps scope={scope} id={note.id} draft={draft} disabled={offline} />
+      <MeetingNextSteps
+        scope={scope}
+        id={note.id}
+        draft={draft}
+        disabled={offline}
+        onOpenTask={onOpenTask}
+      />
       <div className="flex items-center gap-2">
         <p className="flex-1 text-[11px] text-tertiary">
           {t('{count} of {max} characters', {
