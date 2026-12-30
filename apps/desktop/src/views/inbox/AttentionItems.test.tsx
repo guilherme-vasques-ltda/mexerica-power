@@ -432,6 +432,7 @@ test('opening a routine notice reads only its own case, even when two routines s
           ]),
   })
   const container = dom.document.createElement('div')
+
   dom.document.body.append(container)
   const root = createRoot(container as unknown as Element)
   const items = [{ ...paused, key: 'case-at-revision-7', triggerId, configRevision: 7, at }]
@@ -491,5 +492,138 @@ test('opening a routine notice reads only its own case, even when two routines s
   } finally {
     await act(() => root.unmount())
     container.remove()
+  }
+})
+
+test('the open notice starts the chosen project repair only on its own investigation action', async () => {
+  const triggerId = '1'.repeat(24)
+  const otherId = '2'.repeat(24)
+  const configuration = {
+    name: paused.title,
+    userId: owner,
+    enabled: false,
+    targetSessionId: paused.sessionId,
+    autoPausedAt: at,
+  }
+  const repair = {
+    kind: 'repair_action',
+    key: 'resume',
+    title: 'Resume',
+    action: 'automation_resume',
+    timeoutMinutes: 5,
+  }
+  const workflow = {
+    id: run.workflowId,
+    projectId,
+    name: 'Check the cause',
+    sessionId: 'repair-chat',
+    createdBy: owner,
+    enabled: true,
+    revision: 4,
+    maxConcurrentRuns: 1,
+    maxAttemptsPerStage: 1,
+    maxTokensPerRun: null,
+    stages: [
+      {
+        kind: 'agent_step',
+        key: 'diagnose',
+        title: 'Diagnose',
+        instructions: 'Find the cause',
+        timeoutMinutes: 30,
+      },
+      repair,
+    ],
+    createdAt: at,
+    updatedAt: at,
+  }
+  const calls: WorkflowsOperation[] = []
+  const container = dom.document.createElement('div')
+  const originalApi = dom.api
+
+  Object.assign(dom, {
+    api: {
+      ...originalApi,
+      agentListTriggers: () =>
+        Promise.resolve([
+          { ...configuration, id: otherId, configRevision: 5, autoPauseReason: 'Other store' },
+          { ...configuration, id: triggerId, configRevision: 9, autoPauseReason: 'This store' },
+        ]),
+      agentGetConversation: (sessionId: string) => {
+        assert.equal(sessionId, paused.sessionId)
+
+        return Promise.resolve({
+          sessionId,
+          isOwner: true,
+          mexericaProjectId: projectId,
+          messages: [],
+        })
+      },
+      mexericaProjects: (_team: string, operation: WorkflowsOperation) => {
+        calls.push(operation)
+        if (operation.kind === 'workflows')
+          return Promise.resolve({
+            ok: true,
+            value: { library: 1, canEdit: true, workflows: [workflow], runs: [] },
+          })
+        if (operation.kind === 'workflowTemplates')
+          return Promise.resolve({
+            ok: true,
+            value: {
+              templates: [
+                { id: 'stopped-automation', title: 'Stopped automation', stages: [repair] },
+              ],
+            },
+          })
+
+        return Promise.resolve({ ok: true, value: run })
+      },
+    },
+  })
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const button = (label: string) =>
+    [...dom.document.querySelectorAll('button')].find(
+      (element) => element.textContent?.trim() === label,
+    )
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items: [{ ...paused, key: 'project-pause', triggerId, configRevision: 9, at }],
+          onOpen: () => assert.fail('A pause should open the notice'),
+          onDismiss: () => {},
+        }),
+      ),
+    )
+    await act(() => button('Open automation')!.click())
+    await act(() => Bun.sleep(100))
+    assert.deepEqual(
+      calls.map(({ kind }) => kind).sort((a, b) => a.localeCompare(b)),
+      ['workflows', 'workflowTemplates'].sort((a, b) => a.localeCompare(b)),
+    )
+    assert.match(dom.document.body.textContent ?? '', /This store/u)
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Other store/u)
+    assert.ok(button('Find the cause'))
+    await act(() => button('Find the cause')!.click())
+    await act(() => Bun.sleep(100))
+    assert.deepEqual(
+      calls.filter(({ kind }) => kind === 'startWorkflowRun'),
+      [
+        {
+          kind: 'startWorkflowRun',
+          workflowId: workflow.id,
+          projectId,
+          expectedRevision: 4,
+          automationId: triggerId,
+          automationRevision: 9,
+        },
+      ],
+    )
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+    Object.assign(dom, { api: originalApi })
   }
 })

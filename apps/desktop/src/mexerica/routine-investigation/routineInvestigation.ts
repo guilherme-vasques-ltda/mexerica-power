@@ -2,6 +2,7 @@
 import { api } from '../../api'
 import { queryKeys } from '../../lib/query/keys'
 import { listWorkflows, listWorkflowTemplates } from '../projects-area/workflows/client'
+import { conversationProjectId } from '../projects/sidebar'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { BergaAttentionItem } from '../berga/contract'
@@ -33,7 +34,7 @@ export async function investigationWorkflows(teamId: string, userId: string, ses
     messages: 'omit',
     runtimeState: 'omit',
   })
-  const projectId = conversation.mexericaProjectId
+  const projectId = conversationProjectId(conversation)
 
   if (!conversation.isOwner || !projectId) return
   const [listing, templates] = await Promise.all([
@@ -41,7 +42,7 @@ export async function investigationWorkflows(teamId: string, userId: string, ses
     listWorkflowTemplates(teamId, projectId),
   ])
 
-  if (!listing.canEdit || !templates.some(({ id }) => id === 'stopped-automation')) return
+  if (!listing.library?.canEdit || !templates.some(({ id }) => id === 'stopped-automation')) return
 
   return {
     projectId,
