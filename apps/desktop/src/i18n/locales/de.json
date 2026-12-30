@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "Die Anfrage konnte nicht gesendet werden. Versuche es erneut.",
   "The requester approves their own change.": "Der Anforderer genehmigt seine eigene Änderung.",
   "The rest of the window still works. Try again or switch to another view.": "Der Rest des Fensters funktioniert weiterhin. Versuche es erneut oder wechsle zu einer anderen Ansicht.",
+  "The result changed. Review it again.": "Das Ergebnis hat sich geändert. Prüfe es erneut.",
   "The review did not load. You can still save.": "Die Prüfung konnte nicht geladen werden. Speichern geht trotzdem.",
   "The review expired or was not approved, so nothing was sent. Review it again.": "Die Prüfung ist abgelaufen oder wurde nicht freigegeben, daher wurde nichts gesendet. Prüfe erneut.",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Die Rolle, die Nuphos in deinem Konto übernehmen wird. Die Konto-ID wird aus dem ARN geparst.",

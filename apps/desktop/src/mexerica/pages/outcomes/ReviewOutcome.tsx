@@ -17,6 +17,7 @@ import { formatDate, percentage } from './time'
 import type {
   Counts,
   OutcomeDay,
+  OutcomeMeasurements,
   OutcomeResult,
   PageOutcome,
   ReviewInput,
@@ -43,7 +44,7 @@ export function ReviewOutcome({
   day: OutcomeDay
   busy: boolean
   close: () => void
-  save: (input: ReviewInput) => void
+  save: (input: ReviewInput) => Promise<boolean>
 }) {
   const [values, setValues] = useState<Fields>({})
   const [fullWindows, setFullWindows] = useState(false)
@@ -59,7 +60,7 @@ export function ReviewOutcome({
   }
   const preview = useMutation(
     {
-      mutationFn: (input: Omit<ReviewInput, 'decision'>) =>
+      mutationFn: (input: OutcomeMeasurements) =>
         window.api.mexericaPages({ kind: 'previewOutcome', id: row.id, input }),
       onError: (error) =>
         toast.apiError(t('Could not load your pages.'), error, {
@@ -69,6 +70,11 @@ export function ReviewOutcome({
     queryClient,
   )
   const locked = busy || preview.isPending
+
+  async function saveReviewed() {
+    if (!preview.data) return
+    if (await save({ ...measures, decision, previewId: preview.data.previewId })) preview.reset()
+  }
 
   return (
     <Modal
@@ -92,7 +98,7 @@ export function ReviewOutcome({
               <Button
                 size="sm"
                 disabled={locked || !decision.trim()}
-                onClick={() => save({ ...measures, decision })}
+                onClick={() => void saveReviewed()}
               >
                 {t('Save')}
               </Button>

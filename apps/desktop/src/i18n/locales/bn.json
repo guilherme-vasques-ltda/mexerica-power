@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "অনুরোধ পাঠানো যায়নি. আবার চেষ্টা করুন",
   "The requester approves their own change.": "অনুরোধকারী তাদের নিজস্ব পরিবর্তন অনুমোদন করে।",
   "The rest of the window still works. Try again or switch to another view.": "উইন্ডোর বাকি অংশ কাজ করছে। আবার চেষ্টা করুন বা অন্য ভিউতে যান।",
+  "The result changed. Review it again.": "ফলাফল বদলেছে। আবার পর্যালোচনা করুন।",
   "The review did not load. You can still save.": "যাচাই লোড করা যায়নি। আপনি তবুও সংরক্ষণ করতে পারেন।",
   "The review expired or was not approved, so nothing was sent. Review it again.": "পর্যালোচনার মেয়াদ শেষ হয়েছে বা অনুমোদিত হয়নি, তাই কিছুই পাঠানো হয়নি। আবার পর্যালোচনা করুন।",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "আপনার অ্যাকাউন্টে Nuphos ভূমিকা গ্রহণ করবে। অ্যাকাউন্ট আইডি ARN থেকে পার্স করা হয়েছে।",

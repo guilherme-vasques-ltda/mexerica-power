@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "Не удалось отправить запрос. Попробуйте еще раз.",
   "The requester approves their own change.": "Запрашивающая сторона утверждает собственное изменение.",
   "The rest of the window still works. Try again or switch to another view.": "Остальная часть окна работает. Повторите попытку или перейдите в другой раздел.",
+  "The result changed. Review it again.": "Результат изменился. Проверьте его ещё раз.",
   "The review did not load. You can still save.": "Не удалось загрузить проверку. Вы всё равно можете сохранить.",
   "The review expired or was not approved, so nothing was sent. Review it again.": "Проверка истекла или не была подтверждена, поэтому ничего не отправлено. Проверьте снова.",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Роль Nuphos возьмет на себя в вашей учетной записи. Идентификатор учетной записи анализируется из ARN.",

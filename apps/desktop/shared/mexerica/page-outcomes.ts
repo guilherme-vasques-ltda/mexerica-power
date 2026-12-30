@@ -10,13 +10,13 @@ export type PageVersion = {
 }
 export type Counts = { before: number | null; after: number | null }
 export type MeasuredPage = Counts & { id: string }
-export type ReviewInput = {
+export type OutcomeMeasurements = {
   day: OutcomeDay
   fullWindows: boolean
   target: Counts
   controls: MeasuredPage[]
-  decision: string
 }
+export type ReviewInput = OutcomeMeasurements & { decision: string; previewId: string }
 export type OutcomeResult = {
   state: 'improved' | 'no_improvement' | 'insufficient' | 'page_changed'
   used: string[]
@@ -24,7 +24,11 @@ export type OutcomeResult = {
   targetChange?: number
   controlChange?: number
 }
-export type OutcomeReview = Omit<ReviewInput, 'day'> & { result: OutcomeResult; recordedAt: string }
+export type OutcomePreview = OutcomeResult & { previewId: string }
+export type OutcomeReview = Omit<ReviewInput, 'day' | 'previewId'> & {
+  result: OutcomeResult
+  recordedAt: string
+}
 export type PageOutcome = {
   id: string
   target: PageVersion

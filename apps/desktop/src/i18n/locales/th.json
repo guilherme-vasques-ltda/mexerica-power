@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "ส่งคำขอไม่สำเร็จ ลองอีกครั้ง",
   "The requester approves their own change.": "ผู้ร้องขออนุมัติการเปลี่ยนแปลงของตนเอง",
   "The rest of the window still works. Try again or switch to another view.": "ส่วนอื่นของหน้าต่างยังคงทำงานได้ ลองอีกครั้งหรือสลับไปยังมุมมองอื่น",
+  "The result changed. Review it again.": "ผลลัพธ์เปลี่ยนไป ตรวจสอบอีกครั้ง",
   "The review did not load. You can still save.": "โหลดผลการตรวจไม่ได้ แต่คุณยังบันทึกได้",
   "The review expired or was not approved, so nothing was sent. Review it again.": "การตรวจทานหมดอายุหรือไม่ได้รับอนุมัติ จึงไม่มีการส่งอะไร ตรวจทานอีกครั้ง",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "บทบาทที่ Nuphos จะสวมในบัญชีของคุณ ระบบจะแยก ID บัญชีจาก ARN",

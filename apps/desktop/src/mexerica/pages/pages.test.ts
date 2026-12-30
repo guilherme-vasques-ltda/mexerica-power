@@ -37,6 +37,7 @@ test('a publication names the page of the Bot and only what the person confirmed
 
 test('page checks send only private review requests and older servers hide the controls', async () => {
   const id = 'f'.repeat(64)
+  const previewId = '15779a96-1ac8-4f4f-9b0e-a1be2e6df213'
   const calls: unknown[] = []
   const request = async (...args: unknown[]) => calls.push(args)
   const input = {
@@ -51,11 +52,11 @@ test('page checks send only private review requests and older servers hide the c
   await runPages(request, SERVER, {
     kind: 'saveOutcome',
     id,
-    input: { ...draft, decision: 'Observe.' },
+    input: { ...draft, previewId, decision: 'Observe.' },
   })
   assert.deepEqual(calls, [
     ['POST', `/agent/mexerica-pages/outcomes/${id}`, { ...draft, preview: true }],
-    ['POST', `/agent/mexerica-pages/outcomes/${id}`, { ...draft, decision: 'Observe.' }],
+    ['POST', `/agent/mexerica-pages/outcomes/${id}`, { ...draft, previewId, decision: 'Observe.' }],
   ])
   const response = { used: 1, limit: 10, pages: [] }
 

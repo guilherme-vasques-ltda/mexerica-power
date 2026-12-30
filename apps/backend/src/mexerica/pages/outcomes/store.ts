@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
@@ -40,12 +40,15 @@ const outcomeMeasurements = z
 
 export const recordOutcomeInput = outcomeMeasurements.extend({
   decision: z.string().trim().min(1).max(500),
+  previewId: z.uuid(),
 })
 export const previewOutcomeInput = outcomeMeasurements.extend({ preview: z.literal(true) })
 
 type Start = z.infer<typeof startOutcomeInput>
+type Measurements = z.infer<typeof outcomeMeasurements>
 type RecordOutcome = z.infer<typeof recordOutcomeInput>
-type Review = Omit<RecordOutcome, 'day'> & { result: Result; recordedAt: string }
+type Review = Omit<RecordOutcome, 'day' | 'previewId'> & { result: Result; recordedAt: string }
+type Preview = { id: string; digest: string }
 type OutcomeDoc = {
   _id: string
   userId: string
@@ -56,15 +59,24 @@ type OutcomeDoc = {
   direction: Start['direction']
   controls: Snapshot[]
   reviews?: Partial<Record<Day, Review>>
+  previews?: Partial<Record<Day, Preview>>
 }
 
 export const PAGE_OUTCOMES_COLLECTION = 'mexerica_page_outcomes'
 export const outcomes = () => db().collection<OutcomeDoc>(PAGE_OUTCOMES_COLLECTION)
 const conflict = () =>
   new AppError(409, 'pages_conflict', 'The page changed. Reload and try again.')
+const previewChanged = () =>
+  new AppError(409, 'pages_outcome_preview_changed', 'The result changed. Review it again.')
 const duplicate = (error: unknown) =>
   Boolean(error && typeof error === 'object' && 'code' in error && error.code === 11000)
-const view = ({ _id, userId: _owner, teamId: _team, ...record }: OutcomeDoc) => ({
+const view = ({
+  _id,
+  userId: _owner,
+  teamId: _team,
+  previews: _previews,
+  ...record
+}: OutcomeDoc) => ({
   id: _id,
   ...record,
 })
@@ -175,17 +187,22 @@ export async function saveOutcome(
   input: RecordOutcome,
   now = Date.now() / 1000,
 ) {
-  const result = await checkOutcome(settings, owner, id, input, now)
-  const { day, ...values } = input
+  const { day, previewId, ...values } = input
+  const { record, result } = await evaluateOutcome(settings, owner, id, input, now)
+  const preview = record.previews?.[day]
+
+  if (!preview || preview.id !== previewId || preview.digest !== previewDigest(input, result))
+    throw previewChanged()
   const field = `reviews.${day}` as const
+  const previewField = `previews.${day}` as const
   const review = { ...values, result, recordedAt: new Date(now * 1000).toISOString() }
   const updated = await outcomes().findOneAndUpdate(
-    { _id: id, userId: owner, [field]: { $exists: false } },
-    { $set: { [field]: review } },
+    { _id: id, userId: owner, [field]: { $exists: false }, [`${previewField}.id`]: previewId },
+    { $set: { [field]: review }, $unset: { [previewField]: '' } },
     { returnDocument: 'after' },
   )
 
-  if (!updated) throw conflict()
+  if (!updated) throw previewChanged()
 
   return view(updated)
 }
@@ -194,7 +211,43 @@ export async function checkOutcome(
   settings: NonNullable<MexericaPagesSettings>,
   owner: string,
   id: string,
-  input: z.infer<typeof outcomeMeasurements>,
+  input: Measurements,
+  now = Date.now() / 1000,
+) {
+  const { result } = await evaluateOutcome(settings, owner, id, input, now)
+  const day = input.day
+  const digest = previewDigest(input, result)
+  const pending = { _id: id, userId: owner, [`reviews.${day}`]: { $exists: false } }
+  const field = `previews.${day}` as const
+  const updated = await outcomes().findOneAndUpdate(
+    { ...pending, [`${field}.digest`]: { $ne: digest } },
+    { $set: { [field]: { id: randomUUID(), digest } } },
+    { returnDocument: 'after' },
+  )
+  // The same review in another window keeps its identifier.
+  const current = updated ?? (await outcomes().findOne({ ...pending, [`${field}.digest`]: digest }))
+  const preview = current?.previews?.[day]
+
+  if (!preview) throw conflict()
+
+  return { ...result, previewId: preview.id }
+}
+
+function previewDigest({ day, fullWindows, target, controls }: Measurements, result: Result) {
+  const measurements = controls
+    .map(({ id, before, after }) => [id, before, after] as const)
+    .sort(([a], [b]) => a.localeCompare(b))
+
+  return createHash('sha256')
+    .update(JSON.stringify([day, fullWindows, target.before, target.after, measurements, result]))
+    .digest('hex')
+}
+
+async function evaluateOutcome(
+  settings: NonNullable<MexericaPagesSettings>,
+  owner: string,
+  id: string,
+  input: Measurements,
   now = Date.now() / 1000,
 ) {
   const record = await outcomes().findOne({ _id: id, userId: owner })
@@ -212,7 +265,7 @@ export async function checkOutcome(
     throw conflict()
   const pages = pageMap((await allPages(settings, owner)).pages)
 
-  return judge(
+  const result = judge(
     record.target,
     record.controls,
     pages,
@@ -223,4 +276,6 @@ export async function checkOutcome(
     values.controls,
     now,
   )
+
+  return { record, result }
 }

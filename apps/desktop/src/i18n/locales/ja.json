@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "リクエストを送信できませんでした。もう一度お試しください。",
   "The requester approves their own change.": "申請者が自分の変更を承認します。",
   "The rest of the window still works. Try again or switch to another view.": "ウィンドウの他の部分は引き続き動作しています。もう一度試すか、別の表示に切り替えてください。",
+  "The result changed. Review it again.": "結果が変わりました。もう一度確認してください。",
   "The review did not load. You can still save.": "確認結果を読み込めませんでした。保存はできます。",
   "The review expired or was not approved, so nothing was sent. Review it again.": "確認の期限が切れたか承認されなかったため、何も送信されていません。もう一度確認してください。",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Nuphos があなたのアカウントで引き受けるロール。アカウント ID は ARN から解析されます。",

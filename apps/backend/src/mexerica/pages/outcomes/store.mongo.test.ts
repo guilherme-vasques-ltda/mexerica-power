@@ -132,20 +132,58 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
     await expect(checkOutcome(settings, 'another person', row.id, data, end)).rejects.toThrow(
       'not found',
     )
-    expect((await checkOutcome(settings, owner, row.id, data, end)).state).toBe('improved')
-    expect((await listOutcomes(owner))[0]?.reviews).toBeUndefined()
-    pages = pages.map((page) => (page.id === controls[0]!.id ? { ...page, version: 10 } : page))
-    const saved = await saveOutcome(settings, owner, row.id, data, end)
+    const reviewed = await checkOutcome(settings, owner, row.id, data, end)
 
+    expect(reviewed.state).toBe('improved')
+    expect(await checkOutcome(settings, owner, row.id, data, end)).toEqual(reviewed)
+    expect((await listOutcomes(owner))[0]?.reviews).toBeUndefined()
+    expect((await listOutcomes(owner))[0]).not.toHaveProperty('previews')
+    const save14 = (previewId: string, target = data.target) =>
+      saveOutcome(settings, owner, row.id, { ...data, target, previewId }, end)
+
+    await expect(save14(crypto.randomUUID())).rejects.toMatchObject({
+      code: 'pages_outcome_preview_changed',
+    })
+    await expect(save14(reviewed.previewId, { before: 10, after: 16 })).rejects.toMatchObject({
+      code: 'pages_outcome_preview_changed',
+    })
+    pages = pages.map((page) => (page.id === controls[0]!.id ? { ...page, version: 10 } : page))
+    await expect(save14(reviewed.previewId)).rejects.toMatchObject({
+      code: 'pages_outcome_preview_changed',
+    })
+    expect((await listOutcomes(owner))[0]?.reviews).toBeUndefined()
+    const revised = await checkOutcome(settings, owner, row.id, data, end)
+    const saved = await save14(revised.previewId)
+
+    expect(revised.excluded).toEqual([controls[0]!.id])
     expect(saved.reviews?.[14]?.result.excluded).toEqual([controls[0]!.id])
+    expect(saved.reviews?.[14]).not.toHaveProperty('previewId')
     expect(await reminders(end)).toEqual([])
-    await expect(saveOutcome(settings, owner, row.id, data, end)).rejects.toThrow('changed')
+    await expect(save14(revised.previewId)).rejects.toThrow('changed')
     const secondEnd = windows(at, 28).end
+    const data28 = { ...data, day: 28 as const }
+    const secondPreview = await checkOutcome(settings, owner, row.id, data28, secondEnd)
 
     expect(await reminders(secondEnd)).toMatchObject([{ checkDay: 28 }])
     pages = pages.map((page) => (page.id === target.id ? { ...page, version: 10 } : page))
     expect(await reminders(secondEnd)).toEqual([])
-    const later = await saveOutcome(settings, owner, row.id, { ...data, day: 28 }, secondEnd)
+    await expect(
+      saveOutcome(
+        settings,
+        owner,
+        row.id,
+        { ...data28, previewId: secondPreview.previewId },
+        secondEnd,
+      ),
+    ).rejects.toMatchObject({ code: 'pages_outcome_preview_changed' })
+    const finalPreview = await checkOutcome(settings, owner, row.id, data28, secondEnd)
+    const later = await saveOutcome(
+      settings,
+      owner,
+      row.id,
+      { ...data28, previewId: finalPreview.previewId },
+      secondEnd,
+    )
 
     expect(later.reviews?.[28]?.result.state).toBe('page_changed')
     expect(later.reviews?.[14]?.decision).toBe('Keep observing.')

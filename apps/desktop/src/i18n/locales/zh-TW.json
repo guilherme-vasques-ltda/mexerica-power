@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "無法傳送請求。請再試一次。",
   "The requester approves their own change.": "由申請人核准自己的變更。",
   "The rest of the window still works. Try again or switch to another view.": "視窗其餘部分仍可正常運作。請重試或切換至其他檢視。",
+  "The result changed. Review it again.": "結果已變更。請重新查看。",
   "The review did not load. You can still save.": "無法載入檢查結果。你仍然可以儲存。",
   "The review expired or was not approved, so nothing was sent. Review it again.": "檢查已到期或未獲核准，因此未傳送任何內容。請重新檢查。",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Nuphos 將在你的帳號中擔任的角色。帳號 ID 會從 ARN 解析而來。",

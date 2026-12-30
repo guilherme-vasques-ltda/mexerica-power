@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "无法发送请求。请重试。",
   "The requester approves their own change.": "由申请人批准自己的变更。",
   "The rest of the window still works. Try again or switch to another view.": "窗口其余部分仍可正常使用。请重试或切换到其他视图。",
+  "The result changed. Review it again.": "结果已变更。请重新查看。",
   "The review did not load. You can still save.": "无法加载检查结果。你仍然可以保存。",
   "The review expired or was not approved, so nothing was sent. Review it again.": "核对已过期或未获批准，因此未发送任何内容。请重新核对。",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Nuphos 将在你的账号中扮演的角色。账号 ID 会从 ARN 中解析。",

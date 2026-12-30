@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { CalendarCheck } from 'lucide-react'
 import { useState } from 'react'
 
+import { parseAtlasError } from '../../../api/errors'
 import { Button } from '../../../components/ui/button'
 import { AppSelect } from '../../../components/ui/select'
 import { toast } from '../../../components/ui/toast'
@@ -16,11 +17,17 @@ import { ReviewOutcome } from './ReviewOutcome'
 import { StartOutcome } from './StartOutcome'
 import { formatDate, updatedSeconds } from './time'
 
-import type { OutcomeDay, PageOutcome } from '../../../../shared/mexerica/page-outcomes'
+import type {
+  OutcomeDay,
+  PageOutcome,
+  ReviewInput,
+} from '../../../../shared/mexerica/page-outcomes'
 import type { ListedPage, PagesOp } from '../../../../shared/mexerica/pages'
 
 type Write = Extract<PagesOp, { kind: 'startOutcome' | 'saveOutcome' }>
 type Dialog = { track: ListedPage } | { row: PageOutcome; day: OutcomeDay }
+const needsPreview = (error: unknown) =>
+  parseAtlasError(error).code === 'pages_outcome_preview_changed'
 
 export function PageOutcomes({
   pages,
@@ -47,9 +54,13 @@ export function PageOutcomes({
         setDialog(op.kind === 'saveOutcome' ? { row: saved, day: op.input.day } : undefined)
       },
       onError: (error) =>
-        toast.apiError(t('Could not save'), error, {
-          fallback: t('Check your connection and try again.'),
-        }),
+        toast.apiError(
+          t('Could not save'),
+          error,
+          needsPreview(error)
+            ? { safeDescription: () => t('The result changed. Review it again.') }
+            : { fallback: t('Check your connection and try again.') },
+        ),
     },
     queryClient,
   )
@@ -79,6 +90,16 @@ export function PageOutcomes({
       })),
     )
     .sort((a, b) => Number(Boolean(a.review)) - Number(Boolean(b.review)) || a.due - b.due)
+
+  async function settleReview(id: string, input: ReviewInput) {
+    try {
+      await write.mutateAsync({ kind: 'saveOutcome', id, input })
+
+      return false
+    } catch (error) {
+      return needsPreview(error)
+    }
+  }
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('Page checks')}>
@@ -148,7 +169,7 @@ export function PageOutcomes({
             day={dialog.day}
             busy={write.isPending}
             close={() => setDialog(undefined)}
-            save={(input) => write.mutate({ kind: 'saveOutcome', id: dialog.row.id, input })}
+            save={(input) => settleReview(dialog.row.id, input)}
           />
         ))}
     </section>

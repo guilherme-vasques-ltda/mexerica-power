@@ -1,7 +1,13 @@
 // The pages a person publishes at mexerica.page, asked of the server that holds the key (MEP-2209).
 import { safeId } from '../../src/mexerica/files/contract.ts'
 
-import type { OutcomeResult, PageOutcome, ReviewInput, StartOutcome } from './page-outcomes'
+import type {
+  OutcomeMeasurements,
+  OutcomePreview,
+  PageOutcome,
+  ReviewInput,
+  StartOutcome,
+} from './page-outcomes'
 import type { PublicationReview } from './publication-review'
 
 /** One page of a Bot, named the way its Drive names it. */
@@ -74,7 +80,7 @@ export type PagesOp =
   | { kind: 'outcomes' }
   | { kind: 'startOutcome'; input: StartOutcome }
   | { kind: 'saveOutcome'; id: string; input: ReviewInput }
-  | { kind: 'previewOutcome'; id: string; input: Omit<ReviewInput, 'decision'> }
+  | { kind: 'previewOutcome'; id: string; input: OutcomeMeasurements }
   | { kind: 'rename'; id: string; version: number; title: string }
   | { kind: 'delete'; id: string; version: number; purge?: true }
   | { kind: 'renew'; id: string; version: number; expiresAt: number }
@@ -91,7 +97,7 @@ export type PagesResult<K extends PagesOp['kind']> = K extends 'publication'
         : K extends 'startOutcome' | 'saveOutcome'
           ? PageOutcome
           : K extends 'previewOutcome'
-            ? OutcomeResult
+            ? OutcomePreview
             : null
 
 export type PagesRequest = (method: string, path: string, body?: unknown) => Promise<unknown>

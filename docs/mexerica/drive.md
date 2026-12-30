@@ -80,6 +80,8 @@ Quando chega o prazo, o Berga deixa um aviso privado na Caixa de entrada da equi
 
 Escolha **Revisar** para comparar a variação da página com a média das páginas semelhantes. Páginas que mudaram ficam de fora. A comparação exige cobertura dos dois períodos, uma base maior que zero e pelo menos duas páginas comparáveis, cobrindo metade ou mais das páginas selecionadas. Uma revisão da página que já mudou fica sem conclusão. Um indício de melhora não diz o que causou a mudança. Salve a sua decisão para consultar no histórico privado.
 
+Se o resultado mudar antes de salvar, escolha **Revisar** de novo. As medidas e a decisão digitadas continuam no formulário enquanto você confere a nova comparação.
+
 Este recurso está disponível no Desktop com um servidor compatível. O administrador pode desligá-lo com `MEXERICA_PAGE_OUTCOMES=false`.
 
 ## Comparar duas propostas de Página no Desktop

@@ -11361,6 +11361,7 @@
   "The request could not be sent. Try again.": "Не вдалося надіслати запит. Спробуйте знову.",
   "The requester approves their own change.": "Запитувач затверджує власні зміни.",
   "The rest of the window still works. Try again or switch to another view.": "Решта вікна працює. Спробуйте ще раз або перейдіть до іншого розділу.",
+  "The result changed. Review it again.": "Результат змінився. Перевірте його ще раз.",
   "The review did not load. You can still save.": "Не вдалося завантажити перевірку. Ви все одно можете зберегти.",
   "The review expired or was not approved, so nothing was sent. Review it again.": "Перевірка спливла або не була підтверджена, тому нічого не надіслано. Перевірте знову.",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Роль Nuphos візьме на себе у вашому обліковому записі. Ідентифікатор облікового запису аналізується з ARN.",
