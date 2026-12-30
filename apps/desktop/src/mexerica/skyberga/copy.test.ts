@@ -74,7 +74,7 @@ test('no text of Skyberga is left in English in the other locales', () => {
     'Gemini Decision 2',
   ])
   const words = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter(
-    (key) => !names.has(sky(key, undefined, 'en')) && !/^\{\w+\} · \{\w+\}$/.test(key),
+    (key) => !names.has(sky(key, undefined, 'en')) && /\p{L}/u.test(key.replace(/\{\w+\}/g, '')),
   )
 
   for (const { code } of LOCALES) {
