@@ -27,7 +27,8 @@ test('a key is found wherever the cut falls', async () => {
 
 test('one very long word is still read in pieces, with a key block inside it whole', async () => {
   const size = 512 * 1024
-  const block = `-----BEGIN PRIVATE ${'KEY'}-----${'x9Y8'.repeat(400)}-----END PRIVATE ${'KEY'}-----`
+  const line = (edge: string) => `-----${edge} PRIVATE KEY-----`
+  const block = `${line('BEGIN')}${'x9Y8'.repeat(400)}${line('END')}`
   const longest = Math.max(...[...textPieces('a'.repeat(size * 3))].map(({ length }) => length))
 
   expect(longest).toBeLessThan(size * 1.5)
