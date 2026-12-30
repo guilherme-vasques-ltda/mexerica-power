@@ -32,7 +32,7 @@ export const enginePackage = {
     },
     '@earendil-works/pi-telemetry': {
       version: '1.12.0',
-      sha256: '233b38d5b37d6051982c2dae516dad8b42d629e62d768324e1dbee1d5fa91e45b',
+      sha256: '233b38d5b37d6051982c2dae516dad8b42d629e62d768324e1dbee1d5fa91e45',
     },
     openai: {
       version: '7.59.0',
