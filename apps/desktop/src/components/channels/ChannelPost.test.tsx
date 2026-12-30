@@ -39,7 +39,7 @@ test('a workflow deadline record shows its full notice and step name in the chat
           version: 1,
           sender: { type: 'system', id: 'nuphos:chat', displayName: 'Mexerica' },
           source: 'agent.resource',
-          sentAt: botPost.createdAt,
+          sentAt: '2026-11-17T09:00:00Z',
         },
       }}
       at={0}
