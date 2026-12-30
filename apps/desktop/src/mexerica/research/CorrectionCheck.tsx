@@ -153,7 +153,7 @@ function CorrectionDialog({
       closeOnBackdrop={false}
       width={520}
       footer={
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 px-5 py-3">
           <Button variant="ghost" onClick={close}>
             {t('Close')}
           </Button>
@@ -196,7 +196,7 @@ function CorrectionDialog({
         </div>
       }
     >
-      <div className="space-y-4 text-sm">
+      <div className="space-y-4 px-5 py-4 text-sm">
         <div>
           <h3 className="font-medium">{t('Original statement')}</h3>
           <p className="break-words text-secondary">{claim}</p>
