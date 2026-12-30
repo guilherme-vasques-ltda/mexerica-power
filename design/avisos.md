@@ -23,3 +23,7 @@ No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexeric
 - Sem cor de alerta: aviso de segurança ou de conexão vem antes dele em destaque.
 - Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
 - **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
+
+## Desfazer a dispensa na Caixa de entrada
+
+No Desktop, **Dispensar** em **Precisa de atenção** tira aquele aviso da Caixa deste aparelho. O comprovante **Aviso dispensado** oferece **Desfazer** por cinco segundos, inclusive quando a lista fica vazia. O tempo pausa enquanto o ponteiro ou o foco do teclado permanece no aviso. A dispensa seguinte substitui esse comprovante. Ao desfazer, confira se aquele aviso ainda aguarda a pessoa e reponha só ele. Um aviso já resolvido informa que ficou indisponível. Trocar de conta ou de equipe encerra a ação. O botão só muda o que aparece na Caixa. A tarefa ou rotina segue no seu estado atual.
