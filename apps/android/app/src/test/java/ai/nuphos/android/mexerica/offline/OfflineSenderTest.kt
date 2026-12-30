@@ -27,6 +27,14 @@ class OfflineSenderTest {
     private var clock = 1_000L
     private val sender by lazy { OfflineSender(outbox, server, { clock }) }
 
+    @Test fun aCrashBeforeRenameKeepsOnlyCommittedMessages() {
+        keep(send("saved"))
+        val next = File(outbox.files("origin|ana").parentFile, "state.next").apply { writeText("unfinished") }
+        val loaded = OfflineOutbox(folder.root).read("origin|ana")
+        assertEquals(listOf("saved"), loaded.sends.map { it.id })
+        assertFalse(next.exists())
+    }
+
     private class FakeServer : OfflinePorts {
         var account: OfflineAccount? = OfflineAccount("origin|ana", "token-ana")
         var online = true
