@@ -9836,6 +9836,7 @@
   "Screen": "画面",
   "Screen of {device}": "{device} の画面",
   "Screen recording is off. Allow it to frame part of the screen.": "画面収録がオフです。画面の一部を囲むには許可してください。",
+  "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again.": "このMacで画面共有が停止されました。2分待ってから画面を開き直してください。",
   "Screen {n}": "画面 {n}",
   "Screens": "画面",
   "Screenshot": "スクリーンショット",

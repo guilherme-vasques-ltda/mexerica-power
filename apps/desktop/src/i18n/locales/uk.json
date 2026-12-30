@@ -9836,6 +9836,7 @@
   "Screen": "Екран",
   "Screen of {device}": "Екран {device}",
   "Screen recording is off. Allow it to frame part of the screen.": "Запис екрана вимкнено. Дозвольте його, щоб виділити частину екрана.",
+  "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again.": "На цьому Mac припинено показ екрана. Зачекайте дві хвилини, перш ніж знову відкрити екран.",
   "Screen {n}": "Екран {n}",
   "Screens": "Екрани",
   "Screenshot": "Знімок екрана",

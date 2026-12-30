@@ -9836,6 +9836,7 @@
   "Screen": "Écran",
   "Screen of {device}": "Écran de {device}",
   "Screen recording is off. Allow it to frame part of the screen.": "L’enregistrement de l’écran est désactivé. Autorisez-le pour encadrer une partie de l’écran.",
+  "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again.": "Le partage d’écran a été arrêté sur ce Mac. Attendez deux minutes avant de rouvrir l’écran.",
   "Screen {n}": "Écran {n}",
   "Screens": "Écrans",
   "Screenshot": "Capture d’écran",

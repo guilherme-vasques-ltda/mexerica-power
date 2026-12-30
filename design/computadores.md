@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Tela remota do Mac
+
+Quando a pessoa encerra o compartilhamento no Mac, desconecte todos os visualizadores. Ao tentar reabrir durante os dois minutos seguintes, explique a espera. Uma falha de captura encerra apenas a conexão afetada e permite nova tentativa.
+
 ## 5.9 Parar Agentes na barra do topo
 
 `mexerica/computer-use/ComputerUseControl.tsx`, na barra do topo do Desktop, antes do indicador de diagnóstico. Não aparece quando nenhum Agente usa o computador.

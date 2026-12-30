@@ -9836,6 +9836,7 @@
   "Screen": "屏幕",
   "Screen of {device}": "{device} 的屏幕",
   "Screen recording is off. Allow it to frame part of the screen.": "屏幕录制已关闭。请允许后再框选屏幕。",
+  "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again.": "这台 Mac 已停止屏幕共享。请等待两分钟后再重新打开屏幕。",
   "Screen {n}": "屏幕 {n}",
   "Screens": "屏幕",
   "Screenshot": "屏幕截图",
