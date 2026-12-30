@@ -5,9 +5,9 @@ import type {
   ChatSummary,
   ChatSummarySource,
   ChatSummarySources,
+  ExcerptAnswer,
   ExcerptQuestion,
 } from '../../shared/mexerica/chat-summary.ts'
-
 import type { WorkImagePage } from '../../shared/mexerica/work-images.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -72,7 +72,7 @@ export const chatSummaryChannels = {
 
     event.sender.once('destroyed', destroyed)
     try {
-      return await callJson<{ text: string }>(
+      return await callJson<ExcerptAnswer>(
         'POST',
         `${PATH}/excerpt-question`,
         request,

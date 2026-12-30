@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "追问",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI 会收到这段摘录、上一个问题和回答，以及你的新问题。每次提问都可能消耗余额。",
   "\"{domain}\" will stop serving this Pages project.": "“{domain}”将不再为此 Pages 项目提供服务。",
   "\"{key}\" will be permanently deleted.": "“{key}”将被永久删除。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "“{name}”及其所有面板、快照和告警将被永久删除。",

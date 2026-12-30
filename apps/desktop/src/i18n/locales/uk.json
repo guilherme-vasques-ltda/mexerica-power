@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "Уточнювальне запитання",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "ШІ отримає цей уривок, останнє запитання з відповіддю та ваше нове запитання. Кожне запитання може витрачати ваш баланс.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" припинить обслуговування цього проекту Pages.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" буде остаточно видалено.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" та всі його панелі, знімки та сповіщення буде остаточно видалено.",

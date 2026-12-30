@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "مزید سوال",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "اے آئی کو یہ اقتباس، پچھلا سوال اور جواب، اور آپ کا نیا سوال ملے گا۔ ہر سوال پر آپ کا بیلنس خرچ ہو سکتا ہے۔",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" اس Pages پروجیکٹ کو پیش کرنا بند کر دے گا۔",
   "\"{key}\" will be permanently deleted.": "\"{key}\" کو مستقل طور پر حذف کر دیا جائے گا۔",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" اور اس کے تمام پینلز، سنیپ شاٹس، اور الرٹس مستقل طور پر حذف کر دیے جائیں گے۔",

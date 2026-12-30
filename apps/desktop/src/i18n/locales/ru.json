@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "Уточняющий вопрос",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "ИИ получит этот фрагмент, последний вопрос с ответом и ваш новый вопрос. Каждый вопрос может расходовать ваш баланс.",
   "\"{domain}\" will stop serving this Pages project.": "«{domain}» прекратит обслуживание этого проекта Pages.",
   "\"{key}\" will be permanently deleted.": "«{key}» будет удален без возможности восстановления.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "«{name}» и все его панели, снимки и оповещения будут безвозвратно удалены.",

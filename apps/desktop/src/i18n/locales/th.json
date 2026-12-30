@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "คำถามต่อเนื่อง",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI จะได้รับข้อความส่วนนี้ คำถามและคำตอบล่าสุด และคำถามใหม่ของคุณ แต่ละคำถามอาจใช้ยอดคงเหลือของคุณ",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" จะหยุดให้บริการโปรเจกต์ Pages นี้",
   "\"{key}\" will be permanently deleted.": "\"{key}\" จะถูกลบอย่างถาวร",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" รวมถึงแผง สแนปช็อต และการแจ้งเตือนทั้งหมดจะถูกลบอย่างถาวร",

@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "Nachfrage",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "Die KI erhält diesen Ausschnitt, die letzte Frage und Antwort sowie deine neue Frage. Jede Frage kann Guthaben verbrauchen.",
   "\"{domain}\" will stop serving this Pages project.": "„{domain}“ stellt die Bereitstellung dieses Pages-Projekts ein.",
   "\"{key}\" will be permanently deleted.": "„{key}“ wird dauerhaft gelöscht.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "„{name}“ und alle seine Panels, Snapshots und Warnungen werden dauerhaft gelöscht.",

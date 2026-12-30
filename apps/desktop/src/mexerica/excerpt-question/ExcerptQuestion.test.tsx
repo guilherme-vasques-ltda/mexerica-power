@@ -5,6 +5,11 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type {
+  ExcerptAnswer,
+  ExcerptQuestion as ExcerptRequest,
+} from '../../../shared/mexerica/chat-summary'
+
 test('a temporary question can be cancelled and retried before explicitly adding the answer', async () => {
   const dom = new Window()
 
@@ -25,18 +30,19 @@ test('a temporary question can be cancelled and retried before explicitly adding
     Object.defineProperty(globalThis, key, { configurable: true, value })
 
   const sent: string[] = []
+  const requests: ExcerptRequest[] = []
   const stopped: string[] = []
-  const pending: ((answer: { text: string }) => void)[] = []
+  const pending: ((answer: ExcerptAnswer) => void)[] = []
   const draft = ['A note to myself']
 
   Object.assign(dom, {
     api: {
-      mexericaAskExcerpt: (id: string, request: { excerpt: string; question: string }) => {
+      mexericaAskExcerpt: (id: string, request: ExcerptRequest) => {
         assert.equal(request.excerpt, 'Wait 30 days')
-        assert.equal(request.question, 'When?')
+        requests.push(request)
         sent.push(id)
 
-        return new Promise<{ text: string }>((resolve) => pending.push(resolve))
+        return new Promise<ExcerptAnswer>((resolve) => pending.push(resolve))
       },
       mexericaCancelExcerpt: async (id: string) => {
         stopped.push(id)
@@ -65,25 +71,31 @@ test('a temporary question can be cancelled and retried before explicitly adding
         }),
       )
     })
-    const field = dom.document.querySelector('textarea')!
+    const field = dom.document.querySelector('textarea')
+
+    assert.ok(field?.form)
+    const form = field.form
     const buttons = () => [...dom.document.querySelectorAll('button')]
     const click = (label: string) =>
-      act(() =>
-        buttons()
-          .find((button) => button.textContent === label)!
-          .click(),
-      )
+      act(() => {
+        const button = buttons().find((item) => item.textContent === label)
 
-    await act(() => {
-      const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!
+        assert.ok(button, label)
+        button.click()
+      })
 
-      set.call(field, 'When?')
-      field.dispatchEvent(new dom.Event('input', { bubbles: true }))
-    })
+    const type = (value: string) =>
+      act(() => {
+        const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+        assert.ok(set)
+        set.call(field, value)
+        field.dispatchEvent(new dom.Event('input', { bubbles: true }))
+      })
+
+    await type('When?')
     const submit = () =>
-      act(() =>
-        field.form!.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })),
-      )
+      act(() => form.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })))
 
     await submit()
     await click('Cancel')
@@ -98,10 +110,31 @@ test('a temporary question can be cancelled and retried before explicitly adding
 
     setStorageAccount('viewer@server')
     await submit()
-    await act(() => pending[2]({ text: 'After 30 days' }))
+    assert.equal(requests[2]?.question, 'When?')
+    assert.equal(requests[2]?.previous, undefined)
+    await act(() => pending[2]({ text: 'After 30 days', revision: 42 }))
+    assert.equal(field.value, '')
+    assert.match(dom.document.body.textContent ?? '', /Each question may use your balance/)
+    await type('Does this include weekends?')
+    await submit()
+    assert.equal(requests[3]?.question, 'Does this include weekends?')
+    assert.deepEqual(requests[3]?.previous, {
+      revision: 42,
+      question: 'When?',
+      answer: 'After 30 days',
+    })
+    await click('Cancel')
+    assert.equal(field.value, 'Does this include weekends?')
+    assert.match(dom.document.body.textContent ?? '', /After 30 days/)
+    await submit()
+    await act(() => pending[3]({ text: 'Cancelled continuation' }))
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Cancelled continuation/)
+    // A response from a server without continuation support still inserts normally.
+    await act(() => pending[4]({ text: 'The excerpt does not specify.' }))
+    assert.equal(dom.document.querySelector('textarea'), null)
     assert.deepEqual(draft, ['A note to myself'])
     await click('Add to draft')
-    assert.deepEqual(draft, ['A note to myself', 'After 30 days'])
+    assert.deepEqual(draft, ['A note to myself', 'The excerpt does not specify.'])
   } finally {
     await act(() => root.unmount())
     setStorageAccount(null)

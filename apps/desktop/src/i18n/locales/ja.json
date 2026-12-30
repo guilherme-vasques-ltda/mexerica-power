@@ -1,4 +1,6 @@
 {
+  "Follow-up question": "追加の質問",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI には、この抜粋、直前の質問と回答、新しい質問が送信されます。質問ごとに残高を使う場合があります。",
   "\"{domain}\" will stop serving this Pages project.": "「{domain}」はこの Pages プロジェクトを配信しなくなります。",
   "\"{key}\" will be permanently deleted.": "「{key}」は完全に削除されます。",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "「{name}」とそのすべてのパネル、スナップショット、アラートは完全に削除されます。",
