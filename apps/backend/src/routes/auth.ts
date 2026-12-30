@@ -32,6 +32,7 @@ import * as authMiddleware from '@/middleware/auth' // per request: see auth.lat
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authLegalConsent } from '@/routes/auth-legal-consent'
 import { authMfa } from '@/routes/auth-mfa'
+import { authMcpConnections } from '@/routes/auth-mcp-connections'
 import { authSessions } from '@/routes/auth-sessions'
 
 import { socialAuth } from './auth-social'
@@ -43,6 +44,7 @@ const requireAuth: typeof authMiddleware.requireAuth = (c, n) => authMiddleware.
 
 export const auth = new Hono<{ Variables: AuthVariables }>()
 auth.route('/social', socialAuth)
+auth.route('/mcp-connections', authMcpConnections)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)

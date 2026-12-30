@@ -59,6 +59,7 @@
     <string name="chat_plan_still_drafting">เอเจนต์ยังร่างแผนนี้อยู่ จะอนุมัติได้เมื่อขั้นตอน ค่าใช้จ่าย และความเสี่ยงครบถ้วน</string>
     <string name="chat_plan_change_prompt">ควรแก้ไขอะไร</string>
     <string name="chat_memory_recalled">เรียกความจำแล้ว · %1$d</string>
+    <string name="chat_personal_recall_unavailable">ครั้งนี้ฉันไม่สามารถค้นความทรงจำส่วนตัวของคุณได้</string>
     <string name="chat_memory_details_unavailable">ไม่มีรายละเอียด</string>
     <string name="chat_memory_hide_details">ซ่อนรายละเอียดความจำ</string>
     <string name="chat_memory_show_details">แสดงรายละเอียดความจำ</string>

@@ -3,6 +3,8 @@
 import { parseRules } from '../../../shared/mexerica/project-home.ts'
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
+import { checkedNote } from './note-contract.ts'
+import type { NoteDraft } from './note-contract.ts'
 import { parseCategory } from './category-contract.ts'
 import { decisionRequest, isDecisionRequest } from './decision-request.ts'
 import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
@@ -13,6 +15,8 @@ import type { ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
 import type { ProjectHttpRequest } from './http-request.ts'
+import type { SelectedProjectDraft } from './selected-project.ts'
+import { selectedProjectRequest } from './selected-project.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
@@ -43,8 +47,10 @@ export type ProjectDraft = Pick<
 
 export type ProjectOperation =
   | { kind: 'capabilities' }
+  | { kind: 'wikiSelection'; sessionId: string; messageId: string; text: string }
   | { kind: 'list' }
   | { kind: 'create'; project: ProjectDraft }
+  | { kind: 'createSelectedProject'; draft: SelectedProjectDraft }
   | { kind: 'update'; id: string; expectedRevision: number; project: ProjectDraft }
   | { kind: 'remove'; id: string }
   | { kind: 'moveBot'; sessionId: string; projectId: string | null }
@@ -57,20 +63,8 @@ export type ProjectOperation =
   | DecisionRequest
   | RoutedElsewhere
 
-export type NoteKind = 'note' | 'decision'
-export type NoteDraft = { kind: NoteKind; text: string }
-/** A note or decision of the project (MEP-501), as the server sends it. */
-export type ProjectNote = NoteDraft & {
-  id: string
-  version: number
-  authorId: string
-  updatedAt: string
-  forgottenAt: string | null
-  canManage: boolean
-  structured?: boolean
-}
-export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
-
+export { NOTE_LIMITS } from './note-contract.ts'
+export type { NoteDraft, ProjectNote, NoteKind } from './note-contract.ts'
 export type ProjectResponse =
   | { ok: true; value: unknown }
   | { ok: false; status: number; message: string; code?: string; files?: string[] }
@@ -141,20 +135,6 @@ function checkedDraft(value: unknown, updating = false): ProjectDraft {
   }
 }
 
-function checkedNote(value: unknown): NoteDraft {
-  const note = value as Partial<NoteDraft> | null
-  const text = typeof note?.text === 'string' ? note.text.trim() : ''
-
-  if (
-    (note?.kind !== 'note' && note?.kind !== 'decision') ||
-    !text ||
-    text.length > NOTE_LIMITS[note.kind]
-  )
-    throw new Error('Invalid note')
-
-  return { kind: note.kind, text }
-}
-
 function version(value: unknown): number {
   if (!Number.isSafeInteger(value) || (value as number) < 1) throw new Error('Invalid version')
 
@@ -178,10 +158,27 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
   switch (unchecked?.kind) {
     case 'capabilities':
       return { method: 'GET', path: `${base}/capabilities` }
+    case 'wikiSelection': {
+      const { sessionId, messageId, text } = unchecked
+
+      if (
+        [sessionId, messageId, text].some((x) => typeof x !== 'string' || !x) ||
+        text.length > 300000
+      )
+        throw new Error('Invalid selection')
+
+      return {
+        method: 'POST',
+        path: base + '/wiki-selection',
+        body: { sessionId, messageId, text },
+      }
+    }
     case 'list':
       return { method: 'GET', path: base }
     case 'create':
       return { method: 'POST', path: base, body: checkedDraft(unchecked.project) }
+    case 'createSelectedProject':
+      return selectedProjectRequest(base, unchecked.draft)
     case 'update': {
       const { expectedRevision } = unchecked
 

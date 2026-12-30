@@ -75,6 +75,7 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var dictationScope: DictationScope?
     /// The `@Title`s picked into the draft, and the links they are sent as.
     @State private var mentionLinks: [String: URL] = [:]
+    @State private var mentionPeople: [ComposerMention] = []
     @State private var botPicks: [String: ChannelAgent.Mention] = [:]
     /// The field's height, animated toward the hidden text's.
     @State private var fieldHeight: CGFloat?
@@ -109,11 +110,11 @@ struct ChatComposerBar<Controls: View>: View {
     private var composerAnimation: Animation? { reduceMotion ? nil : .easeOut(duration: 0.18) }
     private var hasControls: Bool { Controls.self != EmptyView.self }
     /// Resolve the query once for the list and its transition.
-    private var mentionMatches: ([any MentionTarget], [CredentialCatalog.Item]) {
-        guard let mentions, let query = SessionMention.query(in: text) else { return ([], []) }
+    private var mentionMatches: ([any MentionTarget], [CredentialCatalog.Item], [TeamMember]) {
+        guard let mentions, let query = SessionMention.query(in: text), let people = mentions.people else { return ([], [], []) }
         let sessions = SessionMention.sessions(mentions.sessions ?? [], matching: query)
         let devices = mentions.devices.lazy.filter { SessionMention.matches($0.label, query) }.prefix(3)
-        return (sessions, Array(devices))
+        return (sessions, Array(devices), SessionMention.people(people, matching: query))
     }
 
     var body: some View {
@@ -220,7 +221,7 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private var composerSurface: some View {
-        let (sessions, devices) = mentionMatches
+        let (sessions, devices, people) = mentionMatches
         // One TextField, always in the same place in the hierarchy: moving
         // it between branches re-creates it, which drops and re-acquires
         // focus in a loop.
@@ -242,8 +243,8 @@ struct ChatComposerBar<Controls: View>: View {
                 .accessibilityHidden(!expanded)
             }
 
-            if expanded, !sessions.isEmpty || !devices.isEmpty {
-                mentionList(sessions: sessions, devices: devices)
+            if expanded, !people.isEmpty || !sessions.isEmpty || !devices.isEmpty {
+                mentionList(sessions: sessions, devices: devices, people: people)
                     .transition(.opacity)
             }
 
@@ -319,7 +320,7 @@ struct ChatComposerBar<Controls: View>: View {
         // Listed as the composer appears and again on each focus, so a failed listing is retried
         // and new Bots and Tasks show up before the next `@`.
         .task(id: "\(mentions?.teamId ?? "")|\(focused)") {
-            if focused || mentions?.sessions == nil { await mentions?.refresh() }
+            if focused || mentions?.sessions == nil || mentions?.people == nil { await mentions?.refresh() }
         }
         .onDisappear(perform: cancelDictation)
         .sensoryFeedback(.impact(weight: .light), trigger: sends)
@@ -502,6 +503,7 @@ struct ChatComposerBar<Controls: View>: View {
         .onChange(of: editRequest.wrappedValue != nil, initial: true) { _, requested in
             guard requested, let submission = editRequest.wrappedValue else { return }
             text = [submission.text, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            mentionPeople.insert(contentsOf: submission.mentions, at: 0)
             botPicks.merge(submission.botMentions) { _, restored in restored }
             attachments.insert(contentsOf: submission.attachments, at: 0)
             editRequest.wrappedValue = nil
@@ -524,8 +526,18 @@ struct ChatComposerBar<Controls: View>: View {
 
     // MARK: Mentions
 
-    private func mentionList(sessions: [any MentionTarget], devices: [CredentialCatalog.Item]) -> some View {
+    private func mentionList(sessions: [any MentionTarget], devices: [CredentialCatalog.Item], people: [TeamMember]) -> some View {
         let options = VStack(alignment: .leading, spacing: 0) {
+            ForEach(people) { person in
+                let name = person.name.isEmpty ? person.email : person.name
+                mentionRow(title: name, detail: name == person.email ? nil : person.email) {
+                    mentionPeople = mentionedPeople + [ComposerMention(id: person.id, name: name)]
+                    mentionLinks["@" + name] = nil
+                    text = SessionMention.insert("@" + name, into: text)
+                } icon: {
+                    AvatarView(user: person.asUser, size: 20).accessibilityHidden(true)
+                }
+            }
             ForEach(devices) { device in
                 mentionRow(title: device.label) {
                     text = SessionMention.insert("@" + device.label, into: text)
@@ -567,15 +579,17 @@ struct ChatComposerBar<Controls: View>: View {
         }
     }
 
-    private func mentionRow<Icon: View>(title: String, action: @escaping () -> Void,
+    private func mentionRow<Icon: View>(title: String, detail: String? = nil, action: @escaping () -> Void,
                                         @ViewBuilder icon: () -> Icon) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 icon()
-                Text(title)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.heading)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline).foregroundStyle(Theme.heading).lineLimit(1)
+                    if let detail, !detail.isEmpty {
+                        Text(detail).font(.footnote).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+                    }
+                }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
@@ -585,12 +599,19 @@ struct ChatComposerBar<Controls: View>: View {
         .buttonStyle(.plain)
     }
 
+    private var mentionedPeople: [ComposerMention] {
+        let labels = mentionLinks.keys.map { String($0.dropFirst()) }
+        let calls = botPicks.keys.filter { $0.hasPrefix("@") }.map { String($0.dropFirst()) }
+        return SessionMention.mentioned(in: text, picked: mentionPeople, others: labels + calls)
+    }
+
     private func pickMention(_ conversation: any MentionTarget) {
         guard let source = mentions else { return }
         let link = SessionMention.link(for: conversation, in: source)
         guard link != nil || source.chatAgentIds.contains(conversation.sessionId) else { return }
         let name = "@" + (conversation.title.isEmpty ? conversation.sessionId : conversation.title)
         // The chat's own agent goes as the name, dropping a link an earlier pick gave it.
+        mentionPeople.removeAll { "@" + $0.name == name }
         mentionLinks[name] = link
         text = SessionMention.insert(name, into: text)
     }
@@ -895,9 +916,9 @@ struct ChatComposerBar<Controls: View>: View {
         guard canSubmitDraft else { return }
         if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
         let agents = mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? []
-        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines),
+        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks, picked: mentionPeople).trimmingCharacters(in: .whitespacesAndNewlines),
             attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering,
-            botMentions: ChannelAgent.mentions(in: text, agents: agents, picks: botPicks))
+            botMentions: ChannelAgent.mentions(in: text, agents: agents, picks: botPicks), mentions: mentionedPeople)
         preparingSubmission = true
         Task {
             defer { preparingSubmission = false }
@@ -926,6 +947,7 @@ struct ChatComposerBar<Controls: View>: View {
                 text = ""
                 mentionLinks = [:]
                 botPicks = [:]
+                mentionPeople = []
                 attachments.removeAll { attachment in draft.attachments.contains { $0.id == attachment.id } }
                 focused = keepingFocus
                 sends += 1

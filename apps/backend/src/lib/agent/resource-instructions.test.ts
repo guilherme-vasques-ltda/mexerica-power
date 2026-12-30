@@ -27,3 +27,11 @@ test('a Slack channel wake says it is a Slack channel and that any tool use star
   expect(text).not.toContain('one or two quick tool calls')
   expect(text.length).toBeLessThan(400)
 })
+
+test('a Berga report keeps the original conversation and gives no approval', () => {
+  const report = resourceInstructions('berga')
+
+  expect(report).toContain('original conversation')
+  expect(report).toContain('no additional permissions or approval')
+  expect(report).not.toContain('GitHub')
+})

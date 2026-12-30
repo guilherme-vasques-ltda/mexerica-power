@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
+import { registerSelection, wikiCapabilities } from './selection'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
@@ -26,6 +27,7 @@ import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
 import { PROJECT_ID, linkBotSchema } from './schema'
+import { createSelectedProject, selectedProjectSchema } from './selected-project'
 import {
   createSealed,
   deleteSealed,
@@ -38,7 +40,7 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
-import { readProject } from './service'
+import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
@@ -104,6 +106,7 @@ export function createProjectRoutes(
   const managementOn = deps.management ?? (() => config.projectManagement)
   const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
+  const driveOn = deps.drive ?? (() => config.mexericaBotStorage.shared)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -117,6 +120,7 @@ export function createProjectRoutes(
       throw new AppError(403, 'project_people_only', 'Projects are managed by people')
     await next()
   })
+  registerSelection(app)
   app.use(
     '*',
     bodyLimit({
@@ -128,20 +132,38 @@ export function createProjectRoutes(
   )
 
   app.get('/capabilities', (c) =>
-    c.json(
-      projectCapabilities(
+    c.json({
+      ...wikiCapabilities(notesOn(), actor(c).role, driveOn()),
+      ...(notesOn() && areaOn() && config.projectDecisionWrites && actor(c).role !== 'VIEWER'
+        ? { projectFromSelection: 1 }
+        : {}),
+      ...projectCapabilities(
         notesOn(),
         areaOn(),
         managementOn(),
         deliverablesOn(),
         commentsOn(),
         workflowsOn(),
-        (deps.drive ?? (() => config.mexericaBotStorage.shared))(),
+        driveOn(),
         config.mexericaDeliverableApprovals,
         config.projectDecisionWrites,
       ),
-    ),
+    }),
   )
+  app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
+    if (
+      !notesOn() ||
+      !areaOn() ||
+      !config.projectDecisionWrites ||
+      !c.get('sessionId') ||
+      c.get('cliToken')
+    )
+      throw new AppError(404, 'not_found', 'Not found')
+    const who = actor(c)
+    const project = await createSelectedProject(live, who, c.req.valid('json'))
+
+    return c.json(serializeProject(project, who), 201)
+  })
   app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
     const who = actor(c)

@@ -1,6 +1,384 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এজেন্ট যতক্ষণ এই চ্যাটে আছে, এর মালিক এখানে পোস্ট করা সবকিছু পড়তে পারেন। এখানে এটি শুধু উত্তর ও প্রতিক্রিয়া দেয়, মালিকের অ্যাকাউন্ট, ফাইল বা টুল ছাড়া।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Besitzer des Agenten kann lesen, was in diesem Chat gepostet wird, solange der Agent dabei ist. Hier antwortet und reagiert er nur, ohne die Konten, Dateien oder Werkzeuge seines Besitzers."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Aquí solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Acá solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le propriétaire de l’Agent peut lire ce qui est publié dans cette discussion tant que l’Agent y est. Ici, il ne fait que répondre et réagir, sans les comptes, les fichiers ni les outils de son propriétaire."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe Agente jára ikatu omoñe’ẽ oñembohasáva ko ñomongetápe pe Agente oĩ aja ipype. Ko’ápe ombohovái ha ohechauka iñandu añoite, ijára mba’ete, marandurenda ha tembiporu’ỹre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक एजेंट इस चैट में है, उसका मालिक यहाँ पोस्ट की गई बातें पढ़ सकता है। यहाँ यह केवल जवाब और प्रतिक्रिया देता है, मालिक के खातों, फ़ाइलों या टूल के बिना।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemilik Agen dapat membaca apa yang diposting di obrolan ini selama Agen ada di dalamnya. Di sini Agen hanya membalas dan memberi reaksi, tanpa akun, file, atau alat milik pemiliknya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprietario dell’Agente può leggere ciò che viene pubblicato in questa chat finché l’Agente ne fa parte. Qui risponde e reagisce soltanto, senza gli account, i file o gli strumenti del proprietario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントがこのチャットにいる間、エージェントのオーナーはここでの投稿を読めます。 ここでは返信とリアクションだけを行い、オーナーのアカウント、ファイル、ツールは使いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 이 채팅에 있는 동안 에이전트 소유자가 여기에 올라온 글을 읽을 수 있습니다. 여기서는 소유자의 계정, 파일, 도구 없이 답장과 반응만 합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściciel Agenta może czytać to, co jest publikowane w tym czacie, dopóki Agent w nim jest. Tutaj tylko odpowiada i reaguje, bez kont, plików i narzędzi właściciela."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui ele só responde e reage, sem as contas, os arquivos ou as ferramentas do dono."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui só responde e reage, sem as contas, os ficheiros ou as ferramentas do dono."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Владелец Агент может читать всё, что публикуется в этом чате, пока Агент в нём находится. Здесь он только отвечает и ставит реакции, без аккаунтов, файлов и инструментов владельца."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เจ้าของ เอเจนต์ อ่านสิ่งที่โพสต์ในแชตนี้ได้ตราบที่ เอเจนต์ ยังอยู่ในแชต ที่นี่ เอเจนต์ ทำได้แค่ตอบและแสดงความรู้สึก โดยไม่ใช้บัญชี ไฟล์ หรือเครื่องมือของเจ้าของ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Власник Агент може читати все, що публікують у цьому чаті, доки Агент у ньому. Тут він лише відповідає та ставить реакції, без облікових записів, файлів та інструментів власника."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب تک ایجنٹ اس چیٹ میں ہے، اس کا مالک یہاں پوسٹ کی گئی باتیں پڑھ سکتا ہے۔ یہاں یہ صرف جواب اور ردعمل دیتا ہے، مالک کے اکاؤنٹس، فائلوں یا ٹولز کے بغیر۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体在此聊天中时，它的所有者可以阅读这里发布的内容。 在这里它只能回复和回应表情，不会使用所有者的账号、文件或工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧體在這個聊天中時，它的擁有者可以閱讀這裡發布的內容。 在這裡它只能回覆和回應表情，不會使用擁有者的帳號、檔案或工具。"
+          }
+        }
+      }
+    },
+    "Add search to your draft?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খোঁজার কথাগুলো খসড়ায় যোগ করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchanfrage zum Entwurf hinzufügen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Añadir la búsqueda al borrador?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sumar la búsqueda al borrador?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter la recherche au brouillon ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju ne jeheka borrador-pe?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज को अपने ड्राफ़्ट में जोड़ें?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan pencarian ke draf Anda?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungere la ricerca alla bozza?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索内容を下書きに追加しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색어를 초안에 추가할까요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodać wyszukiwanie do szkicu?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar a busca ao rascunho?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar a pesquisa ao rascunho?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить запрос в черновик?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มคำค้นหาลงในฉบับร่างไหม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати запит до чернетки?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلاش کے الفاظ ڈرافٹ میں شامل کریں؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将搜索内容加到草稿中？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將搜尋內容加到草稿中？"
+          }
+        }
+      }
+    },
+    "Add to draft" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খসড়ায় যোগ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Entwurf hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir al borrador"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumar al borrador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter au brouillon"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju borrador-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ड्राफ़्ट में जोड़ें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan ke draf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi alla bozza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下書きに追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초안에 추가"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj do szkicu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar ao rascunho"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar ao rascunho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить в черновик"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มลงในฉบับร่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати до чернетки"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ڈرافٹ میں شامل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加到草稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加到草稿"
+          }
+        }
+      }
+    },
     "Requests from the call" : {
       "localizations" : {
         "en" : {
@@ -40940,6 +41318,656 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之前"
+          }
+        }
+      }
+    },
+    "Mexerica is for people aged %lld and over" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica is for people aged %lld and over"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica é para pessoas com %lld anos ou mais"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica é para pessoas com %lld anos ou mais"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica es para personas de %lld años o más"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica es para personas de %lld años o más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica est réservé aux personnes de %lld ans et plus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ist für Personen ab %lld Jahren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica è per persone di almeno %lld anni"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica jest dla osób, które mają co najmniej %lld lat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica — для тех, кому уже исполнилось %lld лет"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica — для тих, кому вже виповнилося %lld років"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica untuk orang berusia %lld tahun ke atas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica は %lld 歳以上の方が対象です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 %lld세 이상만 사용할 수 있습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 仅供 %lld 岁及以上的用户使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 僅供 %lld 歲以上的使用者使用"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica %lld साल या उससे ज़्यादा उम्र के लोगों के लिए है"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica %lld বছর বা তার বেশি বয়সীদের জন্য"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica %lld سال یا اس سے زیادہ عمر کے لوگوں کے لیے ہے"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica สำหรับผู้ที่มีอายุ %lld ปีขึ้นไป"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ha’e umi %lld ary térã hetavéva orekóvape g̃uarã"
+          }
+        }
+      }
+    },
+    "The age range on your Apple Account is below that, so the app cannot open. Mexerica does not save or send your age range." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The age range on your Apple Account is below that, so the app cannot open. Mexerica does not save or send your age range."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A faixa de idade da sua Conta Apple é menor que essa, por isso o app não pode abrir. O Mexerica não guarda nem envia a sua faixa de idade."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A faixa etária da sua Conta Apple é inferior a essa, por isso a app não pode abrir. O Mexerica não guarda nem envia a sua faixa etária."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rango de edad de tu cuenta de Apple es menor, por eso la app no puede abrirse. Mexerica no guarda ni envía tu rango de edad."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rango de edad de tu cuenta de Apple es menor, por eso la app no se puede abrir. Mexerica no guarda ni envía tu rango de edad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tranche d’âge de votre compte Apple est inférieure, l’app ne peut donc pas s’ouvrir. Mexerica n’enregistre pas et n’envoie pas votre tranche d’âge."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Altersgruppe in deinem Apple Account liegt darunter, daher kann die App nicht geöffnet werden. Mexerica speichert und sendet deine Altersgruppe nicht."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia d’età del tuo Apple Account è inferiore, quindi l’app non può aprirsi. Mexerica non salva né invia la tua fascia d’età."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przedział wiekowy na Twoim koncie Apple jest niższy, dlatego aplikacja nie może się otworzyć. Mexerica nie zapisuje ani nie wysyła Twojego przedziału wiekowego."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возрастная группа в вашем Аккаунте Apple ниже, поэтому приложение не может открыться. Mexerica не сохраняет и не отправляет вашу возрастную группу."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вікова група у вашому обліковому записі Apple нижча, тому застосунок не може відкритися. Mexerica не зберігає й не надсилає вашу вікову групу."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rentang usia di Akun Apple Anda di bawah itu, jadi aplikasi tidak dapat dibuka. Mexerica tidak menyimpan atau mengirim rentang usia Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Account の年齢範囲がこれを下回っているため、アプリを開けません。Mexerica が年齢範囲を保存したり送信したりすることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 계정의 연령대가 이보다 낮아 앱을 열 수 없습니다. Mexerica는 연령대를 저장하거나 전송하지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Apple 账户的年龄范围低于此要求，因此无法打开 App。Mexerica 不会保存或发送你的年龄范围。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Apple 帳號的年齡範圍低於此要求，因此無法開啟 App。Mexerica 不會儲存或傳送你的年齡範圍。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके Apple खाते की आयु सीमा इससे कम है, इसलिए ऐप नहीं खुल सकता। Mexerica आपकी आयु सीमा न सहेजता है, न कहीं भेजता है।"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Apple অ্যাকাউন্টের বয়সসীমা এর চেয়ে কম, তাই অ্যাপটি খোলা যাবে না। Mexerica আপনার বয়সসীমা সংরক্ষণ করে না বা কোথাও পাঠায় না।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے Apple اکاؤنٹ میں عمر کی حد اس سے کم ہے، اس لیے ایپ نہیں کھل سکتی۔ Mexerica آپ کی عمر کی حد نہ محفوظ کرتا ہے اور نہ کہیں بھیجتا ہے۔"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่วงอายุในบัญชี Apple ของคุณต่ำกว่านี้ จึงเปิดแอปไม่ได้ Mexerica ไม่บันทึกหรือส่งช่วงอายุของคุณ"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde cuenta Apple-pe oĩ edad sa’ivéva, upévare ndaikatúi ojepe’a ko app. Mexerica noñongatúi ha nomondói nde edad."
+          }
+        }
+      }
+    },
+    "We could not confirm your age range" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We could not confirm your age range"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível confirmar sua faixa de idade"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível confirmar a sua faixa etária"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pudimos confirmar tu rango de edad"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pudimos confirmar tu rango de edad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de confirmer votre tranche d’âge"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir konnten deine Altersgruppe nicht bestätigen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile confermare la tua fascia d’età"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się potwierdzić Twojego przedziału wiekowego"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подтвердить вашу возрастную группу"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося підтвердити вашу вікову групу"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kami tidak dapat memastikan rentang usia Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年齢範囲を確認できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연령대를 확인할 수 없습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认你的年龄范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法確認你的年齡範圍"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हम आपकी आयु सीमा की पुष्टि नहीं कर सके"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার বয়সসীমা নিশ্চিত করা যায়নি"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ہم آپ کی عمر کی حد کی تصدیق نہیں کر سکے"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยันช่วงอายุของคุณไม่ได้"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi romoañete nde edad"
+          }
+        }
+      }
+    },
+    "Mexerica needs your age range to open. Check it in your Apple Account settings or update the system, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica needs your age range to open. Check it in your Apple Account settings or update the system, then try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica precisa da sua faixa de idade para abrir. Confira nos ajustes da sua Conta Apple ou atualize o sistema e tente de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica precisa da sua faixa etária para abrir. Verifique-a nas definições da sua Conta Apple ou atualize o sistema e tente de novo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica necesita tu rango de edad para abrirse. Compruébalo en los ajustes de tu cuenta de Apple o actualiza el sistema y vuelve a intentarlo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica necesita tu rango de edad para abrirse. Revisalo en los ajustes de tu cuenta de Apple o actualizá el sistema y volvé a intentar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica a besoin de votre tranche d’âge pour s’ouvrir. Vérifiez-la dans les réglages de votre compte Apple ou mettez le système à jour, puis réessayez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica benötigt deine Altersgruppe zum Öffnen. Prüfe sie in den Einstellungen deines Apple Accounts oder aktualisiere das System und versuche es erneut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ha bisogno della tua fascia d’età per aprirsi. Controllala nelle impostazioni del tuo Apple Account o aggiorna il sistema, poi riprova."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica potrzebuje Twojego przedziału wiekowego, aby się otworzyć. Sprawdź go w ustawieniach konta Apple lub zaktualizuj system i spróbuj ponownie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы открыть Mexerica, нужна ваша возрастная группа. Проверьте её в настройках Аккаунта Apple или обновите систему и повторите попытку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб відкрити Mexerica, потрібна ваша вікова група. Перевірте її в налаштуваннях облікового запису Apple або оновіть систему та спробуйте знову."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica memerlukan rentang usia Anda untuk dibuka. Periksa di pengaturan Akun Apple Anda atau perbarui sistem, lalu coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica を開くには年齢範囲が必要です。Apple Account の設定で確認するか、システムをアップデートしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica를 열려면 연령대가 필요합니다. Apple 계정 설정에서 확인하거나 시스템을 업데이트한 후 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Mexerica 需要你的年龄范围。请在 Apple 账户设置中查看，或更新系统，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Mexerica 需要你的年齡範圍。請在 Apple 帳號設定中查看，或更新系統，然後再試一次。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica खोलने के लिए आपकी आयु सीमा ज़रूरी है। इसे अपने Apple खाते की सेटिंग में देखें या सिस्टम अपडेट करें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica খুলতে আপনার বয়সসীমা প্রয়োজন। আপনার Apple অ্যাকাউন্টের সেটিংসে দেখুন বা সিস্টেম আপডেট করুন, তারপর আবার চেষ্টা করুন।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica کھولنے کے لیے آپ کی عمر کی حد درکار ہے۔ اسے اپنے Apple اکاؤنٹ کی ترتیبات میں دیکھیں یا سسٹم اپ ڈیٹ کریں، پھر دوبارہ کوشش کریں۔"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ต้องใช้ช่วงอายุของคุณเพื่อเปิด ตรวจสอบในการตั้งค่าบัญชี Apple หรืออัปเดตระบบ แล้วลองอีกครั้ง"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica oikotevẽ nde edad ojepe’a hag̃ua. Ehecha nde cuenta Apple ajustes-pe térã embopyahu sistema ha eñeha’ã jey."
+          }
+        }
+      }
+    },
+    "Manage my account" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage my account"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerenciar minha conta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerir a minha conta"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestionar mi cuenta"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestionar mi cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer mon compte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Konto verwalten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci il mio account"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zarządzaj moim kontem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управлять моим аккаунтом"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Керувати моїм обліковим записом"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelola akun saya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを管理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 계정 관리"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理我的账号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理我的帳號"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरा खाता प्रबंधित करें"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আমার অ্যাকাউন্ট পরিচালনা করুন"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میرے اکاؤنٹ کا نظم کریں"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จัดการบัญชีของฉัน"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egestiona che cuenta"
           }
         }
       }
@@ -169141,6 +170169,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "智慧體 之間的轉交"
+          }
+        }
+      }
+    },
+    "I couldn’t look up your personal memories this time." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এবার আপনার ব্যক্তিগত স্মৃতিগুলো খুঁজে দেখতে পারিনি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesmal konnte ich deine persönlichen Erinnerungen nicht abrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu consulter vos souvenirs personnels cette fois-ci."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko jey ndaikatúi aheka ne manduʼakuéra tee."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार मैं आपकी निजी यादें नहीं देख सका।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kali ini saya tidak bisa mengakses ingatan pribadi Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa volta non ho potuto consultare i tuoi ricordi personali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回はあなたの個人メモリを参照できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번에는 개인 메모리를 조회하지 못했습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tym razem nie udało mi się sprawdzić Twoich osobistych wspomnień."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não consegui consultar suas lembranças pessoais desta vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desta vez, não consegui consultar as suas memórias pessoais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этот раз мне не удалось обратиться к вашим личным воспоминаниям."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั้งนี้ฉันไม่สามารถค้นความทรงจำส่วนตัวของคุณได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цього разу мені не вдалося звернутися до ваших особистих спогадів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس بار میں آپ کی ذاتی یادیں نہیں دیکھ سکا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次我未能查询你的个人记忆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次我未能查詢你的個人記憶。"
           }
         }
       }

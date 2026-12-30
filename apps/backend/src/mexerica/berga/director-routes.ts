@@ -98,11 +98,26 @@ export function createDirectorRoutes() {
   )
   app.put('/director/lessons/:id', lesson, zv('json', record), async (c) =>
     c.json(
-      await editDirectorLesson(scope(c), c.req.valid('param').id, c.req.valid('json'), 'window'),
+      await editDirectorLesson(
+        scope(c),
+        c.req.valid('param').id,
+        c.req.valid('json'),
+        'window',
+        new Date(),
+        c.req.query('expected'),
+      ),
     ),
   )
   app.delete('/director/lessons/:id', lesson, async (c) =>
-    c.json(await removeDirectorLesson(scope(c), c.req.valid('param').id, 'window')),
+    c.json(
+      await removeDirectorLesson(
+        scope(c),
+        c.req.valid('param').id,
+        'window',
+        new Date(),
+        c.req.query('expected'),
+      ),
+    ),
   )
 
   return app

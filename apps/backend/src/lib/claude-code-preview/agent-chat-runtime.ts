@@ -4,14 +4,19 @@ import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
+import { AppError } from '@/lib/errors'
+import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
 import {
   confirmTopicPromptModel,
-  readTopicModel,
+  readPromptModel,
+  requiringModel,
   topicModelUnavailable,
 } from '@/mexerica/bot-topics/model'
+import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
+import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
@@ -81,25 +86,46 @@ export {
 } from './session-context'
 
 /** One active turn per OpenAB session. `unsent` means the agent never received it. */
-export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
-  noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
+export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
+  let sent = false
+  const turn = promptTurn(args, () => {
+    sent = true
+  }).catch((error: unknown) => {
+    if (!sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError)
+      throw new AppError(
+        409,
+        'runtime_offline',
+        'The connection closed before the agent received the message.',
+        undefined,
+        { cause: error },
+      )
+    throw error
+  })
+
+  return noteTurnSignIn(args.teamId, args.endpoint.runtimeId, turn)
+}
 
 /** `reopened`: an earlier pass of this turn made the session and lost its connection. */
-async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<PreviewPromptResult> {
+async function promptTurn(
+  args: PromptTurnArgs,
+  sending: () => void,
+  reopened = false,
+): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
-  const [currentAttachment, topicModel] = await Promise.all([
+  const [currentAttachment, { pick: promptModel, strict }] = await Promise.all([
     getConversationPreviewAttachment(args.conversationId, args.teamId),
-    readTopicModel({
+    readPromptModel({
       sessionId: args.conversationId,
       teamId: args.teamId,
       userId: args.conversationOwnerUserId ?? args.userId,
     }),
   ])
 
-  if (topicModel && topicModel.runtimeId !== args.endpoint.runtimeId) throw topicModelUnavailable()
+  if (promptModel && promptModel.runtimeId !== args.endpoint.runtimeId)
+    throw topicModelUnavailable()
   const { compaction, captureCompletionSnapshot: capture } = args
   const compactionTarget = compaction?.target
 
@@ -212,9 +238,9 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     activeTurn.client = client
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
-    if (topicModel) {
-      nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: topicModel.modelId }
-      nextContext.runtime.requiredModel = topicModel.modelId
+    if (promptModel) {
+      nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: promptModel.modelId }
+      nextContext.runtime.requiredModel = promptModel.modelId
     }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     // Even on the same transport a different actor needs fresh credentials and context.
@@ -277,7 +303,7 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     if (created && (await registry.acquire(session.teamId, session.endpoint)) !== client) {
       renewal?.stop()
 
-      return await promptTurn(args, true)
+      return await promptTurn(args, sending, true)
     }
     const computerWaitDelivery = args.authorizeComputerWait
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
@@ -295,18 +321,26 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
       fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 
-    if (topicModel)
+    const reviewer =
+      strict && promptModel ? await assertActiveReviewer(args, promptModel) : undefined
+
+    if (promptModel)
       await confirmTopicPromptModel(
         client,
         session.openabSessionId,
         { teamId: args.teamId, userId: args.conversationOwnerUserId ?? args.userId },
-        topicModel,
+        promptModel,
         {
-          restore: async () => ({
-            cwd: RUNTIME_CWD,
-            mcpServers: nextContext.mcpServers,
-            ...sessionMeta(nextContext.systemPrompt, nextContext.runtime),
-          }),
+          strict,
+          restore: async () =>
+            requiringModel(
+              {
+                cwd: RUNTIME_CWD,
+                mcpServers: nextContext.mcpServers,
+                ...sessionMeta(nextContext.systemPrompt, nextContext.runtime),
+              },
+              promptModel.modelId,
+            ),
         },
       )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
@@ -330,6 +364,8 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }
     let acceptedRules: Promise<void> | undefined
+
+    sending()
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -372,6 +408,8 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
         text.flush()
         await acceptedRules
       })
+
+    if (reviewer && promptModel) await confirmReviewerExecution(reviewer, promptModel, result)
 
     return await finishRuntimePrompt(client, session, result, text.last(), capture)
   } finally {

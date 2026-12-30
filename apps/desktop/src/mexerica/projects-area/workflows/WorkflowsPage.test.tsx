@@ -123,10 +123,12 @@ let answerLost = false
 let reread: (() => Promise<boolean>) | undefined
 let workflowResponse: (() => unknown) | undefined
 let decided: ((op: WorkflowsOperation, run: WorkflowRun) => void) | undefined
+let library = false
 let workflows: Workflow[] = []
 let runs: WorkflowRun[] = []
 
 function reset() {
+  library = false
   ops.length = 0
   messages.length = 0
   opened.length = 0
@@ -150,6 +152,13 @@ function reset() {
     makeRun(runWaiting, w1, {
       status: 'waiting_approval',
       stageIndex: 1,
+      workflowRevision: 1,
+      stages: [stageAgent, stageApproval, stageNotify],
+      receipts: [
+        { stageKey: 'work', attempt: 0, round: 0, at, status: 'recorded', output: 'Código pronto' },
+      ],
+      proof: { stageKey: 'work', attempt: 0, round: 0, status: 'recorded' },
+      verdictOrigin: { stageKey: 'work', attempt: 0, round: 0 },
       lastOutput: 'Código pronto',
       lastVerdict: {
         recordedAt: at,
@@ -231,11 +240,22 @@ Object.assign(dom, {
         if (reread && ops.some((earlier) => earlier.kind === 'startWorkflowRun'))
           if (!(await reread())) return errorResponse(0, 'projects_unreachable', 'No answer')
 
-        const value = workflowResponse ? await workflowResponse() : { workflows, runs: [...runs] }
+        const value = workflowResponse
+          ? await workflowResponse()
+          : { workflows, runs: [...runs], ...(library ? { library: 1, canEdit: true } : {}) }
 
         return { ok: true, value }
       }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
+      if (op.kind === 'previewWorkflowHandoff')
+        return {
+          ok: true,
+          value: {
+            input: { state: 'partial', text: 'Resumo:\n    preserve o recuo…' },
+            previousOutput: { state: 'omitted' },
+            guidance: op.guidance ?? null,
+          },
+        }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
       if (op.kind === 'setWorkflowEnabled') {
         const found = workflows.find((item) => item.id === op.workflowId)
@@ -244,6 +264,13 @@ Object.assign(dom, {
         found.enabled = op.enabled
 
         return { ok: true, value: found }
+      }
+      if (op.kind === 'saveWorkflowDraft') {
+        const found = workflows.find((item) => item.id === op.workflowId)
+
+        assert.ok(found)
+
+        return { ok: true, value: { ...found, ...op.draft, revision: found.revision + 1 } }
       }
       if (op.kind === 'startWorkflowRun') {
         const started = makeRun('555555555555555555555555', op.workflowId)
@@ -263,7 +290,6 @@ Object.assign(dom, {
           return { ok: true, value: found }
         }
         found.status = op.decision === 'approve' ? 'completed' : 'failed'
-        found.lastOutput = op.decision === 'approve' ? 'Aprovado' : 'Mudanças pedidas'
 
         return { ok: true, value: found }
       }
@@ -433,6 +459,108 @@ afterEach(() => {
   queryClient.clear()
 })
 
+test('library edits and undoes steps without starting a run', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Resumo mensal', { stages: [stageAgent, stageApproval] })]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Editar') !== undefined, 'edit menu')
+    await click(button(view.container, 'Editar'))
+    const dialog = view.container.querySelector('[data-modal]')!
+
+    await click(button(dialog, 'Adicionar aprovação'))
+    assert.equal(dialog.querySelectorAll('textarea').length, 3)
+    await click(button(dialog, 'Desfazer'))
+    assert.equal(dialog.querySelectorAll('textarea').length, 2)
+    await write(dialog, 'Confira as vendas')
+    await click(button(dialog, 'Revisar alterações'))
+    assert.match(dialog.textContent ?? '', /Antes.*Resumo mensal/)
+    assert.match(dialog.textContent ?? '', /Depois.*Resumo mensal/)
+    assert.match(dialog.textContent ?? '', /Antes.*Faça o trabalho.*Depois.*Confira as vendas/u)
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
+      false,
+    )
+    assert.equal(
+      ops.some((op) => op.kind === 'saveWorkflowDraft'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('checks the actual draft order only when asked, with shortcuts to edit and add an approval', async () => {
+  library = true
+  const finish = { ...stageAgent, key: 'finish', title: 'Ajustar entrega' }
+  const note = { ...stageAgent, key: 'note', title: 'Registrar conclusão' }
+
+  workflows = [
+    makeWorkflow(w1, 'Entrega mensal', { stages: [stageAgent, stageApproval, finish, note] }),
+  ]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Editar') !== undefined, 'the edit action')
+    await click(button(view.container, 'Editar'))
+    const dialog = view.container.querySelector('[data-modal]')!
+    const board = dialog.querySelector('[role="region"]')!
+    const path = () => dialog.querySelector('[role="status"] ol')
+    // Click the native inputs so Happy DOM runs the checkbox change handlers.
+    const checkboxes = () => [...dialog.querySelectorAll('input[type="checkbox"]')]
+    const check = button(dialog, 'Conferir ordem das aprovações')
+
+    assert.equal(checkboxes().length, 0)
+    await click(check)
+    assert.equal(checkboxes().length, 3)
+    assert.equal(path(), null)
+    assert.match(dialog.textContent ?? '', /Uma etapa pulada pode já ter feito alterações/u)
+
+    await click(checkboxes()[0])
+    assert.match(dialog.textContent ?? '', /Há uma aprovação depois da última etapa marcada/u)
+    await click(checkboxes()[1])
+    assert.deepEqual(
+      [...path()!.children].map((row) => row.textContent),
+      [
+        'Aprovar · Aprovação',
+        'Ajustar entrega · Pode alterar a entrega',
+        'Registrar conclusão · Agente',
+      ],
+    )
+    assert.equal(path()?.getAttribute('start'), '2')
+    assert.equal(button(dialog, 'Salvar rascunho')?.hasAttribute('disabled'), false)
+
+    await click(button(dialog, 'Ir para etapas'))
+    assert.equal(dom.document.activeElement, board)
+    await click(board.querySelectorAll('li > div > button[aria-label="Mover para cima"]')[2])
+    assert.equal(path(), null)
+    await click(button(board, 'Desfazer'))
+    assert.ok(path())
+
+    const checkPanel = dialog.querySelector(`[id="${check?.getAttribute('aria-controls')}"]`)!
+
+    await click(button(checkPanel, 'Adicionar aprovação'))
+    assert.equal(path(), null)
+    assert.equal(board.querySelectorAll('textarea').length, 5)
+    await click(button(board, 'Desfazer'))
+    await click(button(dialog, 'Salvar rascunho'))
+    await settle(() => ops.some((op) => op.kind === 'saveWorkflowDraft'), 'the saved draft')
+
+    const save = ops.find((op) => op.kind === 'saveWorkflowDraft')!
+
+    assert.deepEqual(save.draft.stages, [stageAgent, stageApproval, finish, note])
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
 test('lists workflows, conversation names, open runs before ended and run details', async () => {
   const view = await mount()
 
@@ -452,7 +580,7 @@ test('lists workflows, conversation names, open runs before ended and run detail
     assert.ok(first.indexOf('Aguardando sua aprovação') < first.indexOf('Concluído'))
     assert.ok(first.indexOf('Pausado') === -1)
     assert.match(first, /Aprovar o deploy\?/)
-    assert.match(first, /Última saída/)
+    assert.match(first, /Resultado da etapa /)
     assert.match(first, /Código pronto/)
     assert.match(first, /PR-1 OPEN · checks verdes/)
     assert.match(secondArticle.textContent ?? '', /Pausado/)
@@ -474,7 +602,7 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
       () => ops.some((op) => op.kind === 'decideWorkflowRun' && op.decision === 'approve'),
       'approve request',
     )
-    await settle(() => view.container.textContent?.includes('Aprovado') === true, 'approval result')
+    await settle(() => button(view.container, 'Aprovar') === undefined, 'approval result')
   } finally {
     await view.close()
   }
@@ -491,7 +619,10 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
       'reject request',
     )
     await settle(
-      () => second.container.textContent?.includes('Mudanças pedidas') === true,
+      () =>
+        [...second.container.querySelectorAll('li[data-stage-state="failed"]')].some((step) =>
+          step.textContent?.includes(stageApproval.title),
+        ),
       'reject result',
     )
     await click(button(second.container, 'Pausar'))
@@ -585,10 +716,30 @@ test('a cancelled run names the step that may still finish, then its result and 
 
   try {
     await settle(() => shows(sentence), 'the step still under way')
-    Object.assign(active, { cancelledStage: 'finished', tokens: 1200, lastOutput: 'Relato final' })
+    Object.assign(active, {
+      cancelledStage: 'finished',
+      tokens: 1200,
+      workflowRevision: 1,
+      stages: [stageAgent, stageApproval, stageNotify],
+      receipts: [
+        {
+          stageKey: 'work',
+          attempt: 0,
+          round: 0,
+          at,
+          status: 'recorded',
+          completion: 'late',
+          output: 'Relato final',
+        },
+      ],
+    })
     await act(() => queryClient.invalidateQueries())
     await settle(() => !shows(sentence), 'the finished step')
     assert.ok(shows('Terminou depois do cancelamento'))
+    const late = view.container.querySelector('li[data-stage-state="finished"] button')
+
+    assert.ok(late)
+    await click(late)
     assert.ok(shows('Relato final'))
     assert.match(view.container.textContent ?? '', /1,2\s+mil tokens/)
   } finally {
@@ -771,7 +922,7 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
     assert.match(
       (modal() as Element).textContent ?? '',
-      /Faça o trabalho.*Ele não lê a outra conversa/,
+      /Faça o trabalho.*Este servidor não mostra a prévia do repasse/,
     )
     assert.deepEqual(
       [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
@@ -798,6 +949,64 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await settle(() => modal() === null, 'the dialog to close')
   } finally {
     conversations.pop()
+    await view.close()
+  }
+})
+
+test('handoff waits for a preview of the current destination and guidance', async () => {
+  conversations.push(second, { ...second, sessionId: 's3', title: 'Caio' })
+  failedStep({ canPreviewHandoff: true })
+  const view = await mount()
+  const modal = () => view.container.querySelector('[data-modal]') as unknown as Element
+  const send = () => button(modal(), 'Passar')
+  const previews = () => ops.filter((op) => op.kind === 'previewWorkflowHandoff')
+
+  try {
+    await settle(() => !!button(view.container, 'Passar para outro Agente'), 'the failed step')
+    await click(button(view.container, 'Passar para outro Agente'))
+    await settle(() => !!modal()?.querySelector('select'), 'the destinations')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(previews().length, 0)
+
+    failures = { previewWorkflowHandoff: { status: 400, code: 'invalid_session', message: 'gone' } }
+    await choose(modal(), 'Conversa com Agente', 's2')
+    await settle(() => !!modal().querySelector('[role="alert"]'), 'preview error')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(recoveries().length, 0)
+
+    await choose(modal(), 'Conversa com Agente', 's3')
+    await settle(() => send()?.hasAttribute('disabled') === false, 'the new preview')
+    assert.ok(modal().textContent?.includes('Resumo:\n    preserve o recuo…'))
+    assert.ok(modal().textContent?.includes('Texto parcial'))
+    assert.ok(modal().textContent?.includes('Omitido'))
+
+    await write(modal(), 'Não publique.')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.ok(!modal().textContent?.includes('Resumo:\n    preserve o recuo…'))
+    await settle(() => send()?.hasAttribute('disabled') === false, 'the preview with guidance')
+    assert.ok(modal().textContent?.includes('Orientação enviada na íntegra'))
+    assert.deepEqual(previews().at(-1), {
+      kind: 'previewWorkflowHandoff',
+      projectId,
+      runId: runPaused,
+      version: 7,
+      sessionId: 's3',
+      guidance: 'Não publique.',
+    })
+
+    await click(send())
+    await settle(() => recoveries().length === 1, 'the handoff')
+    assert.deepEqual(recoveries()[0], {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: runPaused,
+      version: 7,
+      sessionId: 's3',
+      guidance: 'Não publique.',
+      choice: 'handoff',
+    })
+  } finally {
+    conversations.splice(-2)
     await view.close()
   }
 })
@@ -1413,6 +1622,84 @@ test('withheld, empty, skipped and late results are distinct and never reuse the
   }
 })
 
+test('the approval identifies the original step and leaves the earlier check out', async () => {
+  const previous = runs.find((run) => run.id === runWaiting)
+
+  assert.ok(previous)
+  const verify = { ...stageAgent, key: 'verify', title: 'Conferir vagas' }
+
+  runs = [
+    {
+      ...previous,
+      stageIndex: 2,
+      stages: [stageAgent, verify, stageApproval],
+      proof: { stageKey: verify.key, attempt: 1, round: 2, status: 'withheld' },
+      receipts: [
+        {
+          stageKey: stageAgent.key,
+          attempt: 0,
+          round: 0,
+          at,
+          status: 'recorded',
+          output: 'Primeira prova',
+        },
+        { stageKey: verify.key, attempt: 1, round: 2, at, status: 'withheld', output: null },
+      ],
+    },
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Aprovar') !== undefined, 'withheld approval')
+    const approval = button(view.container, 'Aprovar')?.parentElement?.parentElement
+
+    assert.match(
+      approval?.textContent ?? '',
+      /Resultado da etapa Conferir vagas · Resultado retido/u,
+    )
+    assert.doesNotMatch(approval?.textContent ?? '', /Código pronto|Primeira prova|PR-1/u)
+    const first = view.container.querySelector('li[data-stage-state="done"] button')
+
+    assert.ok(first)
+    await click(first)
+    assert.match(first.parentElement?.textContent ?? '', /Primeira prova/u)
+    const waiting = runs[0]
+
+    assert.ok(waiting)
+    const text = `${'x'.repeat(620)}\nConfira as importações pendentes antes de aprovar.`
+    const proof = { stageKey: verify.key, attempt: 1, round: 2, status: 'recorded' as const }
+
+    waiting.proof = proof
+    waiting.lastOutput = text
+    waiting.receipts = [
+      ...(waiting.receipts ?? []).slice(0, 1),
+      { ...proof, at, output: `${'x'.repeat(511)}…` },
+    ]
+    await act(() => queryClient.invalidateQueries())
+    const approvalDetails = () =>
+      button(view.container, 'Aprovar')?.parentElement?.parentElement?.querySelector('details')
+
+    await settle(() => Boolean(approvalDetails()), 'full proof')
+    assert.match(approvalDetails()?.querySelector('summary')?.textContent ?? '', /Conferir vagas/u)
+    assert.equal(approvalDetails()?.querySelector('p')?.textContent, text)
+    assert.doesNotMatch(first.parentElement?.textContent ?? '', /Confira as importações/u)
+
+    waiting.proof = undefined
+    waiting.receipts = []
+    await act(() => queryClient.invalidateQueries())
+    await settle(
+      () => (view.container.textContent ?? '').includes('Origem do resultado não verificada'),
+      'run without proof provenance',
+    )
+    assert.doesNotMatch(
+      view.container.textContent ?? '',
+      /Código pronto|PR-1|Confira as importações/u,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
 const incompleteList = 'Não foi possível carregar 1 fluxo de trabalho.'
 const listFailure = 'Não foi possível carregar os fluxos de trabalho.'
 const emptyList = 'Ainda não há fluxos de trabalho neste projeto.'
@@ -1726,7 +2013,38 @@ test('only a viewer who can act can skip a paused confirmation with the displaye
   }
 })
 
-test('starting a confirmation workflow sends the exact request reference', async () => {
+test('the run dialog keeps the reviewed version across a refresh from another window', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Feira', { revision: 2 })]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const dialog = view.container.querySelector('[data-modal]')
+
+    assert.ok(dialog)
+    await write(dialog, 'Maio')
+    workflows = [makeWorkflow(w1, 'Nova feira', { revision: 4 })]
+    await act(async () => queryClient.invalidateQueries())
+    await settle(() => view.container.textContent?.includes('Nova feira') === true, 'new version')
+    failures.startWorkflowRun = { status: 409, code: 'conflict', message: 'Review again' }
+    await click(button(dialog, 'Iniciar execução'))
+    assert.deepEqual(
+      ops.filter((op) => op.kind === 'startWorkflowRun'),
+      [{ kind: 'startWorkflowRun', projectId, workflowId: w1, expectedRevision: 2, input: 'Maio' }],
+    )
+    assert.equal(view.container.querySelector('[data-modal]'), null)
+    assert.ok(messages.some((text) => text.includes('A automação mudou.')))
+    assert.equal(runs.length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('starting a confirmation workflow from the library sends the exact request reference', async () => {
+  library = true
   workflows = [
     makeWorkflow(w1, 'Pedidos', {
       stages: [
@@ -1771,6 +2089,7 @@ test('starting a confirmation workflow sends the exact request reference', async
         projectId,
         workflowId: w1,
         confirmationRequest: '482',
+        expectedRevision: 1,
       },
     )
   } finally {

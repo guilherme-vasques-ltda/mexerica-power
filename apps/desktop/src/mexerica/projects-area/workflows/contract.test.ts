@@ -142,9 +142,24 @@ test('workflow operations are the routes the server mounts, per team', () => {
       projectId,
       workflowId,
       input: 'Nightly',
+      expectedRevision: 3,
     }),
-    { method: 'POST', path: `${base}/${workflowId}/runs`, body: { input: 'Nightly' } },
+    {
+      method: 'POST',
+      path: `${base}/${workflowId}/runs`,
+      body: { input: 'Nightly', expectedRevision: 3 },
+    },
   )
+  for (const expectedRevision of [0, -1, 1.1, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() =>
+      workflowsRequest(team, {
+        kind: 'startWorkflowRun',
+        projectId,
+        workflowId,
+        expectedRevision,
+      }),
+    )
+  }
   assert.deepEqual(workflowsRequest(team, { kind: 'stoppedAutomations', projectId }), {
     method: 'GET',
     path: `${base}/stopped-automations`,
@@ -375,6 +390,21 @@ test('a choice after a failed step crosses only with the version seen and a boun
   const handoff = { choice: 'handoff', sessionId: 's2', guidance: 'Shorter' } as const
 
   assert.deepEqual(workflowsRequest(team, { ...op, ...handoff }).body, { ...handoff, version: 7 })
+
+  const preview = {
+    ...op,
+    kind: 'previewWorkflowHandoff',
+    sessionId: 's2',
+    guidance: 'Shorter',
+  } as const
+
+  assert.equal(isWorkflowsOperation(preview), true)
+  assert.deepEqual(workflowsRequest(team, preview), {
+    method: 'POST',
+    path: `/teams/${team}/mexerica-projects/${projectId}/workflows/runs/${runId}/handoff-preview`,
+    body: { sessionId: 's2', guidance: 'Shorter', version: 7 },
+  })
+  assert.throws(() => workflowsRequest(team, { ...preview, sessionId: '' }))
   for (const bad of [
     { choice: 'cancel' },
     { choice: 'skip', version: undefined },
@@ -500,6 +530,20 @@ test('only a queued run with a confirmed cause retains a waiting reason', () => 
     undefined,
   )
   assert.equal(parseWorkflowRun({ ...run, queueWait: 'team_capacity' })?.queueWait, undefined)
+})
+
+test('the approval proof can only name the nearest Agent step from the original run', () => {
+  const stages = [agentStage, { ...agentStage, key: 'verify' }, approvalStage]
+  const snapshot = { ...run, workflowRevision: 1, stages, stageIndex: 2 }
+  const proof = { stageKey: 'verify', attempt: 2, round: 4, status: 'withheld' }
+
+  assert.deepEqual(parseWorkflowRun({ ...snapshot, proof })?.proof, proof)
+  assert.equal(
+    parseWorkflowRun({ ...snapshot, proof: { ...proof, stageKey: 'build' } })?.proof,
+    null,
+  )
+  assert.equal(parseWorkflowRun({ ...snapshot, proof: { ...proof, round: -1 } })?.proof, null)
+  assert.equal(parseWorkflowRun(snapshot)?.proof, undefined)
 })
 
 test('step receipts are projected onto the original Bot steps, without hidden text', () => {

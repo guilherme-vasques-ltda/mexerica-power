@@ -19,6 +19,7 @@ import { personalCredentials } from '@/models'
 import { accountRequired, chooseCredential } from './choose'
 import { githubUserInstallationIds, refreshGithubToken } from './github'
 import { isGoogleProvider, refreshGoogleToken, teamGoogleClient } from './google'
+import { isMicrosoftProvider } from './microsoft'
 import { open, seal } from './seal'
 import { refuseUnavailable } from './unavailable'
 
@@ -197,24 +198,7 @@ export async function personalOwnToken(
   return doc ? currentToken(doc) : null
 }
 
-/**
- * The member's own Personal Credentials, as the selector offers them. A Google
- * grant belongs to the team whose client issued it, so only that team offers it.
- */
-export async function ownPersonalCredentialOptions(userId: string, teamId: string) {
-  const docs = await personalCredentials()
-    .find({ userId }, { projection: { provider: 1, login: 1, teamId: 1, reconnectRequiredAt: 1 } })
-    .toArray()
-
-  return docs
-    .filter((doc) => !doc.teamId || doc.teamId === teamId)
-    .map((doc) => ({
-      id: doc._id.toHexString(),
-      provider: doc.provider,
-      login: doc.login,
-      status: doc.reconnectRequiredAt ? ('reconnect_required' as const) : ('connected' as const),
-    }))
-}
+export { ownPersonalCredentialOptions } from '@/mexerica/personal-credential-options'
 
 /** The sender's Linear token, when they connected the same workspace as this binding. */
 export async function personalLinearToken(
@@ -256,6 +240,7 @@ export async function teamCredentialFor(
     })
     .toArray()
 
+  if (isMicrosoftProvider(provider) && !connectionId && docs.length > 1) throw accountRequired(docs)
   const credential = chooseCredential(docs, connectionId)
 
   return viaComposio && !credential?.composioAccountId ? null : credential

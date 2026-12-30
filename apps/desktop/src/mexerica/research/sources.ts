@@ -1,5 +1,13 @@
 // The sources a research call brought back, read from its result to be shown under the answer.
-export type ResearchSource = { title: string; url: string; domain: string; date?: string }
+export type ResearchSource = {
+  title: string
+  url: string
+  domain: string
+  date?: string
+  readAt?: string
+  validUntil?: string
+  refreshFailed?: true
+}
 export type ResearchSources = { service: string; sources: ResearchSource[] }
 
 /** Mexerica's own tools, under each prefix a runtime gives them; another server's never match. */
@@ -43,7 +51,17 @@ function dayOf(value: unknown): string | null {
   return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value) ? value : null
 }
 
-function sourceOf(value: unknown): ResearchSource[] {
+const isoInstant = (value: unknown) =>
+  typeof value === 'string' &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString() === value
+    ? value
+    : undefined
+
+export const sourceOutdated = (source: ResearchSource, now: number) =>
+  source.refreshFailed === true || (!!source.validUntil && now >= Date.parse(source.validUntil))
+
+function sourceOf(value: unknown, isManaged: boolean): ResearchSource[] {
   const item = value as Record<string, unknown> | null
 
   if (typeof item?.url !== 'string' || !URL.canParse(item.url)) return []
@@ -52,6 +70,8 @@ function sourceOf(value: unknown): ResearchSource[] {
   if (protocol !== 'https:' && protocol !== 'http:') return []
   const title = typeof item.title === 'string' ? item.title.trim() : ''
   const date = dayOf(item.date)
+  const readAt = isManaged ? isoInstant(item.readAt) : undefined
+  const validUntil = isManaged ? isoInstant(item.validUntil) : undefined
 
   return [
     {
@@ -60,6 +80,8 @@ function sourceOf(value: unknown): ResearchSource[] {
       // Read from the address itself, so a page cannot name another site.
       domain: hostname.replace(/^www\./u, ''),
       ...(date ? { date } : {}),
+      ...(readAt && validUntil && readAt < validUntil ? { readAt, validUntil } : {}),
+      ...(isManaged && item.refreshFailed === true ? { refreshFailed: true as const } : {}),
     },
   ]
 }
@@ -71,7 +93,8 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
   const payload = payloadOf(part.output)
 
   if (typeof payload?.service !== 'string' || !Array.isArray(payload.sources)) return null
-  const sources = payload.sources.slice(0, SOURCES_MAX).flatMap(sourceOf)
+  const isManaged = payload.service === 'Mexerica' && part.toolName.endsWith('research_read_page')
+  const sources = payload.sources.slice(0, SOURCES_MAX).flatMap((item) => sourceOf(item, isManaged))
 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }

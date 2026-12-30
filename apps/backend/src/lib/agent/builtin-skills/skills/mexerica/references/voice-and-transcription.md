@@ -62,6 +62,9 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 - **A dictated answer that fails (Desktop):** when you dictate the answer to an Agent's question card and it cannot be turned into text, a notice says so. When the same recording may still work, as after a lost connection, the notice has **Try again**, which sends it once more. The text joins what is already typed in the field and is never sent by itself: read it and press **Send**. The recording stays in memory only while that notice is open: closing the notice or the answer field, answering the card, or changing team or account drops it. Each try may count again on your voice provider.
 
 ## Agent Voice / Read Aloud (Text-to-Speech)
+
+On Desktop, the app tells you when the audio is too large to play or when it was interrupted while arriving. The written reply stays in the conversation. Starting a new playback is up to you.
+
 - **Device voice (OS):** free, built-in, runs locally.
 - **Own-key read aloud (up to 4,000 chars / 32 MiB per request):**
   - **Google:** `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` (30 voices)
@@ -116,3 +119,7 @@ On Desktop, if you can connect ElevenLabs and have no working connection, open *
 ### Repeated dictation on Desktop
 
 If the person asks to send a short dictation immediately and a phrase appears unusually often, the original text stays in the draft for review. Edit it, send it as written or clear it and dictate again. This does not send a second recording to the provider.
+
+### Dictate an Inbox answer on iPhone or Android
+
+Open a regular question and tap **Other…** if the text field is hidden. Tap the microphone beside the field and then the square. Review the text added to the draft before sending. In a form only one field records at a time. Send waits until recording and transcription finish. The X cancels the take and keeps what you typed. Leaving the question or switching accounts or teams discards an unfinished recording. Credentials, approvals and dismissal reasons have no microphone.

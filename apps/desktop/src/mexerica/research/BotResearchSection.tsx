@@ -5,6 +5,7 @@ import { requestSettingsSection } from '../settings-link/openSettings'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { hasWorkingKey, RESEARCH_SERVICE_INFO } from './contract'
+import { ManagedSourceSettings } from './ManagedSourceSettings'
 import { RESEARCH_SETTINGS_SECTION } from './settings-nav'
 import { useResearchChange, useResearchOffer, useResearchState } from './use-research'
 
@@ -60,6 +61,7 @@ export function BotResearchSection({ bot, owned }: { bot: string; owned: boolean
           />
         )
       })}
+      {offer.managedSources && <ManagedSourceSettings botId={bot} userId={userId} />}
     </SettingsCard>
   )
 }

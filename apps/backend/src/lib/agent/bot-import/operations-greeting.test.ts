@@ -145,7 +145,7 @@ function templateImport(bot: Record<string, unknown>) {
     files: new Map(),
     expandedBytes: 0,
   }
-  const operations = importOperations(batch, archive, async () => {}, true)
+  const operations = importOperations(batch, archive, async () => {})
   const item = batch.items[0]!
   const source = manifest.bots[0]!
 
@@ -210,7 +210,7 @@ test('the first turn is told the template requirements', async () => {
   const batch = newImportBatch(owner, 'digest', manifest)
   const archive = { digest: 'digest', manifest, files: new Map(), expandedBytes: 0 }
 
-  await importOperations(batch, archive, async () => {}, true).bot(
+  await importOperations(batch, archive, async () => {}).bot(
     manifest.bots[0]!,
     batch.items[0]!,
     true,
@@ -301,7 +301,7 @@ test('a group chat still returns only schedule warnings', async () => {
   const item = batch.items.find((entry) => entry.kind === 'chat')!
   const selected = { ...batch, selection: { botKeys: ['research'], chatKeys: ['group'] } }
 
-  const warnings = await importOperations(selected as never, archive, async () => {}, true).chat(
+  const warnings = await importOperations(selected as never, archive, async () => {}).chat(
     manifest.chats[0]!,
     item,
     ['bot-session'],

@@ -380,7 +380,11 @@ describe('project Drive folder', () => {
     expect(await (await off.call('GET', '/capabilities')).json()).not.toHaveProperty(
       'projectDriveFolder',
     )
+    expect(await (await off.call('GET', '/capabilities')).json()).not.toHaveProperty(
+      'wikiSelection',
+    )
     expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
+      wikiSelection: 1,
       projectDriveFolder: 1,
     })
   })
@@ -587,6 +591,8 @@ describe('contract', () => {
       reposForBots: 1,
       projectCategories: 1,
       projectNotes: 1,
+      projectWiki: 1,
+      writeNotes: true,
       sealedProjectNotes: 1,
       projectDecisions: 1,
       projectDecisionWrites: 1,
@@ -621,6 +627,29 @@ describe('contract', () => {
     expect(
       (await on.call('POST', `/${id}/notes`, { kind: 'note', text: 'x', sealed: true })).status,
     ).toBe(400)
+  })
+
+  test('the Wiki edit route accepts references and capture receipts but never decision metadata', async () => {
+    const { call } = harness(true)
+    const path = `/${randomUUID()}/notes/${randomUUID()}`
+    const patch = {
+      kind: 'note',
+      text: 'Review',
+      version: 1,
+      references: [{ id: randomUUID(), revision: 1 }],
+      capture: {
+        post: 'a'.repeat(24),
+        nonce: randomUUID(),
+        expires: Date.now() + 1000,
+        stamp: 'b'.repeat(64),
+        excerpt: 'c'.repeat(64),
+      },
+    }
+
+    // A valid payload reaches the project access check. This project does not exist.
+    expect((await call('PATCH', path, patch)).status).toBe(404)
+    expect((await call('PATCH', path, { ...patch, decision: {} })).status).toBe(400)
+    expect((await call('PATCH', path, { ...patch, text: 'x'.repeat(801) })).status).toBe(400)
   })
 
   test('a project reads back with every field an app shows', async () => {

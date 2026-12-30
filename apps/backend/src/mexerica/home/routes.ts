@@ -17,10 +17,13 @@ import { hasPersonalReadRoutines } from '../automation-permissions/personal-cont
 import { createPersonalReadRoutes } from '../automation-permissions/personal-routes'
 import { createAutomationPermissionRoutes } from '../automation-permissions/routes'
 import { createHeldMessageRoutes } from '../held-messages/routes'
+import { createRoutineNoticeRoutes } from '../routine-notices/routes'
+import { createGoalRoutes } from '../goals/routes'
 import { createLoopRoutes } from '../loops/routes'
 import { createPlaceAutomationRoutes } from '../place-automations/routes'
 import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
 import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
+import { createSavingsTrialRoutes } from '../scheduled-gate/trial/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
 import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
@@ -138,10 +141,17 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   app.route('/held-messages', createHeldMessageRoutes())
   app.route('/automation-permissions', createAutomationPermissionRoutes())
   app.route('/personal-reads', createPersonalReadRoutes())
-  if (loops) app.route('/loops', createLoopRoutes())
+  app.route('/routine-notice', createRoutineNoticeRoutes())
+  if (loops) {
+    app.route('/loops', createLoopRoutes())
+    app.route('/goals', createGoalRoutes())
+  }
   if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (places) app.route('/place-automations', createPlaceAutomationRoutes())
-  if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())
+  if (gateReads) {
+    app.route('/trigger-gate-reads', createGateReadsRoutes())
+    app.route('/trigger-gate-reads', createSavingsTrialRoutes())
+  }
 
   app.get('/sections', async (c) =>
     c.json(serializeSections(await store.read(c.get('teamId'), c.get('userId')))),

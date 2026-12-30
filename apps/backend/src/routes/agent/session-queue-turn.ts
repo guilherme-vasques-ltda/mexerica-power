@@ -3,7 +3,8 @@
 // All clients share the session queue. Releasing the active turn starts the next one.
 import { randomUUID } from 'node:crypto'
 
-import { agentMessages } from '@/lib/agent/db'
+import { agentMessages, hasBeenAnswered } from '@/lib/agent/db'
+import { isBerga } from '@/mexerica/berga/marker'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import {
@@ -46,6 +47,7 @@ import type { UIMessage } from 'ai'
 export { queuedChatContext } from './session-queue-body'
 
 export type QueueableChat = {
+  contentHash?: string
   body: AgentChatBody
   conversation: AgentConversation | null
   runOwnerUserId: string
@@ -147,6 +149,7 @@ export async function admitQueueableChat(
       metadata: parseMessageMetadata(message.metadata),
     }),
     id: message.id,
+    ...(args.contentHash && { contentHash: args.contentHash }),
     chat: {
       ...args.context,
       streamId: args.streamId,
@@ -159,6 +162,15 @@ export async function admitQueueableChat(
   let queued: boolean
 
   try {
+    if (
+      release &&
+      !args.context.decisionReplyTo &&
+      (await hasBeenAnswered(sessionId, owner, message.id))
+    ) {
+      release()
+
+      return { mode: 'queued' }
+    }
     // Recheck after the claim: a replica may have accepted a wait since the first read.
     if (
       release &&
@@ -171,6 +183,7 @@ export async function admitQueueableChat(
       owner,
       sessionId,
       await inDurableOrder(item, conversation),
+      true,
     )
     if (queued && args.context.composer)
       await closeCardsForAcceptedSend(conversation, {
@@ -216,8 +229,14 @@ export async function launchQueuedChatTurn(
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
-  // Mexerica: said by its owner in a live call, now or while the Bot was busy: their own request.
-  const signedIn = voiceOriginOf(item.metadata) !== undefined && item.chat.signedIn === true
+  // An explicit review choice and a live call keep their server-recorded app provenance.
+  const ownerReview =
+    isBerga(conversation) &&
+    item.source === 'app' &&
+    item.actorUserId === conversation.userId &&
+    item.metadata?.modelHint?.required === true
+  const signedIn =
+    item.chat.signedIn === true && (ownerReview || voiceOriginOf(item.metadata) !== undefined)
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
   await assertNotBlocked(actorUserId, conversation.userId)

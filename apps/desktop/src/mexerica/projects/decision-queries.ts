@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import { retryRead } from '../../lib/query/client'
+import { queryClient, retryRead } from '../../lib/query/client'
 
 import { ProjectError, request } from './client'
 import { projectKeys } from './queries'
@@ -19,6 +19,16 @@ const retryDecision = (failures: number, error: unknown) =>
 
 export const decisionKey = ({ teamId, userId, projectId }: DecisionScope) =>
   [...projectKeys.all(teamId, userId), 'decisions', projectId] as const
+
+// Project memory and the decision explorer show the same records.
+export function refreshProjectWiki(scope: DecisionScope) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: decisionKey(scope) }),
+    queryClient.invalidateQueries({
+      queryKey: [...projectKeys.all(scope.teamId, scope.userId), 'notes', scope.projectId],
+    }),
+  ])
+}
 
 export const decisionListQuery = (scope: DecisionScope) =>
   queryOptions({

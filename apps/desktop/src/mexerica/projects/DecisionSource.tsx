@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { DecisionCheck } from '../projects-area/deliverables/DecisionCheck'
 
 import { decisionQuery } from './decision-queries'
 import { DecisionEditor } from './DecisionEditor'
@@ -29,9 +30,11 @@ export function DecisionSource({
   const [showHistory, setShowHistory] = useState(false)
   const [editor, setEditor] = useState<number | undefined>(prepare ? 0 : undefined)
   const [seeCurrent, setSeeCurrent] = useState(false)
+  const checks = useCapability(scope.teamId, 'decisionDeliveryChecks')
   const writes = useCapability(scope.teamId, 'decisionWrites')
   const query = useQuery(decisionQuery(scope, decisionId, showHistory), queryClient)
   const data = query.data
+  const deadline = data?.current.decision?.conditions.find((field) => field.kind === 'deadline')
   const replaced = version !== undefined && version !== data?.current.version && !seeCurrent
 
   if (query.isPending || query.isFetching) return <p role="status">{t('Loading…')}</p>
@@ -66,6 +69,20 @@ export function DecisionSource({
               <Button size="sm" variant="ghost" onClick={onOpenSource}>
                 {t('Open in Wiki')}
               </Button>
+            )}
+            {checks && deadline?.value.kind === 'instant' && (
+              <DecisionCheck
+                key={JSON.stringify([
+                  scope.teamId,
+                  scope.userId,
+                  scope.projectId,
+                  decisionId,
+                  data.current.version,
+                ])}
+                scope={scope}
+                decisionId={decisionId}
+                revision={data.current}
+              />
             )}
             {writes && data.canEdit && (
               <Button size="sm" variant="secondary" onClick={() => setEditor(0)}>

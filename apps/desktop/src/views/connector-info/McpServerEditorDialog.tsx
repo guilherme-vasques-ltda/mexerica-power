@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { refreshMcpServers } from '../../lib/query/mcp-servers'
 import { invalidMcpField } from '../../mexerica/mcp-editor-validation'
 import { McpIconField } from '../../mexerica/McpIconField'
+import { SavedMcpCheck } from '../../mexerica/SavedMcpCheck'
 import { saveMcpIconChange } from '../../mexerica/use-mcp-icons'
 import { HeaderFields } from '../settings/HeaderFields'
 import { Field } from '../settings/shared'
@@ -55,6 +56,8 @@ export function McpServerEditorDialog({
   onCreated?: (server: TeamMcpServer) => void
 }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(target))
+  const [saved, setSaved] = useState<TeamMcpServer>()
+  const [checkingSaved, setCheckingSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [probing, setProbing] = useState(false)
   const [probeFeedback, setProbeFeedback] = useState<ProbeFeedback | null>(null)
@@ -68,6 +71,10 @@ export function McpServerEditorDialog({
 
   useEffect(() => {
     latestSession.current = session
+
+    return () => {
+      latestSession.current = {}
+    }
   }, [session])
 
   useEffect(() => {
@@ -77,6 +84,8 @@ export function McpServerEditorDialog({
   }, [teamId, onClose])
 
   if (target !== openedFor || teamId !== openedTeam) {
+    setSaved(undefined)
+    setCheckingSaved(false)
     setOpenedFor(target)
     setOpenedTeam(teamId)
     setDraft(draftOf(teamId === openedTeam ? target : null))
@@ -87,7 +96,8 @@ export function McpServerEditorDialog({
     setSession({})
   }
 
-  const originalUrl = target && target !== 'new' ? target.url : undefined
+  const editing = saved ?? target
+  const originalUrl = editing && editing !== 'new' ? editing.url : undefined
 
   function invalidateProbe() {
     probeSeq.current += 1
@@ -95,13 +105,17 @@ export function McpServerEditorDialog({
     setProbeFeedback(null)
   }
 
-  async function probe() {
+  async function probe(server?: TeamMcpServer) {
     const opened = session
     const seq = ++probeSeq.current
 
     setProbing(true)
     setProbeFeedback(null)
-    const feedback = await runMcpServerProbe(teamId, target, draft)
+    const feedback = await runMcpServerProbe(
+      teamId,
+      server ?? editing,
+      server ? draftOf(server) : draft,
+    )
 
     if (latestSession.current === opened && probeSeq.current === seq) {
       setProbeFeedback(feedback)
@@ -110,6 +124,7 @@ export function McpServerEditorDialog({
   }
 
   async function save() {
+    if (!editing || saving) return
     const invalid = invalidMcpField(draft)
 
     if (invalid) {
@@ -123,20 +138,22 @@ export function McpServerEditorDialog({
     const opened = session
 
     try {
-      if (target === 'new') {
-        const server = await api.atlasCreateMcpServer(teamId, input)
+      const server =
+        editing === 'new'
+          ? await api.atlasCreateMcpServer(teamId, input)
+          : await api.atlasUpdateMcpServer(teamId, editing.id, input)
 
-        await saveMcpIconChange(teamId, server.id, icon)
-        if (latestSession.current === opened) onCreated?.(server)
-      } else if (target) {
-        await api.atlasUpdateMcpServer(teamId, target.id, input)
-        await saveMcpIconChange(teamId, target.id, icon)
-      }
-      toast.success(t('MCP server saved'))
       refreshMcpServers(teamId)
+      if (latestSession.current !== opened) return
+      setSaved(server)
+      setDraft(draftOf(server))
+      setIcon(undefined)
+      setCheckingSaved(true)
+      void saveMcpIconChange(teamId, server.id, icon)
+      void probe(server)
       onSaved?.()
-      if (latestSession.current === opened) onClose()
     } catch (err) {
+      if (latestSession.current !== opened) return
       toast.apiError(
         parseAtlasError(err).code === 'validation_error'
           ? t('Check that the MCP URL uses HTTPS and is allowed by your server.')
@@ -145,15 +162,33 @@ export function McpServerEditorDialog({
         { fallback: t('Check your connection and try again.') },
       )
     } finally {
-      setSaving(false)
+      if (latestSession.current === opened) setSaving(false)
     }
   }
+
+  if (checkingSaved && saved)
+    return (
+      <SavedMcpCheck
+        name={saved.name}
+        feedback={probeFeedback}
+        onClose={onClose}
+        onRetry={() => void probe(saved)}
+        onEdit={() => {
+          invalidateProbe()
+          setCheckingSaved(false)
+        }}
+        onDone={() => {
+          if (target === 'new') onCreated?.(saved)
+          onClose()
+        }}
+      />
+    )
 
   return (
     <Modal
       open={target !== null}
       onClose={onClose}
-      title={target === 'new' ? t('New MCP server') : t('Edit MCP server')}
+      title={editing === 'new' ? t('New MCP server') : t('Edit MCP server')}
       description={t(
         'Enter the HTTPS MCP endpoint, not the login page. Saving does not sign you in with OAuth.',
       )}
@@ -211,7 +246,7 @@ export function McpServerEditorDialog({
         </Field>
         <McpIconField
           teamId={teamId}
-          serverId={target && target !== 'new' ? target.id : undefined}
+          serverId={editing && editing !== 'new' ? editing.id : undefined}
           change={icon}
           onChange={setIcon}
         />

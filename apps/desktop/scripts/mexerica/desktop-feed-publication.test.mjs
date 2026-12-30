@@ -326,6 +326,17 @@ test('an older client skips releases to the frozen bridge, then uses the separat
   assert.equal(after.announcement, digest(await store.readEdge(DESKTOP_ANNOUNCEMENT)))
 
   for (const [index, [platform, suffixes]] of targets.entries()) {
+    if (platform === 'linux') {
+      // The Linux fixture ships x64 only. electron-updater otherwise reads the host Mac's arch.
+      const previous = process.env.TEST_UPDATER_ARCH
+
+      process.env.TEST_UPDATER_ARCH = 'x64'
+      t.after(() => {
+        if (previous === undefined) delete process.env.TEST_UPDATER_ARCH
+        else process.env.TEST_UPDATER_ARCH = previous
+      })
+    }
+
     const stateFile = join(directory(t), 'highest.json')
     const highest = highestVersionFile(stateFile)
     const feed = DESKTOP_FEED_NAMES[index]

@@ -50,6 +50,10 @@ export type AgentTrigger = {
   canManage?: boolean
   /** MEP-1780: this server runs one "Run now" press once, paused or not. Absent from older servers. */
   canRunNow?: true
+  /** This server offers the private e-mail notice settings for this automation. */
+  completionNoticeOffered?: true
+  /** Offered only for an owned schedule whose restrictions can be preserved. */
+  canCopy?: true
   nextRunAt?: string | null
   id: string
   userId: string
@@ -58,6 +62,8 @@ export type AgentTrigger = {
   executionAuthorizationStatus?: 'unchecked' | 'valid' | 'invalid'
   executionAuthorizationCheckedAt?: string
   executionAuthorizationError?: string
+  autoPausedAt?: string
+  autoPauseReason?: string
   teamId?: string
   name: string
   triggerType: AgentTriggerType
@@ -81,8 +87,11 @@ export type AgentTrigger = {
   requireQuote?: boolean
   quoteEditable?: true
   /** MEP-1768: `news` tells the person only when a run found something. Absent from older servers. */
+  reserve?: { hours: number; percent: number } | null
   notifyMode?: AgentTriggerNotifyMode
   /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
+  reserveUntil?: string
+  reserveOutcome?: { status: 'cancelled' | 'failed'; slot: string }
   newsRuns?: AgentTriggerNewsRun[]
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
@@ -171,6 +180,7 @@ export type UpdateAgentTriggerInput = {
   /** Only sent when the server gave `itemJobs`. */
   itemJobs?: boolean
   requireQuote?: boolean
+  reserve?: { hours: number; percent: number } | null
   notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
@@ -189,6 +199,7 @@ export type CreateAgentTriggerInput = {
   cronExpression: string
   timeZone: string
   dedupeKey: string
+  copyFrom?: { id: string; configRevision: number }
   itemJobs?: boolean
   requireQuote?: boolean
 }

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
+import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
@@ -27,6 +28,7 @@ import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
+import { enqueueCompletedSlots } from '@/mexerica/routine-notices/completed'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -74,11 +76,13 @@ type ConversationTurn = {
   PendingUserMessage,
   | 'answers'
   | 'answerSessionId'
+  | 'answerAttachments'
   | 'speaksIn'
   | 'ownTurn'
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
+  | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
 >
@@ -120,12 +124,14 @@ export async function startTriggerOrConversationTurn(
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
+    ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
+    ...(data.answerAttachments ? { answerAttachments: data.answerAttachments } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
     ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
   }
@@ -352,12 +358,9 @@ export async function runTurn(
         nuphosToken: signNuphosToken(actor, 8 * 60 * 60, data.targetSessionId),
         messages: [
           ...(publicSearch ? [] : prior),
-          ...fresh.map((message): UIMessage => ({
-            id: message.id,
-            role: 'user',
-            metadata: message.metadata,
-            parts: [{ type: 'text', text: message.renderedText }],
-          })),
+          ...(await Promise.all(
+            fresh.map((message) => decisionAnswerMessage(message, history.conversation, actor)),
+          )),
         ],
         firstMessage: target.firstMessage,
         source,
@@ -429,8 +432,11 @@ export async function runTurn(
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
     await (lost ? recordFiresStarted(fresh) : recordFiresRan(fresh))
-    if (outcome.ranToEnd && outcome.finishReason === 'stop') await recordGoodRuns(fresh)
-    else if (outcome.finishReason?.includes('connection-lost')) void recordLateGoodRuns(data, fresh)
+    if (outcome.ranToEnd && outcome.finishReason === 'stop') {
+      await recordGoodRuns(fresh)
+      if (outcome.noNews === undefined) await enqueueCompletedSlots(target.sessionId, fresh)
+    } else if (outcome.finishReason?.includes('connection-lost'))
+      void recordLateGoodRuns(data, fresh)
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {

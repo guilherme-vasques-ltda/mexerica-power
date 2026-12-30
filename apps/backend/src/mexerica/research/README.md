@@ -1,0 +1,9 @@
+# Reading one public page in a private workflow
+
+Use `researchRunDeps()` to connect the native research settings, accounts, keys, caps and meter. Keep a server-side `PageReadingPin` acquired with `pinPageReading(deps, bot, url)`, never a client-supplied pin. The pin records the normalized address, account, Agent, team, service and the revisions of the selection, key and Agent access.
+
+Call `readPinnedPage(deps, bot, turn, pin, authorize)` for each paid reading. Pass a server-side authorization function that checks the current private item, revision, owner and Agent. It runs at preparation, immediately before the request and before delivering successful content. Implement the workflow's own atomic reservation so concurrent retries return the same receipt. Use a distinct, stable turn for each workflow attempt and the same turn for all its reads. The native executor applies its existing per-turn and per-day caps. No document content, search terms or prior verdict belongs in the pin or provider request.
+
+A receipt records the server time and counted read even if the page cannot be used. Only `status: 'read'` contains the sanitized text and verified source address. Partially read pages have `truncated: true`. A changing-document workflow should use failed reads and access or revision changes as incomplete observations. Use `canReadPinnedPage` together with the private access check before returning a stored receipt. A different service, key, grant or URL requires a new, explicit workflow setup.
+
+The Desktop correction flow uses an exact complete sentence as support. It reports a contradiction when the surrounding words and unit match but one numeric value differs. Conflicting candidates, truncated material and ambiguous wording stay unproven. It records temporary statement fingerprints and evidence and does not send draft text to the service.

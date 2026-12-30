@@ -234,3 +234,20 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     expect(off.ran).toEqual([])
   },
 )
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a receipt never acknowledges a different message',
+  async () => {
+    const { send, ran } = server({ now: 'queue' })
+    const id = 'changed-content'
+
+    expect((await send(id)).status).toBe(202)
+    const changed = await send(id, {
+      messages: [{ id, role: 'user', parts: [{ type: 'text', text: 'Another request' }] }],
+    })
+
+    expect(changed.status).toBe(409)
+    expect((await send(id)).status).toBe(202)
+    expect(ran).toEqual([id])
+  },
+)

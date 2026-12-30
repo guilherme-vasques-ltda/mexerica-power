@@ -1,7 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
 
-import { z } from 'zod'
-
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
@@ -11,15 +9,17 @@ import { stopPointsForJob } from '@/mexerica/stop-points/job'
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
+import { parseSteps } from './dispatch-plan'
 import { assertMember } from './dispatch-reads'
 import { advance, ADVANCING } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView, reserveRequest } from './dispatch-store'
 import { isBerga } from './marker'
+import { assertDispatchReviewer } from './reviewer-dispatch'
+import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
 import { openRepeats } from './until/request'
-import { untilShape } from './until/types'
 
 import type {
   BergaRequestDoc,
@@ -38,51 +38,7 @@ export { bergaDispatchDeps } from './dispatch-deps'
 export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
 
-const option = z.string().trim().min(1).max(200).optional()
-const stepsShape = z
-  .array(
-    z
-      .object({
-        botId: z.string().trim().min(1).max(100),
-        title: z.string().trim().min(1).max(LIMITS.title),
-        prompt: z.string().trim().min(1).max(LIMITS.prompt),
-        runtimeId: option,
-        model: option,
-        effort: option,
-        dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
-        until: untilShape.optional(),
-      })
-      .strict(),
-  )
-  .min(1)
-  .max(LIMITS.steps)
-
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-
-function parseSteps(steps: unknown) {
-  const parsed = stepsShape.safeParse(steps)
-
-  if (!parsed.success)
-    throw new AppError(
-      400,
-      'berga_steps_invalid',
-      `Give 1 to ${String(LIMITS.steps)} steps, each with botId, a title up to ${String(LIMITS.title)} characters and a prompt up to ${String(LIMITS.prompt)}.`,
-    )
-
-  return parsed.data.map((step, index) => {
-    const dependsOn = [...new Set(step.dependsOn ?? [])].sort((a, b) => a - b)
-
-    // Only earlier steps, so the plan can never wait on itself.
-    if (dependsOn.some((dep) => dep >= index))
-      throw new AppError(
-        400,
-        'berga_steps_invalid',
-        `Step ${String(index)} may depend only on earlier steps (indexes below ${String(index)}).`,
-      )
-
-    return { ...step, dependsOn }
-  })
-}
 
 async function originOf(
   actor: ThreadActor & { originChannelId?: string },
@@ -111,14 +67,19 @@ async function originOf(
   return origin
 }
 
-async function resume(existing: BergaRequestDoc, origin: AgentConversation, stepsHash: string) {
+async function resume(
+  existing: BergaRequestDoc,
+  origin: AgentConversation,
+  stepsHash: string,
+  inline: boolean,
+) {
   if (existing.originSessionId !== origin.sessionId || existing.stepsHash !== stepsHash)
     throw new AppError(
       409,
       'berga_request_conflict',
       'This turn already delegated different steps. Check it with berga_overview; send changed work from a new turn.',
     )
-  await advance(existing._id, { inline: isBerga(origin) })
+  await advance(existing._id, { inline })
 
   return view(existing._id, 'model')
 }
@@ -133,11 +94,17 @@ async function view(id: string, audience: 'person' | 'model' = 'person') {
 
 /** A turn key identifies one request across retries. The server verifies all identities. */
 export async function dispatchBerga(
-  actor: ThreadActor & { originChannelId?: string; requestSource?: RequestSource },
+  actor: ThreadActor & {
+    originChannelId?: string
+    requestSource?: RequestSource
+    callerTurnKey?: string
+    ownerRequestId?: string
+  },
   turnKey: string,
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
   keptStopPoints?: string[],
+  delivery?: { returnToOrigin: true },
 ): Promise<BergaRequestView> {
   // Reports reach a request through the native report queue; without it nothing would come back.
   if (!redisEnabled())
@@ -151,18 +118,34 @@ export async function dispatchBerga(
   const parsed = parseSteps(steps)
   const origin = await originOf(actor)
 
+  const reviewer = reviewerOfOwnerTurn(origin, turnKey, actor.callerTurnKey)
   const scope = { teamId: actor.teamId, userId: actor.userId }
   const id = hash([actor.userId, actor.teamId, origin.sessionId, turnKey])
-  const stepsHash = hash(parsed)
+  const stepsHash = hash(reviewer ? [parsed, reviewer] : parsed)
   const existing = await bergaRequests().findOne({ _id: id })
 
-  if (existing) return resume(existing, origin, stepsHash)
+  const inline = !delivery?.returnToOrigin && isBerga(origin)
+
+  if (existing) return resume(existing, origin, stepsHash, inline)
   const bots = new Map<string, AgentConversation>()
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
+  if (reviewer) await assertDispatchReviewer(scope, actor.locale, parsed, bots, reviewer)
+  let deadlineCheckId: string | undefined
+
+  if (parsed.some((step) => step.projectDeadline)) {
+    if (!isBerga(origin) || actor.originChannelId || !actor.ownerRequestId)
+      throw new AppError(403, 'forbidden', 'Ask Berga in a private turn.')
+    const { deadlineBrief } = await import('./deadline-brief')
+
+    deadlineCheckId = (await deadlineBrief(scope, parsed, [...bots.values()])).checkId
+  }
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   const repeats = await openRepeats(parsed, bots)
+
+  if (reviewer && !reviewerOfOwnerTurn(await originOf(actor), turnKey, actor.callerTurnKey))
+    throw reviewerTurnRefused()
   const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()
@@ -171,6 +154,8 @@ export async function dispatchBerga(
 
     return {
       ...step,
+      ...(reviewer ? { requiredReviewer: reviewer } : {}),
+      ...(deadlineCheckId ? { deadlineCheckId } : {}),
       ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,
@@ -199,8 +184,8 @@ export async function dispatchBerga(
     deadlineAt: new Date(now.getTime() + LIMITS.deadlineMs),
   })
 
-  if (raced) return resume(raced, origin, stepsHash)
-  await advance(id, { inline: isBerga(origin) })
+  if (raced) return resume(raced, origin, stepsHash, inline)
+  await advance(id, { inline })
 
   return view(id, 'model')
 }
