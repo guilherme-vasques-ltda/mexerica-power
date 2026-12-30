@@ -1,6 +1,7 @@
 import type { ListedPage, PageVisibility } from '../../../shared/mexerica/pages'
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export const foldSearch = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** The pages whose name or address has every word typed, accents aside. */
 export function matchingPages(
@@ -8,10 +9,10 @@ export function matchingPages(
   query: string,
   access: PageVisibility | 'all',
 ): ListedPage[] {
-  const words = plain(query).split(/\s+/u).filter(Boolean)
+  const words = foldSearch(query).split(/\s+/u).filter(Boolean)
 
   return pages.filter((page) => {
-    const text = plain(`${page.title} ${page.slug} ${page.url}`)
+    const text = foldSearch(`${page.title} ${page.slug} ${page.url}`)
 
     return (access === 'all' || page.visibility === access) && words.every((w) => text.includes(w))
   })

@@ -86,7 +86,10 @@ export async function listPublicLinkInventory(
       : [],
   ])
   const check = rows.length ? permissions(await actorFor(space.teamId, userId)) : null
-  const visible = await Promise.all(rows.map(async (row) => ({ row, access: await check?.(row) })))
+  const checked = await Promise.all(rows.map(async (row) => ({ row, access: await check?.(row) })))
+  const visible = checked.flatMap(({ row, access }) =>
+    !access || ('titleOnly' in access && access.titleOnly) ? [] : [{ row, access }],
+  )
 
   const row = (item: Item, may: boolean) => {
     const link = directLinks.get(keyOf(item))
@@ -100,7 +103,7 @@ export async function listPublicLinkInventory(
   for (const folder of [
     ...paths,
     ...(space.folders ?? []),
-    ...visible.flatMap(({ row, access }) => (access && !access.titleOnly ? [row.head.folder] : [])),
+    ...visible.map(({ row }) => row.head.folder),
   ]) {
     const steps = ancestors(folder)
     const publicRoot = steps.findLastIndex((path) => inherited.has(path))
@@ -113,15 +116,11 @@ export async function listPublicLinkInventory(
       row({ kind: 'folder', item, name: basename(item), folder: parent(item) }, write),
     ),
     ...files.map(({ _id: item, name, folder }) => row({ kind: 'file', item, name, folder }, write)),
-    ...visible.flatMap(({ row: doc, access }) =>
-      access && !access.titleOnly
-        ? [
-            row(
-              { kind: 'document', item: doc._id, name: doc.head.title, folder: doc.head.folder },
-              access.canManage,
-            ),
-          ]
-        : [],
+    ...visible.map(({ row: doc, access }) =>
+      row(
+        { kind: 'document', item: doc._id, name: doc.head.title, folder: doc.head.folder },
+        access.canManage,
+      ),
     ),
   ]
 }

@@ -162,6 +162,7 @@ export function registerPublicLinks(
 
   app.get(base, async (c) => {
     const access = await enter(c)
+
     if (c.req.query('inventory') === 'true') return c.json({ items: await inventory(access) })
     const may = rightsOf(access)
     const rows = await publicLinks().find({ spaceId: access.space._id }).toArray()

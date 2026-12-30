@@ -8,8 +8,9 @@ import { t } from '../../i18n'
 
 import { ModalBody } from '../dialog/ModalLayout'
 import { useStorageCapabilities } from '../files/use-bot-files'
+import { foldSearch } from '../pages/page-search'
 
-import { DriveLinksSection, foldSearch } from './DriveLinksSection'
+import { DriveLinksSection } from './DriveLinksSection'
 import { PagesLinksSection } from './PagesLinksSection'
 
 import type { DriveTarget } from '../drive/contract'

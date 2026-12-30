@@ -102,6 +102,7 @@ const shared = async (user: string, space: string, kind: string, item: string) =
 }
 const links = async (user: string, space: string) =>
   (await json<{ links: Link[] }>(call(user, `${space}/links`))).links
+
 type InventoryItem = Link & { name: string; folder: string; direct: boolean; via: string[] }
 const inventory = async (user: string, space: string) =>
   (await json<{ items: InventoryItem[] }>(call(user, `${space}/links?inventory=true`))).items

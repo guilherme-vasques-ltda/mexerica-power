@@ -12,6 +12,7 @@ import { LoadFailed } from '../../views/settings/shared'
 import { deletePublicLink, driveChoices, publicLinkInventory } from '../drive/client'
 import { scopeOptions, targetKey } from '../drive/library'
 import { publicLinksKey } from '../drive/usePublicLinks'
+import { foldSearch } from '../pages/page-search'
 
 import { ConfirmChange } from './ConfirmChange'
 import { LinkActions } from './LinkActions'
@@ -171,9 +172,6 @@ function DriveLinkRows({ target, teamId, userId, search, focusSearch }: RowsProp
 }
 
 const kinds = () => ({ document: t('Document'), file: t('File'), folder: t('Folder') })
-
-export const foldSearch = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 function DriveLinkRow({ item, onSelect }: { item: PublicLinkInventoryItem; onSelect: () => void }) {
   return (
