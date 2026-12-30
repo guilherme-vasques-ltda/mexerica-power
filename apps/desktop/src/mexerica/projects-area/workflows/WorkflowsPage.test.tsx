@@ -494,18 +494,19 @@ test('checks the actual draft order only when asked, with shortcuts to edit and 
     const dialog = view.container.querySelector('[data-modal]')!
     const board = dialog.querySelector('[role="region"]')!
     const path = () => dialog.querySelector('[role="status"] ol')
-    const marked = () => [...dialog.querySelectorAll('[role="checkbox"]')]
+    // Click the native inputs so Happy DOM runs the checkbox change handlers.
+    const checkboxes = () => [...dialog.querySelectorAll('input[type="checkbox"]')]
     const check = button(dialog, 'Conferir ordem das aprovações')
 
-    assert.equal(marked().length, 0)
+    assert.equal(checkboxes().length, 0)
     await click(check)
-    assert.equal(marked().length, 3)
+    assert.equal(checkboxes().length, 3)
     assert.equal(path(), null)
     assert.match(dialog.textContent ?? '', /Uma etapa pulada pode já ter feito alterações/u)
 
-    await click(marked()[0])
+    await click(checkboxes()[0])
     assert.match(dialog.textContent ?? '', /Há uma aprovação depois da última etapa marcada/u)
-    await click(marked()[1])
+    await click(checkboxes()[1])
     assert.deepEqual(
       [...path()!.children].map((row) => row.textContent),
       [

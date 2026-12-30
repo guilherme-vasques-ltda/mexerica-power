@@ -21,6 +21,7 @@ export function DraftApprovalCheck({
   const [open, setOpen] = useState(false)
   const [changes, setChanges] = useState<ReadonlySet<string>>(() => new Set())
   const panelId = useId()
+
   if (!steps.some((step) => step.kind === 'agent_step')) return null
   const coverage = checkApprovalCoverage(steps, changes)
 
