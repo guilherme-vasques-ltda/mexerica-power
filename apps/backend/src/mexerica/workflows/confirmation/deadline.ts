@@ -17,7 +17,11 @@ import { authorizedRunRoom } from '../step-bot'
 import { workflowRuns } from '../store'
 
 import { deadlineCopy } from './deadline-copy'
-import { CONFIRMATION_DEADLINE_SENDER, CONFIRMATION_REASON } from './model'
+import {
+  CONFIRMATION_DEADLINE_ID_PREFIX,
+  CONFIRMATION_DEADLINE_SENDER,
+  CONFIRMATION_REASON,
+} from './model'
 
 import type { WorkflowRun } from '../store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -31,9 +35,13 @@ const RETRY_MS = 5 * 60_000
 class SupersededDeadlineNotice extends Error {}
 
 const messageId = ({ teamId }: WorkflowRun, { key }: ConfirmationDeadlineNotice) =>
-  `workflow-confirmation-deadline:${teamId}:${key}`
+  `${CONFIRMATION_DEADLINE_ID_PREFIX}${teamId}:${key}`
 
-type Destination = { sessionId: string; requireConversation: Filter<AgentConversation> }
+type Destination = {
+  sessionId: string
+  requireConversation: Filter<AgentConversation>
+  senderId?: 'nuphos:chat'
+}
 
 const privateConversation = {
   kind: { $ne: 'channel' },
@@ -60,6 +68,7 @@ async function privateDestination(
     if (chat && internal(chat, teamId, await externalLinks([chat.sessionId]))) {
       return {
         sessionId: chat.sessionId,
+        senderId: 'nuphos:chat',
         requireConversation: {
           ...privateTopicRoom(origin),
           public: { $ne: true },
@@ -137,7 +146,7 @@ async function deliver(
         id: messageId(run, notice),
         role: 'user',
         parts: [{ type: 'text', text: `${body}\n\n${stage.title}` }],
-        metadata: systemSender(CONFIRMATION_DEADLINE_SENDER, BRAND_NAME),
+        metadata: systemSender(destination.senderId ?? CONFIRMATION_DEADLINE_SENDER, BRAND_NAME),
       },
     ],
   })

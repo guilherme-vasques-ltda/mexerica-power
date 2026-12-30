@@ -2,7 +2,7 @@
 import { plainText } from '@/lib/push/turn-outcome'
 import { perTranscript } from '@/mexerica/chat-list/per-transcript'
 import { newestMessagesOf } from '@/mexerica/chat-list/newest-messages'
-import { CONFIRMATION_DEADLINE_SENDER } from '@/mexerica/workflows/confirmation/model'
+import { CONFIRMATION_DEADLINE_ID_PATTERN } from '@/mexerica/workflows/confirmation/model'
 
 import { agentMessages } from './db/shared'
 import { parseMessageMetadata } from './message-metadata'
@@ -34,7 +34,7 @@ const SHOWN = {
   // Skip system wake-ups, but show a confirmation deadline meant for the reader.
   $or: [
     { 'metadata.sender.type': { $ne: 'system' } },
-    { 'metadata.sender.id': CONFIRMATION_DEADLINE_SENDER },
+    { messageId: CONFIRMATION_DEADLINE_ID_PATTERN },
   ],
 }
 

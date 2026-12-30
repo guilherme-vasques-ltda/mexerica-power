@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { channelNoticeSender, withChannelPosts } from '@/lib/agent/channel-wake'
 import { agentConversations, agentMessages, appendConversationMessages } from '@/lib/agent/db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { lastMessagesOf } from '@/lib/agent/last-message'
@@ -181,6 +182,28 @@ async function noticeRoom(id: string, extra: Partial<AgentConversation>) {
 
 const noticeBerga = (id: string) =>
   noticeRoom(id, { title: 'Berga', metadata: { source: BERGA_SOURCE } })
+
+async function withBotDeadline(check: (chatId: string, messageId: string) => Promise<void>) {
+  const chatId = `${sessionId}-deadline-chat`
+
+  await agentConversations().updateOne({ sessionId }, { $set: { avatar: '07-ada' } })
+  await noticeRoom(chatId, { kind: 'channel', agentSessionIds: [sessionId] })
+  try {
+    const run = await runFor('482')
+
+    await sweepWorkflows(at(1000))
+    const open = (await status(run))!
+    const deadline = open.stageDeadlineAt!
+    const messageId = `workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`
+
+    await sweepWorkflows(deadline)
+    await check(chatId, messageId)
+  } finally {
+    await agentMessages().deleteMany({ sessionId: chatId, userId })
+    await agentConversations().deleteOne({ sessionId: chatId, userId })
+    await agentConversations().updateOne({ sessionId }, { $unset: { avatar: '' } })
+  }
+}
 
 const workflowFlags = {
   workflows: config.mexericaWorkflows,
@@ -899,4 +922,61 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       }
     },
   )
+
+  test('the Bot chat keeps the full deadline as a record released apps can render', async () => {
+    await withBotDeadline(async (chatId, messageId) => {
+      const notice = await agentMessages().findOne({ sessionId: chatId, userId, messageId })
+
+      expect(notice).toMatchObject({
+        role: 'user',
+        metadata: { sender: { type: 'system', id: 'nuphos:chat', displayName: 'Mexerica' } },
+        parts: [
+          {
+            type: 'text',
+            text: 'The confirmation deadline passed. Review the run to decide how to continue.\n\nConfirmation',
+          },
+        ],
+      })
+    })
+  })
+
+  test('the Bot has no request to answer until a person posts, and reads that post only once', async () => {
+    await withBotDeadline(async (chatId) => {
+      const readWake = () =>
+        withChannelPosts(sessionId, userId, [
+          {
+            source: 'agent.resource',
+            metadata: channelNoticeSender(teamId, { sessionId: chatId }, 'Agent'),
+            renderedText: '',
+          },
+        ])
+
+      expect((await readWake()).messages).toEqual([])
+      await appendConversationMessages({
+        sessionId: chatId,
+        userId,
+        teamId,
+        messages: [
+          {
+            id: 'follow-up',
+            role: 'user',
+            parts: [{ type: 'text', text: 'Please check the order.' }],
+            metadata: {
+              version: 1,
+              sender: { type: 'user', id: userId, displayName: 'Owner' },
+              source: 'nuphos',
+              sentAt: at(62_000).toISOString(),
+            },
+          },
+        ],
+      })
+      const turn = await readWake()
+
+      expect(turn.messages).toHaveLength(1)
+      expect(turn.messages[0]?.renderedText).toContain('Please check the order.')
+      expect(turn.messages[0]?.renderedText).not.toContain('The confirmation deadline passed')
+      await turn.markRead()
+      expect((await readWake()).messages).toEqual([])
+    })
+  })
 })
