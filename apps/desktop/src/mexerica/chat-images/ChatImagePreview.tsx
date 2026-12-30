@@ -7,6 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
+import { ChatImageComparison, chatImageFrame } from './ChatImageComparison'
 import { chatImageDate, chatImageOrigin } from './chatImageCopy'
 import { useChatImageUrl } from './useChatImageUrl'
 
@@ -15,6 +16,7 @@ import type { ChatImageAttachment, ChatImageScope } from '../../../shared/mexeri
 export function ChatImagePreview({
   scope,
   attachment,
+  comparisonSourceId,
   number,
   canEdit,
   full,
@@ -24,6 +26,7 @@ export function ChatImagePreview({
 }: {
   scope: ChatImageScope
   attachment: ChatImageAttachment | undefined
+  comparisonSourceId?: string
   number: number
   canEdit: boolean
   full: boolean
@@ -50,26 +53,24 @@ export function ChatImagePreview({
   return (
     <>
       <ModalBody className="space-y-2">
-        <div className="flex aspect-square max-h-[50vh] w-full items-center justify-center overflow-hidden rounded-lg border border-line-control bg-surface-sunken">
-          {missing ? (
+        {attachment && image.url ? (
+          <ChatImageComparison
+            key={JSON.stringify([scope.teamId, scope.sessionId, attachment.id, comparisonSourceId])}
+            scope={scope}
+            originalId={comparisonSourceId}
+            edited={image.url}
+            alt={t('Image {number}, created {date}', {
+              number,
+              date: chatImageDate(attachment.createdAt),
+            })}
+          />
+        ) : (
+          <div className={chatImageFrame}>
             <p role="status" className="px-6 text-center text-[13px] text-secondary">
-              {t('This image is no longer on this computer.')}
+              {missing ? t('This image is no longer on this computer.') : t('Loading…')}
             </p>
-          ) : image.url ? (
-            <img
-              src={image.url}
-              alt={t('Image {number}, created {date}', {
-                number,
-                date: chatImageDate(attachment.createdAt),
-              })}
-              className="size-full object-contain"
-            />
-          ) : (
-            <p role="status" className="text-[13px] text-secondary">
-              {t('Loading…')}
-            </p>
-          )}
-        </div>
+          </div>
+        )}
         {attachment && (
           <p className="text-[12px] text-tertiary">
             {t('Image {number}', { number })} · {chatImageDate(attachment.createdAt)}

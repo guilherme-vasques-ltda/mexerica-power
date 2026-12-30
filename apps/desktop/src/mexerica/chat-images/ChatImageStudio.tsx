@@ -27,7 +27,7 @@ import type { ChatImageFormValue } from './chatImageDraft'
 
 type View =
   | { kind: 'list' }
-  | { kind: 'image'; id: string }
+  | { kind: 'image'; id: string; comparisonSourceId?: string }
   | { kind: 'form'; sourceId?: string }
   | { kind: 'meta' }
 
@@ -69,6 +69,8 @@ export function ChatImageStudio({
   const shownId =
     view.kind === 'image' ? view.id : view.kind === 'form' && !consent ? view.sourceId : undefined
   const shown = attachments.find((item) => item.id === shownId)
+  const originalId = view.kind === 'image' ? view.comparisonSourceId : undefined
+  const original = attachments.find(({ id }) => id === originalId)
 
   function openForm(sourceId?: string) {
     const choices = sourceId ? editing : creating
@@ -103,7 +105,11 @@ export function ChatImageStudio({
       )
       setForm((current) => ({ ...current, prompt: '' }))
       references.reset()
-      setView({ kind: 'image', id: result.attachment.id })
+      setView({
+        kind: 'image',
+        id: result.attachment.id,
+        comparisonSourceId: result.comparisonSourceId,
+      })
     } else if (result.reason === 'saved_pending_access') {
       setForm((current) => ({ ...current, prompt: '' }))
       references.reset()
@@ -170,6 +176,7 @@ export function ChatImageStudio({
         <ChatImagePreview
           scope={scope}
           attachment={shown}
+          comparisonSourceId={original?.id}
           number={shown ? attachments.indexOf(shown) + 1 : 0}
           canEdit={canEdit}
           full={full}

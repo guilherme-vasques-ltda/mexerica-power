@@ -293,7 +293,11 @@ test('requires a single confirmation, generates one PNG, reopens it, edits only 
     reason: 'invalid',
   })
   assert.equal(requests.length, 1)
-  assert.equal((await service.run(1, prepare(askEdit))).ok, true)
+  const edited = await service.run(1, prepare(askEdit))
+
+  assert.ok(edited.ok)
+  assert.equal(edited.comparisonSourceId, id)
+  assert.ok(!(await reopened.list(scope))?.attachments.some((item) => 'comparisonSourceId' in item))
   assert.equal(requests[1]?.url, `${endpoint}/images/edits`)
   assert.deepEqual(JSON.parse(String(requests[1]?.init?.body)), {
     model: sunburst,
@@ -610,6 +614,44 @@ test('saved bytes remain tied to their original conversation and attachment ID',
 
 const square = { aspectRatio: '1:1', resolution: '1K', preview: false }
 
+test('an advanced edit reports only the sole saved image actually used', async (t) => {
+  const { owner, state, store, service, root } = fixture(t)
+  const conversation = imageConversation(owner, scope)
+  const first = store().save(conversation, pngFixture(64, 64, 15))
+  const second = store().save(conversation, pngFixture(64, 64, 80))
+
+  state.respond = async () => Response.json({ data: [picture] })
+  const work = { ...draft, output: square }
+  const prepared = await service.prepareAdvanced(1, scope, {
+    ...work,
+    references: [{ kind: 'gallery', id: second.id }],
+  })
+
+  assert.ok(prepared.ok)
+  const result = await service.run(1, prepared.approvalId)
+
+  assert.ok(result.ok)
+  assert.equal(result.comparisonSourceId, second.id)
+  assert.notEqual(result.comparisonSourceId, first.id)
+
+  const file = path.join(root, 'reference.png')
+
+  writeFileSync(file, pngFixture(64, 64, 128))
+  const chosen = await service.pickReferences(1, scope, 1, async () => [file])
+
+  assert.ok(chosen.ok)
+  const fileEdit = await service.prepareAdvanced(1, scope, {
+    ...work,
+    references: [{ kind: 'file', id: chosen.files[0].id }],
+  })
+
+  assert.ok(fileEdit.ok)
+  const fromFile = await service.run(1, fileEdit.approvalId)
+
+  assert.ok(fromFile.ok)
+  assert.equal(fromFile.comparisonSourceId, undefined)
+})
+
 test('advanced approval binds 16 mixed images in order, output dimensions and a single send', async (t) => {
   const { owner, root, state, store, service, requests } = fixture(t)
   const { id } = store().save(imageConversation(owner, scope), pngFixture(64, 64, 151))
@@ -678,6 +720,7 @@ test('advanced approval binds 16 mixed images in order, output dimensions and a 
   const result = await service.run(1, approval.approvalId, (event) => events.push(event))
 
   assert.ok(result.ok)
+  assert.equal(result.comparisonSourceId, undefined)
   assert.deepEqual(await service.read(scope, result.attachment.id), Uint8Array.from(generated))
   assert.equal(requests.length, 1)
   assert.equal(requests[0].url, `${endpoint}/images/edits`)

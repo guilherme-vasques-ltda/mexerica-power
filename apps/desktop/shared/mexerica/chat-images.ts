@@ -55,7 +55,9 @@ export type ChatImageFailure = {
 export type ChatImagePrepared = { ok: true; approvalId: string } | ChatImageFailure
 export type ChatImageAdvancedPrepared =
   { ok: true; approvalId: string; quote: ChatImageAdvancedQuote } | ChatImageFailure
-export type ChatImageResult = { ok: true; attachment: ChatImageAttachment } | ChatImageFailure
+// The original is returned for the fresh edit only. The gallery does not persist the pairing.
+export type ChatImageResult =
+  { ok: true; attachment: ChatImageAttachment; comparisonSourceId?: string } | ChatImageFailure
 
 export const CHAT_IMAGE_DIRECT_QUALITIES = ['low', 'medium'] as const
 export type ChatImageDirectQuality = (typeof CHAT_IMAGE_DIRECT_QUALITIES)[number]

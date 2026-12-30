@@ -62,14 +62,18 @@ export function createImageDispatch({
     bytes: Buffer,
     access: ChatImageAccess,
     signal: AbortSignal,
-    origin?: ChatImageOrigin,
+    details: { origin?: ChatImageOrigin; comparisonSourceId?: string },
   ): ChatImageResult {
     signal.throwIfAborted()
     try {
-      const attachment = store.save(conversation, bytes, origin)
+      const attachment = store.save(conversation, bytes, details.origin)
 
       return access === 'allowed'
-        ? { ok: true, attachment }
+        ? {
+            ok: true,
+            attachment,
+            ...(details.comparisonSourceId && { comparisonSourceId: details.comparisonSourceId }),
+          }
         : { ok: false, reason: 'saved_pending_access' }
     } catch {
       return storageFailed
@@ -127,9 +131,8 @@ export function createImageDispatch({
     progress?.('saving')
 
     return saveAttachment(conversation, reply.bytes, allowed, signal, {
-      provider: access.provider,
-      model: access.model,
-      operation: access.operation,
+      origin: { provider: access.provider, model: access.model, operation: access.operation },
+      comparisonSourceId: draft.sourceId,
     })
   }
 
@@ -228,7 +231,11 @@ export function createImageDispatch({
 
     progress?.('saving')
 
-    return saveAttachment(conversation, reply.bytes, access, signal)
+    const onlyReference = job.advanced?.references.length === 1 ? galleryReferences?.[0] : undefined
+
+    return saveAttachment(conversation, reply.bytes, access, signal, {
+      comparisonSourceId: job.advanced ? onlyReference?.id : draft.sourceId,
+    })
   }
 
   return (job: ImageWork, signal: AbortSignal, progress?: ImageProgress) => {
