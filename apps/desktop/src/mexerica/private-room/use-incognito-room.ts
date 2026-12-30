@@ -83,17 +83,16 @@ export function useIncognitoRoom(
    * Opens the room. With no confirmation main decides alone (this computer, or
    * the pinned host); a confirmation names the device and code the person saw,
    * and if main finds another key by then, the new code is shown to check again.
-   * One nobody `asked` for (the panel was left open) closes quietly when it fails.
    */
   const begin = useCallback(
-    async (confirmed?: { deviceId: string; fingerprint: string }, asked = true) => {
+    async (confirmed?: { deviceId: string; fingerprint: string }) => {
       if (!context.active || incognitoPanel().bot !== bot) return
       const attempt = Symbol('incognito opening')
       const opening = incognitoOpening()
       const stillCurrent = () => current.current === attempt && incognitoOpening() === opening
       const failed = (err: unknown) => {
         if (!stillCurrent()) return
-        if (asked) sayRefused(err)
+        sayRefused(err)
         setIncognitoPanel({ bot: null })
       }
 
@@ -126,18 +125,20 @@ export function useIncognitoRoom(
   const confirm = (host: PrivateHost) =>
     startedIn === context && void begin({ deviceId: host.deviceId, fingerprint: host.fingerprint })
 
-  // Starts once per Bot, after the panel shows; a new chat starts again by its own button.
+  // Starts once per Bot, after the panel shows; a new chat starts again by its own button. A panel
+  // left open closes instead: opening reads the Vault key, and macOS may ask for a password then.
   const started = useRef(rooms.has(bot))
 
   useEffect(() => {
     if (!active || started.current || known === undefined) return
     const timer = setTimeout(() => {
       started.current = true
-      void begin(undefined, takeIncognitoClick())
+      if (takeIncognitoClick()) void begin()
+      else if (incognitoPanel().bot === bot) setIncognitoPanel({ bot: null })
     }, 0)
 
     return () => clearTimeout(timer)
-  }, [active, begin, known])
+  }, [active, begin, bot, known])
 
   const read = useCallback(async () => {
     if (!room) return

@@ -153,8 +153,26 @@ final class ChannelSession {
     /// A pushed change waits to be read: more changes before that read need no read of their own.
     private var changePending = false
 
-    /// Follows the team's changes, waking the chat for its own, and reconnects with backoff.
+    /// Follows the team's changes, waking the chat for its own.
     private func followChanges(_ wake: AsyncStream<Wake>.Continuation) async {
+        // Three missed 5 s heartbeats is a dead stream.
+        await Self.followChanges(token: token, teamId: teamId, idleTimeout: .seconds(15)) { [self] change in
+            switch change {
+            case .up: wake.yield(.up)
+            case .down: wake.yield(.down)
+            case .changed(let sessionId):
+                guard !changePending, sessionId == channelId else { return }
+                changePending = true
+                wake.yield(.changed)
+            }
+        }
+    }
+
+    /// The team's change stream coming up or going down, or a conversation it names.
+    enum TeamChange: Sendable { case up, down, changed(String) }
+
+    /// Follows which of the team's conversations change and reconnects with backoff, until cancelled.
+    static func followChanges(token: String, teamId: String, idleTimeout: Duration, heard: @escaping @MainActor (TeamChange) -> Void) async {
         var failures = 0
         while !Task.isCancelled {
             var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: "teams/\(teamId)/agent-changes"))
@@ -165,17 +183,17 @@ final class ChannelSession {
             request.timeoutInterval = 60
             let started = ContinuousClock.now
             do {
-                // Three missed 5 s heartbeats is a dead stream.
-                for try await event in SSEClient.events(for: request, idleTimeout: .seconds(15), onOpen: { wake.yield(.up) })
-                where !changePending && JSONValue.parse(event.data)?["sessionId"]?.stringValue == channelId {
-                    changePending = true
-                    wake.yield(.changed)
+                let (opens, open) = AsyncStream.makeStream(of: Void.self)
+                let opened = Task { for await _ in opens where !Task.isCancelled { heard(.up) } }
+                defer { open.finish(); opened.cancel() }
+                for try await event in SSEClient.events(for: request, idleTimeout: idleTimeout, onOpen: { open.yield() }) {
+                    if let sessionId = JSONValue.parse(event.data)?["sessionId"]?.stringValue { heard(.changed(sessionId)) }
                 }
             } catch SSEClient.Failure.badStatus(404, _) {
-                // A backend from before the push has no such route: the chat keeps polling.
+                // A backend from before the push has no such route: who follows keeps polling.
                 return
             } catch {}
-            wake.yield(.down)
+            heard(.down)
             failures = ContinuousClock.now - started > .seconds(30) ? 1 : failures + 1
             try? await Task.sleep(for: .milliseconds(min(30_000, 500 << min(failures, 6))))
         }

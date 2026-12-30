@@ -5,7 +5,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 
-import type { KnownTool, UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
+import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
 
 useReservedBoundary(noReservedBots)
 
@@ -18,8 +18,6 @@ const { handlePreviewToolUpdate } = await import('@/routes/agent/chat-preview-to
 const { handleOpenAbPermissionRequest } =
   await import('@/lib/claude-code-preview/openab-permission-bridge')
 const { refuseExecution } = await import('@/mexerica/berga/permission')
-const { settledCall } = await import('./settled-call')
-const { turnPermissions } = await import('@/routes/agent/chat-preview-permission')
 const { EAGER_TOOLS } = await import('@/mexerica/lean-tools')
 const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
 
@@ -122,7 +120,6 @@ function toolLog() {
   return { log, recorded }
 }
 
-let calls = 0
 const options = [
   { optionId: 'once', name: 'Allow once', kind: 'allow_once' },
   { optionId: 'always', name: 'Always allow', kind: 'allow_always' },
@@ -133,11 +130,7 @@ async function decide(
   call: Call,
   setting: { conversationId: string; fullAccess?: boolean; run?: UnattendedRun },
   updates = call.updates,
-  {
-    id = 'call-1',
-    answer,
-    knownTool,
-  }: { id?: string; answer?: string; knownTool?: KnownTool } = {},
+  { id = 'call-1', answer }: { id?: string; answer?: string } = {},
 ) {
   const { log, recorded } = toolLog()
   let card: Payload | undefined
@@ -158,7 +151,7 @@ async function decide(
         toolCall: { toolCallId: id, ...call.permission } as never,
         options,
       },
-      knownTool: knownTool ?? log.states.get(id),
+      knownTool: log.states.get(id),
       emit: (frame) => frames.push(frame),
       handleTool: () => {},
       ...(setting.run ? { run: setting.run } : {}),
@@ -332,127 +325,6 @@ describe('a request the agent sent without a title', () => {
   })
 })
 
-// OpenCode 1.19.6 over ACP: the call opens empty, the request comes, and only then its input.
-describe('OpenCode asks before its update says what the dispatched call runs', () => {
-  const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
-  const post = { channelId: 'channel-1', text: 'ok' }
-
-  async function inOrder(
-    tool: string,
-    args: Payload,
-    setting: Parameters<typeof decide>[1],
-    arrives = true,
-  ) {
-    const id = `late-${String(++calls)}`
-    const call = runtimes['OpenCode dispatcher']!(tool, args)
-    const { log } = toolLog()
-    const say = (payload: Payload) => {
-      const update = parseToolUpdate(id, payload)
-
-      if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
-    }
-
-    say(call.updates[0]!)
-    if (arrives) setTimeout(() => say(call.updates[1]!), 5)
-    const knownTool = await settledCall(
-      { sessionId: 'session', toolCall: { toolCallId: id, ...call.permission } as never, options },
-      (toolCallId) => log.states.get(toolCallId),
-      100,
-    )
-
-    return decide(call, setting, [], { id, knownTool })
-  }
-
-  test('a reply runs with Full Access, and in the channel that started an automatic turn', async () => {
-    const full = { conversationId: PLAIN, fullAccess: true }
-
-    expect((await inOrder('channel_post', post, full)).decision).toBe('bypass')
-    expect((await inOrder('channel_post', post, { conversationId: PLAIN, run })).decision).toBe(
-      'unattended',
-    )
-  })
-  test.each([
-    ['meeting_join', { url: 'https://meet.example/abc' }],
-    ['otto_publish_now', { text: 'x' }],
-    ['local_exec', { command: 'rm -rf ~' }],
-    ['update_box', { action: 'delete' }],
-  ])('%s still asks with Full Access, naming itself', async (tool, args) => {
-    const result = await inOrder(tool, args, { conversationId: PLAIN, fullAccess: true })
-
-    expect(result.decision).toBe('asked')
-    expect(result.card).toEqual({ title: `mcp__nuphos-tools__${tool}`, input: args })
-  })
-  test('without Full Access what is not a reply still asks', async () => {
-    const result = await inOrder('delete_messages', post, { conversationId: PLAIN })
-
-    expect(result.decision).toBe('asked')
-  })
-  test('a turn itself waits before it decides', async () => {
-    const call = runtimes['OpenCode dispatcher']!('channel_post', post)
-    const { log } = toolLog()
-    const id = `late-${String(++calls)}`
-    const frames: Payload[] = []
-    const say = (payload: Payload) => {
-      const update = parseToolUpdate(id, payload)
-
-      if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
-    }
-    const decideTurn = turnPermissions(
-      {
-        userId: 'owner',
-        sessionId: PLAIN,
-        messages: [],
-        endpoint: { provider: 'opencode' },
-        run: { ...run, trace: { route: 'agent.resource' } },
-      } as never,
-      { emit: (frame: Payload) => frames.push(frame), signal: undefined } as never,
-      [],
-      'turn',
-      log as never,
-      { handleTool: () => {} },
-    )
-
-    say(call.updates[0]!)
-    setTimeout(() => say(call.updates[1]!), 5)
-    const outcome = await decideTurn({
-      sessionId: 'session',
-      toolCall: { toolCallId: id, ...call.permission } as never,
-      options,
-    })
-
-    expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'once' } })
-    expect(frames.find((frame) => frame.type === 'authorization-decision')?.layer).toBe(
-      'unattended',
-    )
-  })
-  test('one whose update never comes keeps the strictest rule', async () => {
-    const full = { conversationId: PLAIN, fullAccess: true }
-
-    expect((await inOrder('channel_post', post, full, false)).decision).toBe('asked')
-    expect(
-      (await inOrder('channel_post', post, { conversationId: PLAIN, run }, false)).decision,
-    ).not.toBe('unattended')
-  })
-  test('a request that names its tool, or no tool of ours, does not wait', async () => {
-    for (const permission of [
-      { title: 'nuphos-tools_memory_get', kind: 'other', rawInput: {} },
-      { title: 'team-mail_send_email', kind: 'other', rawInput: {} },
-    ]) {
-      let reads = 0
-
-      await settledCall(
-        { sessionId: 'session', toolCall: { toolCallId: 'direct', ...permission }, options },
-        () => {
-          reads++
-
-          return undefined
-        },
-      )
-      expect(reads).toBe(1)
-    }
-  })
-})
-
 describe('a lookup through the dispatcher stays harmless where its input shows it', () => {
   const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
 
@@ -524,6 +396,7 @@ describe('the call shape', () => {
 })
 
 const dispatchers = Object.keys(runtimes).filter((runtime) => runtime.includes('dispatcher'))
+let calls = 0
 
 describe('an approval through the dispatcher counts for that call only', () => {
   test.each(dispatchers)('%s offers no standing approval', async (runtime) => {

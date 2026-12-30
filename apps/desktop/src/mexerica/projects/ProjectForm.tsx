@@ -30,7 +30,7 @@ import {
   useProjectNotesEnabled,
 } from './queries'
 import { RepoList } from './RepoList'
-import { saveProject, withNewRepos } from './save'
+import { draftOf, saveProject, withNewRepos } from './save'
 import { projectGone, projectSaveFailed } from './save-error'
 import { StartFromScratch } from './start/StartFromScratch'
 import { applyStart } from './start/applyStart'
@@ -41,14 +41,6 @@ import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
 import type { NoteInProgress } from './ProjectNotes'
-
-const blank: ProjectDraft = {
-  name: '',
-  repos: [],
-  instructions: '',
-  visibility: 'team',
-  memberIds: [],
-}
 
 export function ProjectForm({
   teamId,
@@ -69,17 +61,7 @@ export function ProjectForm({
   const notesEnabled = useProjectNotesEnabled(teamId)
   const categoriesEnabled = useProjectCategoriesEnabled(teamId)
   const driveFolderEnabled = useProjectDriveFolderEnabled(teamId)
-  const [draft, setDraft] = useState<ProjectDraft>(
-    project
-      ? {
-          name: project.name,
-          repos: project.repos,
-          instructions: project.instructions,
-          visibility: project.visibility,
-          memberIds: project.memberIds,
-        }
-      : blank,
-  )
+  const [draft, setDraft] = useState(() => draftOf(project))
   const [revision, setRevision] = useState(project?.revision ?? 0)
   const [removing, setRemoving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
@@ -276,7 +258,11 @@ export function ProjectForm({
         }}
       />
       {project && notesEnabled && (
-        <div className="mt-4 text-[13px] text-main">
+        <div
+          id="project-section-wiki"
+          tabIndex={-1}
+          className="mt-4 text-[13px] text-main focus:outline-none"
+        >
           <ProjectNotes ref={notes} teamId={teamId} projectId={project.id} />
         </div>
       )}

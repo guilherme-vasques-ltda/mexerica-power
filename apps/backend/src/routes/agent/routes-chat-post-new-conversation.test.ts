@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A new conversation is stored before its run is accepted: the app takes the
 // run's first frame to mean the chat exists and reads it from then on (#2168).
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
+import * as lifecycle from '@/lib/lifecycle'
 import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
@@ -129,6 +130,7 @@ useChatPreviewTurn({
   },
 })
 const installTranscript = useAgentTranscript({})
+let draining = false
 
 await import('./routes-chat-post')
 const { agent } = await import('./router')
@@ -137,6 +139,12 @@ const { agentRunKey, agentRuns } = await import('./run-registry')
 const app = new Hono().route('/agent', agent).onError(errorHandler)
 const savedInstabox = config.box.instabox
 const savedBackendUrl = config.agent.publicBackendUrl
+
+const shuttingDown = spyOn(lifecycle, 'isShuttingDown').mockImplementation(() => draining)
+
+afterAll(() => {
+  shuttingDown.mockRestore()
+})
 
 afterEach(() => {
   config.box.instabox = savedInstabox
@@ -162,6 +170,7 @@ async function settled(predicate: () => boolean) {
 }
 
 beforeEach(() => {
+  draining = false
   order.length = 0
   state.conversation = null
   state.teamId = 'team-1'
@@ -197,6 +206,34 @@ test('a store that fails is the request error: no run, no frame, the claim relea
   expect(order).toEqual(['persist'])
   expect(agentRuns.get(agentRunKey(USER, 'stream-new-fail'))).toBeUndefined()
   expect(state.released).toBe(1)
+})
+
+test('a stopping server refuses a new conversation without storing its message', async () => {
+  draining = true
+  const response = await post('new-draining')
+
+  expect(response.status).toBe(503)
+  expect(await response.json()).toMatchObject({ error: { code: 'server_draining' } })
+  expect(order).toEqual([])
+  expect(agentRuns.get(agentRunKey(USER, 'stream-new-draining'))).toBeUndefined()
+  expect(state.released).toBe(1)
+})
+
+test('a new conversation stored as the server begins to stop still runs', async () => {
+  installTranscript({
+    persistAcceptedConversationTurn: async () => {
+      order.push('persist')
+      draining = true
+
+      return { isNew: true }
+    },
+  })
+  const response = await post('new-stored-draining')
+
+  expect(response.status).toBe(200)
+  void response.body?.cancel().catch(() => {})
+  await settled(() => order.includes('prompt'))
+  expect(order).toEqual(['persist', 'accept', 'prompt'])
 })
 
 test('an existing conversation is accepted first and stored by the turn, as before', async () => {

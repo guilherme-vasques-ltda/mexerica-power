@@ -47,7 +47,7 @@ export const incognitoOpening = () => opening
 
 /**
  * Whether the attempt about to start answers a click: true once per opening, and only within a
- * minute of it. A panel left open tries again when its chat comes back, and nobody asked for that one.
+ * minute of it. A panel left open is back when its chat is, and nobody asked for that one.
  */
 export function takeIncognitoClick(): boolean {
   const asked = askedAt !== null && Date.now() - askedAt < ASKED_MS

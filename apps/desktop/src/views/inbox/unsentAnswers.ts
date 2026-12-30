@@ -44,14 +44,19 @@ export function unsentStates(place: UnsentPlace | undefined) {
   return held?.failed && held.of === place?.of ? held.states : undefined
 }
 
+/** The answer last sent from any card of this question: still on its way, or refused. */
+export function sentStates(place: UnsentPlace | undefined) {
+  const held = place && unsent.get(place.id)
+
+  return held?.of === place?.of ? held?.states : undefined
+}
+
 /** The send was refused: its answer waits on the card, unless the Bot changed the question. */
 export function answerFailed(requestId: string, code: string | undefined) {
   const held = unsent.get(requestId)
 
-  if (code === 'decision_changed') {
-    unsent.delete(requestId)
-    forgetDraftsFor(requestId)
-  } else if (held) held.failed = true
+  if (code === 'decision_changed') unsent.delete(requestId)
+  else if (held) held.failed = true
 }
 
 /** The question was answered or dismissed: nothing is left to send. */
