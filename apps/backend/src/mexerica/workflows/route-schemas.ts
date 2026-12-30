@@ -69,6 +69,7 @@ export const startBody = zv(
       input: z.string().max(MAX_INPUT).optional(),
       confirmationRequest: confirmationReference.optional(),
       automationId: z.string().regex(WORKFLOW_ID).optional(),
+      automationRevision: z.number().int().nonnegative().optional(),
     })
     .strict(),
 )
@@ -81,14 +82,23 @@ export const decideBody = zv(
     })
     .strict(),
 )
+const recoveryDetails = {
+  version: z.number().int().min(0),
+  guidance: z.string().trim().max(MAX_GUIDANCE).optional(),
+}
+const handoffSession = z.string().trim().min(1).max(MAX_SESSION)
+
+export const handoffPreviewBody = zv(
+  'json',
+  z.object({ ...recoveryDetails, sessionId: handoffSession }).strict(),
+)
 export const recoverBody = zv(
   'json',
   z
     .object({
       choice: z.enum(RECOVER_CHOICES),
-      version: z.number().int().min(0),
-      guidance: z.string().trim().max(MAX_GUIDANCE).optional(),
-      sessionId: z.string().trim().min(1).max(MAX_SESSION).optional(),
+      ...recoveryDetails,
+      sessionId: handoffSession.optional(),
     })
     .strict()
     .refine(

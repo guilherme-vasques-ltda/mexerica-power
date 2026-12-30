@@ -10,7 +10,7 @@ import { buildMeetingNote } from '../../../../../packages/personal-areas/src/mee
 
 import type { MeetingSummary } from '../../../../../packages/personal-areas/src/meeting-summary'
 import type { Note, NotesReply, NotesRequest, NotesScope } from '../personal-notes/contract'
-import type { Request } from '../personal-tasks/contract'
+import type { MeetingLink, Reply, Request } from '../personal-tasks/contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -51,6 +51,11 @@ let answer: () => Promise<NotesReply>
 let asked: string[] = []
 let writes = 0
 const tasks: Request[] = []
+const opened: string[] = []
+const links = new Map<string, MeetingLink>()
+let linkTasks = false
+let loseReply = false
+let waitForLinks: Promise<void> | undefined
 const ok = (value: unknown): NotesReply => ({ ok: true, value })
 
 async function server(_: NotesScope, request: NotesRequest): Promise<NotesReply> {
@@ -79,9 +84,27 @@ Object.assign(dom, {
   api: {
     apiUrlSync: () => scope.server,
     mexericaPersonalNotes: server,
-    mexericaPersonalTasks: async (_: unknown, request: Request) => {
-      if (request.kind === 'capability') return ok({ personalTasks: true, version: 1 })
+    mexericaPersonalTasks: async (_: unknown, request: Request): Promise<Reply> => {
+      if (request.kind === 'capability')
+        return ok({ personalTasks: true, version: 1, features: linkTasks ? ['meetingTasks'] : [] })
+      if (request.kind === 'meeting-links') {
+        assert.equal(request.noteId, note.id)
+        await waitForLinks
+
+        return ok([...links.values()])
+      }
       tasks.push(request)
+      if (request.kind === 'apply' && request.operation.kind === 'item.create') {
+        const step = request.operation.meetingStep
+
+        if (step)
+          links.set(step.stepId, {
+            stepId: step.stepId,
+            taskId: request.operation.id,
+            deleted: false,
+          })
+      }
+      if (loseReply) return { ok: false, status: 0 }
 
       return ok({ revision: 1 })
     },
@@ -105,7 +128,9 @@ async function settle() {
 }
 async function open() {
   root = createRoot(container as unknown as Element)
-  await act(() => root?.render(<PersonalNotesPage scope={scope} />))
+  await act(() =>
+    root?.render(<PersonalNotesPage scope={scope} onOpenTask={(id) => opened.push(id)} />),
+  )
   await settle()
   await act(() => askNote(scope.teamId, note.id))
   await settle()
@@ -128,7 +153,10 @@ const press = async (label: string) => {
   const found = button(label)
 
   assert.ok(found, `missing button ${label}`)
-  await act(() => found.click())
+  await act(async () => {
+    found.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
   await settle()
 }
 const write = async (value: string) => {
@@ -176,6 +204,11 @@ beforeEach(async () => {
   asked = []
   writes = 0
   tasks.length = 0
+  opened.length = 0
+  links.clear()
+  linkTasks = false
+  loseReply = false
+  waitForLinks = undefined
   answer = () => Promise.resolve(ok({ summary }))
 })
 
@@ -284,7 +317,7 @@ test('says before anything is sent that a shared computer may read it, and only 
   }
 })
 
-test('a next step becomes one task, and only on a click', async () => {
+test('an older server can still create a task from a step without sending a link', async () => {
   await open()
   await press('Create summary')
   assert.equal(tasks.length, 0)
@@ -292,12 +325,73 @@ test('a next step becomes one task, and only on a click', async () => {
     page.querySelector('section[aria-label="Next steps"]')?.textContent ?? '',
     /“Eu envio a planilha amanhã”/,
   )
-  await press('Create task: Enviar a planilha')
+  await press('Create task')
   assert.equal(tasks.length, 1)
   const [request] = tasks
 
   assert.ok(request?.kind === 'apply' && request.operation.kind === 'item.create')
+  assert.equal(request.operation.meetingStep, undefined)
   assert.equal(request.operation.fields.title, 'Enviar a planilha')
   assert.match(request.operation.fields.notes ?? '', /Eu envio a planilha amanhã/)
-  assert.equal(button('Task created: Enviar a planilha')?.disabled, true)
+  assert.equal(button('Task created')?.disabled, true)
+})
+
+test('checks a lost creation reply and opens the exact tasks after reopening', async () => {
+  linkTasks = true
+  note.body = `${recorded}\n\nNext steps\n- Enviar proposta\n  “Cliente A”\n- Enviar proposta\n  “Cliente B”`
+  await open()
+  const held = Promise.withResolvers<void>()
+
+  waitForLinks = held.promise
+  loseReply = true
+  await press('Create task: Enviar proposta “Cliente A”')
+  assert.equal(button('Checking task creation…')?.disabled, true)
+  assert.equal(tasks.length, 1)
+  await act(() => held.resolve())
+  await settle()
+  await press('Open task: Enviar proposta “Cliente A”')
+  await press('Create task: Enviar proposta “Cliente B”')
+  await act(() => root?.unmount())
+  queryClient.clear()
+  await open()
+  await press('Open task: Enviar proposta “Cliente B”')
+  assert.deepEqual(
+    opened,
+    [...links.values()].map(({ taskId }) => taskId),
+  )
+  assert.equal(tasks.length, 2)
+  assert.equal(links.size, 2)
+})
+
+test('a deleted task is recreated only after explicit confirmation', async () => {
+  linkTasks = true
+  note.body = `${recorded}\n\nNext steps\n- Enviar proposta\n  “Cliente A”`
+  await open()
+  await press('Create task')
+  const [old] = links.values()
+
+  assert.ok(old)
+  links.set(old.stepId, { ...old, deleted: true })
+  await act(() => root?.unmount())
+  queryClient.clear()
+  await open()
+  assert.equal(button('Create task'), undefined)
+  await press('Recreate task')
+  await press('Cancel')
+  assert.equal(tasks.length, 1)
+  await press('Recreate task')
+  await act(async () => {
+    const confirm = page.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child')
+
+    assert.ok(confirm)
+    confirm.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  await settle()
+  assert.equal(tasks.length, 2)
+  const recreated = tasks[1]
+
+  assert.ok(recreated?.kind === 'apply' && recreated.operation.kind === 'item.create')
+  assert.equal(recreated.operation.meetingStep?.replaceTaskId, old.taskId)
+  assert.notEqual(recreated.operation.id, old.taskId)
 })

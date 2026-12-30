@@ -189,7 +189,7 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now =
       }
     })
 
-export async function personalRecall(input: Owner & { query: string }) {
+export async function personalRecall(input: Owner & { query: string; subject?: string }) {
   if (!input.userId || !input.teamId) return []
   const eligibility = () => availableTo(input.userId, input.teamId).catch(() => undefined)
   const allowed = await eligibility()
@@ -200,6 +200,11 @@ export async function personalRecall(input: Owner & { query: string }) {
   const words = input.query.trimStart().startsWith('/')
     ? []
     : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
+  const subject = input.subject && terms(input.subject, 1)[0]
+  const hits = { $size: { $setIntersection: ['$recallTerms', words] } }
+  const rank = subject
+    ? { $add: [hits, { $cond: [{ $in: [subject, '$recallTerms'] }, words.length + 1, 0] }] }
+    : hits
   const projection = {
     type: 1,
     text: 1,
@@ -243,7 +248,7 @@ export async function personalRecall(input: Owner & { query: string }) {
                       ...projection,
                       updatedAt: 1,
                       revision: 1,
-                      hits: { $size: { $setIntersection: ['$recallTerms', words] } },
+                      hits: rank,
                     },
                   },
                   { $sort: { hits: -1, _id: -1 } },

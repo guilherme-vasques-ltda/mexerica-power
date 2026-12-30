@@ -151,6 +151,14 @@ async function memoryCenter(
             ...management(cmd.change),
           })
     }
+    case 'reviewConsultation':
+      segment(cmd.sessionId)
+
+      return callJson(
+        'POST',
+        `/agent/memories/${segment(cmd.id)}/history/review${query}&scope=personal`,
+        { revision: revision(cmd.revision), sessionId: cmd.sessionId },
+      )
     case 'batch':
       return callJson('POST', `/agent/memories/batch${query}&scope=personal`, batchBody(cmd))
     case 'targets':
@@ -190,6 +198,24 @@ async function memoryCenter(
         messageId: cmd.messageId,
         targetBotSessionId: cmd.targetBotSessionId,
       })
+    case 'personalMessageTask':
+    case 'personalMessageDraft':
+    case 'rememberPersonalMessage': {
+      const route = `/agent/conversations/${segment(cmd.sessionId)}/personal-memory${query}`
+
+      if (cmd.op === 'personalMessageTask') return callJson('GET', route)
+      const messageId = segment(cmd.messageId)
+
+      if (cmd.op === 'personalMessageDraft')
+        return callJson('GET', `${route}&messageId=${messageId}`)
+      requireValid(typeof cmd.fingerprint === 'string' && /^[a-f0-9]{64}$/.test(cmd.fingerprint))
+
+      return callJson('POST', route, {
+        messageId: cmd.messageId,
+        fingerprint: cmd.fingerprint,
+        text: content(cmd.text),
+      })
+    }
     default:
       throw new TypeError('Invalid memory operation')
   }

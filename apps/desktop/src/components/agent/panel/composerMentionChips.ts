@@ -55,7 +55,7 @@ export type MentionOption =
   /** Mexerica: `@dev`, a report to the Mexerica team. */
   | { kind: 'dev' }
   /** Mexerica (MEP-1380): a model for the subtasks of this request. */
-  | { kind: 'model'; model: MentionModel }
+  | { kind: 'model' | 'reviewer'; model: MentionModel }
   /** Mexerica (MEP-1308): a deliverable of the conversation's project, sent as its link. */
   | { kind: 'deliverable'; deliverable: MentionDeliverable }
 
@@ -184,6 +184,8 @@ export function optionKey(option: MentionOption): string {
       return 'mexerica:dev'
     case 'model':
       return `model:${option.model.value}`
+    case 'reviewer':
+      return `reviewer:${option.model.runtimeId}:${option.model.value}`
     case 'deliverable':
       return `deliverable:${option.deliverable.id}`
   }
@@ -214,6 +216,7 @@ export function optionChip(
     case 'dev':
       return nameChip(DEV_MENTION)
     case 'model':
+    case 'reviewer':
       return modelChip(option.model)
     case 'deliverable':
       return renderMentionChip(

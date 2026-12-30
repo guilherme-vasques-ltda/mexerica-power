@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { prepareDelta, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
+import { config } from '@/config'
+import { prepareDelta, recallSubject, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
 import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
@@ -74,10 +75,20 @@ export function personalMemoryForTurn(
     try {
       if (!(await allowed(session)) || !(await records.hasPersonalRecall?.({ userId, teamId })))
         return
+      const message = args.messages.at(-1)
+      const subject =
+        config.memoryRecallSubject && message
+          ? await recallSubject(message, turn).catch(() => undefined)
+          : undefined
       let items: PersonalRecallItem[] | undefined
 
       try {
-        items = await records.personalRecall?.({ userId, teamId, query })
+        items = await records.personalRecall?.({
+          userId,
+          teamId,
+          query,
+          ...(subject && { subject }),
+        })
       } catch {
         failedSession = session
 
