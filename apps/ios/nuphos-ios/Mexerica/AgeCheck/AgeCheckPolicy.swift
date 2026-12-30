@@ -20,17 +20,14 @@ struct AgeCheckPolicy: Sendable {
 
     /// Off: turning it on also needs the `com.apple.developer.declared-age-range` entitlement in the profile.
     var isOn = false
-    /// One of `gates`.
-    var minimumAge = 16
+    /// The only age asked about, so the answer says no more than the check needs.
+    var minimumAge = 18
     var places = Places.whereTheLawAsks
-    /// The system can use the ranges of the local law instead of `gates`, so one may hold the minimum age inside it,
-    /// such as "under 18", which can be a child.
+    /// The system can use the ranges of the local law instead, so one may hold the minimum age inside it.
     var whenRangeCrosses = WithoutAnswer.closes
     var whenDeclined = WithoutAnswer.opens
     var whenUnavailable = WithoutAnswer.opens
 
-    /// The ages the ranges start at, as the laws of Texas and California split them.
-    static let gates = (13, 16, 18)
     static let current = AgeCheckPolicy()
 
     func verdict(_ answer: AgeAnswer) -> Verdict {
