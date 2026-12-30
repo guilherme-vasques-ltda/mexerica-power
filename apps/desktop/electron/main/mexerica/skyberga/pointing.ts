@@ -34,6 +34,8 @@ type Options = {
   allowed: () => boolean
   /** The file that says the example was already shown. */
   seen: string
+  /** The gesture worked once more. */
+  learned?: () => void
   changed: () => void
 }
 
@@ -186,6 +188,7 @@ export function createPointing(options: Options) {
     if (taken) {
       say(null)
       learned()
+      options.learned?.()
     } else if (state() === 'pointing') await fail()
   }
 
