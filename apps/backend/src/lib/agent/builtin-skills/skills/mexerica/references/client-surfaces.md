@@ -245,6 +245,10 @@ In a direct conversation with another team member, open **More → Block member*
 
 The designated Mexerica administrator reviews reports in the private **Management → Reports** queue. The alert contains only a report reference. After a decision, the report evidence is removed from the active database. In a blocked direct chat, neither person can add members or Agents.
 
+## Copy an excerpt as an image on Desktop
+
+In an editable Desktop conversation, select plain text from a finished Agent reply and choose **Prepare image**. Review the warning about private details, edit the excerpt if needed, and check the preview before choosing **Copy image**. Only the reviewed text goes on the clipboard. Mexerica sends nothing. Long excerpts and recognized links, email addresses, or keys must be removed or shortened before copying. Turning on Broadcast mode closes the preview and hides the action. Turn off **Prepare images from replies** in Appearance if you do not want to see this action.
+
 ## Locate an unread reply on Desktop
 
 Beside **Unread**, an arrow shows when an unread reply is above or below the visible rows. Choose the arrow to bring the nearest one into view. This leaves the current conversation and draft open and the reply unread. Collapsed groups and filtered-out rows stay hidden.
