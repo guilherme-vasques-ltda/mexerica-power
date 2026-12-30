@@ -10,6 +10,12 @@ enum OnDeviceSpeech {
         return recognizer() != nil
     }
 
+    /// The same answer without holding the screen: the system may take a while to say what it has.
+    static func checkAvailable() async -> Bool {
+        if let preview { return !preview.isEmpty }
+        return await Task.detached { recognizer() != nil }.value
+    }
+
     /// `-preview-device-speech <words>` stands in for the recognizer in UI tests; empty is a language it does not know.
     private static var preview: String? {
         #if DEBUG
@@ -19,7 +25,7 @@ enum OnDeviceSpeech {
         #endif
     }
 
-    private static func recognizer() -> SFSpeechRecognizer? {
+    private nonisolated static func recognizer() -> SFSpeechRecognizer? {
         guard let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(),
               VoiceToTextChoice.sameLanguage(recognizer.locale, Locale.current),
               recognizer.supportsOnDeviceRecognition else { return nil }
