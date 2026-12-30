@@ -5,7 +5,7 @@ import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
 import { rememberOpenedConversation } from '../../../lib/openedConversation.ts'
 import { queryClient } from '../../../lib/query/client.ts'
-import { showKeptMessages } from '../../../mexerica/kept-chats/showKeptMessages.ts'
+import { chatOpened, showKeptMessages } from '../../../mexerica/kept-chats/showKeptMessages.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { finalizeIncompleteTools } from './clientTools.ts'
@@ -91,7 +91,7 @@ export async function runOpenConversation(
   }
   const show = (detail: AgentConversationDetail, options: AgentCredentialOptions) => {
     rememberOpenedConversation(detail)
-    if (teamId && !opts?.forceReadOnly) window.api?.mexericaChatOpened?.(teamId, detail.sessionId)
+    if (!opts?.forceReadOnly) chatOpened(teamId, detail.sessionId)
     const historyBaseIndex = detail.messagesFirstIndex ?? 0
     const messages = fromPersistedMessages(detail.messages)
     const activeRun = detail.activeRun ?? null

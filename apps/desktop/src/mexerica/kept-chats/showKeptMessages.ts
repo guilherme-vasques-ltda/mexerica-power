@@ -7,6 +7,12 @@ import type { Dispatch, SetStateAction } from 'react'
 
 const ASK_AGAIN_MS = 5_000
 
+/** Tells the main process a chat was opened, so its last messages are kept. */
+export function chatOpened(teamId: string | undefined, sessionId: string): void {
+  if (!teamId || typeof window === 'undefined') return
+  window.api?.mexericaChatOpened?.(teamId, sessionId)
+}
+
 /** Shows what this computer kept of a chat while it opens. */
 export function showKeptMessages(
   teamId: string | undefined,

@@ -8,7 +8,7 @@ export const readKeptChat = async (
   teamId: string | undefined,
   sessionId: string,
 ): Promise<KeptMessage[] | null> =>
-  teamId
+  teamId && typeof window !== 'undefined'
     ? ((await window.api.mexericaKeptChat?.(teamId, sessionId).catch(() => null)) ?? null)
     : null
 
