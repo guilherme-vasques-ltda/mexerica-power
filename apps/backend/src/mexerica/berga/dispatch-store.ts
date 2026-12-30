@@ -10,11 +10,12 @@ import type { DeliveryLink } from './delivery-link'
 import type { DeadlineRef } from './deadline-reference'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
-import type { BergaOutcomeKind } from './step-outcome'
+import type { BergaOutcomeKind, StoredOutcome } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
 export { LIMITS }
 export type { BergaRequestView } from './dispatch-view'
+export type { StoredOutcome } from './step-outcome'
 
 export type BergaScope = { teamId: string; userId: string }
 
@@ -54,15 +55,6 @@ export type BergaRoute = {
   effort?: string
   reason: string
   receiptId?: string
-}
-
-export type StoredOutcome = {
-  kind: BergaOutcomeKind
-  summary: string
-  evidence: string
-  remaining: string
-  reportId: string
-  at: Date
 }
 
 export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'> & {

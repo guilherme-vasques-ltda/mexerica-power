@@ -2450,19 +2450,46 @@ test('the narrow feed uses the same delivery detail and keyboard return as the f
             requests: [
               {
                 ...original,
+                status: 'running',
                 focusPending: true,
                 steps: [
                   {
+                    index: 0,
                     botId: 'inbox',
                     title: 'Capa do vídeo',
-                    status: 'ready',
-                    delivery: { id: 'a', name: 'Vídeo A' },
-                  },
-                  {
-                    botId: 'agenda',
-                    title: 'Roteiro do vídeo',
                     status: 'waiting',
                     sessionId: 'needs-1',
+                    delivery: { id: 'a', name: 'Vídeo A', part: 'capa' },
+                  },
+                  {
+                    index: 1,
+                    botId: 'inbox',
+                    title: 'Ajustar capa',
+                    status: 'pending',
+                    blockedBy: [0],
+                    delivery: { id: 'a', part: 'capa' },
+                  },
+                  {
+                    index: 2,
+                    botId: 'agenda',
+                    title: 'Checar roteiro',
+                    status: 'ready',
+                    reasonCode: 'missing_outcome',
+                    delivery: { id: 'a', part: 'roteiro' },
+                  },
+                  {
+                    index: 3,
+                    botId: 'agenda',
+                    title: 'Aprovar roteiro',
+                    status: 'pending',
+                    blockedBy: [2],
+                    delivery: { id: 'a', part: 'revisao' },
+                  },
+                  {
+                    index: 4,
+                    botId: 'agenda',
+                    title: 'Roteiro do vídeo',
+                    status: 'ready',
                     delivery: { id: 'b', name: 'Vídeo B' },
                   },
                 ],
@@ -2481,6 +2508,11 @@ test('the narrow feed uses the same delivery detail and keyboard return as the f
 
   await act(async () => delivery.click())
   assert.match(dom.document.activeElement?.textContent ?? '', /Capa do vídeo/)
+  assert.match(ui.text(), /Ajustar capa/)
+  await ui.click('Waiting for step Capa do vídeo')
+  assert.match(dom.document.activeElement?.textContent ?? '', /Capa do vídeo/)
+  await ui.click('Waiting for step Checar roteiro')
+  assert.match(dom.document.activeElement?.textContent ?? '', /Checar roteiro/)
   await ui.click('Next delivery')
   assert.match(dom.document.activeElement?.textContent ?? '', /Roteiro do vídeo/)
   await act(async () => {

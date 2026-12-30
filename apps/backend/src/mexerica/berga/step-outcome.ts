@@ -13,6 +13,8 @@ export type StepOutcomeInput = {
   remaining: string
 }
 
+export type StoredOutcome = StepOutcomeInput & { reportId: string; at: Date }
+
 const isControl = (char: string) => {
   const code = char.charCodeAt(0)
 

@@ -1,3 +1,5 @@
+import { awaitingEvidence } from './request-status.ts'
+
 import type { BergaRequest } from './contract.ts'
 import type { BergaStep } from './step-types.ts'
 
@@ -9,6 +11,7 @@ export type RequestDelivery = {
   name?: string
   ordinal?: number
   current: RequestStep[]
+  actionable: RequestStep[]
   previous: RequestStep[]
   done: number
   state: DeliveryState
@@ -17,12 +20,16 @@ export type RequestDelivery = {
 const delivered = (step: BergaStep) =>
   step.status === 'done' && !step.held && (!step.outcome || step.outcome.kind === 'done')
 
+const readyForReview = (step: BergaStep) => step.status === 'ready' && !awaitingEvidence(step)
+
 const review = (step: BergaStep) =>
   step.held ||
-  ['ready', 'blocked', 'incomplete', 'handoff_needed'].includes(step.status) ||
+  readyForReview(step) ||
+  ['blocked', 'incomplete', 'handoff_needed'].includes(step.status) ||
   (step.outcome && step.outcome.kind !== 'done')
 
 const active = (step: BergaStep) =>
+  awaitingEvidence(step) ||
   ['pending', 'starting', 'working', 'running', 'waiting'].includes(step.status)
 
 export function requestStepPriority(steps: readonly RequestStep[]) {
@@ -35,11 +42,18 @@ export function requestStepPriority(steps: readonly RequestStep[]) {
   return { pending: [...waiting, ...reviews], result }
 }
 
-function stateOf(request: BergaRequest, current: RequestStep[], done: number): DeliveryState {
+function stateOf(
+  request: BergaRequest,
+  current: RequestStep[],
+  actionable: RequestStep[],
+  done: number,
+): DeliveryState {
+  const candidates = [...current, ...actionable]
+
+  if (candidates.some(({ step }) => step.status === 'attention')) return 'attention'
+  if (candidates.some(({ step }) => step.held || readyForReview(step))) return 'review'
+  if (candidates.some(({ step }) => review(step))) return 'incomplete'
   if (done === current.length) return 'done'
-  if (current.some(({ step }) => step.status === 'attention')) return 'attention'
-  if (current.some(({ step }) => step.held || step.status === 'ready')) return 'review'
-  if (current.some(({ step }) => review(step))) return 'incomplete'
   if (request.pause?.state === 'paused') return 'paused'
   if (request.canStop && current.some(({ step }) => active(step))) return 'working'
 
@@ -84,6 +98,20 @@ export function requestDeliveries(request: BergaRequest): RequestDelivery[] {
     const current = [...parts.values()]
     const done = current.filter(({ step }) => delivered(step)).length
 
-    return { key, name, ordinal, current, previous, done, state: stateOf(request, current, done) }
+    // A newer attempt can wait on an older one. Keep decisions and held reports in reach.
+    const needsAction = ({ step }: RequestStep) =>
+      step.status === 'attention' || Boolean(review(step))
+    const actionable = previous.filter(needsAction)
+
+    return {
+      key,
+      name,
+      ordinal,
+      current,
+      actionable,
+      previous: previous.filter((entry) => !needsAction(entry)),
+      done,
+      state: stateOf(request, current, actionable, done),
+    }
   })
 }

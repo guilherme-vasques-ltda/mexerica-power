@@ -1,6 +1,10 @@
 import { t } from '../../i18n'
 
+import { awaitingEvidence } from './request-status'
+
 import type { BergaStep } from './step-types'
+
+const OPEN = new Set(['pending', 'starting', 'running', 'waiting', 'failed', 'attention'])
 
 export function StepWait({
   step,
@@ -14,8 +18,7 @@ export function StepWait({
   const pending = step.blockedBy?.flatMap((index) => {
     const target = steps.find((candidate) => candidate.index === index)
 
-    return target?.title &&
-      ['pending', 'starting', 'running', 'waiting', 'failed'].includes(target.status)
+    return target?.title && (OPEN.has(target.status) || awaitingEvidence(target))
       ? [{ index, title: target.title }]
       : []
   })

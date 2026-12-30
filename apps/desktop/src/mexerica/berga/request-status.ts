@@ -1,4 +1,8 @@
 import type { BergaRequest } from './contract.ts'
+import type { BergaStep } from './step-types.ts'
+
+export const awaitingEvidence = (step: BergaStep) =>
+  step.status === 'ready' && step.reasonCode === 'missing_outcome'
 
 const PAUSED_STEP_STATUSES = new Set(['blocked', 'ready', 'incomplete', 'handoff_needed'])
 

@@ -40,6 +40,10 @@ function deliveryStatus(group: RequestDelivery) {
   }
 }
 
+function visibleSteps(group: RequestDelivery) {
+  return [...group.current, ...group.actionable].sort((a, b) => a.index - b.index)
+}
+
 export function RequestWork({
   request,
   identity,
@@ -66,7 +70,9 @@ export function RequestWork({
   const listing = multiple && !selected
   const steps = listing
     ? []
-    : (selected?.current ?? request.steps.map((step, index) => ({ step, index })))
+    : selected
+      ? visibleSteps(selected)
+      : request.steps.map((step, index) => ({ step, index }))
   const initialStep = useRef<number | undefined>(undefined)
   const focus = useDeliveryFocus(
     `${identity}:${selected?.key ?? ''}`,
@@ -85,7 +91,7 @@ export function RequestWork({
 
       return
     }
-    const next = groups.find((group) => group.current.some((entry) => entry.index === index))
+    const next = groups.find((group) => visibleSteps(group).some((entry) => entry.index === index))
 
     if (next) {
       initialStep.current = index
