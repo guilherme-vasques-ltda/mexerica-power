@@ -11420,6 +11420,7 @@
   "The new version did not pass the check. The installed version is still available.": "Новая версия не прошла проверку. Установленная версия все еще доступна.",
   "The new version is discarded. The approved version keeps working.": "Новая версия будет отброшена. Одобренная версия продолжит работать.",
   "The next change to the instructions keeps the current text here.": "При следующем изменении инструкций текущий текст сохранится здесь.",
+  "The next step changed. Check the note and try again.": "Следующий шаг изменился. Проверьте заметку и попробуйте ещё раз.",
   "The next steps will not start, but a Bot already working may still finish its step.": "Следующие шаги не начнутся, но Агент, который уже работает, ещё может закончить свой шаг.",
   "The note is deleted for good. This cannot be undone.": "Заметка удалена навсегда. Это невозможно отменить.",
   "The note is full": "Заметка заполнена",

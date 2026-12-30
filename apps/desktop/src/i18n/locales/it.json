@@ -11420,6 +11420,7 @@
   "The new version did not pass the check. The installed version is still available.": "La nuova versione non ha superato il controllo. La versione installata è ancora disponibile.",
   "The new version is discarded. The approved version keeps working.": "La nuova versione viene scartata. La versione approvata continua a funzionare.",
   "The next change to the instructions keeps the current text here.": "La prossima modifica alle istruzioni conserverà qui il testo attuale.",
+  "The next step changed. Check the note and try again.": "Il prossimo passo è cambiato. Controlla la nota e riprova.",
   "The next steps will not start, but a Bot already working may still finish its step.": "I passaggi successivi non inizieranno, ma un Agente già al lavoro può ancora finire il suo.",
   "The note is deleted for good. This cannot be undone.": "La nota viene cancellata definitivamente. Questa operazione non può essere annullata.",
   "The note is full": "La nota è piena",

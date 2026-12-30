@@ -11420,6 +11420,7 @@
   "The new version did not pass the check. The installed version is still available.": "Versi baru tidak lulus pemeriksaan. Versi yang terpasang masih tersedia.",
   "The new version is discarded. The approved version keeps working.": "Versi baru dibuang. Versi yang disetujui tetap berjalan.",
   "The next change to the instructions keeps the current text here.": "Perubahan instruksi berikutnya akan menyimpan teks saat ini di sini.",
+  "The next step changed. Check the note and try again.": "Langkah berikutnya telah berubah. Periksa catatan dan coba lagi.",
   "The next steps will not start, but a Bot already working may still finish its step.": "Langkah berikutnya tidak akan dimulai, tetapi Agen yang sedang bekerja mungkin masih menyelesaikan langkahnya.",
   "The note is deleted for good. This cannot be undone.": "Catatan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
   "The note is full": "Catatan penuh",

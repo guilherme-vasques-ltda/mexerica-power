@@ -11420,6 +11420,7 @@
   "The new version did not pass the check. The installed version is still available.": "新版本未通過檢查。已安裝的版本仍可使用。",
   "The new version is discarded. The approved version keeps working.": "新版本將被捨棄，已核准的版本會繼續生效。",
   "The next change to the instructions keeps the current text here.": "下次修改指示時，目前的文字會保留在這裡。",
+  "The next step changed. Check the note and try again.": "下一步已變更。請檢查筆記後再試一次。",
   "The next steps will not start, but a Bot already working may still finish its step.": "後續步驟不會開始，但正在工作的智慧體仍可能完成它的步驟。",
   "The note is deleted for good. This cannot be undone.": "筆記將被永久刪除,無法復原。",
   "The note is full": "筆記已滿",
