@@ -8,18 +8,18 @@ import { t } from '../../i18n'
 
 import { botPresence } from './bot-presence'
 import { statusLabel, tabLabel } from './labels'
-import { hasUsageHold, reviewerStatus } from './request-status'
 import { useBergaEnabled } from './queries'
-import { GROUP_ORDER, TOWER_TABS, stepProgress, towerStatusOf } from './tower-model'
+import { GROUP_ORDER, TOWER_TABS } from './tower-model'
 import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
 import { RequestDetail } from './TowerDetail'
+import { TowerQuestionSlot } from './TowerQuestionCard'
 import { TowerFeedRow } from './TowerFeedRow'
+import { towerFeedRows } from './tower-feed-rows'
 import { ProposalCard, TowerOverview } from './TowerOverview'
 import { useTower } from './useTower'
 
 import type { TowerStatus } from './contract'
 import type { OpenAdjustmentDraft } from './useStepAdjustment'
-import type { FeedRow } from './TowerFeedRow'
 
 export type TowerFeedProps = {
   teamId: string
@@ -56,6 +56,7 @@ function Feed({
   const [more, setMore] = useState<ReadonlySet<TowerStatus>>(new Set())
   const [extras, setExtras] = useState(false)
   const [inspecting, setInspecting] = useState<string>()
+  const [answering, setAnswering] = useState<string>()
   const { tower, page, filter } = state
   const refresh = () => tower.refetch()
 
@@ -80,6 +81,22 @@ function Feed({
       </TowerNotice>
     )
 
+  const question = answering ? state.questionFor(answering) : undefined
+
+  if (question)
+    return (
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-3">
+        <TowerQuestionSlot
+          question={question}
+          onClose={() => setAnswering(undefined)}
+          onSettled={() => {
+            setAnswering((current) => (current === question.sessionId ? undefined : current))
+            void refresh()
+          }}
+        />
+      </div>
+    )
+
   const request = page.requests.find(({ id }) => id === inspecting)
 
   if (request)
@@ -93,42 +110,25 @@ function Feed({
           botName={(botId) => state.names.get(botId)}
           onOpenSession={onOpenConversation}
           onOpenAdjustment={onOpenAdjustment}
+          renderQuestion={(sessionId) => (
+            <TowerQuestionSlot
+              question={state.questionFor(sessionId)}
+              onSettled={() => void refresh()}
+            />
+          )}
           onClose={() => setInspecting(undefined)}
           refresh={refresh}
         />
       </div>
     )
 
-  const rows: FeedRow[] = [
-    ...state.groups.flatMap((group) =>
-      group.rows.map((row) => ({
-        key: row.sessionId,
-        status: row.live,
-        title: row.title,
-        who: row.botName,
-        model: row.model,
-        updatedAt: row.updatedAt,
-        requester: row.requester,
-        project: row.project?.name,
-        prs: row.prs,
-        onOpen: () => onOpenConversation(row.sessionId),
-        onAnswer: row.live === 'attention' ? () => state.answerInInbox(row) : undefined,
-      })),
-    ),
-    ...state.requests.map((request) => ({
-      key: `request:${request.id}`,
-      status: towerStatusOf(request.status),
-      title: request.title,
-      note: hasUsageHold(request)
-        ? t('Usage limit reached')
-        : (reviewerStatus(request) ?? t('{done} of {total} steps', stepProgress(request))),
-      updatedAt: request.createdAt,
-      onOpen: () => onOpenConversation(request.originSessionId),
-      ...(onOpenAdjustment && request.canInspectAdjustments
-        ? { onInspect: () => setInspecting(request.id) }
-        : {}),
-    })),
-  ]
+  const rows = towerFeedRows(
+    state,
+    onOpenConversation,
+    setAnswering,
+    setInspecting,
+    Boolean(onOpenAdjustment),
+  )
   const proposals = filter.tab === 'all' || filter.tab === 'needs' ? page.proposals : []
   const groups = GROUP_ORDER.map((status) => ({
     status,

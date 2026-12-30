@@ -21,12 +21,22 @@ for (const [key, value] of Object.entries(browser))
 
 const selected: string[] = []
 const modes: number[] = []
+const decisionCalls: unknown[][] = []
+const legacyQuestion = { conversation: { sessionId: 'needs-1' }, request: { id: 'question-7' } }
+let inboxQuestions: unknown[] = [legacyQuestion]
 
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'u1' }) }))
 mock.module('../../views/inbox/useInboxQuestions', () => ({
-  useInboxQuestions: () => [
-    { conversation: { sessionId: 'needs-1' }, request: { id: 'question-7' } },
-  ],
+  useInboxQuestions: () => inboxQuestions,
+}))
+mock.module('../../views/inbox/useInbox', () => ({
+  answeredOnDevice: () => new Map(),
+  answerDecision: async (...args: unknown[]) => {
+    decisionCalls.push(args)
+    inboxQuestions = []
+
+    return true
+  },
 }))
 mock.module('../../views/inbox/inboxSelection', () => ({
   selectInboxQuestion: (_team: string, id: string) => selected.push(id),
@@ -169,6 +179,8 @@ beforeEach(() => {
   calls = []
   selected.length = 0
   modes.length = 0
+  decisionCalls.length = 0
+  inboxQuestions = [legacyQuestion]
   answer = serve
   dom.document.body.innerHTML = ''
 })
@@ -2402,4 +2414,63 @@ test('the history opens from the Tower and leads back to the conversation', asyn
   await view.click('Open conversation')
   assert.deepEqual(view.opened, ['step-9'])
   await act(() => view.root.unmount())
+})
+
+test('an exact Tower question must be chosen and sent, keeping its original conversation and revision', async () => {
+  const request = {
+    id: 'question-7',
+    category: 'preference',
+    question: 'Which headline?',
+    options: ['Welcome', 'Summer sale'],
+    status: 'open',
+    askedAt: '2026-12-11T10:00:00Z',
+    revision: 2,
+  }
+
+  inboxQuestions = [
+    {
+      conversation: {
+        sessionId: 'needs-1',
+        teamId: 'team1',
+        title: 'Check campaign',
+        isOwner: true,
+        inputRequests: [request],
+      },
+      request,
+    },
+  ]
+  answer = (op) =>
+    op.kind === 'tower'
+      ? {
+          ok: true,
+          value: {
+            ...tower,
+            items: tower.items.map((row) =>
+              row.sessionId === 'needs-1' ? { ...row, questionId: request.id } : row,
+            ),
+          },
+        }
+      : serve(op)
+
+  const view = await render()
+
+  try {
+    await view.click('Revisar resposta à Aurora')
+    assert.match(view.text(), /Which headline/)
+    assert.ok(view.button('Send')?.disabled)
+    await view.click('Welcome')
+    assert.equal(decisionCalls.length, 0)
+    await view.click('Send')
+    assert.deepEqual(decisionCalls, [
+      [
+        'team1',
+        'needs-1',
+        'question-7',
+        { choices: ['Welcome'], revision: 2, answeredIn: 'inbox' },
+      ],
+    ])
+    assert.equal(view.inbox(), 0)
+  } finally {
+    await act(() => view.root.unmount())
+  }
 })

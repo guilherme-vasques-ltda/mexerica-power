@@ -95,6 +95,7 @@ mock.module('./useTower', () => ({
     filter: { tab: 'all', query: '', botId: '', source: '' },
     setFilter: () => {},
     change: (next: unknown) => changes.push(next),
+    questionFor: () => undefined,
     answerInInbox: (r: { sessionId: string }) => answered.push(r.sessionId),
   }),
 }))
