@@ -48,6 +48,7 @@ import {
 } from '@/routes/agent-sessions/cloud-accounts'
 import { cnCloudScoped } from '@/routes/agent-sessions/cn-clouds'
 import { projectScoped } from '@/routes/agent-sessions/gcp'
+import { routineCatalogForAgent } from '@/routes/agent-sessions/routine-catalog'
 import { asanaScoped, jiraScoped, linearScoped } from '@/routes/agent-sessions/issue-trackers'
 import { requireCloudCredentialRole } from '@/routes/agent-sessions/shared'
 import { tailscaleScoped } from '@/routes/agent-sessions/tailscale'
@@ -233,7 +234,19 @@ teamScoped.post('/mcp-tools', (c) =>
       if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
         throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
-      const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+      const current = {
+        ...ctx,
+        blockCodingPlugins: !c.get('previewConversationOwnerUserId'),
+        ...(ctx.packageRoutine && agent.activePackageScope?.connections.length
+          ? {
+              routineCatalog: routineCatalogForAgent(
+                c.req.header('Authorization') ?? '',
+                ctx.teamId,
+                ctx.locale,
+              ),
+            }
+          : {}),
+      }
       const tools = await chatTools(current, payload, c.get('engineGrant'))
 
       return withPlanStatus(tools, current, payload)

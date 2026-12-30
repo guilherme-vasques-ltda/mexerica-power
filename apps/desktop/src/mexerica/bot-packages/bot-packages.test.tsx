@@ -273,6 +273,11 @@ test('routine connections are visible on the package sheet before adding the Age
 
   assert.ok(scope?.textContent?.includes('When you turn it on, it uses no connections.'))
   assert.ok(scope?.textContent?.includes('When you turn it on, it can use: Gmail.'))
+  assert.ok(
+    scope?.textContent?.includes(
+      'These routines run only with Claude Code on a compatible server.',
+    ),
+  )
 })
 
 test('the sheet shows everything the Bot brings and needs before it is added', async () => {
