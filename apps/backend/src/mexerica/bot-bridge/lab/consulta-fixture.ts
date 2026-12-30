@@ -168,8 +168,9 @@ export function consulta(now: () => number, live: () => Live, startedAt: number)
         return
       const { preview, turn } = active
       const file = preview.file
+      const currentFile = state.file
 
-      if (file && !fileAllowed(file, state.file, preview.scope)) return
+      if (file && !fileAllowed(file, currentFile, preview.scope)) return
       const changes = checkout(provider, turn, at)
 
       turn.state = changes.$set['turns.$[target].state']
@@ -177,6 +178,7 @@ export function consulta(now: () => number, live: () => Live, startedAt: number)
       turn.claimUntil = changes.$set['turns.$[target].claimUntil']
       const ticket =
         file &&
+        currentFile &&
         Object.freeze({
           id: randomUUID(),
           requestId,
@@ -185,6 +187,8 @@ export function consulta(now: () => number, live: () => Live, startedAt: number)
             preview.expiresAt,
             turn.expiresAt.getTime(),
             file.expiresAt,
+            currentFile.expiresAt,
+            state.linkExpiresAt,
           ),
         })
 

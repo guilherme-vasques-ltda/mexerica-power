@@ -326,3 +326,22 @@ test('the original queue and the file permission impose separate deadlines', () 
   advance(briefFile.expiresAt)
   expect(lab.readFile(ticket.id, recipient)).toBeUndefined()
 })
+
+test.each(['file', 'link'] as const)(
+  'a shortened %s authorization also shortens the issued ticket',
+  (which) => {
+    const { lab, state, advance, approve, recipient, file } = fixture()
+    const request = approve(true)
+    const shorter = CHECK_IN + 60_000
+
+    advance(CHECK_IN)
+    if (which === 'file') state.file = { ...file, expiresAt: shorter }
+    else state.linkExpiresAt = shorter
+    const ticket = lab.pickup(request, recipient)?.ticket
+
+    if (!ticket) throw new Error('Fixture ticket refused')
+    expect(ticket.expiresAt).toBe(shorter)
+    advance(shorter)
+    expect(lab.readFile(ticket.id, recipient)).toBeUndefined()
+  },
+)
