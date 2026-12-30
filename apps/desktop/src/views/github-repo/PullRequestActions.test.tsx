@@ -1,7 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { expect, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
+
+import { atlasError } from '../../api/errors'
+import { setStorageAccount } from '../../app/accountStorage'
 
 import type {
   GithubCliResult,
@@ -25,6 +29,7 @@ for (const key of Object.getOwnPropertyNames(dom)) {
 for (const [key, value] of Object.entries(browser)) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
+notifyManager.setScheduler(queueMicrotask)
 
 const a = 'a'.repeat(40)
 const b = 'b'.repeat(40)
@@ -48,12 +53,20 @@ const pull = {
 }
 const reviews: { head: string; event: GithubReviewEvent; body: string }[] = []
 const merges: string[] = []
+const comments: string[] = []
 let result: GithubCliResult = { ok: true }
 let refreshedPull: GithubPRDetail
+let readPull: () => Promise<GithubPRDetail>
 
 mock.module('../../api', () => ({
   api: {
+    atlasGetGithubPull: () => readPull(),
     githubCliViewer: async () => ({ login: 'reviewer', avatarUrl: '' }),
+    githubCliComment: async (_ref: GithubPullRef, body: string) => {
+      comments.push(body)
+
+      return result
+    },
     githubCliReview: async (ref: GithubPullRef, event: GithubReviewEvent, body: string) => {
       reviews.push({ head: ref.headSha, event, body })
 
@@ -83,10 +96,6 @@ mock.module('./PullRequestSidebar', () => ({ PullRequestSidebar: () => null }))
 mock.module('./pullRequestStatus', () => ({
   pullRequestStatus: () => ({ timeline: [], review: { reviewers: [] } }),
 }))
-mock.module('./useGithubPull', () => ({
-  useGithubPull: () => ({ pull: refreshedPull, error: null, reload: () => {} }),
-}))
-
 const { PullRequestActions } = await import('./PullRequestActions')
 const { GithubPullRequestView } = await import('../GithubPullRequestView')
 const { createRoot } = await import('react-dom/client')
@@ -94,41 +103,48 @@ const { createRoot } = await import('react-dom/client')
 function mountActions(view: 'actions' | 'pull' = 'actions') {
   const host = dom.document.createElement('div')
   const root = createRoot(host as unknown as HTMLElement)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   const button = (label: string) =>
     [...host.querySelectorAll('button')].find((element) => element.textContent === label)
+  let refreshKey = 0
 
   dom.document.body.append(host)
   reviews.length = 0
   merges.length = 0
+  comments.length = 0
   result = { ok: true }
+  readPull = async () => refreshedPull
 
   return {
     host,
     button,
-    render: (headSha: string) =>
+    render: (headSha: string, pullNumber = 7) =>
       act(async () => {
         refreshedPull = {
           ...pull,
           headSha,
-          number: 7,
+          number: pullNumber,
           files: [],
           changedFiles: 0,
         } as GithubPRDetail
         root.render(
           view === 'pull' ? (
-            <GithubPullRequestView
-              teamId="team"
-              installation={{ installationId: 1 } as GithubInstallation}
-              repo={{ fullName: 'team/repo', name: 'repo' } as GithubRepository}
-              pullNumber={7}
-              refreshKey={0}
-              onCount={() => {}}
-              onLoaded={() => {}}
-            />
+            <QueryClientProvider client={client}>
+              <GithubPullRequestView
+                teamId="team"
+                installation={{ installationId: 1 } as GithubInstallation}
+                repo={{ fullName: 'team/repo', name: 'repo' } as GithubRepository}
+                pullNumber={pullNumber}
+                refreshKey={refreshKey++}
+                onCount={() => {}}
+                onLoaded={() => {}}
+              />
+            </QueryClientProvider>
           ) : (
             <PullRequestActions
               pull={refreshedPull}
               pullRef={target(headSha)}
+              canUseCurrentVersion
               onChanged={() => {}}
             />
           ),
@@ -147,6 +163,7 @@ function mountActions(view: 'actions' | 'pull' = 'actions') {
     click: (label: string) => act(async () => button(label)?.click()),
     close: async () => {
       await act(async () => root.unmount())
+      client.clear()
       host.remove()
     },
   }
@@ -230,3 +247,112 @@ test('a refresh on Files changed cannot confirm a version when returning to Conv
     await view.close()
   }
 })
+
+test('a draft survives a failed manual refresh and retry but a newer version needs confirmation', async () => {
+  const view = mountActions('pull')
+  const refresh = Promise.withResolvers<GithubPRDetail>()
+
+  try {
+    await view.render(a)
+    await view.type('Draft for the first version.')
+    expect(view.button('Request changes')?.disabled).toBe(false)
+
+    readPull = () => refresh.promise
+    await view.render(a)
+    expect(view.button('Request changes')?.disabled).toBe(true)
+
+    await act(async () => refresh.reject(new Error('GitHub unavailable')))
+    expect(view.host.querySelector('[role="status"]')?.textContent).toBe(
+      'Could not verify the current version on GitHub.',
+    )
+    expect(view.host.querySelector('textarea')?.value).toBe('Draft for the first version.')
+    for (const label of ['Approve', 'Request changes', 'Comment', 'Merge']) {
+      expect(view.button(label)?.disabled).toBe(true)
+      await view.click(label)
+    }
+    expect(reviews).toEqual([])
+    expect(merges).toEqual([])
+    expect(comments).toEqual([])
+
+    readPull = async () => ({ ...refreshedPull, headSha: b })
+    await view.click('Try again')
+
+    expect(view.button('Try again')).toBeUndefined()
+    expect(view.host.querySelector('textarea')?.value).toBe('Draft for the first version.')
+    expect(view.button('Request changes')?.disabled).toBe(true)
+    await view.click('Confirm current version')
+    await view.click('Request changes')
+    expect(reviews).toEqual([
+      { head: b, event: 'REQUEST_CHANGES', body: 'Draft for the first version.' },
+    ])
+  } finally {
+    await view.close()
+  }
+})
+
+test('retrying the same version restores review actions with the draft intact', async () => {
+  const view = mountActions('pull')
+
+  try {
+    await view.render(a)
+    await view.type('My review.')
+    readPull = async () => {
+      throw new Error('GitHub unavailable')
+    }
+    await view.render(a)
+    expect(view.button('Approve')?.disabled).toBe(true)
+
+    readPull = async () => refreshedPull
+    await view.click('Try again')
+    expect(view.button('Approve')?.disabled).toBe(false)
+    expect(view.host.querySelector('textarea')?.value).toBe('My review.')
+  } finally {
+    await view.close()
+  }
+})
+
+test('a draft stays with its pull request and Desktop account even when the version is shared', async () => {
+  const view = mountActions('pull')
+
+  try {
+    await view.render(a)
+    await view.type('My review of pull request 7.')
+    await view.render(a, 8)
+    expect(view.host.querySelector('textarea')?.value).toBe('')
+
+    await view.type('My review of pull request 8.')
+    setStorageAccount('another-account')
+    await view.render(a, 8)
+    expect(view.host.querySelector('textarea')?.value).toBe('')
+  } finally {
+    await view.close()
+    setStorageAccount(null)
+  }
+})
+
+test.each(['pull_forbidden', 'pull_not_found'])(
+  'a refresh that returns %s removes the cached pull request even when the next read fails',
+  async (code) => {
+    const view = mountActions('pull')
+
+    try {
+      await view.render(a)
+      await view.type('My review.')
+      readPull = async () => {
+        throw atlasError({ code, message: 'Unavailable' })
+      }
+      await view.render(a)
+      expect(view.host.querySelector('h1')).toBeNull()
+      expect(view.host.querySelector('textarea')).toBeNull()
+
+      readPull = async () => {
+        throw new Error('GitHub unavailable')
+      }
+      await view.click('Try again')
+      expect(view.host.querySelector('h1')).toBeNull()
+      expect(view.host.querySelector('textarea')).toBeNull()
+    } finally {
+      await view.close()
+    }
+  },
+)
