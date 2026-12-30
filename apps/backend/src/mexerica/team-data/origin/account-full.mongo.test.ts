@@ -7,6 +7,7 @@ import { GridFSBucket, ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { endAccountUse } from '@/lib/identity/account-deletion'
 import { seal } from '@/lib/personal-credentials/seal'
 
 import { FULL_ACCOUNT_DOMAINS } from './account-full'
@@ -400,6 +401,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('all a deleted account keeps', ()
     await erase(later(1))
     expect((await job(w.ana))?.state).toBe('done')
     await expectAnaGone(w)
+  })
+
+  test('asking to delete takes a sign-in out of use, and one GitHub did not end is ended later', async () => {
+    const was = config.mexericaAccountErasure
+    const held = { userId: { $regex: '^ended:' } }
+
+    config.mexericaAccountErasure = { mode: 'erase' }
+    try {
+      const w = await world()
+
+      github = 503
+      await endAccountUse(w.a)
+      expect(await count('personal_credentials', { userId: w.a })).toBe(0)
+      expect(await count('personal_credentials', held)).toBe(1)
+      await erase()
+      expect((await job(w.ana))?.state).toBe('external')
+      expect(await count('personal_credentials', held)).toBe(1)
+      github = 204
+      await erase(later(1))
+      expect((await job(w.ana))?.state).toBe('done')
+      expect(await count('personal_credentials', held)).toBe(0)
+      expect(calls.every((call) => call.includes('github of ana'))).toBe(true)
+      await endAccountUse(w.b)
+      expect(await count('personal_credentials')).toBe(0)
+    } finally {
+      config.mexericaAccountErasure = was
+    }
+  })
+
+  test('with the eraser off, asking to delete keeps no sign-in behind', async () => {
+    const w = await world()
+
+    github = 503
+    await endAccountUse(w.a)
+    expect(await count('personal_credentials')).toBe(1)
+    expect(await count('personal_credentials', { userId: w.b })).toBe(1)
   })
 
   test('a cloud computer of a team she still owns waits for that team, and no run goes round', async () => {

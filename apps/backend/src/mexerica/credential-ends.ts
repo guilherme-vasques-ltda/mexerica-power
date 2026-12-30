@@ -1,5 +1,6 @@
 // Ending a deleted account's own connections at the service that gave them. Unlike a person
 // disconnecting one, which is best effort, this throws until the service confirms the end.
+import { logError } from '@/lib/observability'
 import { deleteComposioAccount } from '@/lib/personal-credentials/composio'
 import { githubOAuthClient, revokeGithubToken } from '@/lib/personal-credentials/github'
 import { isGoogleProvider } from '@/lib/personal-credentials/google'
@@ -50,6 +51,37 @@ async function endCredential(doc: PersonalCredential) {
   throw new Error(`${doc.provider} did not renew the token to revoke`)
 }
 
+/** The owner written on a connection set aside to end: no longer the person, so nothing uses it. */
+const setAside = (userId: string) => `ended:${userId}:`
+
+/** Matches the connections set aside for a person. */
+export const setAsideOf = (userId: string) => ({ $regex: `^${setAside(userId)}` })
+
+/**
+ * Takes the person's own GitHub and Linear sign-ins out of use now. One the service does not
+ * confirm keeps its row, out of anyone's reach, for the account's eraser to end later.
+ */
+export async function setAsideSignIns(userId: string) {
+  const mine = { userId, provider: { $in: ['github' as const, 'linear' as const] } }
+
+  for (const { _id } of await personalCredentials()
+    .find(mine, { projection: { _id: 1 } })
+    .toArray())
+    await personalCredentials().updateOne(
+      { _id, userId },
+      { $set: { userId: `${setAside(userId)}${_id.toHexString()}` } },
+    )
+  for (const doc of await personalCredentials()
+    .find({ userId: setAsideOf(userId) })
+    .toArray())
+    try {
+      await endCredential(doc)
+      await personalCredentials().deleteOne({ _id: doc._id })
+    } catch (error) {
+      logError('personal_credential.end_failed', error, { provider: doc.provider })
+    }
+}
+
 /** Every connection of the person's, and every one they had started. Safe to repeat. */
 export async function endPersonalCredentials(userId: string) {
   for (const pending of await personalCredentialPendingOAuth().find({ userId }).toArray()) {
@@ -60,5 +92,8 @@ export async function endPersonalCredentials(userId: string) {
     if (!(await endStored(grant)) && grant.encryptedAccessToken)
       await revokeToken(provider, open(provider, grant.encryptedAccessToken))
   }
-  for (const doc of await personalCredentials().find({ userId }).toArray()) await endCredential(doc)
+  for (const doc of await personalCredentials()
+    .find({ $or: [{ userId }, { userId: setAsideOf(userId) }] })
+    .toArray())
+    await endCredential(doc)
 }
