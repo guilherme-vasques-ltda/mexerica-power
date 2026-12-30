@@ -1,10 +1,14 @@
 import { strToU8, zipSync } from 'fflate'
 
 import {
+  CONTABILIDADE_BRASIL_ENABLED,
   MEXERICA_GAMES_ENABLED,
   MEXERICA_MOTION_ENABLED,
 } from '../../../src/mexerica/availability.ts'
 
+import contaCard from './packages/contabilidade-brasil/card.json' with { type: 'json' }
+import contaFiles from './packages/contabilidade-brasil/files.json' with { type: 'json' }
+import contaManifest from './packages/contabilidade-brasil/manifest.json' with { type: 'json' }
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
@@ -38,6 +42,9 @@ type Source = { manifest: Manifest; card: Card; files: Record<string, string> }
 /** Only packages whose every part works today are listed here (README.md). */
 const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
+  ...(CONTABILIDADE_BRASIL_ENABLED
+    ? [{ manifest: contaManifest, card: contaCard, files: contaFiles }]
+    : []),
   ...(MEXERICA_MOTION_ENABLED
     ? [{ manifest: motionManifest, card: motionCard, files: motionFiles }]
     : []),
