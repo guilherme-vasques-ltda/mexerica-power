@@ -15,9 +15,17 @@ const START = [
 ].join('|')
 
 const PROMISE = new RegExp(String.raw`^${LEAD}(?:${START})(?!\p{L})(?<rest>.*)$`, 'iu')
+/** "na sexta", "on Friday": the day the agent will do it. "As vendas de sexta" is what it looks up. */
+const ON_A_DAY = [
+  String.raw`(?:n[ao]|nest[ae]|ness[ae]|est[ae]|ess[ae]|até(?: [ao])?|próxim[ao]) (?:segunda|terça|quarta|quinta|sexta|sábado|domingo|semana|mês)|(?:semana|mês) que vem|(?<!do )dia \d|daqui a|em (?:\d+|uma?|dois|duas|três|alguns|algumas|poucos|poucas) (?:minutos?|horas?|dias?|semanas?)`,
+  String.raw`(?:on|by|this) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week)(?!['’])|in (?:\d+|an?|two|three|a few) (?:minutes?|hours?|days?|weeks?)`,
+  String.raw`(?:el|este|hasta el|próximo) (?:lunes|martes|miércoles|jueves|viernes|sábado|domingo|día \d)|(?:la )?(?:próxima semana|semana que viene)|(?:en|dentro de) (?:\d+|una?|unos|unas|dos|tres) (?:minutos?|horas?|días?|semanas?)`,
+].join('|')
+
 /** A set time, a condition, a caveat or a second thought: the sentence may be the whole answer. */
 const SAYS_MORE = new RegExp(
   String.raw`[.!?…:;]\s+\S|\?|\n|\d(?:h|:\d)|(?<!\p{L})(?:às|a las|at) \d|(?<!\p{L})(?:${[
+    ON_A_DAY,
     'amanhã|depois|mais tarde|hoje|quando|assim que|após|enquanto|se precisar|todos?|todas?|cada|sempre|diariamente|mas|porque|pois|com (?:ele|ela|eles|elas|você)',
     'tomorrow|later|today|tonight|when|once|after|until|next|every|daily|always|but|because|with (?:you|them|him|her)',
     'mañana|después|luego|más tarde|hoy|cuando|cada|siempre|pero|porque',

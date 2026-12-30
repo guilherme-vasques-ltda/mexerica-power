@@ -86,6 +86,10 @@ test('a bare promise followed by a completed lookup still owes an answer', () =>
 
 test.each([
   'Vou conferir as vendas de ontem.',
+  'Vou conferir as vendas de sexta-feira.',
+  'Vou verificar os pedidos do dia 15.',
+  'Let me check this week’s sales.',
+  'Voy a revisar las ventas del viernes.',
   'Deixa eu ver.',
   'Deixa eu ver isso, um momento.',
   'Claro! Vou dar uma olhada no pedido 123.',
@@ -107,6 +111,14 @@ test.each([
 
 test.each([
   'Vou conferir amanhã às 9h.',
+  'Vou conferir de novo na sexta-feira.',
+  'Vou verificar isso na próxima semana.',
+  'Vou conferir de novo dia 15.',
+  'Vou checar em 10 minutos.',
+  'I’ll check again on Friday.',
+  'Let me check again in an hour.',
+  'Voy a revisar el viernes.',
+  'Voy a comprobar en dos horas.',
   'Vou verificar todos os dias e te aviso.',
   'Vou conferir, mas já vi duas em atraso.',
   'Vou verificar com você depois da reunião.',
