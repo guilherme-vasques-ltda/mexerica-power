@@ -337,7 +337,7 @@ test('the Team Wiki belongs to Team when enabled, separately from Bot settings',
   assert.ok(!keysOf(groups).includes('bots.instructions'))
 })
 
-test('My pages is under You only on a server that publishes pages, and search finds it', () => {
+test('My pages is under You when the server offers it, and search finds it', () => {
   const groups = (pages: boolean) =>
     unifiedSettingsGroups(everything(), { berga: false, files: false, pages })
   const you = groups(true).find((group) => group.title === 'You')

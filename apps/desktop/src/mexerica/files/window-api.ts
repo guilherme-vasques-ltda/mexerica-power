@@ -49,8 +49,9 @@ export type StorageWindowApi = {
     sessionId: string,
     artifactId: string,
     version: number,
+    fileId?: string,
   ): Promise<string>
-  /** The pages the person publishes at mexerica.page. */
+  /** The person's saved Drive pages and publications. */
   mexericaPages<Op extends PagesOp>(op: Op): Promise<PagesResult<Op['kind']>>
   /** A media's bytes to show it in the app; null when it is too large and only downloads. */
   mexericaBotStorageBytes(

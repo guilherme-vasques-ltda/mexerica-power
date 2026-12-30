@@ -8,6 +8,12 @@ Para usar uma página publicada ou um documento próprio nas tarefas de um siste
 
 Na barra principal, **Drive** aparece após o servidor confirmar o acesso na conta e equipe atuais. Nesse atalho, escolha **Pessoal**, **Equipe**, um grupo ou um bot e percorra as pastas pelo caminho ou por **Voltar**. Onde a pessoa pode gravar, há **Nova pasta**, **Enviar arquivo** (vários de uma vez, ou arrastados do computador para a pasta aberta), **Importar** e **Novo documento**. O menu de cada pasta, arquivo e documento permite abrir, baixar, renomear, mover, compartilhar e excluir, conforme a permissão. Quem só lê não vê essas ações. Ao trocar de equipe, a página não carrega os dados da anterior; se o acesso for removido, o atalho e o conteúdo somem quando o app verifica novamente. Em servidores antigos sem essa confirmação, o atalho não aparece. Um projeto pode ter um atalho para uma pasta da Equipe, que abre nessa mesma vista; veja [Projetos](projetos.md#pasta-no-drive).
 
+### Minhas páginas
+
+Em **Configurações → Você → Minhas páginas → Drive**, encontre as páginas salvas pelos seus Agentes na equipe atual. Busque pelo título ou pelo nome do Agente. Se a busca ainda não encontrou nada, ela lê mais páginas. Quando já houver resultados, use **Carregar mais** para procurar no próximo grupo. Abra um cartão para conferir a versão indicada na prévia privada da Mexerica. Quando disponível, a aba **Páginas publicadas** reúne as páginas na web.
+
+A galeria usa o armazenamento dos Agentes e vem ativa nos servidores que a oferecem. O operador pode desativá-la com `MEXERICA_PAGE_LIBRARY=false`. Esta galeria está disponível no Desktop.
+
 ### Pastas
 
 Uma pasta vazia existe de verdade. Cada Drive pessoal, de equipe e de grupo começa com seis pastas, no idioma de quem paga pelo espaço: Documentos, Planilhas, Imagens, Áudios e vídeos, Recebidos e Entregas. Um Drive que já existia as recebe uma única vez, sem mudar o que tem. Renomeadas ou excluídas, elas não voltam. O Drive de um bot mantém as pastas fixas dele, e as novas ficam dentro de **Gerados**.

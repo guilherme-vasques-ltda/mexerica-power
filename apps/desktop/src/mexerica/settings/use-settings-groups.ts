@@ -54,7 +54,7 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   return unifiedSettingsGroups(offered, {
     berga,
     files: keepsBotData() || files.quota || Boolean(files.move),
-    pages: files.pages === true,
+    pages: files.pages === true || (Boolean(teamId) && files.pageLibrary === true),
     projects,
     wiki,
     connectedApps,

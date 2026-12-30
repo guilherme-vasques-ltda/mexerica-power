@@ -89,6 +89,10 @@ export const queryKeys = {
     fileId: string,
     preview?: 'thumbnail',
   ) => [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId, preview] as const,
+  privatePages: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'mexerica-pages', accountScoped('drive'), userId] as const,
+  pageThumbnail: (teamId: string, botId: string | undefined, fileId: string | undefined) =>
+    [...queryKeys.team(teamId), accountScoped('mexerica-page-file'), botId, fileId] as const,
   pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
     [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,
   teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,

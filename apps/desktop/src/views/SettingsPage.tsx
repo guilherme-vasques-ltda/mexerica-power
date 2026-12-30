@@ -33,6 +33,7 @@ import { SettingsNav } from './settings/SettingsNavPanel'
 import { SettingsSectionBody } from './settings/SettingsSectionBody'
 import { NoTeam, SkillsSection } from './settings/TeamPageSections'
 
+import type { OpenLink } from '../components/agent/panel/LocalUrlChip'
 import type { JournalChatTarget } from '../lib/journalEvent'
 import type { AtlasTeam, UserInfo } from '../types'
 import type { ReactNode } from 'react'
@@ -47,6 +48,7 @@ type Props = {
   onTeamRemoved: (teamId: string) => void
   onSignOut: () => void
   onOpenConversation?: (sessionId: string, teamId?: string) => void
+  onOpenPrivatePage?: OpenLink
   /** Open a fresh agent chat with a prompt (closes Settings first). */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
   /** Open an audit conversation in the read-only viewer (closes Settings first). */
@@ -75,6 +77,7 @@ export function SettingsPage({
   onSignOut,
   onUserUpdated,
   onOpenConversation,
+  onOpenPrivatePage,
   onOpenAgentChat,
   onOpenAuditConversation,
   initialSection,
@@ -238,6 +241,7 @@ export function SettingsPage({
                     userId={user.id}
                     onSelect={setSection}
                     onOpenConversation={onOpenConversation}
+                    onOpenPrivatePage={onOpenPrivatePage}
                     onOpenShortcutsHelp={onOpenShortcutsHelp}
                     fallback={
                       <SettingsSectionBody

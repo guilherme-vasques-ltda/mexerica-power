@@ -37,7 +37,13 @@ const openOutside = (url: string) => {
 }
 
 /** Settings › You › My pages: what the person has online, who opens it and the month's usage. */
-export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConversation }) {
+export function MyPages({
+  onOpenConversation,
+  embedded = false,
+}: {
+  onOpenConversation?: OpenConversation
+  embedded?: boolean
+}) {
   const user = useCurrentUser()
   const now = useClock(Date.now, 30_000)
   const [query, setQuery] = useState('')
@@ -57,10 +63,12 @@ export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConve
 
   return (
     <div className="space-y-5">
-      <SectionHeader
-        title={t('My pages')}
-        description={t('Pages your Bots made and you published on the web.')}
-      />
+      {!embedded && (
+        <SectionHeader
+          title={t('My pages')}
+          description={t('Pages your Bots made and you published on the web.')}
+        />
+      )}
       {list.isPending && (
         <p role="status" className="text-[13px] text-secondary">
           {t('Loading…')}
@@ -158,7 +166,11 @@ function PageRow({
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-      <PageThumbnail page={page} />
+      <PageThumbnail
+        origin={page.origin}
+        title={page.title}
+        className="relative block h-16 w-[104px] shrink-0 overflow-hidden rounded-lg border border-line-control bg-surface-sunken"
+      />
       <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
         <InlineRename
           value={page.title}

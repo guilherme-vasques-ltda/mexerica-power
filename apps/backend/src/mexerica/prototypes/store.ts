@@ -44,6 +44,7 @@ export function ensurePrototypeIndexes() {
     prototypes().createIndex({ teamId: 1, botId: 1, artifactId: 1 }, { unique: true }),
     prototypes().createIndex({ teamId: 1, botId: 1, folder: 1 }, { unique: true }),
     prototypes().createIndex({ userId: 1 }),
+    prototypes().createIndex({ teamId: 1, userId: 1, updatedAt: -1, _id: -1 }),
     prototypes().createIndex(
       { 'publicationReview.status': 1, 'publicationReview.id': -1 },
       { partialFilterExpression: { 'publicationReview.status': 'pending' } },
