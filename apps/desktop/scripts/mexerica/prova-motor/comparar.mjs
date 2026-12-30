@@ -174,7 +174,7 @@ export async function comparar(saida, rodadas) {
             '--rodadas',
             '1',
             '--so',
-            'destino,maos,tarefas',
+            rodadas === 1 ? 'destino,diagnostico' : 'destino,maos,tarefas',
             '--motor',
             executaveis[versao],
             '--contagem',
