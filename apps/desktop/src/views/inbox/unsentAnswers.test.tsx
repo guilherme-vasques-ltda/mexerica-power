@@ -415,7 +415,6 @@ test('a tool approval that could not be sent keeps nothing', async () => {
       request: form('tool-approval:w', {
         category: 'tool-approval',
         questions: undefined,
-        approvalTitle: 'Delete repository',
         toolCallId: 'call',
         approvalTitle: 'Clear the build cache',
       }),
@@ -448,7 +447,8 @@ test('explaining an action keeps its risk and choices, and a second click cannot
           questions: undefined,
           toolCallId: id,
           approvalTitle: 'Clear the build cache',
-          input: { command: "printf 'cache file\\n'\n".repeat(25) },
+          body: 'The Agent describes the operation. '.repeat(150),
+          input: { command: "printf 'cache file\\n'\n".repeat(25), description: 'Local fixture' },
           approvalWaitId: id,
           approvalExplainable: true,
           risk: { reasons: ['hidden_instruction'] },
@@ -467,6 +467,16 @@ test('explaining an action keeps its risk and choices, and a second click cannot
   assert.ok(command)
   assert.equal(command.closest('[data-approval-scroll]'), null)
   assert.ok(readsApprovalDetails(command as unknown as Element))
+  const text = [...box.querySelectorAll('p')].find((node) =>
+    node.textContent?.startsWith('The Agent describes the operation.'),
+  )
+
+  assert.ok(text)
+  assert.ok(command.compareDocumentPosition(text) & dom.Node.DOCUMENT_POSITION_FOLLOWING)
+  assert.notEqual(
+    command.closest('[data-approval-details]'),
+    text.closest('[data-approval-details]'),
+  )
   await tap('Approve once')
   assert.match(box.querySelector('[role="alert"]')!.textContent!, /Could not send/)
   assert.equal(decided.length, count + 1)

@@ -121,7 +121,23 @@ export function ToolApprovalCard({
                   }
                 : undefined
             }
-            beforeDetails={<ToolRiskNotice risk={risk} />}
+            beforeDetails={
+              <div data-approval-details="" className="flex flex-col gap-2 empty:hidden">
+                <ToolRiskNotice risk={risk} />
+                <ToolApprovalDetails
+                  input={asks.details}
+                  command={asks.command}
+                  changes={asks.changes}
+                />
+                {details.data?.summary && <NativeApprovalDetails summary={details.data.summary} />}
+                {request.approvalNeedsDetails && !details.data && !reply.result?.ok && (
+                  <NativeApprovalDetails
+                    loading={!details.isError}
+                    onRetry={details.isError ? () => void details.refetch() : undefined}
+                  />
+                )}
+              </div>
+            }
             wrapDetails={(content) => (
               <div
                 ref={detailsRef}
@@ -143,19 +159,7 @@ export function ToolApprovalCard({
             onDeny={() => void reply.decide('reject')}
             onAskAgain={request.approvalAskAgain ? () => void reply.decide('again') : undefined}
           >
-            <ToolApprovalDetails
-              description={asks.said}
-              input={asks.details}
-              command={asks.command}
-              changes={asks.changes}
-            />
-            {details.data?.summary && <NativeApprovalDetails summary={details.data.summary} />}
-            {request.approvalNeedsDetails && !details.data && !reply.result?.ok && (
-              <NativeApprovalDetails
-                loading={!details.isError}
-                onRetry={details.isError ? () => void details.refetch() : undefined}
-              />
-            )}
+            <ToolApprovalDetails description={asks.said} />
           </ApprovalCard>
         )}
       </article>
