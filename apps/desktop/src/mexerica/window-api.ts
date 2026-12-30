@@ -425,6 +425,7 @@ type MexericaBridge = AiBridge & {
   onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
   mexericaSharedTasks: (scope: TaskScope, op: TaskOperation) => Promise<TaskResult>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
+  mexericaQuotaSchedule: import('../../shared/mexerica/quota-schedule').QuotaScheduleAPI
   mexericaReorderQueue(
     sessionId: string,
     ids: string[],

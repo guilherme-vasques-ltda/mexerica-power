@@ -22,6 +22,10 @@ export type ComposerProps = {
   /** Sends the first eligible queued message when Cmd/Ctrl+Enter is pressed on an empty composer. */
   onSendFirstQueued?: () => void
   outbox?: OfflineComposer
+  quotaScheduleScope?: import('../../../../shared/mexerica/quota-schedule').QuotaScheduleScope & {
+    newMessages: boolean
+    textOnly: boolean
+  }
   onStop: () => void
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
   canStop?: boolean

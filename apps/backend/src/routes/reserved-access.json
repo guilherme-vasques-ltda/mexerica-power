@@ -1,5 +1,8 @@
 {
   "refuses": [
+    "GET /agent/conversations/:sessionId/quota-schedules",
+    "POST /agent/conversations/:sessionId/quota-schedules",
+    "DELETE /agent/conversations/:sessionId/quota-schedules/:messageId",
     "POST /agent/triggers/:triggerId/copy",
     "POST /teams/:teamId/agent-triggers/:triggerId/copy",
     "GET /agent/triggers/:triggerId/items/:itemId/quote",

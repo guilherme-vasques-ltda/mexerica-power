@@ -52,6 +52,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
+  mexerica_quota_schedules: 'sessionId',
   mexerica_voice_requests: 'sessionId',
   mexerica_coding_marked_bots: '_id',
   mexerica_chat_setting_proposals: 'sessionId',

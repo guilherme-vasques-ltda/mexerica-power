@@ -204,6 +204,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   let spokenTo = false
   const handOff = queuedHandOff(args, state)
   const wait = args.queued?.computerWait
+  const scheduled = args.scheduled
   const receipt: { deliveryId?: string; accepted?: Promise<void | boolean> } = {}
 
   appendAgentRunPhase(run, 'connecting-model')
@@ -371,24 +372,35 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
             return delivered
           }
-        : handOff.deliver,
-      onPromptAccepted: wait
+        : scheduled
+          ? () => scheduled.authorize(args.endpoint.runtimeId)
+          : handOff.deliver,
+      onPromptAccepted: scheduled
         ? () => {
-            if (!receipt.deliveryId) return
             appendAgentRunTurnStart(state.current(), args.messages)
-            receipt.accepted = markComputerWaitDispatched(
-              wait.waitId,
-              receipt.deliveryId,
-              new Date(),
-              args.onComputerWaitAccepted,
-            ).catch((error: unknown) =>
-              logError('agent.computer_wait.receipt_persist_failed', error, {
-                wait_id: wait.waitId,
-              }),
-            )
-            void handOff.take()
+            receipt.accepted = scheduled
+              .accepted()
+              .catch((error: unknown) =>
+                logError('agent.quota_schedule.receipt_persist_failed', error),
+              )
           }
-        : undefined,
+        : wait
+          ? () => {
+              if (!receipt.deliveryId) return
+              appendAgentRunTurnStart(state.current(), args.messages)
+              receipt.accepted = markComputerWaitDispatched(
+                wait.waitId,
+                receipt.deliveryId,
+                new Date(),
+                args.onComputerWaitAccepted,
+              ).catch((error: unknown) =>
+                logError('agent.computer_wait.receipt_persist_failed', error, {
+                  wait_id: wait.waitId,
+                }),
+              )
+              void handOff.take()
+            }
+          : undefined,
       onTextDelta: (delta, metadata) => {
         diagnostic.progress()
         void handOff.take()
@@ -531,7 +543,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       prompt.catch(() => {})
       void journal.end()
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
+      if ((!wait && !scheduled) || receipt.accepted)
+        await persistHandedOff(restartedToolText(args.locale))
       await clearActiveTurn({ preserveHandoff: true })
 
       return
@@ -552,7 +565,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (!isolated && lostToReattach(err, state.signal)) {
+    if (!isolated && (!scheduled || receipt.accepted) && lostToReattach(err, state.signal)) {
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -567,6 +580,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     const timedOut = err instanceof TriggerTimedOut
     const resent =
       !compact &&
+      !scheduled &&
       !timedOut &&
       !isolated &&
       !receipt.deliveryId &&
@@ -578,11 +592,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    if (!resent && ((!wait && !scheduled) || receipt.accepted)) await persistInterrupted(err)
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !timedOut && !isolated && !wait && !state.handedOff())
+    if (!compact && !timedOut && !isolated && !wait && !scheduled && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
@@ -594,7 +608,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   if (state.signal.aborted && !(state.signal.reason instanceof RunHandoff)) {
     pauses.abort()
     try {
-      if (wait) {
+      if (wait || scheduled) {
         await receipt.accepted
         if (receipt.accepted) await persistInterrupted(state.signal.reason)
       } else if (
@@ -613,6 +627,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   pauses.abort()
   if (wait && !receipt.accepted) throw new Error('The runtime did not acknowledge the held message')
   await receipt.accepted
+  if (scheduled && !receipt.accepted) {
+    await clearActiveTurn()
+    state.finish()
+
+    return 'cancelled'
+  }
   const completed = await prompt
   const cancelled = completed.stopReason === 'cancelled'
 

@@ -90,6 +90,32 @@ test('sends the ChatGPT account id when Codex recorded one', async () => {
   }
 })
 
+test('binds a successful Codex reading to the access token used for that request', async () => {
+  const user = { chatgpt_account_id: 'workspace', chatgpt_user_id: 'user' }
+  const claims = Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': user })).toString(
+    'base64url',
+  )
+  const token = `token.${claims}.fixture`
+  const good = homeWith('.codex/auth.json', {
+    tokens: { access_token: token, account_id: 'workspace' },
+  })
+  const mismatch = homeWith('.codex/auth.json', {
+    tokens: { access_token: token, account_id: 'different' },
+  })
+  const keys: string[] = []
+
+  stubFetch(() => Response.json({ plan_type: 'plus' }))
+  try {
+    await readAgentUsage('codex', { HOME: good }, (key) => keys.push(key))
+    await readAgentUsage('codex', { HOME: mismatch }, (key) => keys.push(key))
+    assert.equal(keys.length, 1)
+    assert.match(keys[0]!, /^[0-9a-f]{20}$/u)
+  } finally {
+    rmSync(good, { recursive: true, force: true })
+    rmSync(mismatch, { recursive: true, force: true })
+  }
+})
+
 test('no credential, a refusal, or an unreachable provider all report nothing', async () => {
   const empty = mkdtempSync(path.join(os.tmpdir(), 'usage-'))
   const requests: string[] = []

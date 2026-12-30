@@ -37,6 +37,7 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { SpanLike } from '@/lib/agent/tracing'
 import type { ConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
+import type { ScheduledSend } from '@/mexerica/quota-schedule/worker'
 import type { SlackAgentThread } from '@/lib/slack/agent-bot'
 import type { UIMessage } from 'ai'
 
@@ -93,6 +94,7 @@ export function launchAcceptedChatTurn(args: {
   /** The message this turn runs, and whether it was sent just now (see PreviewChatTurnArgs). */
   queued?: PendingUserMessage
   direct?: boolean
+  scheduled?: ScheduledSend
   /** A new conversation's turn, already stored by the route before the run was accepted. */
   storedTurn?: { isNew: boolean } | null
   onPersisted?: () => Promise<void>
@@ -111,7 +113,7 @@ export function launchAcceptedChatTurn(args: {
   }
 
   void trackAgentProducer(async () => {
-    const held = args.queued?.computerWait
+    const held = args.queued?.computerWait ?? args.scheduled
     const slackDeliveryPromise =
       slack && !held
         ? beginSlackBoundTurnDelivery({
@@ -139,8 +141,10 @@ export function launchAcceptedChatTurn(args: {
         return
       }
       appendAgentRunPhase(run, 'saving-turn')
-      void restoreArchivedSession(sessionId, { source: 'turn', userId: chatCtx.userId })
-      void clearMemberLifecycleOnMessage(sessionId, chatCtx.userId)
+      if (!args.scheduled) {
+        void restoreArchivedSession(sessionId, { source: 'turn', userId: chatCtx.userId })
+        void clearMemberLifecycleOnMessage(sessionId, chatCtx.userId)
+      }
       const persisted =
         args.storedTurn !== undefined
           ? Promise.resolve(args.storedTurn)
@@ -264,6 +268,16 @@ export function launchAcceptedChatTurn(args: {
         turnPauseClient: chatCtx.turnPauseClient,
         decisionReplyTo: decisionReplyOf(body),
         ...(args.queued ? { queued: args.queued, direct: args.direct } : {}),
+        ...(args.scheduled && {
+          scheduled: {
+            ...args.scheduled,
+            accepted: async () => {
+              await persistAppTurn(run.userId, args)
+              await args.scheduled?.accepted()
+              await clearMemberLifecycleOnMessage(sessionId, chatCtx.userId)
+            },
+          },
+        }),
         ...(body.continueAfterInterruption
           ? { resume: { ...(body.resumeReason ? { reason: body.resumeReason } : {}) } }
           : {}),
@@ -312,6 +326,11 @@ export function launchAcceptedChatTurn(args: {
       // card/transcript tail would 409 the desktop's machine-speed
       // continuations (client-tool re-POSTs, stall auto-resume).
       args.releaseClaim?.()
+      await args.scheduled
+        ?.ended()
+        .catch((error: unknown) =>
+          traceAgentChatError('agent.quota_schedule.settle_failed', error, run.trace, {}),
+        )
       await discordSink?.finish().catch(() => {})
       if (slackDelivery) {
         await slackDelivery

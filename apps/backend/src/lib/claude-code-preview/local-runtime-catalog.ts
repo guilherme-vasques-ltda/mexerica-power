@@ -67,6 +67,7 @@ export type LocalRuntimeSummary = LocalAgentSignIn & {
   usage?: unknown
   /** When that computer read the usage above. */
   usageAt?: string
+  usageAccountKey?: string
   /** Which account's quota the agent spends, hashed by that computer; see runtime-quota-shape. */
   accountKey?: string
   /** Present when the computer is a Box Nuphos made, rather than someone's own machine. */
@@ -202,6 +203,9 @@ export async function listOwnLocalRuntimes(
                 ? {
                     usage: reported.usage,
                     ...(reported.usageAt ? { usageAt: reported.usageAt } : {}),
+                    ...(reported.usageAccountKey
+                      ? { usageAccountKey: reported.usageAccountKey }
+                      : {}),
                   }
                 : {}),
             },

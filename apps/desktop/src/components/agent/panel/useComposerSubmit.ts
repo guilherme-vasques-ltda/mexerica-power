@@ -2,6 +2,7 @@
 import { useRef } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
+import { confirmPlainScheduleText } from '../../../mexerica/quota-schedule/draft'
 
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { mentionedChipOffsets } from './draftMentionSpans.ts'
@@ -9,6 +10,8 @@ import { mentionedChipOffsets } from './draftMentionSpans.ts'
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips.ts'
 import type { DraftMentionSpan } from './draftMentionSpans.ts'
 import type { ComposerState } from './useComposerState.ts'
+
+export type ComposerSubmitMode = ComposerSendMode | 'quotaSchedule'
 
 type HeldDraft = {
   editor: HTMLDivElement
@@ -80,6 +83,7 @@ export function useComposerSubmit({
   composeOutgoing,
   onClearExtra,
   onSend,
+  onSchedule,
   onLocalCommand,
   hold,
   waitForPaste,
@@ -92,6 +96,7 @@ export function useComposerSubmit({
   composeOutgoing?: (text: string) => string
   onClearExtra?: (key?: string) => void
   onSend: ComposerSend
+  onSchedule?: (text: string) => Promise<boolean>
   onLocalCommand?: (text: string, attachments: number) => boolean | null
   hold: (text: string, send: () => void) => boolean
   /** Null with no paste being read; otherwise whether the send that waits for it went out. */
@@ -191,9 +196,44 @@ export function useComposerSubmit({
 
   // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
   // eslint-disable-next-line sonarjs/function-return-type
-  function submit(mode?: ComposerSendMode, anyway = false): boolean | Promise<boolean> {
+  function submit(mode?: ComposerSubmitMode, anyway = false): boolean | Promise<boolean> {
     if (pendingSubmit.current) return false
     if (readOnly || state.composingRef.current) return false
+    if (mode === 'quotaSchedule') {
+      const text = state.readText().trim()
+
+      const fromKey = draftKey
+      const mentions = mentionedChipOffsets(state.ref.current)
+
+      if (!onSchedule || !text) return false
+      if (
+        !confirmPlainScheduleText(
+          text,
+          Boolean(
+            mentions.length || state.readFilePaths().length || state.hasPendingAttachmentEdit(),
+          ),
+        )
+      )
+        return false
+      if (
+        !anyway &&
+        hold(text, () => {
+          Promise.resolve(submit(mode, true)).catch(() => {})
+        })
+      )
+        return false
+      pendingSubmit.current = true
+
+      return onSchedule(text)
+        .then((accepted) => {
+          if (accepted) clearAsyncDraft(fromKey, text, mentions, [])
+
+          return accepted
+        })
+        .finally(() => {
+          pendingSubmit.current = false
+        })
+    }
     if (sendBlocked && mode !== 'computerWait' && !onLocalCommand) return false
     const waiting = waitForPaste(mode)
 

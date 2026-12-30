@@ -59,6 +59,12 @@ Running several conversation reads as one batch is not available to people or Ag
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
 
+## Scheduling a message when the usage limit renews
+
+In a conversation you own on Desktop, type a plain-text message and open the clock next to **Send**. Choose **Schedule when the limit resets** to keep that one message on the server for the estimated renewal time. The clock is available when the computer reports a recent Codex usage reading for the signed-in account, even if the account still has usage left. The feature needs an updated server and computer, and the server administrator can turn it off. Attachments, quoted messages, mentions and commands use the regular composer actions.
+
+The message appears above the composer with its estimated time and **Cancel**. Each conversation holds one scheduled message at a time. Ordinary messages keep their place and go first. The server checks the same computer and account at dispatch, even if Desktop is closed. If it cannot confirm availability within 24 hours of the original estimate, or the computer or account changed, the message stays available to copy. If delivery is unconfirmed, check the conversation before deciding whether to send the text again.
+
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in an Agent's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.

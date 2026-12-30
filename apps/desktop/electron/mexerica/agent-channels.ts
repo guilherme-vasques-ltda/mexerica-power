@@ -10,6 +10,7 @@ import { googleAccessChannels } from './google-access-ipc'
 import { boxIdleChannels } from './box-idle'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
+import { quotaScheduleChannels } from './quota-schedule'
 import { metaImageChannels } from './meta-image-ipc'
 import { publicSearchChannels } from './public-search'
 import { reactionChannels } from './reactions'
@@ -27,6 +28,7 @@ export const mexericaAgentChannels = {
   ...metaImageChannels,
   ...publicSearchChannels,
   ...messageQueueChannels,
+  ...quotaScheduleChannels,
   ...turnPauseChannels,
   ...machineMemoryChannels,
   ...boxIdleChannels,

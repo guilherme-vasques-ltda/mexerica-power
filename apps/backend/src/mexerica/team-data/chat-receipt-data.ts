@@ -1,10 +1,20 @@
 import { chatReceipts } from '../chat-receipts/store'
+import { QUOTA_SCHEDULE_COLLECTION, quotaSchedules } from '../quota-schedule/store'
 
 import { COMPUTER_WAIT_TEAM_DATA } from './computer-wait-data'
 
 import type { TeamDataEntry } from './registry'
 
 export const CHAT_RECEIPT_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: QUOTA_SCHEDULE_COLLECTION,
+    holds: 'Private messages waiting for an account’s usage limit to renew',
+    exported: false,
+    why: 'A scheduled message is bound to its author and provider account',
+    expiresWithin: '30 days after the original renewal time',
+    eraseTeam: (teamId) => quotaSchedules().deleteMany({ teamId }),
+    eraseAccount: (actorUserId) => quotaSchedules().deleteMany({ actorUserId }),
+  },
   // Held sends for an offline computer are delivery state too (MEP-796).
   ...COMPUTER_WAIT_TEAM_DATA,
   {

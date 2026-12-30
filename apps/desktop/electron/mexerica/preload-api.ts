@@ -409,6 +409,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...checkpointsPreloadApi,
     ...terminalKeyPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
+    mexericaQuotaSchedule: (
+      ...args: Parameters<import('../../shared/mexerica/quota-schedule').QuotaScheduleAPI>
+    ) => ipcRenderer.invoke('agent:mexericaQuotaSchedule', ...args),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,

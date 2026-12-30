@@ -34,6 +34,7 @@ import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-b
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
+import type { ScheduledSend } from '@/mexerica/quota-schedule/worker'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -105,6 +106,7 @@ export type PreviewChatTurnArgs = {
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */
   direct?: boolean
+  scheduled?: ScheduledSend
   onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */

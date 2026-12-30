@@ -6,6 +6,7 @@ import path from 'node:path'
 import { GROK_BILLING } from '../../../../backend/src/lib/claude-code-preview/runtime-quota-grok-billing.ts'
 import { readOpenCodeUsage } from '../mexerica/opencode-usage.ts'
 
+import { codexUsageAccountKey } from './agent-account.ts'
 import { homeOf } from './agent-cli-apps.ts'
 import { codebuddyUsageRequest, cursorUsageRequest } from './agent-cli-usage-sign-in.ts'
 import {
@@ -36,7 +37,10 @@ async function codexUsageRequest(
 
   if (typeof tokens?.access_token !== 'string' || !tokens.access_token) return null
 
-  return codexRequest(tokens.access_token, tokens.account_id)
+  return {
+    ...codexRequest(tokens.access_token, tokens.account_id),
+    accountKey: codexUsageAccountKey(tokens.access_token, tokens.account_id),
+  }
 }
 
 function codexRequest(token: string, account: unknown): UsageRequest {
@@ -190,6 +194,7 @@ process.stdout.write(JSON.stringify(await grokBilling(process.env.NUPHOS_AGENT_E
 export async function readAgentUsage(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
+  bindAccount?: (accountKey: string) => void,
 ): Promise<unknown> {
   if (provider === 'grok') return readGrokUsage(env)
   if (provider === 'opencode') return readOpenCodeUsage(env)
@@ -216,7 +221,12 @@ export async function readAgentUsage(
       return CLAUDE_USAGE_UNSUPPORTED
   }
 
-  return fetchUsage(await usageRequest(provider, env))
+  const request = await usageRequest(provider, env)
+  const result = await fetchUsage(request)
+
+  if (result !== undefined && request?.accountKey) bindAccount?.(request.accountKey)
+
+  return result
 }
 
 async function fetchUsage(request: UsageRequest | null): Promise<unknown> {

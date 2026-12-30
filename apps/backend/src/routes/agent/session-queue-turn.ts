@@ -41,6 +41,7 @@ import type { AgentChatBody, AgentRunTrace, InternalChatCtx } from './types'
 import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { PendingUserMessage, QueuedChatTurn } from '@/lib/agent/pending-message-types'
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
+import type { ScheduledSend } from '@/mexerica/quota-schedule/worker'
 import type { UIMessage } from 'ai'
 
 export { queuedChatContext } from './session-queue-body'
@@ -224,6 +225,7 @@ export async function launchQueuedChatTurn(
   releaseClaim: () => void,
   /** Mexerica: sent just now, in a live call, so it is not in the queue. */
   direct = false,
+  scheduled?: ScheduledSend,
 ): Promise<void> {
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
@@ -243,7 +245,7 @@ export async function launchQueuedChatTurn(
   )
     throw new AppError(404, 'not_found', 'Conversation not found')
   const retrying = (item.attempts ?? 0) > 0
-  const delivery = await deliveryOf(sessionId, item)
+  const delivery = scheduled ? undefined : await deliveryOf(sessionId, item)
 
   // Stored alone, it ran on a server that kept no record; one that was starting never got there.
   if (
@@ -265,7 +267,7 @@ export async function launchQueuedChatTurn(
     return
   }
   await assertTopicModelReady(conversation)
-  if (delivery !== 'starting') await recordStarting(sessionId, item)
+  if (!scheduled && delivery !== 'starting') await recordStarting(sessionId, item)
   const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
   const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat
   const body = queuedChatBody(sessionId, teamId, chat, conversation.messageCount === 0)
@@ -336,7 +338,7 @@ export async function launchQueuedChatTurn(
     message_id: item.id,
     waited_ms: Date.now() - Date.parse(item.receivedAt),
   })
-  acceptAgentRun(run, item.computerWait ? [] : messages)
+  acceptAgentRun(run, item.computerWait || scheduled ? [] : messages)
   launchAcceptedChatTurn({
     run,
     chatCtx,
@@ -358,7 +360,7 @@ export async function launchQueuedChatTurn(
         }
       : null,
     chatRuntime,
-    queued: item,
+    ...(scheduled ? { scheduled } : { queued: item }),
     ...(direct && {
       direct,
       onPersisted: () =>
