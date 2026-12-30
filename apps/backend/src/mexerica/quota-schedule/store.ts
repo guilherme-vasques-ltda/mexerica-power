@@ -134,6 +134,7 @@ export async function cancelQuotaSchedule(scope: Scope, messageId: string) {
   )
 
   if (cancelled.modifiedCount) return true
+
   return Boolean(
     await quotaSchedules().findOne({ _id, status: 'cancelled' }, { projection: { _id: 1 } }),
   )
