@@ -263,6 +263,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Select part of a finished reply and preview it before copying it as an image.",
+        "pt-BR": "Selecione parte de uma resposta concluída e confira a prévia antes de copiar como imagem.",
+        "pt-PT": "Seleciona parte de uma resposta concluída e vê a pré-visualização antes de a copiares como imagem.",
+        "es": "Selecciona parte de una respuesta terminada y revisa la vista previa antes de copiarla como imagen.",
+        "es-AR": "Seleccioná parte de una respuesta terminada y revisá la vista previa antes de copiarla como imagen.",
+        "fr": "Sélectionnez un passage d’une réponse terminée et vérifiez son aperçu avant de le copier sous forme d’image.",
+        "it": "Seleziona una parte di una risposta completata e controlla l’anteprima prima di copiarla come immagine.",
+        "de": "Wähle einen Ausschnitt aus einer fertigen Antwort und prüfe die Vorschau, bevor du ihn als Bild kopierst.",
+        "pl": "Zaznacz fragment ukończonej odpowiedzi i sprawdź podgląd, zanim skopiujesz go jako obraz.",
+        "ru": "Выберите отрывок из завершённого ответа и проверьте предпросмотр, прежде чем скопировать его как изображение.",
+        "uk": "Виберіть уривок завершеної відповіді й перегляньте його, перш ніж копіювати як зображення.",
+        "id": "Pilih bagian dari jawaban yang sudah selesai dan periksa pratinjaunya sebelum menyalin sebagai gambar.",
+        "ja": "完了した回答の一部を選び、プレビューを確認してから画像としてコピーできます。",
+        "ko": "완료된 답변의 일부를 선택하고 미리보기를 확인한 뒤 이미지로 복사하세요.",
+        "zh-CN": "选择已完成回复中的一段文字，预览后再将其复制为图片。",
+        "zh-TW": "選取已完成回覆中的一段文字，預覽後再複製為圖片。",
+        "th": "เลือกบางส่วนของคำตอบที่เสร็จแล้ว ดูตัวอย่างก่อนคัดลอกเป็นรูปภาพ",
+        "hi": "पूरा हो चुके जवाब का एक हिस्सा चुनें और इमेज के रूप में कॉपी करने से पहले उसका प्रीव्यू देखें।",
+        "bn": "সম্পূর্ণ উত্তরের একটি অংশ বেছে নিন এবং ছবি হিসেবে কপি করার আগে প্রিভিউ দেখুন।",
+        "ur": "مکمل جواب کا ایک حصہ منتخب کریں اور اسے تصویر کے طور پر کاپی کرنے سے پہلے پیش منظر دیکھیں۔",
+        "gn": "Eiporavo peteĩ vore mbohovái opámavagui, ha ehecha pe ta’ãnga embokuatia mboyve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In the conversation’s model picker, **Model details** shows how much each model can read at once, whether it accepts images, and its published price for your connection.",
         "pt-BR": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua conexão.",
         "pt-PT": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua ligação.",
@@ -963,6 +989,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "Skyberga no longer waits for a question when you choose to send only the crop.",
+        "pt-BR": "A Skyberga não espera mais por uma pergunta quando você escolhe enviar só o recorte.",
+        "pt-PT": "A Skyberga já não espera por uma pergunta quando escolhe enviar só o recorte.",
+        "es": "Skyberga ya no espera una pregunta cuando eliges enviar solo el recorte.",
+        "es-AR": "Skyberga ya no espera una pregunta cuando elegís enviar solo el recorte.",
+        "fr": "Skyberga n’attend plus de question quand vous choisissez d’envoyer uniquement l’extrait.",
+        "it": "Skyberga non aspetta più una domanda quando scegli di inviare solo il ritaglio.",
+        "de": "Skyberga wartet nicht mehr auf eine Frage, wenn du nur den Ausschnitt sendest.",
+        "pl": "Skyberga nie czeka już na pytanie, gdy wysyłasz tylko wycinek ekranu.",
+        "ru": "Skyberga больше не ждёт вопроса, если вы отправляете только фрагмент экрана.",
+        "uk": "Skyberga більше не чекає на запитання, якщо ви надсилаєте лише фрагмент екрана.",
+        "id": "Skyberga tidak lagi menunggu pertanyaan saat Anda memilih untuk hanya mengirim potongan gambar.",
+        "ja": "切り取った画像だけを送るとき、Skyberga は質問を待たなくなりました。",
+        "ko": "화면에서 잘라낸 부분만 보내기로 하면 Skyberga가 더 이상 질문을 기다리지 않습니다.",
+        "zh-CN": "如果只发送截取的画面，Skyberga 不再等待您提问。",
+        "zh-TW": "如果只傳送擷取的畫面，Skyberga 不再等待您提問。",
+        "th": "Skyberga ไม่รอคำถามอีกต่อไปเมื่อคุณเลือกส่งเฉพาะภาพส่วนที่ตัดมา",
+        "hi": "जब आप सिर्फ़ स्क्रीन का काटा हुआ हिस्सा भेजते हैं, तो Skyberga अब सवाल का इंतज़ार नहीं करता।",
+        "bn": "আপনি শুধু স্ক্রিনের কাটা অংশটি পাঠাতে চাইলে Skyberga আর কোনো প্রশ্নের জন্য অপেক্ষা করে না।",
+        "ur": "جب آپ صرف اسکرین کا تراشا ہوا حصہ بھیجتے ہیں تو Skyberga اب کسی سوال کا انتظار نہیں کرتا۔",
+        "gn": "Remondose ramo ta’anga pehẽnte, Skyberga noha’arõvéima peteĩ porandu."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On the Mac, in Safari and Chrome, the crop you pointed at with Skyberga stays when the page only changes its title, such as a counter of messages. Changing tabs still erases it.",
@@ -1376,6 +1428,32 @@
         "bn": "প্রকল্পের যে নিয়ম আপনি এখনও সংরক্ষণ করেননি, প্রকল্প থেকে বেরিয়ে ফিরে এলেও তা থেকে যায়।",
         "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
         "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The list of computers no longer jumps while it is open. If another computer connects, it appears at the end and the menu you were reading stays open.",
+        "pt-BR": "A lista de computadores não muda mais de lugar enquanto está aberta. Se outro computador conecta, ele aparece no fim e o menu que você estava lendo continua aberto.",
+        "pt-PT": "A lista de computadores já não muda de lugar enquanto está aberta. Se outro computador se ligar, aparece no fim e o menu que estava a ler continua aberto.",
+        "es": "La lista de ordenadores ya no se mueve mientras está abierta. Si se conecta otro ordenador, aparece al final y el menú que estabas leyendo sigue abierto.",
+        "es-AR": "La lista de computadoras ya no se mueve mientras está abierta. Si se conecta otra computadora, aparece al final y el menú que estabas leyendo sigue abierto.",
+        "fr": "La liste des ordinateurs ne bouge plus tant qu’elle est ouverte. Si un autre ordinateur se connecte, il apparaît à la fin et le menu que vous lisiez reste ouvert.",
+        "it": "L’elenco dei computer non si sposta più mentre è aperto. Se si collega un altro computer, appare in fondo e il menu che stavi leggendo resta aperto.",
+        "de": "Die Liste der Computer springt nicht mehr, solange sie geöffnet ist. Verbindet sich ein weiterer Computer, erscheint er am Ende, und das Menü, das du gerade liest, bleibt offen.",
+        "pl": "Lista komputerów nie przeskakuje już, gdy jest otwarta. Jeśli połączy się inny komputer, pojawi się na końcu, a czytane menu pozostanie otwarte.",
+        "ru": "Список компьютеров больше не сдвигается, пока он открыт. Если подключается ещё один компьютер, он появляется в конце, а открытое меню не закрывается.",
+        "uk": "Список комп’ютерів більше не зсувається, поки він відкритий. Якщо під’єднується ще один комп’ютер, він з’являється в кінці, а відкрите меню не закривається.",
+        "id": "Daftar komputer tidak lagi bergeser saat sedang terbuka. Jika komputer lain terhubung, komputer itu muncul di akhir dan menu yang sedang Anda baca tetap terbuka.",
+        "ja": "コンピューターの一覧が、開いている間に動かなくなりました。別のコンピューターが接続すると一覧の最後に表示され、読んでいたメニューは開いたままです。",
+        "ko": "컴퓨터 목록이 열려 있는 동안 더 이상 움직이지 않습니다. 다른 컴퓨터가 연결되면 목록 끝에 나타나고, 보고 있던 메뉴는 그대로 열려 있습니다.",
+        "zh-CN": "电脑列表打开时不会再跳动。如果有其他电脑连接，它会出现在末尾，您正在看的菜单保持打开。",
+        "zh-TW": "電腦清單開啟時不會再跳動。如果有其他電腦連線，它會出現在最後，您正在看的選單會保持開啟。",
+        "th": "รายการคอมพิวเตอร์จะไม่ขยับอีกขณะที่เปิดอยู่ หากมีคอมพิวเตอร์เครื่องอื่นเชื่อมต่อ เครื่องนั้นจะแสดงที่ท้ายรายการ และเมนูที่คุณกำลังดูจะยังเปิดอยู่",
+        "hi": "कंप्यूटरों की सूची खुली रहने पर अब अपनी जगह से नहीं हिलती। कोई दूसरा कंप्यूटर जुड़ने पर वह अंत में दिखता है और जो मेनू आप पढ़ रहे थे, वह खुला रहता है।",
+        "bn": "কম্পিউটারের তালিকা খোলা থাকলে আর নড়ে না। অন্য কোনো কম্পিউটার যুক্ত হলে সেটি শেষে দেখা যায়, আর আপনি যে মেনু পড়ছিলেন তা খোলা থাকে।",
+        "ur": "کمپیوٹروں کی فہرست کھلی ہو تو اب اپنی جگہ سے نہیں ہلتی۔ کوئی اور کمپیوٹر جڑے تو وہ آخر میں نظر آتا ہے اور جو مینو آپ پڑھ رہے تھے وہ کھلا رہتا ہے۔",
+        "gn": "Umi komputadóra rysýi nomýivéima ojepe’a aja. Ojoajúramo ambue komputadóra, osẽ ipahápe ha pe menú emoñe’ẽva hína opyta ojepe’a."
       }
     }
   ]
