@@ -1,3 +1,6 @@
+import { atlasError } from '../../api/errors.ts'
+import { t } from '../../i18n'
+
 import { parseArea } from './area-contract.ts'
 import { parseProjectCapabilities } from './capabilities.ts'
 import { parseNotes, parseProject } from './contract.ts'
@@ -62,8 +65,27 @@ export async function listNotes(
   return parseNotes(await request(teamId, { kind: 'notes', projectId, state }))
 }
 
+/** The server answers `conflict`, in English, for a repeated text and for a note changed first. */
+async function writeNote(teamId: string, op: AnyProjectOperation, clash: string) {
+  try {
+    await request(teamId, op)
+  } catch (error) {
+    if (!(error instanceof ProjectError) || error.code !== 'conflict') throw error
+    const { code, status } = error
+
+    throw new ProjectError(atlasError({ code, message: clash }).message, status, code)
+  }
+}
+
+const noteChanged = () =>
+  t('This note changed, or this text is already in the project. Check the list and try again.')
+
 export async function addNote(teamId: string, projectId: string, note: NoteDraft) {
-  await request(teamId, { kind: 'addNote', projectId, note })
+  await writeNote(
+    teamId,
+    { kind: 'addNote', projectId, note },
+    t('This text was already saved or forgotten in this project. Change it to save it again.'),
+  )
 }
 
 export async function editNote(
@@ -72,13 +94,11 @@ export async function editNote(
   saved: ProjectNote,
   note: NoteDraft,
 ) {
-  await request(teamId, {
-    kind: 'editNote',
-    projectId,
-    noteId: saved.id,
-    version: saved.version,
-    note,
-  })
+  await writeNote(
+    teamId,
+    { kind: 'editNote', projectId, noteId: saved.id, version: saved.version, note },
+    noteChanged(),
+  )
 }
 
 export async function dropNote(
@@ -87,13 +107,11 @@ export async function dropNote(
   saved: ProjectNote,
   purge = false,
 ) {
-  await request(teamId, {
-    kind: 'dropNote',
-    projectId,
-    noteId: saved.id,
-    version: saved.version,
-    purge,
-  })
+  await writeNote(
+    teamId,
+    { kind: 'dropNote', projectId, noteId: saved.id, version: saved.version, purge },
+    noteChanged(),
+  )
 }
 
 export const listPrivateNotes = async (teamId: string, projectId: string) =>

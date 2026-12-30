@@ -5,7 +5,7 @@ import { beforeEach, test } from 'bun:test'
 
 import { buildAtlasError } from '../../../electron/atlas/error.ts'
 
-import { ProjectError } from './client'
+import { addNote, dropNote, editNote, ProjectError } from './client'
 import { projectSaveFailed } from './save-error'
 
 const { toast, toastManager } = await import('../../components/ui/toast')
@@ -50,5 +50,36 @@ test('a project changed elsewhere still says to open it again, once', () => {
   projectSaveFailed(refusal(409, 'project_changed', 'The project changed elsewhere'))
   assert.deepEqual(shown, [
     'Someone else changed this project. Open it again to see the changes before saving.',
+  ])
+})
+
+test('a note with a repeated text, or changed first, says what to do, not the server words', async () => {
+  const words = 'Duplicate, forgotten or changed project note'
+  const answer = {
+    ok: false,
+    status: 409,
+    code: 'conflict',
+    message: refusal(409, 'conflict', words).message,
+  }
+  const saved = { id: 'n', version: 1, kind: 'note', text: 'x' } as Parameters<typeof editNote>[2]
+  const before = globalThis.window
+
+  globalThis.window = { api: { mexericaProjects: () => Promise.resolve(answer) } } as never
+  try {
+    for (const write of [
+      () => addNote('t', 'p', { kind: 'note', text: 'x' }),
+      () => editNote('t', 'p', saved, { kind: 'note', text: 'y' }),
+      () => dropNote('t', 'p', saved),
+    ])
+      await write().catch((error: unknown) => toast.apiError('Not saved', error))
+  } finally {
+    globalThis.window = before
+  }
+  const changed =
+    'Not saved / This note changed, or this text is already in the project. Check the list and try again.'
+
+  assert.deepEqual(shown, [
+    'Not saved / This text was already saved or forgotten in this project. Change it to save it again.',
+    changed,
   ])
 })

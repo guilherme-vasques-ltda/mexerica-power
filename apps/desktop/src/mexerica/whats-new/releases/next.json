@@ -909,6 +909,32 @@
         "ur": "پروجیکٹ کا Wiki صفحہ اب دکھاتا ہے کہ آپ کہاں ہیں، اور وہاں سے پروجیکٹ پر واپس جا سکتے ہیں۔",
         "gn": "Pe tembiaporã Wiki rogue ohechauka ko’ág̃a moõpa reime, ha ikatu reho jey pe tembiaporãme."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a project note is refused because the text is already there, the notice now says why, in your language.",
+        "pt-BR": "Quando uma nota do projeto é recusada porque o texto já está lá, o aviso agora explica o motivo, no seu idioma.",
+        "pt-PT": "Quando uma nota do projeto é recusada porque o texto já lá está, o aviso explica agora o motivo, no seu idioma.",
+        "es": "Cuando se rechaza una nota del proyecto porque el texto ya está ahí, el aviso ahora explica el motivo, en tu idioma.",
+        "es-AR": "Cuando se rechaza una nota del proyecto porque el texto ya está ahí, el aviso ahora explica el motivo, en tu idioma.",
+        "fr": "Quand une note du projet est refusée parce que le texte y est déjà, l’avis explique maintenant pourquoi, dans votre langue.",
+        "it": "Quando una nota del progetto viene rifiutata perché il testo c’è già, l’avviso ora spiega il motivo, nella tua lingua.",
+        "de": "Wird ein Projekthinweis abgelehnt, weil der Text schon da ist, erklärt die Meldung jetzt den Grund in deiner Sprache.",
+        "pl": "Gdy notatka projektu zostaje odrzucona, bo tekst już tam jest, komunikat wyjaśnia teraz powód w Twoim języku.",
+        "ru": "Если заметка проекта отклонена, потому что такой текст уже есть, уведомление теперь объясняет причину на вашем языке.",
+        "uk": "Якщо нотатку проєкту відхилено, бо такий текст уже є, сповіщення тепер пояснює причину вашою мовою.",
+        "id": "Saat catatan proyek ditolak karena teksnya sudah ada, pemberitahuan kini menjelaskan alasannya dalam bahasa Anda.",
+        "ja": "同じテキストがすでにあるためにプロジェクトのメモを保存できないとき、その理由がお使いの言語で表示されます。",
+        "ko": "같은 텍스트가 이미 있어 프로젝트 메모가 거부되면 이제 알림이 그 이유를 사용자의 언어로 설명합니다.",
+        "zh-CN": "当项目笔记因文字已存在而被拒绝时，提示现在会用您的语言说明原因。",
+        "zh-TW": "當專案筆記因文字已存在而被拒絕時，提示現在會用您的語言說明原因。",
+        "th": "เมื่อบันทึกโน้ตของโปรเจกต์ไม่ได้เพราะมีข้อความนั้นอยู่แล้ว ตอนนี้การแจ้งเตือนจะบอกเหตุผลเป็นภาษาของคุณ",
+        "hi": "जब प्रोजेक्ट का नोट इसलिए अस्वीकार होता है कि वह टेक्स्ट पहले से है, तो सूचना अब आपकी भाषा में कारण बताती है।",
+        "bn": "লেখাটি আগে থেকেই থাকায় প্রকল্পের কোনো নোট প্রত্যাখ্যান হলে, বিজ্ঞপ্তি এখন আপনার ভাষায় কারণ জানায়।",
+        "ur": "جب پروجیکٹ کا نوٹ اس لیے مسترد ہو کہ متن پہلے سے موجود ہے، تو اطلاع اب آپ کی زبان میں وجہ بتاتی ہے۔",
+        "gn": "Peteĩ nota tembiaporã rehegua noñeñongatúi jave pe moñe’ẽrã oĩmágui, pe marandu omyesakã ko’ág̃a mba’érepa, ne ñe’ẽme."
+      }
     }
   ]
 }
