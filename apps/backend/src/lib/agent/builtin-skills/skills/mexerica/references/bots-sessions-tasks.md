@@ -3,7 +3,7 @@
 ## Agents vs Jobs
 
 - **On iPhone and iPad**, open an Agent's direct chat to see whether it is replying, working on something else, or waiting for you. Tap the task line to open a delegated job or its project. Tap the centered **+** above the message field or swipe left in the chat to search the Agent’s options. The **+** inside the field adds attachments. A subtask can still be working after its parent stops. In a project, tap the Agent to return to its chat or a job to read its progress.
-- In an Android group chat, type `@` and search by name, username or email. Check the email when names match. Select a participant and review the draft. Delete the mention to remove the selection before sending.
+- In a group chat on Android or iPhone, type `@` and search by name, username or email. Check the email when names match. Select a participant and review the draft. Delete the mention to remove the selection before sending.
 - When the Agent shares a checklist, tap the step above the conversation to see the full list. Skipped steps stay visible and do not count toward the total. If the app cannot confirm activity, retry the load before assuming the work has stopped.
 
 - **Screen readers (Desktop):** The message field names its conversation. When a reply finishes in a visible chat, the screen reader announces the conversation name and “Reply finished” without moving focus or reading the reply aloud.
