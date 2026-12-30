@@ -106,5 +106,6 @@ export function useExternalCapabilities(teamId: string) {
     queryClient,
   )
 
-  return query.data ?? readCapabilities(undefined)
+  // Wait for the offer before showing a provider. The query handles older servers.
+  return query.data ?? readCapabilities({ providers: [] })
 }

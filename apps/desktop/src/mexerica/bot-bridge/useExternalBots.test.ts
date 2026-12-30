@@ -61,6 +61,8 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
     privateAddress: [],
     schedule: false,
   })
+  assert.deepEqual(readCapabilities({ providers: [] }).providers, [])
+  assert.deepEqual(readCapabilities({ providers: [{ id: 'future', wake: 'poll' }] }).providers, [])
   assert.deepEqual(
     readCapabilities({
       providers: [
