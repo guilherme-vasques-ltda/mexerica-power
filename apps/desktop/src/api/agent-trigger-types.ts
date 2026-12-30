@@ -131,7 +131,12 @@ export type AgentTriggerRunAnomaly = {
   kind: 'scheduled' | 'manual'
   at: string
   firedAt?: string
-  reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out' | 'late-window-expired' | 'account-disconnected'
+  reason?:
+    | 'did-not-run'
+    | 'cut-off-after-tools'
+    | 'timed-out'
+    | 'late-window-expired'
+    | 'account-disconnected'
   readsDrop?: 'target_busy' | 'check_not_standing'
 }
 

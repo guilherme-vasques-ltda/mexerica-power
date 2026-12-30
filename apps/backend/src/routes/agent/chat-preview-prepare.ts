@@ -354,6 +354,7 @@ export async function preparePreviewTurn(
 
     return null
   })
+
   if (args.routineRecovery) await assertRecoveryAccount(args.routineRecovery, conversation)
   const topic = conversation?.botTopicOf !== undefined
   const engine =

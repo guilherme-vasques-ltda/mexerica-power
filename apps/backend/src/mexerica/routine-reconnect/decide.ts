@@ -24,6 +24,7 @@ import type { RoutineReconnect } from './state'
 type Choice = NonNullable<RoutineReconnect['choice']>
 const DISPATCH_LEASE_MS = 60_000
 const DISPATCH_WINDOW_MS = 15 * 60_000
+
 export const recoveryDeps = {
   fire: async (...args: Parameters<typeof import('@/lib/agent/trigger-executor').fireTrigger>) => {
     const { fireTrigger } = await import('@/lib/agent/trigger-executor')

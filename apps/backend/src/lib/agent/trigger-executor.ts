@@ -3,13 +3,13 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withAskedBy } from '@/mexerica/own-request/mark'
+import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
+import { holdSignedOutRoutine, reconnectTarget } from '@/mexerica/routine-reconnect/state'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
-import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
-import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
-import { holdSignedOutRoutine } from '@/mexerica/routine-reconnect/state'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
@@ -19,7 +19,6 @@ import { systemSender } from './message-metadata'
 import { agentTriggers, isRetiredTriggerShape, triggerConfigRevisionFilter } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { renderTriggerMessage } from './trigger-executor-context'
-import type { TriggerFireOptions } from './trigger-executor-context'
 import {
   TRIGGER_SENDER_PREFIX,
   recordDroppedFire,
@@ -27,11 +26,11 @@ import {
   runDeps,
 } from './trigger-missed-runs'
 
-import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
+import type { ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
-import type { ReservedFire } from '@/mexerica/reserve-policy'
+import type { TriggerDelivery, TriggerFireOptions } from './trigger-executor-context'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
 export { renderTriggerMessage } from './trigger-executor-context'
@@ -235,21 +234,13 @@ export async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
-  delivery: {
-    outside: OutsideSpan[]
-    fireId?: string
-    trigger: ConversationTriggerRun
-    scheduledFor?: Date
-    gateConsent?: string
-    heldMessage?: true
-    rehearsal?: string
-    reservedFire?: ReservedFire
-    routineRecovery?: string
-  },
+  delivery: TriggerDelivery,
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
 
+  if (delivery.routineRecovery && !reconnectTarget(trigger, target))
+    return { run: Promise.resolve() }
   const messageId = delivery.fireId ? fireMessageId(triggerId, delivery.fireId) : randomUUID()
 
   if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))

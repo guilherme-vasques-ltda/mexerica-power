@@ -49,7 +49,11 @@ export type TriggerSourceContext = {
 
 /** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
 export type TriggerRunAnomalyReason =
-  'did-not-run' | 'cut-off-after-tools' | 'timed-out' | 'late-window-expired' | 'account-disconnected'
+  | 'did-not-run'
+  | 'cut-off-after-tools'
+  | 'timed-out'
+  | 'late-window-expired'
+  | 'account-disconnected'
 
 /**
  * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
