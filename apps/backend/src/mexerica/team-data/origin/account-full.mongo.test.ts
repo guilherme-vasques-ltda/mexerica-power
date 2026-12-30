@@ -8,7 +8,10 @@ import { config } from '@/config'
 import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { endAccountUse } from '@/lib/identity/account-deletion'
+import { deleteComposioAccount } from '@/lib/personal-credentials/composio'
 import { seal } from '@/lib/personal-credentials/seal'
+
+import { departureRevoker, revocations } from '../../composio-revocation-queue'
 
 import { FULL_ACCOUNT_DOMAINS } from './account-full'
 import { DAY, NOW, ago, col, count, reset, seedTeam, seedUser } from './fixtures'
@@ -427,6 +430,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('all a deleted account keeps', ()
       expect(await count('personal_credentials')).toBe(0)
     } finally {
       config.mexericaAccountErasure = was
+    }
+  })
+
+  test('the hourly pass ends a sign-in set aside, even with the eraser off by then', async () => {
+    const was = config.mexericaAccountErasure
+
+    try {
+      const w = await world()
+
+      github = 503
+      config.mexericaAccountErasure = { mode: 'erase' }
+      await endAccountUse(w.a)
+      config.mexericaAccountErasure = { mode: 'off' }
+      github = 204
+      await originErasurePass(NOW)
+      expect(await count('personal_credentials')).toBe(1)
+      expect(await count('personal_credentials', { userId: w.b })).toBe(1)
+    } finally {
+      config.mexericaAccountErasure = was
+    }
+  })
+
+  test('a Gmail or Outlook connection the provider did not end is queued to end later', async () => {
+    const w = await world()
+    const key = config.byos.composio.apiKey
+
+    config.byos.composio.apiKey = 'invented'
+    try {
+      for (const provider of ['gmail', 'outlook'])
+        await col('personal_credentials').insertOne({
+          userId: w.a,
+          teamId: w.teamId,
+          provider,
+          providerUserId: provider,
+          login: provider,
+          composioAccountId: `${provider}-of-ana`,
+          encryptedRefreshToken: null,
+          accessTokenExpiresAt: null,
+          createdAt: NOW,
+          updatedAt: NOW,
+        })
+      github = 503
+      await endAccountUse(w.a)
+      expect(await count('personal_credentials', { userId: w.a })).toBe(0)
+      const queued = await revocations().find({ userId: w.a }).sort({ _id: 1 }).toArray()
+
+      expect(queued.map(({ _id, teamId }) => [_id, teamId])).toEqual([
+        ['gmail-of-ana', w.teamId],
+        ['outlook-of-ana', w.teamId],
+      ])
+      github = 204
+      await departureRevoker(deleteComposioAccount).processRevocations()
+      expect(await revocations().countDocuments({ userId: w.a })).toBe(0)
+    } finally {
+      config.byos.composio.apiKey = key
+      await revocations().deleteMany({ userId: w.a })
     }
   })
 
