@@ -13,9 +13,9 @@ import { RING_GAP_MS, bellKey, bellUrl, nextStep } from './bell-rules'
 import { bridgeLinks, live, member, unavailable } from './store'
 import { canFetch } from './turn-deadline'
 
-import type { Delivery, Due } from './bell-outcome'
+import type { Delivery } from './bell-outcome'
 import type { Bell } from './bell-rules'
-import type { Scope } from './store'
+import type { Link, Scope } from './store'
 
 const CLAIM_MS = 60_000
 const TIMEOUT_MS = 10_000
@@ -172,6 +172,8 @@ export async function ring(bell: Pick<Bell, 'url' | 'key'>, waiting: number): Pr
     return { ok: false, failed: 'unreachable' }
   }
 }
+
+type Due = Link & { bell: Bell }
 
 async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
   const claim = randomUUID()

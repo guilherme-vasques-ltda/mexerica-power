@@ -9,7 +9,7 @@ import type { Bell } from './bell-rules'
 import type { Link } from './store'
 import type { UpdateFilter } from 'mongodb'
 
-export type Due = Link & { bell: Bell }
+type Due = Link & { bell: Bell }
 export type Delivery = { ok: true } | { ok: false; failed: 'rejected' | 'unreachable' }
 export const releaseClaim = { 'bell.claim': '', 'bell.claimUntil': '' } as const
 
