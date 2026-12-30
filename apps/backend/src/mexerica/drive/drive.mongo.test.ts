@@ -802,7 +802,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       parts: [
         {
           type: 'text',
-          text: 'Trocas em até **12 dias corridos**, segundo a [Política](https://example.com/p).\n\n- Com *comprovante*.',
+          text: [
+            'Trocas em até **12 dias corridos**, segundo a [Política](https://example.com/p).',
+            '- Com *comprovante* e taxa de **1,5**%.\n- Use `troca_loja`.',
+            '1. Não, pode pagar **-500**.\n2. Fim.',
+            '| Regra | Prazo |\n| --- | --- |\n| **Troca** | 12 dias |',
+            '```ts\nconst prazo_dias = 12\n```',
+          ].join('\n\n'),
         },
       ],
       createdAt: new Date(),
@@ -814,10 +820,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       for (const text of [
         'até 12 dias corridos',
         'dias corridos, segundo a Política.',
-        'Política.\n\nCom comprovante.',
+        'Política.\n\nCom comprovante e taxa de 1,5%.\nUse troca_loja.',
+        'Não, pode pagar -500.\nFim.',
+        'Regra\tPrazo\nTroca\t12 dias',
+        'const prazo_dias = 12',
+        'segundo a [Política](https://example.com/p)',
       ])
         expect((await select(text)).company).toBeDefined()
-      for (const text of ['até 21 dias corridos', 'https://example.com/p extra'])
+      for (const text of [
+        'até 21 dias corridos',
+        'https://example.com/p extra',
+        'segundo a [Política](https://other.example/p)',
+        'segundo a [](https://other.example/p)Política',
+        'segundo a ![](https://other.example/p.png)Política',
+        'taxa de 15%',
+        'pagar 500',
+        'Não pode pagar',
+      ])
         await expect(select(text)).rejects.toMatchObject({ status: 404 })
     } finally {
       await agentConversations().deleteOne({ sessionId })
