@@ -74,7 +74,7 @@ export async function setGroupBotPause(
     {
       ...scope,
       [`${field}.version`]: state?.version ?? { $exists: false },
-      transcriptUpdatedAt: channel.transcriptUpdatedAt ?? null,
+      transcriptUpdatedAt: channel.transcriptUpdatedAt ?? { $exists: false },
     },
     [
       {

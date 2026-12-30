@@ -190,8 +190,12 @@ export async function withChannelPosts<
     }
     const channel = await agentConversations().findOne({ sessionId: channelId })
 
-    if (!channel || channel.archivedAt || !channel.agentSessionIds?.includes(agentSessionId))
+    if (!channel) {
+      // A bridge notice can still tell its runtime to read the external conversation.
+      if (message.metadata?.sender.id.startsWith(SLACK_CHANNEL_SENDER_PREFIX)) kept.push(message)
       continue
+    }
+    if (channel.archivedAt || !channel.agentSessionIds?.includes(agentSessionId)) continue
     if (lastTurnTooLong(channel, agentSessionId)) continue
     if (!groupBotWakeAllowed(channel, agentSessionId, message.metadata?.groupPauseVersion)) continue
     // Reminder text is already assembled when queued.

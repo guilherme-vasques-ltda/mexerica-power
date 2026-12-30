@@ -6,7 +6,7 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 export const REMINDER_SENDER_PREFIX = 'nuphos:channel-reminder:'
 
 /** The chat whose notice or reminder a message is. */
-export const wokenBy = (m: { source?: string; metadata?: PendingUserMessage['metadata'] }) => {
+export const wokenBy = (m: { source?: string; metadata?: NonNullable<PendingUserMessage['metadata']> }) => {
   const id = m.metadata?.sender?.id
 
   if (m.source !== 'agent.resource') return undefined

@@ -71,6 +71,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('individual agent pause in a grou
     installTurnRunner({
       claimAgentRunOrEnqueue: async ({ sessionId }) => {
         watched.push(sessionId)
+
         return { mode: 'queued' }
       },
     })

@@ -101,10 +101,11 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
   if (pause?.paused) return
   // A group with a lead leaves it to the lead; one without (#6346) leaves it to each Bot that was woken.
   if (channel.leadAgentSessionId && channel.leadAgentSessionId !== sessionId) return
-  const newest = await agentMessages().findOne(
-    { sessionId: channelId, userId: channel.userId },
-    { sort: { index: -1 } },
-  )
+  const [newest] = await agentMessages()
+    .find({ sessionId: channelId, userId: channel.userId })
+    .sort({ index: -1 })
+    .limit(1)
+    .toArray()
 
   // Never in its own turn where it is only a guest, judged once the post is in hand (MEP-207).
   if ((await ownRead(channel, sessionId, agent.userId, false, [], false))[1]) return
