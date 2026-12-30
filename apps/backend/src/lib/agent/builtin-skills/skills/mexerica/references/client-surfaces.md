@@ -121,6 +121,10 @@ Opening a **New tab** alongside an Agent or Job chat gives access to:
 
 On the computer, you are told when an Agent finishes, fails or is waiting for you, and when someone mentions you, unless the window you are using is already showing that conversation. Another conversation or the Inbox in that window, another Mexerica window or another app in front all count as not looking, so the notification appears.
 
+### Mentions on your phone
+
+An ordinary alert does not prevent a mention from the same conversation from reaching your phone. If an Agent mentions you in a conversation you watch, you get one alert for that post. Repeated mentions can still be grouped. **Do not disturb** still applies.
+
 ### Marking as unread
 
 Mark a reply or a whole conversation as unread to come back to it later: see **Mark a conversation as unread** in `bots-sessions-tasks.md`. It works on Desktop, and the highlight shows on all your devices.
