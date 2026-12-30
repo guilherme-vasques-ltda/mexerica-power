@@ -2,7 +2,7 @@
 // Local runner for Skyberga Quick instant commands and macOS exact-label clicks.
 // Enforces mode/flag policy (Option B: light navigation in Show me when instantInShow is on),
 // SafetyGate checks, protected-app/HUD/lock boundaries, label approval at the fixed lock only and pixel revalidation.
-/* eslint max-lines: ['error', { max: 390 }] */
+/* eslint max-lines: ['error', { max: 392 }] */
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { frameChanged } from './capture-adapter.ts'
@@ -28,6 +28,13 @@ export type {
 } from './quick-runner-types.ts'
 
 const sessionKey = (grant: SkybergaGrant) => `${grant.sessionId}:${grant.generation}`
+
+/** What a refusal of the safety gate is called in Quick mode. */
+export function refusal(kind: Exclude<CuaGateResult['kind'], 'allowed'>): QuickRunError {
+  if (kind === 'busy_human') return 'quick_paused'
+
+  return kind === 'policy_denied' ? 'quick_protected_app' : 'quick_unsupported'
+}
 
 export function createQuickRunner(deps: QuickRunnerDeps) {
   const platform = deps.platform ?? process.platform
@@ -69,13 +76,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
     return { handled: true, ok: false, intent, error, ...(preview ? { preview } : {}) }
   }
 
-  const gateError = (res: CuaGateResult): QuickRunError | null => {
-    if (res.kind === 'allowed') return null
-    if (res.kind === 'busy_human') return 'quick_paused'
-    if (res.kind === 'policy_denied') return 'quick_protected_app'
-
-    return 'quick_unsupported'
-  }
+  const gateError = (res: CuaGateResult) => (res.kind === 'allowed' ? null : refusal(res.kind))
 
   async function runClickLabel(
     intent: Extract<InstantIntent, { kind: 'click_label' }>,

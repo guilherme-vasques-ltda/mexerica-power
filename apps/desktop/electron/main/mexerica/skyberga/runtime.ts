@@ -501,7 +501,7 @@ export function createSkybergaRuntime(options: Options) {
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
-    // The caller waits before it reads the locks: a wait in here would outlast them.
+    // Every look below waits, so what may change meanwhile is read again after each one.
     if (controller.sharedInput.active() || !(await allowed())) return 'refused'
     if (controller.sharedInput.active() || activeExecutor) return 'refused'
     const clearPrevious = controller.clearOnNextInput()

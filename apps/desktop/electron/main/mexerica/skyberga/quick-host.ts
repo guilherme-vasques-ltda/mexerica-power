@@ -6,13 +6,12 @@ import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
 import { createQuickScroll } from './quick-scroll.ts'
 import { clickHere } from './click-here.ts'
 import { pointAtText } from './point-text.ts'
-import { createQuickRunner } from './quick-runner.ts'
+import { createQuickRunner, refusal } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { withoutFillers } from './voice/fillers.ts'
 import { setVolume } from './volume.ts'
 
-import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { QuickInput } from './quick-input.ts'
@@ -20,13 +19,6 @@ import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { Shell } from 'electron'
-
-function refusal(kind: CuaGateResult['kind']): QuickRunError {
-  if (kind === 'busy_human') return 'quick_paused'
-  if (kind === 'comm_error') return 'quick_unsupported'
-
-  return 'quick_protected_app'
-}
 
 /** The quick command just given. Without `text` there is nothing sure to repeat. */
 type Last = {
@@ -127,7 +119,10 @@ export function createQuickHostHooks(
     inspectSurface: async () => {
       const grant = core.controller.grant()
       const signal = grant && core.controller.signalFor(grant)
-      const sample = signal ? await core.lookInFront(signal) : null
+      const mine = turn
+      const seen = signal ? await core.lookInFront(signal) : null
+      // Whatever was asked meanwhile, such as "cancel", had nothing started yet to stop.
+      const sample = mine === turn ? seen : null
 
       return sample ? { kind: 'allowed', surface: sample } : { kind: 'unavailable' }
     },

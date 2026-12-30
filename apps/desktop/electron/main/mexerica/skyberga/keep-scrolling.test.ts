@@ -62,7 +62,13 @@ function rig(answer: () => ToolOutcome = () => toolDone, snapshot = () => ({ sta
     pages: ['https://example.org/'],
   }
   const live = new AbortController()
-  const state = { step: null as string | null, hold: false, pauses: 0, front: window }
+  const state = {
+    step: null as string | null,
+    hold: false,
+    pauses: 0,
+    front: window,
+    look: undefined as Promise<void> | undefined,
+  }
   const amounts: number[] = []
   const keys: string[] = []
   let go: (() => void) | undefined
@@ -75,7 +81,11 @@ function rig(answer: () => ToolOutcome = () => toolDone, snapshot = () => ({ sta
       snapshot,
       signalFor: () => live.signal,
     },
-    lookInFront: async () => state.front,
+    lookInFront: async () => {
+      await state.look
+
+      return state.front
+    },
     runtime: {
       checkCapture: () => ({ kind: 'allowed', surface: state.front }),
       quickInput: async () => 'sent',
@@ -152,6 +162,31 @@ test('it scrolls on by itself, and "pare" ends it without leaving the session pa
   // With nothing scrolling, the same word pauses the session as always.
   await f.hooks.control('pause')
   assert.equal(f.state.pauses, 1)
+})
+
+test('what is asked while it still looks at the window keeps the scroll from starting', async () => {
+  for (const next of ['cancela', 'explique esta página', 'próxima aba']) {
+    const f = rig()
+    let seen = () => {}
+
+    f.state.look = new Promise((resolve) => {
+      seen = resolve
+    })
+    const asked = f.hooks.onQuickText('continua rolando até eu falar pare')
+
+    await settle(20)
+    const other = f.hooks.onQuickText(next)
+
+    await settle(20)
+    seen()
+    const result = await asked
+
+    await other
+    assert.equal(result.handled && result.ok, false, next)
+    await settle(500)
+    assert.deepEqual(f.amounts, [], next)
+    assert.equal(f.state.step, null, next)
+  }
 })
 
 test('"mais rápido" and "mais devagar" change the pace, only while it scrolls', async () => {
