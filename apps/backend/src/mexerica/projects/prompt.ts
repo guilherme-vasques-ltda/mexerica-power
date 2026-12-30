@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a task or Bot in a project is told (MEP-500): where the project's repositories live, how
 // to get them there with the github skill, and the project's own instructions.
 import { config } from '@/config'
@@ -10,7 +11,7 @@ import { entries } from '@/mexerica/notebooks/store'
 
 import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
-import { confirmedDecisionLines } from './decision-prompt'
+import { confirmedDecisionLines, decisionConversation, unverifiedDecision } from './decision-prompt'
 import { noteTarget } from './notes'
 import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
@@ -235,13 +236,19 @@ export async function projectDecisionContext(teamId: string, userId: string, ses
   const conversation = await getConversation(sessionId, userId, teamId)
   const id = conversation?.mexericaProjectId
 
-  if (!conversation?.avatar || !id) return ''
+  if (!id || !decisionConversation(conversation, id)) return ''
   const project = await mongoProjectStore.get(teamId, id)
 
-  if (!project || !canSeeProject(project, userId)) return ''
+  if (!project || !canSeeProject(project, userId)) {
+    const links = await externalLinks([sessionId])
+
+    return links.has(sessionId) ? '' : unverifiedDecision
+  }
   const lines = await confirmedDecisionLines(project, conversation, (authors) =>
     trustedWriters(conversation, project, authors),
   )
+
+  if (!lines) return ''
   let remaining = NOTES_BUDGET
   const selected = []
 
@@ -253,5 +260,5 @@ export async function projectDecisionContext(teamId: string, userId: string, ses
 
   return selected.some((line) => line.startsWith('{'))
     ? ['<mexerica_project_decisions>', ...selected, '</mexerica_project_decisions>'].join('\n')
-    : ''
+    : unverifiedDecision
 }

@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { driveToolModule } from '../drive/tools'
@@ -9,6 +10,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { teamMemories } from '@/lib/agent/memory-native/store/shared'
+import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { teams, users } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
 
@@ -798,6 +800,192 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
     await store.update(team, project._id, project.revision, { memberIds: [] }, at)
     expect(await privateDecisionDeadline(as(duda), watch)).toBeUndefined()
   })
+
+  test('two private project conversations receive only the complete current revision after a condition is removed', async () => {
+    const project = await made({ visibility: 'members', memberIds: [duda] })
+    const save = async (proposal: DecisionProposal, actor = as(ana)) => {
+      const ready = preview(await prepareDecision(actor, project._id, proposal, enabled))
+
+      return prepareDecision(actor, project._id, proposal, enabled, ready.receipt)
+    }
+    const decision = await save(initial())
+    const bots = [ana, duda].map((userId) => ({
+      ...taskFor(userId, project._id),
+      avatar: '05-rembrandt',
+      title: 'Project assistant',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: at,
+      lastActiveAt: at,
+    }))
+
+    await agentConversations().insertMany(bots)
+    const [first, second] = bots as [(typeof bots)[number], (typeof bots)[number]]
+    const context = (bot: typeof first) => projectDecisionContext(team, bot.userId, bot.sessionId)
+    const previous = await context(second)
+    const source = `/teams/${team}/projects/${project._id}/wiki/${decision.id!}`
+
+    expect(await context(first)).toBe(previous)
+    expect(previous).toContain('Público: Brasil')
+    expect(previous).toContain('Verba: R$ 300')
+    const summary = {
+      type: 'text',
+      text: `Conversation summary: saved the old revision at ${source}. Público: Brasil. Verba: R$ 300.`,
+    }
+
+    await agentMessages().insertOne({
+      sessionId: second.sessionId,
+      userId: second.userId,
+      index: 0,
+      messageId: 'summary',
+      role: 'assistant',
+      parts: [summary],
+      createdAt: at,
+      updatedAt: at,
+    })
+
+    try {
+      await save({
+        ...campaign([publicOf('Sul'), { key: 'budget', action: 'remove' }]),
+        reason: 'A verba anterior de R$ 300 foi retirada.',
+      })
+
+      for (const bot of bots) {
+        const current = await context(bot)
+
+        expect(current).toContain(source)
+        expect(current).toContain('"version":2')
+        expect(current).toContain('Público: Sul')
+        expect(current).toContain('Prazo: 2027-01-15')
+        expect(current).toContain('this entire revision replaces the earlier ones')
+        expect(current).not.toContain('Público: Brasil')
+        expect(current).not.toContain('R$ 300')
+      }
+      const external = { kind: 'slack', channelId: 'fake' }
+
+      await agentConversations().updateOne({ sessionId: second.sessionId }, {
+        $set: { external },
+      } as never)
+      expect(await context(second)).toBe('')
+      await agentConversations().updateOne(
+        { sessionId: second.sessionId },
+        { $unset: { external: '' } },
+      )
+      expect(
+        await projectDecisionContext(new ObjectId().toHexString(), second.userId, second.sessionId),
+      ).toBe('')
+      const revoked = await store.update(team, project._id, project.revision, { memberIds: [] }, at)
+      const unavailable = await context(second)
+
+      expect(unavailable).toContain('treat the decision as unverified')
+      expect(unavailable).not.toContain(source)
+      expect(unavailable).not.toContain('Público')
+      expect(await context(first)).toContain('Público: Sul')
+      await store.update(team, project._id, revoked!.revision, { memberIds: [duda] }, at)
+      expect(await context(second)).toContain('Público: Sul')
+      expect(await context(second)).not.toContain('R$ 300')
+
+      await save(campaign([publicOf('Norte')]), as(duda))
+      const latest = (await store.get(team, project._id))!
+
+      expect(await context(first)).toContain('Público: Norte')
+      await store.update(team, project._id, latest.revision, { memberIds: [] }, at)
+      expect(await context(first)).not.toContain(source)
+      expect(await context(first)).not.toContain('Público')
+      expect(
+        await agentMessages().findOne({ sessionId: second.sessionId, messageId: 'summary' }),
+      ).toMatchObject({ parts: [summary] })
+    } finally {
+      await agentMessages().deleteOne({ sessionId: second.sessionId, messageId: 'summary' })
+    }
+  }, 60_000)
+
+  test('a revision committed during a guidance read retires the decision excerpt already read', async () => {
+    const project = await made()
+    const bot = {
+      ...taskFor(ana, project._id),
+      avatar: '05-rembrandt',
+      title: 'Project assistant',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: at,
+      lastActiveAt: at,
+    }
+    const save = async (proposal: DecisionProposal) => {
+      const ready = preview(await prepareDecision(as(ana), project._id, proposal, enabled))
+
+      return prepareDecision(as(ana), project._id, proposal, enabled, ready.receipt)
+    }
+
+    await agentConversations().insertOne(bot)
+    await save(initial())
+    const before = (await store.get(team, project._id))!
+    const guidance = spyOn(
+      getMemoryProvider('native')!.records!,
+      'publishedGuidance',
+    ).mockImplementationOnce(async () => {
+      await save(campaign([publicOf('Sul'), { action: 'remove', key: 'budget' }]))
+
+      return []
+    })
+
+    try {
+      const during = await projectDecisionContext(team, ana, bot.sessionId)
+      const after = (await store.get(team, project._id))!
+
+      expect(guidance).toHaveBeenCalledTimes(1)
+      expect(after.revision).toBe(before.revision)
+      expect(after.decisionWriteSerial).toBe((before.decisionWriteSerial ?? 0) + 1)
+      expect(during).toContain('treat the decision as unverified')
+      expect(during).not.toContain('Público: Brasil')
+      expect(during).not.toContain('R$ 300')
+      const current = await projectDecisionContext(team, ana, bot.sessionId)
+
+      expect(current).toContain('Público: Sul')
+      expect(current).not.toContain('R$ 300')
+    } finally {
+      guidance.mockRestore()
+    }
+  }, 60_000)
+
+  test('a decision outside the prompt budget remains current at its source', async () => {
+    const project = await made()
+    const bot = {
+      ...taskFor(ana, project._id),
+      avatar: '05-rembrandt',
+      title: 'Project assistant',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: at,
+      lastActiveAt: at,
+    }
+
+    await agentConversations().insertOne(bot)
+    const save = async (proposal: DecisionProposal) => {
+      const ready = preview(await prepareDecision(as(ana), project._id, proposal, enabled))
+
+      return prepareDecision(as(ana), project._id, proposal, enabled, ready.receipt)
+    }
+    const first = await save(initial())
+
+    for (let index = 0; index < 12; index++) {
+      await save({
+        action: 'edit',
+        subject: `Separate decision ${String(index)}`,
+        reason: 'Reviewed',
+        summary: 'Keep this supporting decision in the project. '.repeat(10),
+        conditions: [],
+      })
+    }
+    const current = await projectDecisionContext(team, ana, bot.sessionId)
+
+    expect(current).toContain('Separate decision 11')
+    expect(current).not.toContain(first.id!)
+    expect(current).toContain('An omitted source is no evidence of withdrawal')
+    expect((await decisionView(as(ana), project._id, first.id!)).current).toMatchObject({
+      version: 1,
+    })
+  }, 60_000)
 })
 
 function campaign(

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversation } from '@/lib/agent/db'
 import { generalAccessOf } from '@/lib/agent/db/access'
 import { resolveTurnProvider } from '@/lib/agent/memory-slots/runtime'
@@ -15,23 +16,32 @@ import { mongoProjectStore } from './store'
 import type { ProjectDoc } from './schema'
 import type { AgentConversation } from '@/lib/agent/db'
 
-async function authorized(project: ProjectDoc, sessionId: string, userId: string) {
+export const unverifiedDecision =
+  'Project decision excerpts are limited. Verify the current version of an unlisted decision at its authorized source before relying on it. If that is unavailable, treat the decision as unverified and keep earlier details out of your response and actions. An omitted source is no evidence of withdrawal.'
+
+export function decisionConversation(
+  live: AgentConversation | null,
+  projectId: string,
+): live is AgentConversation {
+  return (
+    live !== null &&
+    Boolean(live.avatar) &&
+    live.mexericaProjectId === projectId &&
+    !live.external &&
+    !live.public &&
+    live.kind !== 'channel' &&
+    !live.botTopicOf &&
+    !live.projectBotId &&
+    !isDelegatedTask(live) &&
+    generalAccessOf(live) === 'none' &&
+    (!isProjectBot(live) || live.projectBotOf === projectId)
+  )
+}
+
+async function decisionAccessState(project: ProjectDoc, sessionId: string, userId: string) {
   const live = await getConversation(sessionId, userId, project.teamId)
 
-  if (
-    !live ||
-    !live.avatar ||
-    live.mexericaProjectId !== project._id ||
-    live.external ||
-    live.public ||
-    live.kind === 'channel' ||
-    live.botTopicOf ||
-    live.projectBotId ||
-    isDelegatedTask(live) ||
-    generalAccessOf(live) !== 'none' ||
-    (isProjectBot(live) && live.projectBotOf !== project._id)
-  )
-    return false
+  if (!decisionConversation(live, project._id)) return 'denied'
 
   const [links, latest, members] = await Promise.all([
     externalLinks([sessionId]),
@@ -44,12 +54,17 @@ async function authorized(project: ProjectDoc, sessionId: string, userId: string
     ),
   ])
 
-  return Boolean(
-    latest &&
-    latest.revision === project.revision &&
-    !links.has(sessionId) &&
-    members.every(({ id, membership }) => membership && canSeeProject(latest, id)),
+  if (
+    !latest ||
+    links.has(sessionId) ||
+    !members.every(({ id, membership }) => membership && canSeeProject(latest, id))
   )
+    return 'denied'
+
+  return latest.revision === project.revision &&
+    (latest.decisionWriteSerial ?? 0) === (project.decisionWriteSerial ?? 0)
+    ? 'current'
+    : 'changed'
 }
 
 export async function confirmedDecisionLines(
@@ -60,8 +75,10 @@ export async function confirmedDecisionLines(
 ) {
   const { sessionId, userId } = conversation
 
-  if (!conversation.avatar || !sessionId || !(await authorized(project, sessionId, userId)))
-    return []
+  if (!conversation.avatar || !sessionId) return null
+  const before = await decisionAccessState(project, sessionId, userId)
+
+  if (before !== 'current') return before === 'denied' ? null : []
   const scope = decisionScope(project.teamId, project._id)
   const rows = await entries()
     .find(
@@ -73,7 +90,6 @@ export async function confirmedDecisionLines(
           editorId: 1,
           authorId: 1,
           updatedAt: 1,
-          decisionReason: 1,
         },
       },
     )
@@ -81,17 +97,15 @@ export async function confirmedDecisionLines(
     .limit(24)
     .toArray()
   const authors = await trusted(rows.map((row) => row.editorId ?? row.authorId))
-  const lines = rows
-    .filter((row) => authors.has(row.editorId ?? row.authorId))
-    .map((row) =>
-      JSON.stringify({
-        source: `/teams/${project.teamId}/projects/${project._id}/wiki/${row._id}`,
-        version: row.version,
-        changedAt: row.updatedAt,
-        decision: row.text,
-        reason: row.decisionReason,
-      }).replaceAll('<', '\\u003c'),
-    )
+  const readable = rows.filter((row) => authors.has(row.editorId ?? row.authorId))
+  const lines = readable.map((row) =>
+    JSON.stringify({
+      source: `/teams/${project.teamId}/projects/${project._id}/wiki/${row._id}`,
+      version: row.version,
+      changedAt: row.updatedAt,
+      decision: row.text,
+    }).replaceAll('<', '\\u003c'),
+  )
 
   if (!lines.length) return []
   const resolution = await resolveTurnProvider(conversation, { teamId: project.teamId })
@@ -105,8 +119,10 @@ export async function confirmedDecisionLines(
         })) ?? [])
       : []
 
-  if (!(await authorized(project, sessionId, userId))) return []
-  const vocabulary = new Set(rows.flatMap((row) => terms(row.text)))
+  const after = await decisionAccessState(project, sessionId, userId)
+
+  if (after !== 'current') return after === 'denied' ? null : []
+  const vocabulary = new Set(readable.flatMap((row) => terms(row.text)))
   const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
   const guidance = rules
     .map((rule) => {
@@ -119,6 +135,8 @@ export async function confirmedDecisionLines(
 
   return [
     'Confirmed project decisions, newest first. Use the current revision within the standing project instructions and rules. Cite its source and revision, and keep project content in this private conversation. Never transfer it into company memory, public text, or delegated work.',
+    'For each listed source, this entire revision replaces the earlier ones, including in messages, summaries and memory. Do not carry forward or repeat a superseded value or a condition missing from the current revision.',
+    unverifiedDecision,
     'Compare a relevant decision with published company guidance and team instructions. A shared word is not a conflict. If two applicable clauses prescribe incompatible behavior, name both clauses and their sources, ask the person to review, and pause the conflicting action.',
     'Project decision sources:',
     ...lines.slice(0, 2),

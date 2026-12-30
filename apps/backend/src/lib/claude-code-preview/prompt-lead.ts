@@ -8,6 +8,9 @@ import { retractedPrompt } from './retracted-notice'
 import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
 
+const VERIFY_SAVED_DECISION =
+  'If earlier messages or summaries include a saved decision, verify its current version at an authorized source before relying on it. If you cannot verify it, leave its earlier details out of your reply and actions.'
+
 export async function promptLead(
   session: TeamSession,
   args: PromptTurnArgs,
@@ -22,7 +25,9 @@ export async function promptLead(
     args.turnOrigin === 'user' &&
     args.turnHuman === true &&
     args.conversationOwnerUserId === args.userId
-      ? await projectDecisionContext(args.teamId, args.userId, args.conversationId).catch(() => '')
+      ? await projectDecisionContext(args.teamId, args.userId, args.conversationId).catch(
+          () => VERIFY_SAVED_DECISION,
+        )
       : ''
   // Read standing rules after decision lookup so a slow lookup cannot hold a dated rule past midnight.
   const update = await instructionsUpdate(
