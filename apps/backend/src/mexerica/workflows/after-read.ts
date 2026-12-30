@@ -1,14 +1,38 @@
 // Workflows (MEP-1814): the one thing a turn held after a plugin read may still do for its workflow.
 import { ObjectId } from 'mongodb'
 
+import { rememberConversationRead } from '@/mexerica/plugins/read-marks'
+
 import { STAGE_REPORT_TOOL } from './policy'
 import { stepRoom } from './step-bot'
 import { workflowRuns } from './store'
 
+import type { WorkflowRun } from './store'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 // In-process only: this mark cannot come from a Bot's JSON tool arguments.
 export const WITHHELD_SUMMARY = Symbol('withheld workflow summary')
+
+/** Preserve the restrictions each conversation had when an older server recorded its report. */
+export async function preserveStepReads(run: WorkflowRun, only?: ReturnType<typeof stepRoom>) {
+  const keep = (stageIndex: number, at: Date) => {
+    const room = stepRoom({ ...run, stageIndex })
+
+    if (!only || (room.sessionId === only.sessionId && room.userId === only.userId))
+      return rememberConversationRead(room, room.sessionId, at)
+  }
+  const reads = (run.receipts ?? []).flatMap((receipt) => {
+    if (receipt.status !== 'withheld') return []
+    const stageIndex = run.definitionSnapshot.stages.findIndex(
+      (stage) => stage.key === receipt.stageKey,
+    )
+
+    return stageIndex < 0 ? [] : [keep(stageIndex, receipt.at)]
+  })
+
+  if (run.failure?.summaryWithheld) reads.push(keep(run.stageIndex, run.failure.at))
+  await Promise.all(reads)
+}
 
 /**
  * What a held turn may report: how the stage its own conversation is on now ended, and no text of
