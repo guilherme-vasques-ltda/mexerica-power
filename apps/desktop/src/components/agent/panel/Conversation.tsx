@@ -141,6 +141,7 @@ export function Conversation({
     lockScrollToHistory,
     handleScroll,
   })
+
   useChatSwitchShown(tab.sessionId, 'task', visible)
   useTranscriptPageKeys(ref, lockScrollToHistory, handleUserScrollIntent)
   useEffect(() => {
@@ -163,19 +164,17 @@ export function Conversation({
 
   return (
     <div className="relative flex-1 min-h-0">
-      {hasHeaderOverlay && (
+      {onDockToSidebar && (
         <div className="surface-raised absolute right-4 top-3 z-20 flex items-center gap-0.5 rounded-lg bg-agentCanvas p-0.5">
-          {onDockToSidebar && (
-            <button
-              type="button"
-              onClick={onDockToSidebar}
-              className="h-7 w-7 rounded-md text-tertiary hover:text-main hover:bg-state-hover flex items-center justify-center transition-colors"
-              title={t('Move to sidebar')}
-              aria-label={t('Move to sidebar')}
-            >
-              <PanelRightOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onDockToSidebar}
+            className="h-7 w-7 rounded-md text-tertiary hover:text-main hover:bg-state-hover flex items-center justify-center transition-colors"
+            title={t('Move to sidebar')}
+            aria-label={t('Move to sidebar')}
+          >
+            <PanelRightOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
+          </button>
         </div>
       )}
       <div

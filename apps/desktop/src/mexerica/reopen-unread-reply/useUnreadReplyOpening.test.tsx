@@ -60,6 +60,7 @@ function Conversation({ loaded = true }: { loaded?: boolean }) {
 }
 
 const scroller = () => host.firstElementChild as HTMLElement
+
 function layOut() {
   const node = scroller().firstElementChild!
 

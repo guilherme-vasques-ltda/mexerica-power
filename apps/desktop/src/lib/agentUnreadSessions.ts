@@ -221,12 +221,6 @@ export function unreadFrom(sessionId: string): string | undefined {
   return (state && isUnread(sessionId, state) && state.markedFrom) || visits.visitedFrom(sessionId)
 }
 
-/** A manual mark made or resolved while this visit was opening takes priority. */
-export const hasManualUnreadOpening = (sessionId: string) =>
-  Boolean(states.get(sessionId)?.marking) ||
-  visits.isHeld(sessionId) ||
-  Boolean(visits.visitedFrom(sessionId))
-
 export const canMarkUnread = (sessionId: string) => states.get(sessionId)?.canMark === true
 export const isMarkedUnread = (sessionId: string) => snapshot.has(sessionId)
 

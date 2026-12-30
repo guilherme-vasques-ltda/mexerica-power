@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
-import { hasManualUnreadOpening } from '../../lib/agentUnreadSessions'
+import { isHeld, visitedFrom } from '../mark-unread/visits'
 
 import type { RefObject } from 'react'
 
@@ -56,7 +56,8 @@ export function useUnreadReplyOpening({
       visit.current === opening &&
       opening.sessionId === sessionId &&
       opening.intent === intent.current &&
-      !hasManualUnreadOpening(sessionId),
+      !isHeld(sessionId) &&
+      !visitedFrom(sessionId),
     [intent, sessionId],
   )
 
