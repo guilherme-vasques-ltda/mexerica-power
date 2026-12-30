@@ -3,8 +3,10 @@ import { useMemo, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
+import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { useTeamUsageQuery } from '../../lib/query/usage'
+import { usageImage } from '../../mexerica/usage-image/preference'
 import { UsageImageButton } from '../../mexerica/usage-image/UsageImageButton'
 import { UsageSpikeSetting } from '../../mexerica/usage-spike/UsageSpikeSetting'
 
@@ -49,6 +51,7 @@ export function TokenUsage({
   teamId: string
   instances: readonly RuntimeInstance[]
 }) {
+  const imageEnabled = usageImage.use()
   const [groupBy, setGroupBy] = useState<UsageDimension>('model')
   const [filters, setFilters] = useState<UsageFilters>({})
   // Fixed on mount, so a re-render never refetches.
@@ -116,13 +119,17 @@ export function TokenUsage({
     <section className="@container mt-6" aria-label={t('Token usage')}>
       <PanelHeading
         title={t('Token usage')}
-        right={<UsageImageButton key={teamId} teamId={teamId} />}
+        right={imageEnabled && <UsageImageButton key={teamId} teamId={teamId} />}
         hint={t(
           'Tokens the team’s runtimes reported. Input includes cached tokens; cost is estimated at list prices. Before {date}, Input left out cached tokens; Total included them.',
           { date: usageCacheCutoff() },
         )}
       />
       <UsageSpikeSetting teamId={teamId} />
+      <div className="mb-3 flex items-center justify-between gap-3 text-[13px]">
+        <span>{t('Usage image')}</span>
+        <Switch label={t('Usage image')} checked={imageEnabled} onChange={usageImage.set} />
+      </div>
       {body}
     </section>
   )
