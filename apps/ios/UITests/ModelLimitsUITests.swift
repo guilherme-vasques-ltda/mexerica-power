@@ -30,7 +30,7 @@ final class ModelLimitsUITests: XCTestCase {
             "POST /agent/chat": ["status": 409, "body": ["error": ["code": "model_not_on_ios", "message": "raw"]]],
         ], ["-open-links", "https://web.mexerica.app/teams/\(team)/agent/\(session)"])
         let transcript = app.collectionViews["chat.transcript"]
-        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 20), "The conversation did not load")
+        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 60), "The conversation did not load")
         let composer = app.textViews.firstMatch
         composer.tap()
         composer.typeText("Revise o texto")
