@@ -339,6 +339,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In the conversation’s model picker, **Model details** shows how much each model can read at once, whether it accepts images, and its published price for your connection.",
+        "pt-BR": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua conexão.",
+        "pt-PT": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua ligação.",
+        "es": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "es-AR": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "fr": "Dans le sélecteur de modèles de la conversation, **Détails du modèle** indique ce que chaque modèle peut lire en une fois, s’il accepte les images et le prix publié pour votre connexion.",
+        "it": "Nel selettore dei modelli della conversazione, **Dettagli del modello** mostra quanto ogni modello può leggere in una volta, se accetta immagini e il prezzo pubblicato per la tua connessione.",
+        "de": "In der Modellauswahl der Unterhaltung zeigt **Modelldetails**, wie viel jedes Modell auf einmal lesen kann, ob es Bilder annimmt und welcher Preis für deine Verbindung veröffentlicht ist.",
+        "pl": "W wyborze modelu w rozmowie **Szczegóły modelu** pokazują, ile każdy model może przeczytać naraz, czy przyjmuje obrazy i jaka jest opublikowana cena dla twojego połączenia.",
+        "ru": "В выборе модели в разговоре **Сведения о модели** показывают, сколько модель может прочитать за раз, принимает ли она изображения и какая цена опубликована для вашего подключения.",
+        "uk": "У виборі моделі в розмові **Відомості про модель** показують, скільки модель може прочитати за раз, чи приймає вона зображення та яку ціну опубліковано для вашого підключення.",
+        "id": "Di pemilih model dalam percakapan, **Detail model** menunjukkan seberapa banyak yang bisa dibaca tiap model sekaligus, apakah model menerima gambar, dan harga yang dipublikasikan untuk koneksi Anda.",
+        "ja": "会話のモデル選択で、**モデルの詳細**から、各モデルが一度に読める量、画像に対応しているか、お使いの接続での公表価格を確認できます。",
+        "ko": "대화의 모델 선택기에서 **모델 세부 정보**를 열면 각 모델이 한 번에 읽을 수 있는 양, 이미지 지원 여부, 사용 중인 연결의 공개 가격을 볼 수 있습니다.",
+        "zh-CN": "在对话的模型选择器中，**模型详情**会显示每个模型一次能读取多少内容、是否支持图片，以及您所用连接的公布价格。",
+        "zh-TW": "在對話的模型選擇器中，**模型詳細資料**會顯示每個模型一次能讀取多少內容、是否支援圖片，以及您所用連線的公布價格。",
+        "th": "ในตัวเลือกโมเดลของบทสนทนา **รายละเอียดโมเดล** จะแสดงว่าแต่ละโมเดลอ่านได้มากแค่ไหนในครั้งเดียว รองรับรูปภาพหรือไม่ และราคาที่เผยแพร่สำหรับการเชื่อมต่อของคุณ",
+        "hi": "बातचीत के मॉडल चयन में **मॉडल का विवरण** दिखाता है कि हर मॉडल एक बार में कितना पढ़ सकता है, क्या वह चित्र लेता है और आपके कनेक्शन के लिए प्रकाशित कीमत क्या है।",
+        "bn": "কথোপকথনের মডেল বাছাইয়ে **মডেলের বিবরণ** দেখায় প্রতিটি মডেল একবারে কতটা পড়তে পারে, ছবি নেয় কি না এবং আপনার সংযোগের জন্য প্রকাশিত দাম।",
+        "ur": "گفتگو کے ماڈل کے انتخاب میں **ماڈل کی تفصیلات** دکھاتی ہے کہ ہر ماڈل ایک بار میں کتنا پڑھ سکتا ہے، تصویریں لیتا ہے یا نہیں، اور آپ کے کنکشن کی شائع شدہ قیمت۔",
+        "gn": "Ñemongeta modelo poravohápe, **Modelo rehegua** ohechauka mboýpa káda modelo omoñe'ẽkuaa peteĩ jeýpe, oguerohorýpa ta'anga ha hepy ojekuaaukáva ne joajuhápe g̃uarã."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",

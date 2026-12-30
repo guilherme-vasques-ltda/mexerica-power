@@ -78,7 +78,7 @@ Object.assign(dom, {
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
 mock.module('../connect-ai/state', () => ({
   useConnectAiLinks: () => [],
-  useConnectAiCard: () => undefined,
+  useConnectAiCard: () => {},
 }))
 
 const { createRoot } = await import('react-dom/client')
@@ -356,7 +356,7 @@ test('where it runs is a detail: another computer can be chosen, and its models 
 
   await view.press('[role="toolbar"] button', 'Claude Code')
   await settle()
-  await view.press('button[aria-expanded]')
+  await view.press('button[aria-expanded]', 'Where it runs')
   const places = [
     ...view.body.querySelectorAll('ul[aria-label="Where Claude Code runs"] button'),
   ].map((button) => button.textContent)
@@ -599,6 +599,217 @@ test('model and effort stay local until applied together, switching views discar
     assert.deepEqual(view.steps, [])
     await view.press('button', 'Apply')
     assert.deepEqual(view.steps, ['model:astra/low'])
+  } finally {
+    await view.unmount()
+  }
+})
+
+const openCode: Partial<RuntimeControl> = {
+  value: { id: 'opencode-laptop', provider: 'opencode', label: 'OpenCode' },
+  options: [agent('opencode-laptop', 'opencode', 'laptop', 'Work laptop')],
+}
+
+test('inspect the selected model and navigate to another card without selecting a model', async () => {
+  const offered: SessionConfigOption = {
+    ...model,
+    currentValue: 'openai/alpha',
+    options: [
+      { value: 'openai/alpha', name: 'Alpha' },
+      { value: 'openrouter/openai/beta', name: 'Beta' },
+    ],
+  }
+  const base = { provider: 'openai', isNew: false, retired: false, successors: [] }
+
+  queryClient.setQueryData(
+    queryKeys.modelCatalog('team-1'),
+    indexCatalog([
+      {
+        ...base,
+        id: 'openai/alpha',
+        name: 'Alpha',
+        contextWindow: 200_000,
+        imageInput: true,
+        prices: { direct: { input: 0, output: 2, cacheRead: 0 } },
+      },
+      { ...base, id: 'openai/beta', name: 'Beta', variablePrice: true },
+    ]),
+  )
+  const view = await mount(openCode, offered)
+
+  try {
+    await view.press('button', 'Model details for Alpha')
+    const details = view.body.querySelector('[role="dialog"]')
+
+    assert.ok(details)
+    assert.match(
+      details.textContent ?? '',
+      /Alpha.*Context window200,000 tokens.*Image inputYes.*Input0.*Output2.*Cache read0/u,
+    )
+    assert.deepEqual(view.steps, [])
+    await act(() =>
+      dom.document.activeElement?.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      ),
+    )
+    // A tap on the second option's details must work without highlighting or applying it first.
+    const betaDetails = view.body.querySelector<HTMLButtonElement>(
+      '[role="listbox"] button[aria-label="Model details for Beta"]',
+    )
+
+    assert.ok(betaDetails)
+    assert.equal(betaDetails.closest('[role="option"]'), null)
+    await act(() => {
+      betaDetails.dispatchEvent(
+        new dom.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+      )
+      betaDetails.dispatchEvent(
+        new dom.PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }),
+      )
+      betaDetails.click()
+    })
+    assert.match(
+      view.body.querySelector('[role="dialog"]')?.textContent ?? '',
+      /Beta.*Variable price/u,
+    )
+    assert.deepEqual(view.steps, [])
+    await act(() =>
+      dom.document.activeElement?.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      ),
+    )
+    await view.search('Beta')
+    const input = view.body.querySelector('input[aria-label="Search models"]')
+    const searchDetails = [...view.body.querySelectorAll('button')]
+      .filter((button) => !button.closest('[role="listbox"]'))
+      .map((button) => button.getAttribute('aria-label'))
+      .filter((label) => label?.startsWith('Model details for '))
+
+    assert.deepEqual(searchDetails, ['Model details for Beta'])
+
+    await act(() =>
+      input?.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })),
+    )
+    await view.press('button', 'Model details for Beta')
+    assert.match(
+      view.body.querySelector('[role="dialog"]')?.textContent ?? '',
+      /Beta.*Context windowNot reported.*Image inputNot reported.*Variable price/u,
+    )
+    assert.deepEqual(view.steps, [])
+    const apply = [...view.body.querySelectorAll('button')].find(
+      (item) => item.textContent === 'Apply',
+    )
+
+    assert.equal(apply?.disabled, true)
+  } finally {
+    await view.unmount()
+    queryClient.removeQueries({ queryKey: queryKeys.modelCatalog('team-1') })
+  }
+})
+
+async function detailsList() {
+  let draws = 0
+  const offered: SessionConfigOption = {
+    ...model,
+    currentValue: 'openai/alpha',
+    options: [
+      {
+        value: 'openai/alpha',
+        // Read once each time the list is drawn.
+        get name() {
+          draws++
+
+          return 'Alpha'
+        },
+      },
+      { value: 'openai/beta', name: 'Beta' },
+      { value: 'openai/gamma', name: 'Gamma' },
+    ],
+  }
+  const fact = { provider: 'openai', isNew: false, retired: false, successors: [] }
+  const direct = { input: 1, output: 2, tiered: true as const }
+
+  queryClient.setQueryData(
+    queryKeys.modelCatalog('team-1'),
+    indexCatalog([
+      { ...fact, id: 'openai/alpha', name: 'Alpha', prices: { direct } },
+      { ...fact, id: 'openai/beta', name: 'Beta' },
+    ]),
+  )
+  const view = await mount(openCode, offered)
+  const key = (name: string) =>
+    act(() =>
+      view.body
+        .querySelector('input[aria-label="Search models"]')
+        ?.dispatchEvent(new dom.KeyboardEvent('keydown', { key: name, bubbles: true })),
+    )
+
+  return {
+    ...view,
+    key,
+    draws: () => draws,
+    card: () => view.body.querySelector('[role="dialog"]')?.textContent ?? '',
+    besideSearch: () =>
+      [...view.body.querySelectorAll('button[aria-label^="Model details for "]')]
+        .filter((button) => !button.closest('[role="listbox"]'))
+        .map((button) => button.getAttribute('aria-label')),
+    end: async () => {
+      await view.unmount()
+      queryClient.removeQueries({ queryKey: queryKeys.modelCatalog('team-1') })
+    },
+  }
+}
+
+test('moving the highlight changes the details button without drawing the list again', async () => {
+  const list = await detailsList()
+
+  try {
+    const drawn = list.draws()
+    const before = list.besideSearch()
+
+    await list.key('ArrowDown')
+    await list.key('ArrowDown')
+    assert.notDeepEqual(list.besideSearch(), before)
+    assert.equal(list.draws(), drawn)
+  } finally {
+    await list.end()
+  }
+})
+
+test('an open card keeps its model, and a click away only closes it', async () => {
+  const list = await detailsList()
+
+  try {
+    await list.press('button', 'Model details for Alpha')
+    assert.match(list.card(), /Alpha.*Input1.*Output2.*Long conversations cost more\./u)
+    await list.key('ArrowDown')
+    await list.key('ArrowDown')
+    assert.match(list.card(), /^Alpha/u)
+    const backdrop = list.body.querySelector<HTMLElement>('.fixed.inset-0')
+
+    assert.ok(backdrop)
+    await act(() => {
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup'])
+        backdrop.dispatchEvent(new dom.MouseEvent(type, { bubbles: true }) as unknown as Event)
+      backdrop.click()
+    })
+    assert.equal(list.card(), '')
+    assert.deepEqual(list.steps, [])
+    assert.equal(
+      list.body
+        .querySelector('[role="option"][aria-selected="true"]')
+        ?.textContent?.includes('Alpha'),
+      true,
+    )
+  } finally {
+    await list.end()
+  }
+})
+
+test('without a public catalog no model offers details', async () => {
+  const view = await mount(openCode)
+
+  try {
+    assert.equal(view.body.querySelector('button[aria-label^="Model details for "]'), null)
   } finally {
     await view.unmount()
   }
