@@ -679,6 +679,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "After you confirm a crop in Skyberga, the panel shows when it’s sending the crop and when it’s waiting for the answer.",
+        "pt-BR": "Depois de confirmar um recorte na Skyberga, o painel mostra quando está enviando o recorte e quando está esperando a resposta.",
+        "pt-PT": "Depois de confirmar um recorte na Skyberga, o painel mostra quando está a enviar o recorte e quando está a aguardar a resposta.",
+        "es": "Después de confirmar un recorte en Skyberga, el panel muestra cuándo se envía y cuándo se espera la respuesta.",
+        "es-AR": "Después de que confirmás un recorte en Skyberga, el panel muestra cuándo se envía y cuándo se espera la respuesta.",
+        "fr": "Après la confirmation d’un extrait dans Skyberga, le panneau indique quand l’extrait est en cours d’envoi et quand la réponse est attendue.",
+        "it": "Dopo aver confermato un ritaglio in Skyberga, il pannello mostra quando lo sta inviando e quando è in attesa della risposta.",
+        "de": "Nachdem Sie einen Ausschnitt in Skyberga bestätigt haben, zeigt das Fenster, wann er gesendet wird und wann die Antwort noch aussteht.",
+        "pl": "Po potwierdzeniu wycinka w Skyberga panel pokazuje, kiedy go wysyła, a kiedy czeka na odpowiedź.",
+        "ru": "После подтверждения фрагмента в Skyberga панель показывает, когда он отправляется и когда идёт ожидание ответа.",
+        "uk": "Після підтвердження фрагмента в Skyberga панель показує, коли його надсилає, а коли чекає на відповідь.",
+        "id": "Setelah Anda mengonfirmasi potongan gambar di Skyberga, panel menunjukkan kapan potongan gambar sedang dikirim dan kapan panel menunggu jawaban.",
+        "ja": "Skyberga で切り抜きを確認した後、パネルに切り抜きの送信中と回答待ちが表示されます。",
+        "ko": "Skyberga에서 잘라낸 이미지를 확인하면 패널에 이미지 전송 중인지 답변 대기 중인지 표시됩니다.",
+        "zh-CN": "在 Skyberga 中确认裁剪的图片后，面板会显示正在发送图片还是等待回答。",
+        "zh-TW": "在 Skyberga 中確認裁切的圖片後，面板會顯示正在傳送圖片還是等待回答。",
+        "th": "หลังจากยืนยันภาพที่ตัดใน Skyberga แผงจะแสดงว่ากำลังส่งภาพหรือกำลังรอคำตอบ",
+        "hi": "Skyberga में क्रॉप की पुष्टि करने के बाद, पैनल दिखाता है कि क्रॉप भेजा जा रहा है या जवाब का इंतज़ार है।",
+        "bn": "Skyberga-তে ক্রপ নিশ্চিত করার পরে, প্যানেল জানায় কখন ক্রপ পাঠানো হচ্ছে আর কখন উত্তরের অপেক্ষা চলছে।",
+        "ur": "Skyberga میں کراپ کی تصدیق کے بعد پینل بتاتا ہے کہ کراپ بھیجا جا رہا ہے یا جواب کا انتظار ہے۔",
+        "gn": "Remoneĩ rire ta’anga vore Skyberga-pe, pe panel ohechauka oñemondo hína térã oñeha’ãrõ hína ñembohovái."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
         "pt-BR": "Quando uma automação confirma uma publicação, o histórico no Desktop abre a conversa se você ainda tiver acesso.",
         "pt-PT": "Quando uma automatização confirma uma publicação, o histórico no Desktop abre a conversa se ainda tiver acesso.",

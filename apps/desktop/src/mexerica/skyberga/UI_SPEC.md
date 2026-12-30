@@ -530,6 +530,9 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
   - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou
     sem pergunta.
   - `Tab` segue para **Enviar com o recorte** e **Só o texto**.
+- Depois de confirmar, a barra e o cartão de resposta dizem **Enviando o recorte** enquanto ele sai.
+  Em seguida, o mesmo cartão diz **Pensando** até começar a receber a resposta. É o mesmo
+  indicador de progresso, sem um segundo aviso.
 - **Só o texto** envia a pergunta e o rótulo redigido do alvo, sem imagem.
 - O recorte vive só na memória, por no máximo 60 s ou até o popup fechar. Nunca vai para disco nem
   para a auditoria.

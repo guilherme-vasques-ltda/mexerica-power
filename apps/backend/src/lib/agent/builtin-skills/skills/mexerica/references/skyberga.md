@@ -11,6 +11,8 @@ Skyberga is Mexerica's floating screen assistant (its screen-control component s
 - **Displays:** drag the bar to position it on each monitor. Double-click its handle to return it to the top. When monitors use different scaling, use the control names rather than coordinates from another screen.
 - **Linux:** the panel is off by default. The X11 preview can type into accessible fields and press buttons in an open app. Use **Pause**, **Continue** or **Stop** in the bar, or press **Esc** twice to pause. Do not assume it can open apps, control a browser, send shortcuts, drag or use menus. Wayland is not supported, even with XWayland.
 
+Where **Point** is available, after you confirm a crop the bar and answer card say **Sending the crop**. The same card then says **Thinking** until the answer starts to appear.
+
 ## macOS Permissions Required
 
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).

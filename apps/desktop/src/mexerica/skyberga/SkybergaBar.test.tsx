@@ -926,7 +926,7 @@ test('the hold while a crop goes out is not said to be a pause, and any other pa
   const title = (snapshot: typeof held | typeof fixtures.paused_human, sending: boolean) =>
     barView({ snapshot: snapshot!, sending, language: 'pt-BR' }).title
 
-  assert.equal(title(held, true), 'Pensando')
+  assert.equal(title(held, true), 'Enviando o recorte')
   assert.equal(title(held, false), 'Pausado')
   assert.equal(title(fixtures.paused_human, true), 'Pausado')
 })

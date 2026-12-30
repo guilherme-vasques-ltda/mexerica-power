@@ -19,6 +19,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { SkybergaHudApp } = await import('./SkybergaHudApp')
+const { HudReply } = await import('./HudReply')
 const { APPROVAL_FOCUS_GUARD_MS } = await import('./ApprovalCard')
 const { createMemoryBridge } = await import('./memory-bridge.ts')
 const { createMemorySettingsBridge } = await import('./memory-settings.ts')
@@ -118,10 +119,14 @@ async function mount(
   }
 
   mounted.push(root)
-  const app = createElement(SkybergaHudApp, props)
+  const render = (next?: Partial<Props>) => {
+    const app = createElement(SkybergaHudApp, { ...props, ...next })
 
-  // As the Desktop runs it: under StrictMode every effect is rehearsed once on mount.
-  await settled(() => root.render(strict ? createElement(StrictMode, null, app) : app))
+    // As the Desktop runs it: under StrictMode every effect is rehearsed once on mount.
+    return settled(() => root.render(strict ? createElement(StrictMode, null, app) : app))
+  }
+
+  await render()
   const all = (selector: string) => [...container.querySelectorAll(selector)]
   const button = (name: string) =>
     all('button').find(
@@ -136,6 +141,7 @@ async function mount(
     events,
     all,
     button,
+    render,
     later: settled,
     state: () => container.querySelector('section[role="region"]')?.getAttribute('data-state'),
     click: (element: HTMLElement | undefined) => settled(() => element?.click()),
@@ -834,23 +840,46 @@ test('a late answer about crop A changes nothing of crop B after B was discarded
   }
 })
 
-test('while the question and its crop are on their way the panel says it is thinking', async () => {
+test('while the question and its crop are on their way the panel says it is sending the crop', async () => {
   for (const reply of [{ ok: true, snapshot: fixtures.confirming_crop }, null]) {
     const side = main(fixtures.confirming_crop, { previews: [PNG] })
     const { image, button, click, later, type, container } = await mount(side)
     const out = slowCommands(side)
-    const thinking = () => container.querySelector('[data-skyberga-reply="working"]')?.textContent
+    const progress = () => container.querySelector('[data-skyberga-reply="working"]')?.textContent
 
     await later(() => image()?.dispatchEvent(LOADED()))
     await type(questionOf(container), 'o que é isso?')
-    assert.equal(thinking(), undefined)
+    assert.equal(progress(), undefined)
     await click(button('Send with the crop'))
-    assert.equal(thinking(), 'Thinking')
+    assert.equal(progress(), 'Sending the crop')
     await later(() =>
       reply ? out[0]?.answer(reply) : out[0]?.answer(Promise.reject(new Error('transport'))),
     )
-    assert.equal(thinking(), undefined)
+    assert.equal(progress(), undefined)
   }
+})
+
+test('the panel switches its one progress card from sending to thinking, then to the answer', async () => {
+  const side = main(fixtures.confirming_crop, { previews: [PNG] })
+  const { image, button, click, later, type, container, render } = await mount(side)
+  const out = slowCommands(side)
+  const cards = () =>
+    [...container.querySelectorAll('[data-skyberga-reply]')].map((card) => card.textContent)
+  const reply = (text: string) =>
+    createElement(HudReply, {
+      reply: { id: 'reply', status: 'working', text, waiting: 0 },
+      onClose: () => {},
+    })
+
+  await later(() => image()?.dispatchEvent(LOADED()))
+  await type(questionOf(container), 'o que é isso?')
+  await click(button('Send with the crop'))
+  await render({ reply: reply('') })
+  assert.deepEqual(cards(), ['Sending the crop'])
+  await later(() => out[0]?.answer({ ok: true, snapshot: fixtures.confirming_crop }))
+  assert.deepEqual(cards(), ['Thinking'])
+  await render({ reply: reply('A resposta chegou.') })
+  assert.deepEqual(cards(), ['A resposta chegou.'])
 })
 
 test('a late refusal about crop A leaves B on the page as it was: card, preview and what is typed', async () => {
