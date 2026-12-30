@@ -29,14 +29,20 @@ describe('ownerDmTurn', () => {
     expect(await ownerDmTurn(ctx, withGrant(botGrant))).toBe(true)
   })
 
+  test('an ordinary Agent, which the server resolves as a specialist', async () => {
+    const agent: PreviewToolContext = { ...ctx, bergaRole: 'specialist' }
+
+    expect(await ownerDmTurn(agent, withGrant(botGrant))).toBe(true)
+    expect(await ownerDmTurn(agent, withGrant(undefined))).toBe(false)
+    expect(await ownerDmTurn(agent, withGrant({ ...botGrant, scope: 'channel' }))).toBe(false)
+  })
+
   test('only a channel trigger with a turn key, never the Berga', async () => {
     const grant = withGrant(botGrant)
 
     expect(await ownerDmTurn({ ...ctx, turnOrigin: 'user' }, grant)).toBe(false)
     expect(await ownerDmTurn({ ...ctx, turnKey: undefined }, grant)).toBe(false)
-    expect(
-      await ownerDmTurn({ ...ctx, bergaRole: 'specialist' } as PreviewToolContext, grant),
-    ).toBe(false)
+    expect(await ownerDmTurn({ ...ctx, bergaRole: 'leader' }, grant)).toBe(false)
   })
 
   test('no grant, a group room, another owner or a stale turn is not the owner’s', async () => {

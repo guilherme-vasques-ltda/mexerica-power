@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { DecisionCheck } from '../projects-area/deliverables/DecisionCheck'
 
-import { decisionQuery } from './decision-queries'
+import { decisionQuery, decisionRefused } from './decision-queries'
 import { DecisionEditor } from './DecisionEditor'
 import { DecisionAudience, Revision } from './DecisionRevision'
 import { useCapability } from './queries'
@@ -35,10 +35,14 @@ export function DecisionSource({
   const query = useQuery(decisionQuery(scope, decisionId, showHistory), queryClient)
   const data = query.data
   const deadline = data?.current.decision?.conditions.find((field) => field.kind === 'deadline')
-  const replaced = version !== undefined && version !== data?.current.version && !seeCurrent
 
-  if (query.isPending || query.isFetching) return <p role="status">{t('Loading…')}</p>
-  if (query.isError || !data)
+  // Reading again, or a change by someone else, must not close an editor with typed text.
+  const editing = editor !== undefined && !decisionRefused(query.error)
+  const replaced =
+    version !== undefined && version !== data?.current.version && !seeCurrent && !editing
+
+  if (query.isPending || (query.isFetching && !editing)) return <p role="status">{t('Loading…')}</p>
+  if ((query.isError && !editing) || !data)
     return (
       <div className="space-y-2">
         <p>{t('This decision is unavailable.')}</p>

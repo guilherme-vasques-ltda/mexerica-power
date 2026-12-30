@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="profile_consent_title">Прежде чем использовать агенты ИИ</string>
+    <string name="profile_consent_title">Прежде чем использовать ИИ-агентов</string>
     <string name="profile_consent_recipients_title">Кто получает эти данные</string>
     <string name="profile_consent_recipients_body_opencode">В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис.</string>
     <string name="profile_consent_choice_title">Ваш выбор</string>

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { CONFERIR_CONTA, conferirConta } from './conta'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
 
@@ -14,6 +15,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { ToolHandler } from '@/lib/mcp/protocol'
 
 const input = z
   .object({
@@ -76,9 +78,18 @@ export async function botPackageToolModule(
   const installed = (await readPackage(ctx.sessionId, ctx.teamId, deps))?.installed
 
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
+  const conta = installed.packageId === 'contabilidade-brasil'
 
   return {
-    definitions: [READ],
-    handlers: (current) => ({ read_bot_package: (args) => read(current, args, deps) }),
+    definitions: conta ? [READ, CONFERIR_CONTA] : [READ],
+    handlers: (current) => {
+      const handlers: Record<string, ToolHandler> = {
+        read_bot_package: (args) => read(current, args, deps),
+      }
+
+      if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
+
+      return handlers
+    },
   }
 }

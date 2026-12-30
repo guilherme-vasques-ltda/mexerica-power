@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import { useTaskPlan } from '../../lib/query/task-plan'
 
 import { draftSteps } from './contract'
+import { TaskPlanEvidence } from './TaskPlanEvidence'
 
 import type { PlanEdit, PlanScope, PlanView, TaskPlan } from './contract'
 
@@ -158,6 +159,20 @@ function Steps({ plan }: { plan: TaskPlan }) {
                   {index + 1}. {step.title}
                 </p>
                 {step.accepted && <span className="sr-only">{t('Done')}</span>}
+                {step.lastReturn && (
+                  <dl className="text-secondary">
+                    <dt className="font-medium">{t('Last returned evidence')}</dt>
+                    <dd className="whitespace-pre-wrap" dir="auto">
+                      {step.lastReturn.evidence}
+                    </dd>
+                    {step.lastReturn.reason && (
+                      <>
+                        <dt className="mt-1 font-medium">{t('Reason')}</dt>
+                        <dd dir="auto">{step.lastReturn.reason}</dd>
+                      </>
+                    )}
+                  </dl>
+                )}
                 {step.evidence && (
                   <p className="whitespace-pre-wrap text-secondary">{step.evidence}</p>
                 )}
@@ -167,49 +182,6 @@ function Steps({ plan }: { plan: TaskPlan }) {
         })}
       </ol>
     </>
-  )
-}
-
-function Evidence({ plan, owner, canSubmit, change }: PlanView & { change: Edit }) {
-  const [text, setText] = useState('')
-  const step = plan?.steps.find((s) => !s.accepted)
-
-  if (!step || !canSubmit) return null
-  if (step.evidence) {
-    if (!owner) return <p className="text-secondary">{t('Awaiting approval')}</p>
-
-    return (
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button size="sm" variant="secondary" onClick={() => change({ action: 'return' })}>
-          {t('Request changes')}
-        </Button>
-        <Button size="sm" onClick={() => change({ action: 'accept' })}>
-          {t('Accept step')}
-        </Button>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col items-end gap-2">
-      <label className="block w-full space-y-1">
-        {t('Evidence for {step}', { step: step.title })}
-        <textarea
-          className={`${fieldClass} w-full resize-y p-2.5`}
-          rows={3}
-          maxLength={1200}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </label>
-      <Button
-        size="sm"
-        disabled={!text.trim()}
-        onClick={() => change({ action: 'submit', evidence: text.trim() })}
-      >
-        {t('Submit evidence')}
-      </Button>
-    </div>
   )
 }
 
@@ -224,7 +196,7 @@ function Contents({ view, change }: { view: PlanView; change: Edit }) {
   return (
     <>
       <Steps plan={plan} />
-      {plan.status === 'active' && <Evidence {...view} change={change} />}
+      {plan.status === 'active' && <TaskPlanEvidence {...view} change={change} />}
       {owner && plan.status !== 'cancelled' && plan.status !== 'completed' && (
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-control pt-3">
           <Button size="sm" variant="ghost" className="mr-auto" onClick={() => setCancelling(true)}>

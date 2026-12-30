@@ -117,12 +117,14 @@ private struct PointingChord {
         from = nil
     }
 
-    /// From where the button went down to `point`. Too small an area is a click, so nil.
+    /// From where the button went down to `point`. Too small an area is a click, so nil. A long and
+    /// thin one is a line of text or a column: it grows to the least a crop can have.
     func area(to point: CGPoint) -> CGRect? {
         guard let from else { return nil }
         let rect = CGRect(x: min(from.x, point.x), y: min(from.y, point.y),
                           width: abs(point.x - from.x), height: abs(point.y - from.y))
-        return rect.width >= 16 && rect.height >= 16 ? rect : nil
+        guard rect.width >= 16 || rect.height >= 16 else { return nil }
+        return rect.insetBy(dx: min(0, (rect.width - 16) / 2), dy: min(0, (rect.height - 16) / 2))
     }
 }
 
@@ -701,10 +703,34 @@ func bringForward(_ point: CGPoint) {
     AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
 }
 
+// Tells one tab from another while a crop waits. It compares what the browser itself gives for each
+// page of the window, the element and the whole address, and only a number leaves this process. The
+// number is new when anything differs, when the window could not be read and in every new process.
+private final class TabTrack {
+    // Only browsers where another tab was seen to be another element.
+    static let browsers: Set<String> = ["com.apple.Safari", "com.google.Chrome"]
+    private let mark = UUID().uuidString
+    private var serial = 0
+    private var last: (window: String, areas: [(AXUIElement, String)])?
+
+    func number(_ areas: [(AXUIElement, String)], in window: String) -> String? {
+        guard !areas.isEmpty else { last = nil; return nil }
+        let same = last.map { old in
+            old.window == window && old.areas.count == areas.count
+                && zip(old.areas, areas).allSatisfy { CFEqual($0.0, $1.0) && $0.1 == $1.1 }
+        } ?? false
+        if !same { serial += 1 }
+        last = (window, areas)
+        return "\(mark):\(serial)"
+    }
+}
+private var tabTrack: TabTrack?
+
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
-func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
+func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)]) -> [String]? {
+    var met: [(AXUIElement, String)] = []
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
@@ -737,8 +763,10 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
                   let values = results as? [AnyObject], values.count == 3,
                   let role = values[0] as? String else { return nil }
             if role == "AXWebArea" {
-                guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
+                let address = read(item, kAXURLAttribute)
+                guard let page = origin(address) else { return nil }
                 found.append(page)
+                met.append((item, (address as? URL)?.absoluteString ?? address as? String ?? ""))
                 continue
             }
             if values[1] as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
@@ -766,8 +794,11 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
         let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
+        met = []
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
+            // Windows are found by their place, so with two of them there it is not known which it is.
+            areas = windows.count == 1 ? met : []
             return Array(Set(answers.flatMap { $0 })).sorted()
         }
     }
@@ -825,7 +856,13 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
     }) {
         let started = ProcessInfo.processInfo.systemUptime
-        if let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) {
+        var areas: [(AXUIElement, String)] = []
+        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas)
+        if let tab = tabTrack?.number(TabTrack.browsers.contains(bundle) ? areas : [],
+                                      in: "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)") {
+            result["tab"] = tab
+        }
+        if let pages {
             result["pages"] = pages
         } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
             result["pageTimedOut"] = true
@@ -863,6 +900,7 @@ private final class SurfaceWatch {
     }
 
     func probe() {
+        tabTrack = TabTrack()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             while let line = readLine(), let id = Int(line), id > 0 {
                 DispatchQueue.main.sync {
@@ -1017,6 +1055,22 @@ if arguments.first == "--focus" {
 }
 
 if CommandLine.arguments.dropFirst().first == "--self-test" {
+    let tabs = TabTrack()
+    let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
+    let first = tabs.number([(one, "https://a.example/#1")], in: "w")
+    precondition(first != nil && first == tabs.number([(AXUIElementCreateApplication(101), "https://a.example/#1")], in: "w"))
+    var past = [first]
+    for (areas, window) in [([(two, "https://a.example/#1")], "w"), ([(one, "https://a.example/#1")], "w"),
+                            ([(one, "https://a.example/#2")], "w"), ([(one, "https://a.example/#2")], "v"),
+                            ([(one, "https://a.example/#2"), (two, "https://a.example/")], "v"),
+                            ([(two, "https://a.example/"), (one, "https://a.example/#2")], "v")] {
+        let next = tabs.number(areas, in: window)
+        precondition(next != nil && !past.contains(next))
+        past.append(next)
+    }
+    precondition(tabs.number([], in: "v") == nil)
+    precondition(!past.contains(tabs.number([(two, "https://a.example/"), (one, "https://a.example/#2")], in: "v")))
+    precondition(TabTrack().number([(one, "https://a.example/#1")], in: "w") != first)
     let chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
     var escape = EscapeSequence()
@@ -1032,7 +1086,8 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!pointing.reset())
     precondition(pointing.begin(0) && pointing.activate(0, after: 0) && pointing.on)
     pointing.from = CGPoint(x: 100, y: 100)
-    precondition(pointing.area(to: CGPoint(x: 110, y: 140)) == nil)
+    precondition(pointing.area(to: CGPoint(x: 110, y: 112)) == nil)
+    precondition(pointing.area(to: CGPoint(x: 300, y: 104)) == CGRect(x: 100, y: 94, width: 200, height: 16))
     precondition(pointing.area(to: CGPoint(x: 60, y: 140)) == CGRect(x: 60, y: 100, width: 40, height: 40))
     pointing.finish()
     precondition(!pointing.on && !pointing.activate(900 * milliseconds) && !pointing.reset())

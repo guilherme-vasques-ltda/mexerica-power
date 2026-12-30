@@ -144,7 +144,7 @@ async function overview({ scope, actor }: Input) {
     towerPage(scope, undefined, true),
     catalogBerga(scope, { forAgent: true }),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
-    bergaBrief(scope),
+    bergaBrief(scope, { forAgent: true }),
     berga().delegationGuide?.(scope) ?? null,
   ])
 

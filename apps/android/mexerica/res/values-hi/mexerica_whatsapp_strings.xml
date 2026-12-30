@@ -9,7 +9,7 @@
     <string name="mexerica_whatsapp_state_needs_reconnect">फ़ोन ने इस एजेंट को डिस्कनेक्ट किया। फिर जोड़ें।</string>
     <string name="mexerica_whatsapp_state_unknown">स्थिति अज्ञात</string>
     <string name="mexerica_whatsapp_risk_title">जोड़ने से पहले</string>
-    <string name="mexerica_whatsapp_risk_body">यह WhatsApp Web उपयोग करता है। यह आधिकारिक नहीं है; WhatsApp नंबर सीमित या ब्लॉक कर सकता है। दूसरा नंबर उपयोग करें।</string>
+    <string name="mexerica_whatsapp_risk_body">यह कनेक्शन WhatsApp Web उपयोग करता है। यह WhatsApp का आधिकारिक इंटीग्रेशन नहीं है, और WhatsApp नंबर को सीमित या ब्लॉक कर सकता है। ऐसा नंबर उपयोग करें जिसे आप खो सकें, अपना मुख्य नंबर नहीं। मिले हुए संदेश इस सर्वर पर रखे जाते हैं ताकि एजेंट उन्हें पढ़ सके।</string>
     <string name="mexerica_whatsapp_risk_accept">मैं समझता हूँ</string>
     <string name="mexerica_whatsapp_risk_newer">नंबर जोड़ने के लिए ऐप अपडेट करें।</string>
     <string name="mexerica_whatsapp_pair_title">कोड से जोड़ें</string>

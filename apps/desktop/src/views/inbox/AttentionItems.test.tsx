@@ -218,6 +218,52 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
   await act(async () => root.unmount())
 })
 
+test('the Inbox describes a withheld result on the approval and removes the notice on a new attempt', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const item = {
+    key: `workflow:${runId}:1:0`,
+    kind: 'workflow_waiting',
+    title: 'Conferir inscrições',
+    detail: 'Aprovar a lista?',
+    projectId,
+    runId,
+    at,
+  }
+  const render = async (raw: unknown) =>
+    act(async () =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items: parseAttention({ items: [raw] }),
+          onOpen: () => void 0,
+          onDismiss: () => void 0,
+        }),
+      ),
+    )
+  const approve = () =>
+    [...container.querySelectorAll('button')].find((el) => el.textContent === 'Approve')
+
+  await render(item)
+  assert.doesNotMatch(container.textContent ?? '', /Result withheld/)
+  assert.ok(approve())
+
+  await render({ ...item, resultWithheld: true })
+  const notice = approve()?.getAttribute('aria-describedby')
+
+  assert.ok(notice)
+  assert.equal(dom.document.getElementById(notice)?.textContent, 'Result withheld')
+  assert.match(container.textContent ?? '', /Aprovar a lista\?/)
+  assert.equal(approve()?.disabled, false)
+
+  await render({ ...item, key: `workflow:${runId}:1:1`, resultWithheld: 'true' })
+  assert.doesNotMatch(container.textContent ?? '', /Result withheld/)
+  assert.equal(approve()?.getAttribute('aria-describedby'), null)
+  await act(async () => root.unmount())
+})
+
 test('automatic checks paused over unread notices say why and lead to the Control tower', async () => {
   openedHrefs.length = 0
   const container = dom.document.createElement('div')
@@ -371,4 +417,259 @@ test('the monthly question shows the period, answers from the Inbox and refreshe
     await settle(() => button(name)?.disabled === false)
   }
   await act(async () => root.unmount())
+})
+
+test('a paused routine notice keeps its own ID and revision without interpreting the list key', () => {
+  const triggerId = 'd'.repeat(24)
+  const items = parseAttention({
+    items: [
+      { ...paused, key: 'unrelated-key', triggerId, configRevision: 7 },
+      { ...paused, triggerId, configRevision: -1 },
+    ],
+  })
+
+  assert.deepEqual(
+    items.map((item) => [item.triggerId, item.configRevision]),
+    [
+      [triggerId, 7],
+      [undefined, undefined],
+    ],
+  )
+})
+
+test('opening a routine notice reads only its own case, even when two routines share a name', async () => {
+  const triggerId = 'e'.repeat(24)
+  const otherId = 'f'.repeat(24)
+  let revision = 7
+  let enabled = false
+  let lost = false
+  let gone = false
+  const opened: string[] = []
+  const previousOps = ops.length
+
+  Object.assign(dom.api, {
+    agentListTriggers: () =>
+      gone
+        ? Promise.reject(new Error('__ATLAS_API_ERROR__{"code":"not_found","message":"Gone"}'))
+        : Promise.resolve([
+            {
+              ...paused,
+              id: otherId,
+              userId: owner,
+              name: paused.title,
+              configRevision: 7,
+              executionAuthorizationStatus: 'invalid',
+              executionAuthorizationError: 'Other store failed',
+            },
+            ...(!lost
+              ? [
+                  {
+                    ...paused,
+                    id: triggerId,
+                    userId: owner,
+                    name: paused.title,
+                    configRevision: revision,
+                    enabled,
+                    autoPausedAt: at,
+                    autoPauseReason: 'This store failed',
+                  },
+                ]
+              : []),
+          ]),
+  })
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const items = [{ ...paused, key: 'case-at-revision-7', triggerId, configRevision: 7, at }]
+  const press = async (text: string) => {
+    const button = [...dom.document.querySelectorAll('button')].find(
+      (row) => row.textContent?.trim() === text,
+    )
+
+    assert.ok(button, text)
+    await act(() => button.click())
+    await act(() => Bun.sleep(50))
+  }
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items,
+          onOpen: (sessionId) => opened.push(sessionId),
+          onDismiss: () => {},
+        }),
+      ),
+    )
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /This store failed/u)
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Other store failed/u)
+    assert.deepEqual(opened, [])
+    assert.equal(ops.length, previousOps)
+    gone = true
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['team', teamId, 'routine-investigation', owner, triggerId],
+      })
+    })
+    await act(() => Bun.sleep(50))
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /This store failed|Find the cause/u)
+    await press('Close')
+    gone = false
+
+    revision++
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /The automation changed/u)
+    await press('Close')
+
+    revision--
+    enabled = true
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /The automation is on/u)
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Find the cause/u)
+    await press('Close')
+
+    lost = true
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /no longer available/u)
+    assert.equal(ops.length, previousOps)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+})
+
+test('the open notice starts the chosen project repair only on its own investigation action', async () => {
+  const triggerId = '1'.repeat(24)
+  const otherId = '2'.repeat(24)
+  const configuration = {
+    name: paused.title,
+    userId: owner,
+    enabled: false,
+    targetSessionId: paused.sessionId,
+    autoPausedAt: at,
+  }
+  const repair = {
+    kind: 'repair_action',
+    key: 'resume',
+    title: 'Resume',
+    action: 'automation_resume',
+    timeoutMinutes: 5,
+  }
+  const workflow = {
+    id: run.workflowId,
+    projectId,
+    name: 'Check the cause',
+    sessionId: 'repair-chat',
+    createdBy: owner,
+    enabled: true,
+    revision: 4,
+    maxConcurrentRuns: 1,
+    maxAttemptsPerStage: 1,
+    maxTokensPerRun: null,
+    stages: [
+      {
+        kind: 'agent_step',
+        key: 'diagnose',
+        title: 'Diagnose',
+        instructions: 'Find the cause',
+        timeoutMinutes: 30,
+      },
+      repair,
+    ],
+    createdAt: at,
+    updatedAt: at,
+  }
+  const calls: WorkflowsOperation[] = []
+  const container = dom.document.createElement('div')
+  const originalApi = dom.api
+
+  Object.assign(dom, {
+    api: {
+      ...originalApi,
+      agentListTriggers: () =>
+        Promise.resolve([
+          { ...configuration, id: otherId, configRevision: 5, autoPauseReason: 'Other store' },
+          { ...configuration, id: triggerId, configRevision: 9, autoPauseReason: 'This store' },
+        ]),
+      agentGetConversation: (sessionId: string) => {
+        assert.equal(sessionId, paused.sessionId)
+
+        return Promise.resolve({
+          sessionId,
+          isOwner: true,
+          mexericaProjectId: projectId,
+          messages: [],
+        })
+      },
+      mexericaProjects: (_team: string, operation: WorkflowsOperation) => {
+        calls.push(operation)
+        if (operation.kind === 'workflows')
+          return Promise.resolve({
+            ok: true,
+            value: { library: 1, canEdit: true, workflows: [workflow], runs: [] },
+          })
+        if (operation.kind === 'workflowTemplates')
+          return Promise.resolve({
+            ok: true,
+            value: {
+              templates: [
+                { id: 'stopped-automation', title: 'Stopped automation', stages: [repair] },
+              ],
+            },
+          })
+
+        return Promise.resolve({ ok: true, value: run })
+      },
+    },
+  })
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const button = (label: string) =>
+    [...dom.document.querySelectorAll('button')].find(
+      (element) => element.textContent?.trim() === label,
+    )
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items: [{ ...paused, key: 'project-pause', triggerId, configRevision: 9, at }],
+          onOpen: () => assert.fail('A pause should open the notice'),
+          onDismiss: () => {},
+        }),
+      ),
+    )
+    await act(() => button('Open automation')!.click())
+    await act(() => Bun.sleep(100))
+    assert.deepEqual(
+      calls.map(({ kind }) => kind).sort((a, b) => a.localeCompare(b)),
+      ['workflows', 'workflowTemplates'].sort((a, b) => a.localeCompare(b)),
+    )
+    assert.match(dom.document.body.textContent ?? '', /This store/u)
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Other store/u)
+    assert.ok(button('Find the cause'))
+    await act(() => button('Find the cause')!.click())
+    await act(() => Bun.sleep(100))
+    assert.deepEqual(
+      calls.filter(({ kind }) => kind === 'startWorkflowRun'),
+      [
+        {
+          kind: 'startWorkflowRun',
+          workflowId: workflow.id,
+          projectId,
+          expectedRevision: 4,
+          automationId: triggerId,
+          automationRevision: 9,
+        },
+      ],
+    )
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+    Object.assign(dom, { api: originalApi })
+  }
 })

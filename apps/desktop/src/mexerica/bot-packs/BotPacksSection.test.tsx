@@ -6,6 +6,7 @@ import { act } from 'react'
 
 import type { BotPack, PacksView } from './client'
 
+let missingRequestedSkill = false
 let offered = true
 let rejected = false
 let onlyServers = false
@@ -29,7 +30,14 @@ Object.defineProperty(dom, 'api', {
       reads.push(path.split('/')[4] ?? '')
 
       return stored
-        ? { ok: true, body: { packs: stored, otherPacks: onlyServers ? undefined : others } }
+        ? {
+            ok: true,
+            body: {
+              packs: stored,
+              missingRequestedSkill,
+              otherPacks: onlyServers ? undefined : others,
+            },
+          }
         : { ok: false, status: 404 }
     },
   },
@@ -91,6 +99,7 @@ async function render(owned = true, view: PacksView = 'all') {
       container.remove()
       queryClient.clear()
       reads.length = 0
+      missingRequestedSkill = false
       offered = true
       rejected = false
       onlyServers = false
@@ -245,5 +254,45 @@ test('a missing offer or old server, an error and an empty team list are differe
     } finally {
       await view.unmount()
     }
+  }
+})
+
+test('an unavailable on-request skill can be refreshed without changing the choices', async () => {
+  missingRequestedSkill = true
+  const view = await render(true, 'skills')
+
+  try {
+    assert.match(view.container.textContent ?? '', /On request is unavailable/)
+    const retry = view.container.querySelector('[role="status"] button')
+
+    assert.ok(retry)
+    missingRequestedSkill = false
+    others = [
+      {
+        id: 'skill:reports',
+        name: 'reports',
+        description: 'Reports',
+        kind: 'skill',
+        state: 'catalog',
+      },
+    ]
+    await act(async () => retry.click())
+    await settle()
+    assert.equal(reads.length, 2)
+    assert.doesNotMatch(view.container.textContent ?? '', /On request is unavailable/)
+    assert.match(view.container.textContent ?? '', /reports/)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('the connections tab does not warn about missing skills', async () => {
+  missingRequestedSkill = true
+  const view = await render(true, 'connections')
+
+  try {
+    assert.doesNotMatch(view.container.textContent ?? '', /On request is unavailable/)
+  } finally {
+    await view.unmount()
   }
 })

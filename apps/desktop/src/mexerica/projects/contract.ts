@@ -15,6 +15,8 @@ import type { ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
 import type { ProjectHttpRequest } from './http-request.ts'
+import type { SelectedProjectDraft } from './selected-project.ts'
+import { selectedProjectRequest } from './selected-project.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
@@ -48,6 +50,7 @@ export type ProjectOperation =
   | { kind: 'wikiSelection'; sessionId: string; messageId: string; text: string }
   | { kind: 'list' }
   | { kind: 'create'; project: ProjectDraft }
+  | { kind: 'createSelectedProject'; draft: SelectedProjectDraft }
   | { kind: 'update'; id: string; expectedRevision: number; project: ProjectDraft }
   | { kind: 'remove'; id: string }
   | { kind: 'moveBot'; sessionId: string; projectId: string | null }
@@ -174,6 +177,8 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
       return { method: 'GET', path: base }
     case 'create':
       return { method: 'POST', path: base, body: checkedDraft(unchecked.project) }
+    case 'createSelectedProject':
+      return selectedProjectRequest(base, unchecked.draft)
     case 'update': {
       const { expectedRevision } = unchecked
 

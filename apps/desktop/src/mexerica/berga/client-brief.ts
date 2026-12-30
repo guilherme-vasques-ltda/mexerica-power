@@ -17,6 +17,16 @@ export const openedBrief = async (teamId: string, id: string, told?: string[]) =
 export const answerBrief = async (teamId: string, id: string, answer: BriefAnswer) =>
   parseBrief(await request(teamId, { kind: 'briefAnswer', id, answer }))
 
+export const replyToNotice = async (teamId: string, id: string, revision: string, text: string) =>
+  parseBrief(await request(teamId, { kind: 'noticeReply', id, revision, text }))
+
+export const confirmNoticeReply = async (
+  teamId: string,
+  id: string,
+  token: string,
+  accept: boolean,
+) => parseBrief(await request(teamId, { kind: 'confirmNoticeReply', id, token, accept }))
+
 export const undoBriefRule = async (teamId: string, id: string) =>
   parseBrief(await request(teamId, { kind: 'undoBriefRule', id }))
 

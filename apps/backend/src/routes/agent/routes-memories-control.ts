@@ -9,6 +9,10 @@ import {
   shelfLife,
   updatePreferences,
 } from '@/lib/agent/memory-slots/controls'
+import {
+  readCorrectionHistory,
+  reviewCorrectionConsultation,
+} from '@/lib/agent/memory-slots/correction-consultations'
 import { AppError } from '@/lib/errors'
 
 import { agent } from './router'
@@ -64,6 +68,7 @@ const batch = z
   .strict()
   .refine((value) => (value.action === 'validity') === (value.validUntil !== undefined))
 const decision = z.object({ revision, action: z.enum(['accept', 'dismiss']) }).strict()
+const consultation = z.object({ revision, sessionId: z.string().min(1).max(200) }).strict()
 
 async function owner(c: Request) {
   if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
@@ -108,9 +113,19 @@ agent.get('/memory-settings', async (c) => {
 agent.put('/memory-settings', async (c) =>
   c.json(await updatePreferences(await owner(c), await body(c, patch))),
 )
-agent.get('/memories/:memoryId/history', async (c) =>
-  c.json({ history: await controls().history(await viewer(c)) }),
-)
+agent.get('/memories/:memoryId/history', async (c) => {
+  c.header('Cache-Control', 'no-store')
+
+  return c.json(await readCorrectionHistory(await viewer(c)))
+})
+agent.post('/memories/:memoryId/history/review', async (c) => {
+  const target = await viewer(c)
+  const { revision: correctedRevision, sessionId } = await body(c, consultation)
+
+  await reviewCorrectionConsultation(target, correctedRevision, sessionId)
+
+  return c.json({ ok: true })
+})
 // Personal memories only: a team memory is a shared decision, one at a time.
 agent.post('/memories/batch', async (c) => {
   const account = await owner(c)

@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BSON } from 'mongodb'
 
+import {
+  isPersonalRecallNotice,
+  PERSONAL_RECALL_UNAVAILABLE,
+} from '@/lib/agent/memory-slots/recall-notice'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
 import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
@@ -106,6 +110,14 @@ export async function messageWrites(
   for (const [position, message] of data.messages.entries()) {
     const index = offset + position
     const metadata = attribution.get(message.id)?.metadata ?? message.metadata
+    const previous = storedAt.get(index)
+    // A compatible older client may resync a reply after dropping unknown parts.
+    const keepNotice =
+      message.role === 'assistant' &&
+      previous?.messageId === message.id &&
+      previous.parts.some(isPersonalRecallNotice) &&
+      !message.parts.some(isPersonalRecallNotice)
+    const parts = keepNotice ? [PERSONAL_RECALL_UNAVAILABLE, ...message.parts] : message.parts
     const fields = {
       ...(metadata ? { metadata: await redacted(metadata) } : {}),
       messageId: message.id,
@@ -115,7 +127,7 @@ export async function messageWrites(
           preserveRuntimeToolResults(
             attribution.get(message.id)?.role === 'user'
               ? attribution.get(message.id)!.parts
-              : withStoredUiBlocks(keepOutsideSignals(message.parts, signals), message.role),
+              : withStoredUiBlocks(keepOutsideSignals(parts, signals), message.role),
             results,
           ),
         ),
@@ -128,7 +140,7 @@ export async function messageWrites(
       ...(message.turnKind === 'plan-approval' ? { turnKind: 'plan-approval' as const } : {}),
     }
 
-    if (alreadyStored(storedAt.get(index), fields)) continue
+    if (alreadyStored(previous, fields)) continue
     writes.push({
       updateOne: {
         filter: { sessionId: data.sessionId, userId: data.userId, index },

@@ -14,10 +14,11 @@ import type { OcrLabel } from './label-match.ts'
 import type { QuickRunError } from './quick-runner.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 
+type Seen = (SurfaceIdentity & { startTime: string }) | null
 type Options = {
   platform?: NodeJS.Platform
   executable: string
-  surface: () => (SurfaceIdentity & { startTime: string }) | null
+  surface: (signal: AbortSignal) => Seen | Promise<Seen>
   excludedWindows: () => readonly number[]
   protectedApps?: () => readonly string[]
   timeoutMs?: number
@@ -44,23 +45,26 @@ export function createOcrAdapter(options: Options) {
   return async (
     expected: SurfaceIdentity,
     signal: AbortSignal,
-    authorize: () => boolean,
+    authorize: () => boolean | Promise<boolean>,
     accurate = false,
   ): Promise<OcrAdapterResult> => {
     if (platform !== 'darwin') return { ok: false, error: 'quick_unsupported' }
     const target = { ...expected }
-    const allowed = () => {
+    const allowed = async () => {
       try {
-        const live = !signal.aborted && authorize() && options.surface()
+        const live = !signal.aborted && (await authorize()) && (await options.surface(signal))
 
-        return live && sameSurface(target, live) && /^\d+:\d+$/.test(live.startTime)
+        return live &&
+          !signal.aborted &&
+          sameSurface(target, live) &&
+          /^\d+:\d+$/.test(live.startTime)
           ? { ...live }
           : null
       } catch {
         return null
       }
     }
-    const before = allowed()
+    const before = await allowed()
 
     if (!before) return { ok: false, error: 'quick_target_missing' }
 
@@ -94,10 +98,10 @@ export function createOcrAdapter(options: Options) {
       })
       child.stdin?.on('error', stop)
       child.once('error', stop)
-      child.once('close', (code) => {
+      const finish = async (code: number | null) => {
         clearTimeout(timer)
         signal.removeEventListener('abort', stop)
-        const after = code === 0 && !failed && allowed()
+        const after = code === 0 && !failed && (await allowed())
 
         if (!after || before.startTime !== after.startTime) {
           const reason = Buffer.concat(stderrParts).toString('utf8').trim()
@@ -126,7 +130,9 @@ export function createOcrAdapter(options: Options) {
         } catch {
           return resolve({ ok: false, error: 'quick_unsupported' })
         }
-      })
+      }
+
+      child.once('close', (code) => void finish(code))
       if (!failed) {
         child.stdin?.end(
           JSON.stringify({

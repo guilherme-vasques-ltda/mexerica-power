@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
+import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
@@ -27,6 +28,7 @@ import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
+import { enqueueCompletedSlots } from '@/mexerica/routine-notices/completed'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -74,6 +76,7 @@ type ConversationTurn = {
   PendingUserMessage,
   | 'answers'
   | 'answerSessionId'
+  | 'answerAttachments'
   | 'speaksIn'
   | 'ownTurn'
   | 'scheduledFor'
@@ -128,6 +131,7 @@ export async function startTriggerOrConversationTurn(
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
+    ...(data.answerAttachments ? { answerAttachments: data.answerAttachments } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
     ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
   }
@@ -354,12 +358,9 @@ export async function runTurn(
         nuphosToken: signNuphosToken(actor, 8 * 60 * 60, data.targetSessionId),
         messages: [
           ...(publicSearch ? [] : prior),
-          ...fresh.map((message): UIMessage => ({
-            id: message.id,
-            role: 'user',
-            metadata: message.metadata,
-            parts: [{ type: 'text', text: message.renderedText }],
-          })),
+          ...(await Promise.all(
+            fresh.map((message) => decisionAnswerMessage(message, history.conversation, actor)),
+          )),
         ],
         firstMessage: target.firstMessage,
         source,
@@ -397,7 +398,6 @@ export async function runTurn(
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
-        const requeued = { ...head, offlineSince }
         const usage = limited && {
           until: await usageResetsAtOf(target).catch((): undefined => undefined),
         }
@@ -406,7 +406,10 @@ export async function runTurn(
         taken = []
         await unmarkRead?.()
         if (data.deferRequeue) throwDeferredRefusal(error, usage ? usage.until : undefined)
-        await requeueTurnQueue(data.userId, data.targetSessionId, rest, requeued, usage)
+        await requeueTurnQueue(data.userId, data.targetSessionId, rest, head, {
+          usage,
+          offlineSince,
+        })
         // A channel that woke it says why, once per post, however often it retries.
         if (limited)
           for (const channelId of new Set(fresh.flatMap((m) => channelIdOf(m) ?? [])))
@@ -431,8 +434,11 @@ export async function runTurn(
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
     await (lost ? recordFiresStarted(fresh) : recordFiresRan(fresh))
-    if (outcome.ranToEnd && outcome.finishReason === 'stop') await recordGoodRuns(fresh)
-    else if (outcome.finishReason?.includes('connection-lost')) void recordLateGoodRuns(data, fresh)
+    if (outcome.ranToEnd && outcome.finishReason === 'stop') {
+      await recordGoodRuns(fresh)
+      if (outcome.noNews === undefined) await enqueueCompletedSlots(target.sessionId, fresh)
+    } else if (outcome.finishReason?.includes('connection-lost'))
+      void recordLateGoodRuns(data, fresh)
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {

@@ -175,57 +175,97 @@
   padding-left: 2px;
 }
 
-/* Background tabs bar */
+/* Chrome tabs controlled from this conversation */
 .bg-tabs-bar {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-  padding: 6px 10px;
+  padding: 6px 12px;
   background: var(--mx-panel);
-  border-bottom: 1px solid var(--mx-hairline);
-  font-size: 11px;
   flex-shrink: 0;
 }
 
-.bg-tabs-label {
+.bg-tabs-list > summary {
   color: var(--mx-brand);
-  font-weight: 700;
-}
-
-.bg-tab-chip {
-  background: var(--mx-raised);
-  border: 1px solid var(--mx-hairline);
-  border-radius: 999px;
-  padding: 2px 9px;
-  font-size: 11px;
+  font-weight: 650;
+  font-size: 12px;
+  padding: 5px 0;
   cursor: pointer;
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.bg-tab-chip:hover {
-  border-color: var(--mx-hairline-strong);
+.bg-tabs-rows {
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 6px;
+  display: grid;
+  gap: 4px;
+  max-height: min(220px, 30vh);
+  overflow-y: auto;
+}
+
+.bg-tab-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+}
+
+.bg-tab-page {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  padding: 4px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.bg-tab-title,
+.bg-tab-detail {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bg-tab-title {
+  font-size: 12px;
+  text-align: -webkit-match-parent;
+}
+.bg-tab-detail {
+  font-size: 11px;
+  color: var(--mx-text-tertiary);
+}
+
+.bg-tab-control,
+.bg-tab-close {
+  border: 1px solid var(--mx-hairline);
+  border-radius: 6px;
+  background: var(--mx-raised);
+  color: inherit;
+  font-size: 11px;
+  padding: 5px 7px;
+  cursor: pointer;
 }
 
 .bg-tab-close {
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 0;
-  background: transparent;
   color: var(--mx-danger);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
 }
-
+.bg-tab-page:hover,
+.bg-tab-control:hover {
+  background: var(--mx-selected-fill);
+}
 .bg-tab-close:hover {
   background: var(--mx-danger-bg);
+}
+.bg-tab-control:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.bg-tab-error {
+  font-size: 12px;
+  color: var(--mx-danger);
+  margin: 5px 0;
 }
 
 .working-banner {

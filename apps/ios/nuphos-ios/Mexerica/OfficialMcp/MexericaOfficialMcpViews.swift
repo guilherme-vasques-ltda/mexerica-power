@@ -37,8 +37,7 @@ struct MexericaOfficialMcpRow: View {
                     (Text(verbatim: "● ").foregroundStyle(state.needing > 0 ? Color.red : Color.green) + Text(verbatim: summary))
                         .font(.system(size: 12))
                         .foregroundStyle(state.needing > 0 ? Color.red : Theme.muted)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                        .lineLimit(2)
                         .accessibilityIdentifier("mexericaCatalog.cardState.\(provider.id)")
                 } else {
                     Text(verbatim: MexericaOfficialMcp.status(provider))
