@@ -370,6 +370,9 @@ function TriggerEditForm({
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
               />
             )}
+            {trigger.completionNoticeOffered && (
+              <RoutineNoticeFields teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+            )}
             {trigger.reserve !== undefined && !draft.itemJobs && (
               <ReserveField
                 value={draft.reserve}
@@ -380,9 +383,6 @@ function TriggerEditForm({
               />
             )}
             {gate.fields}
-            {trigger.completionNoticeOffered && (
-              <RoutineNoticeFields teamId={teamId} triggerId={trigger.id} unsaved={changed} />
-            )}
             {trigger.triggerType === 'cron' && (
               <PersonalReadPermissions
                 teamId={teamId}
