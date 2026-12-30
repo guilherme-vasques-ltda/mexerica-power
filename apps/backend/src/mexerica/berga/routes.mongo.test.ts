@@ -383,6 +383,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const ready = await withBergaFullAccess(false, () => app.request('/berga/capabilities'))
     const before = {
       berga: 1,
+      corrections: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,

@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { AppError, errorHandler } from '@/lib/errors'
 
 import { listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
@@ -878,6 +879,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     const capabilities = async () => (await app.request('/berga/capabilities')).json()
     const before = {
       berga: 1,
+      corrections: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
@@ -897,5 +899,26 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     expect((await app.request('/berga/autopilot/proposals/bad-id/dismiss', post({}))).status).toBe(
       400,
     )
+  })
+
+  test('omits the Berga corrections capability when disabled', async () => {
+    const app = appFor()
+    const previous = config.mexericaBergaCorrections
+
+    try {
+      config.mexericaBergaCorrections = false
+      const disabled = await app.request('/berga/capabilities')
+
+      expect(disabled.status).toBe(200)
+      expect(await disabled.json()).not.toHaveProperty('corrections')
+
+      config.mexericaBergaCorrections = true
+      const enabled = await app.request('/berga/capabilities')
+
+      expect(enabled.status).toBe(200)
+      expect(await enabled.json()).toHaveProperty('corrections', 1)
+    } finally {
+      config.mexericaBergaCorrections = previous
+    }
   })
 })
