@@ -7,6 +7,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { mongoStore } from '@/mexerica/plugins/store'
 import { projects } from '@/mexerica/projects/store'
 import { WORKFLOWS_TEAM_DATA } from '@/mexerica/team-data/workflows-data'
 
@@ -422,6 +423,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await held(first)).toBeNull()
     expect(await held(second)).toMatchObject({ outcome: 'advance', summary: '' })
   })
+
+  test.each(['retry', 'skip', 'handoff', 'resume'] as const)(
+    '%s preserves a failed step’s restriction only in its original conversation',
+    async (choice) => {
+      const run = await failedOnSecond()
+      const readAt = new Date(T0.getTime() - 8 * 24 * 60 * 60_000)
+
+      await workflowRuns().updateOne(
+        { _id: run._id },
+        {
+          $set: { 'failure.at': readAt, 'failure.summaryWithheld': true },
+          $unset: { 'failure.said': '' },
+        },
+      )
+      const id = run._id.toHexString()
+      const resumed =
+        choice === 'resume'
+          ? await resumeRun(team, id, later(10), ana)
+          : choice === 'handoff'
+            ? await handOver(run, bia, biaBot)
+            : await recover(team, id, ana, { choice, version: run.version }, later(10))
+
+      expect(resumed.failure).toBeUndefined()
+      expect(await mongoStore.sessionReadAt({ teamId: team, userId: ana }, first)).toEqual(readAt)
+      expect(await mongoStore.sessionReadAt({ teamId: team, userId: bia }, biaBot)).toBeUndefined()
+      expect(await mongoStore.sessionReadAt({ teamId: team, userId: bia }, first)).toBeUndefined()
+    },
+    30_000,
+  )
 
   test('others see that it was handed over, not to which conversation', async () => {
     const run = await handOver(await failedOnSecond(), bia, biaBot)
