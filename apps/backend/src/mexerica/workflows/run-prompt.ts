@@ -15,7 +15,7 @@ type PromptRun = Pick<
   | 'input'
   | 'lastOutput'
   | 'lastOutputStage'
-> & { guidance?: string | null | undefined }
+> & { guidance?: string | null }
 
 /** Builds both the Bot's prompt and the portions the person can preview before sending. */
 export function workflowStagePrompt(

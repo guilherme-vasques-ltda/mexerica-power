@@ -267,12 +267,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
 
     await sweepWorkflows(later(11))
     const wake = await wakeUp(run)
+    const renderedInput = input.slice(0, 399).replaceAll('<', '&lt;')
 
     expect(wake).toMatchObject({ sessionId: second, dedupeKey: `wf-${handed.idempotencyKey}` })
     expect(handed.idempotencyKey).not.toBe(failed.idempotencyKey)
-    expect(wake?.text).toContain(
-      `<workflow-input>\n${`${input.slice(0, 399)}…`.replaceAll('<', '&lt;')}\n</workflow-input>`,
-    )
+    expect(wake?.text).toContain(`<workflow-input>\n${renderedInput}…\n</workflow-input>`)
     expect(wake?.text).toContain(`<guidance>\n${guidance}\n</guidance>`)
     expect(wake?.text).toContain('Skipped by a person, so there is no result: "a".')
     expect(wake?.text).not.toContain(`${first} says advance`)
