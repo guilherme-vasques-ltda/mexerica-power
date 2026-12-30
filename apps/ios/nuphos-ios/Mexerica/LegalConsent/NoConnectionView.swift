@@ -55,8 +55,9 @@ struct NoConnectionView: View {
         .onChange(of: network.online) { _, online in
             if online { Task { await session.reconnect() } }
         }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
+        // A system alert over the app, such as the notifications one, does not stop the waiting.
+        .task(id: scenePhase == .background) {
+            guard scenePhase != .background else { return }
             while (try? await Task.sleep(for: Self.askAgain)) != nil {
                 Task { await session.reconnect() }
             }
