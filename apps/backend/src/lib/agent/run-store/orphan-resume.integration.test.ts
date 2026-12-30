@@ -72,7 +72,7 @@ describe.skipIf(!client)('a send that waits in the session queue', () => {
     const releases: (() => void)[] = []
     const first = { type: 'text-delta', id: 'answer', delta: 'The order ' }
     const last = { type: 'text-delta', id: 'answer', delta: 'is ready.' }
-    const done = { type: 'atlas-stream-done' }
+    const completion = { type: 'atlas-stream-done' }
     const mirror = (stream: string, part: Record<string, unknown>) =>
       mirrorAgentRunFrame(userId, stream, `data: ${JSON.stringify(part)}\n\n`)
     const item = {
@@ -95,12 +95,13 @@ describe.skipIf(!client)('a send that waits in the session queue', () => {
 
     expect(await enqueuePendingUserMessage(userId, sessionId, item)).toBe(true)
     const reader = (await streamAgentRunFromRedis(userId, streamId, 0, trace))?.body?.getReader()
+
     if (!reader) throw new Error('Expected a response while the send was queued')
     try {
       expect(await takePendingUserMessages(userId, sessionId, [item], 'delivered')).toEqual([item])
       expect(await takePendingUserMessages(userId, sessionId, [item], 'delivered')).toEqual([])
-      releases.push(startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 }))
       releases.push(
+        startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 }),
         startAgentRunOwnership(userId, `${sessionId}-other`, neighbor, { heartbeatMs: 1e9 }),
       )
       mirror(neighbor, { ...first, delta: 'Other order' })
@@ -128,11 +129,11 @@ describe.skipIf(!client)('a send that waits in the session queue', () => {
       const body = resumed?.text()
 
       mirror(neighbor, { ...last, delta: 'is not ready.' })
-      mirror(neighbor, done)
+      mirror(neighbor, completion)
       mirror(streamId, last)
-      mirror(streamId, done)
+      mirror(streamId, completion)
       expect(resumed?.headers.get('x-atlas-stream-id')).toBe(streamId)
-      expect(parseSseFrames((await body) ?? '')).toEqual([last, done])
+      expect(parseSseFrames((await body) ?? '')).toEqual([last, completion])
     } finally {
       await reader.cancel()
       for (const release of releases) release()
