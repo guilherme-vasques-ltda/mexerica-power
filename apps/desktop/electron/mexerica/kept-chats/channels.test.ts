@@ -31,7 +31,7 @@ const nina = { api: 'https://a.example', userInfo: { id: 'nina' } }
 
 mock.module('electron', {
   namedExports: {
-    app: { getPath: () => data, whenReady: () => Promise.resolve() },
+    app: { getPath: () => data },
     ipcMain: {
       on: (_name: string, handler: typeof open) => {
         open = handler

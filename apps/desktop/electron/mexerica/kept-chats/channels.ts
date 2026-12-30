@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { ipcMain } from 'electron'
 
 import { stillCurrent } from '../../account-request.ts'
 import { normalizedApi } from '../../auth/accounts.ts'
@@ -28,7 +28,6 @@ export async function forgetLeftChats() {
 }
 
 authSession.subscribe(() => void forgetLeftChats())
-void app.whenReady().then(forgetLeftChats)
 
 async function readKept(): Promise<{ account: SignedIn; record: KeptRecord } | null> {
   const account = await keptAccount()

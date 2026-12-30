@@ -18,6 +18,7 @@ import { readImageAttachment, readOriginalImageAttachment } from '../imageAttach
 import { selectAsciiInputSource } from '../input-source'
 import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
+import { forgetLeftChats } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
 import { raiseWindow } from '../window-raise'
 
@@ -51,6 +52,8 @@ import type { ThemeSource } from './theme'
 import type { AgentProvider } from '../../src/types/runtime'
 import type { PersonalCredentialProvider } from '../../src/types/team'
 import type { IpcMainInvokeEvent } from 'electron'
+
+const forgetSignedOut = () => Promise.all([forgetSignedOutMessages(), forgetLeftChats()])
 
 const handleBootState = createDefaultBootHandler(claimFirstLaunchPending, (user) => {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -98,7 +101,7 @@ export const appChannels = {
   'atlas:removePasskey': (_e: unknown, id: string, code: string) => atlas.removePasskey(id, code),
   'auth:uploadAvatar': (_e: unknown, image: Uint8Array) => uploadAvatar(image),
   'auth:removeAvatar': () => removeAvatar(),
-  'auth:status': () => auth.status(),
+  'auth:status': () => auth.status().finally(() => void forgetLeftChats()),
   // login/logout PostHog events are owned by the renderer (posthog-js in
   // App.tsx), which has the user object at the moment of success. The main
   // process only manages identity stitching (alias/identify/reset), not the
@@ -107,15 +110,15 @@ export const appChannels = {
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
   // The analytics identity is reset when the account is left (account-leave.ts),
   // not when these return: a slow revoke must not clear the next account's.
-  'auth:logout': () => auth.logout().finally(forgetSignedOutMessages),
+  'auth:logout': () => auth.logout().finally(forgetSignedOut),
   'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
   'auth:switchAccount': (_e: unknown, key: string) => auth.switchAccount(key),
   'auth:signOutAccount': (_e: unknown, key: string) =>
-    auth.signOutAccount(key).finally(forgetSignedOutMessages),
-  'auth:signOutAllAccounts': () => auth.signOutAllAccounts().finally(forgetSignedOutMessages),
+    auth.signOutAccount(key).finally(forgetSignedOut),
+  'auth:signOutAllAccounts': () => auth.signOutAllAccounts().finally(forgetSignedOut),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
@@ -127,7 +130,8 @@ export const appChannels = {
   'analytics:setTeam': (_e: unknown, teamId: string | null) => {
     setAnalyticsTeam(teamId)
   },
-  'app:bootState': () => handleBootState(),
+  // The server may have just refused the account saved here.
+  'app:bootState': () => handleBootState().finally(() => void forgetLeftChats()),
   'diagnostics:set': (_e: unknown, send: unknown) => {
     const next = setSendDiagnostics(send)
 
