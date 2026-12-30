@@ -12,7 +12,7 @@ import type {
   LinearTaskConfirmInput,
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
-import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type { OfficialMcpAccessReview, PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type {
   TodoistDraftAccess,
@@ -77,6 +77,12 @@ export const catalogPreloadApi = {
     connection: string,
     name: string | null,
   ) => ipcRenderer.invoke('mexerica:officialMcpRename', teamId, provider, connection, name),
+  mexericaSaveOfficialMcpAccessReview: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    review: OfficialMcpAccessReview,
+  ) => ipcRenderer.invoke('mexerica:officialMcpAccessReview', teamId, provider, connection, review),
   mexericaSetOfficialMcpBot: (
     teamId: string,
     provider: string,

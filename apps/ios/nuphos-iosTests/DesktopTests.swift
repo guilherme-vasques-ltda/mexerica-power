@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -277,5 +278,41 @@ struct DesktopTests {
         #expect(RFBClient.clipboard(String(repeating: "a", count: 256 * 1024 - 8))?.count == 256 * 1024)
         #expect(RFBKeysym.shortcut(mac: true) == RFBKeysym.command && RFBKeysym.shortcut(mac: false) == RFBKeysym.control)
         #expect(RFBClient.pointer(buttons: 0xFF, x: -3, y: 9) == [5, 0x7F, 0, 0, 0, 9], "Bit 7 would make the relay read an extended pointer event")
+    }
+}
+
+struct DesktopRefusalTests {
+    private typealias Failure = DesktopSession.OpenFailure
+
+    private func response(_ code: String, status: Int = 409) throws -> HTTPURLResponse {
+        let url = try #require(URL(string: "https://example.test/runtime-desktop/chat/0"))
+        return try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
+            headerFields: ["X-Mexerica-Desktop-Refusal": code]))
+    }
+
+    @Test func openingAndReconnectingShowTheSameAdvice() throws {
+        for code in ["mac_sharing_stopped", "mac_screen_recording_required", "mac_pilot_screen_recording_required", "mac_accessibility_required"] {
+            let answer = try response(code)
+            let failure = try #require(Failure.refusal(answer))
+            let opening = Failure.opening(status: 409, diagnostic: "private path [\(code)]")
+            #expect(failure.message == opening.message)
+            #expect(!opening.message.contains("private path"))
+            #expect(!opening.message.contains(code))
+            #expect(!opening.message.contains("%@"))
+            #expect(opening.message.contains("Mexerica Piloto Privado") == (code == "mac_pilot_screen_recording_required"))
+        }
+    }
+
+    @Test func unknownReasonsUseGenericAdviceOnlyForConflicts() throws {
+        for status in [401, 403, 404, 504] {
+            let answer = try response("mac_sharing_stopped", status: status)
+            #expect(Failure.refusal(answer) == nil)
+        }
+        let unknown = try response("unknown")
+        #expect(Failure.refusal(nil) == nil)
+        let fallback = Failure.opening(status: 409, diagnostic: nil)
+        #expect(Failure.refusal(unknown)?.message == fallback.message)
+        #expect(Failure.opening(status: 409, diagnostic: "private path [unknown]").message == fallback.message)
+        #expect(Failure.opening(status: 409, diagnostic: "private path [mac_sharing_stopped] extra").message == fallback.message)
     }
 }

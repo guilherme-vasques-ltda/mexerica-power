@@ -3,6 +3,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
@@ -24,6 +25,7 @@ import { createResponseStyleRoutes } from '@/mexerica/response-style/routes'
 import { createTeamNoticeRoutes } from '@/mexerica/team-notice/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
+import { createSpecialistRoutes } from '@/mexerica/berga/specialist/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
@@ -234,7 +236,11 @@ teamScoped.get('/usage/query', zv('query', usageQuerySchema), async (c) => {
   const query = { from, to, bucket, timeZone, groupBy, filters, viewerId: viewer.userId }
   const rows = await queryTeamUsage(c.get('teamId'), query)
 
-  return c.json({ rows, names: await usageNames(c.get('teamId'), viewer, groupBy, rows) })
+  return c.json({
+    rows,
+    names: await usageNames(c.get('teamId'), viewer, groupBy, rows),
+    ...(config.mexericaUsageImage.teams.includes(c.get('teamId')) && { usageImage: true }),
+  })
 })
 // Read-only compatibility for saved dashboard scripts and older desktop clients.
 teamScoped.get('/billing/usage', async (c) =>
@@ -365,6 +371,7 @@ teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)
 teamScoped.route('/skills', teamSkillsRoutes)
+teamScoped.route('/berga/specialist', createSpecialistRoutes())
 teamScoped.route('/berga', createBergaRoutes())
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())

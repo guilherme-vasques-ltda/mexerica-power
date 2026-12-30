@@ -25,7 +25,7 @@
     <string name="mexerica_bot_voice_problem_gone">Ko Agente ndaha\'evéima nde mba\'e ko aty-pe.</string>
     <string name="mexerica_bot_voice_problem_failed">Ndaikatúi oñeñongatu. Eñeha\'ã jey.</string>
     <string name="mexerica_bot_voice_unknown">Ndaikatúi ojelee ko Agente ñe\'ẽ ñemboheko. Eñeha\'ã jey.</string>
-    <string name="mexerica_bot_voice_read_unavailable">Ko Agente ñe\'ẽ ndaipóri ko\'ág̃a. Ehecha Ñemboheko &amp;gt; Ñe\'ẽ-pe.</string>
+    <string name="mexerica_bot_voice_read_unavailable">Ko Agente ñe\'ẽ ndaipóri ko\'ág̃a. Ehecha Ñemboheko &gt; Ñe\'ẽ-pe.</string>
     <string name="mexerica_bot_voice_read_enabled">Emoñe\'ẽ ñembohovái</string>
     <string name="mexerica_bot_voice_read_help">Epoko ñe\'ẽmbotuichaha ñembohovái guýpe ehendu hag̃ua Agente-pe.</string>
     <string name="mexerica_bot_voice_live_enabled">Eñe\'ẽ ko\'ág̃aite</string>

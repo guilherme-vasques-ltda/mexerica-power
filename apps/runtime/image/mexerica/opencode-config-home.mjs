@@ -191,6 +191,16 @@ function removeSharedConfigLink(env) {
   }
 }
 
+// OpenCode 1.x installs its plugin package into each new configuration folder, which can hold up the
+// whole process for over a minute. No plugin runs here, so the folder says it is already there.
+function skipPluginInstall(dir) {
+  mkdirSync(join(dir, 'node_modules'))
+  writeFileSync(
+    join(dir, 'package-lock.json'),
+    JSON.stringify({ packages: { '': { dependencies: { '@opencode-ai/plugin': '*' } } } }),
+  )
+}
+
 const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
 
 /**
@@ -222,6 +232,7 @@ export function openCodeConfigHome(env, runtimeEnv = env) {
       JSON.stringify(openCodeProviderSettings(join(configHome(runtimeEnv), 'opencode'))),
       { mode: 0o600 },
     )
+    skipPluginInstall(join(home, 'opencode'))
   } catch (error) {
     rmSync(home, { recursive: true, force: true })
     throw error

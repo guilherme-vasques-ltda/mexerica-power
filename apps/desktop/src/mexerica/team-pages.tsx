@@ -58,6 +58,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
           teamId={scope.teamId}
           userId={currentUserId}
           active={active}
+          taskId={ctx.filter || undefined}
           onSelect={(key) => ctx.onSelectActive(key)}
         />
       </AreaGate>
@@ -81,7 +82,10 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   if (active === PERSONAL_NOTES_PAGE)
     return (
       <AreaGate userId={currentUserId} area="notes" name={t('Notes')}>
-        <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
+        <PersonalNotesPage
+          scope={notesScope(scope.teamId, currentUserId)}
+          onOpenTask={(id) => ctx.onSelectActive(PERSONAL_TASKS_PAGE, id)}
+        />
       </AreaGate>
     )
   if (active === MAIL_PAGE)

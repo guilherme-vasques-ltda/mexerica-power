@@ -146,10 +146,7 @@ export function ShareLink({ url, children }: { url: string; children: React.Reac
   )
 }
 
-/**
- * Everyone here. A participant replies while they may use the computer the
- * session runs on; one who may not is shown as reading only, and why.
- */
+/** Participants and their reply access. */
 export function ParticipantList({
   participants,
   currentUserId,
@@ -159,6 +156,7 @@ export function ParticipantList({
   onAllowReply,
   onRemove,
   presenceNote,
+  extra,
 }: {
   participants: AgentConversationParticipant[]
   label?: string
@@ -169,8 +167,8 @@ export function ParticipantList({
   onAllowReply: (participant: AgentConversationParticipant) => void
   /** On the viewer's own row, this is leaving. */
   onRemove: (participant: AgentConversationParticipant) => void
-  /** Why a Bot that cannot reply is out, and what to do next (#6838). */
   presenceNote?: (participant: AgentConversationParticipant) => string | undefined
+  extra?: (participant: AgentConversationParticipant) => React.ReactNode
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -246,6 +244,7 @@ export function ParticipantList({
                 </Button>
               )}
             </div>
+            {extra?.(participant)}
             {note && (
               <div className="pb-1 pl-[30px] pr-1 text-[12px] leading-snug text-tertiary">
                 {note}

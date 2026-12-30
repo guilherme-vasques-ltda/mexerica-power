@@ -12,6 +12,7 @@ import {
   parseOutcomes,
   readOutcomes,
   showOutcomes,
+  subscribeOutcomes,
 } from './outcomes-store.ts'
 
 const scope = { teamId: 'team-a', userId: 'person-a', requestId: 'request-a' }
@@ -52,6 +53,13 @@ test('keeps the latest list when hiding it and clears all local result text on s
     outcomesOf(parseOutcomes(readOutcomes()), { ...scope, teamId: 'team-b' }).visible,
     true,
   )
+  let updates = 0
+  const stop = subscribeOutcomes(() => {
+    updates++
+  })
+
   clearOutcomes()
+  stop()
   assert.equal(dom.localStorage.getItem(OUTCOMES_KEY), null)
+  assert.equal(updates, 1)
 })

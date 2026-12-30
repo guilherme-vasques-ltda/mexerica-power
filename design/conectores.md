@@ -100,3 +100,5 @@ O selo de origem na visualização em lista do Catálogo usa 11 px. Na lista de 
 ## Verificação do servidor MCP
 
 Ao salvar no Desktop, o mesmo diálogo mostra o nome do servidor e o resultado do teste com a configuração salva. A área de estado anuncia a espera e mostra as ferramentas e seus avisos ou a causa da falha. **Tentar de novo** só repete o teste. **Editar** volta ao cadastro existente. Na conversa, **Concluído** após o teste bem-sucedido leva à escolha de permissões. Fechar mantém o cadastro.
+
+Nos conectores oficiais do Desktop com revisão de acesso disponível, as chaves dos Agentes montam uma escolha para uma conta. **Revisar alterações** mostra, por nome, quem ganha, quem perde e quem mantém acesso. **Salvar acesso** aplica a escolha de uma vez. Se outra tela mudou aquela conta durante a revisão, a escolha antiga não é aplicada e o cartão mostra a situação atual. A opção para Agentes novos continua separada. Em servidores anteriores, as chaves continuam salvando uma de cada vez.

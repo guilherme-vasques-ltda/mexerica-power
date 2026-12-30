@@ -80,6 +80,22 @@ export type PersonalRecallItem = {
 }
 
 type Owner = { userId: string; teamId: string }
+type PersonalMemoryTask = Owner & { sessionId: string }
+type PersonalMemoryMessage = PersonalMemoryTask & { messageId: string }
+type PersonalMemoryDraft = { text: string; fingerprint: string }
+
+export const PERSONAL_MEMORY_TEXT_LIMIT = 2000
+
+/** Explicit owner confirmation from a signed-in private conversation. Never an agent tool. */
+export type PersonalMessageMemory = {
+  eligible(task: PersonalMemoryTask): Promise<boolean>
+  draft(message: PersonalMemoryMessage): Promise<PersonalMemoryDraft | undefined>
+  save(input: PersonalMemoryMessage & PersonalMemoryDraft): Promise<{
+    memoryId: string
+    existing: boolean
+  } | null>
+}
+
 export type ControlViewer = Owner & { scope: MemoryScope; memoryId: string }
 export type MemoryChange = { revision: number } & (
   | { action: 'correct'; text: string }
@@ -111,10 +127,16 @@ export type ScanFence = {
   revision?: number
   reviewSeq?: number
 }
+export type MemoryHistoryItem = {
+  revision: number
+  text: string
+  at: string
+  origin: string
+  /** Internal bounds recorded by the correction. The public route strips them. */
+  consultationWindow?: { from: Date; until: Date }
+}
 export type MemoryControls = {
-  history(
-    viewer: ControlViewer,
-  ): Promise<{ revision: number; text: string; at: string; origin: string }[]>
+  history(viewer: ControlViewer): Promise<MemoryHistoryItem[]>
   manage(viewer: ControlViewer, change: MemoryChange): Promise<void>
   manageMany(owner: Owner, batch: MemoryBatch): Promise<MemoryBatchResult>
   /** Live personal memories past their period, and those close to it. */
@@ -171,6 +193,7 @@ export type RecordsSurface = {
     limit: number
   }): Promise<FoundMemory[]>
   controls?: MemoryControls
+  personalMessage?: PersonalMessageMemory
   /** Days without confirmation after which each type asks for a check. */
   shelfLifeDays?: Record<'fact' | 'artifact' | 'episode', number>
   /** Server maintenance only. Return method IDs whose source is definitively retired. */
@@ -192,6 +215,8 @@ export type RecordsSurface = {
     userId: string
     teamId: string
     query: string
+    /** An unambiguous subject from the preceding private human turn, for lexical ranking. */
+    subject?: string
   }): Promise<PersonalRecallItem[]>
   /** Import reviewed summaries into a private conversation pool, without promoting them to team facts. */
   importFacts?(input: {

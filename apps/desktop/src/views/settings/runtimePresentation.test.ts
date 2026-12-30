@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -56,4 +57,11 @@ test("removing a person's own agent keeps the computer's CLI sign-in only where 
     runtimeRemovalDescription(own('grok')),
     'This removes the AI and its sign-in from MacBook Air. Your conversation history stays in Mexerica.',
   )
+})
+
+test('a connected computer whose agent is absent is not called offline on removal', () => {
+  const absent = added(false)
+
+  absent.local = { ...absent.local!, agentUnavailable: true }
+  assert.doesNotMatch(runtimeRemovalDescription(absent), /is offline/)
 })

@@ -125,6 +125,7 @@ export function clearOutcomes(): void {
   try {
     localStorage.removeItem(OUTCOMES_KEY)
   } catch {
-    // Best effort during sign-out, as for other renderer-only data.
+    return
   }
+  window.dispatchEvent(new window.Event(CHANGE))
 }

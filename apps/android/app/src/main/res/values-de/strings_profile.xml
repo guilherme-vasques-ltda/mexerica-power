@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="profile_consent_title">Bevor du KI-Agenten verwenden</string>
+    <string name="profile_consent_title">Bevor du KI-Agenten verwendest</string>
     <string name="profile_consent_recipients_title">Wer erhält diese Daten?</string>
     <string name="profile_consent_recipients_body_opencode">Je nach KI und Modell, die du nutzt, gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, der Modellanbieter der integrierten KI (OpenCode Zen, wenn sie mit keinem verbunden ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica Aufzeichnungen der KI-Arbeit, die Gesprächs- und Tool-Inhalte enthalten können, um Probleme zu finden und den Dienst zu verbessern.</string>
     <string name="profile_consent_choice_title">Deine Wahl</string>
@@ -34,7 +34,7 @@
     <string name="profile_deletion_refresh">Anfragestatus aktualisieren</string>
     <string name="profile_close">Schließen</string>
     <string name="profile_devices_title">Angemeldete Geräte</string>
-    <string name="profile_devices_intro">Hier ist dein Konto angemeldet. Melde alles ab, was du nicht kennen, und änderst du dann dein Passwort.</string>
+    <string name="profile_devices_intro">Hier ist dein Konto angemeldet. Melde alles ab, was du nicht kennst, und ändere dann dein Passwort.</string>
     <string name="profile_devices_sign_in_again_title">Melde dich erneut an, um deine Geräte zu verwalten.</string>
     <string name="profile_devices_sign_in_again_body">Dieses Gerät hat sich angemeldet, bevor die Geräteverwaltung existierte.</string>
     <string name="profile_sign_out_and_sign_in_again">Melde dich ab und erneut an</string>
@@ -71,7 +71,7 @@
     <string name="profile_two_factor_enter_key">Oder gib diesen Schlüssel ein:</string>
     <string name="profile_two_factor_setup_step_code">2. Gib den angezeigten 6-stelligen Code ein</string>
     <string name="profile_two_factor_save_codes_title">Speichere deine Wiederherstellungscodes</string>
-    <string name="profile_two_factor_save_codes_body">Wenn du deinen Authentifikator verlieren, wirst du mit jedem Code einmal angemeldet. Du wirst erst jetzt angezeigt.</string>
+    <string name="profile_two_factor_save_codes_body">Wenn du deinen Authentifikator verlierst, meldet dich jeder Code einmal an. Die Codes werden nur jetzt angezeigt.</string>
     <string name="profile_two_factor_copy_codes">Codes kopieren</string>
     <string name="profile_two_factor_codes_saved">Ich habe sie gerettet</string>
     <string name="profile_two_factor_remove_passkey_title">Passkey entfernen</string>

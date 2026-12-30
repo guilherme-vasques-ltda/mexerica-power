@@ -197,7 +197,7 @@ export function EditorActions({
         ask={ask}
       />
       {panel === 'comments' && !wiki && <Comments {...shared} selection={selection} />}
-      {panel === 'history' && !wiki && <History session={session} teamId={teamId} close={close} />}
+      {panel === 'history' && !wiki && <History {...shared} teamId={teamId} />}
       {panel === 'share' && canShare && <Sharing {...shared} teamId={teamId} />}
       {dialog && !stale && copy && (
         <ConfirmDialog

@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { stepLabel, stepReason, stepTone } from './labels'
 import { OutcomeDetails } from './OutcomeDetails'
 import { StatusIcon } from './StatusIcon'
+import { StepReviewer } from './StepReviewer'
 import { StepWait } from './StepWait'
 import { UntilDetails } from './UntilDetails'
 import { useStepAdjustment } from './useStepAdjustment'
@@ -80,20 +81,7 @@ export function RequestSteps({
                     <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
                   )}
                 </p>
-                {step.reviewer && (
-                  <div className="mt-1 break-words text-[12.5px] text-secondary">
-                    <p>
-                      {t('Requested reviewer')} <bdi>{step.reviewer.requestedModel}</bdi>
-                    </p>
-                    {step.reviewer.confirmedModel ? (
-                      <p>
-                        {t('Confirmed reviewer')} <bdi>{step.reviewer.confirmedModel}</bdi>
-                      </p>
-                    ) : (
-                      <p>{t('Reviewer not confirmed')}</p>
-                    )}
-                  </div>
-                )}
+                {step.reviewer && <StepReviewer reviewer={step.reviewer} />}
                 {step.routingReason && (
                   <p className="mt-0.5 text-secondary">{step.routingReason}</p>
                 )}
