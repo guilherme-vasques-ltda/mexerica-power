@@ -58,3 +58,9 @@ export const copy = {
       'Não há onde guardar este documento: o dono precisa conectar um armazenamento próprio ou escolher um computador no app.',
   },
 }
+
+const WIKI_TOOLS = new Set(['project_wiki_search', 'wiki_search', 'wiki_read'])
+
+/** The answer to a Wiki tool the conversation no longer has: access ended, not a wrong name. */
+export const wikiGone = (tool: unknown) =>
+  typeof tool === 'string' && WIKI_TOOLS.has(tool) ? copy.en.denied : undefined
