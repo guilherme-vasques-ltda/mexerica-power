@@ -713,6 +713,7 @@
   "GET /linear-app/setup": "public",
   "GET /mcp": "user",
   "GET /oauth/authorize": "public",
+  "GET /open/teams/:teamId{[a-f0-9]{24}}/agent/:sessionId{[A-Za-z0-9][A-Za-z0-9_-]{0,127}}": "public",
   "GET /openapi.json": "public",
   "GET /personal-credentials": "user",
   "GET /personal-credentials/:provider/callback": "public",

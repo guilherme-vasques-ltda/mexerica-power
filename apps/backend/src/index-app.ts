@@ -132,6 +132,7 @@ import { gitlabAppRoutes } from '@/routes/gitlab-app'
 import { health } from '@/routes/health'
 import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
+import { conversationLandingRoutes } from '@/mexerica/routine-notices/landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
@@ -324,6 +325,7 @@ app.route('/oauth', oauthRoutes)
 // Team-invitation email landing page (deep-links into the app, download
 // fallback). Unauthenticated by design — reached from an email click.
 app.route('/invite', inviteLandingRoutes)
+app.route('/open', conversationLandingRoutes)
 app.route('/github-app', githubAppRoutes)
 app.route('/gitlab-app', gitlabAppRoutes)
 app.route('/cloudflare-app', cloudflareAppRoutes)

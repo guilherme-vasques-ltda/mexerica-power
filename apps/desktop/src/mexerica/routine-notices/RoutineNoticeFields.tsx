@@ -112,8 +112,8 @@ export function RoutineNoticeFields({
         {t('The email only says the result is ready. It respects Do not disturb.')}
       </p>
       {data.destination && (
-        <p dir="auto" className="break-all text-xs">
-          {data.destination.label}
+        <p className="break-all text-xs">
+          <bdi>{data.destination.label}</bdi>
         </p>
       )}
       {data.configured && !data.active && (
@@ -127,6 +127,11 @@ export function RoutineNoticeFields({
       {latest && (
         <p role="status" className="text-xs text-secondary">
           {latest}
+        </p>
+      )}
+      {wantsCode && !data.active && (
+        <p role="status" className="text-xs text-secondary">
+          {t('We sent a code to your email.')}
         </p>
       )}
       {wantsCode && !data.active && (

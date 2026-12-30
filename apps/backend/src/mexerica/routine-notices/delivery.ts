@@ -1,14 +1,14 @@
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { escapeHtml, sendEmail } from '@/lib/email'
+import { EmailRateLimitError, escapeHtml, sendEmail } from '@/lib/email'
 import { logEvent } from '@/lib/observability'
 
-import { appLink } from '../app-link'
 import { pushTemplate } from '../push-copy'
 import { silencedUntilOf } from '../silence/store'
 
 import { routineEmailAvailable } from './availability'
+import { conversationPageUrl } from './landing'
 import { privateRoutineDestination, currentRoutineAddress } from './preference'
 import { routineNotices } from './store'
 
@@ -38,27 +38,12 @@ async function deliverable(row: RoutineNotice) {
   return session && address?.key === consent.destinationKey ? address : null
 }
 
-export type RoutineDeliveryDeps = {
-  allowed: typeof deliverable
-  configured: typeof routineEmailAvailable
-  silence: typeof silencedUntilOf
-  send: typeof sendEmail
-}
-
-const live: RoutineDeliveryDeps = {
-  allowed: deliverable,
-  configured: routineEmailAvailable,
-  silence: silencedUntilOf,
-  send: sendEmail,
-}
-
 function safeNotice(
   row: RoutineNotice,
   destination: NonNullable<Awaited<ReturnType<typeof deliverable>>>,
 ) {
   const { email, language } = destination
-  const path = encodeURIComponent(`/teams/${row.teamId}/agent/${row.sessionId}`)
-  const url = `${appLink('open')}?path=${path}`
+  const url = conversationPageUrl(row.teamId, row.sessionId)
   const subject = pushTemplate(language, 'routineReadyTitle')
   const caption = pushTemplate(language, 'routineReadyLink')
 
@@ -71,7 +56,7 @@ function safeNotice(
   }
 }
 
-export async function deliverNextRoutineNotice(now = new Date(), deps = live): Promise<boolean> {
+export async function deliverNextRoutineNotice(now = new Date()): Promise<boolean> {
   const row = await routineNotices().findOneAndUpdate(
     { state: 'queued', dueAt: { $lte: now } },
     { $set: { state: 'sending', dueAt: now } },
@@ -91,19 +76,19 @@ export async function deliverNextRoutineNotice(now = new Date(), deps = live): P
 
       return true
     }
-    if (!deps.configured()) {
+    if (!routineEmailAvailable()) {
       await set('failed')
 
       return true
     }
-    const quiet = await deps.silence(row.userId, now)
+    const quiet = await silencedUntilOf(row.userId, now)
 
     if (quiet) {
       await set('queued', quiet === 'manual' ? new Date(now.getTime() + SHORT_MS) : new Date(quiet))
 
       return true
     }
-    const destination = await deps.allowed(row)
+    const destination = await deliverable(row)
     const currentTrigger = await agentTriggers().findOne(
       { _id: new ObjectId(row.triggerId), 'completionEmail.revision': row.revision, enabled: true },
       { projection: { _id: 1 } },
@@ -114,9 +99,15 @@ export async function deliverNextRoutineNotice(now = new Date(), deps = live): P
 
       return true
     }
-    await deps.send(safeNotice(row, destination))
+    await sendEmail(safeNotice(row, destination))
     await set('sent')
-  } catch {
+  } catch (error) {
+    // The provider said it did not take this one.
+    if (error instanceof EmailRateLimitError) {
+      await set('queued', new Date(now.getTime() + SHORT_MS))
+
+      return true
+    }
     // A provider timeout may mean it accepted the message. Leave a visible status and do not resend.
     await set('failed')
     logEvent('warn', 'routine_notice.delivery_failed', { result: 'failed' })
@@ -131,6 +122,6 @@ export async function drainRoutineNotices(now = new Date()) {
     { $set: { state: 'failed' } },
   )
   for (let i = 0; i < 20; i++) {
-    if (!(await deliverNextRoutineNotice(now))) return
+    if (!(await deliverNextRoutineNotice())) return
   }
 }
