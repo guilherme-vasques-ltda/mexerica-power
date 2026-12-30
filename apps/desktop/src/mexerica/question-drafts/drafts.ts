@@ -8,6 +8,9 @@ const limit = 24
 const drafts = new Map<string, { place: UnsentPlace; states: QuestionState[] }>()
 let owner: string | undefined
 
+/** In the place of a draft sent, or whose question changed: nothing to restore, yet newer than any other. */
+export const OUTDATED: QuestionState[] = []
+
 function scopedDrafts() {
   const next = accountScoped('')
   const left = accountLeft()
@@ -21,11 +24,15 @@ function scopedDrafts() {
 export const hasAnswer = (states: readonly QuestionState[]) =>
   states.some((answer) => answer.picked.length > 0 || answer.words.trim() !== '')
 
-export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
-  const store = scopedDrafts()
-  const held = place && store?.get(place.scope)
+/** The newest draft of the question, whichever version it was written for. */
+export function latestDraft(place?: UnsentPlace) {
+  return place && scopedDrafts()?.get(place.scope)
+}
 
-  return held?.place.of === place?.of ? held?.states : undefined
+export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
+  const held = latestDraft(place)
+
+  return held?.place.of === place?.of && held?.states !== OUTDATED ? held?.states : undefined
 }
 
 /**
@@ -45,10 +52,6 @@ export function rememberDraft(place: UnsentPlace | undefined, states: QuestionSt
   }
 }
 
-export function forgetDraft(place?: UnsentPlace) {
-  if (place) scopedDrafts()?.delete(place.scope)
-}
-
 export function forgetDraftsFor(requestId: string) {
   const store = scopedDrafts()
 
@@ -57,9 +60,7 @@ export function forgetDraftsFor(requestId: string) {
 }
 
 export function forgetOutdatedDraft(place?: UnsentPlace) {
-  if (!place) return
-  const store = scopedDrafts()
-  const held = store?.get(place.scope)
+  const held = latestDraft(place)
 
-  if (held && held.place.of !== place.of) store?.delete(place.scope)
+  if (place && held && held.place.of !== place.of) rememberDraft(place, OUTDATED)
 }

@@ -77,6 +77,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
     return () => {
       lifetime.current = undefined
+      interruptDraftUploads(key, active.current)
     }
   }, [key])
 
@@ -102,7 +103,6 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
     return () => {
       unsubscribe()
-      interruptDraftUploads(key, active.current)
       for (const id of active.current.keys()) cancel(id)
       active.current.clear()
     }
