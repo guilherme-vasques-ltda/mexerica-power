@@ -30,7 +30,7 @@ export async function packageRoutineTools(ctx: PreviewToolContext): Promise<Prev
     !ctx.turnKey ||
     ctx.callerTurnKey !== ctx.turnKey ||
     ctx.callerTurnOrigin !== 'trigger' ||
-    ctx.userId !== ctx.conversationOwnerUserId
+    ctx.userId !== (ctx.conversationOwnerUserId ?? ctx.userId)
   )
     return []
 
