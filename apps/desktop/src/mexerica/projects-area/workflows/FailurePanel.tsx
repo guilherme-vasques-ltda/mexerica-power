@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
+import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
 import { fieldClass } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
@@ -24,6 +25,7 @@ function causeText(cause: WorkflowFailure['cause']): string {
       return t('The Bot conversation of this step is no longer available.')
     case 'reported':
       return t('The Bot said it could not finish this step.')
+    case 'interrupted':
     case 'unknown':
       return t('This step did not finish.')
   }
@@ -61,6 +63,7 @@ export function FailurePanel({
   const guidanceId = useId()
   const [guidance, setGuidance] = useState('')
   const [handing, setHanding] = useState(false)
+  const [repeating, setRepeating] = useState<RecoverAnswer | null>(null)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const recover = useMutation(
     {
@@ -76,15 +79,23 @@ export function FailurePanel({
   const words = failure.canGuide ? guidance.trim() : ''
   const ready = readySteps(workflow, run)
   const waiting = busy || recover.isPending
+  const requireCheck = failure.cause !== 'bot_missing' || Boolean(failure.repeat)
   const can = (choice: WorkflowFailure['choices'][number]) => failure.choices.includes(choice)
-  const choose = (choice: RecoverAnswer['choice']) =>
-    recover.mutate({
+  const choose = (choice: RecoverAnswer['choice']) => {
+    const answer = {
       choice,
       version: failure.version,
       ...(choice === 'retry' && words ? { guidance: words } : {}),
-    })
-  // With no answer nobody knows what was done, so no way on is put forward.
-  const uncertain = failure.cause === 'no_answer' || failure.cause === 'unknown'
+    }
+
+    if (choice === 'retry' && requireCheck) {
+      setRepeating(failure.repeat ? { ...answer, repeat: failure.repeat.retry } : answer)
+    } else {
+      recover.mutate(answer)
+    }
+  }
+  const uncertain =
+    Boolean(failure.repeat) || failure.cause === 'no_answer' || failure.cause === 'unknown'
   const missing = failure.cause === 'bot_missing'
 
   return (
@@ -189,8 +200,23 @@ export function FailurePanel({
           {t('If you skip it, the next step is told that this one has no result.')}
         </p>
       )}
+      {repeating && (
+        <AppAlertDialog
+          open
+          title={t('Check before repeating')}
+          description={t(
+            'If this step sends or publishes something, check whether it already went out before trying again.',
+          )}
+          confirmLabel={t('Try again')}
+          cancelLabel={t('Cancel')}
+          onConfirm={() => recover.mutate(repeating)}
+          onClose={() => setRepeating(null)}
+        />
+      )}
       {handing && (
         <HandoffModal
+          key={failure.version}
+          requireCheck={requireCheck}
           teamId={teamId}
           userId={userId}
           projectId={projectId}
@@ -204,6 +230,7 @@ export function FailurePanel({
               choice: 'handoff',
               version: failure.version,
               sessionId,
+              ...(failure.repeat ? { repeat: failure.repeat.handoff } : {}),
               ...(said ? { guidance: said } : {}),
             })
           }

@@ -2,6 +2,7 @@
 export const WORKFLOW_FAILURE_CAUSES = [
   'attempts_exhausted',
   'no_answer',
+  'interrupted',
   'reported',
   'bot_missing',
 ] as const
@@ -21,6 +22,8 @@ export type WorkflowFailure = {
   said: string | null
   /** The run as this person sees it: a choice is good for this version only. */
   version: number
+  /** Only present when repeating this attempt requires a decision after checking. */
+  repeat?: { retry: string; handoff: string }
   /** What this person may answer; empty for who only looks. `cancel` is the usual cancel. */
   choices: (RecoverChoice | 'cancel')[]
   /** Whether this person may also write to the Bot, so a new try can carry their guidance. */
@@ -40,6 +43,7 @@ export type RecoverAnswer = {
   choice: RecoverChoice
   version: number
   guidance?: string
+  repeat?: string
   /** The person's own Bot conversation that takes the step over; only with `handoff`. */
   sessionId?: string
 }

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 
 import { Modal } from '../../../components/Modal'
+import { Checkbox } from '../../../components/ui/checkbox'
 import { Button } from '../../../components/ui/button'
 import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
@@ -30,6 +31,7 @@ export function HandoffModal({
   stageKey,
   initialGuidance,
   sending,
+  requireCheck,
   onSend,
   onClose,
 }: {
@@ -41,11 +43,13 @@ export function HandoffModal({
   stageKey: string
   initialGuidance: string
   sending: boolean
+  requireCheck: boolean
   onSend: (sessionId: string, guidance: string) => void
   onClose: () => void
 }) {
   const guidanceId = useId()
   const [chosenId, setChosenId] = useState('')
+  const [checked, setChecked] = useState(false)
   const [guidance, setGuidance] = useState(initialGuidance)
   const sessions = useTeamConversations(teamId, true)
   const current = currentConversation(workflow, run, stageKey)
@@ -74,7 +78,7 @@ export function HandoffModal({
           <Button
             type="button"
             size="sm"
-            disabled={!chosenId || sending}
+            disabled={!chosenId || sending || (requireCheck && !checked)}
             onClick={() => onSend(chosenId, guidance.trim())}
           >
             {t('Hand over')}
@@ -99,7 +103,10 @@ export function HandoffModal({
               <span className="block text-secondary">{t('Bot conversation')}</span>
               <AppSelect
                 value={chosenId}
-                onValueChange={setChosenId}
+                onValueChange={(value) => {
+                  setChosenId(value)
+                  setChecked(false)
+                }}
                 options={others.map((row) => ({
                   value: row.sessionId,
                   label: row.title || t('Untitled chat'),
@@ -139,8 +146,24 @@ export function HandoffModal({
             <p className="text-[12px] text-tertiary">
               {t(
                 'It does not read the other conversation: it gets the instructions of the step, what the run started with and the last result. Everyone who sees this project reads what it reports.',
+              )}{' '}
+              {t(
+                'If everyone in the new conversation can read the original, it also receives the last failure report.',
               )}
             </p>
+            {requireCheck && (
+              <div className="space-y-2">
+                <p>
+                  {t(
+                    'If this step sends or publishes something, check whether it already went out before trying again.',
+                  )}
+                </p>
+                <label className="flex items-center gap-2">
+                  <Checkbox checked={checked} onCheckedChange={setChecked} disabled={sending} />
+                  {t('I checked')}
+                </label>
+              </div>
+            )}
           </>
         )}
       </ModalBody>

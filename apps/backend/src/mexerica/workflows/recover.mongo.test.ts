@@ -9,6 +9,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { recover } from './recovery'
+import { repeatCheck } from './repetition'
 import { cancelRun, createWorkflow, reportAgentResult, resumeRun, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
@@ -34,7 +35,12 @@ const agent = (key: string): StageDef => ({
 })
 
 const read = async (run: WorkflowRun) => (await workflowRuns().findOne({ _id: run._id }))!
-const report = async (run: WorkflowRun, outcome: 'advance' | 'fail', output: string, at: Date) => {
+const report = async (
+  run: WorkflowRun,
+  outcome: 'advance' | 'fail' | 'block',
+  output: string,
+  at: Date,
+) => {
   const now = await read(run)
 
   return reportAgentResult(
@@ -76,7 +82,12 @@ const choose = (run: WorkflowRun, choice: RecoverChoice, by = ana, guidance?: st
     team,
     run._id.toHexString(),
     by,
-    { choice, version: run.version, ...(guidance ? { guidance } : {}) },
+    {
+      choice,
+      version: run.version,
+      ...(guidance ? { guidance } : {}),
+      ...(choice === 'retry' ? { repeat: repeatCheck(run, run.failure, choice) } : {}),
+    },
     later(10),
   )
 
@@ -146,7 +157,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     expect(await read(run)).toEqual(run)
   })
 
-  test('a silent Bot waits for a person once its attempts end, and its late answer is ignored', async () => {
+  test('a silent Bot waits for a person after a lost answer, and its late answer is ignored', async () => {
     const definition = await createWorkflow(
       team,
       projectId,
@@ -202,13 +213,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     expect(next.guidance).toBeUndefined()
   })
 
-  test('confirming hands on what the Bot had said; skipping does not', async () => {
+  test('confirming and skipping both preserve the last successful result', async () => {
     const confirmed = await choose(await failedOnSecond(), 'confirm')
 
     expect(confirmed).toMatchObject({
       status: 'queued',
       stageIndex: 2,
-      lastOutput: 'The page is gone',
+      lastOutput: 'A is ready',
       setAside: [{ stageKey: 'b', choice: 'confirm', by: ana }],
     })
     const skipped = await choose(await failedOnSecond(), 'skip')
@@ -234,21 +245,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     expect(await read(run)).toEqual(settled)
   })
 
-  test('Resume from an older app and Cancel both work on it', async () => {
-    const resumed = await resumeRun(
-      team,
-      (await failedOnSecond())._id.toHexString(),
-      later(10),
-      ana,
-    )
+  test('retry needs acknowledgement of this run and action, including for an older app', async () => {
+    const run = await failedOnSecond()
+    const id = run._id.toHexString()
+    const other = await failedOnSecond()
+    const attempt = { choice: 'retry' as const, version: run.version }
 
-    expect(resumed).toMatchObject({ status: 'queued', stageIndex: 1, attempt: 0 })
-    expect(resumed.failure).toBeUndefined()
-    const ended = await cancelRun(team, (await failedOnSecond())._id.toHexString(), later(10), ana)
+    for (const repeat of [
+      undefined,
+      repeatCheck(other, other.failure, 'retry'),
+      repeatCheck(run, run.failure, 'handoff'),
+      repeatCheck({ ...run, version: run.version - 1 }, run.failure, 'retry'),
+    ]) {
+      expect(await codeOf(recover(team, id, ana, { ...attempt, repeat }))).toBe(
+        'workflow_repeat_check_required',
+      )
+    }
+    expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe('workflow_repeat_check_required')
+    expect(await read(run)).toEqual(run)
+    expect(await choose(run, 'retry')).toMatchObject({ status: 'queued', round: 1 })
+    expect(await codeOf(choose(run, 'retry'))).toBe('conflict')
+    const ended = await cancelRun(team, other._id.toHexString(), later(10), ana)
 
     expect(ended).toMatchObject({ status: 'cancelled' })
     expect(ended.failure).toBeUndefined()
     expect(ended.openSlot).toBeUndefined()
+  })
+
+  test('a Bot that reports a block keeps its summary apart from the successful result', async () => {
+    const run = await failedOnSecond()
+
+    await choose(run, 'retry')
+    await sweepWorkflows(later(11))
+    const blocked = (await report(run, 'block', 'Waiting for access', later(12)))!
+
+    expect(blocked.failure?.said).toBe('Waiting for access')
+    expect(blocked.lastOutput).toBe('A is ready')
+    expect((await choose(blocked, 'retry')).retryContext?.said).toBe('Waiting for access')
+  })
+
+  test('a second report replaces the old one, an empty one clears it and success starts fresh', async () => {
+    const run = await failedOnSecond()
+    const retry = await choose(run, 'retry')
+
+    expect(retry.retryContext?.said).toBe('The page is gone')
+    await sweepWorkflows(later(11))
+    await report(run, 'fail', 'Latest ' + 'x'.repeat(1_000), later(12))
+    const second = await choose(await read(run), 'retry')
+
+    expect(second.retryContext?.said).toHaveLength(320)
+    expect(second.retryContext?.said).toStartWith('Latest ')
+    expect(second.lastOutput).toBe('A is ready')
+    await sweepWorkflows(later(13))
+    await report(run, 'fail', '   ', later(14))
+    const empty = await choose(await read(run), 'retry')
+
+    expect(empty.retryContext).toBeUndefined()
+    await sweepWorkflows(later(15))
+    await report(run, 'advance', 'B is ready', later(16))
+    await sweepWorkflows(later(17))
+    await report(run, 'fail', 'C stopped', later(18))
+    const next = await choose(await read(run), 'retry')
+
+    expect(next.lastOutput).toBe('B is ready')
+    expect(next.retryContext?.said).toBe('C stopped')
   })
 
   test('a new try spends from the same token limit', async () => {

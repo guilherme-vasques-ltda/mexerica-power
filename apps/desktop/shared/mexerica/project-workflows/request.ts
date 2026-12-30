@@ -98,6 +98,7 @@ export function workflowsRequest(
     const version: unknown = unchecked.version
     const guidance: unknown = unchecked.guidance
     const sessionId: unknown = unchecked.sessionId
+    const repeat: unknown = unchecked.repeat
 
     if (!isRecoverChoice(choice)) fail('Invalid choice')
     if (!(Number.isSafeInteger(version) && (version as number) >= 0)) fail('Invalid version')
@@ -112,6 +113,13 @@ export function workflowsRequest(
       fail('Invalid guidance')
     if (choice === 'handoff' ? !sessionIdValue(sessionId) : sessionId !== undefined)
       fail('Invalid conversation')
+    if (
+      repeat !== undefined &&
+      (!(choice === 'retry' || choice === 'handoff') ||
+        typeof repeat !== 'string' ||
+        !SEGMENT.test(repeat))
+    )
+      fail('Invalid repeat confirmation')
 
     return {
       method: 'POST',
@@ -121,6 +129,7 @@ export function workflowsRequest(
         version,
         ...(guidance === undefined ? {} : { guidance }),
         ...(sessionId === undefined ? {} : { sessionId }),
+        ...(repeat === undefined ? {} : { repeat }),
       },
     }
   }

@@ -59,6 +59,7 @@ import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
 import { continuedChatPost } from '@/mexerica/turn-pause/chat'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
 import { resumedInputs } from '@/mexerica/turn-human'
+import { workflowFailureLead } from '@/mexerica/workflows/wake-prompt'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -492,6 +493,9 @@ export async function preparePreviewTurn(
     (await openNewsTurn({ sessionId, teamId, turnKey: requestId }, args.origin, delivered))
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
+  const workflowFailure = args.resume
+    ? ''
+    : await workflowFailureLead(delivered, { sessionId, teamId, userId })
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
@@ -533,7 +537,7 @@ export async function preparePreviewTurn(
         ),
       ),
     }),
-    carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
+    carried: [workflowFailure, renderInjectedUserMessages(carried)].filter(Boolean).join('\n\n'),
     language,
   })
 

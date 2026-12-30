@@ -21,6 +21,8 @@ import { receiptsBefore, recordStep } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
+import { assertRepeat, recoveryFailure, repeatCheck } from './repetition'
+import { carryFailure } from './retry-context'
 import { mayRunIn, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
@@ -171,11 +173,13 @@ export async function resumeRun(
   by?: string,
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
+
+  assertRepeat(repeatCheck(run, await recoveryFailure(run), 'retry'))
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
-  return saveTransition(run, result.state, now, movedBy(run, by))
+  return saveTransition(run, await carryFailure(run, result.state), now, movedBy(run, by))
 }
 
 /** Callers must have verified the run belongs to the caller's team; teamId scopes reads and writes. */
@@ -222,13 +226,14 @@ export async function reportAgentResult(
   if (!result.ok) return run
   const receipts = recordStep(run, result.state, outcome, output === null ? null : text, now)
   const { failure } = result.state
+  const successful = outcome === 'advance' && result.state.status !== 'failed'
   // What a failed step said is kept with its failure: the output of the step before it still counts.
   const state =
     failure && text?.trim()
       ? { ...result.state, failure: { ...failure, said: text } }
       : result.state
   const written =
-    failure || text === undefined
+    !successful || text === undefined
       ? {}
       : {
           lastOutput: text,
@@ -249,7 +254,7 @@ export async function reportAgentResult(
       ...written,
       ...mark,
       receipts,
-      lastVerdict: report.lastVerdict,
+      lastVerdict: successful ? report.lastVerdict : undefined,
     }),
     { returnDocument: 'after' },
   )

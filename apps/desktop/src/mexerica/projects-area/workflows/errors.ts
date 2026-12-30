@@ -19,6 +19,7 @@ import {
   isWorkflowInvalidSession,
   isWorkflowMissing,
   isWorkflowOpenRuns,
+  isWorkflowRepeatCheckRequired,
 } from './client.ts'
 
 function repairProblem(error: unknown): string | null {
@@ -94,6 +95,11 @@ export function notifyWorkflowError(
   }
   if (isWorkflowInvalidSession(error)) {
     toast.error(t('Choose one of your Bot conversations in this project.'))
+
+    return
+  }
+  if (isWorkflowRepeatCheckRequired(error)) {
+    toast.error(t('Check before repeating'))
 
     return
   }

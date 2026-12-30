@@ -16,6 +16,11 @@ export function parseFailure(value: unknown): WorkflowFailure | undefined {
     cause: isWorkflowFailureCause(value.cause) ? value.cause : 'unknown',
     said: typeof value.said === 'string' && value.said.trim() ? value.said : null,
     version: value.version as number,
+    ...(isRecord(value.repeat) &&
+    typeof value.repeat.retry === 'string' &&
+    typeof value.repeat.handoff === 'string'
+      ? { repeat: { retry: value.repeat.retry, handoff: value.repeat.handoff } }
+      : {}),
     choices: choices.filter(
       (choice): choice is WorkflowFailure['choices'][number] =>
         choice === 'cancel' || isRecoverChoice(choice),

@@ -14,6 +14,7 @@ import { askedByOwner, stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { resetStageRunners, setStageRunners } from './ports'
 import { recover } from './recovery'
+import { repeatCheck } from './repetition'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, decide, pauseRun, resumeRun, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -192,9 +193,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
 
     expect(await stepReaches(failed)).toBe(true)
     await report(failed, 'fail')
-    const { version } = await read(failed)
+    const run = await read(failed)
 
-    await recover(team, failed, by, { choice: 'retry', version }, later(4))
+    await recover(
+      team,
+      failed,
+      by,
+      {
+        choice: 'retry',
+        version: run.version,
+        repeat: repeatCheck(run, run.failure, 'retry'),
+      },
+      later(4),
+    )
     await sweepWorkflows(later(5))
     expect(await stepReaches(failed)).toBe(expected)
     await endTurn()
@@ -243,19 +254,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
     expect(await stepReaches(id)).toBe(false)
   })
 
-  test('so does what a failed step said, once its owner takes it as done', async () => {
-    const id = await started([agent('a'), agent('b')], ana)
+  test.each([
+    ['none', undefined],
+    ['view', 'Said'],
+  ] as const)(
+    'marking the failed step as done honors the source audience (%s)',
+    async (generalAccess, output) => {
+      const id = await started([agent('a'), agent('b')], ana)
 
-    expect(await stepReaches(id, wrote(bia))).toBe(false)
-    await report(id, 'fail')
-    await forgetAsks()
-    const { version } = await read(id)
+      await agentConversations().updateOne({ sessionId: bot }, { $set: { generalAccess } })
+      expect(await stepReaches(id, wrote(bia))).toBe(false)
+      await report(id, 'fail')
+      await forgetAsks()
+      const { version } = await read(id)
 
-    await recover(team, id, ana, { choice: 'confirm', version }, later(3))
-    await sweepWorkflows(later(4))
-    expect((await read(id)).lastOutput).toBe('Said')
-    expect(await stepReaches(id)).toBe(false)
-  })
+      await recover(team, id, ana, { choice: 'confirm', version }, later(3))
+      await sweepWorkflows(later(4))
+      expect(await read(id)).toMatchObject({ setAside: [{ stageKey: 'a', choice: 'confirm' }] })
+      expect((await read(id)).lastOutput).toBe(output)
+      expect(await stepReaches(id)).toBe(false)
+    },
+  )
 
   test('an automation is its owner’s request, except when something outside fires it', async () => {
     const trigger = { _id: new ObjectId(), teamId: team, userId: ana, name: 'Automation' } as never

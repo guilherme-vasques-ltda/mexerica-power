@@ -3,6 +3,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { systemSender } from '@/lib/agent/message-metadata'
+import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
+import { taskMessageId, taskPrompt } from '@/lib/agent/reminder-task'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
@@ -15,11 +18,13 @@ import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
 import { HANDED_OVER_NOTE } from './recover'
 import { recover } from './recovery'
+import { repeatCheck } from './repetition'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, pauseRun, resumeRun, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
 import { STAGE_REPORT_TOOL, workflowToolModule } from './tools'
+import { workflowFailureLead } from './wake-prompt'
 import { skipStaleWorkflowAlarm } from './withdraw'
 
 import type { StageDef } from './policy'
@@ -96,14 +101,42 @@ async function failedOnSecond(): Promise<WorkflowRun> {
   return read(run)
 }
 
-const handOver = async (run: WorkflowRun, by: string, sessionId: string, guidance?: string) =>
-  recover(
+const handOver = async (run: WorkflowRun, by: string, sessionId: string, guidance?: string) => {
+  const current = await read(run)
+
+  return recover(
     team,
     run._id.toHexString(),
     by,
-    { choice: 'handoff', version: (await read(run)).version, sessionId, guidance },
+    {
+      choice: 'handoff',
+      version: current.version,
+      sessionId,
+      guidance,
+      repeat: repeatCheck(current, current.failure, 'handoff'),
+    },
     later(10),
   )
+}
+
+async function deliveredPrompt(run: WorkflowRun) {
+  const wake = (await wakeUp(run))!
+  const id = wake._id.toHexString()
+  const message = {
+    id: taskMessageId(wake),
+    renderedText: taskPrompt(wake),
+    metadata: systemSender(`${SCHEDULED_WORK_SENDER}${id}`, 'Scheduled work'),
+  }
+  const lead = await workflowFailureLead([message], {
+    teamId: team,
+    userId: wake.userId,
+    sessionId: wake.sessionId,
+  })
+
+  expect(message.renderedText).not.toContain('<workflow-last-failure>')
+
+  return lead
+}
 
 async function codeOf(promise: Promise<unknown>) {
   try {
@@ -209,6 +242,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(wake?.askedByOthers).toBeUndefined()
     for (const part of ['Do b', 'Use the archive', HANDED_OVER_NOTE, `${first} says advance`])
       expect(wake?.text).toContain(part)
+    expect(wake?.text).not.toContain(`${first} says fail`)
+    const prompt = await deliveredPrompt(run)
+
+    expect(prompt).toContain(`<workflow-last-failure>
+${first} says fail
+</workflow-last-failure>`)
     // The Bot that had the step can no longer answer for it, even with the right key.
     expect(await report(first, ana, run, 'advance')).toBe('refused')
     expect(await report(second, ana, run, 'advance')).toBe('taken')
@@ -269,13 +308,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     await handOver(run, bia, biaBot)
     await sweepWorkflows(later(11))
     await report(biaBot, bia, run, 'fail')
-    const { version } = await read(run)
+    const current = await read(run)
     const guided = (by: string) =>
       recover(
         team,
         run._id.toHexString(),
         by,
-        { choice: 'retry', version, guidance: 'Go on' },
+        {
+          choice: 'retry',
+          version: current.version,
+          guidance: 'Go on',
+          repeat: repeatCheck(current, current.failure, 'retry'),
+        },
         later(20),
       )
 
@@ -327,9 +371,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
       expect(await reminders().findOne({ _id: wake._id })).toMatchObject({ status: 'cancelled' })
       expect(await read(run)).toMatchObject(missing)
       // Trying again does not wake it either.
-      const { version } = await read(run)
+      const current = await read(run)
 
-      await recover(team, run._id.toHexString(), ana, { choice: 'retry', version }, later(14))
+      await recover(
+        team,
+        run._id.toHexString(),
+        ana,
+        {
+          choice: 'retry',
+          version: current.version,
+          repeat: repeatCheck(current, current.failure, 'retry'),
+        },
+        later(14),
+      )
       await sweepWorkflows(later(15))
       expect(await read(run)).toMatchObject({ status: ends })
       expect(await reminders().countDocuments({ sessionId: biaBot, status: 'pending' })).toBe(0)
@@ -362,6 +416,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
 
     expect(await held(first)).toBeNull()
     expect(await held(second)).toMatchObject({ outcome: 'advance', summary: '' })
+  })
+
+  test('the failure stays out of a destination that cannot read the origin', async () => {
+    const run = await failedOnSecond()
+    const moved = await handOver(run, bia, biaBot)
+
+    expect(moved.retryContext).toBeUndefined()
+    await sweepWorkflows(later(11))
+    expect(await deliveredPrompt(run)).not.toContain(`${first} says fail`)
+  })
+
+  test('the failure is removed at delivery if the audience widens after handoff', async () => {
+    const run = await failedOnSecond()
+
+    expect((await handOver(run, ana, second)).retryContext?.said).toBe(`${first} says fail`)
+    await sweepWorkflows(later(11))
+    await agentConversations().updateMany(
+      { sessionId: { $in: [first, second] } },
+      { $set: { participantIds: [bia] } },
+    )
+    try {
+      expect(await deliveredPrompt(run)).not.toContain(`${first} says fail`)
+    } finally {
+      await agentConversations().updateMany(
+        { sessionId: { $in: [first, second] } },
+        { $set: { participantIds: [] } },
+      )
+    }
+  })
+
+  test('same-owner conversations still cannot carry a failure across a reserved boundary', async () => {
+    const run = await failedOnSecond()
+
+    expect((await handOver(run, ana, second)).retryContext?.said).toBe(`${first} says fail`)
+    await sweepWorkflows(later(11))
+    await agentConversations().updateOne({ sessionId: first }, { $set: { reservedFromBots: true } })
+    try {
+      expect(await deliveredPrompt(run)).not.toContain(`${first} says fail`)
+    } finally {
+      await agentConversations().updateOne(
+        { sessionId: first },
+        { $unset: { reservedFromBots: '' } },
+      )
+    }
   })
 
   test('others see that it was handed over, not to which conversation', async () => {

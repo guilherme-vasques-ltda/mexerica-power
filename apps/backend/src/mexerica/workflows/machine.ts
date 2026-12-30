@@ -55,6 +55,9 @@ export function applyStageOutcome(
     )
   }
   if (outcome === 'block') {
+    if (stage.kind === 'agent_step' && run.pendingEffectKey && reason === undefined)
+      return ok(pauseFailed(run, stage, 'reported', now, entry))
+
     return ok(
       stateFrom(run, push(run, { at: now, from, to: 'paused', ...entry }), {
         status: 'paused',
@@ -76,12 +79,18 @@ export function applyStageOutcome(
   if (outcome === 'retry') {
     const attempt = run.attempt + 1
 
-    if (attempt >= rules.maxAttemptsPerStage && stage.kind === 'agent_step')
+    const mayHaveStarted = run.pendingEffectKey !== undefined
+
+    if (stage.kind === 'agent_step' && (mayHaveStarted || attempt >= rules.maxAttemptsPerStage))
       return ok(
         pauseFailed(
           run,
           stage,
-          reason === 'timeout' ? 'no_answer' : 'attempts_exhausted',
+          reason === 'timeout'
+            ? 'no_answer'
+            : attempt >= rules.maxAttemptsPerStage
+              ? 'attempts_exhausted'
+              : 'reported',
           now,
           entry,
         ),

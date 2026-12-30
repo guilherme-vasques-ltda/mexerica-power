@@ -21,6 +21,8 @@ import { teams } from '@/lib/identity/shared'
 import { awaitQueuedTurn } from '@/routes/agent/run-registry'
 
 import { removeAccess, seedProject } from './access-test-support'
+import { recover } from './recovery'
+import { recoveryFailure, repeatCheck } from './repetition'
 import { cancelledStageView } from './cancel'
 import { resetStageRunners, setStageRunners } from './ports'
 import { workflowStageRunners } from './runners'
@@ -282,14 +284,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
     })
   })
 
-  test('resuming wakes the Bot again at once, and the wake-up of before no longer counts', async () => {
+  test('an unavailable wake-up record leaves the result uncertain', async () => {
+    const { id } = await dispatched()
+    const paused = await pauseRun(team, id, now(), userId)
+    const look = spyOn(Collection.prototype, 'findOne').mockRejectedValueOnce(
+      new Error('connection lost'),
+    )
+
+    try {
+      expect(await recoveryFailure(paused)).toMatchObject({ cause: 'interrupted' })
+    } finally {
+      look.mockRestore()
+    }
+    expect(await recoveryFailure(paused)).toBeUndefined()
+  })
+
+  test('resuming after delivery needs a new decision, and the old wake-up no longer counts', async () => {
     const { run, id, key } = await dispatched()
 
     await deliver(key)
     const old = (await wakeUp(key))!
 
-    await pauseRun(team, id, now(), userId)
-    await resumeRun(team, id, now(), userId)
+    const paused = await pauseRun(team, id, now(), userId)
+
+    await expect(resumeRun(team, id, now(), userId)).rejects.toMatchObject({
+      code: 'workflow_repeat_check_required',
+    })
+    const failure = await recoveryFailure(paused)
+
+    expect(failure?.cause).toBe('interrupted')
+    await recover(team, id, userId, {
+      choice: 'retry',
+      version: paused.version,
+      repeat: repeatCheck(paused, failure, 'retry'),
+    })
     await sweepWorkflows(now())
     const again = await read(run)
 

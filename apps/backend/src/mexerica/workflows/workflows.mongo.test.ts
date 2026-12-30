@@ -440,7 +440,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(current?.completedEffects).toEqual([])
   })
 
-  test('a stage past its deadline retries with a new attempt key', async () => {
+  test('an agent stage whose wake was claimed pauses at its deadline without trying again', async () => {
     const definition = await create([agent('step', 1)])
     const run = await start(definition._id.toHexString())
 
@@ -453,9 +453,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     await sweepWorkflows(later(61))
     const current = await workflowRuns().findOne({ _id: run._id })
 
-    expect(current).toMatchObject({ status: 'running', attempt: 1 })
+    expect(current).toMatchObject({ status: 'paused', attempt: 0, failure: { cause: 'no_answer' } })
     expect(current?.pendingEffectKey).toBeUndefined()
-    expect(current?.idempotencyKey).toBe(`${run._id.toHexString()}:step:1`)
+    expect(current?.idempotencyKey).toBe(`${run._id.toHexString()}:step:0`)
+    await sweepWorkflows(later(65))
+    expect(await workflowRuns().findOne({ _id: run._id })).toEqual(current)
   })
   test('approving a waiting run queues it instead of bypassing the concurrency limit', async () => {
     const definition = await create([agent('prep'), approval('gate'), agent('work')], {

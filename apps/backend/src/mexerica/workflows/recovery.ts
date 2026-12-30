@@ -7,12 +7,14 @@ import { AppError } from '@/lib/errors'
 import { getWorkflowRun } from './management'
 import { RECOVER_CHOICES } from './policy'
 import { recoverRun } from './recover'
+import { assertRepeat, recoveryFailure, repeatCheck } from './repetition'
+import { carryFailure, confirmedFailureOutput, mayReadFailure } from './retry-context'
 import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
 import { ownInProject, stepRoom } from './step-bot'
 import { movedBy, saveTransition } from './transition-write'
 
-import type { RecoverChoice } from './policy'
+import type { RecoverChoice, StageFailure } from './policy'
 import type { WorkflowRun } from './store'
 
 export type RecoverAnswer = {
@@ -22,6 +24,8 @@ export type RecoverAnswer = {
   guidance?: string
   /** The person's own conversation that takes the step over; only with `handoff`. */
   sessionId?: string
+  /** The repeat decision displayed by the server for this exact attempt. */
+  repeat?: string
 }
 
 /**
@@ -87,8 +91,13 @@ export async function recover(
       'conversation_read_only',
       'Only someone who can write to this Bot can guide it',
     )
+  const failure = await recoveryFailure(run)
+  const { choice } = answer
+  const repeating = choice === 'retry' || choice === 'handoff'
+
+  if (repeating) assertRepeat(repeatCheck(run, failure, choice), answer.repeat)
   const result = recoverRun(
-    run,
+    failure ? { ...run, failure } : run,
     run.definitionSnapshot,
     {
       choice: answer.choice,
@@ -100,26 +109,47 @@ export async function recover(
   )
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
-  const said = answer.choice === 'confirm' ? run.failure?.said : undefined
+  const next = repeating ? await carryFailure(run, result.state) : result.state
 
-  return saveTransition(run, result.state, now, {
-    ...movedBy(run, userId),
-    ...(said && run.failure ? { lastOutput: said, lastOutputStage: run.failure.stageKey } : {}),
-  })
+  const output = answer.choice === 'confirm' ? await confirmedFailureOutput(run, userId) : {}
+
+  return saveTransition(run, next, now, { ...movedBy(run, userId), ...output })
 }
 
-export type RunViewer = { userId: string; canDecide: boolean; canGuide?: boolean }
+export type RunViewer = {
+  userId: string
+  canDecide: boolean
+  canGuide?: boolean
+  canReadFailure?: boolean
+  recoveryFailure?: StageFailure
+}
+
+export async function recoveryViewer(run: WorkflowRun, viewer: RunViewer): Promise<RunViewer> {
+  const failure = await recoveryFailure(run)
+
+  if (!failure || isRepairPrivate(run, viewer.userId)) return viewer
+  const [canReadFailure, canGuide] = await Promise.all([
+    mayReadFailure(run, viewer.userId),
+    viewer.canDecide && mayGuide(run, viewer.userId),
+  ])
+
+  return { ...viewer, recoveryFailure: failure, canGuide, canReadFailure }
+}
 
 /** What a viewer reads of a failed step, and which answers are theirs to give. */
 export function failureView(run: WorkflowRun, viewer: RunViewer) {
-  if (!run.failure) return null
+  const failure = viewer.recoveryFailure ?? run.failure
+
+  if (!failure) return null
   const hidden = isRepairPrivate(run, viewer.userId)
-  const { stageKey, cause, said, at } = run.failure
+  const { stageKey, cause, said, at } = failure
+  const retry = viewer.canDecide && !hidden ? repeatCheck(run, failure, 'retry') : undefined
 
   return {
     stageKey,
     cause,
-    said: hidden ? null : (said ?? null),
+    said: !hidden && viewer.canReadFailure ? (said ?? null) : null,
+    ...(retry ? { repeat: { retry, handoff: repeatCheck(run, failure, 'handoff') } } : {}),
     at: at.toISOString(),
     version: run.version,
     choices: [

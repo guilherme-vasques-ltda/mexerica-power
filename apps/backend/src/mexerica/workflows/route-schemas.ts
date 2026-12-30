@@ -70,6 +70,7 @@ export const recoverBody = zv(
       choice: z.enum(RECOVER_CHOICES),
       version: z.number().int().min(0),
       guidance: z.string().trim().max(MAX_GUIDANCE).optional(),
+      repeat: z.string().min(1).max(128).optional(),
       sessionId: z.string().trim().min(1).max(MAX_SESSION).optional(),
     })
     .strict()
@@ -77,6 +78,10 @@ export const recoverBody = zv(
       ({ choice, guidance }) =>
         guidance === undefined || choice === 'retry' || choice === 'handoff',
       'guidance',
+    )
+    .refine(
+      ({ choice, repeat }) => repeat === undefined || choice === 'retry' || choice === 'handoff',
+      'repeat',
     )
     .refine(({ choice, sessionId }) => (sessionId !== undefined) === (choice === 'handoff'), {
       message: 'sessionId',
