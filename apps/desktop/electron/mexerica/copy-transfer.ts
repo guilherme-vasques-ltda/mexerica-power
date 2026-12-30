@@ -5,6 +5,7 @@ import { stageCopiedFile } from './copy-transfer-files.ts'
 
 import type { CopyTransferResult, CopyTransferSource } from '../../shared/mexerica/copy-transfer.ts'
 import type { TransferGroup } from '../fileTransfer/types.ts'
+import type { ClipboardState } from './copy-transfer-clipboard.ts'
 
 type Access = {
   signal: AbortSignal
@@ -24,6 +25,7 @@ const availableFile = (group: TransferGroup | null, source: CopyTransferSource) 
 export function createTransferClipboard(
   directory: () => string,
   write: (path: string) => Promise<void>,
+  holdClipboard: () => () => Promise<ClipboardState>,
 ) {
   let pending: AbortController | undefined
   let commits: Promise<unknown> = Promise.resolve()
@@ -38,6 +40,7 @@ export function createTransferClipboard(
     const request = new AbortController()
 
     pending = request
+    const clipboardState = holdClipboard()
     let staged: Awaited<ReturnType<typeof stageCopiedFile>> | undefined
     let copied = false
     let account: AbortSignal | undefined
@@ -82,6 +85,11 @@ export function createTransferClipboard(
         signal.throwIfAborted()
         if (!current || current.fileName !== file.fileName || current.size !== file.size)
           return 'unavailable'
+        const state = await clipboardState()
+
+        signal.throwIfAborted()
+        if (state !== 'same')
+          return state === 'changed' ? 'clipboard-changed' : 'clipboard-unreadable'
         if (!focused()) return 'failed'
         await write(entry.path)
         copied = true

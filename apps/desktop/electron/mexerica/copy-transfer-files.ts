@@ -2,23 +2,41 @@ import { lstat, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { cleanNamePart } from '../../shared/mexerica/deliverables-zip.ts'
+import {
+  clipName,
+  FORBIDDEN,
+  RESERVED,
+  SLASH_LOOKALIKES,
+  stripTrailing,
+} from '../../shared/mexerica/deliverables-zip.ts'
 
 const COPY_LIFETIME_MS = 60 * 60_000
 const COPY_PREFIX = 'copy-'
+const MAX_NAME_BYTES = 255
+
+const LEADING_PATH = /^(?:\.*[/\\])+/u
+const JOINER = /[\u200C\u200D]/u
+const JOINABLE_END = /[^\p{ASCII}\p{Cf}]$/u
+
+const unsafe = (char: string) =>
+  FORBIDDEN.test(char) || SLASH_LOOKALIKES.test(char) || /[/\\]/.test(char.normalize('NFKC'))
 
 export function safeCopiedName(name: string): string {
-  const extension = extname(name)
-  const cleanExtension = cleanNamePart(extension.slice(1), 63, 63, '')
-  const suffix = cleanExtension ? `.${cleanExtension}` : ''
+  let clean = ''
 
-  return (
-    cleanNamePart(
-      name.slice(0, name.length - extension.length),
-      255 - suffix.length,
-      255 - Buffer.byteLength(suffix),
-      'file',
-    ) + suffix
+  // Joiners shape letters in Bengali or Persian and hold emoji together, so they stay after those.
+  for (const char of name.normalize('NFC').replace(LEADING_PATH, '')) {
+    if (!unsafe(char) || (JOINER.test(char) && JOINABLE_END.test(clean))) clean += char
+  }
+  clean = stripTrailing(clean, '. ').trim()
+  if (/^[.\s]*$/u.test(clean.normalize('NFKC'))) return 'file'
+  if (RESERVED.test(clean)) clean = `_${clean}`
+  const extension = clipName(extname(clean), 64, 64)
+  const stem = clean.slice(0, clean.length - extname(clean).length)
+
+  return stripTrailing(
+    clipName(stem, 255, MAX_NAME_BYTES - Buffer.byteLength(extension)) + extension,
+    '. ',
   )
 }
 

@@ -9,6 +9,7 @@ import { resolveDownloads } from '../fileTransfer/download.ts'
 import { owner } from '../main/local-ipc-owner.ts'
 import { onPageGone } from '../page-owner.ts'
 
+import { holdClipboard } from './copy-transfer-clipboard.ts'
 import { copiedFileFormats, removeStaleCopies } from './copy-transfer-files.ts'
 import { supportsTransferClipboard } from './copy-transfer-support.ts'
 import { createTransferClipboard } from './copy-transfer.ts'
@@ -17,8 +18,13 @@ import type { CopyTransferResult, CopyTransferSource } from '../../shared/mexeri
 import type { IpcMainInvokeEvent } from 'electron'
 
 const directory = () => join(electron.app.getPath('userData'), 'copied-transfer-files')
-const copy = createTransferClipboard(directory, (path) =>
-  electron.clipboard.write([new electron.ClipboardItem(copiedFileFormats(path, process.platform))]),
+const copy = createTransferClipboard(
+  directory,
+  (path) =>
+    electron.clipboard.write([
+      new electron.ClipboardItem(copiedFileFormats(path, process.platform)),
+    ]),
+  () => holdClipboard(electron.clipboard),
 )
 
 const id = (value: unknown): value is string =>

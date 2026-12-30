@@ -155,3 +155,47 @@ test('document copy is offered only with the native bridge and confirms after wr
     addToast.mockRestore()
   }
 })
+
+test('a copy that kept the clipboard says why', async () => {
+  const box = dom.document.createElement('div')
+  const root = createRoot(box as unknown as HTMLElement)
+  const copyOne = mock(async (): Promise<CopyTransferResult> => 'clipboard-changed')
+  const addToast = spyOn(toastManager, 'add').mockReturnValue('copy-result')
+
+  dom.document.body.append(box)
+  Object.defineProperty(dom, 'api', {
+    value: { fileTransferCopyOne: copyOne },
+    configurable: true,
+  })
+  try {
+    await act(async () => {
+      root.render(<DownloadFilesCard channelId="chat" group={group} teamId="team" />)
+    })
+    const button = box.querySelector<HTMLButtonElement>('[aria-label="Copy file"]')
+
+    assert.ok(button)
+    await act(async () => button.click())
+    copyOne.mockResolvedValueOnce('clipboard-unreadable')
+    await act(async () => button.click())
+    assert.deepEqual(
+      addToast.mock.calls.map(([item]) => [item.type, item.title, item.description]),
+      [
+        [
+          'info',
+          'Could not copy file',
+          'You copied something else while the file was loading, so we kept that. To paste the file, copy it again.',
+        ],
+        [
+          'error',
+          'Could not copy file',
+          'We could not check what you had already copied, so we kept it. Download the file instead.',
+        ],
+      ],
+    )
+  } finally {
+    await act(async () => root.unmount())
+    box.remove()
+    Reflect.deleteProperty(dom, 'api')
+    addToast.mockRestore()
+  }
+})

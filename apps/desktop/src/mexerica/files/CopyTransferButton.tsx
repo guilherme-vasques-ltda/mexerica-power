@@ -25,6 +25,20 @@ export function CopyTransferButton({ source }: { source: CopyTransferSource }) {
 
       if (request !== latest || result === 'superseded') return
       if (result === 'copied') toast.success(t('Copied'))
+      else if (result === 'clipboard-changed')
+        toast.info(
+          t('Could not copy file'),
+          t(
+            'You copied something else while the file was loading, so we kept that. To paste the file, copy it again.',
+          ),
+        )
+      else if (result === 'clipboard-unreadable')
+        toast.error(
+          t('Could not copy file'),
+          t(
+            'We could not check what you had already copied, so we kept it. Download the file instead.',
+          ),
+        )
       else if (result === 'unavailable')
         toast.error(t('Could not copy file'), t('This file expired or you no longer have access.'))
       else if (result === 'too-large') toast.error(t('Could not copy file'), t('File is too large'))

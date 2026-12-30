@@ -44,7 +44,12 @@ async function fixture(t: TestContext) {
   const write = t.mock.fn(async (path: string) => {
     clipboard = path
   })
-  const copy = createTransferClipboard(() => directory, write)
+  const hold = () => {
+    const before = clipboard
+
+    return async () => (clipboard === before ? ('same' as const) : ('changed' as const))
+  }
+  const copy = createTransferClipboard(() => directory, write, hold)
   const page = new AbortController()
   const account = new AbortController()
 
@@ -55,6 +60,9 @@ async function fixture(t: TestContext) {
     directory,
     write,
     clipboard: () => clipboard,
+    copyElsewhere: (content: string) => {
+      clipboard = content
+    },
     account,
     page,
     copy: (resolve: () => Promise<TransferGroup | null>, focused = () => true) =>
@@ -160,6 +168,32 @@ test('a slow copy cannot replace a more recently requested copy', async (t) => {
   assert.equal(testCopy.write.mock.callCount(), 1)
 })
 
+test('a slow document does not replace what the person copied while it was loading', async (t) => {
+  const testCopy = await fixture(t)
+  let notifyRead!: () => void
+  let finishRead!: (response: Response) => void
+  const entered = new Promise<void>((resolve) => {
+    notifyRead = resolve
+  })
+
+  t.mock.method(globalThis, 'fetch', () => {
+    notifyRead()
+
+    return new Promise<Response>((resolve) => {
+      finishRead = resolve
+    })
+  })
+  const slow = testCopy.copy(async () => group())
+
+  await entered
+  testCopy.copyElsewhere('text copied afterwards')
+  finishRead(new Response(bytes))
+  assert.equal(await slow, 'clipboard-changed')
+  assert.equal(testCopy.clipboard(), 'text copied afterwards')
+  assert.equal(testCopy.write.mock.callCount(), 0)
+  assert.deepEqual(await readdir(testCopy.directory), [])
+})
+
 test('signing out during access revalidation keeps the clipboard untouched', async (t) => {
   const testCopy = await fixture(t)
   const resolve = t.mock.fn(async () => group())
@@ -203,6 +237,58 @@ test('copies use safe single-path names and the file formats offered by each pla
   )
   assert.equal(supportsTransferClipboard('linux', {}), false)
   assert.equal(supportsTransferClipboard('darwin', { MEXERICA_COPY_TRANSFER_ENABLED: '0' }), false)
+})
+
+test('copies keep names that are already safe', () => {
+  for (const name of [
+    'impressão.prn',
+    'dados.con',
+    '.env',
+    '.env.local',
+    'র‍্যাব.txt',
+    'হঠাত্‍.txt',
+    'نامه‌ها.docx',
+    'família 👨‍👩‍👧.pdf',
+    'coração ❤️‍🔥.pdf',
+    '本当？：最終版.pdf',
+    'relatório .pdf',
+    'backup.tar.gz',
+    'Makefile',
+  ])
+    assert.equal(safeCopiedName(name), name.normalize('NFC'))
+})
+
+test('copies neutralize paths, reserved names and hidden extensions', () => {
+  for (const [name, safe] of [
+    ['../../../etc/passwd', 'etcpasswd'],
+    ['..\\..\\.env', '.env'],
+    ['/../segredo.pdf', 'segredo.pdf'],
+    ['C:\\Windows\\x.dll', 'CWindowsx.dll'],
+    ['a∕b／c＼d.pdf', 'abcd.pdf'],
+    ['a\0b\nc.pdf', 'abc.pdf'],
+    ['a<b>c:d"e|f?g*h.pdf', 'abcdefgh.pdf'],
+    ['prn', '_prn'],
+    ['Aux.tar.gz', '_Aux.tar.gz'],
+    ['nul .txt', '_nul .txt'],
+    ['COM¹.txt', '_COM¹.txt'],
+    ['c\u200don.txt', '_con.txt'],
+    ['LPT1\u200d.txt', '_LPT1.txt'],
+    ['fatura\u202efdp.exe', 'faturafdp.exe'],
+    ['fatura\u2066fdp\u2069\u200f.exe', 'faturafdp.exe'],
+    ['fatura.p\u200ddf\u200b', 'fatura.pdf'],
+    ['é\u200d\u200d\u200c.pdf', 'é\u200d.pdf'],
+    ['nota.pdf. . ', 'nota.pdf'],
+    ['...', 'file'],
+    ['．．', 'file'],
+    [' \u200d ', 'file'],
+  ])
+    assert.equal(safeCopiedName(name), safe)
+  for (const name of [`${'👨‍👩‍👧'.repeat(60)}.pdf`, `a.${'ç'.repeat(300)}`, `.${'x'.repeat(300)}`]) {
+    const safe = safeCopiedName(name)
+
+    assert.ok(Buffer.byteLength(safe) <= 255)
+    assert.equal(basename(safe), safe)
+  }
 })
 
 test('startup cleanup only removes expired staging folders', async (t) => {

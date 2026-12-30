@@ -9,4 +9,11 @@ export type CopyTransferSource = {
   fileId: string
 }
 
-export type CopyTransferResult = 'copied' | 'superseded' | 'unavailable' | 'too-large' | 'failed'
+export type CopyTransferResult =
+  | 'copied'
+  | 'superseded'
+  | 'clipboard-changed'
+  | 'clipboard-unreadable'
+  | 'unavailable'
+  | 'too-large'
+  | 'failed'
