@@ -18,6 +18,10 @@ Um novo Trabalho próprio em projeto privado oferece **O que pode acompanhar** p
 
 A lista restaura o filtro, a abertura de **Pronto** e o cartão que estava visível ao voltar para o projeto na mesma sessão. A posição acompanha o cartão quando chegam trabalhos acima. Se ele sumir, a lista para numa posição disponível. Rolar, clicar ou usar o teclado interrompe a restauração sem mudar o foco. A busca fica fora da posição guardada.
 
+## Revisão de pull request no Desktop
+
+Na proposta do GitHub, cada parecer de outra versão traz **Revisão de uma versão anterior** e **Comparar alterações**. O link abre no GitHub a diferença até a versão atual. Revisão descartada, versão não verificada e ausência de revisões têm textos próprios. O resumo só conta aprovações da versão atual se o histórico estiver completo. As abas Conversa e Arquivos alterados compartilham o rascunho e a confirmação. Se a página carregar uma nova versão em qualquer aba, o texto da revisão continua no campo. Depois de conferir as mudanças, escolha **Confirmar versão atual** para liberar **Aprovar**, **Pedir alterações** e **Mesclar**. O aplicativo confere a versão novamente no GitHub antes de gravar.
+
 ## No chat
 
 - **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.
