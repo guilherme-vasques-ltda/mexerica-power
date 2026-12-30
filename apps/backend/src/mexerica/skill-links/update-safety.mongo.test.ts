@@ -67,6 +67,7 @@ const github = async (url: string | URL) => {
 const objects = new Map<string, Buffer>()
 const etagOf = (body: Buffer) => createHash('sha256').update(body).digest('hex')
 let beforePut: (key: string) => void = () => {}
+let beforeRead: () => Promise<void> = async () => {}
 
 function check(key: string, condition?: WriteCondition) {
   const now = objects.get(key)
@@ -83,6 +84,7 @@ const store = {
       .map(([key, body]) => ({ key, etag: etagOf(body), size: body.length })),
   listCommonPrefixes: async () => [],
   getObjectBody: async (key: string, options?: { ifMatch: string; maxBytes: number }) => {
+    await beforeRead()
     check(key, options)
     const body = objects.get(key)
 
@@ -235,6 +237,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
     objects.clear()
     commits.clear()
     beforePut = () => {}
+    beforeRead = async () => {}
   })
   afterEach(async () => {
     for (const name of collections) {
@@ -415,6 +418,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
       installedCommit: head,
     })
     expect((await links())[0]?.commitSha).toBe(head)
+  })
+
+  test('a newer version that waits replaces the one before it whole', async () => {
+    publish(repo('one'))
+    await install(['invoices'])
+    await setPolicy('require_approval')
+    publish(repo('two', 'v1', { 'skills/invoices/scripts/run.sh': 'echo two\n' }))
+    await confirm(await review('invoices', editor), editor)
+    publish(repo('three'))
+    await confirm(await review('invoices', editor), editor)
+    expect([...objects.keys()].filter((key) => key.endsWith('run.sh'))).toEqual([])
+    await approve('invoices')
+    expect(read('invoices/SKILL.md')).toContain('three')
+    expect(read('invoices/scripts/run.sh')).toBeUndefined()
+    expect(await review('invoices', editor)).toMatchObject({ status: 'up_to_date' })
+  })
+
+  test('a link removed while an approved update is recognized stays removed', async () => {
+    publish(repo('one'))
+    await install(['invoices'])
+    await setPolicy('require_approval')
+    publish(repo('two'))
+    await confirm(await review('invoices', editor), editor)
+    await approve('invoices')
+    beforeRead = async () => {
+      beforeRead = async () => {}
+      await call(admin, 'POST', '/links/unlink', { name: 'invoices' })
+    }
+    await updates(editor, '?review=invoices')
+    expect(await links()).toEqual([])
   })
 
   test('the confirmation of an app from before the review covers only what it was shown', async () => {

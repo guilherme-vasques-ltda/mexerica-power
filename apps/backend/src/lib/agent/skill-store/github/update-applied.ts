@@ -2,7 +2,7 @@ import { skillObjectKey } from '@/lib/agent/skill-store/scope'
 import { skillObjectKeyForName } from '@/lib/agent/skill-store/service'
 import { requireSkillsStore } from '@/lib/agent/skill-store/service/shared'
 
-import { recordSkillOrigin, skillContentHash, skillFileHashes } from './origin'
+import { advanceSkillOrigin, skillContentHash, skillFileHashes } from './origin'
 
 import type { DiscoveredSkill } from './discover'
 import type { SkillOrigin } from './origin'
@@ -58,7 +58,8 @@ export async function settleApplied(entry: Inspected): Promise<boolean> {
   const { report, origin, upstream, current } = entry
 
   if (!upstream || !(await storesUpstream(entry))) return false
-  await recordSkillOrigin(originAt(origin, upstream, report.latestCommit, current))
+  if (!(await advanceSkillOrigin(origin, originAt(origin, upstream, report.latestCommit, current))))
+    return false
   Object.assign(report, {
     status: 'up_to_date',
     installedCommit: report.latestCommit,
