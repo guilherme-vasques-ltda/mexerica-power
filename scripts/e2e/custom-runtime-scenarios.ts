@@ -49,7 +49,7 @@ export const customRuntimeScenarios: Scenario[] = [
       await page.waitForTimeout(500)
       await page.screenshot({ path: join(artifacts, 'custom-runtime-0-menu.png') })
       await page.getByRole('menuitem', { name: 'Custom ACP' }).click()
-      await page.getByRole('button', { name: 'What to enter in each field' }).waitFor()
+      await page.getByRole('dialog', { name: 'Custom ACP' }).waitFor()
       await page.getByLabel('Command (absolute path)').fill(program)
       await page.waitForTimeout(500)
       await page.screenshot({ path: join(artifacts, 'custom-runtime-1-form.png') })

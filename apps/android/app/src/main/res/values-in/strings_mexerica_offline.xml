@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">Pengiriman belum dikonfirmasi</string>
     <string name="mexerica_offline_not_sent">Pesan tidak terkirim</string>
     <string name="mexerica_offline_try_now">Coba sekarang</string>
+    <string name="mexerica_offline_read">Lihat pesan</string>
+    <string name="mexerica_offline_read_first">Lihat pesan tertunda pertama</string>
 </resources>

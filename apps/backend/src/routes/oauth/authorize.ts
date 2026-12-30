@@ -102,6 +102,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
 
   // POST /oauth/authorize — verify OTP, mint the code, redirect back.
   oauthRoutes.post('/authorize', async (c) => {
+    const approvedAt = new Date()
     const form = await c.req.parseBody()
     const get = (k: string) => (typeof form[k] === 'string' ? (form[k] as string) : '')
 
@@ -190,6 +191,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
     }
 
     const authCode = await issueAuthCode({
+      approvedAt,
       clientId: validation.params.clientId,
       userId,
       redirectUri: validation.params.redirectUri,

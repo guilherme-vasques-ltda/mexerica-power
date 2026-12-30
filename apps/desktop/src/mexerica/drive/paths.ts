@@ -3,6 +3,7 @@ import { safeId } from '../files/contract.ts'
 import { MAX_DRIVE_UPLOAD } from './contract.ts'
 
 import type { DriveOperation, DriveTarget } from './contract.ts'
+import type { SourceWatchOperation } from './source-watch/contract.ts'
 
 type Request = { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown }
 
@@ -35,6 +36,47 @@ function spacePath(
   return `${prefix}/mexerica-storage/${rest}${search}`
 }
 
+function sourceWatchRequest(base: string, op: SourceWatchOperation): Request {
+  const watches = `${base}/source-watches`
+
+  switch (op.kind) {
+    case 'sourceWatches':
+      return { method: 'GET', path: watches }
+    case 'sourceWatch':
+      return { method: 'GET', path: `${watches}/${safeId(op.id)}` }
+    case 'createSourceWatch':
+      return { method: 'POST', path: watches, body: op.input }
+    case 'checkSourceWatch':
+      return {
+        method: 'POST',
+        path: `${watches}/${safeId(op.id)}/check`,
+        body: { revision: op.revision },
+      }
+    case 'approveSourceWatch':
+      return { method: 'POST', path: `${watches}/${safeId(op.id)}/approve`, body: op.approval }
+    case 'stopSourceWatch':
+      return { method: 'DELETE', path: `${watches}/${safeId(op.id)}` }
+  }
+}
+
+function wikiSuggestionRequest(
+  base: string,
+  op: Extract<DriveOperation, { kind: 'wikiSuggestions' | 'suggestWiki' | 'decideWikiSuggestion' }>,
+): Request {
+  switch (op.kind) {
+    case 'wikiSuggestions':
+      return { method: 'GET', path: `${base}/wiki-suggestions` }
+    case 'suggestWiki':
+      return { method: 'POST', path: `${base}/wiki-suggestions`, body: op.draft }
+    case 'decideWikiSuggestion':
+      return {
+        method: 'POST',
+        path: `${base}/wiki-suggestions/${safeId(op.id)}`,
+        body: op.change,
+      }
+  }
+}
+
 /** Only main maps renderer operations to authenticated routes. */
 export function driveRequest(teamId: string, op: DriveOperation): Request {
   if (op.kind === 'capabilities')
@@ -43,6 +85,21 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
   const base = `/agent/teams/${team}/drive`
   const docs = `${base}/documents`
 
+  if (
+    op.kind === 'sourceWatches' ||
+    op.kind === 'sourceWatch' ||
+    op.kind === 'createSourceWatch' ||
+    op.kind === 'checkSourceWatch' ||
+    op.kind === 'approveSourceWatch' ||
+    op.kind === 'stopSourceWatch'
+  )
+    return sourceWatchRequest(base, op)
+  if (
+    op.kind === 'wikiSuggestions' ||
+    op.kind === 'suggestWiki' ||
+    op.kind === 'decideWikiSuggestion'
+  )
+    return wikiSuggestionRequest(base, op)
   switch (op.kind) {
     case 'reviewRequests':
       return { method: 'GET', path: `${base}/reviews` }
@@ -85,6 +142,7 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
       if (!op.wiki) return { method: 'GET', path: docs }
       const search = new URLSearchParams({ wiki: 'true' })
 
+      if (op.coverage === true) search.set('coverage', 'true')
       if (op.query) search.set('q', op.query)
 
       return { method: 'GET', path: `${docs}?${search.toString()}` }

@@ -1,6 +1,12 @@
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
 import { getConversationMessages, getReadableConversation } from '@/lib/agent/db'
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { withCurrentAgentNames } from '@/lib/agent/sender-names'
 import { AppError } from '@/lib/errors'
+import { personOnly } from '@/mexerica/bot-storage/http'
+import { workImageAlbum } from '@/mexerica/work-images/album'
 
 import { serializeMessageDoc } from './errors'
 import { agent } from './router'
@@ -33,8 +39,30 @@ agent.get('/conversations/:sessionId/messages', async (c) => {
     tail: limit,
   })
 
+  const visible =
+    userId === conversation.userId ? messages : messages.map(withoutPersonalRecallNotice)
+
   return c.json({
-    messages: (await withCurrentAgentNames(messages, teamId)).map(serializeMessageDoc),
+    messages: (await withCurrentAgentNames(visible, teamId)).map(serializeMessageDoc),
     firstIndex: messages[0]?.index ?? 0,
   })
+})
+
+agent.get('/conversations/:sessionId/work-images', async (c) => {
+  personOnly(c)
+  if (!config.mexericaWorkImages)
+    throw new AppError(404, 'not_found', 'Work image album unavailable')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!teamId) throw new AppError(404, 'not_found', 'Work not found')
+  const raw = c.req.query('before')
+  const parts = raw?.match(/^(\d{13})\.([a-f0-9]{24})$/u)
+
+  if (raw !== undefined && !parts)
+    throw new AppError(400, 'invalid_request', 'Invalid album cursor')
+  const cursor = parts ? { at: new Date(Number(parts[1])), id: new ObjectId(parts[2]) } : undefined
+
+  c.header('Cache-Control', 'private, no-store')
+
+  return c.json(await workImageAlbum(teamId, c.get('userId'), c.req.param('sessionId'), cursor))
 })

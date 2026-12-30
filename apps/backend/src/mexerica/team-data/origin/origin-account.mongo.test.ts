@@ -45,6 +45,7 @@ async function seedPersonal(user: ObjectId, email: string, teamId: ObjectId) {
   for (const name of [
     'mfa_challenges',
     'mcp_oauth_auth_codes',
+    'mcp_oauth_connections',
     'mcp_oauth_refresh_tokens',
     'native_auth_sessions',
   ])
@@ -67,6 +68,7 @@ const PERSONAL: [string, (user: ObjectId) => Record<string, unknown>][] = [
   ['user_avatars', (u) => ({ userId: u })],
   ['mfa_challenges', (u) => ({ userId: u.toHexString() })],
   ['mcp_oauth_auth_codes', (u) => ({ userId: u.toHexString() })],
+  ['mcp_oauth_connections', (u) => ({ userId: u.toHexString() })],
   ['mcp_oauth_refresh_tokens', (u) => ({ userId: u.toHexString() })],
   ['native_auth_sessions', (u) => ({ userId: u.toHexString() })],
   ['device_logins', (u) => ({ 'approval.userId': u.toHexString() })],

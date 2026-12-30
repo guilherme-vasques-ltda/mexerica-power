@@ -1,10 +1,17 @@
-/** The answer Berga suggests for an open question: one its owner already gave, and where. */
-export type AnswerSuggestion = {
+type OfferedAnswer = {
   requestId: string
-  sessionId: string
-  title?: string
-  question: string
   choices?: string[]
   text?: string
   answeredAt: string
 }
+
+export type RequestAnswerSuggestion = OfferedAnswer & {
+  source: 'request'
+  citation: string
+}
+
+export type AnswerSuggestion =
+  | (OfferedAnswer & { sessionId: string; title?: string; question: string })
+  | RequestAnswerSuggestion
+
+export const requestPeriodConfirmation = (value: string) => value.startsWith('request-period:')

@@ -43,7 +43,7 @@ export const computersEntryScenarios: Scenario[] = [
 
       await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
-      await page.getByText('Message E2E Bot', { exact: true }).waitFor()
+      await page.getByText('Message E2E Bot', { exact: true }).filter({ visible: true }).waitFor()
       await openBotTask(page)
       const task = page.locator('.t-bot-task-mode')
 

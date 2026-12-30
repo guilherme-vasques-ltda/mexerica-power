@@ -6,6 +6,7 @@ import { MongoServerError } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { hasPendingUserMessage } from '@/lib/agent/pending-messages'
+import { AppError } from '@/lib/errors'
 import { db } from '@/lib/db'
 
 export type ReceiptScope = {
@@ -13,6 +14,7 @@ export type ReceiptScope = {
   actorUserId: string
   sessionId: string
   messageId: string
+  contentHash?: string
 }
 
 type Receipt = ReceiptScope & {
@@ -85,6 +87,8 @@ export async function takeDelivery(scope: ReceiptScope, now = new Date()) {
     )
   const current = await chatReceipts().findOne({ _id })
 
+  if (current?.contentHash && scope.contentHash && current.contentHash !== scope.contentHash)
+    throw new AppError(409, 'message_id_conflict', 'This message ID was used for different content')
   if (current?.state === 'accepted') return 'accepted' as const
   if (await messageStored(scope)) {
     await accept()

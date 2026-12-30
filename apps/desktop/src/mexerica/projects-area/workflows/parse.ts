@@ -1,4 +1,5 @@
 import {
+  isConfirmationReference,
   isWorkflowCancelledStage,
   isWorkflowId,
   isWorkflowProjectId,
@@ -6,14 +7,14 @@ import {
   isWorkflowRunStatus,
   isWorkflowStageKind,
 } from './contract.ts'
+import { parseConfirmation } from './parse-confirmation.ts'
 import { parseFailure, parseSetAside, parseStepBots } from './parse-recovery.ts'
 import { parseRepair } from './parse-repair.ts'
-import { parseVerdict } from './verdict.ts'
+import { parseOrigin, parseProof, parseReceipts, parseVerdict } from './parse-results.ts'
 
 import type {
   Workflow,
   WorkflowList,
-  WorkflowReceipt,
   WorkflowRun,
   WorkflowStage,
   WorkflowTemplate,
@@ -65,6 +66,10 @@ function parseStage(value: unknown): WorkflowStage | null {
       ? { ...base, kind: stage.kind, prompt: stage.prompt, onReject: stage.onReject }
       : { ...base, kind: stage.kind, prompt: stage.prompt }
   }
+  if (stage.kind === 'confirmation_wait')
+    return isWorkflowId(stage.triggerId) && isConfirmationReference(stage.event)
+      ? { ...base, kind: stage.kind, triggerId: stage.triggerId, event: stage.event }
+      : { ...base, kind: stage.kind }
   const gate = RECORD(stage.gate)
 
   return gate ? { ...base, kind: stage.kind, gate } : null
@@ -122,25 +127,6 @@ export function parseWorkflow(value: unknown): Workflow | null {
   }
 }
 
-function parseReceipts(value: unknown, stages: WorkflowStage[]): WorkflowReceipt[] {
-  if (!Array.isArray(value)) return []
-
-  return stages.flatMap((stage): WorkflowReceipt[] => {
-    if (stage.kind !== 'agent_step') return []
-    const stageKey = stage.key
-    const rows = value.filter((row: unknown) => RECORD(row)?.stageKey === stageKey)
-    const row = rows.length === 1 ? RECORD(rows[0]) : null
-
-    if (!row || !text(row.at) || !Number.isFinite(Date.parse(row.at))) return []
-    const { at, status, output } = row
-
-    if (status === 'recorded' && nonEmpty(output)) return [{ stageKey, at, status, output }]
-    if (status === 'withheld' || status === 'empty') return [{ stageKey, at, status, output: null }]
-
-    return []
-  })
-}
-
 /** Only a legacy response may use the current definition. Never guess a missing original. */
 function runDetails(run: Record<string, unknown>, privateRepair: boolean) {
   if (!('workflowRevision' in run || 'stages' in run || 'receipts' in run)) return {}
@@ -188,6 +174,12 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
 
   if (run.lastVerdict !== null && run.lastVerdict !== undefined && !lastVerdict) return null
   const repair = parseRepair(run.repair)
+  const privateRepair = repair?.mine === false
+  const details = runDetails(run, privateRepair)
+  const verdictOrigin = privateRepair ? undefined : parseOrigin(run.verdictOrigin)
+  const stageKey = details.stages
+    ?.slice(0, run.stageIndex + 1)
+    .findLast((stage) => stage.kind === 'agent_step')?.key
   const failure = parseFailure(run.failure)
   const setAside = parseSetAside(run.setAside)
   const stepBots = parseStepBots(run.stepBots)
@@ -196,7 +188,11 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     id: run.id,
     projectId: run.projectId,
     workflowId: run.workflowId,
-    ...runDetails(run, repair?.mine === false),
+    ...details,
+    ...(run.proof === undefined
+      ? {}
+      : { proof: privateRepair ? null : parseProof(run.proof, stageKey) }),
+    ...parseConfirmation(run),
     status: run.status,
     ...(run.status === 'queued' &&
     (run.queueWait === 'team_capacity' || run.queueWait === 'workflow_capacity')
@@ -205,8 +201,9 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     stageIndex: run.stageIndex,
     attempt: run.attempt,
     input: run.input,
-    lastOutput: run.lastOutput,
-    lastVerdict,
+    lastOutput: privateRepair ? null : run.lastOutput,
+    lastVerdict: privateRepair ? null : lastVerdict,
+    ...(verdictOrigin ? { verdictOrigin } : {}),
     tokens: run.tokens,
     reason: run.reason,
     ...(isWorkflowCancelledStage(run.cancelledStage) ? { cancelledStage: run.cancelledStage } : {}),
@@ -224,17 +221,21 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
 }
 
 /** The workflow list and its runs, keeping only well-formed entries. */
-export function parseWorkflowList(value: unknown): WorkflowList {
+export function parseWorkflowList(value: unknown): WorkflowList | null {
   const data = RECORD(value)
-  const workflows = Array.isArray(data?.workflows) ? data.workflows : []
+
+  if (!Array.isArray(data?.workflows)) return null
   const runs = Array.isArray(data?.runs) ? data.runs : []
+  const workflows = data.workflows.flatMap((entry: unknown) => {
+    const workflow = parseWorkflow(entry)
+
+    return workflow ? [workflow] : []
+  })
 
   return {
-    workflows: workflows.flatMap((entry: unknown) => {
-      const workflow = parseWorkflow(entry)
-
-      return workflow ? [workflow] : []
-    }),
+    workflows,
+    unreadableWorkflows: data.workflows.length - workflows.length,
+    ...(data?.library === 1 ? { library: { canEdit: data.canEdit === true } } : {}),
     runs: runs.flatMap((entry: unknown) => {
       const run = parseWorkflowRun(entry)
 

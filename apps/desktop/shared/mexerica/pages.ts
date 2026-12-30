@@ -1,6 +1,13 @@
 // The pages a person publishes at mexerica.page, asked of the server that holds the key (MEP-2209).
 import { safeId } from '../../src/mexerica/files/contract.ts'
 
+import type {
+  OutcomeMeasurements,
+  OutcomePreview,
+  PageOutcome,
+  ReviewInput,
+  StartOutcome,
+} from './page-outcomes'
 import type { PublicationReview } from './publication-review'
 
 /** One page of a Bot, named the way its Drive names it. */
@@ -50,6 +57,7 @@ export type Publications = {
   /** This server can hand a page of an archived Bot to another Bot. */
   handsOver?: true
   erasesDrive?: true
+  pageOutcomes?: true
 }
 
 export const pageExpired = (page: OnlinePage, now = Date.now()) =>
@@ -69,6 +77,10 @@ export type PagesOp =
   | { kind: 'visibility'; id: string; version: number; visibility: PageVisibility }
   | { kind: 'open'; id: string; slug: string }
   | { kind: 'list' }
+  | { kind: 'outcomes' }
+  | { kind: 'startOutcome'; input: StartOutcome }
+  | { kind: 'saveOutcome'; id: string; input: ReviewInput }
+  | { kind: 'previewOutcome'; id: string; input: OutcomeMeasurements }
   | { kind: 'rename'; id: string; version: number; title: string }
   | { kind: 'delete'; id: string; version: number; purge?: true }
   | { kind: 'renew'; id: string; version: number; expiresAt: number }
@@ -80,7 +92,13 @@ export type PagesResult<K extends PagesOp['kind']> = K extends 'publication'
     ? string
     : K extends 'list'
       ? Publications
-      : null
+      : K extends 'outcomes'
+        ? { outcomes: PageOutcome[] }
+        : K extends 'startOutcome' | 'saveOutcome'
+          ? PageOutcome
+          : K extends 'previewOutcome'
+            ? OutcomePreview
+            : null
 
 export type PagesRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
 
@@ -92,7 +110,7 @@ const originPath = ({ teamId, botId, artifactId }: PageOrigin) =>
   `${encodeURIComponent(safeId(artifactId))}?teamId=${encodeURIComponent(teamId)}`
 
 function parsePublications(raw: unknown): Publications {
-  const { used, limit, renewsAt, pages, handsOver, erasesDrive } = raw as Publications
+  const { used, limit, renewsAt, pages, handsOver, erasesDrive, pageOutcomes } = raw as Publications
 
   if (typeof used !== 'number' || typeof limit !== 'number' || !Array.isArray(pages))
     throw new Error('Invalid answer')
@@ -104,6 +122,7 @@ function parsePublications(raw: unknown): Publications {
     pages: pages.filter((page) => PAGE_URL.test(page.url)),
     ...(handsOver === true ? { handsOver } : {}),
     ...(erasesDrive === true ? { erasesDrive } : {}),
+    ...(pageOutcomes === true ? { pageOutcomes } : {}),
   }
 }
 
@@ -150,6 +169,17 @@ export async function runPages<Op extends PagesOp>(
       }
       case 'list':
         return parsePublications(await request('GET', '/agent/mexerica-pages'))
+      case 'outcomes':
+        return request('GET', '/agent/mexerica-pages/outcomes')
+      case 'startOutcome':
+        return request('POST', '/agent/mexerica-pages/outcomes', op.input)
+      case 'saveOutcome':
+        return request('POST', `/agent/mexerica-pages/outcomes/${safeId(op.id)}`, op.input)
+      case 'previewOutcome':
+        return request('POST', `/agent/mexerica-pages/outcomes/${safeId(op.id)}`, {
+          ...op.input,
+          preview: true,
+        })
       case 'rename': {
         const { version, title } = op
 

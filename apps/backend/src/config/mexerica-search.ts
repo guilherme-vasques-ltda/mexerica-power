@@ -4,6 +4,7 @@ import { bool } from './env'
 export function mexericaSearchConfig() {
   return {
     /** Reads the PDFs and .zip files people attach, keeps their text and lets a person search it. */
+    conversationExcerpts: bool('MEXERICA_SEARCH_CONVERSATION_EXCERPTS', true),
     inFiles: bool('MEXERICA_SEARCH_IN_FILES', true),
   }
 }

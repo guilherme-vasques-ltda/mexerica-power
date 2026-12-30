@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">Permintaan dari panggilan</string>
+    <string name="voice_requests_loading">Memuat…</string>
+    <string name="voice_requests_empty">Belum ada apa-apa di sini</string>
+    <string name="voice_requests_queued">Dalam antrean</string>
+    <string name="voice_requests_delivered">Terkirim</string>
+    <string name="voice_requests_response">Respons</string>
+    <string name="voice_requests_result">Lihat hasil</string>
+    <string name="voice_requests_clear">Hapus riwayat</string>
+</resources>

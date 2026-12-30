@@ -77,7 +77,11 @@ export function normalizeRecallFirstOrder<T extends MessagePartOrderInput>(
 export function recallLeadCount(parts: readonly MessagePartOrderInput[]): number {
   let count = 0
 
-  while (parts[count]?.type === 'memory-provenance') count += 1
+  while (
+    parts[count]?.type === 'memory-provenance' ||
+    parts[count]?.type === 'data-personal-memory-recall'
+  )
+    count += 1
 
   return count
 }

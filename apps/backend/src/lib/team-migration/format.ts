@@ -198,6 +198,7 @@ export const portableSchemas = {
       messageTemplate: text,
       stopPoints: z.array(text).optional(),
       itemJobs: z.boolean().optional(),
+      requireQuote: z.boolean().optional(),
       expiresAt: date.optional(),
       minIntervalSeconds: z.number().optional(),
       payloadFilters: z.unknown().optional(),

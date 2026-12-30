@@ -61,6 +61,24 @@ export const attachmentUploadChannels = {
         if (!signal.aborted && !sender.isDestroyed())
           sender.send('mexerica:attachmentProgress', { uploadId: request.uploadId, percent })
       }
+      const question = request.answer
+
+      if (
+        question &&
+        (!request.sessionId ||
+          !question.requestId ||
+          question.requestId.length > 200 ||
+          !Number.isSafeInteger(question.revision) ||
+          question.revision < 0 ||
+          !Number.isInteger(question.index) ||
+          question.index < 0 ||
+          question.index > 3)
+      )
+        throw new Error('Invalid answer attachment')
+
+      const label =
+        question &&
+        `mexerica:answer:${String(question.revision)}:${String(question.index)}:${question.requestId}`
       const result = await uploadFiles(
         { teamId: request.teamId, sessionId: request.sessionId, filePaths: [request.path] },
         {
@@ -68,11 +86,17 @@ export const attachmentUploadChannels = {
           post: (teamId, sessionId, suffix, body) => {
             signal.throwIfAborted()
 
-            return postFileTransfer(teamId, sessionId, suffix, body, account)
+            return postFileTransfer(
+              teamId,
+              sessionId,
+              suffix,
+              label && !suffix ? { ...(body as object), label } : body,
+              account,
+            )
           },
           progress,
         },
-        offlineSendAnnounced(account)
+        !question && offlineSendAnnounced(account)
           ? resumableTransfer(account, { signal, progress })
           : undefined,
       )

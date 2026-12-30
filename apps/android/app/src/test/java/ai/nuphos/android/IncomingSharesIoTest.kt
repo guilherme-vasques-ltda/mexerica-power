@@ -135,6 +135,13 @@ class IncomingSharesIoTest {
             assertFalse((before.kind as ai.nuphos.android.model.ComposerAttachment.Kind.RetainedFile).source.exists)
             val saved = staged.single().kind as ai.nuphos.android.model.ComposerAttachment.Kind.RetainedFile
             assertTrue(saved.source.exists)
+            assertFalse(box.replaceDraftText(key(), "stale snapshot", "wrong text") { true })
+            assertFalse(box.replaceDraftText(key(), "merged", "wrong team") { false })
+            assertEquals("merged", box.text(key()))
+            assertTrue(box.replaceDraftText(key(), "merged", "merged\nFind this for me: Aurora") { true })
+            assertEquals("merged\nFind this for me: Aurora", ShareDraftStore(java.io.File(root, "journal")).load().drafts.single().text)
+            assertEquals(listOf("same-id"), box.attachments(key()).map { it.id })
+            assertTrue(saved.source.exists)
             box.sent(key(), staged)
             box.releaseLater(staged); box.awaitIdle()
             assertTrue("Accepted submission owns this copy even though the journal is empty", saved.source.exists)

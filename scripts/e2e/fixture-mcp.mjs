@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { pressInTab } from './fixture-browser.mjs'
+
 // The Nuphos tools server each session was given, when the backend offers one.
 const tools = new Map()
 
@@ -94,7 +96,8 @@ function parseArgs(args) {
   }
 }
 
-/** E2E_CALL <tool> <JSON arguments>: calls that tool and logs its answer, for arguments only a scenario knows. */
+/** E2E_CALL <tool> <JSON arguments>: calls that tool and logs its answer, for arguments only a scenario knows.
+ * `press` is the fixture's own: a click in a browser tab takes what the page's reading answered. */
 export async function callNamed({ log, send, sessionId, text }) {
   // One call per line, in order, all in this turn's conversation (#3887 drives one tab with several).
   for (const [, name, args] of text.matchAll(/E2E_CALL (\S+) (\{.*\})/g)) {
@@ -102,7 +105,9 @@ export async function callNamed({ log, send, sessionId, text }) {
     // the transcript keeps it as a step, as it does for a real runtime.
     const message = text.includes('E2E_SHOWN')
       ? await shownCall(send, sessionId, name, parseArgs(args))
-      : await call(sessionId, name, parseArgs(args))
+      : name === 'press'
+        ? await pressInTab(sessionId, parseArgs(args))
+        : await call(sessionId, name, parseArgs(args))
 
     log({ sessionId, event: 'called', name, result: message.result ?? message.error })
     if (name === 'request_user_decision') {

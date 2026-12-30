@@ -1,6 +1,1164 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এজেন্ট যতক্ষণ এই চ্যাটে আছে, এর মালিক এখানে পোস্ট করা সবকিছু পড়তে পারেন। এখানে এটি শুধু উত্তর ও প্রতিক্রিয়া দেয়, মালিকের অ্যাকাউন্ট, ফাইল বা টুল ছাড়া।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Besitzer des Agenten kann lesen, was in diesem Chat gepostet wird, solange der Agent dabei ist. Hier antwortet und reagiert er nur, ohne die Konten, Dateien oder Werkzeuge seines Besitzers."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Aquí solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Acá solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le propriétaire de l’Agent peut lire ce qui est publié dans cette discussion tant que l’Agent y est. Ici, il ne fait que répondre et réagir, sans les comptes, les fichiers ni les outils de son propriétaire."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe Agente jára ikatu omoñe’ẽ oñembohasáva ko ñomongetápe pe Agente oĩ aja ipype. Ko’ápe ombohovái ha ohechauka iñandu añoite, ijára mba’ete, marandurenda ha tembiporu’ỹre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक एजेंट इस चैट में है, उसका मालिक यहाँ पोस्ट की गई बातें पढ़ सकता है। यहाँ यह केवल जवाब और प्रतिक्रिया देता है, मालिक के खातों, फ़ाइलों या टूल के बिना।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemilik Agen dapat membaca apa yang diposting di obrolan ini selama Agen ada di dalamnya. Di sini Agen hanya membalas dan memberi reaksi, tanpa akun, file, atau alat milik pemiliknya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprietario dell’Agente può leggere ciò che viene pubblicato in questa chat finché l’Agente ne fa parte. Qui risponde e reagisce soltanto, senza gli account, i file o gli strumenti del proprietario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントがこのチャットにいる間、エージェントのオーナーはここでの投稿を読めます。 ここでは返信とリアクションだけを行い、オーナーのアカウント、ファイル、ツールは使いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 이 채팅에 있는 동안 에이전트 소유자가 여기에 올라온 글을 읽을 수 있습니다. 여기서는 소유자의 계정, 파일, 도구 없이 답장과 반응만 합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściciel Agenta może czytać to, co jest publikowane w tym czacie, dopóki Agent w nim jest. Tutaj tylko odpowiada i reaguje, bez kont, plików i narzędzi właściciela."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui ele só responde e reage, sem as contas, os arquivos ou as ferramentas do dono."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui só responde e reage, sem as contas, os ficheiros ou as ferramentas do dono."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Владелец Агент может читать всё, что публикуется в этом чате, пока Агент в нём находится. Здесь он только отвечает и ставит реакции, без аккаунтов, файлов и инструментов владельца."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เจ้าของ เอเจนต์ อ่านสิ่งที่โพสต์ในแชตนี้ได้ตราบที่ เอเจนต์ ยังอยู่ในแชต ที่นี่ เอเจนต์ ทำได้แค่ตอบและแสดงความรู้สึก โดยไม่ใช้บัญชี ไฟล์ หรือเครื่องมือของเจ้าของ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Власник Агент може читати все, що публікують у цьому чаті, доки Агент у ньому. Тут він лише відповідає та ставить реакції, без облікових записів, файлів та інструментів власника."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب تک ایجنٹ اس چیٹ میں ہے، اس کا مالک یہاں پوسٹ کی گئی باتیں پڑھ سکتا ہے۔ یہاں یہ صرف جواب اور ردعمل دیتا ہے، مالک کے اکاؤنٹس، فائلوں یا ٹولز کے بغیر۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体在此聊天中时，它的所有者可以阅读这里发布的内容。 在这里它只能回复和回应表情，不会使用所有者的账号、文件或工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧體在這個聊天中時，它的擁有者可以閱讀這裡發布的內容。 在這裡它只能回覆和回應表情，不會使用擁有者的帳號、檔案或工具。"
+          }
+        }
+      }
+    },
+    "Add search to your draft?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খোঁজার কথাগুলো খসড়ায় যোগ করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchanfrage zum Entwurf hinzufügen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Añadir la búsqueda al borrador?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sumar la búsqueda al borrador?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter la recherche au brouillon ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju ne jeheka borrador-pe?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज को अपने ड्राफ़्ट में जोड़ें?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan pencarian ke draf Anda?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungere la ricerca alla bozza?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索内容を下書きに追加しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색어를 초안에 추가할까요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodać wyszukiwanie do szkicu?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar a busca ao rascunho?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar a pesquisa ao rascunho?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить запрос в черновик?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มคำค้นหาลงในฉบับร่างไหม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати запит до чернетки?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلاش کے الفاظ ڈرافٹ میں شامل کریں؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将搜索内容加到草稿中？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將搜尋內容加到草稿中？"
+          }
+        }
+      }
+    },
+    "Add to draft" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খসড়ায় যোগ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Entwurf hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir al borrador"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumar al borrador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter au brouillon"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju borrador-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ड्राफ़्ट में जोड़ें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan ke draf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi alla bozza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下書きに追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초안에 추가"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj do szkicu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar ao rascunho"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar ao rascunho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить в черновик"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มลงในฉบับร่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати до чернетки"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ڈرافٹ میں شامل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加到草稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加到草稿"
+          }
+        }
+      }
+    },
+    "Requests from the call" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests from the call"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedidos da ligação"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedidos da chamada"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peticiones de la llamada"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedidos de la llamada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandes de l’appel"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen aus dem Anruf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richieste della chiamata"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prośby z rozmowy"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запити з дзвінка"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запросы из звонка"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan dari panggilan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話での依頼"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통화 중 요청"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำขอจากการโทร"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通话请求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話請求"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉल के अनुरोध"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কলের অনুরোধ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کال کی درخواستیں"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jerure ñehenóigui"
+          }
+        }
+      }
+    },
+    "Queued" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queued"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na fila"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na fila"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cola"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cola"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En file d’attente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Warteschlange"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In coda"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W kolejce"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У черзі"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В очереди"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam antrean"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기열"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อยู่ในคิว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排队中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排隊中"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कतारबद्ध"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সারিবদ্ধ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قطار میں لگ گیا"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oĩ fila-pe"
+          }
+        }
+      }
+    },
+    "Delivered" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delivered"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entregue"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entregue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entregada"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entregada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livrée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geliefert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consegnato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostarczono"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доставлено"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доставлено"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terkirim"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "納品済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전달됨"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งมอบแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交付"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वितरित"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বিতরণ করা হয়েছে"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پہنچایا"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñeme’ẽva’ekue"
+          }
+        }
+      }
+    },
+    "Response" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Response"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resposta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resposta"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposta"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpowiedź"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відповідь"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respons"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レスポンス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "응답"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตอบกลับ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回應"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रतिक्रिया"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রতিক্রিয়া"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جواب"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñembohovái"
+          }
+        }
+      }
+    },
+    "View result" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View result"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver resultado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver resultado"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver resultado"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver resultado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le résultat"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnis ansehen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza risultato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz wynik"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути результат"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть результат"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat hasil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果を見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "결과 보기"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูผลลัพธ์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看結果"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "परिणाम देखें"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফলাফল দেখুন"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نتیجہ دیکھیں"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojehecha resultado"
+          }
+        }
+      }
+    },
+    "Clear history" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear history"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar histórico"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar histórico"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar historial"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar historial"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer l’historique"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf löschen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella cronologia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść historię"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити історію"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить историю"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus riwayat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 기록 지우기"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างประวัติ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除历史记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除歷史記錄"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इतिहास साफ़ करें"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইতিহাস সাফ করুন"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سرگزشت صاف کریں"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emopotĩ tembiasakue"
+          }
+        }
+      }
+    },
     "Skipped" : {
       "localizations" : {
         "en" : {
@@ -9546,127 +10704,127 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ saved on the job's runtime."
+            "value" : "%@ · Saved on the Agent’s computer."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ জবের AI ইঞ্জিনে সংরক্ষিত হয়েছে।"
+            "value" : "%@ · এজেন্টের কম্পিউটারে সংরক্ষিত।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ auf der KI-Engine des Auftrags gespeichert."
+            "value" : "%@ · Auf dem Computer des Agenten gespeichert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se guardó en la computadora del trabajo."
+            "value" : "%@ · Guardado en el ordenador del Agente."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se guardó en la computadora del trabajo."
+            "value" : "%@ · Guardado en la computadora del Agente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ enregistré dans l’environnement d’exécution du travail."
+            "value" : "%@ · Enregistré sur l’ordinateur de l’Agent."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ oñeñongatu tembiapo motor IA-pe."
+            "value" : "%@ · Oñeñongatu Agente computadora-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ काम के AI इंजन पर सहेजा गया।"
+            "value" : "%@ · एजेंट के कंप्यूटर पर सहेजा गया।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ disimpan di runtime pekerjaan."
+            "value" : "%@ · Disimpan di komputer Agen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ salvato sul motore IA del lavoro."
+            "value" : "%@ · Salvato sul computer dell’Agente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ をジョブの実行環境に保存しました。"
+            "value" : "%@ · エージェントのコンピューターに保存しました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@이(가) 작업의 런타임에 저장되었습니다."
+            "value" : "%@ · 에이전트의 컴퓨터에 저장했습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ zapisano na silniku AI zlecenia."
+            "value" : "%@ · Zapisano na komputerze Agenta."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ salvo no computador do trabalho."
+            "value" : "%@ · Salvo no computador do Agente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ guardado no computador do trabalho."
+            "value" : "%@ · Guardado no computador do Agente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ сохранён на движке ИИ работы."
+            "value" : "%@ · Сохранено на компьютере Агента."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บันทึก %@ ไว้ในรันไทม์ของภารกิจแล้ว"
+            "value" : "%@ · บันทึกไว้บนคอมพิวเตอร์ของเอเจนต์แล้ว"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ збережено на рушії ШІ доручення."
+            "value" : "%@ · Збережено на комп’ютері Агента."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ٹاسک کے AI انجن پر محفوظ ہو گیا۔"
+            "value" : "%@ · ایجنٹ کے کمپیوٹر پر محفوظ کیا گیا۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 已保存在工作的运行环境中。"
+            "value" : "%@ · 已保存到智能体的电脑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 已儲存在工作的執行環境中。"
+            "value" : "%@ · 已儲存到智慧體的電腦。"
           }
         }
       }
@@ -68374,6 +69532,136 @@
         }
       }
     },
+    "Check deadline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check deadline"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferir prazo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificar prazo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar el plazo"
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar el plazo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier l’échéance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frist prüfen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica scadenza"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdź termin"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить срок"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірити термін"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Periksa tenggat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期限を確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기한 확인"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对截止日期"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認期限"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตรวจสอบกำหนดส่ง"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समय-सीमा जाँचें"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সময়সীমা যাচাই করুন"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخری تاریخ دیکھیں"
+          }
+        },
+        "gn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehecha arapaha"
+          }
+        }
+      }
+    },
     "Check for updates" : {
       "localizations" : {
         "bn" : {
@@ -85749,6 +87037,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用你的金鑰連線"
+          }
+        }
+      }
+    },
+    "Contact support" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সাপোর্টে যোগাযোগ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support kontaktieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar con soporte"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar a soporte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contacter l’assistance"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eñe’ẽ soporte ndive"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सपोर्ट से संपर्क करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungi dukungan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contatta l’assistenza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サポートに問い合わせる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지원팀에 문의"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skontaktuj się z pomocą techniczną"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fale com o suporte"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar o suporte"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обратиться в поддержку"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดต่อฝ่ายสนับสนุน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звернутися до підтримки"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سپورٹ سے رابطہ کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系支持团队"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聯絡支援團隊"
           }
         }
       }
@@ -152655,127 +154067,127 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not save it on the job's runtime: %@"
+            "value" : "Could not save it on the Agent’s computer. Try again. (%@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar en la computadora del trabajo. Inténtalo de nuevo. Detalles: %@"
+            "value" : "No se pudo guardar en el ordenador del Agente. Vuelve a intentarlo. (%@)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de l’enregistrer dans l’environnement d’exécution du travail : %@"
+            "value" : "Impossible de l’enregistrer sur l’ordinateur de l’Agent. Réessayez. (%@)"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tidak dapat menyimpannya di runtime pekerjaan: %@"
+            "value" : "Tidak dapat menyimpannya di komputer Agen. Coba lagi. (%@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ジョブの実行環境に保存できませんでした：%@"
+            "value" : "エージェントのコンピューターに保存できませんでした。もう一度お試しください。 (%@)"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "작업의 런타임에 저장할 수 없습니다: %@"
+            "value" : "에이전트의 컴퓨터에 저장할 수 없습니다. 다시 시도하세요. (%@)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar no computador do trabalho. Tente de novo. Detalhes: %@"
+            "value" : "Não foi possível salvar no computador do Agente. Tente de novo. (%@)"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บันทึกไว้ในรันไทม์ของภารกิจไม่สำเร็จ: %@"
+            "value" : "ไม่สามารถบันทึกบนคอมพิวเตอร์ของเอเจนต์ ลองอีกครั้ง (%@)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法保存在工作的运行环境中：%@"
+            "value" : "无法保存到智能体的电脑，请重试。 (%@)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法儲存在工作的執行環境中：%@"
+            "value" : "無法儲存到智慧體的電腦，請再試一次。 (%@)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "काम के इंजन पर सहेजा नहीं जा सका: %@"
+            "value" : "एजेंट के कंप्यूटर पर सहेजा नहीं जा सका। फिर से कोशिश करें। (%@)"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível guardar no motor do trabalho: %@"
+            "value" : "Não foi possível guardar no computador do Agente. Tente de novo. (%@)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile salvare sul motore del lavoro: %@"
+            "value" : "Impossibile salvare sul computer dell’Agente. Riprova. (%@)"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "জবের ইঞ্জিনে সংরক্ষণ করা যায়নি: %@"
+            "value" : "এজেন্টের কম্পিউটারে সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন। (%@)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось сохранить на движке работы: %@"
+            "value" : "Не удалось сохранить на компьютере Агента. Попробуйте ещё раз. (%@)"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ٹاسک کے انجن پر محفوظ نہیں ہو سکا: %@"
+            "value" : "ایجنٹ کے کمپیوٹر پر محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔ (%@)"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ndaikatúi oñeñongatu tembiapo motór-pe: %@"
+            "value" : "Ndaikatúi oñeñongatu Agente computadora-pe. Eñeha’ã jey. (%@)"
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar en el motor del trabajo: %@"
+            "value" : "No se pudo guardar en la computadora del Agente. Volvé a intentarlo. (%@)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konnte nicht im Motor des Auftrags gespeichert werden: %@"
+            "value" : "Konnte nicht auf dem Computer des Agenten gespeichert werden. Versuche es erneut. (%@)"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się zapisać na silniku zlecenia: %@"
+            "value" : "Nie udało się zapisać na komputerze Agenta. Spróbuj ponownie. (%@)"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдалося зберегти на рушії доручення: %@"
+            "value" : "Не вдалося зберегти на комп’ютері Агента. Спробуйте ще раз. (%@)"
           }
         }
       }
@@ -168107,6 +169519,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "智慧體 之間的轉交"
+          }
+        }
+      }
+    },
+    "I couldn’t look up your personal memories this time." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এবার আপনার ব্যক্তিগত স্মৃতিগুলো খুঁজে দেখতে পারিনি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesmal konnte ich deine persönlichen Erinnerungen nicht abrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu consulter vos souvenirs personnels cette fois-ci."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko jey ndaikatúi aheka ne manduʼakuéra tee."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार मैं आपकी निजी यादें नहीं देख सका।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kali ini saya tidak bisa mengakses ingatan pribadi Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa volta non ho potuto consultare i tuoi ricordi personali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回はあなたの個人メモリを参照できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번에는 개인 메모리를 조회하지 못했습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tym razem nie udało mi się sprawdzić Twoich osobistych wspomnień."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não consegui consultar suas lembranças pessoais desta vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desta vez, não consegui consultar as suas memórias pessoais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этот раз мне не удалось обратиться к вашим личным воспоминаниям."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั้งนี้ฉันไม่สามารถค้นความทรงจำส่วนตัวของคุณได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цього разу мені не вдалося звернутися до ваших особистих спогадів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس بار میں آپ کی ذاتی یادیں نہیں دیکھ سکا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次我未能查询你的个人记忆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次我未能查詢你的個人記憶。"
           }
         }
       }
@@ -293526,127 +295062,127 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The value is written to a file on the job's runtime and never appears in this job."
+            "value" : "It is kept in a file on the computer where the Agent works, for the Agent to use. It does not appear in this conversation."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "মানটি জবের AI ইঞ্জিনের একটি ফাইলে লেখা হয় এবং এই জবে কখনো দেখা যায় না।"
+            "value" : "এজেন্ট যে কম্পিউটারে কাজ করে, সেখানকার একটি ফাইলে এটি থাকে, যাতে সে ব্যবহার করতে পারে। এই কথোপকথনে এটি দেখা যায় না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Wert wird in eine Datei auf der KI-Engine des Auftrags geschrieben und erscheint nie in diesem Auftrag."
+            "value" : "Der Wert liegt in einer Datei auf dem Computer, auf dem der Agent arbeitet, damit er ihn nutzen kann. In dieser Konversation erscheint er nicht."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El valor se guarda en la computadora del trabajo y nunca aparece en la conversación."
+            "value" : "Se guarda en un archivo en el ordenador donde trabaja el Agente, para que lo use. No aparece en esta conversación."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El valor se guarda en la computadora del trabajo y nunca aparece en la conversación."
+            "value" : "Se guarda en un archivo en la computadora donde trabaja el Agente, para que lo use. No aparece en esta conversación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La valeur est écrite dans un fichier de l’environnement d’exécution du travail et n’apparaît jamais dans ce travail."
+            "value" : "Elle est gardée dans un fichier sur l’ordinateur où travaille l’Agent, pour qu’il l’utilise. Elle n’apparaît pas dans cette conversation."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valor ojehai marandurendápe motor IA-pe ha ndojechaukái araka’eve ko tembiapópe."
+            "value" : "Opyta peteĩ archivo-pe pe computadora Agente omba’apohápe, oipuru hag̃ua. Ndojehechái ko ñomongetahápe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मान काम के AI इंजन पर फ़ाइल में लिखा जाता है और इस काम में कभी नहीं दिखता।"
+            "value" : "यह उस कंप्यूटर की एक फ़ाइल में रहता है जहाँ एजेंट काम करता है, ताकि वह इसका उपयोग कर सके। यह इस वार्तालाप में नहीं दिखता।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nilai ditulis ke file di runtime pekerjaan dan tidak pernah muncul di pekerjaan ini."
+            "value" : "Disimpan dalam file di komputer tempat Agen bekerja, agar dapat digunakan olehnya. Tidak muncul di percakapan ini."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il valore è scritto in un file sul motore IA del lavoro e non appare mai in questo lavoro."
+            "value" : "Resta in un file sul computer dove lavora l’Agente, perché possa usarla. Non appare in questa conversazione."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "値はジョブの実行環境上のファイルに書き込まれ、このジョブには表示されません。"
+            "value" : "エージェントが使えるように、エージェントが作業するコンピューター上のファイルに保存されます。この会話には表示されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "값은 작업 런타임의 파일에 기록되며 이 작업에는 표시되지 않습니다."
+            "value" : "에이전트가 사용할 수 있도록 에이전트가 작업하는 컴퓨터의 파일에 보관됩니다. 이 대화에는 표시되지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wartość jest zapisywana w pliku na silniku AI zlecenia i nigdy nie pojawia się w tym zleceniu."
+            "value" : "Trafia do pliku na komputerze, na którym pracuje Agent, aby mógł z niego korzystać. Nie pojawia się w tej rozmowie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O valor fica guardado no computador do trabalho e nunca aparece na conversa."
+            "value" : "Fica em um arquivo no computador onde o Agente trabalha, para ele usar. Não aparece nesta conversa."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O valor fica guardado no computador do trabalho e nunca aparece na conversa."
+            "value" : "Fica num ficheiro no computador onde o Agente trabalha, para ele usar. Não aparece nesta conversa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Значение записывается в файл на движке ИИ работы и никогда не появляется в этой работе."
+            "value" : "Хранится в файле на компьютере, где работает Агент, чтобы он мог это использовать. В этом диалоге не появляется."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ค่านี้จะถูกเขียนลงไฟล์ในรันไทม์ของภารกิจ และจะไม่ปรากฏในภารกิจนี้"
+            "value" : "เก็บไว้ในไฟล์บนคอมพิวเตอร์ที่เอเจนต์ทำงานอยู่ เพื่อให้เอเจนต์ใช้ ไม่ปรากฏในบทสนทนานี้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Значення записується у файл на рушії ШІ доручення і ніколи не з’являється в цьому дорученні."
+            "value" : "Зберігається у файлі на комп’ютері, де працює Агент, щоб він міг це використати. У цій розмові не з’являється."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قدر ٹاسک کے AI انجن پر ایک فائل میں لکھی جاتی ہے اور اس ٹاسک میں کبھی نہیں دکھتی۔"
+            "value" : "یہ اس کمپیوٹر کی ایک فائل میں رہتا ہے جہاں ایجنٹ کام کرتا ہے، تاکہ وہ اسے استعمال کر سکے۔ یہ اس گفتگو میں ظاہر نہیں ہوتا۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个值会写入工作运行环境中的文件，不会出现在此工作中。"
+            "value" : "保存在智能体工作的电脑上的一个文件中，供它使用。不会出现在此对话中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個值會寫入工作執行環境中的檔案，不會出現在此工作中。"
+            "value" : "儲存在智慧體工作的電腦上的一個檔案中，供它使用。不會出現在此對話中。"
           }
         }
       }
@@ -293656,127 +295192,127 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The values are written to files on the job's runtime and entered on %@ without passing through this job."
+            "value" : "They are kept in files on the computer where the Agent works, for the Agent to enter on %@. They do not appear in this conversation."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "মানগুলো জবের AI ইঞ্জিনের ফাইলে লেখা হয় এবং এই জবের মধ্য দিয়ে না গিয়ে %@-এ প্রবেশ করানো হয়।"
+            "value" : "এজেন্ট যে কম্পিউটারে কাজ করে, সেখানকার ফাইলে এগুলি থাকে, যাতে সে %@-এ পূরণ করতে পারে। এই কথোপকথনে এগুলি দেখা যায় না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Werte werden in Dateien auf der KI-Engine des Auftrags geschrieben und auf %@ eingegeben, ohne in diesem Auftrag zu erscheinen."
+            "value" : "Die Werte liegen in Dateien auf dem Computer, auf dem der Agent arbeitet, damit er sie auf %@ eingeben kann. In dieser Konversation erscheinen sie nicht."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los valores se guardan en la computadora del trabajo y van a %@ sin pasar por la conversación."
+            "value" : "Se guardan en archivos en el ordenador donde trabaja el Agente, para que los escriba en %@. No aparecen en esta conversación."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los valores se guardan en la computadora del trabajo y van a %@ sin pasar por la conversación."
+            "value" : "Se guardan en archivos en la computadora donde trabaja el Agente, para que los escriba en %@. No aparecen en esta conversación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les valeurs sont écrites dans des fichiers de l’environnement d’exécution du travail et saisies sur %@ sans passer par ce travail."
+            "value" : "Elles sont gardées dans des fichiers sur l’ordinateur où travaille l’Agent, pour qu’il les saisisse sur %@. Elles n’apparaissent pas dans cette conversation."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umi valor ojehai marandurendápe motor IA-pe ha oike %@-pe ohasa’ỹre ko tembiapo rupi."
+            "value" : "Opyta archivo-kuérape pe computadora Agente omba’apohápe, omoinge hag̃ua %@-pe. Ndojehechái ko ñomongetahápe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मान काम के AI इंजन पर फ़ाइलों में लिखे जाते हैं और इस काम से गुजरे बिना %@ में दर्ज होते हैं।"
+            "value" : "ये उस कंप्यूटर की फ़ाइलों में रहते हैं जहाँ एजेंट काम करता है, ताकि वह इन्हें %@ पर भर सके। ये इस वार्तालाप में नहीं दिखते।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nilai-nilai ditulis ke file di runtime pekerjaan dan dimasukkan di %@ tanpa melewati pekerjaan ini."
+            "value" : "Disimpan dalam file di komputer tempat Agen bekerja, agar dapat diisikan di %@. Tidak muncul di percakapan ini."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I valori sono scritti in file sul motore IA del lavoro e inseriti su %@ senza passare da questo lavoro."
+            "value" : "Restano in file sul computer dove lavora l’Agente, perché li inserisca su %@. Non appaiono in questa conversazione."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "値はジョブの実行環境上のファイルに書き込まれ、このジョブを経由せずに %@ に入力されます。"
+            "value" : "エージェントが%@に入力できるように、エージェントが作業するコンピューター上のファイルに保存されます。この会話には表示されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "값은 작업 런타임의 파일에 기록되며 이 작업을 거치지 않고 %@에 입력됩니다."
+            "value" : "에이전트가 %@에 입력할 수 있도록 에이전트가 작업하는 컴퓨터의 파일에 보관됩니다. 이 대화에는 표시되지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wartości są zapisywane w plikach na silniku AI zlecenia i wpisywane na %@ bez przechodzenia przez to zlecenie."
+            "value" : "Trafiają do plików na komputerze, na którym pracuje Agent, aby mógł je wpisać na %@. Nie pojawiają się w tej rozmowie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os valores ficam guardados no computador do trabalho e vão para %@ sem passar pela conversa."
+            "value" : "Ficam em arquivos no computador onde o Agente trabalha, para ele preencher em %@. Não aparecem nesta conversa."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os valores ficam guardados no computador do trabalho e vão para %@ sem passar pela conversa."
+            "value" : "Ficam em ficheiros no computador onde o Agente trabalha, para ele preencher em %@. Não aparecem nesta conversa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Значения записываются в файлы на движке ИИ работы и вводятся на %@, не проходя через эту работу."
+            "value" : "Хранятся в файлах на компьютере, где работает Агент, чтобы он ввёл их на %@. В этом диалоге не появляются."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ค่าเหล่านี้จะถูกเขียนลงไฟล์ในรันไทม์ของภารกิจ และกรอกใน %@ โดยไม่ผ่านภารกิจนี้"
+            "value" : "เก็บไว้ในไฟล์บนคอมพิวเตอร์ที่เอเจนต์ทำงานอยู่ เพื่อให้เอเจนต์กรอกใน %@ ไม่ปรากฏในบทสนทนานี้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Значення записуються у файли на рушії ШІ доручення і вводяться на %@, не проходячи через це доручення."
+            "value" : "Зберігаються у файлах на комп’ютері, де працює Агент, щоб він увів їх на %@. У цій розмові не з’являються."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قدریں ٹاسک کے AI انجن پر فائلوں میں لکھی جاتی ہیں اور اس ٹاسک سے گزرے بغیر %@ پر درج ہوتی ہیں۔"
+            "value" : "یہ اس کمپیوٹر کی فائلوں میں رہتے ہیں جہاں ایجنٹ کام کرتا ہے، تاکہ وہ انہیں %@ پر درج کر سکے۔ یہ اس گفتگو میں ظاہر نہیں ہوتے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这些值会写入工作运行环境中的文件，并填入 %@，填入过程不经过此工作。"
+            "value" : "保存在智能体工作的电脑上的文件中，供它在 %@ 上填写。不会出现在此对话中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這些值會寫入工作執行環境中的檔案，並填入 %@，填入過程不經過此工作。"
+            "value" : "儲存在智慧體工作的電腦上的檔案中，供它在 %@ 上填寫。不會出現在此對話中。"
           }
         }
       }
@@ -301267,6 +302803,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此要求已過期。沒有任何更改。"
+          }
+        }
+      }
+    },
+    "This AI model is not available on iPhone and iPad. Choose another model, or continue on a computer." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই AI মডেলটি iPhone ও iPad-এ পাওয়া যায় না। অন্য মডেল বাছুন, অথবা কম্পিউটারে চালিয়ে যান।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses KI-Modell ist auf iPhone und iPad nicht verfügbar. Wähle ein anderes Modell oder mach am Computer weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA no está disponible en iPhone ni iPad. Elige otro modelo o continúa en una computadora."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA no está disponible en iPhone ni iPad. Elegí otro modelo o seguí en una computadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce modèle d’IA n’est pas disponible sur iPhone et iPad. Choisissez un autre modèle ou continuez sur un ordinateur."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko modelo IA ndaipóri iPhone ha iPad-pe. Eiporavo ambue modelo, térã eku’e jey computadora-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह AI मॉडल iPhone और iPad पर उपलब्ध नहीं है। दूसरा मॉडल चुनें या कंप्यूटर पर जारी रखें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model AI ini tidak tersedia di iPhone dan iPad. Pilih model lain, atau lanjutkan di komputer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo modello di IA non è disponibile su iPhone e iPad. Scegli un altro modello o continua su un computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このAIモデルはiPhoneとiPadでは使えません。別のモデルを選ぶか、パソコンで続けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 AI 모델은 iPhone과 iPad에서 사용할 수 없습니다. 다른 모델을 선택하거나 컴퓨터에서 계속하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten model AI nie jest dostępny na iPhonie i iPadzie. Wybierz inny model albo kontynuuj na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA não está disponível no iPhone e no iPad. Escolha outro modelo ou continue no computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA não está disponível no iPhone e no iPad. Escolha outro modelo ou continue no computador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта модель ИИ недоступна на iPhone и iPad. Выберите другую модель или продолжите на компьютере."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดล AI นี้ใช้บน iPhone และ iPad ไม่ได้ เลือกโมเดลอื่น หรือทำต่อบนคอมพิวเตอร์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця модель ШІ недоступна на iPhone та iPad. Виберіть іншу модель або продовжте на комп’ютері."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ AI ماڈل iPhone اور iPad پر دستیاب نہیں۔ دوسرا ماڈل چنیں یا کمپیوٹر پر جاری رکھیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 AI 模型无法在 iPhone 和 iPad 上使用。请选择其他模型，或在电脑上继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 AI 模型無法在 iPhone 和 iPad 上使用。請選擇其他模型，或在電腦上繼續。"
           }
         }
       }
@@ -444609,6 +446269,266 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每天最多 %@ 段文字。超出後或 AI 沒有回應時，僅由 Mexerica 的免費檢查繼續進行。"
+          }
+        }
+      }
+    },
+    "View first pending message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View first pending message"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver primeira pendência"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver primeira pendência"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver primer mensaje pendiente"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver primer mensaje pendiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le premier message en attente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erste ausstehende Nachricht ansehen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi il primo messaggio in attesa"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz pierwszą oczekującą wiadomość"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути перше повідомлення в черзі"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть первое ожидающее сообщение"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat pesan tertunda pertama"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の保留メッセージを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 대기 메시지 보기"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูข้อความแรกที่ค้างอยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看首条待处理消息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看第一則待處理訊息"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहला लंबित संदेश देखें"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রথম অপেক্ষমাণ বার্তাটি দেখুন"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پہلا زیر التوا پیغام دیکھیں"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha marandu peteĩha oha’arõva"
+          }
+        }
+      }
+    },
+    "View message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View message"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver mensagem"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver mensagem"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver mensaje"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le message"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachricht ansehen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza messaggio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyświetl wiadomość"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути повідомлення"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть сообщение"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat pesan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 보기"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูข้อความ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看消息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢視訊息"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संदेश देखें"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বার্তা দেখুন"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پیغام دیکھیں"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marandu jehecha"
           }
         }
       }

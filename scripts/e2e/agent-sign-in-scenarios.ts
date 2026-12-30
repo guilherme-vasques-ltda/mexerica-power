@@ -91,7 +91,7 @@ export async function managerSignInFlow(page: Page, stack: Stack) {
       `const now = new Date()
       await db.collection('agent_conversations').insertOne({ sessionId: process.argv[2],
         teamId: process.argv[3], userId: process.argv[4], runtimeId: process.argv[5],
-        runtimeLabel: 'Claude Code', title: 'Needs a sign-in', createdAt: now, updatedAt: now })`,
+        runtimeLabel: 'Claude Code', title: 'Needs a sign-in', createdAt: now, updatedAt: now, lastActiveAt: now })`,
       sessionId,
       stack.teamId,
       user.id,

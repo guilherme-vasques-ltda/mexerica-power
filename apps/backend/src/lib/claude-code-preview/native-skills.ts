@@ -5,7 +5,7 @@ import { config } from '@/config'
 import { collectSkillFiles, getBuiltinSkillsDirectory } from '@/lib/agent/skill-store/inject'
 import { syncSharedSkills } from '@/lib/agent/skill-store/merge'
 import { personalSkillsScope } from '@/lib/agent/skill-store/service'
-import { isSkillsStoreConfigured, syncScope } from '@/lib/agent/skill-store/sync'
+import { refreshSkills } from '@/mexerica/skill-validation/refresh'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
 import { brandSkillFile } from '@/mexerica/model-brand-skills'
@@ -108,10 +108,10 @@ function builtinPackages() {
  * discovery, less the skills `nativeSkillFiles` omits.
  */
 export async function nativeSkillBundle(teamId: string): Promise<SkillBundle> {
-  await syncSharedSkills(teamId)
+  const stale = await syncSharedSkills(teamId)
   const [global, team, core] = await Promise.all([
-    approvedScopePackages('global'),
-    approvedScopePackages(`teams/${teamId}`),
+    approvedScopePackages('global', stale),
+    approvedScopePackages(`teams/${teamId}`, stale),
     builtinPackages(),
   ])
   const overlays = new Map([...global, ...team])
@@ -142,13 +142,7 @@ export async function nativeSkillBundle(teamId: string): Promise<SkillBundle> {
 export async function personalSkillBundle(teamId: string, userId: string): Promise<SkillBundle> {
   const scope = personalSkillsScope(teamId, userId)
 
-  if (isSkillsStoreConfigured()) {
-    try {
-      await syncScope(scope)
-    } catch {
-      // Serve the last cached revision when the store is transiently unavailable.
-    }
-  }
+  const stale = await refreshSkills([scope])
 
-  return bundleOf(flattenSkillPackages(await approvedScopePackages(scope)))
+  return bundleOf(flattenSkillPackages(await approvedScopePackages(scope, stale)))
 }

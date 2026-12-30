@@ -1,6 +1,7 @@
 // Research with everything in memory and a stand-in for the services: nothing leaves the test.
 import { fakeSealer, memoryUsage } from '../images/test-doubles'
 
+import { recentPages } from './page-reading'
 import { RESEARCH_SERVICES } from './services'
 import { NO_RESEARCH } from './store'
 
@@ -62,6 +63,7 @@ export function researchDeps() {
     choice: structuredClone(NO_RESEARCH) as ResearchChoice,
     revisions: 0,
     leaving: false,
+    now: new Date('2026-12-21T12:00:00Z'),
     answer: (request: ResearchRequest): SafeFetchResult =>
       answered(request.url.includes('exa') ? EXA_FOUND : FIRECRAWL_FOUND),
     settings: { enabled: true, callsPerTurn: 5, callsPerDay: 8 },
@@ -106,6 +108,10 @@ export function researchDeps() {
 
       state.choice = {
         ...state.choice,
+        ...(!allowed &&
+          state.choice.bots[service].includes(botId) && {
+            grantRevision: `g${String(++state.revisions)}`,
+          }),
         bots: { ...state.choice.bots, [service]: allowed ? [...others, botId] : others },
       }
 
@@ -146,7 +152,8 @@ export function researchDeps() {
 
       return Promise.resolve()
     },
-    now: () => new Date('2026-12-21T12:00:00Z'),
+    pages: recentPages(() => state.now.getTime()),
+    now: () => state.now,
   }
 
   for (const service of RESEARCH_SERVICES)

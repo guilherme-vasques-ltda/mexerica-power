@@ -78,7 +78,9 @@ export async function recordVersion(
 
   if (before && !(await deliverableVersions().countDocuments(match, { limit: 1, session })))
     await deliverableVersions().insertOne(versionOf(before, before.source), { session })
-  await deliverableVersions().insertOne(versionOf(saved, author), { session })
+  const version = versionOf(saved, author)
+
+  await deliverableVersions().insertOne(version, { session })
   const kept = await deliverableVersions()
     .find(match, { projection: { revision: 1, bytes: 1 }, session })
     .sort({ revision: -1 })
@@ -95,6 +97,8 @@ export async function recordVersion(
       { ...match, revision: { $lte: cut.revision } },
       { session },
     )
+
+  return version
 }
 
 export const listVersions = (teamId: string, projectId: string, deliverableId: string) =>

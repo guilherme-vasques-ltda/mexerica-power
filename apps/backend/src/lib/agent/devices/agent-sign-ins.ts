@@ -195,6 +195,25 @@ export async function endSignInsOnLeave(
   )
 }
 
+/** Ends every sign-in a person made on someone else's computer, when their account goes for good. */
+export async function endSignInsOf(
+  userId: string,
+  reset: Reset = requestAgentReset,
+): Promise<void> {
+  const devices = await agentDevices()
+    .find({ signIns: { $elemMatch: { userId, endedAt: { $exists: false } } } })
+    .toArray()
+
+  for (const device of devices)
+    for (const signIn of current(device).filter((each) => each.userId === userId))
+      await endSignIns(
+        device,
+        [signIn],
+        { actorId: deviceOwner(device), teamId: signIn.teamId },
+        reset,
+      )
+}
+
 /**
  * Forgets who signed a default agent in on a person's own computer, once its owner signed it in
  * there with the agent's own CLI: it runs as them now. False when no such computer of theirs.
