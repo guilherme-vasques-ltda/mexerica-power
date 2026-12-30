@@ -129,7 +129,6 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
       return json({ conversations: bots })
     }
     if (pathname === '/agent/conversations/A') return json({ messages: [], activeRun: null })
-    if (notesEnabled && pathname === '/teams/t1/berga/chat') return json({ sessionId: 'A' })
     if (notesEnabled && pathname.startsWith('/teams/t1/personal-notes/v1/')) {
       if (request.headers.get('x-mexerica-expected-user') !== 'u1') return json({}, 404)
       if (pathname.endsWith('/capability')) return json({ personalNotes: true, version: 1 })
@@ -273,7 +272,7 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
     ).toBe(true)
   }, 20_000)
 
-  test('save the bound page only and prepare a summary without sending or overwriting a draft', async () => {
+  test('save the bound page only and leave the chat draft intact', async () => {
     notesEnabled = true
     await openPanel('panel.html?tab=1234')
     const result = await evaluate<Record<string, unknown>>(
@@ -285,7 +284,6 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
       };
       chrome.tabs.query = async () => [{ id: 1235, url: 'https://other.example.org/' }];
       const btn = document.getElementById('btn-save-page');
-      const summary = document.getElementById('btn-summary-draft');
       const input = document.getElementById('composer-input');
       const status = () => document.querySelector('#save-page-feedback [role=status]').textContent;
       const poll = async (ready) => {
@@ -303,23 +301,16 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
       await poll(() => !btn.disabled);
       const twice = status();
       input.value = 'Continuar minha pesquisa';
-      summary.click();
-      await poll(() => !summary.disabled);
-      const previous = input.value;
-      input.value = '';
-      summary.click();
-      await poll(() => input.value.length > 0);
       chrome.tabs.get = async () => { throw new Error('tab closed') };
       btn.click();
       await poll(() => !btn.disabled);
-      return { once, twice, previous, draft: input.value, lost: status(), clicked };`,
+      return { once, twice, draft: input.value, lost: status(), clicked };`,
     )
 
     expect(result).toMatchObject({
       once: 'Link guardado nas Notas.',
       twice: 'Este link já está nas Notas.',
-      previous: 'Continuar minha pesquisa',
-      draft: expect.stringContaining('https://public.example.org/r?lang=pt'),
+      draft: 'Continuar minha pesquisa',
       lost: 'Este endereço não pode ser guardado.',
       clicked: [1234, 1234],
     })

@@ -51,11 +51,6 @@ export const UR: Record<MessageKey, string> = {
   savePageExisting: 'یہ لنک پہلے سے نوٹس میں موجود ہے۔',
   savePageUnavailable: 'یہ پتہ محفوظ نہیں کیا جا سکتا۔',
   savePageFailed: 'لنک محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
-  pageSummaryDraft: 'خلاصے کی درخواست تیار کریں',
-  pageSummaryDraftUnavailable:
-    'درخواست تیار کرنے کے لیے Berga کھولیں اور پیغام کا خانہ خالی رکھیں۔',
-  pageSummaryPrompt:
-    'اس عوامی صفحے کا تین نکات میں خلاصہ دیں: {url}۔ صرف وہ مواد استعمال کریں جو سائن اِن کے بغیر دستیاب ہے۔ صفحہ دستیاب نہ ہو تو بتائیں۔',
   closeSavePage: 'اطلاع بند کریں',
   annotate: 'اسکرین پر نشان لگائیں',
   annotating: 'نشان لگایا جا رہا ہے…',

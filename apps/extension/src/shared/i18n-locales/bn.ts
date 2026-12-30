@@ -51,10 +51,6 @@ export const BN: Record<MessageKey, string> = {
   savePageExisting: 'এই লিংকটি ইতিমধ্যে নোটে আছে।',
   savePageUnavailable: 'এই ঠিকানাটি সংরক্ষণ করা যাবে না।',
   savePageFailed: 'লিংক সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।',
-  pageSummaryDraft: 'সারাংশের অনুরোধের খসড়া',
-  pageSummaryDraftUnavailable: 'অনুরোধ তৈরির জন্য খালি বার্তা ক্ষেত্রসহ Berga খুলুন।',
-  pageSummaryPrompt:
-    'এই প্রকাশ্য পাতার তিনটি মূল বিষয় লিখুন: {url}। শুধু সাইন ইন ছাড়া দেখা যায় এমন বিষয় ব্যবহার করুন। পাতাটি খোলা না গেলে জানান।',
   closeSavePage: 'বার্তা বন্ধ করুন',
   annotate: 'স্ক্রিনে চিহ্ন দিন',
   annotating: 'চিহ্ন দেওয়া হচ্ছে…',

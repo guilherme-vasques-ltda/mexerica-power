@@ -51,10 +51,6 @@ export const ID: Record<MessageKey, string> = {
   savePageExisting: 'Tautan ini sudah ada di Catatan.',
   savePageUnavailable: 'Alamat ini tidak dapat disimpan.',
   savePageFailed: 'Tautan tidak dapat disimpan. Coba lagi.',
-  pageSummaryDraft: 'Siapkan permintaan ringkasan',
-  pageSummaryDraftUnavailable: 'Buka Berga dengan kolom pesan kosong untuk menyiapkan permintaan.',
-  pageSummaryPrompt:
-    'Ringkas halaman publik ini dalam tiga poin: {url}. Gunakan hanya konten yang tersedia tanpa masuk dan beri tahu saya jika halaman tidak tersedia.',
   closeSavePage: 'Tutup pemberitahuan',
   annotate: 'Tandai layar',
   annotating: 'Menandai…',

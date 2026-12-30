@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
-  maySummarizePage,
   savedPageId,
   savedPageUrl,
   SAVED_PAGE_CATEGORY,
@@ -56,19 +55,14 @@ export function mountReadLater({
   root,
   context,
   tab,
-  summaryAvailable,
-  prepareSummary,
 }: {
   root: ParentNode
   context: () => Context | null
   tab: () => Promise<Tab | null>
-  summaryAvailable: () => boolean
-  prepareSummary: (prompt: string, current: () => boolean) => Promise<boolean>
 }): () => void {
   const button = root.querySelector<HTMLButtonElement>('#btn-save-page')!
   const row = root.querySelector<HTMLElement>('#save-page-feedback')!
   const status = row.querySelector<HTMLElement>('[role=status]')!
-  const summary = row.querySelector<HTMLButtonElement>('#btn-summary-draft')!
   const close = row.querySelector<HTMLButtonElement>('#btn-close-save-page')!
   let generation = 0
 
@@ -87,14 +81,10 @@ export function mountReadLater({
   function feedback(message: string) {
     row.hidden = false
     status.textContent = message
-    summary.hidden = true
-    summary.disabled = false
-    summary.onclick = null
   }
 
   close.addEventListener('click', () => {
     row.hidden = true
-    summary.onclick = null
     button.focus()
   })
   button.addEventListener('click', async () => {
@@ -120,22 +110,6 @@ export function mountReadLater({
 
       if (!result || !stillCurrent()) return
       feedback(t(result === 'saved' ? 'savePageDone' : 'savePageExisting'))
-      if (maySummarizePage(link.url) && summaryAvailable()) {
-        summary.hidden = false
-        summary.onclick = async () => {
-          if (!stillCurrent() || row.hidden) return
-          summary.disabled = true
-          const ready = await prepareSummary(
-            t('pageSummaryPrompt', { url: link.url.href }),
-            () => stillCurrent() && !row.hidden,
-          ).catch(() => false)
-
-          if (!stillCurrent()) return
-          summary.disabled = false
-          if (ready) row.hidden = true
-          else status.textContent = t('pageSummaryDraftUnavailable')
-        }
-      }
     } catch {
       if (stillCurrent()) feedback(t('savePageFailed'))
     } finally {
@@ -154,8 +128,6 @@ export function mountReadLater({
     button.disabled = false
     close.disabled = false
     row.hidden = true
-    summary.disabled = false
-    summary.onclick = null
     if (!started) return
     void started.client
       .personalNotesAvailable(started.teamId, started.userId)

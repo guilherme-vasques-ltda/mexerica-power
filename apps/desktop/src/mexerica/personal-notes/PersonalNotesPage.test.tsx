@@ -7,6 +7,8 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { Note, NotesReply, NotesRequest, NotesScope } from './contract'
+import type { OpenSummaryDraft } from './SavedPageSummary'
+import type { UserInfo } from '../../types'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -32,6 +34,9 @@ const openedLinks: string[] = []
 let gate: ((scope: NotesScope, request: NotesRequest) => Promise<void>) | undefined
 let offline = false
 let extras = false
+let bergaEnabled = false
+let bergaReply = async () => ({ sessionId: 'private-berga' })
+const bergaRequests: { teamId: string; kind: string }[] = []
 const ok = (value: unknown): NotesReply => ({ ok: true, value })
 const summary = ({ body, ...note }: Note) => ({ ...note, preview: body.slice(0, 240) })
 
@@ -101,9 +106,17 @@ Object.assign(dom, {
     apiUrlSync: () => A.server,
     mexericaPersonalNotes: server,
     appOpenExternal: async (href: string) => openedLinks.push(href),
+    mexericaBerga: async (teamId: string, operation: { kind: string }) => {
+      bergaRequests.push({ teamId, kind: operation.kind })
+
+      return ok(
+        operation.kind === 'capabilities' ? { berga: Number(bergaEnabled) } : await bergaReply(),
+      )
+    },
   },
 })
 const { createRoot } = await import('react-dom/client')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
 const { PersonalNotesPage } = await import('./PersonalNotesPage')
 const container = dom.document.createElement('div')
@@ -116,11 +129,17 @@ const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resol
 async function settle() {
   for (let round = 0; round < 6; round += 1) await wait(0)
 }
-async function mount(scope = A) {
+async function mount(scope = A, openSummaryDraft?: OpenSummaryDraft) {
   root?.unmount()
   queryClient.clear()
   root = createRoot(container as unknown as Element)
-  await act(() => root?.render(<PersonalNotesPage scope={scope} />))
+  await act(() =>
+    root?.render(
+      <CurrentUserContext value={{ id: scope.userId } as UserInfo}>
+        <PersonalNotesPage scope={scope} openSummaryDraft={openSummaryDraft} />
+      </CurrentUserContext>,
+    ),
+  )
   await settle()
 }
 function type(element: Element | null | undefined, value: string) {
@@ -164,6 +183,9 @@ afterEach(async () => {
   gate = undefined
   offline = false
   extras = false
+  bergaEnabled = false
+  bergaRequests.length = 0
+  bergaReply = async () => ({ sessionId: 'private-berga' })
 })
 
 test('new note in a dialog, edit with save state, find after reopening, markup as text, confirmed delete', async () => {
@@ -246,6 +268,89 @@ test('a saved page opens only an eligible address and keeps the written note', a
     ),
   )
 })
+
+function savedLinkFor(scope: NotesScope, url: string) {
+  const now = new Date().toISOString()
+
+  stores.set(JSON.stringify(scope), [
+    {
+      id: crypto.randomUUID(),
+      title: 'Referência',
+      category: 'Links',
+      body: `${url}\nNota pessoal`,
+      rev: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ])
+}
+
+async function openSavedLink() {
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+}
+
+test('a saved public link can draft a summary with Berga in the original team', async () => {
+  bergaEnabled = true
+  const url = 'https://www.example.org/guide'
+  const opened: Parameters<OpenSummaryDraft>[] = []
+
+  savedLinkFor(A, url)
+  await mount(A, (...args) => opened.push(args))
+  await openSavedLink()
+  assert.equal(
+    bergaRequests.some(({ kind }) => kind === 'chat'),
+    false,
+  )
+  await press('Draft summary request')
+  await settle()
+  assert.deepEqual(opened, [
+    [
+      'private-berga',
+      A.teamId,
+      `Summarize this public page in three points: ${url}. Use only content available without signing in, and tell me if the page is unavailable.`,
+    ],
+  ])
+  assert.deepEqual(
+    bergaRequests.filter(({ kind }) => kind === 'chat'),
+    [{ teamId: A.teamId, kind: 'chat' }],
+  )
+  assert.equal(stores.get(JSON.stringify(A))?.[0]?.body, `${url}\nNota pessoal`)
+  assert.equal(stores.get(JSON.stringify(A))?.[0]?.rev, 1)
+})
+
+test('private and local links can be opened without a Berga summary action', async () => {
+  bergaEnabled = true
+  savedLinkFor(A, 'https://research.internal/saved')
+  await mount(A, () => assert.fail('Internal link requested a summary'))
+  await openSavedLink()
+  assert.ok(
+    ![...container.querySelectorAll('button')].some(
+      (el) => el.textContent?.trim() === 'Draft summary request',
+    ),
+  )
+  await press('Open in browser')
+  assert.deepEqual(openedLinks, ['https://research.internal/saved'])
+})
+
+test.each([B, { ...A, teamId: 'b'.repeat(24) }])(
+  'a pending summary cannot open after moving to another account or team %#',
+  async (nextScope) => {
+    bergaEnabled = true
+    const pending = Promise.withResolvers<{ sessionId: string }>()
+    const opened: Parameters<OpenSummaryDraft>[] = []
+
+    bergaReply = () => pending.promise
+    savedLinkFor(A, 'https://www.example.org/guide')
+    await mount(A, (...args) => opened.push(args))
+    await openSavedLink()
+    await press('Draft summary request')
+    assert.equal(bergaRequests.filter(({ kind }) => kind === 'chat').length, 1)
+    await mount(nextScope, (...args) => opened.push(args))
+    await act(() => pending.resolve({ sessionId: 'old-scope-berga' }))
+    assert.deepEqual(opened, [])
+  },
+)
 
 test('a failed save keeps the text, and a conflict offers both versions', async () => {
   const id = crypto.randomUUID()

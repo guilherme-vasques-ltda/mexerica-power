@@ -51,10 +51,6 @@ export const ZH_CN: Record<MessageKey, string> = {
   savePageExisting: '此链接已在笔记中。',
   savePageUnavailable: '无法保存此地址。',
   savePageFailed: '未能保存链接。请重试。',
-  pageSummaryDraft: '拟写摘要请求',
-  pageSummaryDraftUnavailable: '打开 Berga 并清空消息输入框，即可拟写请求。',
-  pageSummaryPrompt:
-    '请用三点概述此公开页面：{url}。仅使用无需登录即可访问的内容，如果页面无法访问，请告知我。',
   closeSavePage: '关闭提示',
   annotate: '标注屏幕',
   annotating: '标注中…',

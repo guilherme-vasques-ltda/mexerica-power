@@ -51,10 +51,6 @@ export const KO: Record<MessageKey, string> = {
   savePageExisting: '이 링크는 이미 노트에 있습니다.',
   savePageUnavailable: '이 주소는 저장할 수 없습니다.',
   savePageFailed: '링크를 저장하지 못했습니다. 다시 시도하세요.',
-  pageSummaryDraft: '요약 요청 초안 작성',
-  pageSummaryDraftUnavailable: '요청을 작성하려면 메시지 입력란을 비운 상태로 Berga를 여세요.',
-  pageSummaryPrompt:
-    '다음 공개 페이지를 세 가지 핵심으로 요약해 주세요: {url}. 로그인 없이 볼 수 있는 내용만 사용하고 페이지를 열 수 없으면 알려 주세요.',
   closeSavePage: '알림 닫기',
   annotate: '화면 표시',
   annotating: '표시 중…',

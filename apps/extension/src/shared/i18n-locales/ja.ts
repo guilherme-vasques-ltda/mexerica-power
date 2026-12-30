@@ -51,10 +51,6 @@ export const JA: Record<MessageKey, string> = {
   savePageExisting: 'このリンクはすでにノートにあります。',
   savePageUnavailable: 'このアドレスは保存できません。',
   savePageFailed: 'リンクを保存できませんでした。もう一度お試しください。',
-  pageSummaryDraft: '要約依頼の下書きを作成',
-  pageSummaryDraftUnavailable: 'Berga を開き、メッセージ欄を空にしてから依頼を作成してください。',
-  pageSummaryPrompt:
-    '次の公開ページを3点で要約してください: {url}。ログインせずに読める内容のみを使い、ページを開けない場合は知らせてください。',
   closeSavePage: '通知を閉じる',
   annotate: '画面に注釈',
   annotating: '注釈中…',

@@ -51,11 +51,6 @@ export const IT: Record<MessageKey, string> = {
   savePageExisting: 'Questo link è già nelle Note.',
   savePageUnavailable: 'Non è possibile salvare questo indirizzo.',
   savePageFailed: 'Impossibile salvare il link. Riprova.',
-  pageSummaryDraft: 'Prepara la richiesta di riepilogo',
-  pageSummaryDraftUnavailable:
-    'Apri Berga con il campo del messaggio vuoto per preparare la richiesta.',
-  pageSummaryPrompt:
-    'Riassumi questa pagina pubblica in tre punti: {url}. Usa solo i contenuti accessibili senza accedere e avvisami se la pagina non è disponibile.',
   closeSavePage: 'Chiudi avviso',
   annotate: 'Annota schermo',
   annotating: 'Annotazione…',

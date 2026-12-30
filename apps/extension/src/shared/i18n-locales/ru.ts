@@ -51,10 +51,6 @@ export const RU: Record<MessageKey, string> = {
   savePageExisting: 'Эта ссылка уже есть в Заметках.',
   savePageUnavailable: 'Этот адрес нельзя сохранить.',
   savePageFailed: 'Не удалось сохранить ссылку. Попробуйте снова.',
-  pageSummaryDraft: 'Подготовить запрос на резюме',
-  pageSummaryDraftUnavailable: 'Откройте Berga с пустым полем сообщения, чтобы подготовить запрос.',
-  pageSummaryPrompt:
-    'Кратко изложи содержание этой публичной страницы в трёх пунктах: {url}. Используй только то, что доступно без входа. Сообщи, если страница недоступна.',
   closeSavePage: 'Закрыть уведомление',
   annotate: 'Отметить на экране',
   annotating: 'Отмечаем…',

@@ -51,11 +51,6 @@ export const ES: Record<MessageKey, string> = {
   savePageExisting: 'Este enlace ya está en Notas.',
   savePageUnavailable: 'No se puede guardar esta dirección.',
   savePageFailed: 'No se pudo guardar el enlace. Inténtalo de nuevo.',
-  pageSummaryDraft: 'Preparar solicitud de resumen',
-  pageSummaryDraftUnavailable:
-    'Abre Berga con el campo de mensaje vacío para preparar la solicitud.',
-  pageSummaryPrompt:
-    'Resume esta página pública en tres puntos: {url}. Usa solo contenido accesible sin iniciar sesión y avísame si la página no está disponible.',
   closeSavePage: 'Cerrar aviso',
   annotate: 'Anotar pantalla',
   annotating: 'Anotando…',

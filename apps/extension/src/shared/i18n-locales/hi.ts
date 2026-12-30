@@ -51,10 +51,6 @@ export const HI: Record<MessageKey, string> = {
   savePageExisting: 'यह लिंक पहले से नोट्स में है।',
   savePageUnavailable: 'यह पता सहेजा नहीं जा सकता।',
   savePageFailed: 'लिंक सहेजा नहीं जा सका। फिर कोशिश करें।',
-  pageSummaryDraft: 'सारांश का अनुरोध तैयार करें',
-  pageSummaryDraftUnavailable: 'अनुरोध तैयार करने के लिए Berga खोलें और संदेश का फ़ील्ड खाली रखें।',
-  pageSummaryPrompt:
-    'इस सार्वजनिक पेज का तीन बिंदुओं में सारांश दें: {url}। केवल वह सामग्री इस्तेमाल करें जो साइन इन किए बिना उपलब्ध है। पेज उपलब्ध न हो तो बताएं।',
   closeSavePage: 'सूचना बंद करें',
   annotate: 'स्क्रीन पर नोट लगाएँ',
   annotating: 'नोट लगाया जा रहा है…',

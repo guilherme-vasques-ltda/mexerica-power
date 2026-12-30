@@ -51,10 +51,6 @@ export const PL: Record<MessageKey, string> = {
   savePageExisting: 'Ten link jest już w Notatkach.',
   savePageUnavailable: 'Nie można zapisać tego adresu.',
   savePageFailed: 'Nie udało się zapisać linku. Spróbuj ponownie.',
-  pageSummaryDraft: 'Przygotuj prośbę o podsumowanie',
-  pageSummaryDraftUnavailable: 'Otwórz Bergę z pustym polem wiadomości, aby przygotować prośbę.',
-  pageSummaryPrompt:
-    'Podsumuj tę publiczną stronę w trzech punktach: {url}. Użyj tylko treści dostępnych bez logowania i daj znać, jeśli strona jest niedostępna.',
   closeSavePage: 'Zamknij powiadomienie',
   annotate: 'Zaznacz na ekranie',
   annotating: 'Zaznaczanie…',

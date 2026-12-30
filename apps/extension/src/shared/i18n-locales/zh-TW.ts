@@ -51,10 +51,6 @@ export const ZH_TW: Record<MessageKey, string> = {
   savePageExisting: '這個連結已在筆記中。',
   savePageUnavailable: '無法儲存這個網址。',
   savePageFailed: '無法儲存連結。請再試一次。',
-  pageSummaryDraft: '擬寫摘要請求',
-  pageSummaryDraftUnavailable: '開啟 Berga 並清空訊息輸入欄，即可擬寫請求。',
-  pageSummaryPrompt:
-    '請用三點概述此公開頁面：{url}。只使用不必登入即可取得的內容。如果無法開啟頁面，請告知我。',
   closeSavePage: '關閉提示',
   annotate: '標註螢幕',
   annotating: '標註中…',

@@ -9,13 +9,21 @@ import { queryClient } from '../../lib/query/client'
 import { denied, notesCapabilityQuery, notesKeys, notesListQuery } from './client'
 import { dropScopeDrafts } from './drafts'
 import { NotesContent } from './NotesContent'
+import { SavedPageSummaryContext } from './SavedPageSummary'
 
 import type { NotesScope } from './contract'
+import type { OpenSummaryDraft } from './SavedPageSummary'
 
-type Props = { scope: NotesScope }
+type Props = { scope: NotesScope; openSummaryDraft?: OpenSummaryDraft }
 
-export function PersonalNotesPage({ scope }: Props) {
-  return <ScopedNotes key={JSON.stringify(notesKeys.all(scope))} scope={scope} />
+export function PersonalNotesPage({ scope, openSummaryDraft }: Props) {
+  return (
+    <SavedPageSummaryContext
+      value={openSummaryDraft ? { scope, openDraft: openSummaryDraft } : null}
+    >
+      <ScopedNotes key={JSON.stringify(notesKeys.all(scope))} scope={scope} />
+    </SavedPageSummaryContext>
+  )
 }
 
 function ScopedNotes({ scope }: Props) {

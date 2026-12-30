@@ -977,7 +977,6 @@ function renderMainShell(): void {
     <div id="error-banner" class="error-banner" role="alert" hidden></div>
     <div id="save-page-feedback" class="save-page-feedback" hidden>
       <span role="status"></span>
-      <button id="btn-summary-draft" type="button" class="chip-btn" hidden>${t('pageSummaryDraft')}</button>
       <button id="btn-close-save-page" type="button" class="icon-btn" aria-label="${t('closeSavePage')}">${ICONS.x}</button>
     </div>
 
@@ -1342,21 +1341,6 @@ function bindShellEvents(): void {
         ? { client, teamId: activeTeamId, userId: auth.user.id }
         : null,
     tab: resolveCurrentTab,
-    summaryAvailable: () => Boolean(bergaSessionId),
-    prepareSummary: async (prompt, current) => {
-      const target = bergaSessionId
-      const draftIsEmpty = () =>
-        !input.value.trim() && !attachedPage && !attachedFiles.length && voiceState === 'idle'
-
-      if (!target || !draftIsEmpty()) return false
-      if (activeSessionId !== target && !(await selectConversationTarget(target))) return false
-      if (!current() || activeSessionId !== target || !draftIsEmpty()) return false
-      input.value = prompt
-      input.focus()
-      updateSendButton()
-
-      return true
-    },
   })
 
   refreshReadLater = updateReadLater
@@ -1408,7 +1392,6 @@ function bindShellEvents(): void {
   teamSel.addEventListener('change', async () => {
     cancelActiveVoice()
     activeTeamId = teamSel.value
-    bergaSessionId = ''
     updateReadLater()
     await saveSettings({ lastTeamId: activeTeamId, lastSessionId: undefined })
     await loadWorkspaceData(activeTeamId)

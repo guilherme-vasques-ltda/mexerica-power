@@ -12,6 +12,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { MAX_BODY } from './contract'
+import { SavedPageSummary } from './SavedPageSummary'
 
 import type { NoteFields } from './contract'
 
@@ -19,10 +20,12 @@ import type { NoteFields } from './contract'
 export function NoteBody({
   draft,
   readOnly,
+  canRequestSummary,
   edit,
 }: {
   draft: NoteFields
   readOnly: boolean
+  canRequestSummary: boolean
   edit: (next: Partial<NoteFields>) => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -55,16 +58,18 @@ export function NoteBody({
   return (
     <>
       {link && (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="self-start"
-          onClick={() =>
-            void api.appOpenExternal(link.href).catch(() => toast.error(t('Failed to open link')))
-          }
-        >
-          {t('Open in browser')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              void api.appOpenExternal(link.href).catch(() => toast.error(t('Failed to open link')))
+            }
+          >
+            {t('Open in browser')}
+          </Button>
+          {canRequestSummary && <SavedPageSummary link={link} />}
+        </div>
       )}
       <textarea
         autoFocus={editing}

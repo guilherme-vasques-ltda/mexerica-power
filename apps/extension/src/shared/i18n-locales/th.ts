@@ -51,10 +51,6 @@ export const TH: Record<MessageKey, string> = {
   savePageExisting: 'มีลิงก์นี้ในโน้ตแล้ว',
   savePageUnavailable: 'บันทึกที่อยู่นี้ไม่ได้',
   savePageFailed: 'บันทึกลิงก์ไม่สำเร็จ ลองอีกครั้ง',
-  pageSummaryDraft: 'ร่างคำขอสรุป',
-  pageSummaryDraftUnavailable: 'เปิด Berga โดยเว้นช่องข้อความว่างไว้เพื่อร่างคำขอ',
-  pageSummaryPrompt:
-    'สรุปหน้าเว็บสาธารณะนี้เป็นสามข้อ: {url} ใช้เฉพาะเนื้อหาที่เข้าถึงได้โดยไม่ต้องเข้าสู่ระบบ และแจ้งหากเปิดหน้าเว็บไม่ได้',
   closeSavePage: 'ปิดการแจ้งเตือน',
   annotate: 'ทำเครื่องหมายหน้าจอ',
   annotating: 'กำลังทำเครื่องหมาย…',

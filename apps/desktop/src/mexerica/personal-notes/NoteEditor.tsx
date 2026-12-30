@@ -248,7 +248,12 @@ export function NoteEditor({
         onChange={edit}
       />
       <div className="note-paper" data-color={draft.color || undefined}>
-        <NoteBody draft={draft} readOnly={status === 'conflict'} edit={edit} />
+        <NoteBody
+          draft={draft}
+          readOnly={status === 'conflict'}
+          canRequestSummary={status === 'saved' && !offline}
+          edit={edit}
+        />
       </div>
       <MeetingNextSteps scope={scope} id={note.id} draft={draft} disabled={offline} />
       <div className="flex items-center gap-2">

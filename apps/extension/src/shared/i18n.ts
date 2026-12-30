@@ -72,10 +72,6 @@ const PT_BR = {
   savePageExisting: 'Este link já está nas Notas.',
   savePageUnavailable: 'Este endereço não pode ser guardado.',
   savePageFailed: 'Não foi possível guardar o link. Tente de novo.',
-  pageSummaryDraft: 'Preparar pedido de resumo',
-  pageSummaryDraftUnavailable: 'Abra o Berga com o campo de mensagem vazio para preparar o pedido.',
-  pageSummaryPrompt:
-    'Resuma esta página pública em três pontos: {url}. Use apenas conteúdo acessível sem login e avise se a página não estiver disponível.',
   closeSavePage: 'Fechar aviso',
   annotate: 'Anotar tela',
   annotating: 'Anotando…',
@@ -306,10 +302,6 @@ const EN: Record<keyof typeof PT_BR, string> = {
   savePageExisting: 'This link is already in Notes.',
   savePageUnavailable: 'This address cannot be saved.',
   savePageFailed: 'Could not save the link. Try again.',
-  pageSummaryDraft: 'Draft summary request',
-  pageSummaryDraftUnavailable: 'Open Berga with an empty message field to prepare the request.',
-  pageSummaryPrompt:
-    'Summarize this public page in three points: {url}. Use only content available without signing in, and tell me if the page is unavailable.',
   closeSavePage: 'Dismiss notice',
   annotate: 'Annotate',
   annotating: 'Annotating…',

@@ -13,7 +13,6 @@ class ElementFixture extends EventTarget {
   disabled = false
   isConnected = true
   textContent = ''
-  onclick: (() => unknown) | null = null
   children = new Map<string, ElementFixture>()
 
   querySelector(selector: string) {
@@ -25,7 +24,6 @@ class ElementFixture extends EventTarget {
   click() {
     if (this.disabled || this.hidden) return
     this.dispatchEvent(new Event('click'))
-    void this.onclick?.()
   }
 }
 
@@ -111,14 +109,12 @@ test('concurrent captures target one note and a repeated capture respects edits'
   expect(apply).toHaveLength(3)
 })
 
-test('the mounted button ignores a second click and prepares a draft only on request', async () => {
+test('the mounted save button ignores a second click and drops results after an account switch', async () => {
   const root = new ElementFixture()
   const button = new ElementFixture()
   const row = new ElementFixture()
   const status = new ElementFixture()
-  const summary = new ElementFixture()
   const close = new ElementFixture()
-  const prepared: string[] = []
   const writes: NotesOperation[] = []
   const waitingTab = Promise.withResolvers<{ url: string }>()
   const client = {
@@ -133,19 +129,11 @@ test('the mounted button ignores a second click and prepares a draft only on req
   root.children.set('#btn-save-page', button)
   root.children.set('#save-page-feedback', row)
   row.children.set('[role=status]', status)
-  row.children.set('#btn-summary-draft', summary)
   row.children.set('#btn-close-save-page', close)
   const refresh = mountReadLater({
     root: root as unknown as ParentNode,
     context: () => ({ client, userId, teamId: 'team' }),
     tab: () => tab.promise,
-    summaryAvailable: () => true,
-    prepareSummary: async (draft, current) => {
-      if (!current()) return false
-      prepared.push(draft)
-
-      return true
-    },
   })
 
   refresh()
@@ -156,11 +144,6 @@ test('the mounted button ignores a second click and prepares a draft only on req
   await until(() => !button.disabled)
   expect(writes).toHaveLength(1)
   expect(status.textContent).toBe('Link guardado nas Notas.')
-  expect(prepared).toEqual([])
-  summary.click()
-  await until(() => row.hidden)
-  expect(prepared).toEqual([expect.stringContaining('https://public.example.org/guide')])
-  expect(writes).toHaveLength(1)
 
   tab = Promise.withResolvers()
   button.click()
