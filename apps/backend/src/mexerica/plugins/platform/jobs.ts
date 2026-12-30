@@ -7,7 +7,7 @@ import { pluginStore } from './store'
 
 import type { JobsDeps } from './jobs-model'
 
-export { JOB_LIMITS, UncertainEffect, backoff } from './jobs-model'
+export { JOB_LIMITS, JobNotDispatched, UncertainEffect, backoff } from './jobs-model'
 export type { JobKind, JobRun, JobsDeps } from './jobs-model'
 export { createJobs } from './jobs-engine'
 

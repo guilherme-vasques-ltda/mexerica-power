@@ -74,6 +74,17 @@ expect(Object.keys(stored().notes!)).toHaveLength(1)
 Run the SDK's own tests, which include the example and this guide's walkthrough, with
 `bun test` in this folder.
 
+## Interrupted scheduled jobs
+
+The platform records each scheduled attempt before calling the handler. If a write loses its reply
+or times out, the host keeps that attempt pending for verification, including after a restart.
+Read-only jobs and writes that the handler verifies it never dispatched can retry under their usual
+backoff.
+
+A verified decision identifies one attempt in one instance. If the write already happened, the
+next run uses the normal schedule. A verified absence can permit another attempt while the same
+generation is still active. Reactivating the instance never retries an older uncertain write.
+
 ## The example
 
 `examples/notes-digest/` is written from scratch around a fictional notes plugin, with no network,

@@ -21,6 +21,9 @@ export class UncertainEffect extends Error {
   }
 }
 
+/** The handler verified that it did not dispatch any external effect. */
+export class JobNotDispatched extends Error {}
+
 export type JobRun = { signal: AbortSignal; attempt: number; runKey: string }
 export type JobKind = 'read' | 'effect'
 

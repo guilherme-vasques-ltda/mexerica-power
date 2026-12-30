@@ -8,7 +8,14 @@ import { closeDb, connectDb, db } from '@/lib/db'
 
 import { ACTIVITY_COLLECTION, pluginActivity } from './activity'
 import { createEvents } from './events'
-import { JOB_LIMITS, UncertainEffect, backoff, createJobs, startPlatformWork } from './jobs'
+import {
+  JOB_LIMITS,
+  JobNotDispatched,
+  UncertainEffect,
+  backoff,
+  createJobs,
+  startPlatformWork,
+} from './jobs'
 import { createLifecycle } from './lifecycle'
 import { FIXTURE_ID, fixtureManifest } from './lifecycle.fixture'
 import { decide } from './policy'
@@ -23,6 +30,7 @@ import type { InstanceKey, InstanceRow } from './store'
 import type { JobRow } from './work'
 
 const run = new ObjectId().toHexString()
+const start = Date.now()
 const EVENT = `${FIXTURE_ID}.changed`
 const teams: string[] = []
 let n = 0
@@ -44,7 +52,7 @@ const instanceOf = async (key: InstanceKey): Promise<InstanceRow | undefined> =>
 type Probe = {
   runs: number
   delivered: string[]
-  during?: () => Promise<unknown>
+  during?: (run: JobRun) => Promise<unknown>
   fail?: () => unknown
 }
 
@@ -58,14 +66,14 @@ function setup() {
     subjectId: teamId,
   }
   const probe: Probe = { runs: 0, delivered: [] }
-  const clock = { at: Date.parse('2026-12-21T10:00:00Z') }
+  const clock = { at: start }
   let events!: ReturnType<typeof createEvents>
   const module: PluginModule = {
     activate(host) {
-      host.handler('job:sync', async (_input, guard) => {
+      host.handler('job:sync', async (input, guard) => {
         await guard()
         probe.runs++
-        await probe.during?.()
+        await probe.during?.(input as JobRun)
         if (probe.fail) throw probe.fail()
       })
       host.listener(() =>
@@ -179,6 +187,7 @@ describe('jobs', () => {
     const s = setup()
 
     await activeInstance(s)
+    s.kinds.current = 'read'
     s.clock.at += 61_000
     s.probe.during = async () => {
       await s.lifecycle.deactivate(op(s.key, 'off'))
@@ -243,6 +252,7 @@ describe('jobs', () => {
     const s = setup()
 
     await activeInstance(s)
+    s.kinds.current = 'read'
     s.probe.fail = () => new Error('boom')
     s.clock.at += 61_000
     await s.jobs().tick()
@@ -259,6 +269,47 @@ describe('jobs', () => {
     expect((await row(s))!.nextRunAt.getTime()).toBe(s.clock.at + 60_000)
   })
 
+  test('an effect with a failed transport stays pending after restart even before the deadline', async () => {
+    const s = setup()
+    const dispatched: string[] = []
+
+    await activeInstance(s)
+    s.probe.during = async ({ runKey, signal }) => {
+      expect(signal.aborted).toBe(false)
+      dispatched.push(runKey)
+      throw new Error('simulated write acknowledged outside before connection failure')
+    }
+    s.clock.at += 61_000
+    await s.jobs().tick()
+    const restarted = s.jobs('new-process')
+    const [runKey] = dispatched
+
+    expect(await restarted.pending(s.teamId)).toMatchObject([{ runKey }])
+    s.clock.at += backoff(1) + 1
+    await restarted.tick()
+    expect(dispatched).toEqual([runKey!])
+  })
+
+  test('an effect can retry after an explicit failure before dispatch', async () => {
+    const s = setup()
+
+    await activeInstance(s)
+    s.probe.fail = () =>
+      new JobNotDispatched('simulated missing transport before requesting a write')
+    s.clock.at += 61_000
+    await s.jobs().tick()
+    expect(await s.jobs().pending(s.teamId)).toEqual([])
+    expect(await row(s)).toMatchObject({
+      state: 'idle',
+      attempts: 1,
+      nextRunAt: new Date(s.clock.at + backoff(1)),
+    })
+    s.probe.fail = undefined
+    s.clock.at += backoff(1)
+    await s.jobs().tick()
+    expect(s.probe.runs).toBe(2)
+  })
+
   test('an uncertain effect is not repeated: it becomes a pending item until resolved', async () => {
     const s = setup()
 
@@ -271,13 +322,177 @@ describe('jobs', () => {
     s.clock.at += 10 * 60_000
     await s.jobs().tick()
     expect(s.probe.runs).toBe(1)
-    expect(await s.jobs().pending(s.teamId)).toEqual([
-      { pluginId: FIXTURE_ID, instanceId: 'main', jobId: 'sync' },
-    ])
+    const pending = (await s.jobs().pending(s.teamId))[0]!
+
+    expect(pending).toMatchObject({ pluginId: FIXTURE_ID, instanceId: 'main', jobId: 'sync' })
+    expect(pending.runKey).toBeString()
     await s.lifecycle.deactivate(op(s.key, 'off'))
     expect(await row(s)).toMatchObject({ state: 'uncertain' })
-    expect(await s.jobs().resolvePending(s.key, 'sync')).toBe(true)
-    expect(await row(s)).toMatchObject({ state: 'idle' })
+    expect(await s.jobs().resolvePending(s.key, pending, 'executed')).toBe(true)
+    expect(await row(s)).toBeNull()
+  })
+
+  test('a timed out write stays pending across restart and a late reply until its exact occurrence is resolved', async () => {
+    const s = setup()
+    const other = setup()
+    const dispatched = Promise.withResolvers<JobRun>()
+    const late = Promise.withResolvers<void>()
+
+    await activeInstance(s)
+    await work().updateOne({ _id: jobRowId(s.key, 'sync') }, { $set: { timeoutSeconds: 1 } })
+    s.probe.during = async (run) => {
+      dispatched.resolve(run)
+      await late.promise
+    }
+    s.clock.at += 61_000
+    const first = s.jobs().tick()
+    const { runKey, signal } = await dispatched.promise
+    expect(await row(s)).toMatchObject({ state: 'running', runKey })
+    await first
+    expect(signal.aborted).toBe(true)
+
+    const restarted = s.jobs('new-process')
+    const pending = (await restarted.pending(s.teamId))[0]!
+    const due = (await row(s))!.nextRunAt.getTime()
+
+    expect(pending).toMatchObject({ jobId: 'sync', generation: 0, runKey })
+    await work().insertOne({
+      ...(await row(s))!,
+      _id: jobRowId(other.key, 'sync'),
+      teamId: other.teamId,
+      runKey: 'other-occurrence',
+    })
+    expect(await restarted.resolvePending(other.key, pending, 'executed')).toBe(false)
+    expect(await restarted.pending(other.teamId)).toMatchObject([{ runKey: 'other-occurrence' }])
+    late.resolve()
+    await restarted.tick()
+    expect(await row(s)).toMatchObject({ state: 'uncertain', runKey })
+    expect(s.probe.runs).toBe(1)
+    expect(await restarted.resolvePending(s.key, { ...pending, generation: 1 }, 'executed')).toBe(
+      false,
+    )
+    expect(
+      (
+        await Promise.all([
+          restarted.resolvePending(s.key, pending, 'executed'),
+          s.jobs('other-process').resolvePending(s.key, pending, 'executed'),
+        ])
+      ).sort(),
+    ).toEqual([false, true])
+    expect(await row(s)).toMatchObject({
+      state: 'idle',
+      attempts: 0,
+      nextRunAt: new Date(due + 60_000),
+    })
+    await restarted.tick()
+    expect(s.probe.runs).toBe(1)
+
+    s.probe.during = undefined
+    s.probe.fail = () => new UncertainEffect()
+    s.clock.at = due + 60_000
+    await restarted.tick()
+    const next = (await restarted.pending(s.teamId))[0]!
+
+    expect(next.runKey).not.toBe(runKey)
+    expect(await restarted.resolvePending(s.key, pending, 'not-executed')).toBe(false)
+    expect(await restarted.resolvePending(s.key, next, 'not-executed')).toBe(true)
+    s.probe.fail = undefined
+    s.clock.at++
+    await restarted.tick()
+    expect(s.probe.runs).toBe(3)
+  })
+
+  test('deactivation preserves an in-flight effect and reactivation waits for its decision', async () => {
+    const s = setup()
+    const dispatched = Promise.withResolvers<JobRun>()
+    const late = Promise.withResolvers<void>()
+
+    await activeInstance(s)
+    s.probe.during = async (run) => {
+      dispatched.resolve(run)
+      await late.promise
+    }
+    s.clock.at += 61_000
+    const finished = s.jobs().tick()
+    const { runKey } = await dispatched.promise
+
+    await s.lifecycle.deactivate(op(s.key, 'off'))
+    await s.lifecycle.activate(op(s.key, 'on'), consent)
+    expect(await row(s)).toMatchObject({ state: 'uncertain', runKey, generation: 0 })
+    late.resolve()
+    await finished
+    const pending = (await s.jobs().pending(s.teamId))[0]!
+
+    expect(await s.jobs().resolvePending(s.key, pending, 'not-executed')).toBe(false)
+    expect(await row(s)).toMatchObject({ state: 'uncertain', generation: 0, runKey })
+    expect(await s.jobs().resolvePending(s.key, pending, 'executed')).toBe(true)
+    expect(await row(s)).toMatchObject({
+      state: 'idle',
+      generation: 1,
+      nextRunAt: new Date(s.clock.at + 60_000),
+    })
+    await s.jobs().tick()
+    expect(s.probe.runs).toBe(1)
+  })
+
+  test('reactivation replaces a retry authorized during deactivation with the normal schedule', async () => {
+    const s = setup()
+    const checked = Promise.withResolvers<void>()
+    const finishCheck = Promise.withResolvers<void>()
+
+    await activeInstance(s)
+    s.probe.fail = () => new UncertainEffect()
+    s.clock.at += 61_000
+    await s.jobs().tick()
+    const [pending] = await s.jobs().pending(s.teamId)
+    const reviewer = createJobs({
+      manifest: () => manifest,
+      instance: async (key) => {
+        const snapshot = await instanceOf(key)
+        checked.resolve()
+        await finishCheck.promise
+
+        return snapshot
+      },
+      run: async () => {},
+      now: () => s.clock.at,
+    })
+    const resolution = reviewer.resolvePending(s.key, pending!, 'not-executed')
+
+    await checked.promise
+    await s.lifecycle.deactivate(op(s.key, 'off'))
+    finishCheck.resolve()
+    await resolution
+    await s.lifecycle.activate(op(s.key, 'on'), consent)
+    expect(await row(s)).toMatchObject({
+      state: 'idle',
+      generation: 1,
+      nextRunAt: new Date(s.clock.at + 60_000),
+    })
+    await s.jobs().tick()
+    expect(s.probe.runs).toBe(1)
+  })
+
+  test('a timed out read retries with its normal backoff', async () => {
+    const s = setup()
+
+    await activeInstance(s)
+    s.kinds.current = 'read'
+    await work().updateOne({ _id: jobRowId(s.key, 'sync') }, { $set: { timeoutSeconds: 1 } })
+    s.probe.during = ({ signal }) =>
+      new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
+    s.clock.at += 61_000
+    await s.jobs().tick()
+    expect(await s.jobs().pending(s.teamId)).toEqual([])
+    expect(await row(s)).toMatchObject({
+      state: 'idle',
+      attempts: 1,
+      nextRunAt: new Date(s.clock.at + backoff(1)),
+    })
+    s.probe.during = undefined
+    s.clock.at += backoff(1)
+    await s.jobs().tick()
+    expect(s.probe.runs).toBe(2)
   })
 
   test('after a crash an expired lease is retried only for a read job', async () => {
@@ -304,6 +519,13 @@ describe('jobs', () => {
       await s.jobs().tick()
       expect(s.probe.runs).toBe(runs)
       expect(await row(s)).toMatchObject({ state })
+      if (kind === 'effect') {
+        const pending = (await s.jobs().pending(s.teamId))[0]!
+
+        expect(pending.runKey).toBeNull()
+        expect(await s.jobs().resolvePending(s.key, pending, 'not-executed')).toBe(false)
+        expect(await s.jobs().resolvePending(s.key, pending, 'executed')).toBe(true)
+      }
     }
   })
 
