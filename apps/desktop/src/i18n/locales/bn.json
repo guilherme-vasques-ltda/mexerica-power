@@ -271,6 +271,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "একটি সুরক্ষিত উইন্ডো খোলা আছে, যেমন ব্যাংক বা পাসওয়ার্ড ম্যানেজার। সেটি মিনিমাইজ করে আবার চেষ্টা করুন।",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "একটি সর্বজনীন সংগ্রহস্থল, ফোল্ডার বা গাছ URL, যেমন মালিক/রেপো বা মালিক/রেপো#রেফ।",
   "A quicker way to connect.": "সংযোগ করার একটি দ্রুত উপায়।",
+  "A reply can have up to {count} files.": "একটি উত্তরে সর্বোচ্চ {count}টি ফাইল থাকতে পারে।",
   "A reply is already being sent for this proposal.": "ইতিমধ্যেই এই প্রস্তাবের উত্তর পাঠানো হচ্ছে৷",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "লিঙ্ক করা Slack থ্রেডে একটি উত্তর প্রগতিশীল। উত্তর শেষ হলে আবার আপনার বার্তা পাঠান।",
   "A reply was already sent for this proposal.": "ইতিমধ্যেই এই প্রস্তাবের উত্তর পাঠানো হয়েছে।",

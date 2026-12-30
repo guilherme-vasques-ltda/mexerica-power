@@ -271,6 +271,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "은행이나 비밀번호 관리자 같은 보호된 창이 열려 있습니다. 최소화한 뒤 다시 시도하세요.",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "공개 저장소, 폴더 또는 tree URL (예: owner/repo, owner/repo#ref).",
   "A quicker way to connect.": "더 빠르게 연결하는 방법입니다.",
+  "A reply can have up to {count} files.": "답변 하나에 파일을 최대 {count}개까지 첨부할 수 있습니다.",
   "A reply is already being sent for this proposal.": "이 제안에 대한 답장이 이미 전송 중입니다.",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "연결된 Slack 스레드에서 답장하는 중입니다. 답장이 끝나면 메시지를 다시 보내세요.",
   "A reply was already sent for this proposal.": "이 제안에 대한 답장이 이미 전송되었습니다.",

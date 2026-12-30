@@ -271,6 +271,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "Открыто защищённое окно, например банка или менеджера паролей. Сверните его и повторите попытку.",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "Публичный репозиторий, папка или дерево URL, например. владелец/репо или владелец/репо#ref.",
   "A quicker way to connect.": "Более быстрый способ подключения.",
+  "A reply can have up to {count} files.": "К одному ответу можно прикрепить до {count} файлов.",
   "A reply is already being sent for this proposal.": "Ответ на это предложение уже отправлен.",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "Ответ находится в процессе обработки в связанной теме Slack. Отправьте сообщение еще раз, как только ответ будет готов.",
   "A reply was already sent for this proposal.": "На это предложение уже был отправлен ответ.",

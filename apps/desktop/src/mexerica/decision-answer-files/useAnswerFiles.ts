@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { expires, newFile, ready } from './answerFile'
+import { ANSWER_FILE_LIMIT, chooseAnswerFilePaths, expires, newFile, ready } from './answerFile'
 import {
+  carryMatchingFiles,
+  draftKey,
   followFiles,
   forgetOlderFiles,
   interruptDraftUploads,
@@ -12,7 +14,6 @@ import {
 import { orderAnswerFiles } from './photoText.ts'
 
 import { api } from '../../api'
-import { accountScoped } from '../../app/accountStorage'
 import { isImageAttachmentPath } from '../../components/agent/panel/attachments'
 import { clipboardFiles, saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
 import { toast } from '../../components/ui/toast'
@@ -20,6 +21,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import type { AnswerFile, AnswerFilesPlace } from './answerFile'
+import type { AnswerFilesDraft } from './drafts.ts'
 import type { AttachmentProgress } from '../files/attachment-upload'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type {
@@ -29,31 +31,22 @@ import type {
 
 export type { AnswerFile, AnswerFilesPlace } from './answerFile'
 
-type Draft = { key: string; files: AnswerFile[]; restored: boolean }
-
-const MAX_FILES = 20
-
 /** A ready file belongs to the specific question and revision that opened its upload. */
-export function useAnswerFiles(place?: AnswerFilesPlace) {
+export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly DecisionQuestion[]) {
   const userId = useCurrentUser()?.id
-  const key =
-    place && userId
-      ? accountScoped(
-          JSON.stringify([userId, place.teamId, place.sessionId, place.requestId, place.revision]),
-        )
-      : ''
+  const key = draftKey(place, userId)
   const restore = () => {
     const files = savedDraft(key) ?? []
 
-    return { key, files, restored: files.length > 0 }
+    return { key, files, restored: files.length > 0, place, questions }
   }
-  const [draft, setDraft] = useState<Draft>(restore)
+  const [draft, setDraft] = useState<AnswerFilesDraft>(restore)
   const [now, setNow] = useState(Date.now)
-  const current = draft.key === key ? draft : restore()
+  const current = draft.key === key ? draft : carryMatchingFiles(restore(), draft, userId)
 
   if (draft.key !== key) setDraft(current)
   const { files, restored } = current
-  const state = useRef<Draft>(current)
+  const state = useRef<AnswerFilesDraft>(current)
   const lifetime = useRef<symbol>(undefined)
   const active = useRef(new Set<string>())
   const [preparing, setPreparing] = useState<readonly { key: string; index: number }[]>([])
@@ -63,12 +56,14 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   useLayoutEffect(() => {
     lifetime.current = key ? Symbol('answer file editor') : undefined
+    if (place && current.carried && savedDraft(key) === undefined)
+      touchDraft(key, place, current.files)
     if (place) forgetOlderFiles(place)
     const files = () => state.current.files
     const unfollow = followFiles(key, files, (next) => {
       for (const id of active.current)
         if (!next.some((file) => file.transferId === id)) active.current.delete(id)
-      state.current = { key, files: next, restored: false }
+      state.current = { key, files: next, restored: false, place, questions }
       setDraft(state.current)
     })
 
@@ -108,7 +103,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   function change(update: (files: readonly AnswerFile[]) => AnswerFile[]) {
     if (state.current.key !== key) return
-    const next = { key, files: update(state.current.files), restored: false }
+    const next = { key, files: update(state.current.files), restored: false, place, questions }
 
     state.current = next
     if (place) touchDraft(key, place, next.files)
@@ -165,11 +160,13 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   function add(index: number, paths: string[], inline = false) {
     if (!key || state.current.key !== key) return []
-    const existing = state.current.files
-    const next: AnswerFile[] = [...new Set(paths)]
-      .filter((path) => !existing.some((file) => file.index === index && file.path === path))
-      .slice(0, MAX_FILES - existing.length)
-      .map((path) => newFile(index, path, inline))
+    const selected = chooseAnswerFilePaths(state.current.files, index, paths)
+
+    if (selected.overflow)
+      toast.info(t('A reply can have up to {count} files.', { count: ANSWER_FILE_LIMIT }))
+    const next = selected.paths.map((path) => newFile(index, path, inline))
+
+    if (!next.length) return []
 
     change((list) => [...list, ...next])
     for (const file of next) void upload(file)
@@ -269,8 +266,6 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
         : { choices: picked }
     })
 
-    if (files.length) touchDraft(key, place, files)
-
     return perQuestion.length === 1 ? perQuestion[0] : { questions: perQuestion }
   }
 
@@ -279,8 +274,9 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     expired: (file: AnswerFile) => file.state === 'ready' && !ready(file, now),
     files,
     restored,
+    carried: current.carried ? files.map((file) => file.index) : undefined,
     total: files.length,
-    limit: MAX_FILES,
+    limit: ANSWER_FILE_LIMIT,
     choose,
     paste,
     remove,
@@ -292,6 +288,9 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     isAnswered,
     missing,
     withFiles,
+    holdForSend: () => {
+      if (files.length) change((list) => list.map((file) => ({ ...file, submitted: true })))
+    },
   }
 }
 

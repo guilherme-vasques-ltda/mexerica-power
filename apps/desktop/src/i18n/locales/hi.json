@@ -271,6 +271,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "कोई सुरक्षित विंडो खुली है, जैसे बैंक या पासवर्ड मैनेजर। उसे मिनिमाइज़ करें और फिर कोशिश करें।",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "एक सार्वजनिक भंडार, फ़ोल्डर या पेड़ URL, उदा. स्वामी/रेपो या स्वामी/रेपो#रेफ.",
   "A quicker way to connect.": "कनेक्ट करने का एक तेज़ तरीका.",
+  "A reply can have up to {count} files.": "एक जवाब में अधिकतम {count} फ़ाइलें हो सकती हैं।",
   "A reply is already being sent for this proposal.": "इस प्रस्ताव का जवाब पहले ही भेजा जा रहा है.",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "लिंक किए गए Slack थ्रेड में एक उत्तर प्रगति पर है। उत्तर समाप्त होने पर अपना संदेश दोबारा भेजें।",
   "A reply was already sent for this proposal.": "इस प्रस्ताव का जवाब पहले ही भेजा जा चुका था.",
