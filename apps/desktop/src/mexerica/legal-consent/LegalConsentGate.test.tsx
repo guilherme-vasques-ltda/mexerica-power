@@ -80,6 +80,7 @@ Object.defineProperty(dom, 'api', {
 
 const { keyBlockedByConsent } = await import('./consentCover')
 const { LegalConsentGate } = await import('./LegalConsentGate')
+const { setStorageAccount } = await import('../../app/accountStorage')
 const { createRoot } = await import('react-dom/client')
 
 const body = dom.document.body
@@ -228,6 +229,36 @@ test('opening without internet says so, and opens by itself when it returns', as
   assert.equal(cover(), null)
   assert.ok(draft())
   await act(async () => root.unmount())
+})
+
+test('an account that had accepted goes in at once, and a new version covers what it opened', async () => {
+  setStorageAccount('u@https://a.example')
+  const first = await open()
+
+  await act(async () => first.unmount())
+  assert.equal(refreshes, 0)
+
+  const { promise, resolve: answer } = Promise.withResolvers<unknown>()
+  const read = window.api.mexericaLegalConsentRead
+
+  window.api.mexericaLegalConsentRead = () => promise as never
+  const root = await open()
+  const field = draft()
+
+  assert.equal(cover(), null)
+  assert.ok(field)
+  window.api.mexericaLegalConsentRead = read
+  accepted = false
+  await act(async () => answer({ supported: true, status: status(false) }))
+  assert.ok(cover())
+  assert.equal(draft(), field)
+
+  await acceptBoth()
+  assert.equal(cover(), null)
+  assert.equal(refreshes, 1)
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
 })
 
 test('no key reaches the covered workspace, and the dialogs over the screen keep theirs', () => {

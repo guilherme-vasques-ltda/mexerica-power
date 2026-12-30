@@ -11,6 +11,8 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
+import { keepConsent, keptConsent } from '../opening/kept'
+
 import { COVER_ATTR, coverOpen, setCoverOpen } from './consentCover'
 import { LegalConsentStep } from './LegalConsentStep'
 
@@ -24,7 +26,8 @@ type GateOutcome =
 
 /** Blocks signed-in access until the account accepts the current Terms of Service and Privacy Policy.
  * When the backend starts asking with the workspace open, the screen covers it: the workspace stays
- * mounted, with what the person was writing, and loads again once the account accepts. */
+ * mounted, with what the person was writing, and loads again once the account accepts. An account
+ * that had accepted when the app last asked goes in at once, and the answer covers it if that changed. */
 export function LegalConsentGate({
   userId,
   onLogout,
@@ -35,18 +38,28 @@ export function LegalConsentGate({
   children: ReactNode
 }) {
   const [attempt, setAttempt] = useState(0)
-  const [outcome, setOutcome] = useState<GateOutcome | null>(null)
-  const [enteredAs, setEnteredAs] = useState<string | null>(null)
+  const [known] = useState(keptConsent)
+  const [outcome, setOutcome] = useState<GateOutcome | null>(() =>
+    known ? { key: `${userId}:0`, kind: 'allowed' } : null,
+  )
+  const [enteredAs, setEnteredAs] = useState<string | null>(known ? userId : null)
   const requestKey = `${userId}:${String(attempt)}`
   const entered = enteredAs === userId
   const adding = useSyncExternalStore(subscribeAddAccount, addAccountRequest) !== null
 
-  const allow = useCallback(() => {
-    setOutcome({ key: requestKey, kind: 'allowed' })
-    setEnteredAs(userId)
-    // What was refused meanwhile reads again now, not on its next timer.
-    if (entered) void queryClient.invalidateQueries()
-  }, [entered, requestKey, userId])
+  const refused = useRef(false)
+
+  const allow = useCallback(
+    (version: string) => {
+      keepConsent(version)
+      setOutcome({ key: requestKey, kind: 'allowed' })
+      setEnteredAs(userId)
+      // What was refused meanwhile reads again now, not on its next timer.
+      if (entered && refused.current) void queryClient.invalidateQueries()
+      refused.current = false
+    },
+    [entered, requestKey, userId],
+  )
 
   const again = useCallback(() => setAttempt((n) => n + 1), [])
   const returnFocus = useRef<Element | null>(null)
@@ -54,6 +67,8 @@ export function LegalConsentGate({
   useEffect(
     () =>
       api.onMexericaLegalConsentChanged(() => {
+        refused.current = true
+        keepConsent(null)
         if (!coverOpen()) returnFocus.current = document.activeElement
         again()
       }),
@@ -68,13 +83,16 @@ export function LegalConsentGate({
       .then((res) => {
         if (!active) return
         if (!res.supported || res.status.allAccepted) {
-          allow()
+          allow(res.supported ? res.status.version : 'unsupported')
         } else {
+          refused.current = true
+          keepConsent(null)
           setOutcome({ key: requestKey, kind: 'needed', status: res.status })
         }
       })
       .catch(() => {
         if (!active) return
+        refused.current = true
         setOutcome({
           key: requestKey,
           kind: 'failed',
@@ -133,7 +151,11 @@ export function LegalConsentGate({
       <div className="titlebar-drag absolute inset-x-0 top-0 h-11" aria-hidden="true" />
       <div className="m-auto w-full">
         {current?.kind === 'needed' && (
-          <LegalConsentStep status={current.status} onAccepted={allow} onLogout={onLogout} />
+          <LegalConsentStep
+            status={current.status}
+            onAccepted={(next) => allow(next.version)}
+            onLogout={onLogout}
+          />
         )}
         {failed && (
           <div

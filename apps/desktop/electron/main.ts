@@ -104,6 +104,7 @@ import {
   startCalendlyNotices,
   startSkillPackNotices,
 } from './mexerica/main-channels'
+import { openingShown } from './mexerica/opening-shown.ts'
 import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
@@ -203,9 +204,11 @@ function clearDeferredStartupTimer() {
 }
 
 function startDeferredStartup() {
+  const shown = openingShown()
+
   initLocalDiagnostics()
   // Warm the shell env cache so the first local exec skips the shell probe.
-  void resolveShellEnv().catch(() => {})
+  void shown.then(() => resolveShellEnv()).catch(() => {})
   void initMainAnalytics().catch(() => {})
   captureMain('app_launched', {
     version: app.getVersion(),
@@ -217,7 +220,8 @@ function startDeferredStartup() {
   // The tunnel's first dial must already know the proxy.
   void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl())
     .catch(() => {})
-    .finally(initLocalRuntime)
+    .then(() => shown)
+    .then(initLocalRuntime)
   applyAppIcon(readAppIcon())
   setDockBadge(0)
   void installTray(showMainWindow).catch((err: unknown) => {
