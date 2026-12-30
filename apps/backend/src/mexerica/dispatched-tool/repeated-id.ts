@@ -21,7 +21,8 @@ export function callsById(provider: string | undefined) {
   return {
     tool: ({ toolCallId, acpCall, mcpToolId, rawInput }: ToolUpdate) => {
       // Only the runtime's own updates carry `acpCall`; the ones the server adds do not.
-      if (provider !== 'opencode' || !acpCall || !hasFields(rawInput)) return
+      // A shell call is announced with its folder alone, before its command is known.
+      if (provider !== 'opencode' || !acpCall || acpCall.started || !hasFields(rawInput)) return
       const call = JSON.stringify([mcpToolId ?? acpCall.callKind, rawInput])
 
       if ((calls.get(toolCallId) ?? call) !== call) repeated.add(toolCallId)

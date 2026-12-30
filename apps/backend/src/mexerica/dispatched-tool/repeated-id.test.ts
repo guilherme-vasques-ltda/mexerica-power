@@ -49,6 +49,8 @@ function turn(provider = 'opencode') {
   }
 
   return {
+    starts: (title: string, rawInput: Input, id = ID) =>
+      update(title, { sessionUpdate: 'tool_call', status: 'pending', rawInput }, id),
     runs: (title: string, rawInput: Input, id = ID) =>
       update(title, { status: 'in_progress', rawInput }, id),
     ends: (title: string, id = ID) => update(title, { status: 'completed', rawOutput: 'ok' }, id),
@@ -93,6 +95,14 @@ describe('a call asked about by an id that named another one', () => {
     one.runs(READ, read)
     expect(await one.asks(READ, read)).toBe('allowed')
     expect(await one.asks(READ, read)).toBe('allowed')
+  })
+  test('a shell call announced with its folder alone is one call', async () => {
+    const shell = turn()
+    const command = { command: 'echo oi', cwd: '/work' }
+
+    shell.starts('bash', { cwd: '/work' })
+    shell.runs('bash', command)
+    expect(await shell.asks('bash', command)).toBe('allowed')
   })
   test('calls with their own ids do not touch each other', async () => {
     const many = turn()
