@@ -44,9 +44,9 @@ type Adapter = {
   checked: (status: number) => boolean | null
   search: (key: string, input: ResearchSearch, now: Date) => ResearchRequest
   found: (body: unknown) => ResearchSource[] | null
-  read: (key: string, url: string) => ResearchRequest
+  read: (key: string, url: string, fresh?: boolean) => ResearchRequest
   /** The page's text, or null when the service could not read it. */
-  page: (body: unknown, url: string) => ResearchPage | null
+  page: (body: unknown, url: string, requireOrigin?: boolean) => ResearchPage | null
 }
 
 const DAY_MS = 86_400_000
@@ -75,7 +75,13 @@ const firecrawlPage = z.object({
   data: z.object({
     markdown: text,
     metadata: z
-      .object({ title: z.unknown().optional(), url: text, sourceURL: text, contentType: text })
+      .object({
+        title: z.unknown().optional(),
+        url: text,
+        sourceURL: text,
+        statusCode: z.unknown().optional(),
+        contentType: text,
+      })
       .partial()
       .nullish(),
   }),
@@ -128,8 +134,12 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
         snippet: item.highlights?.join(' ') ?? '',
         ...dated(item.publishedDate),
       })) ?? null,
-    read: (key, url) =>
-      exa(key, 'contents', { urls: [url], text: { maxCharacters: MAX_RESEARCH_PAGE_CHARS } }),
+    read: (key, url, fresh) =>
+      exa(key, 'contents', {
+        urls: [url],
+        text: { maxCharacters: MAX_RESEARCH_PAGE_CHARS },
+        ...(fresh && { maxAgeHours: 0 }),
+      }),
     page: (body, url) => {
       const item = exaBody.safeParse(body).data?.results[0]
 
@@ -173,21 +183,30 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
         snippet: item.description ?? '',
       }))
     },
-    read: (key, url) =>
+    read: (key, url, fresh) =>
       firecrawl(key, 'scrape', {
         url,
         formats: ['markdown'],
         onlyMainContent: true,
         parsers: [{ type: 'pdf', maxPages: PDF_PAGES }],
         storeInCache: false,
+        ...(fresh && { maxAge: 0 }),
       }),
-    page: (body, url) => {
+    page: (body, url, requireOrigin) => {
       const data = firecrawlPage.safeParse(body).data?.data
 
-      if (!data?.markdown) return null
+      const origin = data?.metadata?.url || data?.metadata?.sourceURL
+
+      const status = data?.metadata?.statusCode
+      const statusOk =
+        status == null || (typeof status === 'number' && status >= 200 && status < 300)
+
+      if (!data?.markdown || (requireOrigin && (!origin || !statusOk))) return null
       const title = data.metadata?.title
 
-      const source = data.metadata?.url ?? data.metadata?.sourceURL ?? url
+      const source = requireOrigin
+        ? origin!
+        : (data.metadata?.url ?? data.metadata?.sourceURL ?? url)
       const isPdf =
         data.metadata?.contentType?.toLowerCase().startsWith('application/pdf') ||
         [source, url].some((address) => /\.pdf(?:[?#]|$)/i.test(address))

@@ -9,6 +9,11 @@
 // records surface dual-emits `extra: { gene, playbook }` during the rename
 // window to keep today's wire byte-compatible.
 
+import {
+  personalMessageDraft,
+  personalMessageTask,
+} from '@/mexerica/memory-control/personal-message'
+
 import { DEFAULT_SHELF_LIFE_DAYS } from '../memory-native/freshness'
 import {
   deleteMemoryItem,
@@ -178,6 +183,24 @@ export const nativeMemoryProvider: MemoryProvider = {
 
   records: {
     controls,
+    personalMessage: {
+      eligible: personalMessageTask,
+      draft: personalMessageDraft,
+      save: async ({ userId, teamId, sessionId, text, messageId, fingerprint }) => {
+        const result = await createMemoryRecord({
+          scope: 'personal',
+          ownerUserId: userId,
+          teamId,
+          type: 'fact',
+          text,
+          source: 'save_memory',
+          conversationId: sessionId,
+          ownerConfirmation: { messageId, fingerprint },
+        })
+
+        return result.ok ? { memoryId: result.memoryId, existing: result.existing } : null
+      },
+    },
     shelfLifeDays: DEFAULT_SHELF_LIFE_DAYS,
     hasPersonalRecall,
     personalRecall,

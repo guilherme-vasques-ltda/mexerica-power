@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Projeto a partir de trechos
+
+No Desktop, a seleção de texto em uma conversa particular oferece **Criar projeto**. O diálogo mostra **Só eu**, pede nome e descrição, e apresenta cada trecho com uma decisão editável e a ação **Remover**. **Adicionar outro** volta à conversa para uma nova seleção. **Revisar** reabre o rascunho, e **Cancelar** o descarta. **Criar projeto** confirma o conteúdo e abre a conversa do Agente do novo projeto. Se uma mensagem selecionada mudou, o rascunho pede uma nova seleção.
+
 ## Validade das regras
 
 Em **Contexto → Regras**, **Validade** oferece **Sem prazo** e **Até uma data**. Use o campo de data do aplicativo e mostre o fuso salvo no editor e junto à data da lista. A regra vale até o fim daquele dia. **Encerradas** ficam separadas de **Em uso** e **Rascunhos**. Para renovar uma regra encerrada, abra-a e salve outra data ou escolha **Sem prazo**.
@@ -77,6 +81,8 @@ Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão pu
 ### Rascunhos de fluxos
 
 Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia abaixo do editor compara os títulos e as instruções anteriores com os novos, inclusive quando apenas o texto mudou. Ela diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.
+
+**Conferir ordem das aprovações** é uma ação opcional no editor linear. A pessoa marca as etapas de Agente que podem alterar a entrega. O aviso mostra o caminho em ordem, com os títulos e as funções, desde a última aprovação ou desde o início quando não há nenhuma. **Ir para etapas** devolve o foco ao quadro e **Adicionar aprovação** acrescenta uma etapa no final com a opção de desfazer. As marcas duram até fechar o editor. A conferência descreve a ordem do rascunho, inclusive a possibilidade de uma etapa pulada já ter feito alterações. O aviso permite salvar o rascunho.
 
 ## Wiki do projeto
 

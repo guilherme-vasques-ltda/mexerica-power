@@ -40,6 +40,15 @@ type Stored = Fields & {
 
 const collection = () => db().collection<Stored>('mexerica_personal_notes_v1')
 
+export async function ownsPersonalNote(owner: Owner, id: string): Promise<boolean> {
+  return Boolean(
+    await collection().findOne(
+      { _id: `${ownerKey(owner)}:${id}` },
+      { projection: { _id: 1 }, readConcern: { level: 'majority' } },
+    ),
+  )
+}
+
 export function ownerKey({ server, teamId, userId }: Owner) {
   return createHash('sha256')
     .update(JSON.stringify(['notes', server, teamId, userId]))

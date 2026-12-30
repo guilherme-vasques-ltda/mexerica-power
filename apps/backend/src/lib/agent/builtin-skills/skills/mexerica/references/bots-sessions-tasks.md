@@ -91,6 +91,8 @@ If Desktop cannot confirm what happened to a message or the reply took too long,
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
 
+On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
+
 ## A job that ends without an answer
 
 Sometimes an Agent does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Agent, once, to write the answer. A short line in the job says so, in your language. The Agent is told to answer from what it already did and not to run, repeat or undo any action.
@@ -428,6 +430,14 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
+### Attach files to an answer
+
+A recovered draft can contain a document by itself. **Discard draft** removes it along with other attachments in that answer. If a transfer was interrupted when the question became unavailable, use **Retry** on that file when it comes back. File selections that return after leaving the question do not start an upload.
+
+Use the thumbnails in the file list to tell images with the same name apart. Replacing or removing an image changes only that attachment. Open an answered question in the conversation to see its files. Their names stay with the answer when the temporary files are no longer available.
+
+On Desktop, open a private question that accepts a free answer in the conversation or Inbox. Choose **Attach files** under the question you want to answer, or paste an image at the spot where it belongs in the answer. For example, write “Use the cut from” before pasting the first image, then add “and the color from” before the second. The images follow the order of the sentence. Replacing an image keeps it in place, and removing it updates the numbers. Review the file name and wait for it to be ready. Remove or replace it before sending. A failed file stays in that question so you can retry it without redoing the other answers. A question that permits an attachment can be answered with just the file. Attachments do not belong to ordinary messages, approvals or requests for credentials. If the Agent changes the question while the files are uploading, review the new question and add the files again. The answer and its files remain associated in the original private conversation. Files use the same expiry rules as other conversation attachments. Older servers do not offer this control.
+
 ## Inbox ("Needs your reply")
 
 - **Links on iPhone, iPad and Android:** tap a link in an Agent's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
@@ -502,6 +512,14 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
+## Ask an Agent to find a passage
+
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
+
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
 
 ## Search messages (iPhone and Android)
 
@@ -642,7 +660,9 @@ Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra
 
 ### Dúvida rápida sobre um trecho no computador
 
-Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. A consulta abre em um cartão na conversa, e você pode continuar usando a caixa de mensagem enquanto espera. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche o cartão para dispensar a consulta ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+Se o campo **Pergunta de acompanhamento** aparecer, é possível aprofundar a resposta no mesmo cartão. A IA recebe o trecho escolhido, a última pergunta e resposta, e a nova pergunta. Cada pergunta pode consumir saldo. Use **Recolher** para deixar a consulta seguir enquanto trabalha e **Reabrir** para ver a resposta. Ao cancelar uma consulta, a resposta anterior e o que você digitou ficam no cartão. **Juntar ao rascunho** insere a resposta que está visível.
 
 ### Escolher outro Agente no computador
 
