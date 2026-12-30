@@ -5,7 +5,9 @@ import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
 
+import { systemSender } from '@/lib/agent/message-system-sender'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { threadReportNoticeId } from '@/lib/agent/thread-report-notice'
 
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 
@@ -118,6 +120,37 @@ test('an agent-thread or resource turn leaves the decision waiting for the perso
   await persistPreviewTurnContext(turn(true, false), 'req-6')
 
   expect(resolved).toEqual([])
+})
+
+test('only a single internal report notice stamps a child for the active turn', async () => {
+  const base = turn(false)
+  const notice = {
+    role: 'user' as const,
+    id: threadReportNoticeId('child', 'opening-message'),
+    metadata: systemSender('nuphos', 'Nuphos', '/teams/team-1/agent/child'),
+    parts: [],
+  }
+  const args: PreviewChatTurnArgs = {
+    ...base,
+    origin: 'trigger',
+    turnSource: 'agent.resource',
+    run: { ...base.run, streamId: 'stream' },
+    messages: [notice],
+  }
+
+  await persistPreviewTurnContext(args, 'report')
+  await persistPreviewTurnContext(
+    { ...args, messages: [{ ...notice, id: 'generic-event' }] },
+    'event',
+  )
+  await persistPreviewTurnContext({ ...args, run: { ...args.run, channelIds: ['group'] } }, 'group')
+  await persistPreviewTurnContext({ ...args, scheduledTriggerId: 'schedule' }, 'schedule')
+  expect(written.map(({ threadReportRead }) => threadReportRead)).toEqual([
+    { streamId: 'stream', childSessionId: 'child' },
+    undefined,
+    undefined,
+    undefined,
+  ])
 })
 
 test('an explicit reply resolves the question it names when its turn is admitted', async () => {
