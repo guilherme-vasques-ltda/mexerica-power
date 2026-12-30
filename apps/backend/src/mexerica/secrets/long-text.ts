@@ -24,10 +24,19 @@ export function* textPieces(text: string, size = PIECE_CHARS, overlap = OVERLAP_
   yield text.slice(start)
 }
 
-export const pause = () => new Promise((resolve) => setImmediate(resolve))
+/** Waits a turn once this much time has gone by, so that short work never waits. */
+export function pacer(everyMs = 20) {
+  let since = performance.now()
+
+  return async () => {
+    if (performance.now() - since < everyMs) return
+    await new Promise((resolve) => setImmediate(resolve))
+    since = performance.now()
+  }
+}
 
 /** Whether `text` holds a known key shape. */
-export async function hasTokenShape(text: string): Promise<boolean> {
+export async function hasTokenShape(text: string, pause = pacer()): Promise<boolean> {
   for (const piece of textPieces(text)) {
     await pause()
     if ((await findSecrets(piece, 'tokenShapes')).length > 0) return true
