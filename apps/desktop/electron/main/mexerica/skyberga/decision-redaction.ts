@@ -129,6 +129,7 @@ const restOfWord = new RegExp(`^(?:${letter}|')+`, 'u')
 // Slavic verbs that only gain a prefix: "instaluj" and "zainstaluj" are the same button.
 const sameVerb = /(?:^|\s)(?:za|за)$/u
 
+const beginning = (text: string) => /[\p{L}\p{N}]\S*/u.exec(text)?.[0] ?? ''
 const ending = (text: string) => text.slice(-128).trim().split(/\s+/u).slice(-2).join(' ')
 // A click on these opens an item, such as a conversation. Any other role may act.
 const itemRoles = new Set(['AXRow', 'AXCell'])
@@ -146,21 +147,24 @@ export function standsIn(request: string): (text: string, node?: Partial<AxText>
   const asked = careOf(plain(request))
   const exact = !known && /[\p{N}@]/u.test(request)
 
-  const reverts = (hint: string) => {
+  const differentAction = (hint: string) => {
     const care = careOf(hint)
 
     return (
       (!asked.deletes && (care.deletes || (care.trashes && !asked.trashes))) ||
-      (care.undoes && !asked.undoes)
+      (care.undoes && !asked.undoes) ||
+      (care.sends && !asked.sends) ||
+      (care.denies && !asked.denies)
     )
   }
 
   return (text, { role = '', label = '', title = '', description = '' } = {}) => {
     const care = careOf(plain(text))
     const others = [label, title, description].map(plain).filter((other) => other !== plain(text))
-    const deletes =
-      (care.deletes && !asked.deletes) ||
-      others.some((other) => reverts(other.split(' ', 1)[0] ?? '') || reverts(ending(other)))
+    const deletes = care.deletes && !asked.deletes
+    const differs = others.some(
+      (other) => differentAction(beginning(other)) || differentAction(ending(other)),
+    )
     const undoes = care.undoes && !asked.undoes
     const sends = known && care.sends && !asked.sends
     const whole = !known && (care.sends || care.deletes || exact)
@@ -177,7 +181,7 @@ export function standsIn(request: string): (text: string, node?: Partial<AxText>
         continue
       const opens = itemRoles.has(role) && !known && !hasWord.test(before)
 
-      if (sends || (deletes && !opens)) continue
+      if (sends || ((deletes || differs) && !opens)) continue
       // Some languages put the verb last. Earlier on, it is part of a message.
       if (
         undoes &&

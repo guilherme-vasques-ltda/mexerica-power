@@ -68,7 +68,7 @@ const PAYS = pattern(
 const TRASHES = pattern(
   `
   trash bin(?!\\p{L}) lixeir lixo reciclagem papelera basura corbeille poubelle cestino papierkorb sampah
-  kosz(?:a|u|em)?(?!\\p{L}) (?:перемест|отправ|выброс)\\p{L}*\\sв\\sкорзин
+  kosz(?:a|u|em)?(?!\\p{L}) (?:перемест|отправ|выброс)\\p{L}*\\s(?:[\\p{L}\\p{M}\\p{N}]+\\s){0,3}в\\sкорзин
   переміст\\p{L}*\\s(?:до|в|у)\\sкошик
   ट्रैश ট্র্যাশ ٹریش ردی\\sکی
   `,
