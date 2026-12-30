@@ -20,6 +20,7 @@ import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { isBot } from '@/lib/agent/db/read-state'
 import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
+import { childFromThreadReportNotice } from '@/lib/agent/thread-report-notice'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
@@ -227,6 +228,15 @@ export async function persistPreviewTurnContext(
             ...(source.channelPost.more === 0 ? { singlePost: true as const } : {}),
           }
         : await continuedChatPost(args, incoming)
+    const reportChild =
+      args.origin === 'trigger' &&
+      args.turnSource === 'agent.resource' &&
+      !args.scheduledTriggerId &&
+      !args.resume &&
+      !args.run.channelIds?.length &&
+      incoming.length === 1
+        ? childFromThreadReportNotice(args.teamId, incoming[0]!)
+        : undefined
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)
         ? { messageId: ownerRequestId }
@@ -245,6 +255,9 @@ export async function persistPreviewTurnContext(
       ...(ownerRequestId && directTurnNonce ? { directTurnNonce } : {}),
       ...(pluginWake && args.run.streamId
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
+        : {}),
+      ...(reportChild && args.run.streamId
+        ? { threadReportRead: { streamId: args.run.streamId, childSessionId: reportChild } }
         : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,

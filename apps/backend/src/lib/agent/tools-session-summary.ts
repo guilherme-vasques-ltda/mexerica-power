@@ -16,6 +16,7 @@ export function conversationSummary(
   },
   viewerUserId: string,
   currentSessionId: string,
+  showParent = true,
 ) {
   const checkpoint = serializeSessionCheckpoint(c.checkpoint)
 
@@ -27,7 +28,7 @@ export function conversationSummary(
     message_count: c.messageCount,
     is_bot: Boolean(c.avatar),
     ...(checkpoint ? { checkpoint } : {}),
-    ...(c.parentSessionId ? { parent_session_id: c.parentSessionId } : {}),
+    ...(c.parentSessionId && showParent ? { parent_session_id: c.parentSessionId } : {}),
     ...(c.archivedAt ? { archived: true } : {}),
     ...(c.userId === viewerUserId ? {} : { owner: 'teammate' }),
     ...(c.sessionId === currentSessionId ? { is_current_conversation: true } : {}),

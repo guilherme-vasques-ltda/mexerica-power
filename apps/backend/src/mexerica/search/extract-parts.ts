@@ -78,6 +78,29 @@ export function extractSenderName(metadata: unknown): string | undefined {
   return displayName ? displayName.slice(0, MAX_SENDER_NAME_CHARS) : undefined
 }
 
+function plainPartText(part: RawRecord): string {
+  const text = typeof part.text === 'string' ? part.text.trim() : ''
+
+  return text && !isDataUrlText(text) ? text : ''
+}
+
+/** The same searchable text, with the limit reported to the Agent. */
+export function conversationSearchText(parts: readonly unknown[]) {
+  const full = parts
+    .map((raw) => {
+      const part = asRecord(raw)
+
+      return part?.type === 'text' ? plainPartText(part) : ''
+    })
+    .filter(Boolean)
+    .join('\n')
+
+  return {
+    messageText: full.slice(0, MAX_MESSAGE_TEXT_CHARS),
+    textLimited: full.length > MAX_MESSAGE_TEXT_CHARS,
+  }
+}
+
 export function extractPartsForSearch(parts: readonly unknown[]): {
   messageText: string
   attachments: MessageSearchAttachmentEntry[]
@@ -93,9 +116,9 @@ export function extractPartsForSearch(parts: readonly unknown[]): {
     const type = typeof part.type === 'string' ? part.type : ''
 
     if (type === 'text') {
-      const text = typeof part.text === 'string' ? part.text.trim() : ''
+      const text = plainPartText(part)
 
-      if (text && !isDataUrlText(text)) textChunks.push(text)
+      if (text) textChunks.push(text)
       continue
     }
 

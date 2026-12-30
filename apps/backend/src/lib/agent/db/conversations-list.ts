@@ -20,7 +20,7 @@ import { agentConversations } from './shared'
 import type { ConversationLifecycleState } from '@/mexerica/conversation-lifecycle/contract'
 import type { TaskCompletionListing } from '@/mexerica/task-completion/list'
 import type { AgentConversation } from './shared'
-import type { FindOptions, WithId } from 'mongodb'
+import type { Filter, FindOptions, WithId } from 'mongodb'
 
 /** A sign-in ask holds its requester's messages this long; after that they run as usual. */
 export const ASK_OPEN_MS = 60 * 60_000
@@ -79,6 +79,8 @@ export async function getConversations(
     reservedFrom?: string
     /** With `reservedFrom`: the reserved Bots are left out too, for a caller that shows no stubs. */
     hideReservedBots?: true
+    /** Intersect the viewer's grants with the active agent turn's audience before matching text. */
+    audienceFilter?: Filter<AgentConversation>
   },
 ): Promise<{
   conversations: AgentConversation[]
@@ -114,6 +116,7 @@ export async function getConversations(
     external: { $exists: false },
   }
 
+  if (options.audienceFilter) (query.$and as unknown[]).push(options.audienceFilter)
   if (reserved) {
     const hidden = shown ? reserved.hide : [...reserved.hide, ...reserved.roots]
 

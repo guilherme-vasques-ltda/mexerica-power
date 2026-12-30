@@ -51,6 +51,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.directTurnNonce': '',
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
+        'claudeCodePreviewContext.threadReportRead': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
         'claudeCodePreviewContext.itemRuns': '',
         'claudeCodePreviewContext.newsTurn': '',
