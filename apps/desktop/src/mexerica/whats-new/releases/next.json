@@ -1169,6 +1169,32 @@
         "ur": "جب کوئی گفتگو کھلی ہو اور اس میں کچھ نہ ہو رہا ہو تو ایپ اب کمپیوٹر کا پروسیسر بہت کم استعمال کرتی ہے۔",
         "gn": "Peteĩ ñemongeta ojepe’a jave ha mba’eve ndoikói ipype, pe aplicación oipuru sa’ive ko’ág̃a computadora procesador."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If you open the app with no internet, it now says so and opens by itself when the internet comes back. Before, it only said that a document could not be loaded.",
+        "pt-BR": "Se você abrir o app sem internet, ele agora avisa e abre sozinho quando ela voltar. Antes, dizia só que não foi possível carregar um documento.",
+        "pt-PT": "Se abrir a aplicação sem internet, ela agora avisa e abre sozinha quando a internet voltar. Antes, dizia só que não foi possível carregar um documento.",
+        "es": "Si abres la aplicación sin internet, ahora te avisa y se abre sola cuando vuelve la conexión. Antes solo decía que no se pudo cargar un documento.",
+        "es-AR": "Si abrís la aplicación sin internet, ahora te avisa y se abre sola cuando vuelve la conexión. Antes solo decía que no se pudo cargar un documento.",
+        "fr": "Si vous ouvrez l’application sans Internet, elle vous le dit et s’ouvre automatiquement dès son retour. Avant, elle indiquait seulement qu’un document n’avait pas pu être chargé.",
+        "it": "Se apri l’app senza Internet, ora te lo dice e si apre da sola quando torna la connessione. Prima diceva solo che non era stato possibile caricare un documento.",
+        "de": "Wenn du die App ohne Internet öffnest, sagt sie das jetzt und öffnet sich von selbst, sobald es wieder da ist. Vorher stand dort nur, dass ein Dokument nicht geladen werden konnte.",
+        "pl": "Jeśli otworzysz aplikację bez internetu, teraz o tym poinformuje i otworzy się sama, gdy wróci połączenie. Wcześniej pisała tylko, że nie udało się wczytać dokumentu.",
+        "ru": "Если открыть приложение без интернета, оно теперь сообщает об этом и открывается само, когда связь вернётся. Раньше оно писало только, что не удалось загрузить документ.",
+        "uk": "Якщо відкрити застосунок без інтернету, він тепер повідомляє про це й відкривається сам, коли зв’язок повернеться. Раніше він писав лише, що не вдалося завантажити документ.",
+        "id": "Jika Anda membuka aplikasi tanpa internet, kini aplikasi memberi tahu dan terbuka sendiri saat internet kembali. Sebelumnya hanya tertulis bahwa dokumen tidak dapat dimuat.",
+        "ja": "インターネットなしでアプリを開くと、その旨が表示され、接続が戻ると自動で開くようになりました。以前は、文書を読み込めなかったとだけ表示されていました。",
+        "ko": "인터넷 없이 앱을 열면 이제 그 사실을 알려 주고, 연결이 돌아오면 저절로 열립니다. 이전에는 문서를 불러오지 못했다고만 표시했습니다.",
+        "zh-CN": "没有网络时打开应用，现在会直接告诉你，并在网络恢复后自动打开。以前只提示无法加载文档。",
+        "zh-TW": "沒有網路時開啟應用程式，現在會直接告訴你，並在網路恢復後自動開啟。以前只提示無法載入文件。",
+        "th": "หากเปิดแอปโดยไม่มีอินเทอร์เน็ต ตอนนี้แอปจะบอกและเปิดเองเมื่ออินเทอร์เน็ตกลับมา ก่อนหน้านี้แอปบอกเพียงว่าโหลดเอกสารไม่ได้",
+        "hi": "बिना इंटरनेट के ऐप खोलने पर वह अब यह बताता है और इंटरनेट लौटने पर अपने आप खुल जाता है। पहले वह सिर्फ़ यह कहता था कि दस्तावेज़ लोड नहीं हो सका।",
+        "bn": "ইন্টারনেট ছাড়া অ্যাপ খুললে এখন তা জানায় এবং ইন্টারনেট ফিরলে নিজে থেকেই খোলে। আগে শুধু বলত যে একটি নথি লোড করা যায়নি।",
+        "ur": "انٹرنیٹ کے بغیر ایپ کھولیں تو اب وہ یہ بتاتی ہے اور انٹرنیٹ واپس آنے پر خود کھل جاتی ہے۔ پہلے وہ صرف یہ کہتی تھی کہ دستاویز لوڈ نہیں ہو سکی۔",
+        "gn": "Reipe’áramo pe aplicación internet’ỹre, ko’ág̃a he’i ndéve ha ojepe’a ijehegui ou jey vove internet. Yma he’i mante ndaikatuiha ohenói peteĩ kuatia."
+      }
     }
   ]
 }
