@@ -65,4 +65,15 @@ describe('BERGA prompt', () => {
     expect(privateBotConsultNote()).toContain('berga_consult')
     expect(privateBotConsultNote()).toContain('Tower')
   })
+
+  test('planning an impact review preserves the source audience and requires a separate start request', () => {
+    expect(bergaInstructions(true)).toContain('unless you are planning an impact review')
+    for (const prompt of [bergaInstructions(true), bergaInstructions(false), bergaTurnReminder()]) {
+      expect(prompt).toContain('Use Check deliverables for its existing deadline comparison.')
+      expect(prompt).toContain('offer ready owned Agents by fit and existing access')
+      expect(prompt).toContain('wait for an explicit new request to start')
+      expect(prompt).toContain('Keep Wiki sources in their authorized audience')
+      expect(prompt).toContain('Return affected passages, exceptions and what was not checked')
+    }
+  })
 })

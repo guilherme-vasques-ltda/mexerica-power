@@ -18,6 +18,17 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
+## Conferir o impacto de uma mudança
+
+> O prazo de entrega da Loja Centro passou de dez para sete dias úteis. Confira a proposta e as orientações do atendimento. O prazo de dez dias da garantia continua valendo. Mostre o que ficou desatualizado.
+
+1. Abra o chat privado do Berga. Informe a decisão vigente, o projeto e o que você quer conferir. Quando a dúvida for só sobre o prazo em dois entregáveis, use **Conferir entregáveis** no projeto.
+2. Leia a equipe sugerida. Por exemplo, Vendoca confere a proposta e Gentileza, as respostas do atendimento. O Berga informa o que cada Agente vai ler. Confirme em uma nova mensagem antes de começar. Se faltar um especialista ou acesso, abra um Trabalho interno no projeto ou confira a fonte diretamente.
+3. Revise os trechos encontrados, a versão conferida e a sugestão de correção. Confira também as exceções e o que ficou sem leitura. Se a decisão mudou durante o trabalho, confira a versão atual antes de aplicar.
+4. Faça as alterações na área de origem. A revisão termina em sugestões. Publicar ou enviar ao cliente continua sendo uma decisão separada.
+
+Quando disponíveis no Trabalho interno, as Wikis permitem consultar a decisão do projeto e a orientação publicada na empresa. Cada fonte mantém seu público. Um Agente que recebe uma tarefa continua com os acessos que já tinha.
+
 ## Aprovações automáticas
 
 > Você aprovou 5 de 5 repasses iguais. Posso aprovar os próximos seguindo esse critério?

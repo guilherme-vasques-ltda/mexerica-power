@@ -62,6 +62,10 @@ Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conf
 
 No Desktop, os avisos **Conferir entregáveis** aparecem para a pessoa dona na visão geral da Torre. Mostram o projeto e o prazo da decisão, com versão, estado, prazo encontrado e linha de cada entregável. **Abrir** e **Copiar pedido** aparecem junto à divergência confirmada. A escolha confere acesso e versões outra vez. O pedido copiado pode ser revisado antes do envio. Uma nova consulta remove o aviso após correção ou perda de acesso. A área aparece quando o servidor oferece a conferência de decisões.
 
+### Conferir o impacto de uma mudança
+
+No chat privado, o Berga apresenta a fonte, os materiais e os Agentes sugeridos em texto. A pessoa envia a confirmação no campo existente. A Torre acompanha as tarefas iniciadas e a resposta final indica os trechos afetados, as exceções e o que ficou sem conferir. A indicação de audiência da Wiki continua valendo.
+
 ## Revisão de pedidos anteriores
 
 Na visão geral da Torre no Desktop, **Revisar pedidos anteriores** oferece um interruptor desligado de início. A descrição explica que a Berga pode conferir conversas privadas recentes. Quando ligada, cada possibilidade mostra a parte que pode estar faltando ao lado de uma seta em laranja e, embaixo, a frase original em texto puro. Uma falha oferece **Tentar de novo**. Uma revisão sem sugestões diz **Nada para revisar**.
