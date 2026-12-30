@@ -733,7 +733,7 @@ export function ChannelPane({
                       {botPlan.strip}
                       {visible && chat?.group && detail && !detail.readOnly && !externalDirect && (
                         <GroupQuestionsButton
-                          key={channelId}
+                          key={JSON.stringify([user.id, teamId, channelId])}
                           teamId={teamId}
                           groupId={channelId}
                           userId={user.id}

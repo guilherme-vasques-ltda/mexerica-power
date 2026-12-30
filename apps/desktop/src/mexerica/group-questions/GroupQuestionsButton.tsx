@@ -139,7 +139,7 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
                 ]}
               />
               <label className="block text-sm">
-                {t('Question')}
+                {t('Your question')}
                 <textarea
                   className={fieldClass + ' block py-1.5'}
                   value={text}

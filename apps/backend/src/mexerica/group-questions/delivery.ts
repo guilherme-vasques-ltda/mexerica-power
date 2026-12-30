@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { hasChannelPost, postChannelMessage } from '@/lib/agent/channel-chat'
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { hasChannelPost, notifyAgent, postChannelMessage } from '@/lib/agent/channel-chat'
+import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { reminders } from '@/lib/agent/reminders'
 import { logError } from '@/lib/observability'
@@ -19,15 +19,37 @@ async function deliver(row: Reminder, now: Date): Promise<string | undefined> {
   if (!row.groupQuestion) return 'group_changed'
   const id = groupQuestionMessageId(row)
   const previousChat = await getConversationBySessionId(row.sessionId)
-
-  if (
+  const post =
     previousChat?.teamId === row.teamId &&
-    (await hasChannelPost(row.sessionId, previousChat.userId, id))
-  )
-    return
+    (await agentMessages().findOne(
+      { sessionId: row.sessionId, userId: previousChat.userId, messageId: id },
+      { projection: { index: 1 } },
+    ))
+  const tooLate = +now - +row.dueAt > MAX_AGE_MS
+  const tooManyAttempts = row.attempts > MAX_ATTEMPTS
 
-  if (+now - +row.dueAt > MAX_AGE_MS) return 'expired'
-  if (row.attempts > MAX_ATTEMPTS) return 'delivery_failed'
+  if (post) {
+    if (!tooLate && !tooManyAttempts) {
+      const target = await groupTarget(row, row.groupQuestion.agentId, row.groupQuestion)
+
+      if (
+        typeof target !== 'string' &&
+        (target.chat.agentReadIndex?.[target.agent.sessionId] ?? -1) < post.index
+      )
+        await notifyAgent(
+          { ...target.chat, teamId: row.teamId },
+          target.agent.sessionId,
+          true,
+          undefined,
+          id,
+        )
+    }
+
+    return
+  }
+
+  if (tooLate) return 'expired'
+  if (tooManyAttempts) return 'delivery_failed'
   const target = await groupTarget(row, row.groupQuestion.agentId, row.groupQuestion)
 
   if (typeof target === 'string') return target
