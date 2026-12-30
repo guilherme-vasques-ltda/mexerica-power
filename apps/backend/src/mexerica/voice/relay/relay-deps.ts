@@ -17,6 +17,7 @@ import { callPersona } from './persona'
 import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
+import type { VoiceKeyStore } from '../keys'
 import type { AsPerson } from './ask'
 import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 import type { CallSummary } from './call'
@@ -183,4 +184,14 @@ export function watchSignIn(
   return () => {
     opening.abort()
   }
+}
+
+/** The person's working key for this provider, or a refusal that asks for one. */
+export async function savedKey(store: VoiceKeyStore, userId: string, provider: VoiceProvider) {
+  const stored = await store.get(userId, provider)
+
+  if (stored?.status !== 'ok')
+    throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
+
+  return stored
 }

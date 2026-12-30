@@ -1,10 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { crc32, inflateRawSync } from 'node:zlib'
 
-import { findSecrets } from '@/lib/secrets/scan'
+import { AppError } from '@/lib/errors'
 import { isMigration } from '@/mexerica/bot-migration/contract'
+import { hasTokenShape, pause } from '@/mexerica/secrets/long-text'
 
-import { BUNDLE_LIMITS, botBundleSchema, bundlePath } from './manifest'
+import { BUNDLE_LIMITS, BUNDLE_VERSION, botBundleSchema, bundlePath } from './manifest'
 
 import type { BotBundle } from './manifest'
 
@@ -13,6 +15,21 @@ export type BotBundleArchive = {
   manifest: BotBundle
   files: Map<string, Uint8Array>
   expandedBytes: number
+}
+
+/** A bundle of a later version is named as such. Any other version is a broken bundle. */
+function checkVersion(parsed: unknown) {
+  if (!parsed || typeof parsed !== 'object') return
+  const { format, version } = parsed as { format?: unknown; version?: unknown }
+
+  if (format !== 'nuphos-bot-bundle' || typeof version !== 'number') return
+  if (!Number.isSafeInteger(version) || version <= BUNDLE_VERSION) return
+  throw new AppError(
+    400,
+    'unsupported_bundle_version',
+    `This file uses format version ${String(version)}, and this Mexerica server reads version ${String(BUNDLE_VERSION)}. Update the server, then import the file again.`,
+    { version, supported: BUNDLE_VERSION },
+  )
 }
 
 function invalid(reason: string): never {
@@ -25,7 +42,7 @@ function invalid(reason: string): never {
 // key-shaped value (20+ characters, letters and digits).
 const KEYED_VALUE =
   // eslint-disable-next-line sonarjs/regex-complexity -- key names mirror the scanner's assignment rule
-  /(?:secret|token|password|passwd|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth)[\w-]*["']?(?:\s*[=:]\s*|\s+)["']?(?=[\w-]*[a-z])(?=[\w-]*\d)[\w-]{20,}/i
+  /(?<![\w-])(?=[\w-]*?(?:secret|token|password|passwd|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth))[\w-]+["']?(?:\s*[=:]\s*|\s+)["']?(?=[\w-]*[a-z])(?=[\w-]*\d)[\w-]{20,}/i
 
 const secretBearing = () => invalid('secret-bearing content; remove credentials and export again')
 
@@ -229,9 +246,12 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
 
   checkSecret(text)
   const parsed: unknown = JSON.parse(text)
+
+  checkVersion(parsed)
   const result = botBundleSchema.safeParse(parsed)
 
-  if (!result.success) invalid('manifest does not match nuphos-bot-bundle version 1')
+  if (!result.success)
+    invalid(`manifest does not match nuphos-bot-bundle version ${String(BUNDLE_VERSION)}`)
   // Walk parsed strings separately: JSON escaping must not conceal a secret from the scanner.
   const strings: string[] = []
   const scan = (value: unknown): void => {
@@ -250,6 +270,7 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
 
   for (const entry of directory) {
     if (entry.name === 'manifest.json') continue
+    await pause()
     const data = decodeEntry(bytes, entry, payloads)
 
     await checkAsset(data, avatars.has(entry.name), migration, checkSecret)
@@ -267,7 +288,7 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
   }
   outside.push(new TextDecoder().decode(bytes.subarray(from)))
   queued.push(outside.join('\n'))
-  for (const text of queued) if ((await findSecrets(text, 'tokenShapes')).length) secretBearing()
+  for (const text of queued) if (await hasTokenShape(text)) secretBearing()
 
   return {
     digest: createHash('sha256').update(bytes).digest('hex'),

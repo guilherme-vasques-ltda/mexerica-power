@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { redactPath } from '@/mexerica/secrets/trace-url'
 import { PostHog } from 'posthog-node'
 
 import { config } from '@/config'
@@ -81,7 +83,7 @@ export function captureException(error: unknown, options: CaptureExceptionOption
         ...(options.context
           ? {
               method: options.context.req.method,
-              path: options.context.req.path,
+              path: redactPath(options.context.req.path),
             }
           : {}),
         ...(requestId ? { request_id: requestId } : {}),
@@ -124,7 +126,7 @@ export function capture(event: string, options: CaptureEventOptions = {}): void 
         ...(options.context
           ? {
               method: options.context.req.method,
-              path: options.context.req.path,
+              path: redactPath(options.context.req.path),
             }
           : {}),
         ...(requestId ? { request_id: requestId } : {}),

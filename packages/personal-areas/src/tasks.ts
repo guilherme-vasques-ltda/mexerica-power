@@ -11,7 +11,8 @@ export type TaskType = 'task' | 'appointment'
 export type Area = 'personal' | 'work'
 export type RepeatInput = { every: 'day' | 'week' | 'month'; interval: number; until?: string }
 export type Repeat = RepeatInput & { day?: number }
-export type Feature = 'details' | 'repeat' | 'archive' | 'blocks'
+export type Feature =
+  'details' | 'repeat' | 'archive' | 'blocks' | 'completionNotices' | 'meetingTasks'
 export type Fields = {
   title: string
   notes?: string
@@ -50,15 +51,25 @@ export type BlockTime = {
   minutes: number
 }
 /** `blocks` is absent when nothing was set aside or the server does not offer it. */
-export type Snapshot = { revision: number; items: Item[]; lists: List[]; blocks?: Block[] }
+export type CompletionNotice = { taskId: string; completedAt?: string }
+export type Snapshot = {
+  revision: number
+  items: Item[]
+  lists: List[]
+  blocks?: Block[]
+  completionNotices?: CompletionNotice[]
+}
 export type BlockCommand =
   | ({ kind: 'block.create'; id: string; taskId: string } & BlockTime)
   | ({ kind: 'block.move'; id: string; baseRev: number } & BlockTime)
   | { kind: 'block.delete'; id: string; baseRev: number }
+export type MeetingStep = { noteId: string; stepId: string; replaceTaskId?: string }
+export type MeetingLink = { stepId: string; taskId: string; deleted: boolean }
 export type Command =
   | BlockCommand
-  | { kind: 'item.create'; id: string; fields: Fields }
+  | { kind: 'item.create'; id: string; fields: Fields; meetingStep?: MeetingStep }
   | { kind: 'item.edit'; id: string; baseRev: number; fields: Fields }
+  | { kind: 'item.completion_notice'; id: string; baseRev: number; enabled: boolean }
   | {
       kind: 'item.complete' | 'item.reopen' | 'item.delete' | 'item.archive' | 'item.unarchive'
       id: string
@@ -71,7 +82,9 @@ export type Command =
 export type Operation = Command & { opId: string }
 /** `list` asks for the whole list as saved, next to the revision; an older server ignores it. */
 export type Request =
-  { kind: 'capability' | 'snapshot' } | { kind: 'apply'; operation: Operation; list?: true }
+  | { kind: 'capability' | 'snapshot' }
+  | { kind: 'meeting-links'; noteId: string }
+  | { kind: 'apply'; operation: Operation; list?: true }
 export type Reply =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; offsets?: string[] }
 

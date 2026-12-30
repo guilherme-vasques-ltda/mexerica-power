@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Check-run roll-up behind the PR page's collapsible "checks" row. React-free
 // so `node --test` can lock the rules.
 import { t } from '../../i18n/index.ts'
 
-import type { ReviewSummary } from './pullRequestStatus.ts'
+import type { ReviewSummary } from './pullRequestReviews.ts'
 import type { GithubPRCheck } from '../../types'
 
 export type StatusTone = 'success' | 'error' | 'warning' | 'neutral' | 'merged'

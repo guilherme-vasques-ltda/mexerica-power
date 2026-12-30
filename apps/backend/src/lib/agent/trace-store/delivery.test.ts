@@ -57,18 +57,25 @@ test('flush deadline is bounded and an eventual write can still be drained', asy
 })
 
 test('events retain session ownership and conversation deletion purges both collections', async () => {
+  const unrelated = new MongoTraceSpan({ name: 'unrelated', metadata: { sessionId: 'other' } })
   const span = new MongoTraceSpan({
     name: 'conversation',
     metadata: { sessionId: 'session', teamId: 'team' },
   })
 
+  unrelated.end()
   span.end()
   await flushTraceWrites()
   await purgeConversationTraces('session')
-  expect(headers.find((row) => row.kind === 'end')).toMatchObject({
+  expect(
+    headers.find((row) => row.kind === 'end' && row.spanId === span.context.spanId),
+  ).toMatchObject({
     sessionId: 'session',
     teamId: 'team',
   })
+  expect(
+    headers.find((row) => row.kind === 'end' && row.spanId === unrelated.context.spanId),
+  ).toMatchObject({ sessionId: 'other' })
   expect(deletes).toEqual([
     { name: 'agent_trace_payloads', filter: { sessionId: 'session' } },
     { name: 'agent_trace_events', filter: { sessionId: 'session' } },

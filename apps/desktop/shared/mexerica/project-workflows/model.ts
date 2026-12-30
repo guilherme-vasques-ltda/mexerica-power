@@ -1,13 +1,23 @@
-// Project workflows (MEP-1389) as the server sends them: a sequence of stages a Bot runs in the
-// project's conversation, with human approvals, gates and notices. Unknown fields are ignored.
+import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
+import type { LibraryEdit } from './library.ts'
 import type {
+  HandoffPreviewRequest,
   RecoverAnswer,
   WorkflowFailure,
   WorkflowSetAside,
   WorkflowStepBot,
 } from './recovery.ts'
+import type {
+  WorkflowProof,
+  WorkflowProofOrigin,
+  WorkflowReceipt,
+  WorkflowVerdict,
+} from './results.ts'
 
+export type { WorkflowList } from './library.ts'
+export * from './confirmation.ts'
 export * from './recovery.ts'
+export * from './results.ts'
 
 export const WORKFLOW_STAGE_KINDS = [
   'agent_step',
@@ -15,6 +25,7 @@ export const WORKFLOW_STAGE_KINDS = [
   'human_approval',
   'notify',
   'repair_action',
+  'confirmation_wait',
 ] as const
 export type WorkflowStageKind = (typeof WORKFLOW_STAGE_KINDS)[number]
 
@@ -60,6 +71,7 @@ export type WorkflowStage =
   | (StageBase & { kind: 'human_approval'; prompt: string; onReject?: string })
   | (StageBase & { kind: 'notify'; message: string })
   | (StageBase & { kind: 'repair_action'; action: WorkflowRepairAction })
+  | (StageBase & { kind: 'confirmation_wait'; triggerId?: string; event?: string })
   /** A kind only a newer server knows: it is shown by its title and never sent back. */
   | (StageBase & { kind: 'unknown' })
 
@@ -77,24 +89,6 @@ export type Workflow = {
   stages: WorkflowStage[]
   createdAt: string
   updatedAt: string
-}
-
-export type WorkflowVerdictItem = { item: string; state: string; reason?: string }
-export type WorkflowVerdictChange = {
-  item: string
-  from: string | null
-  to: string | null
-  kind: 'added' | 'removed' | 'changed' | 'unchanged'
-}
-export type WorkflowVerdictSnapshot = {
-  recordedAt: string
-  parse: 'ok' | 'contract_violation'
-  outcome: string
-  items: WorkflowVerdictItem[]
-}
-export type WorkflowVerdict = WorkflowVerdictSnapshot & {
-  changes: WorkflowVerdictChange[]
-  previous?: WorkflowVerdictSnapshot
 }
 
 export const WORKFLOW_CANCELLED_STAGES = [
@@ -155,10 +149,6 @@ export type StoppedAutomation = {
 
 export type QueueWait = 'team_capacity' | 'workflow_capacity'
 
-export type WorkflowReceipt = { stageKey: string; at: string } & (
-  { status: 'recorded'; output: string } | { status: 'withheld' | 'empty'; output: null }
-)
-
 export type WorkflowRun = {
   id: string
   projectId: string
@@ -167,6 +157,11 @@ export type WorkflowRun = {
   workflowRevision?: number
   stages?: WorkflowStage[]
   receipts?: WorkflowReceipt[]
+  /** Missing on older servers. */
+  proof?: WorkflowProof | null
+  confirmationRequest?: string
+  confirmationWait?: ConfirmationWait
+  confirmationHistory?: ConfirmationReceipt[]
   status: WorkflowRunStatus
   queueWait?: QueueWait
   stageIndex: number
@@ -174,6 +169,7 @@ export type WorkflowRun = {
   input: string | null
   lastOutput: string | null
   lastVerdict: WorkflowVerdict | null
+  verdictOrigin?: WorkflowProofOrigin
   tokens: number
   reason: string | null
   /** What became of the agent step a cancel met; absent from older servers and other runs. */
@@ -205,12 +201,6 @@ export type WorkflowTemplate = {
   stages: WorkflowTemplateStage[]
 }
 
-export type WorkflowList = {
-  workflows: Workflow[]
-  runs: WorkflowRun[]
-  unreadableWorkflows: number
-}
-
 export type WorkflowDraft = {
   name: string
   sessionId: string
@@ -228,15 +218,25 @@ export type WorkflowsOperation =
   | { kind: 'workflows'; projectId: string }
   | { kind: 'workflowTemplates'; projectId: string }
   | { kind: 'createWorkflow'; projectId: string; draft: WorkflowDraft }
-  | { kind: 'setWorkflowEnabled'; projectId: string; workflowId: string; enabled: boolean }
+  | ({ kind: 'saveWorkflowDraft'; projectId: string; workflowId: string } & LibraryEdit)
+  | {
+      kind: 'setWorkflowEnabled'
+      projectId: string
+      workflowId: string
+      enabled: boolean
+      expectedRevision?: number
+    }
   | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
   | { kind: 'stoppedAutomations'; projectId: string }
   | {
       kind: 'startWorkflowRun'
       projectId: string
       workflowId: string
+      expectedRevision?: number
       input?: string
       automationId?: string
+      automationRevision?: number
+      confirmationRequest?: string
     }
   | {
       kind: 'decideWorkflowRun'
@@ -246,6 +246,7 @@ export type WorkflowsOperation =
       version?: number
     }
   | ({ kind: 'recoverWorkflowRun'; projectId: string; runId: string } & RecoverAnswer)
+  | ({ kind: 'previewWorkflowHandoff'; projectId: string; runId: string } & HandoffPreviewRequest)
   | { kind: 'pauseWorkflowRun'; projectId: string; runId: string }
   | { kind: 'resumeWorkflowRun'; projectId: string; runId: string }
   | { kind: 'cancelWorkflowRun'; projectId: string; runId: string }
@@ -255,11 +256,13 @@ const OPERATION_KINDS = new Set<string>([
   'workflowTemplates',
   'createWorkflow',
   'setWorkflowEnabled',
+  'saveWorkflowDraft',
   'removeWorkflow',
   'stoppedAutomations',
   'startWorkflowRun',
   'decideWorkflowRun',
   'recoverWorkflowRun',
+  'previewWorkflowHandoff',
   'pauseWorkflowRun',
   'resumeWorkflowRun',
   'cancelWorkflowRun',

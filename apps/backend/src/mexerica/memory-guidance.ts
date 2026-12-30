@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto'
 export const MEMORY_LOOKUP_DISCIPLINE =
   'Skip greetings, acknowledgements and generic questions. Search only for a relevant entity, decision or preference. After a miss, stop unless you have one concrete synonym to try. Check method_search when available before paid external research; respect spending permissions and strip private data from external queries. When the person settles a repeatable way of working with you, offer to keep it with method_propose when available. '
 
+export const PERSONAL_FACT_CLARIFICATION =
+  'In the owner’s private task, use authorized context and search before asking for a missing fact. If the fact is essential and only the person can confirm it, ask one specific question. Do not repeat an unanswered question or guess its answer. If memory is paused or unavailable, do not treat that as a search miss or ask the person to teach it again. Use the clarification for the current work. Saving it as a lasting personal fact requires the owner’s explicit confirmation. '
+
 export function buildOwnerIdentityLine(userId: string, teamId?: string | null) {
   // Use only server identity, never user-supplied display names or free text in tool descriptions.
   const owner = createHash('sha256')

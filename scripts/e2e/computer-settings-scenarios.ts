@@ -6,16 +6,15 @@ import { hostname } from 'node:os'
 import { join } from 'node:path'
 
 import { artifacts, until } from './processes.ts'
-import { openComputers, shootBothThemes } from './ui.ts'
+import { openComputers, openFromSearch, shootBothThemes } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
 const SLEEP = 'Prevent Mac auto-sleep'
-// The e2e backend is self-hosted, and the e2e app is unpacked, so it cannot update itself.
-const MANUAL = 'This app uses a self-hosted backend, so it checks for updates only when you ask.'
-const UNAVAILABLE =
-  "This copy of Nuphos can't update itself. Install the latest release from nuphos.ai."
+// The e2e backend is self-hosted, and updates follow the default server only.
+const NO_CHECKS =
+  'This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.'
 const POWER = 'Only while connected to power'
 
 async function openSettings(page: Page) {
@@ -25,15 +24,10 @@ async function openSettings(page: Page) {
   await page.getByRole('switch', { name: 'Install updates automatically' }).waitFor()
 }
 
-/** This computer's Updates page, through ⌘K's User settings. */
+/** This computer's Updates page, through ⌘K's Settings. */
 async function openUpdates(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('User settings')
-  await page.getByRole('option', { name: 'User settings' }).first().click()
-  await page.getByRole('navigation').getByText('Updates', { exact: true }).click()
+  await openFromSearch(page, 'Settings')
+  await page.getByRole('navigation').getByRole('button', { name: 'Updates', exact: true }).click()
 }
 
 async function close(page: Page) {
@@ -46,16 +40,16 @@ async function close(page: Page) {
 
 export const computerSettingsScenarios: Scenario[] = [
   {
-    // #6820: with a self-hosted backend Updates says the app checks only when asked, and a click
-    // on Check for updates checks and shows what came of it, rather than doing nothing.
-    name: "this computer's Updates checks on a click with a self-hosted backend, and says what came of it",
+    // With a self-hosted backend Updates says the app does not look for updates and offers the
+    // download, rather than a check that would do nothing (#6820).
+    name: "this computer's Updates offers the download with a self-hosted backend, not a check that does nothing",
     run: async (page) => {
       await openUpdates(page)
-      await page.getByText(MANUAL, { exact: true }).waitFor({ timeout: 10_000 })
+      await page.getByText(NO_CHECKS, { exact: true }).waitFor({ timeout: 10_000 })
+      await page.getByRole('button', { name: 'Download installer', exact: true }).waitFor()
+      if ((await page.getByRole('button', { name: 'Check for updates' }).count()) > 0)
+        throw new Error('Updates offers a check that does nothing with this server')
       await shootBothThemes(page, 'updates-self-hosted')
-      await page.getByRole('button', { name: 'Check for updates' }).click()
-      await page.getByText(UNAVAILABLE, { exact: true }).waitFor({ timeout: 10_000 })
-      await shootBothThemes(page, 'updates-self-hosted-checked')
       await page.getByText('Back to app', { exact: true }).click()
     },
   },

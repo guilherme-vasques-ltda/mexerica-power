@@ -85,6 +85,7 @@ struct MexericaAboutView: View {
         switch id {
         case .documentation: "Documentation"
         case .website: "Website"
+        case .support: "Contact support"
         case .terms: "Terms of service"
         case .privacy: "Privacy policy"
         case .security: "Security"

@@ -34,17 +34,16 @@ class OnboardingConnectorsTest {
 
     @Test fun googlePicksSayTheySignInWithTheMembersOwnAccount() {
         val gmail = OnboardingConnectors.connectable(listOf("gmail"))
-        assertTrue(OnboardingConnectors.greeting(false, gmail).endsWith(
-            "You picked Gmail. Tap Connect Gmail below, sign in with your own Google account, and I can use your trial credit to sum up your recent mail."))
-        assertTrue(OnboardingConnectors.greeting(true, gmail).endsWith("你剛才選了 Gmail。點下方的「連接 Gmail」，用你自己的 Google 帳號登入，我就能用試用額度幫你整理最近的信。"))
+        assertTrue(OnboardingConnectors.greeting(gmail).endsWith(
+            "You picked: Gmail. Tap Connect below and we can try a small job with your trial credit, for example: sum up your recent mail.\n\n" +
+                "Google tools sign in with your own Google account."))
         val mixed = OnboardingConnectors.connectable(listOf("linear", "google-calendar"))
-        assertTrue(OnboardingConnectors.greeting(false, mixed).endsWith(" Google tools sign in with your own Google account."))
-        assertTrue(OnboardingConnectors.greeting(true, mixed).endsWith("Google 的工具會用你自己的 Google 帳號登入。"))
+        assertTrue(OnboardingConnectors.greeting(mixed).endsWith("Google tools sign in with your own Google account."))
         assertTrue(OnboardingConnectors.instructions(mixed).contains(
             "Google Calendar use their own Google account (a Personal Credential, not a team connector)."))
         // No Google pick, no Google note.
         val linear = OnboardingConnectors.connectable(listOf("linear"))
-        assertFalse(OnboardingConnectors.greeting(false, linear).contains("Google"))
+        assertFalse(OnboardingConnectors.greeting(linear).contains("Google"))
         assertFalse(OnboardingConnectors.instructions(linear).contains("Google"))
     }
 
@@ -59,11 +58,19 @@ class OnboardingConnectorsTest {
         assertNull(OnboardingConnectorItem.of("not-a-tool"))
     }
 
-    @Test fun namesReadAsASentence() {
-        assertEquals("Linear", OnboardingConnectors.list(listOf("Linear"), traditionalChinese = false))
-        assertEquals("Linear and Jira", OnboardingConnectors.list(listOf("Linear", "Jira"), traditionalChinese = false))
-        assertEquals("Linear, Jira, and Sentry", OnboardingConnectors.list(listOf("Linear", "Jira", "Sentry"), traditionalChinese = false))
-        assertEquals("Linear、Jira 和 Sentry", OnboardingConnectors.list(listOf("Linear", "Jira", "Sentry"), traditionalChinese = true))
+    @Test fun everyLanguageHasItsOwnGreeting() {
+        val values = File(System.getProperty("nuphos.strings")!!)
+        val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
+        val greeting = listOf("box", "trial", "ask", "picked", "google").map { "onboarding_greeting_$it" } +
+            OnboardingConnectors.tools.map { names.getValue(it.task) }
+        val english = File(values, "strings_onboarding.xml").readLines().filter { line -> greeting.any { "name=\"$it\"" in line } }
+        assertEquals(greeting.size, english.size)
+        val locales = values.parentFile!!.listFiles { dir -> dir.name.startsWith("values-") && File(dir, "strings_onboarding.xml").exists() }!!
+        for (dir in locales) {
+            val lines = File(dir, "strings_onboarding.xml").readLines()
+            for (name in greeting) assertEquals("$name in ${dir.name}", 1, lines.count { "name=\"$name\"" in it })
+            for (line in english) assertFalse("${dir.name}: $line", line in lines)
+        }
     }
 
     @Test fun everyToolHasItsOwnTryPromptInEveryLanguage() {

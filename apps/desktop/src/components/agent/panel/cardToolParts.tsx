@@ -5,6 +5,8 @@ import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
 import { EntityList } from '../../../mexerica/entity-refs/EntityList'
 import { todoToolRefs } from '../../../mexerica/entity-refs/todo-tool'
 import { isImageCardPart } from '../../../mexerica/images/contract'
+import { falBatchId } from '../../../mexerica/images/fal-batch'
+import { FalBatchToolPart } from '../../../mexerica/images/FalBatchCard'
 import { ImageOrderToolPart } from '../../../mexerica/images/ImageOrderCard'
 import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
 import { readResearchSources } from '../../../mexerica/research/sources'
@@ -76,10 +78,11 @@ export function renderCardToolPart(
     return <DeviceAppToolPart key={key} part={part} {...card} />
   }
   if (isSupportReportCardPart(part)) return <SupportReportToolPart key={key} part={part} />
+  if (falBatchId(part)) return <FalBatchToolPart key={key} part={part} />
   if (isImageCardPart(part)) return <ImageOrderToolPart key={key} part={part} />
   const found = readResearchSources(part)
 
-  if (found) return <ResearchSourcesCard key={key} found={found} />
+  if (found) return <ResearchSourcesCard key={key} found={found} now={now} />
   const space = readSpaceCard(part)
 
   if (space && teamId) return <SpaceCard key={key} teamId={teamId} device={space} />

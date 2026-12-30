@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { zv } from '@/lib/validate'
 import { PROJECT_ID } from '@/mexerica/projects/schema'
 
+import { confirmationReference } from './confirmation/model'
 import {
   MAX_ATTEMPTS_PER_STAGE,
   MAX_CONCURRENT_RUNS,
@@ -42,13 +43,33 @@ export const createBody = zv(
     })
     .strict(),
 )
-export const patchBody = zv('json', z.object({ enabled: z.boolean() }).strict())
+export const patchBody = zv(
+  'json',
+  z.union([
+    z
+      .object({
+        enabled: z.boolean(),
+        expectedRevision: z.number().int().positive().optional(),
+      })
+      .strict(),
+    z
+      .object({
+        revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+        name: z.string().trim().min(1).max(MAX_NAME),
+        stages: z.array(z.unknown()).min(1).max(MAX_STAGES),
+      })
+      .strict(),
+  ]),
+)
 export const startBody = zv(
   'json',
   z
     .object({
+      expectedRevision: z.number().int().positive().optional(),
       input: z.string().max(MAX_INPUT).optional(),
+      confirmationRequest: confirmationReference.optional(),
       automationId: z.string().regex(WORKFLOW_ID).optional(),
+      automationRevision: z.number().int().nonnegative().optional(),
     })
     .strict(),
 )
@@ -61,14 +82,24 @@ export const decideBody = zv(
     })
     .strict(),
 )
+const recoveryDetails = {
+  version: z.number().int().min(0),
+  guidance: z.string().trim().max(MAX_GUIDANCE).optional(),
+}
+const handoffSession = z.string().trim().min(1).max(MAX_SESSION)
+
+export const handoffPreviewBody = zv(
+  'json',
+  z.object({ ...recoveryDetails, sessionId: handoffSession }).strict(),
+)
 export const recoverBody = zv(
   'json',
   z
     .object({
       choice: z.enum(RECOVER_CHOICES),
-      version: z.number().int().min(0),
-      guidance: z.string().trim().max(MAX_GUIDANCE).optional(),
-      sessionId: z.string().trim().min(1).max(MAX_SESSION).optional(),
+      ...recoveryDetails,
+      sessionId: handoffSession.optional(),
+      checked: z.literal(true).optional(),
     })
     .strict()
     .refine(
@@ -78,5 +109,9 @@ export const recoverBody = zv(
     )
     .refine(({ choice, sessionId }) => (sessionId !== undefined) === (choice === 'handoff'), {
       message: 'sessionId',
-    }),
+    })
+    .refine(
+      ({ choice, checked }) => !checked || choice === 'retry' || choice === 'handoff',
+      'checked',
+    ),
 )

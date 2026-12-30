@@ -6,13 +6,16 @@ import { AppError } from '@/lib/errors'
 
 import { getWorkflowRun } from './management'
 import { RECOVER_CHOICES } from './policy'
+import { recordReceipt, stageOrigin } from './receipts'
 import { recoverRun } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
+import { assertRepeat, recoveryFailure, repeatRequired } from './repetition'
+import { workflowStagePrompt } from './run-prompt'
 import { ownInProject, stepRoom } from './step-bot'
 import { movedBy, saveTransition } from './transition-write'
 
-import type { RecoverChoice } from './policy'
+import type { RecoverChoice, StageFailure } from './policy'
 import type { WorkflowRun } from './store'
 
 export type RecoverAnswer = {
@@ -22,7 +25,10 @@ export type RecoverAnswer = {
   guidance?: string
   /** The person's own conversation that takes the step over; only with `handoff`. */
   sessionId?: string
+  checked?: true
 }
+
+type HandoffAnswer = Pick<RecoverAnswer, 'version' | 'guidance'> & { sessionId: string }
 
 /**
  * The guidance reaches the Bot as an instruction, and the Bot acts as the conversation's owner: only
@@ -43,12 +49,7 @@ async function assertMayHandOver(run: WorkflowRun, userId: string, sessionId = '
   const room = { teamId: run.teamId, userId, sessionId }
   const conversation = await ownInProject(run.projectId, room)
 
-  if (
-    !conversation ||
-    conversation.kind === 'channel' ||
-    conversation.archivedAt ||
-    sessionId === stepRoom(run).sessionId
-  )
+  if (!conversation || sessionId === stepRoom(run).sessionId)
     throw new AppError(400, 'invalid_session', 'Choose another conversation of yours here')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You cannot write to this Bot')
@@ -60,16 +61,13 @@ async function assertMayHandOver(run: WorkflowRun, userId: string, sessionId = '
     )
 }
 
-/** One conditional write claims the choice, so a second one, or a repeated request, changes nothing. */
-export async function recover(
-  teamId: string,
-  runId: string,
+async function prepareRecovery(
+  run: WorkflowRun,
   userId: string,
   answer: RecoverAnswer,
-  now = new Date(),
-): Promise<WorkflowRun> {
-  const run = await getWorkflowRun(teamId, runId)
-
+  now: Date,
+  preview = false,
+) {
   if (isRepairPrivate(run, userId))
     throw new AppError(
       403,
@@ -78,6 +76,9 @@ export async function recover(
     )
   if (run.version !== answer.version)
     throw new AppError(409, 'conflict', 'The run changed; try again')
+  const repeating = answer.choice === 'retry' || answer.choice === 'handoff'
+  const failure = repeating ? await recoveryFailure(run) : run.failure
+
   const guidance = answer.guidance?.trim()
 
   if (answer.choice === 'handoff') await assertMayHandOver(run, userId, answer.sessionId)
@@ -87,8 +88,9 @@ export async function recover(
       'conversation_read_only',
       'Only someone who can write to this Bot can guide it',
     )
+  if (repeating && !preview) assertRepeat(run, failure, answer.checked)
   const result = recoverRun(
-    run,
+    failure && !run.failure ? { ...run, failure } : run,
     run.definitionSnapshot,
     {
       choice: answer.choice,
@@ -100,21 +102,73 @@ export async function recover(
   )
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
-  const said = answer.choice === 'confirm' ? run.failure?.said : undefined
 
-  return saveTransition(run, result.state, now, {
+  return result.state
+}
+
+/** Read only the material a handoff of this version to this conversation can send. */
+export async function previewHandoff(
+  run: WorkflowRun,
+  userId: string,
+  answer: HandoffAnswer,
+  now: Date,
+) {
+  const state = await prepareRecovery(run, userId, { choice: 'handoff', ...answer }, now, true)
+  const stage = run.definitionSnapshot.stages[state.stageIndex]
+
+  if (stage?.kind !== 'agent_step') throw new AppError(409, 'illegal_transition', 'Not a Bot step')
+  const { input, previousOutput, guidance } = workflowStagePrompt(
+    { ...run, ...state },
+    stage,
+    state.idempotencyKey,
+  )
+
+  return { input, previousOutput, guidance }
+}
+
+/** One conditional write claims the choice, so a second one, or a repeated request, changes nothing. */
+export async function recover(
+  teamId: string,
+  runId: string,
+  userId: string,
+  answer: RecoverAnswer,
+  now = new Date(),
+): Promise<WorkflowRun> {
+  const run = await getWorkflowRun(teamId, runId)
+  const state = await prepareRecovery(run, userId, answer, now)
+  const said = answer.choice === 'confirm' ? run.failure?.said : undefined
+  const receipts =
+    answer.choice === 'confirm' && run.failure
+      ? recordReceipt(run, run.failure.summaryWithheld ? null : said, run.failure.at, 'confirmed')
+      : undefined
+
+  return saveTransition(run, state, now, {
     ...movedBy(run, userId),
-    ...(said && run.failure ? { lastOutput: said, lastOutputStage: run.failure.stageKey } : {}),
+    receipts,
+    ...(said && run.failure
+      ? {
+          lastOutput: said,
+          lastOutputStage: run.failure.stageKey,
+          lastOutputOrigin: stageOrigin(run),
+        }
+      : {}),
   })
 }
 
-export type RunViewer = { userId: string; canDecide: boolean; canGuide?: boolean }
+export type RunViewer = {
+  userId: string
+  canDecide: boolean
+  canGuide?: boolean
+  recoveryFailure?: StageFailure
+}
 
 /** What a viewer reads of a failed step, and which answers are theirs to give. */
 export function failureView(run: WorkflowRun, viewer: RunViewer) {
-  if (!run.failure) return null
+  const failure = viewer.recoveryFailure ?? run.failure
+
+  if (!failure) return null
   const hidden = isRepairPrivate(run, viewer.userId)
-  const { stageKey, cause, said, at } = run.failure
+  const { stageKey, cause, said, at } = failure
 
   return {
     stageKey,
@@ -122,8 +176,16 @@ export function failureView(run: WorkflowRun, viewer: RunViewer) {
     said: hidden ? null : (said ?? null),
     at: at.toISOString(),
     version: run.version,
+    ...(viewer.canDecide && !hidden ? { canPreviewHandoff: true } : {}),
+    ...(viewer.canDecide && !hidden && repeatRequired(run, failure)
+      ? { repeatRequired: true as const }
+      : {}),
     choices: [
-      ...(viewer.canDecide && !hidden ? RECOVER_CHOICES : []),
+      ...(viewer.canDecide && !hidden
+        ? run.failure
+          ? RECOVER_CHOICES
+          : (['retry', 'handoff'] as const)
+        : []),
       ...(viewer.canDecide ? (['cancel'] as const) : []),
     ],
     canGuide: viewer.canDecide && !hidden && viewer.canGuide === true,

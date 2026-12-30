@@ -11,6 +11,8 @@ import { t } from '../../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout.tsx'
 import { workspaceRequest } from '../projectWorkspaceClient.ts'
 
+import { PublishOverview } from './PublishOverview.tsx'
+
 import type { WorktreePublishStep, WorktreeRecord } from '../contract.ts'
 
 type StepState = 'pending' | 'active' | 'done' | 'stopped'
@@ -235,6 +237,7 @@ export function PublishDialog({
       }
     >
       <ModalBody className="flex flex-col gap-4 text-[12.5px]">
+        {!running && !finished && <PublishOverview teamId={teamId} id={record.id} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-secondary">{t('Summary of the changes')}</span>
           <textarea

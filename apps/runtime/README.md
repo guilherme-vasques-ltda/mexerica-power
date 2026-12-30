@@ -50,6 +50,13 @@ fallback for a version that cannot be read or is a prerelease, and for runtime i
 operator sets `CLAUDE_CODE_EXECUTABLE`. Below the minimum, the probe keeps the CLI's version
 so Desktop and the backend still offer its update.
 
+In that fallback, `--mcp-config` receives only a temporary file path. External server
+settings, including headers and environment variables, go into a separate file for
+each start (mode `0600` on POSIX). SDK servers stay in the adapter. The adapter removes
+the file after initialization or a failed start. A forced process exit may leave a
+file behind. Use a private temporary directory for the service account, especially
+on Windows where access depends on the directory ACL.
+
 ## What is in the image
 
 Three things, in layers:
@@ -104,7 +111,7 @@ until someone re-reviews the patch.
 
 | Path in the image                           | What it does                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.346), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
+| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.347), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
 | `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.177.4), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
 | `/usr/local/bin/nuphos-runtime-start`       | The entrypoint: checks a password set in the environment and derives the operator key from it, points openab's console at a password file from an earlier version, lays out `/workspace` the way a provisioned pod does, then becomes openab                                                                                                                       |
 | `/etc/openab/config.toml`                   | The gateway config openab reads, so the container starts with nothing mounted; a mount at this path replaces it                                                                                                                                                                                                                                                    |

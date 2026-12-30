@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
 import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
@@ -35,6 +37,10 @@ function normalizeRangeTimestamp(label: string, value: string | undefined): stri
     throw new AppError(400, 'invalid_request', `${label} must be an ISO-8601 timestamp`)
   }
 }
+
+/** The days a row is kept, for the screen to say so; absent while nothing expires. */
+export const journalRetention = () =>
+  config.journal.hotRetentionDays > 0 ? { retentionDays: config.journal.hotRetentionDays } : {}
 
 export function normalizeJournalRange(fromQuery: string | undefined, toQuery: string | undefined) {
   const from = normalizeRangeTimestamp('from', fromQuery)

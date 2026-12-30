@@ -11,7 +11,7 @@
     <string name="mexerica_voice_tag_free">Libre</string>
     <string name="mexerica_voice_block_live_title">Conversación en vivo</string>
     <string name="mexerica_voice_tag_costs_more">cuesta más</string>
-    <string name="mexerica_voice_block_live_help">Una llamada con el Agente: hablas y te responde en voz alta al momento.</string>
+    <string name="mexerica_voice_block_live_help">Una llamada con el Agente: hablás y te responde en voz alta al momento.</string>
     <string name="mexerica_voice_block_live_unavailable">La conversación en vivo no está disponible en este servidor por ahora.</string>
     <string name="mexerica_voice_block_transcription_title">Transcribir audio y video</string>
     <string name="mexerica_voice_block_transcription_help">Tus Agentes pueden convertir en texto los audios y videos que reciben.</string>

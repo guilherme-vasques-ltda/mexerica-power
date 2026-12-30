@@ -173,12 +173,13 @@ export const runtimeSettingsScenarios: Scenario[] = [
         provider.close()
         if (saved) rmSync(saved, { force: true })
         await page.evaluate(() => window.api.localRuntimeApplyApiKey('codex', null)).catch(() => {})
-        await page
-          .evaluate(
-            ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'codex'),
-            { teamId: stack.teamId, deviceId: deviceId ?? '' },
-          )
-          .catch(() => {})
+        if (deviceId)
+          await page
+            .evaluate(
+              ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'codex'),
+              { teamId: stack.teamId, deviceId },
+            )
+            .catch(() => {})
         rmSync(login, { force: true })
         rmSync(codex, { force: true })
         await page.evaluate(() => window.api.localRuntimeRefresh())

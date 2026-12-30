@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { streamSSE } from 'hono/streaming'
 
 import { getConversationBySessionId, getReadableConversation } from '@/lib/agent/db'
 import { fail } from '@/lib/mcp/protocol'
+import { isConnectionLive } from '@/lib/oauth/connections'
+import type { McpGrantRef } from '@/lib/oauth/connections'
 import { logError } from '@/lib/observability'
 import { inBotScope } from '@/routes/mcp/bot-scope'
 import { nuphosCheck } from '@/routes/mcp/check'
@@ -51,7 +54,9 @@ export async function sessionNotification(sessionId: string, userId: string, tea
   return { id, notification: { jsonrpc: '2.0', method: 'notifications/nuphos/session', params } }
 }
 
-export async function subscribeMcpSession(c: Context<{ Variables: AuthVariables }>) {
+export async function subscribeMcpSession(
+  c: Context<{ Variables: AuthVariables & { mcpGrant?: McpGrantRef } }>,
+) {
   const sessionId = c.req.query('session_id')?.trim()
   const after = c.req.header('Last-Event-ID')
 
@@ -61,6 +66,7 @@ export async function subscribeMcpSession(c: Context<{ Variables: AuthVariables 
   if (after && !/^[a-f0-9]{64}$/.test(after))
     return c.json(fail(null, -32602, 'Invalid Last-Event-ID.'), 400)
   const userId = c.get('userId')
+  const grant = c.get('mcpGrant')
   const botSessionId = c.get('cliToken')?.botSessionId
 
   if (botSessionId && !inBotScope(botSessionId, await getConversationBySessionId(sessionId)))
@@ -103,7 +109,7 @@ export async function subscribeMcpSession(c: Context<{ Variables: AuthVariables 
     try {
       await stream.write(': connected\nretry: 1000\n\n')
       while (!stream.aborted && Date.now() < until) {
-        if (!current) {
+        if (!current || (grant && !(await isConnectionLive(grant, false)))) {
           await stream.writeSSE({
             data: JSON.stringify({
               jsonrpc: '2.0',

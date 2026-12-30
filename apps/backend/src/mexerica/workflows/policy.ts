@@ -39,6 +39,7 @@ export const STAGE_KINDS = [
   'agent_step',
   'gate_check',
   'human_approval',
+  'confirmation_wait',
   'notify',
   'repair_action',
 ] as const
@@ -48,6 +49,7 @@ export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
   agent_step: 60,
   gate_check: 5,
   human_approval: 1440,
+  confirmation_wait: 60,
   notify: 5,
   repair_action: 5,
 }
@@ -80,11 +82,21 @@ export type HumanApprovalStage = StageBase & {
   prompt: string
   onReject?: string
 }
+export type ConfirmationStage = StageBase & {
+  kind: 'confirmation_wait'
+  triggerId: string
+  event: string
+}
 export type NotifyStage = StageBase & { kind: 'notify'; message: string }
 /** Only a code of the server's closed list: it carries no command, target or text of a Bot. */
 export type RepairActionStage = StageBase & { kind: 'repair_action'; action: RepairActionCode }
 export type StageDef =
-  AgentStepStage | GateCheckStage | HumanApprovalStage | NotifyStage | RepairActionStage
+  | AgentStepStage
+  | GateCheckStage
+  | HumanApprovalStage
+  | ConfirmationStage
+  | NotifyStage
+  | RepairActionStage
 
 export type WorkflowDefinition = {
   _id: ObjectId
@@ -98,6 +110,7 @@ export type WorkflowDefinition = {
   maxAttemptsPerStage: number
   maxTokensPerRun?: number
   enabled: boolean
+  reviewedDraft?: boolean
   revision: number
   createdAt: Date
   updatedAt: Date
@@ -131,8 +144,9 @@ export type CancelledStage = {
 
 /** Why the current agent step failed. `said` is what its Bot reported, when it reported anything. */
 export type StageFailure = {
+  summaryWithheld?: true
   stageKey: string
-  cause: 'attempts_exhausted' | 'no_answer' | 'reported' | 'bot_missing'
+  cause: 'attempts_exhausted' | 'no_answer' | 'interrupted' | 'reported' | 'bot_missing'
   said?: string
   at: Date
 }

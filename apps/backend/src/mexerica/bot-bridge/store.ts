@@ -197,3 +197,8 @@ export function source(scope: Scope, id: string) {
 }
 
 export const channelText = (value: string) => value.replace(/[\\`*_[\]<>!~|]/gu, '\\$&')
+
+export const sweepScope = (skipTeams: readonly string[], allowed?: readonly Scope[]) => ({
+  teamId: { $nin: [...skipTeams] },
+  ...(allowed && { $and: [allowed.length ? { $or: [...allowed] } : { _id: { $in: [] } }] }),
+})

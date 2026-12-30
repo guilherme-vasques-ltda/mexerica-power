@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">Jesteś offline</string>
+    <string name="mexerica_no_connection_server">Nie udało się połączyć z serwerem</string>
+    <string name="mexerica_no_connection_check">Sprawdź swoje połączenie internetowe i spróbuj ponownie.</string>
+    <string name="mexerica_no_connection_opens">Mexerica otworzy się sama, gdy wróci internet.</string>
+</resources>

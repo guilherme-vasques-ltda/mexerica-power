@@ -74,7 +74,7 @@ function seed(stack: Stack, runtimeIds: string[], rows: Record<string, unknown> 
       await db.collection('agent_runtime_quota_samples').insertMany(
         rows.samples.map((s) => ({ ...s, _id: s.runtimeId + ':' + s.at, at: new Date(s.at) })))
       await db.collection('agent_conversations').insertMany(
-        rows.conversations.map((c) => ({ ...c, createdAt: new Date(), updatedAt: new Date() })))
+        rows.conversations.map((c) => ({ ...c, createdAt: new Date(), updatedAt: new Date(), lastActiveAt: new Date() })))
     } else {
       await db.collection('agent_runtime_quota_samples').deleteMany({ runtimeId: { $in: ids } })
       await db.collection('agent_conversations').deleteMany({ runtimeId: { $in: ids } })

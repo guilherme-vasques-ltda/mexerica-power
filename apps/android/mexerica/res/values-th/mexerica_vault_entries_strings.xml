@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">ใช้ไม่ได้บนอุปกรณ์นี้</string>
     <string name="mexerica_vault_entries_unavailable_body">ไม่ได้แชร์กับอุปกรณ์นี้ หรือบันทึกโดยแอปเวอร์ชันใหม่กว่า</string>
     <string name="mexerica_vault_entries_failed">โหลดรายการในตู้เซฟไม่ได้</string>
-    <string name="mexerica_vault_entries_alias_shown">ชื่อสำหรับ เอเจนต์: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">ชื่อสำหรับเอเจนต์: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">ค่าที่ซ่อนอยู่</string>
     <string name="mexerica_vault_entries_save_copy">บันทึกสำเนา…</string>
     <string name="mexerica_vault_entries_delete_title">ลบ %1$s ใช่ไหม</string>
     <string name="mexerica_vault_entries_delete_body">ทุกอุปกรณ์จะไม่มีรายการนี้อีก ยกเลิกไม่ได้</string>
     <string name="mexerica_vault_entries_new_type">รายการใหม่: %1$s</string>
     <string name="mexerica_vault_entries_title_hint">แสดงเฉพาะบนอุปกรณ์ของคุณ</string>
-    <string name="mexerica_vault_entries_alias_hint">ไม่บังคับ เอเจนต์ จะเห็นชื่อนี้ อย่าใส่ข้อมูลส่วนตัว</string>
-    <string name="mexerica_vault_entries_bot_hint">เอเจนต์ จะเห็นเมื่อคุณแชร์รายการนี้</string>
+    <string name="mexerica_vault_entries_alias_hint">ไม่บังคับ เอเจนต์จะเห็นชื่อนี้ อย่าใส่ข้อมูลส่วนตัว</string>
+    <string name="mexerica_vault_entries_bot_hint">เอเจนต์จะเห็นเมื่อคุณแชร์รายการนี้</string>
     <string name="mexerica_vault_entries_masked_hint">ซ่อนอยู่ ไม่ส่งไปยัง AI</string>
     <string name="mexerica_vault_entries_keep">เว้นว่างไว้เพื่อใช้ค่าที่บันทึกไว้</string>
     <string name="mexerica_vault_entries_choose_file">เลือกไฟล์…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">โทรศัพท์หลัก</string>
     <string name="mexerica_vault_entries_field_text">ข้อความ</string>
     <string name="mexerica_vault_entries_field_file">ไฟล์</string>
-    <string name="mexerica_vault_entries_field_alias">ชื่อสำหรับ เอเจนต์</string>
+    <string name="mexerica_vault_entries_field_alias">ชื่อสำหรับเอเจนต์</string>
     <string name="mexerica_vault_entries_field_title">ชื่อเรื่อง</string>
     <string name="mexerica_vault_entries_error_required">จำเป็นต้องกรอก</string>
     <string name="mexerica_vault_entries_error_too_long">ยาวเกินไป</string>

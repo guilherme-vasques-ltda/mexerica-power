@@ -52,6 +52,21 @@ describe('panelOutputSchema', () => {
     if (r.success && r.data.kind === 'scalar') expect(r.data.unit).toBe('usd')
   })
 
+  test('scalar comparison direction is optional and restricted to higher or lower', () => {
+    const scalar = { kind: 'scalar', title: 'Orders', value: 27, unit: 'count' } as const
+
+    expect(panelOutputSchema.parse(scalar)).toEqual(scalar)
+    for (const betterWhen of ['higher', 'lower'] as const) {
+      const output = { ...scalar, deltaPct: -8, betterWhen }
+
+      expect(panelOutputSchema.parse(output)).toEqual(output)
+    }
+    expect(panelOutputSchema.parse({ ...scalar, betterWhen: 'lower' })).not.toHaveProperty(
+      'deltaPct',
+    )
+    expect(panelOutputSchema.safeParse({ ...scalar, betterWhen: 'sometimes' }).success).toBe(false)
+  })
+
   test('accepts a table payload', () => {
     const r = panelOutputSchema.safeParse({
       kind: 'table',

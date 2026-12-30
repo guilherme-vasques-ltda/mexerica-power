@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">Nach unten verschieben</string>
     <string name="mexerica_look_security">Sicherheit</string>
     <string name="mexerica_look_remove">Entferne %1$s</string>
+    <string name="mexerica_search_add_draft_title">Suchanfrage zum Entwurf hinzufügen?</string>
 </resources>

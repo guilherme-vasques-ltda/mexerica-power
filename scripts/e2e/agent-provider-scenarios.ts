@@ -61,7 +61,7 @@ export async function finishAdding(page: Page) {
   await page.getByRole('button', { name: 'Continue' }).click()
   // Saved with its runtime, it has no sign-in to go through.
   await page.getByText(/ is ready on /).waitFor({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
   await page.getByText('Back to app', { exact: true }).click()
 }
 
@@ -98,7 +98,9 @@ export async function computerName(page: Page): Promise<string> {
 /** An added runtime's provider in its details, opened for editing and never saved. */
 async function details(page: Page, label: string, name: string) {
   await openComputers(page)
-  await page.getByRole('button', { name: `Open ${label} details` }).click()
+  await page
+    .getByRole('button', { name: new RegExp(`^Open ${label}(?: · v?\\d[\\w.-]*)? details$`) })
+    .click()
   const card = page.getByRole('complementary', { name: new RegExp(label) })
 
   await card.getByRole('button', { name: 'Edit', exact: true }).click()
@@ -162,6 +164,7 @@ export const agentProviderScenarios: Scenario[] = [
 
         await page.keyboard.press('Escape')
         await add(page, 'Codex', 'Acme Azure', async () => {
+          await page.getByRole('button', { name: 'Advanced: custom address' }).click()
           await page.getByRole('combobox', { name: 'Provider' }).click()
           await shot(page, '1-codex-providers')
           await page.getByRole('option', { name: 'Azure OpenAI' }).click()
@@ -171,6 +174,7 @@ export const agentProviderScenarios: Scenario[] = [
           await shot(page, '2-codex-azure')
         })
         await add(page, 'Claude Code', 'Acme gateway', async () => {
+          await page.getByRole('button', { name: 'Advanced: custom address' }).click()
           await page.getByRole('combobox', { name: 'Provider' }).click()
           await shot(page, '3-claude-providers')
           await page.getByRole('option', { name: 'Custom address' }).click()

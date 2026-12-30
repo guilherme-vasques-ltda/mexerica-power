@@ -1,0 +1,32 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+// A send checks who is in the team, and which computers it has, dozens of times before the Agent
+// starts. After this, every check reads again: what the Agent does later never rests on these.
+const KEPT_MS = 2_000
+
+type Reads = { until: number; answers: Map<string, Promise<unknown>> }
+
+const current = new AsyncLocalStorage<Reads>()
+
+/** Runs a request in which each {@link readOnce} is asked of the database once, for 2 s. */
+export const withRequestReads = <T>(run: () => T): T =>
+  current.run({ until: performance.now() + KEPT_MS, answers: new Map() }, run)
+
+/** For the last check before something opens: it reads now, whatever the request already read. */
+export const outsideRequestReads = <T>(run: () => T): T => current.exit(run)
+
+/** The answer this request already has for `key`, or a new one; outside such a request, always new. */
+export function readOnce<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const reads = current.getStore()
+
+  if (!reads || performance.now() >= reads.until) return read()
+  const known = reads.answers.get(key) as Promise<T> | undefined
+
+  if (known) return known
+  const answer = read()
+
+  reads.answers.set(key, answer)
+  answer.catch(() => reads.answers.delete(key))
+
+  return answer
+}

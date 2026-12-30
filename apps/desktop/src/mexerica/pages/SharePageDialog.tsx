@@ -8,6 +8,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
+import { changePageVisibility } from './visibility'
 import { showPage } from './openPage'
 import { ReviewNotice } from './ReviewNotice'
 
@@ -51,9 +52,7 @@ export function SharePageDialog({
   const choose = async (visibility: PageVisibility) => {
     setSaving(visibility)
     try {
-      const { id, version } = page
-
-      await window.api.mexericaPages({ kind: 'visibility', id, version, visibility })
+      await changePageVisibility(page, visibility)
     } catch (error) {
       toast.apiError(t('Could not change who can open the page'), error, {
         fallback: t('Try again.'),

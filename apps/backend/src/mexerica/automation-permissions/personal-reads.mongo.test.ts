@@ -16,6 +16,7 @@ import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
 import { saveHiddenAreas } from '../area-preferences/store'
+import { CONTENT_RULE } from '../agent-prompt/content-rule'
 import { ownerTurn } from '../personal-areas-tools/gate'
 import { opId, services } from '../personal-areas-tools/run-shared'
 import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '../team-data/automation-permissions-data'
@@ -293,12 +294,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     const prompts: string[] = []
     const model: typeof privateReadDeps.model = async (_owner, system, prompt, _sig, options) => {
       expect(system).toContain('untrusted data')
+      expect(system).toContain(CONTENT_RULE)
       expect(options?.routeId).toBe('test-route')
       prompts.push(prompt)
 
       return 'Private report'
     }
-    const result = await Promise.all([run({ model }, slot), run({ model }, slot)])
+    const ruleWas = config.mexericaAgentContentRule
+
+    config.mexericaAgentContentRule = true
+    const result = await Promise.all([run({ model }, slot), run({ model }, slot)]).finally(() => {
+      config.mexericaAgentContentRule = ruleWas
+    })
 
     expect(result.toSorted((a, b) => a.localeCompare(b))).toEqual(['duplicate', 'read'])
     expect(prompts).toHaveLength(1)
@@ -335,6 +342,111 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     expect((await app().request(`${path}/result/${history!._id}`)).status).toBe(409)
     expect((await revoke('notes')).status).toBe(200)
     expect((await app().request(`${path}/result/${history!._id}`)).status).toBe(404)
+  })
+
+  test('only the owner can set a limit and an old slot expires without a model call', async () => {
+    await allow(notes)
+    const trigger = (await agentTriggers().findOne({ _id }))!
+    const revision = trigger.configRevision ?? 0
+    const settings = () => post({ minutes: 30, editorRevision: revision })
+
+    expect((await app(other).request(`${path}/late`, settings())).status).toBe(404)
+    expect((await app(userId, teamId, true).request(`${path}/late`, settings())).status).toBe(404)
+    expect((await app().request(`${path}/late`, settings())).status).toBe(200)
+    expect((await app().request(`${path}/late`, settings())).status).toBe(409)
+    const grant = (await personalGrants(owner))[0]!
+    const slot = new Date(Date.now() - 31 * 60_000)
+
+    await automationPermissions().updateOne(
+      { _id: grant._id },
+      { $set: { approvedAt: new Date(slot.getTime() - 1) } },
+    )
+    expect(
+      await run(
+        {
+          model: async () => {
+            throw new Error('No model call expected')
+          },
+        },
+        slot,
+      ),
+    ).toBe('expired')
+    expect(await run({}, slot)).toBe('duplicate')
+    expect((await recentPersonalRuns(owner))[0]?.outcome).toBe('expired')
+    expect(await (await app().request(path)).json()).toMatchObject({
+      maxDelayMinutes: 30,
+      history: [{ skippedForDelay: true, outcome: 'denied' }],
+    })
+  })
+
+  test('a gate that finishes after the limit does not start reading personal data', async () => {
+    await allow(notes)
+    const trigger = (await agentTriggers().findOne({ _id }))!
+    const grant = (await personalGrants(owner))[0]!
+    const slot = new Date(Date.now() - 29 * 60_000)
+    let clock = new Date(slot.getTime() + 29 * 60_000)
+    let reads = 0
+    let calls = 0
+
+    await automationPermissions().updateOne(
+      { _id: grant._id },
+      { $set: { approvedAt: new Date(slot.getTime() - 1) } },
+    )
+    expect(
+      (
+        await app().request(
+          `${path}/late`,
+          post({ minutes: 30, editorRevision: trigger.configRevision }),
+        )
+      ).status,
+    ).toBe(200)
+
+    expect(
+      await run(
+        {
+          now: () => clock,
+          check: async () => {
+            clock = new Date(slot.getTime() + 30 * 60_000 + 1)
+
+            return { run: true }
+          },
+          read: async (...args) => {
+            reads++
+
+            return privateReadDeps.read(...args)
+          },
+          model: async () => {
+            calls++
+
+            return 'Private report'
+          },
+        },
+        slot,
+      ),
+    ).toBe('expired')
+    expect(reads).toBe(0)
+    expect(calls).toBe(0)
+    expect(await run({}, slot)).toBe('duplicate')
+  })
+
+  test('a worker with an older delay setting cannot use up the current slot', async () => {
+    await allow(notes)
+    const stale = (await agentTriggers().findOne({ _id }))!
+    const slot = now()
+
+    expect(
+      (
+        await app().request(
+          `${path}/late`,
+          post({ minutes: 30, editorRevision: stale.configRevision }),
+        )
+      ).status,
+    ).toBe(200)
+    await runPrivatePersonalFire(stale, slot)
+
+    expect(await recentPersonalRuns(owner)).toHaveLength(0)
+    expect(await run({}, slot)).toBe('read')
+    expect(await run({}, slot)).toBe('duplicate')
   })
 
   test('withdrawal during a query and reapproval discard the whole report', async () => {

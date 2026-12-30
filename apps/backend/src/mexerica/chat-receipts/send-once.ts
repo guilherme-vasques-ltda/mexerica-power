@@ -1,6 +1,7 @@
 // POST /agent/chat with `sendOnce: true` (MEP-725): the message runs once however many times it
 // arrives, and the answer is 202 only when it is stored or queued. Announced as `offlineSend` on
 // /agent/mexerica-queue/capabilities; an app never sends the field to a server without it.
+import { sentContentHash } from '@/lib/agent/sent-content-hash'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/berga/guard'
@@ -90,6 +91,7 @@ export function sendOnce(
       actorUserId: c.get('userId'),
       sessionId: body.id,
       messageId: message.id,
+      contentHash: sentContentHash(c.get('userId'), message.parts, message.metadata),
     }
     const accepted = () => c.json({ status: 'accepted', messageId: scope.messageId }, 202)
     const delivery = await takeDelivery(scope)

@@ -99,19 +99,19 @@
     <string name="composer_send_into_turn">Enviar para a resposta</string>
 
     <!-- SecretCard -->
-    <string name="composer_secret_saved">%1$s salvo no computador do trabalho.</string>
+    <string name="composer_secret_saved">%1$s · Salvo no computador do Agente.</string>
     <string name="composer_secret_closed">Solicitação de %1$s encerrada. Peça ao agente para solicitá-la de novo.</string>
     <string name="composer_secret_owner_only">Só o dono deste trabalho pode fornecer este segredo.</string>
     <string name="composer_secret_busy">O Agente está trabalhando. Você pode enviar isto quando a resposta terminar.</string>
-    <string name="composer_secret_save_failed">Não foi possível salvar no computador do trabalho. Tente de novo. Detalhes: %1$s</string>
+    <string name="composer_secret_save_failed">Não foi possível salvar no computador do Agente. Tente de novo. (%1$s)</string>
     <string name="composer_unknown_error">erro desconhecido</string>
     <string name="composer_secret_needed">Segredo necessário:</string>
     <string name="composer_paste_value">Cole o valor</string>
     <string name="composer_saving">Salvando…</string>
     <string name="composer_send_securely">Enviar com segurança</string>
-    <string name="composer_secret_footer">O valor fica guardado no computador do trabalho e nunca aparece na conversa.</string>
+    <string name="composer_secret_footer">Fica em um arquivo no computador onde o Agente trabalha, para ele usar. Não aparece nesta conversa.</string>
     <string name="composer_secret_details_needed">Detalhes necessários para %1$s</string>
-    <string name="composer_secret_fields_footer">Os valores ficam guardados no computador do trabalho e vão para %1$s sem passar pela conversa.</string>
+    <string name="composer_secret_fields_footer">Ficam em arquivos no computador onde o Agente trabalha, para ele preencher em %1$s. Não aparecem nesta conversa.</string>
     <string name="composer_secret_reveal">Mostrar valores</string>
     <string name="composer_secret_hide">Ocultar valores</string>
 

@@ -182,3 +182,58 @@ test('a refused window is never pictured, and a stop during the last look drops 
 
   assert.equal(stopped.bytes, null)
 })
+
+test('a helper started while aiming takes the picture, once, with the same checks after it', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  t.after(() => Object.defineProperty(process, 'platform', platform))
+  Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+  const started: { args: string[]; child: EventEmitter; stdout: PassThrough; asked: string[] }[] =
+    []
+  let after = { ...front }
+  const capture = createLiveCapture({
+    executable: '/fixture/skyberga-capture',
+    launch: ((_path: string, args: string[]) => {
+      const stdin = new PassThrough()
+      const stdout = new PassThrough()
+      const asked: string[] = []
+      const child = Object.assign(new EventEmitter(), { stdin, stdout, kill() {} })
+
+      stdin.on('data', (value) => asked.push(String(value)))
+      started.push({ args, child, stdout, asked })
+
+      return child
+    }) as unknown as typeof spawn,
+    look: async () => after,
+    excludedWindows: () => [],
+  })
+  const take = () => capture(front, new AbortController().signal, () => true, bounds)
+  const bounds = { x: 1, y: 1, width: 20, height: 20 }
+  const finish = (index: number) => {
+    started[index]!.stdout.write(Buffer.from(picture))
+    started[index]!.child.emit('close', 0)
+  }
+
+  capture.ready()
+  capture.ready()
+  assert.deepEqual(
+    started.map(({ args, asked }) => [args, asked.length]),
+    [[['--ready'], 0]],
+  )
+  const first = take()
+
+  assert.deepEqual(JSON.parse(started[0]!.asked[0]!).bounds, bounds)
+  finish(0)
+  assert.deepEqual([...((await first) ?? [])], picture)
+  const second = take()
+
+  assert.deepEqual(started[1]?.args, [])
+  after = { ...front, windowId: 8 }
+  finish(1)
+  assert.equal(await second, null)
+  capture.ready()
+  started[2]!.child.emit('exit', 1)
+  void take()
+  assert.deepEqual(started[3]?.args, [])
+  finish(3)
+})

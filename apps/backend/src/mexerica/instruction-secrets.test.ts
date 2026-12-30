@@ -156,7 +156,6 @@ describe('other writes of instructions', () => {
       { agentRuntime: 'claude-code' } as Parameters<typeof importOperations>[0],
       { files: new Map() } as Parameters<typeof importOperations>[1],
       () => Promise.resolve(),
-      false,
     )
 
     await expect(

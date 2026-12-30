@@ -30,6 +30,7 @@ export {
   forgetConversationPreviewSession,
   getConversationPreviewAttachment,
   isConversationArchived,
+  markConversationRetracted,
   markConversationWorkLost,
   openConversationPromptSuggestion,
   setConversationPreviewAttachment,
@@ -62,7 +63,11 @@ export {
   appendAutonomousConversationTurn,
   appendConversationMessages,
 } from './db/transcript-autonomous'
-export { getConversationTranscriptForAgent, liveTurnTranscriptLine } from './db/transcript-read'
+export {
+  hasBeenAnswered,
+  getConversationTranscriptForAgent,
+  liveTurnTranscriptLine,
+} from './db/transcript-read'
 export { recordMessageEditedInFork } from './db/message-edit'
 export { retractTrailingUserMessage, unstoreRequeuedMessages } from './db/transcript-retract'
 export {

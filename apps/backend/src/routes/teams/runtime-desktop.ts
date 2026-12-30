@@ -15,6 +15,7 @@ import { runtimeDesktopEvents } from '@/lib/claude-code-preview/runtime-desktop-
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { addComputerToVault } from '@/lib/vault-computer'
+import { desktopRefusal } from '@/mexerica/desktop-refusal'
 import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
 import { setComputerMemoryLimit } from '@/mexerica/machine-memory/routes'
 
@@ -40,7 +41,12 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
       undefined,
       device,
       openLocalDesktop,
-    )
+    ).catch((error: unknown) => {
+      const reason = desktopRefusal(error)
+
+      if (reason) c.header('x-mexerica-desktop-refusal', reason)
+      throw error
+    })
 
     return upgradeWebSocket(c as unknown as Context, runtimeDesktopEvents(target))
   }

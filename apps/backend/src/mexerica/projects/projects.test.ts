@@ -14,6 +14,7 @@ import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDeletion, ProjectDeletions } from './deletion'
+import type { ProjectNote } from './prompt'
 import type { ProjectDoc } from './schema'
 import type { serializeProject } from './service'
 import type { ProjectStore } from './store'
@@ -87,6 +88,7 @@ function harness(
   comments = false,
   workflows = false,
   drive = false,
+  area = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -111,7 +113,7 @@ function harness(
       memberIds: async () => [ANA, BIA, CAIO],
       now: () => NOW,
       notes: () => notes,
-      area: () => false,
+      area: () => area,
       management: () => management,
       deliverables: () => deliverables,
       deliverableComments: () => comments,
@@ -161,6 +163,27 @@ const categoryProject = async (response: Response | Promise<Response>) =>
 
 const categoryProjects = async (response: Response | Promise<Response>) =>
   ((await (await response).json()) as { projects: ProjectReply[] }).projects
+
+test('eight long excerpts fit in one request, and other project requests keep their limit', async () => {
+  const { call } = harness()
+  const excerpt = 'ก'.repeat(4_000)
+  const selection = {
+    attemptId: crypto.randomUUID(),
+    sessionId: 's1',
+    name: 'Demo',
+    objective: 'Demo',
+    selections: Array.from({ length: 8 }, (_, i) => ({
+      messageId: `m${i}`,
+      excerpt,
+      decision: 'Go',
+    })),
+  }
+
+  // Past the limit and the schema: this app has no signed-in session to create it.
+  expect((await call('POST', '/from-selection', selection)).status).toBe(404)
+  expect((await call('POST', '/from-selection', { text: 'a'.repeat(256_001) })).status).toBe(413)
+  expect((await call('POST', '/', selection)).status).toBe(413)
+})
 
 describe('project categories', () => {
   test('legacy records stay unclassified; create, edit and clear use the existing project', async () => {
@@ -261,6 +284,78 @@ describe('project rules', () => {
     { id: randomUUID(), text: 'Regra em rascunho.', active: false },
   ]
 
+  test('a private project can advertise decision review and rule validity and receipts together', async () => {
+    const { call } = harness(true, false, false, false, false, false, true)
+
+    expect(await (await call('GET', '/capabilities')).json()).toMatchObject({
+      projectDecisions: 1,
+      projectDecisionWrites: 1,
+      projectRuleExpiry: 1,
+      projectRuleReceipt: 1,
+    })
+  })
+
+  test('the private rule preview route hides rules from other people and old configurations', async () => {
+    const { call, as } = harness(false, false, false, false, false, false, true)
+    const { id } = await categoryProject(call('POST', '/', { ...power, visibility: 'private' }))
+    const path = `/${id}/rule-receipt/preview`
+
+    expect((await call('PATCH', `/${id}`, { expectedRevision: 1, rules })).status).toBe(200)
+    expect(await (await call('GET', path)).json()).toEqual({ rules: [{ text: rules[0]?.text }] })
+    as(BIA, 'ADMINISTRATOR')
+    expect((await call('GET', path)).status).toBe(404)
+    expect((await harness().call('GET', path)).status).toBe(404)
+  })
+
+  test('keeps a dated rule across an old-client edit and rejects stale changes', async () => {
+    const { call, store } = harness()
+    const { id } = await categoryProject(call('POST', '/', { ...power, visibility: 'private' }))
+    const path = `/${id}`
+    const [first] = rules
+
+    if (!first) throw new Error('missing rule')
+    const expiry = { date: '2026-12-31', timeZone: 'America/Sao_Paulo' }
+    const initial = await call('PATCH', path, {
+      expectedRevision: 1,
+      rules: [{ ...first, expiry }],
+    })
+
+    expect(initial.status).toBe(200)
+    const [edit, stale] = await Promise.all([
+      call('PATCH', path, { expectedRevision: 2, rules: [{ ...first, text: 'New wording.' }] }),
+      call('PATCH', path, { expectedRevision: 1, rules: [{ ...first, expiry: null }] }),
+    ])
+
+    expect(edit.status).toBe(200)
+    expect(stale.status).toBe(409)
+    expect(store.docs[0]?.rules?.[0]).toMatchObject({ expiry, revision: 3 })
+    expect(
+      (
+        await call('PATCH', path, {
+          expectedRevision: 3,
+          rules: [{ ...first, expiry: { ...expiry, date: '2026-02-30' } }],
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await call('PATCH', path, {
+          expectedRevision: 3,
+          rules: [{ ...first, expiry: { ...expiry, timeZone: 'Not/AZone' } }],
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await call('PATCH', path, {
+          expectedRevision: 3,
+          rules: [{ ...first, expiry: null }],
+        })
+      ).status,
+    ).toBe(200)
+    expect(store.docs[0]?.rules?.[0]).toEqual({ ...first, revision: 4 })
+  })
+
   for (const sharing of [{ visibility: 'team' }, { visibility: 'members', memberIds: [BIA] }])
     test(`only its maker is sent them once others see the project (${sharing.visibility})`, async () => {
       const { call, as, store } = harness()
@@ -291,7 +386,7 @@ describe('project rules', () => {
       expect(renamed.status).toBe(200)
       expect(await renamed.text()).not.toContain('Regra em')
       expect((await call('PATCH', path, { expectedRevision: 4, rules: [] })).status).toBe(403)
-      expect(store.docs[0]?.rules).toEqual(rules)
+      expect(store.docs[0]?.rules).toEqual(rules.map((rule) => ({ ...rule, revision: 2 })))
 
       as(ANA)
       expect((await categoryProject(call('GET', path))).rules).toEqual(rules)
@@ -307,7 +402,11 @@ describe('project Drive folder', () => {
     expect(await (await off.call('GET', '/capabilities')).json()).not.toHaveProperty(
       'projectDriveFolder',
     )
+    expect(await (await off.call('GET', '/capabilities')).json()).not.toHaveProperty(
+      'wikiSelection',
+    )
     expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
+      wikiSelection: 1,
       projectDriveFolder: 1,
     })
   })
@@ -514,6 +613,8 @@ describe('contract', () => {
       reposForBots: 1,
       projectCategories: 1,
       projectNotes: 1,
+      projectWiki: 1,
+      writeNotes: true,
       sealedProjectNotes: 1,
       projectDecisions: 1,
       projectDecisionWrites: 1,
@@ -548,6 +649,29 @@ describe('contract', () => {
     expect(
       (await on.call('POST', `/${id}/notes`, { kind: 'note', text: 'x', sealed: true })).status,
     ).toBe(400)
+  })
+
+  test('the Wiki edit route accepts references and capture receipts but never decision metadata', async () => {
+    const { call } = harness(true)
+    const path = `/${randomUUID()}/notes/${randomUUID()}`
+    const patch = {
+      kind: 'note',
+      text: 'Review',
+      version: 1,
+      references: [{ id: randomUUID(), revision: 1 }],
+      capture: {
+        post: 'a'.repeat(24),
+        nonce: randomUUID(),
+        expires: Date.now() + 1000,
+        stamp: 'b'.repeat(64),
+        excerpt: 'c'.repeat(64),
+      },
+    }
+
+    // A valid payload reaches the project access check. This project does not exist.
+    expect((await call('PATCH', path, patch)).status).toBe(404)
+    expect((await call('PATCH', path, { ...patch, decision: {} })).status).toBe(400)
+    expect((await call('PATCH', path, { ...patch, text: 'x'.repeat(801) })).status).toBe(400)
   })
 
   test('a project reads back with every field an app shows', async () => {
@@ -970,5 +1094,15 @@ describe('project notes in the turn', () => {
     expect(block.match(/<\/mexerica_project>/gu)).toHaveLength(1)
     expect(block.indexOf('Use pnpm.')).toBeLessThan(block.indexOf('Decision:'))
     expect(renderProjectBlock(base)).not.toContain('Notes and decisions')
+  })
+
+  test('send the turn to the company Wiki only beside a note, where the server has both Wikis', () => {
+    const block = (notes: ProjectNote[], companyWiki: boolean) =>
+      renderProjectBlock(base, undefined, notes, [], companyWiki)
+    const note: ProjectNote = { kind: 'decision', text: 'Devolver até quinta.' }
+
+    expect(block([note], true)).toContain('look it up with `wiki_search`')
+    expect(block([note], false)).not.toContain('wiki_search')
+    expect(block([], true)).not.toContain('wiki_search')
   })
 })

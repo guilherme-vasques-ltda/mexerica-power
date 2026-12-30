@@ -81,3 +81,11 @@ test('stack secrets keep a running stack S3 keys, else the main checkout, else f
     /^NUPHOS_JWT_SECRET=[\da-f]{64}\nS3_ACCESS_KEY=nuphos-local\nS3_SECRET_KEY=[\da-f]{64}\n$/,
   )
 })
+
+test('a new stack signs with the same key under both names in the current template', () => {
+  const text = stackEnvText('MEXERICA_JWT_SECRET=\nS3_SECRET_KEY=\n', null, null)
+  const key = /^MEXERICA_JWT_SECRET=([a-f0-9]{64})$/m.exec(text)?.[1]
+
+  assert.ok(key)
+  assert.ok(text.split('\n').includes(`NUPHOS_JWT_SECRET=${key}`))
+})

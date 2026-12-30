@@ -51,6 +51,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.directTurnNonce': '',
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
+        'claudeCodePreviewContext.threadReportRead': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
         'claudeCodePreviewContext.itemRuns': '',
         'claudeCodePreviewContext.newsTurn': '',
@@ -196,7 +197,12 @@ export async function setConversationPreviewAttachment(
   // The settings the agent confirmed for a new session, its defaults included.
   await updateConversationSettings(
     { sessionId, teamId },
-    { $set: { claudeCodePreview: attachment } },
+    {
+      $set: {
+        claudeCodePreview: attachment,
+        claudeCodePreviewWorkLost: { at: new Date(), reason: 'session_lost' },
+      },
+    },
     { actorId: 'system', via: 'session_start' },
   )
 }
@@ -235,6 +241,14 @@ export async function keepFirstSessionPick(
     { sessionId, teamId, claudeCodePreview: { $exists: false } },
     { $set: { initialSessionConfig: pick } },
     by,
+  )
+}
+
+// Reinstate only a consumed mark. A newer retraction keeps its own timestamp.
+export async function markConversationRetracted(sessionId: string, teamId: string): Promise<void> {
+  await agentConversations().updateOne(
+    { sessionId, teamId, claudeCodePreviewRetractedAt: { $exists: false } },
+    { $set: { claudeCodePreviewRetractedAt: new Date() } },
   )
 }
 

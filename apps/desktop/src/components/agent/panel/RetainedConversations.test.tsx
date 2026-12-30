@@ -31,7 +31,7 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
   },
 })
 
-const { RetainedConversations } = await import('./Conversation')
+const { RetainedConversations } = await import('./RetainedConversations')
 const { createRoot } = await import('react-dom/client')
 
 const chat = (id: string): Tab =>

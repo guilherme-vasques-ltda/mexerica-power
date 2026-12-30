@@ -46,6 +46,8 @@ export type AgentDeviceBox = {
   servedAt?: Date
   /** Since when its host is not connected while the machine runs, and when that was last read. */
   unseen?: { since: Date; checkedAt: Date }
+  /** Since when it is being paused for lack of use; see mexerica/box-idle/pausing. */
+  pausingAt?: Date
   retiredAt?: Date
 }
 
