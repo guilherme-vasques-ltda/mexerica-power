@@ -33,6 +33,17 @@ describe('the complete package in the import format', () => {
     expect(accepts(packageManifest({ bot: { commands } }))).toBe(false)
   })
 
+  test('routine scopes are only provider names already declared on the package', () => {
+    const schedule = bot.schedules[0]!
+    const withConnections = (connections: string[]) =>
+      packageManifest({ bot: { schedules: [{ ...schedule, connections }] } })
+
+    expect(accepts(withConnections([]))).toBe(true)
+    expect(accepts(withConnections(['gmail']))).toBe(true)
+    expect(accepts(withConnections(['gmail', 'gmail']))).toBe(false)
+    expect(accepts(withConnections(['unknown']))).toBe(false)
+  })
+
   test('the older formats keep their rules', () => {
     const template = {
       ...packageManifest({ bot: { memories: [], commands: undefined, skills: [] } }),

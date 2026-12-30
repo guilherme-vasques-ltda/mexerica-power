@@ -11,11 +11,13 @@ import {
   fetchCatalogTool,
   handleCatalogDispatchError,
   recheck,
+  resolveVisibleConnection,
+  routineAllowsConnection,
 } from './composio-action-parts'
-import { PERSONAL_ROWS, composioConnections, ownedComposioConnection } from './composio-connections'
+import { PERSONAL_ROWS, composioConnections } from './composio-connections'
 import { catalogOutcomeUnknown, diagnosedCatalogError } from './composio-diagnostics'
 import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
-import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
+import { liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { allowedCatalogAction } from './composio-google-toolkits'
 import { catalogOwner } from './composio-id-case'
@@ -25,11 +27,7 @@ import {
   restrictedCatalogAction,
   verifyCatalogAccount,
 } from './composio-restricted-tools'
-import {
-  leavingAmong,
-  listedTeamConnection,
-  listedTeamConnections,
-} from './composio-team-connections'
+import { leavingAmong, listedTeamConnections } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
 import { composioThreadReader } from './gmail-reply-source'
@@ -46,24 +44,10 @@ export {
   catalogConnectionKey,
   classifyTool,
   resolveCatalogBot,
-  routineAllowsConnection,
 } from './composio-action-parts'
 export type { CatalogBot } from './composio-action-parts'
 
 export const RATE_LIMIT_PER_MINUTE = 60
-
-async function resolveVisibleConnection(
-  teamId: string,
-  userId: string,
-  owns: (row: ComposioConnection) => boolean,
-  id: string,
-) {
-  const own = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
-
-  if (own) return owns(own) ? own : null
-
-  return listedTeamConnection(teamId, userId, id)
-}
 
 async function runAuthorizedCatalogAction(params: {
   request: Request

@@ -10,12 +10,14 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { packGateAtCall } from './bot-packs/call-guard'
 import { assertPackageRoutineCaller } from './bot-packages/routine-connections'
 import { pluginsBrandText } from './brand'
+import { ownedComposioConnection } from './composio-connections'
 import { currentMembership } from './composio-departure-marks'
 import { catalogOutcomeUnknown } from './composio-diagnostics'
 import { movedBindingKind } from './composio-figma-live'
+import { liveCatalogRow } from './composio-google-live'
 import { TEAM_CATALOG_SERVICES } from './composio-google-toolkits'
 import { redactPersonalKeyError } from './composio-personal-key'
-import { leavingAmong, teamRowUsable } from './composio-team-connections'
+import { leavingAmong, listedTeamConnection, teamRowUsable } from './composio-team-connections'
 import { mailDispatchError } from './mail-sanitize'
 
 import type { ComposioConnection, Request } from './composio-connections'
@@ -39,6 +41,19 @@ export const routineAllowsConnection = (
   bot: Pick<CatalogBot, 'routineConnections'>,
   toolkit: string,
 ) => !bot.routineConnections || bot.routineConnections.includes(toolkit)
+
+export async function resolveVisibleConnection(
+  teamId: string,
+  userId: string,
+  owns: (row: ComposioConnection) => boolean,
+  id: string,
+) {
+  const own = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
+
+  if (own) return owns(own) ? own : null
+
+  return listedTeamConnection(teamId, userId, id)
+}
 
 /** Refuses a connection that is off, or on request and not loaded in this chat. */
 export async function assertPackOpen(bot: CatalogBot, connection: Pick<ComposioConnection, '_id'>) {
@@ -151,7 +166,7 @@ export async function resolveCatalogBot(authorization: string, path?: string): P
       'Catalog connections are only available in conversations their owner runs',
     )
   }
-  const checkScope = (current: typeof conversation) => {
+  const checkScope = (current: Awaited<ReturnType<typeof getConversationBySessionId>>) => {
     const active = current?.claudeCodePreviewContext
 
     assertPackageRoutineCaller(

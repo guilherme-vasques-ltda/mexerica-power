@@ -85,10 +85,7 @@ function bearerOf(header: string | undefined): string | undefined {
 // Accept normal session tokens or runtime MCP tokens. A runtime bearer must match
 // this path's session/team and pass the conversation-capability gates; never fall
 // through into general access or expose a general token to configurable runtimes.
-const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth & AgentVars }> = async (
-  c,
-  next,
-) => {
+const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = async (c, next) => {
   const bearer = bearerOf(c.req.header('Authorization'))
 
   if (bearer && verifyDashboardPanelToken(bearer)) return next()
@@ -105,7 +102,9 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth & AgentVa
 
   if (!agent) throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
   assertPackageRoutineCaller(claims, agent.activePackageScope)
-  c.set('agent', {
+  const agentContext = c as Context<{ Variables: ChatAuth & AgentVars }>
+
+  agentContext.set('agent', {
     ...agent,
     ...(claims.lim ? { credentialLimit: claims.lim } : {}),
     ...(claims.tky ? { turnKey: claims.tky } : {}),
