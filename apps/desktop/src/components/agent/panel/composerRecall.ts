@@ -67,7 +67,13 @@ export function retractTarget(
   const draft = dispatchedDraft(tab.streamId)
   const index = tab.messages.findIndex((message) => message.id === draft?.id)
 
-  if (!draft || index < 0 || draft.turnKind === 'plan-approval') return null
+  if (
+    !draft ||
+    index < 0 ||
+    draft.turnKind === 'plan-approval' ||
+    tab.messages[index]?.metadata?.modelHint?.required
+  )
+    return null
 
   return answeredAfter(tab.messages, index) ? null : { kind: 'turn', draft }
 }
@@ -91,7 +97,12 @@ export function sentHistory(
   foreignChat: boolean,
 ): string[] {
   return messages.flatMap((message) => {
-    if (message.role !== 'user' || message.turnKind === 'plan-approval') return []
+    if (
+      message.role !== 'user' ||
+      message.turnKind === 'plan-approval' ||
+      message.metadata?.modelHint?.required
+    )
+      return []
     const senderId = message.metadata?.sender.id
 
     if (senderId ? senderId !== currentUserId : foreignChat) return []

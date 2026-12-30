@@ -1,6 +1,7 @@
 // Who may use the personal areas through a tool: only the person, in their own private chat,
 // in a turn they started themselves. Checked when the tools are listed and again on every call.
 import { config } from '@/config'
+import { isStaleTurnBoundContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { getTeamMembership } from '@/lib/identity'
 import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
@@ -35,6 +36,7 @@ export function ownerOf(ctx: PreviewToolContext): Owner {
 export async function ownerTurn(ctx: PreviewToolContext): Promise<boolean> {
   if (
     !ctx.turnKey ||
+    isStaleTurnBoundContext(ctx, { requireActiveTurn: true }) ||
     ctx.turnOrigin !== 'user' ||
     ctx.turnHuman !== true ||
     ctx.slackThread ||

@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { NOW } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences'
 import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
@@ -28,21 +29,46 @@ export const triggerQuery = (teamId: string, id: string) =>
     refetchOnMount: 'always' as const,
   })
 
-export const triggerItemsQuery = (teamId: string, id: string) =>
+export const triggerItemsQuery = (teamId: string, id: string, userId: string) =>
   queryOptions({
-    queryKey: queryKeys.triggerItems(teamId, id),
+    queryKey: queryKeys.triggerItems(teamId, id, userId),
     queryFn: () => api.agentTriggerItems(id, teamId),
+    gcTime: 0,
     refetchOnMount: 'always' as const,
+    refetchOnWindowFocus: 'always' as const,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((item) => item.quote?.status === 'pending') ? 5_000 : false,
   })
 
-export function useItemAgain(teamId: string, triggerId: string) {
+export const triggerQuoteQuery = (
+  teamId: string,
+  triggerId: string,
+  userId: string,
+  itemId: string,
+  versionId: string,
+) =>
+  queryOptions({
+    queryKey: queryKeys.triggerQuote(teamId, triggerId, userId, itemId, versionId),
+    queryFn: () => api.agentTriggerQuote(triggerId, itemId, versionId, teamId),
+    ...NOW,
+    gcTime: 0,
+    retry: false,
+  })
+
+export function useItemAgain(teamId: string, triggerId: string, userId: string) {
   const client = useQueryClient()
+  const queryKey = queryKeys.triggerItems(teamId, triggerId, userId)
 
   return useMutation({
     mutationFn: ({ itemId, again }: { itemId: string; again: boolean }) =>
       api.agentTriggerItemAgain(triggerId, itemId, again, teamId),
-    onSuccess: (items) => client.setQueryData(queryKeys.triggerItems(teamId, triggerId), items),
-    onError: (error) => toast.apiError(t('Could not update the item'), error),
+    onSuccess: (items) => {
+      if (client.getQueryState(queryKey)?.status === 'success') client.setQueryData(queryKey, items)
+    },
+    onError: (error) => {
+      toast.apiError(t('Could not update the item'), error)
+      void client.invalidateQueries({ queryKey, exact: true })
+    },
   })
 }
 
@@ -82,6 +108,7 @@ export function useUpdateTrigger(teamId: string) {
             timeoutSeconds: updated.timeoutSeconds,
             stopPoints: updated.stopPoints,
             itemJobs: updated.itemJobs,
+            requireQuote: updated.requireQuote,
             notifyMode: updated.notifyMode,
             newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,

@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { desktopCallbackPage, githubInstallConfirmPage } from '@/lib/desktop-callback-page'
 import { inviteLandingPage } from '@/routes/invite-landing'
 import { registerOauthAuthorizeRoutes } from '@/routes/oauth/authorize'
-import { consentPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
+import { consentPage, mfaPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
 
 const serverOrigin = 'https://workspace.example.test'
 const redirectUri = 'https://client.example.test/callback'
@@ -101,4 +101,17 @@ describe('browser page branding', () => {
     expect(html).toContain('<form method="post" action="/github/confirm?x=a&amp;y=b">')
     expect(html).toContain('name="state" value="a&quot;b"')
   })
+})
+
+test('all MCP consent screens explain delegated decisions before approval', () => {
+  const opts = { clientName: 'App' }
+
+  for (const html of [
+    consentPage(params, opts),
+    mfaPage(params, { ...opts, mfaToken: 'code' }),
+    oneClickConsentPage(params, { ...opts, email: 'me@example.test', consentToken: 'code' }),
+  ]) {
+    expect(html).toContain('aprovar ações em seu nome')
+    expect(html).toContain('sem pedir confirmação')
+  }
 })

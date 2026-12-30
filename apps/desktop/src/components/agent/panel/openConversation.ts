@@ -138,6 +138,7 @@ export async function runOpenConversation(
       canManage: detail.canManage === true ? true : undefined,
       canArchive: detail.canArchive,
       canRewind: detail.canRewind,
+      canStartSelectedProject: detail.canStartSelectedProject,
       rewinds: detail.rewinds,
       ...(detail.berga ? { berga: true } : {}),
       ...(detail.kind !== 'channel' && (detail.avatar != null || detail.berga)

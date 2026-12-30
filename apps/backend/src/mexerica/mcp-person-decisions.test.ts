@@ -56,6 +56,8 @@ beforeEach(() => {
 
 const oauthToken = () =>
   signAccessToken({
+    approvedAt: new Date(),
+    grantId: '',
     userId: USER.id,
     clientId: 'client-1',
     resource: mcpResourceUrl(config.auth.publicBaseUrl),

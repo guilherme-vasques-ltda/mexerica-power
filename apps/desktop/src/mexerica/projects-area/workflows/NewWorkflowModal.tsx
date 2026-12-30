@@ -13,6 +13,7 @@ import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { createWorkflow } from './client'
+import { ConfirmationFields } from './ConfirmationFields'
 import { notifyWorkflowError } from './errors'
 import {
   templateDescription,
@@ -20,9 +21,15 @@ import {
   templateTitle,
   workflowStagesFromTemplate,
 } from './labels'
-import { DEFAULT_CONCURRENT_RUNS, WORKFLOW_LIMITS } from './model'
+import {
+  DEFAULT_CONCURRENT_RUNS,
+  isConfirmationReference,
+  isWorkflowId,
+  WORKFLOW_LIMITS,
+} from './model'
 import { refreshWorkflows, workflowConversations, workflowTemplatesQuery } from './queries'
 
+import type { ConfirmationFieldsValue } from './ConfirmationFields'
 import type { WorkflowTemplate } from './model'
 
 const MAX_RUNS = WORKFLOW_LIMITS.maxConcurrentRuns
@@ -37,11 +44,13 @@ function formProblem(
   name: string,
   sessionId: string,
   validMax: boolean,
+  validConfirmation: boolean,
 ): string | null {
   if (!selected) return null
   if (!name.trim()) return t('Fill in the name to create')
   if (!sessionId) return t('Choose a conversation to create')
   if (!validMax) return t('Enter a number from 1 to 10')
+  if (!validConfirmation) return t('Check the webhook, event and timeout')
 
   return null
 }
@@ -61,6 +70,9 @@ type FieldsProps = {
   onName: (value: string) => void
   onSession: (value: string) => void
   onMaxRuns: (value: string) => void
+  confirmationTimeout?: number
+  confirmation: ConfirmationFieldsValue
+  onConfirmation: (value: ConfirmationFieldsValue) => void
   conversations: { sessionId: string; title: string }[]
 }
 
@@ -120,6 +132,14 @@ function WorkflowFields(props: FieldsProps) {
               </p>
             )}
           </div>
+          {props.confirmationTimeout !== undefined && (
+            <ConfirmationFields
+              value={props.confirmation}
+              defaultTimeout={props.confirmationTimeout}
+              disabled={disabled}
+              onChange={props.onConfirmation}
+            />
+          )}
           <label className="block space-y-1">
             <span className="block text-secondary">{t('Maximum runs at once (1 to 10)')}</span>
             <input
@@ -160,19 +180,43 @@ export function NewWorkflowModal({
   const [typedName, setTypedName] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState('')
   const [maxRuns, setMaxRuns] = useState(String(DEFAULT_CONCURRENT_RUNS))
+  const [confirmation, setConfirmation] = useState<ConfirmationFieldsValue>({
+    triggerId: '',
+    event: '',
+    timeout: '',
+  })
   const templateId = chosenId || templates[0]?.id || ''
   const selected = templates.find((template) => template.id === templateId)
   const name = typedName ?? (selected ? templateTitle(selected) : '')
   const validMax = isMaxRuns(maxRuns)
+  const confirmationTimeout = selected?.stages.find(
+    (stage) => stage.kind === 'confirmation_wait',
+  )?.timeoutMinutes
+  const confirmationSettings =
+    confirmationTimeout === undefined
+      ? undefined
+      : {
+          triggerId: confirmation.triggerId.trim(),
+          event: confirmation.event.trim(),
+          timeoutMinutes:
+            confirmation.timeout === '' ? confirmationTimeout : Number(confirmation.timeout),
+        }
+  const validConfirmation =
+    !confirmationSettings ||
+    (isWorkflowId(confirmationSettings.triggerId) &&
+      isConfirmationReference(confirmationSettings.event) &&
+      Number.isInteger(confirmationSettings.timeoutMinutes) &&
+      confirmationSettings.timeoutMinutes >= 1 &&
+      confirmationSettings.timeoutMinutes <= WORKFLOW_LIMITS.timeoutMinutes)
   const create = useMutation(
     {
       mutationFn: () => {
-        if (!selected) throw new Error('Missing template')
+        if (!selected || !validConfirmation) throw new Error('Invalid workflow draft')
 
         return createWorkflow(teamId, projectId, {
           name: name.trim(),
           sessionId,
-          stages: workflowStagesFromTemplate(selected),
+          stages: workflowStagesFromTemplate(selected, confirmationSettings),
           maxConcurrentRuns: Number(maxRuns),
         })
       },
@@ -181,11 +225,13 @@ export function NewWorkflowModal({
         toast.success(t('Workflow created'))
         onClose()
       },
-      onError: (error: unknown) => notifyWorkflowError(error, t('Could not create the workflow')),
+      onError: (error) => notifyWorkflowError(error, t('Could not create the workflow'), true),
     },
     queryClient,
   )
-  const canCreate = Boolean(selected && name.trim() && sessionId && validMax && !create.isPending)
+  const canCreate = Boolean(
+    selected && name.trim() && sessionId && validMax && validConfirmation && !create.isPending,
+  )
   const chooseTemplate = (id: string) => {
     setChosenId(id)
     setTypedName(null)
@@ -200,7 +246,7 @@ export function NewWorkflowModal({
       width={520}
       closeOnBackdrop={false}
       footer={
-        <ModalFooter status={formProblem(selected, name, sessionId, validMax)}>
+        <ModalFooter status={formProblem(selected, name, sessionId, validMax, validConfirmation)}>
           <Button
             type="button"
             variant="ghost"
@@ -232,6 +278,9 @@ export function NewWorkflowModal({
         onSession={setSessionId}
         onMaxRuns={setMaxRuns}
         conversations={conversations}
+        confirmationTimeout={confirmationTimeout}
+        confirmation={confirmation}
+        onConfirmation={setConfirmation}
       />
     </Modal>
   )

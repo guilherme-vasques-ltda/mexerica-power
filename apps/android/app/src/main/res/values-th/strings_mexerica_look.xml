@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">ย้ายลง</string>
     <string name="mexerica_look_security">ความปลอดภัย</string>
     <string name="mexerica_look_remove">นำ %1$s ออก</string>
+    <string name="mexerica_search_add_draft_title">เพิ่มคำค้นหาลงในฉบับร่างไหม</string>
 </resources>

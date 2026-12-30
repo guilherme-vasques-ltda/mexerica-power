@@ -1,40 +1,49 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
-import { Check, ChevronDown, Loader2, UserCheck, X } from 'lucide-react'
+import { Check, ChevronDown, Clock, Loader2, UserCheck, X } from 'lucide-react'
 
 import { t } from '../../../i18n'
 
-import { runDateLabel, stageStateLabel } from './labels'
-import { isOpenRun } from './model'
+import { ConfirmationDetails } from './ConfirmationDetails'
+import { confirmationStatusLabel, runDateLabel, stageStateLabel } from './labels'
+import { isOpenRun, receiptMatchesProof } from './model'
 import { stageStates } from './stage-state'
 
 import type { WorkflowReceipt, WorkflowRun, WorkflowStage } from './model'
 import type { StageState } from './stage-state'
 import type { ReactNode } from 'react'
 
-const DONE: readonly StageState[] = ['done', 'confirmed', 'repair_confirmed']
-const FAILED: readonly StageState[] = [
+const DONE: ReadonlySet<StageState> = new Set(['done', 'confirmed', 'repair_confirmed'])
+const FAILED: ReadonlySet<StageState> = new Set([
   'failed',
   'repair_broken',
   'repair_failed',
   'repair_undo_blocked',
   'repair_undo_failed',
-]
-const WAITING: readonly StageState[] = ['waiting', 'repair_awaiting']
-const WORKING: readonly StageState[] = ['may_finish', 'repair_executing', 'repair_undoing']
+])
+const WAITING: ReadonlySet<StageState> = new Set(['waiting', 'repair_awaiting'])
+const WORKING: ReadonlySet<StageState> = new Set([
+  'may_finish',
+  'repair_executing',
+  'repair_undoing',
+])
 /** Going on, but nothing works on it right now: the run waits for the world. */
-const STANDING: readonly StageState[] = ['current', 'repair_uncertain', 'repair_watching']
+const STANDING: ReadonlySet<StageState> = new Set([
+  'current',
+  'repair_uncertain',
+  'repair_watching',
+])
 
 function StageIcon({ state, running }: { state: StageState; running: boolean }) {
-  if (DONE.includes(state))
+  if (DONE.has(state))
     return <Check className="size-4 text-status-success" strokeWidth={2} aria-hidden />
-  if (FAILED.includes(state))
+  if (FAILED.has(state))
     return <X className="size-4 text-status-danger" strokeWidth={2} aria-hidden />
-  if (WAITING.includes(state))
+  if (WAITING.has(state))
     return <UserCheck className="size-4 text-status-attention" strokeWidth={1.8} aria-hidden />
   if (state === 'finished')
     return <Check className="size-4 text-tertiary" strokeWidth={2} aria-hidden />
-  if (WORKING.includes(state) || (state === 'current' && running))
+  if (WORKING.has(state) || (state === 'current' && running))
     return (
       <Loader2
         className="size-4 animate-spin text-secondary motion-reduce:animate-none"
@@ -42,7 +51,7 @@ function StageIcon({ state, running }: { state: StageState; running: boolean }) 
         aria-hidden
       />
     )
-  if (STANDING.includes(state))
+  if (STANDING.has(state))
     return (
       <span className="flex size-4 items-center justify-center text-secondary" aria-hidden>
         <span className="size-2 rounded-full bg-current" />
@@ -57,8 +66,8 @@ function StageIcon({ state, running }: { state: StageState; running: boolean }) 
 }
 
 function stateTextClass(state: StageState): string {
-  if (FAILED.includes(state)) return 'text-status-danger'
-  if (WAITING.includes(state)) return 'text-status-attention'
+  if (FAILED.has(state)) return 'text-status-danger'
+  if (WAITING.has(state)) return 'text-status-attention'
 
   return 'text-tertiary'
 }
@@ -70,7 +79,15 @@ function missingText(receipt?: WorkflowReceipt): string {
 }
 
 /** Expand inside the step, without changing the run or requesting the result again. */
-function StepResult({ receipt, children }: { receipt?: WorkflowReceipt; children: ReactNode }) {
+function StepResult({
+  receipt,
+  output,
+  children,
+}: {
+  receipt?: WorkflowReceipt
+  output?: string | null
+  children: ReactNode
+}) {
   const when = receipt && (
     <time dateTime={receipt.at} className="text-[12px] tabular-nums text-tertiary">
       {runDateLabel(receipt.at)}
@@ -104,7 +121,7 @@ function StepResult({ receipt, children }: { receipt?: WorkflowReceipt; children
           dir="auto"
           className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-secondary"
         >
-          {receipt.output}
+          {output || receipt.output}
         </p>
       </Collapsible.Panel>
     </Collapsible.Root>
@@ -128,7 +145,11 @@ export function StageLine({
     | 'setAside'
     | 'stepBots'
     | 'receipts'
-  >
+    | 'proof'
+    | 'confirmationWait'
+    | 'confirmationHistory'
+  > &
+    Partial<Pick<WorkflowRun, 'stageDeadlineAt' | 'lastOutput'>>
   /** The titles of the person's own Bot conversations, by id. */
   botNames?: Readonly<Record<string, string | undefined>>
 }) {
@@ -139,10 +160,19 @@ export function StageLine({
     <ol aria-label={t('Steps')} className="space-y-0">
       {stages.map((stage, index) => {
         const state = states[index] ?? 'pending'
+        const receipt = receipts?.find((row) => row.stageKey === stage.key)
+        const showReceipt =
+          stage.kind === 'agent_step' &&
+          ((state === 'done' && receipts) ||
+            (state === 'confirmed' && receipt?.completion === 'confirmed') ||
+            (state === 'finished' && receipt?.completion === 'late'))
         const handed = run.stepBots?.find((row) => row.stageKey === stage.key)
         const name = handed?.sessionId ? botNames[handed.sessionId] : undefined
         const current = index === run.stageIndex && isOpenRun(run.status)
-        const highlighted = current || FAILED.includes(state) || state === 'may_finish'
+        const wait =
+          current && run.confirmationWait?.stageKey === stage.key ? run.confirmationWait : undefined
+        const history = run.confirmationHistory?.filter((row) => row.stageKey === stage.key) ?? []
+        const highlighted = current || FAILED.has(state) || state === 'may_finish'
 
         const label = (
           <>
@@ -150,7 +180,9 @@ export function StageLine({
               {stage.title}
             </span>
             <span className={clsx('text-[12px]', stateTextClass(state))}>
-              {stageStateLabel(state, run.status === 'paused')}
+              {wait
+                ? confirmationStatusLabel(wait.status)
+                : stageStateLabel(state, run.status === 'paused')}
             </span>
             {handed && (
               <span className="min-w-0 break-words text-[12px] text-tertiary">
@@ -169,7 +201,19 @@ export function StageLine({
           >
             <span className="flex w-4 shrink-0 flex-col items-center">
               <span className="flex size-4 shrink-0 items-center justify-center">
-                <StageIcon state={state} running={run.status === 'running'} />
+                {wait ? (
+                  <Clock
+                    className={clsx(
+                      'size-4',
+                      wait.status === 'expired' || wait.status === 'needs_review'
+                        ? 'text-status-attention'
+                        : 'text-secondary',
+                    )}
+                    aria-hidden
+                  />
+                ) : (
+                  <StageIcon state={state} running={run.status === 'running'} />
+                )}
               </span>
               {index < stages.length - 1 && (
                 <span className="my-0.5 w-px flex-1 bg-line-control" aria-hidden />
@@ -181,12 +225,20 @@ export function StageLine({
                 highlighted ? 'text-main' : 'text-secondary',
               )}
             >
-              {state === 'done' && stage.kind === 'agent_step' && receipts ? (
-                <StepResult receipt={receipts.find((row) => row.stageKey === stage.key)}>
+              {showReceipt ? (
+                <StepResult
+                  receipt={receipt}
+                  output={
+                    receipt && receiptMatchesProof(run.proof, receipt) ? run.lastOutput : undefined
+                  }
+                >
                   {label}
                 </StepResult>
               ) : (
                 label
+              )}
+              {(wait !== undefined || history.length > 0) && (
+                <ConfirmationDetails wait={wait} deadline={run.stageDeadlineAt} history={history} />
               )}
             </div>
           </li>

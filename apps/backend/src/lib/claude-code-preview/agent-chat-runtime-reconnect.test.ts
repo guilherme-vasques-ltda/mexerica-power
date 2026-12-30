@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -340,4 +341,12 @@ test('a probe failure is redacted before display and cancellation still takes pr
     'abcdefghijklmnopqrstuvwxyz',
   )
   expect(classifyPreviewInterruption(failure, true).reason).toBe('cancelled')
+})
+
+test('a disconnect before the prompt can be retried without sending twice', async () => {
+  acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Disconnected'))
+  await expect(run()).rejects.toMatchObject({ status: 409, code: 'runtime_offline' })
+  expect(calls).not.toContain('prompt')
+  await run()
+  expect(calls.filter((entry) => entry === 'prompt')).toHaveLength(1)
 })

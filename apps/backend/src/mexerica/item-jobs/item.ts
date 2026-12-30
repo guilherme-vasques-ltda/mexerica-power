@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
 
+import type { QuoteAttempt } from './quote-attempt'
+
 /** Jobs one run may open; the items left over wait for the next run. */
 export const MAX_JOBS_PER_RUN = 20
 /** Jobs that never started, for the same version, before the item waits for the person. */
@@ -67,6 +69,7 @@ export type TriggerItem = {
   redo?: true
   run: { id: string; at: Date; outcome: ItemOutcome }
   handledAt?: Date
+  quote?: QuoteAttempt
   seenAt: Date
   deleteAt: Date
 }

@@ -84,6 +84,8 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
         didSet { swipe.isEnabled = swipeAction != nil || optionsAction != nil || switcherAction != nil }
     }
     private var panelDirection: CGFloat = 0
+    /// The pan's own translation leaves out what the finger moved while the app was busy at the start.
+    private var panelStart = CGPoint.zero
     /// Berga has a panel in each direction. Other conversations can swipe right to reply.
     /// A vertical pan still goes to the collection immediately.
     private lazy var swipe = UIPanGestureRecognizer(target: self, action: #selector(swiped(_:)))
@@ -546,6 +548,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
                 hit = child.superview
             }
             panelDirection = velocity.x > 0 ? 1 : -1
+            panelStart = swipe.location(in: view)
             swipeFeedback.prepare()
             return true
         }
@@ -566,11 +569,11 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
         if panelDirection != 0 {
             switch gesture.state {
             case .ended:
-                let delta = gesture.translation(in: collection)
-                let distance = delta.x * panelDirection
+                let end = gesture.location(in: view)
+                let distance = (end.x - panelStart.x) * panelDirection
                 let action = panelDirection > 0 ? switcherAction : optionsAction
                 panelDirection = 0
-                if distance >= Self.swipePull, distance > abs(delta.y) * 1.5, let action {
+                if distance >= Self.swipePull, distance > abs(end.y - panelStart.y) * 1.5, let action {
                     swipeFeedback.impactOccurred()
                     action()
                 }

@@ -84,7 +84,7 @@ final class AgentStore {
     var rowActionFailure: RowActionFailure?
     /// Moves on with every change of workspace, so an answer to something done in
     /// the last one, even after coming back, is dropped rather than shown here.
-    private var workspaceScope = 0
+    private(set) var workspaceScope = 0
     /// Conversations with a Watch or Unwatch on its way.
     private(set) var watchChanges: Set<String> = []
 
