@@ -111,7 +111,8 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         #endif
         guard let account = CarPlayAccount.current() else {
             self.account = nil
-            return show(CarPlayBoard(), empty: CarPlayFailure.signedOut.words)
+            let closed = CarPlayAccount.opens ? nil : AgeCheckDoor.Closed().errorDescription
+            return show(CarPlayBoard(), empty: closed ?? CarPlayFailure.signedOut.words)
         }
         // Another sign-in than the one listed: its rows go at once, before anything is read.
         let changed = self.account?.signIn != account.signIn
