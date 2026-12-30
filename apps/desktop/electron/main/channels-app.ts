@@ -243,7 +243,7 @@ export const appChannels = {
       sessionId?: string
       groupId: string
       channelId?: string
-      imagePreviews?: boolean
+      imagePreviews?: 'first' | 'all'
     },
   ) =>
     fileTransfer.resolveDownloads(
@@ -251,7 +251,7 @@ export const appChannels = {
       args.sessionId,
       args.groupId,
       args.channelId,
-      args.imagePreviews === true,
+      args.imagePreviews,
     ),
   // An HTML or Markdown file's text for the in-app preview; capped, never written to disk.
   'fileTransfer:readText': (

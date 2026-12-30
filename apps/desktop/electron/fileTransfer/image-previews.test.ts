@@ -30,18 +30,20 @@ const group = (expiresAt = new Date(Date.now() + 60_000).toISOString()): Transfe
     },
   ],
 })
-const fileResponse = (bytes: Buffer) => new Response(new Uint8Array(bytes))
+const fileResponse = (bytes: Buffer, tag = 'photo-a') =>
+  new Response(new Uint8Array(bytes), { headers: { ETag: tag } })
 
 test('a signed group gets a smaller preview that preserves the original and is reused on reopening', async () => {
   const urls: unknown[] = []
   let removed = false
+  let version = 'photo-a'
   const preview = createTransferImagePreviews((async (url, init) => {
     if (new Headers(init?.headers).has('range')) {
-      return new Response(null, { status: removed ? 404 : 206 })
+      return new Response(null, { status: removed ? 404 : 206, headers: { ETag: version } })
     }
     urls.push(url)
 
-    return fileResponse(png)
+    return fileResponse(png, version)
   }) as typeof fetch)
   const first = await preview(group())
   const original = group().files[0]!
@@ -62,12 +64,35 @@ test('a signed group gets a smaller preview that preserves the original and is r
   assert.equal((await preview(repeat)).files[0]?.imagePreview, src)
   assert.deepEqual(urls, [original.downloadUrl])
 
+  version = 'photo-b'
+  assert.equal((await preview(repeat)).files[0]?.imagePreview, src)
+  assert.equal(urls.length, 2)
+
   removed = true
   assert.equal((await preview(repeat)).files[0]?.imagePreview, undefined)
   const expired = await preview(group(new Date(0).toISOString()))
 
   assert.equal(expired.files[0]?.imagePreview, undefined)
-  assert.equal(urls.length, 1)
+  assert.equal(urls.length, 2)
+})
+
+test('a quoted image asks only for the first original in its transfer group', async () => {
+  const fixture = group()
+  const file = fixture.files[0]!
+  const urls: unknown[] = []
+
+  fixture.files.push({ ...file, id: 'next', downloadUrl: 'https://storage.test/one/next' })
+  const preview = createTransferImagePreviews((async (url) => {
+    urls.push(url)
+
+    return fileResponse(png)
+  }) as typeof fetch)
+
+  const result = await preview(fixture, 'first')
+
+  assert.match(result.files[0]?.imagePreview ?? '', /^data:image\/webp;base64,/u)
+  assert.equal(result.files[1]?.imagePreview, undefined)
+  assert.deepEqual(urls, [file.downloadUrl])
 })
 
 test('unavailable or unsupported images are kept as-is without a preview fetch', async () => {

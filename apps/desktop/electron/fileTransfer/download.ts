@@ -21,14 +21,15 @@ export async function resolveDownloads(
   sessionId: string | undefined,
   groupId: string,
   channelId?: string,
-  imagePreviews = false,
+  imagePreviews?: 'first' | 'all',
 ): Promise<TransferGroup> {
   const group = channelId
     ? ((await resolveChannelAttachment(channelId, teamId, groupId)) as unknown as TransferGroup)
     : await getFileTransfer<TransferGroup>(teamId, sessionId, `/${groupId}/download`)
 
-  return imagePreviews && process.env.MEXERICA_CHAT_IMAGE_PREVIEWS === '1'
-    ? transferImagePreviews(group)
+  return (imagePreviews === 'first' || imagePreviews === 'all') &&
+    process.env.MEXERICA_CHAT_IMAGE_PREVIEWS === '1'
+    ? transferImagePreviews(group, imagePreviews)
     : group
 }
 

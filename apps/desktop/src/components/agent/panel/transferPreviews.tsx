@@ -51,7 +51,7 @@ export function TransferPreviews({
           .fileTransferResolve({
             teamId,
             groupId: id,
-            imagePreviews: true,
+            imagePreviews: 'all',
             ...(channelId ? { channelId } : {}),
           })
           .then((resolved) => resolved.files.map((f) => ({ ...f, groupId: id })))

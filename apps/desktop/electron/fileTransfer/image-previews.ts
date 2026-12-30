@@ -40,7 +40,10 @@ async function encode(file: ResolvedFile, signal: AbortSignal, read: typeof fetc
   // Include base64 overhead in the comparison with the original.
   if (preview.length > OUTPUT_MAX || preview.length * 2 >= bytes.length) return
 
-  return `data:image/webp;base64,${preview.toString('base64')}`
+  return {
+    src: `data:image/webp;base64,${preview.toString('base64')}`,
+    version: response.headers.get('etag'),
+  }
 }
 
 /**
@@ -48,7 +51,7 @@ async function encode(file: ResolvedFile, signal: AbortSignal, read: typeof fetc
  * signed URL returned by that read is fetched. Never accept a URL or a preview from the renderer.
  */
 export function createTransferImagePreviews(read: typeof fetch = fetch) {
-  const cache = new Map<string, { src: string; until: number }>()
+  const cache = new Map<string, { src: string; until: number; version: string }>()
   let active = 0
 
   async function preview(groupId: string, file: ResolvedFile, until: number, signal: AbortSignal) {
@@ -83,37 +86,54 @@ export function createTransferImagePreviews(read: typeof fetch = fetch) {
 
           await check.body?.cancel().catch(() => {})
           if (!check.ok || signal.aborted || Date.now() >= until) return
-          cache.set(key, held)
+          if (check.headers.get('etag') === held.version) {
+            cache.set(key, held)
 
-          return held.src
+            return held.src
+          }
         }
       }
-      const src = await encode(file, signal, read)
+      const image = await encode(file, signal, read)
 
-      if (!src || signal.aborted || Date.now() >= until) return
-      if (cache.size >= CACHE_ENTRIES) {
-        const first = cache.keys().next().value
+      if (!image || signal.aborted || Date.now() >= until) return
+      if (image.version) {
+        if (cache.size >= CACHE_ENTRIES) {
+          const first = cache.keys().next().value
 
-        if (first !== undefined) cache.delete(first)
+          if (first !== undefined) cache.delete(first)
+        }
+        cache.set(key, {
+          src: image.src,
+          until: Math.min(until, Date.now() + CACHE_AGE),
+          version: image.version,
+        })
       }
-      cache.set(key, { src, until: Math.min(until, Date.now() + CACHE_AGE) })
 
-      return src
+      return image.src
     } finally {
       active--
     }
   }
 
-  return async (group: TransferGroup): Promise<TransferGroup> => {
+  return async (
+    group: TransferGroup,
+    selection: 'first' | 'all' = 'all',
+  ): Promise<TransferGroup> => {
     const until = Date.parse(group.expiresAt ?? '')
 
     if (!Number.isFinite(until) || Date.now() >= until) return group
     const signal = AbortSignal.timeout(BATCH_WAIT)
     const files = group.files.slice()
+    const indices =
+      selection === 'first'
+        ? [files.findIndex((file) => file.status === 'ready' && file.downloadUrl)].filter(
+            (i) => i >= 0,
+          )
+        : files.map((_, i) => i)
     let next = 0
     const worker = async () => {
-      while (next < files.length) {
-        const index = next++
+      while (next < indices.length) {
+        const index = indices[next++]!
         const file = files[index]!
         const src = await preview(group.groupId, file, until, signal).catch(() => undefined)
 

@@ -59,12 +59,15 @@ const previews = createTransferImagePreviews((async (source, init) => {
     rangeReads++
     fetchedBytes++
 
-    return new Response(new Uint8Array(original.bytes.subarray(0, 1)), { status: 206 })
+    return new Response(new Uint8Array(original.bytes.subarray(0, 1)), {
+      status: 206,
+      headers: { ETag: 'fixture' },
+    })
   }
   fullReads++
   fetchedBytes += original.bytes.length
 
-  return new Response(new Uint8Array(original.bytes))
+  return new Response(new Uint8Array(original.bytes), { headers: { ETag: 'fixture' } })
 }) as typeof fetch)
 const total = [...originals.values()].reduce((n, file) => n + file.bytes.length, 0)
 const rgba = [...originals.values()].reduce((n, file) => n + file.rgba, 0)
