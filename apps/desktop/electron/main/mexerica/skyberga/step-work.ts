@@ -39,6 +39,7 @@ type Job = RecordOfWork & {
   asked: number
   steps: WorkStep[]
   finished: Promise<void>
+  lookupClosed: boolean
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -391,9 +392,10 @@ export function createStepWork(deps: Deps) {
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) effects = effectRecord(typed)
       const abort = new AbortController()
+      const lookupClosed = dropped.turns.has(turnId)
 
       // A stop can get here before the steps it was meant for.
-      if (asked <= dropped.at || dropped.turns.has(turnId)) abort.abort()
+      if (asked <= dropped.at || lookupClosed) abort.abort()
       const next: Job = {
         id,
         receiptId: randomUUID(),
@@ -403,6 +405,7 @@ export function createStepWork(deps: Deps) {
         grant,
         steps,
         abort,
+        lookupClosed,
         report: startingReport(id, steps),
         finished: Promise.resolve(),
       }
@@ -419,8 +422,10 @@ export function createStepWork(deps: Deps) {
     drop({ at, turnId }: { at?: number; turnId?: string } = {}) {
       if (turnId !== undefined) dropped.turns = new Set([...dropped.turns, turnId].slice(-20))
       else dropped.at = Math.max(dropped.at, at ?? -1)
-      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at))
+      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at)) {
+        if (turnId !== undefined || at === undefined) job.lookupClosed = true
         job.abort.abort()
+      }
     },
     ...workLookup(() => job, reported),
   }

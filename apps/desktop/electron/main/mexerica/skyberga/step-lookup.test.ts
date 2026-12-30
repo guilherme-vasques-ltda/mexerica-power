@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { desktopRequest } from './session-link.ts'
+import { readWorkSteps } from './work-step.ts'
 
 const id = 'work'
 const turn = 'turn'
@@ -18,7 +19,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-async function setup(returned?: (ms: number) => Promise<boolean>) {
+async function setup(returned?: (ms: number) => Promise<boolean>, start = true) {
   const session = await fakeSession(fakeMac())
   const { controller, owner, steps } = session
   const grant = controller.grant()
@@ -35,11 +36,15 @@ async function setup(returned?: (ms: number) => Promise<boolean>) {
   } as Parameters<typeof desktopRequest>[0])
   const wait = (fields: Record<string, unknown> = {}) =>
     request({ owner, teamId, op: 'steps-wait', work: id, ...fields })
+  const stop = (fields: Record<string, unknown>) =>
+    request({ owner, teamId, op: 'steps-stop', ...fields })
 
-  assert.ok(steps.start(grant, turn, id, []))
+  if (start) assert.ok(steps.start(grant, turn, id, [], 10))
 
-  return { ...session, grant, wait }
+  return { ...session, grant, wait, stop }
 }
+
+const statusOf = (answer: unknown) => (answer as { status?: string } | null)?.status
 
 test('wait supports both request shapes for current work', async () => {
   const { wait, work, controller, grant } = await setup()
@@ -93,4 +98,80 @@ for (const [change, shape, fields] of [
 
     assert.equal((await answer) === null, true)
   })
+}
+
+for (const [shape, fields] of [
+  ['original', {}],
+  ['current', scoped],
+] as const) {
+  test(`a correction leaves finished work available to the ${shape} request`, async () => {
+    const { wait, stop } = await setup()
+
+    assert.equal(statusOf(await wait(fields)), 'done')
+    assert.equal(await stop({ at: 20 }), true)
+    assert.equal(statusOf(await wait(fields)), 'done')
+    assert.equal((await wait({ turnId: 'other-turn' })) === null, true)
+    assert.equal(await stop({ at: 30, turnId: turn }), true)
+    assert.equal(await stop({ at: 40 }), true)
+    assert.equal((await wait(fields)) === null, true)
+  })
+
+  test(`a correction received first leaves interrupted work available to the ${shape} request`, async () => {
+    const { wait, stop, steps, grant } = await setup(undefined, false)
+
+    assert.equal(await stop({ at: 20 }), true)
+    assert.ok(steps.start(grant, turn, id, [], 10))
+    assert.equal(statusOf(await wait(fields)), 'stopped')
+    assert.equal(await stop({ at: 30, turnId: turn }), true)
+    assert.equal((await wait(fields)) === null, true)
+  })
+
+  test(
+    `a correction while the ${shape} request waits returns the interrupted status`,
+    { timeout: 5000 },
+    async () => {
+      const entered = deferred<void>()
+      const { wait, stop, work, steps, grant } = await setup(async () => {
+        entered.resolve()
+
+        return true
+      }, false)
+
+      work.pause()
+      assert.ok(
+        steps.start(grant, turn, id, readWorkSteps([{ action: 'open_app', app: 'Notes' }])!, 10),
+      )
+      const answer = wait(fields)
+
+      await entered.promise
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      assert.equal(steps.current()?.status, 'paused')
+      assert.equal(await stop({ at: 20 }), true)
+      assert.equal(statusOf(await answer), 'stopped')
+    },
+  )
+
+  test(
+    `a subsequent stop closes work while the ${shape} request waits`,
+    { timeout: 5000 },
+    async () => {
+      const waiting = deferred<void>()
+      const resume = deferred<boolean>()
+      let checks = 0
+      const { wait, stop } = await setup(async () => {
+        if (++checks !== 2) return true
+        waiting.resolve()
+
+        return resume.promise
+      })
+      const answer = wait(fields)
+
+      await waiting.promise
+      assert.equal(await stop({ at: 20 }), true)
+      assert.equal(await stop({ at: 30, turnId: turn }), true)
+      resume.resolve(true)
+
+      assert.equal((await answer) === null, true)
+    },
+  )
 }

@@ -5,7 +5,10 @@ import { pauseFor } from './step-evidence.ts'
 import type { WorkReport } from './step-left.ts'
 import type { RecordOfWork } from './step-result.ts'
 
-type Work = Pick<RecordOfWork, 'id' | 'turnId' | 'grant' | 'abort'> & { finished: Promise<void> }
+type Work = Pick<RecordOfWork, 'id' | 'turnId' | 'grant'> & {
+  finished: Promise<void>
+  lookupClosed: boolean
+}
 
 async function settle(work: Work, ms: number) {
   const timer = new AbortController()
@@ -50,13 +53,12 @@ export function workLookup<T extends Work>(
       if (!id(work) || (scoped && !id(turnId))) return null
       const current = find(work, sessionId)
 
-      if (!current || current.abort.signal.aborted || (scoped && current.turnId !== turnId))
-        return null
+      if (!current || current.lookupClosed || (scoped && current.turnId !== turnId)) return null
       await settle(current, until - performance.now())
 
       return (await recheck(until - performance.now())) &&
         current === getWork() &&
-        !current.abort.signal.aborted
+        !current.lookupClosed
         ? report(current)
         : null
     },
