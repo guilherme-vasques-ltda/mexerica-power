@@ -1,7 +1,9 @@
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { openInApp } from '../../app/workspace/openInApp'
+import { agentSessionUrl } from '../../components/agent/sessionUrl'
 import { removeChat, setChatLifecycle } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -112,8 +114,7 @@ export function useArchiveConversation(teamId: string) {
 }
 
 /**
- * Checks for active Loops and routines before archiving. With any, asks whether to archive
- * anyway or mark Done for now; an older server or a failed read archives as it always did.
+ * Checks for active routines and work before archiving, using only positive signals.
  */
 export function useConversationArchiveGate(
   teamId: string,
@@ -123,16 +124,32 @@ export function useConversationArchiveGate(
   const defaultArchive = useArchiveConversation(teamId)
   const perform = archive ?? defaultArchive
   const { setState } = useConversationLifecycleActions(teamId)
-  const [warning, setWarning] = useState<{ sessionId: string; count: number } | null>(null)
+  const [warning, setWarning] = useState<{
+    teamId: string
+    sessionId: string
+    count: number
+    workInProgress: boolean
+  } | null>(null)
+  const requestNumber = useRef(0)
+
+  useLayoutEffect(
+    () => () => {
+      requestNumber.current += 1
+    },
+    [teamId],
+  )
 
   const requestArchive = useCallback(
     async (sessionId: string) => {
+      const number = ++requestNumber.current
+
       if (!enabled) {
         await perform(sessionId)
 
         return
       }
       let count = 0
+      let workInProgress = false
 
       try {
         const status = await queryClient.fetchQuery({
@@ -140,12 +157,14 @@ export function useConversationArchiveGate(
           ...NOW,
         })
 
+        workInProgress = status.workInProgress === true
         count = (status.activeAutomations?.loops ?? 0) + (status.activeAutomations?.triggers ?? 0)
       } catch {
         // An older server has no lifecycle route: archive as before.
       }
-      if (count > 0) {
-        setWarning({ sessionId, count })
+      if (number !== requestNumber.current) return
+      if (count > 0 || workInProgress) {
+        setWarning({ teamId, sessionId, count, workInProgress })
 
         return
       }
@@ -154,24 +173,30 @@ export function useConversationArchiveGate(
     [enabled, perform, teamId],
   )
 
-  const dialog = warning ? (
-    <ArchiveLifecycleDialog
-      count={warning.count}
-      onClose={() => setWarning(null)}
-      onDoneForNow={() => {
-        const { sessionId } = warning
+  const dialog =
+    warning?.teamId === teamId ? (
+      <ArchiveLifecycleDialog
+        count={warning.count}
+        workInProgress={warning.workInProgress}
+        onOpenWork={() => {
+          setWarning(null)
+          openInApp(agentSessionUrl(teamId, warning.sessionId))
+        }}
+        onClose={() => setWarning(null)}
+        onDoneForNow={() => {
+          const { sessionId } = warning
 
-        setWarning(null)
-        void setState(sessionId, { state: 'settled' })
-      }}
-      onArchive={() => {
-        const { sessionId } = warning
+          setWarning(null)
+          void setState(sessionId, { state: 'settled' })
+        }}
+        onArchive={() => {
+          const { sessionId } = warning
 
-        setWarning(null)
-        void perform(sessionId)
-      }}
-    />
-  ) : null
+          setWarning(null)
+          void perform(sessionId)
+        }}
+      />
+    ) : null
 
   return { requestArchive, dialog }
 }

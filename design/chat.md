@@ -136,3 +136,7 @@ Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa 
 ## Voltar à última mensagem no Desktop
 
 Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.
+
+## Aviso antes de arquivar
+
+No Desktop, o aviso combina os avisos existentes de rotinas com uma indicação de pergunta em aberto ou trabalho em andamento na própria conversa. A ação **Abrir conversa** fecha o aviso e leva ao trabalho sem arquivar. **Arquivar mesmo assim** continua disponível. Se também há rotinas, **Concluída por agora** mantém as rotinas rodando. Participantes não recebem a indicação privada do titular.

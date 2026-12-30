@@ -26,6 +26,8 @@ export type ConversationActiveAutomations = {
 
 export type ConversationLifecycleStatus = ConversationLifecycleResponse & {
   activeAutomations: ConversationActiveAutomations
+  /** Present only for an owner and a currently open question or live run. */
+  workInProgress?: true
 }
 
 /** Which list filter a conversation belongs to for the viewer. */

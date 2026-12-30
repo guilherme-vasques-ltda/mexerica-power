@@ -27,6 +27,7 @@ Object.defineProperty(globalThis, 'CustomEvent', {
 
 const calls: { kind: string; sessionId: string; value: unknown; teamId?: string }[] = []
 let automations = { loops: 0, triggers: 0 }
+let workInProgress: true | undefined
 
 const EMPTY = { settledAt: null, snoozedUntil: null, wokeReason: null }
 
@@ -50,7 +51,7 @@ mock.module('../../api', () => ({
     agentGetConversationLifecycle: async (sessionId: string, teamId?: string) => {
       calls.push({ kind: 'get', sessionId, value: null, teamId })
 
-      return { lifecycle: EMPTY, activeAutomations: automations }
+      return { lifecycle: EMPTY, activeAutomations: automations, workInProgress }
     },
     agentSetConversationArchived: async (sessionId: string, archived: boolean, teamId?: string) => {
       calls.push({ kind: 'archive', sessionId, value: archived, teamId })
@@ -102,6 +103,7 @@ const menuItem = (label: string) =>
 beforeEach(() => {
   calls.length = 0
   automations = { loops: 0, triggers: 0 }
+  workInProgress = undefined
   dom.localStorage.clear()
   dom.localStorage.setItem('nuphos.locale', 'en')
   queryClient.clear()
@@ -308,6 +310,41 @@ test('with no active automations Archive goes straight through, and an older ser
       ['get', 'archive'],
     )
   } finally {
+    await view.close()
+  }
+})
+
+test('before archiving active work, reopen the conversation without changing its state', async () => {
+  workInProgress = true
+  const opened: string[] = []
+  const listen = (event: Event) => opened.push((event as CustomEvent<string>).detail)
+
+  dom.addEventListener('nuphos:open-in-app', listen)
+  const view = await render(
+    createElement(TaskLifecycleButtons, {
+      teamId: 'team',
+      sessionId: 'chat-active',
+      lifecycle: lifecycle(),
+    }),
+  )
+
+  try {
+    await act(() => button(view.container, 'Archive Job')!.click())
+    await act(() => Promise.resolve())
+    const dialog = dom.document.querySelector('[role="dialog"]') as HTMLElement
+
+    assert.match(dialog.textContent ?? '', /open question or work in progress/)
+    assert.ok(button(dialog, 'Archive anyway'))
+    assert.equal(button(dialog, 'Done for now'), undefined)
+    await act(() => button(dialog, 'Open conversation')!.click())
+    assert.deepEqual(
+      calls.map((call) => call.kind),
+      ['get'],
+    )
+    assert.equal(opened.length, 1)
+    assert.match(opened[0]!, /teams\/team\/agent\/chat-active/)
+  } finally {
+    dom.removeEventListener('nuphos:open-in-app', listen)
     await view.close()
   }
 })
