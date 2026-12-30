@@ -102,7 +102,7 @@ describe('ToolCreditsCard (MEP-834)', () => {
       billingUrl: 'https://billing.example.test',
       hasRecallByok: false,
       balanceCredits: 500,
-      balanceLabel: '500 credits',
+      balanceLabel: '500 in English from the server',
       currency: 'USD',
       balanceUnavailable: false,
       usageByTool: [{ service: 'meetings', requests: 2, seconds: 1_200, characters: 0 }],

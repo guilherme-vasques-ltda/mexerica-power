@@ -9,6 +9,6 @@
     <string name="mexerica_reactions_too_many">এই বার্তায় অনেক প্রতিক্রিয়া আছে।</string>
     <string name="mexerica_reactions_failed">প্রতিক্রিয়া সংরক্ষণ করা যায়নি।</string>
     <string name="mexerica_reactions_bot_setting">এজেন্ট প্রতিক্রিয়া এবং ইমোজি</string>
-    <string name="mexerica_reactions_bot_setting_help">এজেন্ট আপনার বার্তায় ইমোজি দিয়ে প্রতিক্রিয়া জানায়। শুধু লেখার জন্য বন্ধ করুন।</string>
+    <string name="mexerica_reactions_bot_setting_help">এজেন্টরা ইমোজি দিয়ে আপনার বার্তায় প্রতিক্রিয়া জানায়, উত্তরে ইমোজি ব্যবহার করে এবং আপনি তাদের বার্তায় কীভাবে প্রতিক্রিয়া জানিয়েছেন তা দেখে। এজেন্টের কোনো প্রতিক্রিয়া ছাড়া শুধু লেখার উত্তরের জন্য এটি বন্ধ করুন। আপনি তবুও বার্তায় প্রতিক্রিয়া জানাতে পারবেন।</string>
     <string name="mexerica_reactions_setting_failed">এই সেটিং সংরক্ষণ করা যায়নি।</string>
 </resources>

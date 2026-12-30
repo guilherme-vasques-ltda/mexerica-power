@@ -47,6 +47,7 @@ export type CreateTriggerInput = {
   itemJobs?: boolean
   requireQuote?: boolean
   notifyMode?: NotifyMode
+  reserve?: Exclude<AgentTrigger['reserve'], undefined>
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */

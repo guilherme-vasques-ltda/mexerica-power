@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_tagline">Познайомтеся з Berga і вашою командою Агент.\nУвійдіть, щоб залишатися синхронізованим.</string>
+    <string name="welcome_tagline">Познайомтеся з Berga і вашою командою Агентів.\nУвійдіть, щоб залишатися синхронізованим.</string>
     <string name="welcome_sign_in">Увійти або створити обліковий запис</string>
     <string name="welcome_own_server">Використовувати свій сервер</string>
-    <string name="welcome_art">Ілюстрація Агент, що сидять за довгим столом</string>
+    <string name="welcome_art">Ілюстрація: Агенти сидять за довгим столом</string>
     <string name="welcome_language">Мова</string>
-    <string name="welcome_sync_hint">Використовуйте той самий обліковий запис, що й на Desktop, для синхронізації Berga, Агент і комп’ютерів.</string>
+    <string name="welcome_sync_hint">Використовуйте той самий обліковий запис, що й на Desktop, для синхронізації Berga, ваших Агентів і комп’ютерів.</string>
 </resources>

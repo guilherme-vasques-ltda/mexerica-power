@@ -85,7 +85,7 @@ export function patchClaudeWhatsappProfile(source) {
   // Nothing the session passes as Claude options (env, executable, hooks, settings,
   // tools, MCP servers) reaches the query: the adapter builds them from the runtime alone.
   const sessionOptions = '        const userProvidedOptions = sessionMeta?.claudeCode?.options;\n'
-  const query = '        const q = query({\n            prompt: input,\n            options,\n'
+  const query = '        let q, nuphosMcp;\n'
   // Runtime defaults that act on session metadata outside any tool: syncing skills to
   // disk, and uploading local images the reply names. Neither runs here.
   const skills = 'async function nuphosSyncRuntimeSkills(params, run) {\n'

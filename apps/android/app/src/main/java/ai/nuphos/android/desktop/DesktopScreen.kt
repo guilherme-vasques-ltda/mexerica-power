@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.desktop
 
 import androidx.compose.material.icons.Icons
@@ -64,13 +65,17 @@ import ai.nuphos.android.ui.LocalAuthSession
 import kotlinx.coroutines.*
 import androidx.compose.ui.res.stringResource
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.desktop.*
 
 @Composable
 private fun desktopErrorText(error: String?): String {
     val raw = error ?: return stringResource(R.string.shell_desktop_failed)
-    return when {
-        raw.contains("mac_screen_recording_required") -> stringResource(R.string.shell_desktop_permission_screen, "Mexerica")
-        raw.contains("mac_accessibility_required") -> stringResource(R.string.shell_desktop_permission_accessibility, "Mexerica")
+    return when (raw) {
+        SCREEN_STOPPED -> stringResource(R.string.shell_desktop_sharing_stopped)
+        SCREEN_RECORDING -> stringResource(R.string.shell_desktop_permission_screen, "Mexerica")
+        PILOT_RECORDING -> stringResource(R.string.shell_desktop_permission_screen, "Mexerica Piloto Privado")
+        SCREEN_ACCESSIBILITY -> stringResource(R.string.shell_desktop_permission_accessibility, "Mexerica")
+        SCREEN_UNAVAILABLE -> stringResource(R.string.shell_desktop_failed)
         else -> raw
     }
 }
@@ -190,6 +195,7 @@ private fun DesktopScreen(
             }
         }
         if (phase == DesktopSession.Phase.Failed) {
+            Text(desktopErrorText(desktop.error), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { recovery.reset(); video = false; desktop.retry() }) { Text(stringResource(R.string.shell_retry)) }
         }
         Button(onClick = {

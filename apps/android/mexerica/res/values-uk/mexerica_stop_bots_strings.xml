@@ -2,7 +2,7 @@
 <!-- Stop bots on a computer from the phone (MEP-1145). -->
 <resources>
     <string name="mexerica_stop_bots">Зупинити Агентів</string>
-    <string name="mexerica_bots_paused">Агенти призупинено на цьому комп’ютері</string>
+    <string name="mexerica_bots_paused">Агентів на цьому комп’ютері призупинено</string>
     <string name="mexerica_stop_bots_failed">Не вдалося зупинити Агентів на цьому комп’ютері</string>
     <string name="mexerica_stop_bots_title">Зупинити Агентів на %1$s?</string>
     <string name="mexerica_stop_bots_body">Агенти припинять використовувати екран, програми та термінал цього комп’ютера. Відновити їх можна лише на самому комп’ютері.</string>

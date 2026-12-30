@@ -271,7 +271,7 @@ test('an account that had accepted opens with no internet, and is asked again wh
   const field = draft()
 
   assert.ok(field)
-  assert.match(cover()?.textContent ?? '', /Try again/)
+  assert.equal(cover(), null)
   offline = false
   await act(async () => {
     dom.dispatchEvent(new dom.Event('online'))

@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">Konnte nicht starten</string>
     <string name="phone_runtime_failed_body">Die Telefon-KI-Engine wurde sofort wieder beendet. Versuche es erneut.</string>
     <string name="phone_runtime_use">Dieses Telefon verwenden</string>
-    <string name="phone_runtime_use_body">Führe Agenten auf diesem Telefon aus. Es bleibt verbunden, bis du es stoppst.</string>
+    <string name="phone_runtime_use_body">Führe Agenten auf diesem Telefon aus. Es gehört zu deinen Computern, bis du es stoppst.</string>
     <string name="phone_runtime_stop">Stopp</string>
 </resources>

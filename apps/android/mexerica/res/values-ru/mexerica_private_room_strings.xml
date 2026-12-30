@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_private_title">Личный чат</string>
-    <string name="mexerica_private_warning">Перед началом: эта беседа хранится только на ваших устройствах и компьютере Агент.</string>
-    <string name="mexerica_private_warning_body">При потере всех устройств и компьютера Агент история не восстановится. Только текст — без фото, файлов и реакций.</string>
+    <string name="mexerica_private_warning">Перед началом: эта беседа хранится только на ваших устройствах и компьютере Агента.</string>
+    <string name="mexerica_private_warning_body">Если потерять все устройства и компьютер Агента, история не восстановится. Только текст — без фото, файлов и реакций.</string>
     <string name="mexerica_private_understand">Понятно</string>
     <string name="mexerica_private_new">Новый личный чат</string>
-    <string name="mexerica_private_no_bot">Нет доступного Агент.</string>
-    <string name="mexerica_private_no_bot_device">Компьютера Агент ещё нет в сейфе. Откройте там Mexerica и одобрите его.</string>
+    <string name="mexerica_private_no_bot">Пока нет доступных Агентов.</string>
+    <string name="mexerica_private_no_bot_device">Компьютера Агента ещё нет в сейфе. Сначала откройте на нём Mexerica и одобрите его.</string>
     <string name="mexerica_private_approve_first">Сначала одобрите это устройство в Mexerica Desktop (устройства сейфа).</string>
     <string name="mexerica_private_failed">Не удалось выполнить. Попробуйте снова.</string>
     <string name="mexerica_private_message_hint">Сообщение</string>
     <string name="mexerica_private_notification">Новое сообщение</string>
-    <string name="mexerica_private_host_confirm_title">Подтвердите компьютер Агент</string>
-    <string name="mexerica_private_host_confirm_body">Имя: %1$s\nID: %2$s\nОтпечаток: %3$s\n\nПроверьте, что отпечаток совпадает с компьютером Агент.</string>
+    <string name="mexerica_private_host_confirm_title">Подтвердите компьютер Агента</string>
+    <string name="mexerica_private_host_confirm_body">Имя: %1$s\nID: %2$s\nОтпечаток: %3$s\n\nПроверьте, что этот отпечаток совпадает с показанным на компьютере Агента. Ключ комнаты будет зашифрован только для этого устройства.</string>
     <string name="mexerica_private_host_confirm_use">Использовать этот компьютер</string>
-    <string name="mexerica_private_host_pin_changed">Ключ компьютера Агент изменился. Ничего не отправлено. Проверьте устройства сейфа.</string>
-    <string name="mexerica_private_host_ambiguous">Не удалось безопасно определить компьютер Агент. Ничего не отправлено.</string>
+    <string name="mexerica_private_host_pin_changed">Ключ компьютера Агента изменился после вашего подтверждения, поэтому ничего не отправлено. Перед повторной попыткой проверьте устройства сейфа в Desktop.</string>
+    <string name="mexerica_private_host_ambiguous">Не удалось безопасно определить компьютер Агента. Ничего не отправлено. Проверьте устройства сейфа в Desktop.</string>
 </resources>
