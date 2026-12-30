@@ -58,6 +58,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const team = new ObjectId()
     const other = new ObjectId()
     const userId = owner.toHexString()
+    const wrongHolder = new ObjectId().toHexString()
     const teamId = team.toHexString()
     const otherId = other.toHexString()
     const teamIds = { $in: [teamId, otherId] }
@@ -214,9 +215,58 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           ?.waiting,
       ).toMatchObject([{ request_id: claimed }])
       const pending = await ask(old.id, room, 'Pending room request')
+      const expired = await ask(old.id, room, 'Expired before the block')
       const unaffected = await ask(untouched.id, otherDirect, 'Other team request', otherId)
+      await bridgeLinks().updateOne(
+        { _id: old.id, 'turns.id': expired },
+        { $set: { 'turns.$.expiresAt': new Date(0) } },
+      )
       const oldDoc = await read(old.id)
       const untouchedDoc = await read(untouched.id)
+      const messageFilter = (requestId: string, holder = userId) => ({
+        userId: holder,
+        messageId: `bridge-request-${requestId}`,
+      })
+      const receiptState = async (requestId: string, holder = userId) =>
+        (
+          await agentMessages()
+            .aggregate<{ externalBotReceipt?: { state: string } }>([
+              { $match: messageFilter(requestId, holder) },
+              { $project: { 'externalBotReceipt.state': 1 } },
+            ])
+            .next()
+        )?.externalBotReceipt?.state
+
+      for (const binding of [oldDoc, untouchedDoc]) {
+        if (!binding) throw new Error('Missing fixture link')
+        for (const turn of binding.turns) {
+          const externalBotReceipt = {
+            linkId: binding._id,
+            epoch: turn.epoch,
+            state: turn.state,
+            expiresAt: turn.expiresAt,
+          }
+
+          await agentMessages().updateOne(
+            { ...messageFilter(turn.id), sessionId: turn.channel },
+            { $set: { externalBotReceipt } },
+          )
+          if (turn.id === claimed) {
+            const sameIdDifferentHolder = {
+              ...messageFilter(turn.id, wrongHolder),
+              sessionId: turn.channel,
+              index: 0,
+              role: 'user' as const,
+              parts: [],
+              createdAt: now,
+              updatedAt: now,
+              externalBotReceipt,
+            }
+
+            await agentMessages().insertOne(sameIdDifferentHolder)
+          }
+        }
+      }
 
       expect(oldDoc).toMatchObject({
         bell: { dueAt: expect.any(Date) },
@@ -224,6 +274,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           { id: completed, state: 'answered' },
           { id: claimed, state: 'claimed', claimUntil: expect.any(Date) },
           { id: pending, state: 'pending' },
+          { id: expired, state: 'pending', expiresAt: new Date(0) },
         ],
       })
 
@@ -253,6 +304,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           { id: completed, state: 'answered' },
           { id: claimed, state: 'canceled' },
           { id: pending, state: 'canceled' },
+          { id: expired, state: 'pending', expiresAt: new Date(0) },
         ],
       })
       expect(revoked.bearer).toBeUndefined()
@@ -270,6 +322,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await read(old.id)).toEqual(revoked)
       expect(await read(pendingInvite.id)).toEqual(withdrawn)
       expect(await read(untouched.id)).toEqual(untouchedDoc)
+      expect(await receiptState(completed)).toBe('answered')
+      expect(await receiptState(claimed)).toBe('canceled')
+      expect(await receiptState(pending)).toBe('canceled')
+      expect(await receiptState(expired)).toBe('pending')
+      expect(await receiptState(claimed, wrongHolder)).toBe('claimed')
+      expect(await receiptState(unaffected)).toBe('pending')
 
       server = app()
       expect(await (await mutate({ kind: 'list' })).json()).toEqual([])
@@ -286,6 +344,31 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         ).status,
       ).toBe(401)
       expect((await rpc(byAddress.credential, 'check_in', {}, true)).status).toBe(401)
+      await agentMessages().updateOne(messageFilter(claimed), {
+        $set: { 'externalBotReceipt.expiresAt': new Date(0) },
+      })
+      await bridgeLinks().deleteOne({ _id: old.id, teamId })
+      expect(await receiptState(claimed)).toBe('canceled')
+      const capabilities = (await (await mutate({ kind: 'capabilities' })).json()) as {
+        requestReceipts?: number
+      }
+
+      if (capabilities.requestReceipts === 1) {
+        const history = await mutate({
+          kind: 'receipts',
+          channel: room,
+          requestIds: [claimed, pending, expired],
+        })
+
+        expect(history.status).toBe(200)
+        expect(await history.json()).toMatchObject({
+          receipts: expect.arrayContaining([
+            expect.objectContaining({ requestId: claimed, state: 'canceled' }),
+            expect.objectContaining({ requestId: pending, state: 'canceled' }),
+            expect.objectContaining({ requestId: expired, state: 'expired' }),
+          ]),
+        })
+      }
 
       expect(await ringDueBells()).toBe(1)
       expect(fetch).toHaveBeenCalledTimes(1)
@@ -339,7 +422,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     } finally {
       fetch.mockRestore()
       await bridgeLinks().deleteMany({ teamId: teamIds })
-      await agentMessages().deleteMany({ userId })
+      await agentMessages().deleteMany({ userId: { $in: [userId, wrongHolder] } })
       await agentConversations().deleteMany({ teamId: teamIds })
       await userSessions().deleteMany({ userId })
       await teams().deleteMany({ _id: { $in: [team, other] } })
@@ -347,4 +430,5 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await closeDb()
     }
   },
+  30_000,
 )
