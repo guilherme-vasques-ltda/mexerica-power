@@ -1663,6 +1663,32 @@
         "ur": "کمپیوٹروں کی فہرست کھلی ہو تو اب اپنی جگہ سے نہیں ہلتی۔ کوئی اور کمپیوٹر جڑے تو وہ آخر میں نظر آتا ہے اور جو مینو آپ پڑھ رہے تھے وہ کھلا رہتا ہے۔",
         "gn": "Umi komputadóra rysýi nomýivéima ojepe’a aja. Ojoajúramo ambue komputadóra, osẽ ipahápe ha pe menú emoñe’ẽva hína opyta ojepe’a."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Update **wacli** on the **Plugins** page: messages that others schedule now show up, and your data is better protected on Windows. If you keep wacli sync running, stop it before updating and start it again afterwards.",
+        "pt-BR": "Atualize o **wacli** na página **Plugins**: mensagens que outras pessoas agendam agora aparecem, e seus dados ficam mais protegidos no Windows. Se você deixa a sincronização do wacli ligada, desligue antes de atualizar e ligue de novo depois.",
+        "pt-PT": "Atualize o **wacli** na página **Plugins**: as mensagens agendadas por outras pessoas passam a aparecer e os seus dados ficam mais protegidos no Windows. Se mantiver a sincronização do wacli ligada, pare-a antes de atualizar e inicie-a de novo depois.",
+        "es": "Actualiza **wacli** en la página **Plugins**: ahora aparecen los mensajes que otras personas programan y tus datos quedan más protegidos en Windows. Si dejas la sincronización de wacli activa, detenla antes de actualizar y vuelve a iniciarla después.",
+        "es-AR": "Actualizá **wacli** en la página **Plugins**: ahora aparecen los mensajes que otras personas programan y tus datos quedan más protegidos en Windows. Si dejás la sincronización de wacli activa, frenala antes de actualizar y volvé a iniciarla después.",
+        "fr": "Mettez **wacli** à jour sur la page **Plugins** : les messages programmés par d’autres s’affichent désormais et vos données sont mieux protégées sous Windows. Si la synchronisation de wacli reste active, arrêtez-la avant la mise à jour, puis relancez-la.",
+        "it": "Aggiorna **wacli** nella pagina **Plugin**: ora compaiono i messaggi programmati da altri e i tuoi dati sono più protetti su Windows. Se tieni attiva la sincronizzazione di wacli, fermala prima di aggiornare e riavviala dopo.",
+        "de": "Aktualisiere **wacli** auf der Seite **Plugins**: Von anderen geplante Nachrichten werden jetzt angezeigt und deine Daten sind unter Windows besser geschützt. Läuft die wacli-Synchronisierung, beende sie vor der Aktualisierung und starte sie danach neu.",
+        "pl": "Zaktualizuj **wacli** na stronie **Wtyczki**: wiadomości zaplanowane przez innych teraz się pojawiają, a Twoje dane są lepiej chronione w systemie Windows. Jeśli synchronizacja wacli działa, zatrzymaj ją przed aktualizacją i potem uruchom ponownie.",
+        "ru": "Обновите **wacli** на странице **Плагины**: теперь видны сообщения, которые запланировали другие, а ваши данные в Windows лучше защищены. Если синхронизация wacli запущена, остановите её перед обновлением и запустите снова после.",
+        "uk": "Оновіть **wacli** на сторінці **Плагіни**: тепер видно повідомлення, які запланували інші, а ваші дані у Windows краще захищені. Якщо синхронізацію wacli запущено, зупиніть її перед оновленням і запустіть знову після нього.",
+        "id": "Perbarui **wacli** di halaman **Plugins**: pesan yang dijadwalkan orang lain kini muncul, dan data Anda lebih terlindungi di Windows. Jika sinkronisasi wacli sedang berjalan, hentikan sebelum memperbarui lalu jalankan lagi sesudahnya.",
+        "ja": "**Plugins** ページで **wacli** をアップデートしてください。他の人が予約したメッセージが表示されるようになり、Windows ではデータの保護が強化されます。wacli の同期を実行している場合は、アップデート前に停止し、後でもう一度開始してください。",
+        "ko": "**Plugins** 페이지에서 **wacli**를 업데이트하세요. 다른 사람이 예약한 메시지가 이제 표시되고, Windows에서 데이터가 더 안전하게 보호됩니다. wacli 동기화를 켜 두었다면 업데이트 전에 중지했다가 업데이트 후 다시 시작하세요.",
+        "zh-CN": "请在**Plugins**页面更新 **wacli**：他人定时发送的消息现在可以显示，Windows 上的数据保护也更完善。如果 wacli 同步正在运行，请在更新前停止，更新后重新启动。",
+        "zh-TW": "請在**Plugins**頁面更新 **wacli**：他人排程傳送的訊息現在會顯示，Windows 上的資料保護也更完善。如果 wacli 同步正在執行，請在更新前停止，更新後重新啟動。",
+        "th": "อัปเดต **wacli** ที่หน้า **Plugins**: ตอนนี้ข้อความที่คนอื่นตั้งเวลาส่งจะแสดงแล้ว และข้อมูลของคุณบน Windows ได้รับการปกป้องดีขึ้น หากเปิดการซิงค์ของ wacli ค้างไว้ ให้หยุดก่อนอัปเดตแล้วเริ่มใหม่หลังจากนั้น",
+        "hi": "**प्लगइन्स** पेज पर **wacli** अपडेट करें: दूसरों के शेड्यूल किए गए संदेश अब दिखते हैं और Windows पर आपका डेटा बेहतर सुरक्षित रहता है। अगर wacli का सिंक चलता रहता है, तो अपडेट से पहले उसे रोकें और बाद में फिर शुरू करें।",
+        "bn": "**প্লাগইন** পৃষ্ঠায় **wacli** আপডেট করুন: অন্যদের শিডিউল করা বার্তা এখন দেখা যায় এবং Windows-এ আপনার ডেটা আরও সুরক্ষিত থাকে। wacli সিঙ্ক চালু থাকলে আপডেটের আগে বন্ধ করুন এবং পরে আবার চালু করুন।",
+        "ur": "**پلگ انز** کے صفحے پر **wacli** کو اپ ڈیٹ کریں: دوسروں کے شیڈول کیے ہوئے پیغامات اب نظر آتے ہیں اور Windows پر آپ کا ڈیٹا زیادہ محفوظ ہے۔ اگر wacli کی مطابقت پذیری چل رہی ہو تو اپ ڈیٹ سے پہلے اسے روکیں اور بعد میں دوبارہ شروع کریں۔",
+        "gn": "Embohekopyahu **wacli** rogue **Umi plugin rehegua**-pe: ko’ág̃a ojekuaa umi marandu ambue tapicha omboherakuã va’erã, ha ne mba’ekuaarã oñeñangareko porãve Windows-pe. wacli sincronización oikóramo, embopyta embohekopyahu mboyve ha emoñepyrũ jey upe rire."
+      }
     }
   ]
 }
