@@ -35,6 +35,14 @@ On Desktop, when People and checks by reads are available, edit a scheduled auto
 
 Triggers wake an existing Agent or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
+### Recover a missed schedule after reconnecting on Desktop
+
+If your private routine uses Claude Code on your own computer and asks before acting, the Inbox can show when a run never started because the AI account was disconnected. The calendar keeps each missed time. Reconnecting starts nothing by itself.
+
+For an internal routine with no connectors, after the original account is verified you can choose **Run once** for one updated report or **Wait for the next run**. If the account or the scope cannot be verified, check the routine before running it again. Only the routine’s owner can decide. Editing, pausing, removing access or a newer scheduled run can close the choice. The schedule itself follows the times you set. If the routine is paused, turn it back on yourself. This feature is on by default where the server supports it and can be turned off by the server administrator.
+
+If the server restarts before it queues your choice, the saved choice can still start the same run once. It does not run if your account, access or routine has changed in the meantime.
+
 ### Four trigger types
 
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
@@ -296,6 +304,8 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
   - **Try again:** the Agent starts the step over, with all its tries back. Write up to **500 characters** in **Guidance for the Agent** to ask for something different, such as a smaller part. The field appears only for who can also write to that Agent's conversation; others can try again without it. If the step sends or publishes something, check whether it already went out first.
   - **Check before repeating:** when the previous attempt may have acted, check its original destination and select **I checked** before trying again or handing the step to another Agent. A different destination or a newer run version needs a new check. This is a manual check; Mexerica does not decide whether the earlier action went out.
   - **Hand to another Agent:** another of your own Agent conversations in the same project takes over that one step, with all the tries back; the next steps go back to the Agent of the workflow. The window shows the instructions the Agent will get, and you can add guidance. When someone else wrote the workflow, the step does not count as your own request, so the Agent cannot use your Chrome for it. The same goes for a run someone else started or moved on, and for an automation fired by a webhook or by an event of a connected account. The new Agent does not read the other conversation: it gets the instructions of the step, what the run started with and the last result, and is told that part of the step may already be done. Everyone who sees the project reads what it reports. The step says **Handed to another Agent**, and only you see which one. The Agent that had the step can no longer report on it. You cannot hand a step to someone else's Agent; they do that themselves. If the person who took the step can no longer see the project, or becomes a viewer, their Agent is not called: the step fails, and someone else chooses how to go on.
+  - On a retry or handoff, the receiving Agent can use a short excerpt of the failed step only if everyone who can read that conversation can still read the original one. If the audience or destination changes before the Agent starts, the excerpt is left out.
+  - Older Desktop versions that do not show the repeat check keep their previous controls and do not pass that excerpt. In an updated Desktop, if a step might have acted already, check what happened and confirm before repeating or handing it over.
   - **I checked it, go on:** the step is marked **Checked by a person** and the next one starts.
   - **Skip this step:** the next step is told that this one has no result.
   - **Cancel run:** ends the run.

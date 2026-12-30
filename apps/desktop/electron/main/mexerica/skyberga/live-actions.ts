@@ -7,12 +7,13 @@
 // before anything is sent; a place that cannot be classified is locked too.
 import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
-import { axLock, confirmReason } from './confirm-policy.ts'
-import { desktopApps } from './windows-apps.ts'
+import { ordinaryWebDestination } from './browser-page.ts'
+import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
+import { desktopApps } from './windows-apps.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -195,9 +196,7 @@ export function createLiveDirect(deps: Deps) {
     if (resolved === 'ambiguous') return 'app_unsure'
     if (!resolved) return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
-    const names = [resolved.name, resolved.shown, resolved.declared]
-
-    if (names.some((appName) => confirmReason({ ...resolved, appName }))) return 'locked'
+    if (appOpenLocked(resolved)) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
     if (!ready(grant, signal) || deps.checkOpen(grant).kind !== 'allowed') return 'live_paused'
     try {
@@ -227,7 +226,7 @@ export function createLiveDirect(deps: Deps) {
     const admitted = deps.checkOpen(grant)
 
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
-    if (confirmReason({ url: checked.url })) return 'locked'
+    if (!ordinaryWebDestination(checked.url)) return 'locked'
     if (!ready(grant, signal)) return 'live_paused'
     const before = deps.surface()
 

@@ -80,7 +80,14 @@ export function createBotPackageRoutes(deps: PackageDeps = livePackageDeps) {
     await next()
   })
   app.get(`${base}/capabilities`, requireKeyOwner, (c) =>
-    c.json({ botPackages: { version: 1, routineReview: true, limits: PACKAGE_LIMITS } }),
+    c.json({
+      botPackages: {
+        version: 1,
+        routineReview: true,
+        routineConnections: true,
+        limits: PACKAGE_LIMITS,
+      },
+    }),
   )
 
   const view = async ({ installed, source, owner }: PackageContext) => {

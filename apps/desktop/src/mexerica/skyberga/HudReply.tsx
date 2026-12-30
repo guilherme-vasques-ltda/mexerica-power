@@ -10,7 +10,15 @@ import type { useHudResult } from './useStepResult.ts'
 import type { ReactNode } from 'react'
 
 /** What Skyberga answers to what was asked in the panel. It is said here and in no chat. */
-export function HudReply({ reply, onClose }: { reply: PanelReply; onClose: () => void }) {
+export function HudReply({
+  reply,
+  onClose,
+  sendingCrop,
+}: {
+  reply: PanelReply
+  onClose: () => void
+  sendingCrop?: boolean
+}) {
   const { status, text, waiting } = reply
   const said = useRef<HTMLParagraphElement>(null)
 
@@ -44,7 +52,7 @@ export function HudReply({ reply, onClose }: { reply: PanelReply; onClose: () =>
               size={14}
               className="shrink-0 animate-spin motion-reduce:animate-none"
             />
-            {sky('Thinking')}
+            {sky(sendingCrop ? 'Sending the crop' : 'Thinking')}
           </p>
         )}
         {status === 'failed' && (
@@ -83,7 +91,7 @@ export function HudReplyArea({
   reply?: ReactNode
   result: ReturnType<typeof useHudResult>
 }) {
-  if (sending) return <HudReply reply={ON_ITS_WAY} onClose={() => {}} />
+  if (sending) return <HudReply reply={ON_ITS_WAY} onClose={() => {}} sendingCrop />
 
   return (
     <>

@@ -12,6 +12,37 @@ import {
 } from './mcp-token'
 
 describe('preview MCP token', () => {
+  test('a scoped package routine can read its tools without vending credentials', async () => {
+    for (const connections of [[], ['gmail']]) {
+      const token = await mintPreviewMcpToken({
+        userId: 'user-1',
+        sessionId: 'conv-1',
+        teamId: 'team-1',
+        apiOrigin: 'https://backend.test',
+        turnKey: 'turn-1',
+        turnOrigin: 'trigger',
+        routineConnections: connections,
+      })
+
+      expect(
+        verifyPreviewMcpToken(token, '/agent-sessions/conv-1/teams/team-1/mcp-tools'),
+      ).toMatchObject({ tky: 'turn-1', routineConnections: connections })
+      expect(verifyPreviewMcpToken(token)).toBeNull()
+      for (const path of [
+        '/agent-sessions/conv-1/teams/team-1/mcp',
+        '/agent-sessions/conv-1/teams/team-1/selected-credentials',
+        '/agent-sessions/conv-1/teams/team-1/mcp-servers/old',
+        '/teams/team-1/composio/execute',
+        '/teams/team-1/composio-catalog-actions/services',
+        '/teams/team-other/composio-catalog-actions/execute',
+      ])
+        expect(verifyPreviewMcpToken(token, path)).toBeNull()
+      expect(
+        Boolean(verifyPreviewMcpToken(token, '/teams/team-1/composio-catalog-actions/execute')),
+      ).toBe(connections.length > 0)
+    }
+  })
+
   test('round-trips its (user, session, team) scope', async () => {
     const token = await mintPreviewMcpToken({
       userId: 'user-1',
