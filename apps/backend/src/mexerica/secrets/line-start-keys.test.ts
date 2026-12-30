@@ -722,3 +722,21 @@ describe('a key in streamed text', () => {
     expect(from('m2')).toBe('fim')
   })
 })
+
+test('tool updates mask property names and nested credentials without editing the original', () => {
+  const key = ['ghp', 'abcdefghijklmnopqrstuvwxyz0123'].join('_')
+  const value = 'MadeUpValue0123456789abcdefghijklmnopqrs'
+  const rawOutput = { [key]: 'safe', SessionToken: [[value]] }
+  const seen: OpenAbSessionUpdate[] = []
+
+  redactStreamedUpdates((update) => seen.push(update)).deliver({
+    kind: 'agent',
+    update: { kind: 'tool', toolCallId: 'call', title: 'Tool', status: 'completed', rawOutput },
+  } as OpenAbSessionUpdate)
+  const wire = JSON.stringify(seen)
+
+  expect(wire).toContain('safe')
+  expect(wire).not.toContain(key)
+  expect(wire).not.toContain(value)
+  expect(rawOutput.SessionToken[0]?.[0]).toBe(value)
+})

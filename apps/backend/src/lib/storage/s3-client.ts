@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One S3 client factory for the three Zeabur-owned stores: the file-transfer
 // store, the skill overlay cache, and the sealed audit journal. They all talk
 // to real AWS S3 in the hosted deployment and to an S3-compatible server
@@ -25,10 +26,20 @@ export type S3StoreClientOptions = {
   // (the SDK default, WHEN_SUPPORTED) for the journal sealer, which writes
   // through the SDK directly and wants its WORM objects checksummed.
   requestChecksumCalculation: 'WHEN_REQUIRED' | undefined
+  // How long a connection may take to open, or stay silent, before the attempt
+  // fails. Unset ⇒ the SDK default, which sets no limit.
+  idleTimeoutMs?: number
 }
 
 export function makeS3Client(opts: S3StoreClientOptions): S3Client {
-  const { region, accessKeyId, secretAccessKey, endpoint, requestChecksumCalculation } = opts
+  const {
+    region,
+    accessKeyId,
+    secretAccessKey,
+    endpoint,
+    requestChecksumCalculation,
+    idleTimeoutMs,
+  } = opts
 
   return new S3Client({
     region,
@@ -41,5 +52,10 @@ export function makeS3Client(opts: S3StoreClientOptions): S3Client {
     // this undefined keeps the SDK default for callers that do not presign.
     ...(requestChecksumCalculation ? { requestChecksumCalculation } : {}),
     ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
+    // Not `requestTimeout`: it stops counting at the response headers, so a body
+    // that stalls would still hang. These two also leave a slow transfer alone.
+    ...(idleTimeoutMs
+      ? { requestHandler: { connectionTimeout: idleTimeoutMs, socketTimeout: idleTimeoutMs } }
+      : {}),
   })
 }

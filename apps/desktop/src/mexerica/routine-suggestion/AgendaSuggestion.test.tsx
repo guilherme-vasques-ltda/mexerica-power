@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -21,6 +21,8 @@ for (const key of Object.getOwnPropertyNames(dom)) {
 for (const [key, value] of Object.entries(globals)) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
+
+notifyManager.setScheduler(queueMicrotask)
 
 const schedule = '0 9 * * 1'
 const run: AgentTrigger = {
@@ -231,6 +233,7 @@ test('a denied read offers a retry and a double confirmation creates only one sc
     await press('Try again')
     await press('Choose a schedule')
     await press('Create automation', true)
+    for (let attempt = 0; !writes.length && attempt < 20; attempt++) await settle()
     assert.equal(writes.length, 1)
     assert.equal(writes[0]?.targetSessionId, 'bot')
     assert.match(writes[0]?.dedupeKey ?? '', /^agenda-preview:/)
@@ -248,9 +251,63 @@ test('a matching manual routine opens the existing one at confirmation', async (
     await press('Choose a schedule')
     rows = [{ ...run, id: 'same', messageTemplate: instructions }]
     await press('Create automation')
+    for (let attempt = 0; !opened.length && attempt < 20; attempt++) await settle()
     assert.equal(writes.length, 0)
     assert.deepEqual(opened, ['same'])
   } finally {
+    await app.close()
+  }
+})
+
+test('trial uses the viewer calendar, skips same-day repeats and never borrows another account', () => {
+  const date = new Date('2026-11-01T03:10:00Z')
+  const timed = cases.map((item, i) => ({
+    ...item,
+    metadata: {
+      ...(item.metadata as object),
+      sentAt: i < 2 ? '2026-11-01T02:59:00Z' : date.toISOString(),
+    },
+  }))
+  const read = (zone: string, who = 'ana') => agendaSuggestion(timed, who, 'bot', ask, date, zone)
+
+  assert.equal(read('UTC'), null)
+  assert.equal(read('America/Sao_Paulo'), '3')
+  assert.equal(read('America/Sao_Paulo', 'other'), null)
+  assert.equal(
+    agendaSuggestion([...timed, ...timed.slice(2)], 'ana', 'bot', ask, date, 'America/Sao_Paulo'),
+    '3',
+  )
+})
+
+test('trial dismissal silences the intent, not other agents, without reading or scheduling', async () => {
+  const key = 'mexerica.agenda.distinctDays.ana'
+  const quiet = JSON.stringify(['agenda-quiet-until', 'team', 'ana', 'bot'])
+  const prev = cases[0]
+
+  localStorage.setItem(key, '1')
+  cases[0] = {
+    ...prev,
+    metadata: {
+      ...(prev.metadata as object),
+      sentAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+    },
+  }
+  const app = await mount('trial')
+
+  try {
+    await press('Dismiss')
+    assert.ok(Number(localStorage.getItem(quiet)) > Date.now() + 13 * 86400000)
+    assert.equal(
+      localStorage.getItem(JSON.stringify(['agenda-quiet-until', 'team', 'ana', 'other'])),
+      null,
+    )
+    await app.draw('trial-2')
+    assert.ok(!buttons().some((b) => b.textContent === 'Try once'))
+    assert.equal(reads + writes.length, 0)
+  } finally {
+    cases[0] = prev
+    localStorage.removeItem(quiet)
+    localStorage.removeItem(key)
     await app.close()
   }
 })

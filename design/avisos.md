@@ -27,3 +27,7 @@ No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexeric
 ## E-mail de conclusão de rotina privada
 
 Em **Editar automação**, a seção **E-mail ao concluir** mostra o endereço da conta. Ativar pede o código por e-mail. A confirmação vale para aquela rotina e aquele endereço. **Desativar** revoga a escolha. O aviso externo contém só a confirmação de que o resultado está pronto e um link para o Mexerica. Durante **Não perturbe**, o envio espera por até um dia. A seção mostra o estado do último aviso.
+
+## Conferências de páginas
+
+**Conferência de página na Caixa de entrada (Desktop):** quando chega um retorno válido de 14 ou 28 dias, **Precisa de atenção** mostra o calendário em `status.attention`, o prazo em palavras e **Minhas páginas** (`secondary`, `xs`). O aviso respeita Foco, horário de silêncio e Não perturbe. Tem uma linha por prazo e sai quando a decisão é salva ou a publicação deixa de corresponder à conferência.

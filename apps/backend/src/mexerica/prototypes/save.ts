@@ -12,6 +12,7 @@ import { botSpace, createPendingFile, receiveFile } from '../bot-storage/files'
 import { fileName } from '../bot-storage/names'
 import { storageFiles } from '../bot-storage/store'
 
+import { previousProposal } from './proposal'
 import { ensurePrototypeIndexes, prototypes } from './store'
 import { writePrototype } from './write'
 
@@ -21,7 +22,12 @@ import type { Prototype, PrototypeVersion } from './store'
 import type { KeptPage } from '@/lib/agent/tools-skilled/artifact-tool'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-export type PrototypeInput = { artifactId: string; title: string; content: string }
+export type PrototypeInput = {
+  artifactId: string
+  title: string
+  content: string
+  compareWithVersion?: number
+}
 
 /** The title as a folder and file name a person can read on any system. */
 function nameFrom({ title, artifactId }: PrototypeInput): string {
@@ -174,7 +180,19 @@ export async function keepPrototype(
   try {
     const { version, fileId } = await savePrototype((deps.context ?? storageContext)(), bot, input)
 
-    return { botId, version, fileId, result: `Saved in your Drive as version ${String(version)}.` }
+    const prior = input.compareWithVersion
+    const proposal =
+      prior && prior < version && config.mexericaBotStorage.pageComments !== false
+        ? await previousProposal(ctx, bot, input.artifactId, prior).catch(() => undefined)
+        : undefined
+
+    return {
+      botId,
+      version,
+      fileId,
+      result: `Saved in your Drive as version ${String(version)}.`,
+      ...(proposal ? { proposal } : {}),
+    }
   } catch (error) {
     logEvent('warn', 'prototypes.save_failed', {
       message: error instanceof Error ? error.message : String(error),

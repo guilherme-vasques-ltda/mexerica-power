@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -119,4 +120,28 @@ test.each([
 
   // Written last by a sync: the caller reads the cache only after both have stopped writing.
   expect(await getScopeSyncRevision(other)).not.toBeNull()
+})
+
+test('one deadline for both scopes, late success and failure allow the next refresh', async () => {
+  const pending = Promise.withResolvers<void>()
+  const fake = {
+    listUnderPrefix: async (prefix: string) => {
+      await pending.promise
+      if (prefix.startsWith('teams/')) throw new Error('late')
+
+      return []
+    },
+  } as unknown as SkillsS3Client
+  const spy = spyOn(store, 'getSkillsStore').mockReturnValue(fake)
+
+  try {
+    const missing = await Promise.race([syncSharedSkills(TEAM_ID, 20), sleep(500)])
+
+    expect(missing).toEqual(new Set(['global', TEAM_SCOPE]))
+  } finally {
+    pending.resolve()
+    await syncSharedSkills(TEAM_ID)
+    spy.mockRestore()
+  }
+  expect(await syncSharedSkills(TEAM_ID)).toEqual(new Set<string>())
 })

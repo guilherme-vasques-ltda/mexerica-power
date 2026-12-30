@@ -545,6 +545,84 @@
         "ur": "جب کسی AI کے استعمال کی حد پوری ہو جائے تو گفتگو اب ہمیشہ بتاتی ہے کہ انتظار میں موجود پیغامات حد کی تجدید پر بھیجے جائیں گے۔ پہلے یہ اطلاع کبھی کبھی ظاہر نہیں ہوتی تھی۔",
         "gn": "Peteĩ IA oguahẽvo ijehepyme’ẽ apýpe, ko’ág̃a ñomongeta akóinte he’i umi marandu oha’arõva oñemondotaha oñembopyahúvo. Upe mboyve, sapy’ánte ndojehechái pe marandu."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a website form needs your personal details, the Agent now hands you the page so you can type them there. Before, it could ask for them in a card and then be unable to fill in the form.",
+        "pt-BR": "Quando um formulário de site precisa dos seus dados pessoais, o Agente agora passa a página para você digitar ali. Antes, ele podia pedir os dados em um cartão e depois não conseguir preencher o formulário.",
+        "pt-PT": "Quando um formulário de um site precisa dos seus dados pessoais, o Agente passa-lhe agora a página para os escrever ali. Antes, podia pedir os dados num cartão e depois não conseguir preencher o formulário.",
+        "es": "Cuando un formulario web necesita tus datos personales, el Agente ahora te pasa la página para que los escribas allí. Antes, podía pedírtelos en una tarjeta y luego no poder rellenar el formulario.",
+        "es-AR": "Cuando un formulario web necesita tus datos personales, el Agente ahora te pasa la página para que los escribas ahí. Antes, podía pedírtelos en una tarjeta y después no poder completar el formulario.",
+        "fr": "Quand un formulaire web demande vos informations personnelles, l’Agent vous laisse désormais la page pour les saisir vous-même. Avant, il pouvait les demander dans une carte, puis ne pas réussir à remplir le formulaire.",
+        "it": "Quando il modulo di un sito richiede i tuoi dati personali, l’Agente ora ti passa la pagina per inserirli lì. Prima poteva chiederli in una scheda e poi non riuscire a compilare il modulo.",
+        "de": "Wenn ein Webformular deine persönlichen Daten braucht, übergibt dir der Agent jetzt die Seite, damit du sie dort eingibst. Vorher konnte er sie in einer Karte abfragen und das Formular danach nicht ausfüllen.",
+        "pl": "Gdy formularz na stronie wymaga Twoich danych osobowych, Agent przekazuje Ci teraz stronę, aby można było wpisać je tam. Wcześniej mógł poprosić o nie na karcie, a potem nie móc wypełnić formularza.",
+        "ru": "Когда форме на сайте нужны ваши личные данные, Агент теперь передаёт вам страницу, чтобы вы ввели их там. Раньше он мог запросить их в карточке, а затем не суметь заполнить форму.",
+        "uk": "Коли формі на сайті потрібні ваші особисті дані, Агент тепер передає вам сторінку, щоб ви ввели їх там. Раніше він міг попросити їх у картці, а потім не зуміти заповнити форму.",
+        "id": "Saat formulir situs web memerlukan data pribadi Anda, Agen kini menyerahkan halamannya agar Anda mengetiknya di sana. Sebelumnya, Agen bisa memintanya di kartu lalu tidak dapat mengisi formulir.",
+        "ja": "ウェブサイトのフォームに個人情報が必要なとき、エージェントがページの操作をあなたに渡し、そこで入力できるようになりました。以前は、カードで情報を求めたあと、フォームに入力できないことがありました。",
+        "ko": "웹사이트 양식에 개인 정보가 필요하면 이제 에이전트가 페이지를 넘겨주어 직접 입력할 수 있습니다. 이전에는 카드로 정보를 요청한 뒤 양식을 채우지 못할 수 있었습니다.",
+        "zh-CN": "当网站表单需要你的个人信息时，智能体现在会把页面交给你，由你在页面上输入。以前，它可能会先在卡片中索取信息，之后却无法填写表单。",
+        "zh-TW": "當網站表單需要你的個人資料時，智慧體現在會把頁面交給你，由你在頁面上輸入。以前，它可能會先在卡片中索取資料，之後卻無法填寫表單。",
+        "th": "เมื่อแบบฟอร์มบนเว็บไซต์ต้องใช้ข้อมูลส่วนตัวของคุณ ตอนนี้เอเจนต์จะส่งหน้าเว็บให้คุณพิมพ์ข้อมูลที่นั่นเอง ก่อนหน้านี้เอเจนต์อาจขอข้อมูลในการ์ดแล้วกรอกแบบฟอร์มไม่ได้",
+        "hi": "जब किसी वेबसाइट के फ़ॉर्म को आपकी निजी जानकारी चाहिए, तो एजेंट अब पेज आपको सौंप देता है ताकि आप उसे वहीं लिखें। पहले वह कार्ड में जानकारी माँग सकता था और फिर फ़ॉर्म नहीं भर पाता था।",
+        "bn": "কোনো ওয়েবসাইটের ফর্মে আপনার ব্যক্তিগত তথ্য লাগলে এজেন্ট এখন পৃষ্ঠাটি আপনার হাতে দেয়, যাতে আপনি সেখানেই তা লিখতে পারেন। আগে এটি কার্ডে তথ্য চেয়ে পরে ফর্ম পূরণ করতে না-ও পারত।",
+        "ur": "جب کسی ویب سائٹ کے فارم کو آپ کی ذاتی معلومات درکار ہوں تو ایجنٹ اب صفحہ آپ کے حوالے کر دیتا ہے تاکہ آپ وہیں لکھیں۔ پہلے وہ کارڈ میں معلومات مانگ کر بعد میں فارم پُر نہیں کر پاتا تھا۔",
+        "gn": "Peteĩ formulario web oikotevẽramo ne datokuéra, Agente ombohasa ko’ág̃a ndéve pe kuatiarogue rehai hag̃ua upépe. Upe mboyve, ikatu ojerure ndéve umíva peteĩ tarjeta-pe ha upéi ndaikatúi omyenyhẽ pe formulario."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The **Audit log** now says how many days of Agent activity the server keeps, when older records are deleted.",
+        "pt-BR": "O **Registro de auditoria** agora diz quantos dias de atividade dos Agentes o servidor guarda, quando os registros mais antigos são apagados.",
+        "pt-PT": "O **Log de auditoria** indica agora quantos dias de atividade dos Agentes o servidor guarda, quando os registos mais antigos são apagados.",
+        "es": "El **Registro de auditoría** ahora indica cuántos días de actividad de los Agentes guarda el servidor, cuando se eliminan los registros más antiguos.",
+        "es-AR": "El **Registro de auditoría** ahora indica cuántos días de actividad de los Agentes guarda el servidor, cuando se eliminan los registros más antiguos.",
+        "fr": "Le **Journal d’audit** indique maintenant combien de jours d’activité des Agents le serveur conserve, quand les entrées plus anciennes sont supprimées.",
+        "it": "Il **Registro di controllo** ora indica quanti giorni di attività degli Agenti conserva il server, quando le registrazioni più vecchie vengono eliminate.",
+        "de": "Das **Audit-Protokoll** zeigt jetzt, wie viele Tage Agentenaktivität der Server aufbewahrt, wenn ältere Einträge gelöscht werden.",
+        "pl": "**Dziennik audytu** pokazuje teraz, z ilu dni serwer przechowuje aktywność Agentów, gdy starsze wpisy są usuwane.",
+        "ru": "**Журнал аудита** теперь показывает, за сколько дней сервер хранит действия Агентов, если старые записи удаляются.",
+        "uk": "**Ревізійний журнал** тепер показує, за скільки днів сервер зберігає дії Агентів, якщо старіші записи видаляються.",
+        "id": "**Log audit** kini menunjukkan berapa hari aktivitas Agen disimpan server, jika catatan lama dihapus.",
+        "ja": "古い記録が削除される場合、**監査ログ**に、サーバーがエージェントの活動を何日分保存するかが表示されるようになりました。",
+        "ko": "오래된 기록이 삭제되는 경우, 이제 **감사 로그**에 서버가 에이전트 활동을 며칠 동안 보관하는지 표시됩니다.",
+        "zh-CN": "如果旧记录会被删除，**审计日志**现在会显示服务器保留多少天的智能体活动。",
+        "zh-TW": "如果舊記錄會被刪除，**稽核記錄**現在會顯示伺服器保留多少天的智慧體活動。",
+        "th": "**บันทึกการตรวจสอบ** จะบอกว่าเซิร์ฟเวอร์เก็บกิจกรรมของเอเจนต์ไว้กี่วัน เมื่อมีการลบบันทึกเก่า",
+        "hi": "पुराने रिकॉर्ड हटाए जाने पर, **ऑडिट लॉग** अब बताता है कि सर्वर एजेंट की गतिविधि कितने दिन रखता है।",
+        "bn": "পুরোনো রেকর্ড মুছে ফেলা হলে, **অডিট লগ** এখন জানায় সার্ভার কত দিনের এজেন্ট কার্যকলাপ রাখে।",
+        "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
+        "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the Director’s **Activity**, each check now says why it was skipped or stopped short: quiet hours, Focus mode, an AI limit or an error. Jobs it did list stay there to open.",
+        "pt-BR": "Na **Atividade** do Diretor, cada verificação agora diz por que foi pulada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "pt-PT": "Na **Atividade** do Diretor, cada verificação diz agora por que foi ignorada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "es": "En la **Actividad** del Director, cada comprobación ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "es-AR": "En la **Actividad** del Director, cada revisión ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "fr": "Dans l’**Activité** du Directeur, chaque vérification indique maintenant pourquoi elle a été ignorée ou est restée incomplète : heures calmes, mode Concentration, limite d’IA ou erreur. Les travaux listés restent là, prêts à ouvrir.",
+        "it": "In **Attività** del regista, ogni verifica ora dice perché è stata saltata o è rimasta incompleta: ore tranquille, modalità Focus, limite di IA o errore. I lavori elencati restano lì da aprire.",
+        "de": "Unter **Aktivität** des Regisseurs steht jetzt bei jeder Prüfung, warum sie übersprungen wurde oder unvollständig blieb: Ruhezeit, Fokusmodus, KI-Limit oder Fehler. Die gefundenen Aufträge kannst du dort weiter öffnen.",
+        "pl": "W sekcji **Aktywność** reżysera każde sprawdzenie mówi teraz, dlaczego zostało pominięte lub jest niepełne: ciche godziny, tryb skupienia, limit AI albo błąd. Znalezione zlecenia nadal można tam otworzyć.",
+        "ru": "В разделе **Деятельность** Директора у каждой проверки теперь указано, почему она пропущена или не завершена: тихие часы, режим фокусировки, лимит ИИ или ошибка. Найденные работы по-прежнему можно открыть там же.",
+        "uk": "У розділі **діяльність** Директора біля кожної перевірки тепер сказано, чому її пропущено або не завершено: тихі години, режим фокусування, ліміт ШІ чи помилка. Знайдені доручення, як і раніше, можна відкрити там.",
+        "id": "Di **Aktivitas** Direktur, setiap pemeriksaan kini menjelaskan mengapa dilewati atau tidak selesai: jam tenang, mode Fokus, batas AI, atau kesalahan. Pekerjaan yang didaftarnya tetap bisa dibuka di sana.",
+        "ja": "ディレクターの**アクティビティ**で、確認が見送られた理由や途中で終わった理由がわかるようになりました。おやすみ時間、集中モード、AIの上限、エラーのどれかが表示されます。見つかったジョブはそのまま開けます。",
+        "ko": "디렉터의 **활동**에서 각 확인을 건너뛰었거나 끝내지 못한 이유를 이제 알려 줍니다. 방해 금지 시간, 집중 모드, AI 한도, 오류 중 하나입니다. 찾은 작업은 그 자리에서 열 수 있습니다.",
+        "zh-CN": "在导演的**活动**中，每次检查现在都会说明被跳过或未完成的原因：免打扰时段、专注模式、AI 上限或错误。已列出的工作仍可在那里打开。",
+        "zh-TW": "在導演的**活動**中，每次檢查現在都會說明被略過或未完成的原因：勿擾時段、專注模式、AI 上限或錯誤。已列出的工作仍可在那裡開啟。",
+        "th": "ใน**กิจกรรม**ของผู้กำกับ การตรวจแต่ละครั้งจะบอกแล้วว่าทำไมจึงถูกข้ามหรือไม่เสร็จ เช่น ช่วงเวลาเงียบ โหมดโฟกัส ขีดจำกัด AI หรือข้อผิดพลาด ภารกิจที่พบยังเปิดได้จากที่นั่น",
+        "hi": "निदेशक की **गतिविधि** में अब हर जाँच बताती है कि वह क्यों छोड़ी गई या अधूरी रही: शांत घंटे, फोकस मोड, एआई सीमा या त्रुटि। मिले हुए काम वहीं से खोले जा सकते हैं।",
+        "bn": "পরিচালকের **কার্যকলাপ**-এ প্রতিটি যাচাই এখন জানায় কেন তা বাদ পড়েছে বা অসম্পূর্ণ থেকেছে: শান্ত সময়, ফোকাস মোড, এআই সীমা বা ত্রুটি। পাওয়া জবগুলো সেখান থেকেই খোলা যায়।",
+        "ur": "ڈائریکٹر کی **سرگرمی** میں ہر جانچ اب بتاتی ہے کہ وہ کیوں چھوڑی گئی یا ادھوری رہی: خاموشی کے اوقات، فوکس موڈ، اے آئی کی حد یا خرابی۔ ملے ہوئے جابز وہیں سے کھولے جا سکتے ہیں۔",
+        "gn": "Director **Tembiaporã**-pe, káda jehechajey he’i ko’ág̃a mba’érepa ojehejarei térã noñemohu’ãi: aravo kirirĩháme, modo Enfoque, IA límite térã jejavy. Umi tembiapo ojuhúva ikatu gueteri ojepe’a upépe."
+      }
     }
   ]
 }

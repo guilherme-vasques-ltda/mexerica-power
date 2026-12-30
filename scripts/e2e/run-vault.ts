@@ -13,6 +13,7 @@ import {
 import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
 import { initiateReplicaSet, startMongo } from './stack.ts'
+import { openFromSearch } from './ui.ts'
 import { nameDevice } from './vault-entries-ui.ts'
 
 import type { Desktop } from './desktop.ts'
@@ -69,12 +70,7 @@ async function openVault(fresh = false) {
   const { page } = desktop!
 
   if (fresh) await page.reload()
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.getByPlaceholder(/^Search Agents/).fill('User settings')
-  await page.getByRole('option', { name: 'User settings' }).first().click()
+  await openFromSearch(page, 'Settings')
   await page.getByRole('button', { name: 'Vault', exact: true }).click()
 }
 

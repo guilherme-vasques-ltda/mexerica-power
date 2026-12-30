@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -146,4 +147,34 @@ test('reported text is capped', () => {
   const out = sanitizeReportText('x'.repeat(MAX_REPORT_TEXT_LENGTH * 2))
 
   assert.equal(out?.length, MAX_REPORT_TEXT_LENGTH)
+})
+test('secrets and ids after an encoded line break, tab or color code are redacted', () => {
+  // Made-up values; the second of each pair is what must not be sent.
+  const cases = [
+    ['password=fake-hunter22', 'hunter22'],
+    ['token: fake-hunter22', 'hunter22'],
+    ['Authorization: fake-credential', 'fake-credential'],
+    ['Bearer fake.bearer.value', 'bearer.value'],
+    ['Basic ZmFrZTpmYWtlZmFrZQ==', 'ZmFrZTpm'],
+    ['AKIAFAKEFAKEFAKE1234', 'FAKEFAKE'],
+    ['eyJmYWtlZmFrZQ.ZmFrZWZha2U.ZmFrZXNpZw', 'ZmFrZXNp'],
+    ['sk-fakefakefake123', 'fakefake'],
+    ['postgres://fake:hunter22@db.invalid/x', 'hunter22'],
+    ['arn:aws:iam::123456789012:role/fake-role', 'fake-role'],
+    ['01234567-89ab-cdef-0123-456789abcdef', '89ab-cdef'],
+    ['0123456789abcdef01234567', '89abcdef'],
+  ]
+
+  for (const [text, secret] of cases) {
+    for (const lead of ['\\n', '\\t', '\\r\\n', '\u001B[31m', '\u001B[0;1m']) {
+      let encoded = `failed:${lead}${text}`
+
+      for (let depth = 0; depth < 3; depth += 1) {
+        const message = sanitizeReportText(encoded)!
+
+        assert.ok(!message.includes(secret), message)
+        encoded = JSON.stringify(encoded)
+      }
+    }
+  }
 })

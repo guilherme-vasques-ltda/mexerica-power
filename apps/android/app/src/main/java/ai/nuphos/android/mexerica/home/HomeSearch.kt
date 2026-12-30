@@ -7,6 +7,14 @@ enum class SearchFilter { All, Bots, Tasks, Projects, Messages, Inbox }
 
 /** Matching for the Search tab: no difference between accents or letter case, with the matched span to underline. */
 object SearchText {
+    /** Keep every existing character and append the question at most once. */
+    fun addingBergaQuestion(draft: String, question: String): String {
+        if (draft.isBlank()) return question
+        if (draft.lineSequence().any { it == question }) return draft
+        val separator = if (draft.endsWith("\n") || draft.endsWith("\r")) "" else "\n"
+        return draft + separator + question
+    }
+
     private val marks = Regex("\\p{Mn}+")
 
     private fun fold(c: Char): String = marks.replace(Normalizer.normalize(c.toString(), Normalizer.Form.NFD), "").lowercase()

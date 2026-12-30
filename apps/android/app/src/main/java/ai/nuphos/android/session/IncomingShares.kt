@@ -191,6 +191,21 @@ class IncomingShares(
             }
         }
     }
+    /** Compare and write the shared text without changing its attachments. Returns after the journal commits. */
+    internal suspend fun replaceDraftText(key: ComposerDrafts.Key, previous: String, value: String, isCurrent: () -> Boolean): Boolean {
+        val epoch = viewIdentity
+        val version = keyVersions[key].orZero()
+        if (!isBound(key.accountId) || !hasDraft(key) || value.length > ai.nuphos.android.data.IncomingShareIntents.MAX_TEXT) return false
+        val caller = currentCoroutineContext()
+        return enqueue { box ->
+            val allowed = withContext(uiDispatcher) { caller.isActive && isCurrent() }
+            if (!allowed || !caller.isActive || epoch != identity.get() || epoch != actorIdentity ||
+                version != keyVersions[key].orZero() || box.text(key) != previous) return@enqueue false
+            box.writeText(key, value)
+            true
+        }.await()
+    }
+
     internal fun close() { queue.close(); scope.cancel(); uiScope.cancel() }
     suspend fun awaitIdle() { enqueue { identityFailure?.let { throw it }; cancelFailure?.let { throw it } }.await() }
     suspend fun checkWritable(key: ComposerDrafts.Key) = enqueue { box ->

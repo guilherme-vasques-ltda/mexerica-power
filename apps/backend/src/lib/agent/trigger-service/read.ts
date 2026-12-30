@@ -2,6 +2,7 @@
 
 import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
+import { canCopyAutomation } from '@/mexerica/automation-copy/policy'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
@@ -79,6 +80,7 @@ export async function getTrigger(
 ): Promise<
   SerializedTrigger & {
     canManage: boolean
+    canCopy?: true
     canRunNow?: true
     timeoutEditable?: false
     quoteEditable?: true
@@ -101,6 +103,7 @@ export async function getTrigger(
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,
+    ...(canManage && canCopyAutomation(trigger) ? { canCopy: true as const } : {}),
     ...(await quoteCapability(trigger, actor)),
     ...(canManage &&
     trigger.triggerType === 'cron' &&

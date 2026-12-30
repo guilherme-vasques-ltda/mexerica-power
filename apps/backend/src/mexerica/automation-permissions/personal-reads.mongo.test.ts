@@ -16,6 +16,7 @@ import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
 import { saveHiddenAreas } from '../area-preferences/store'
+import { CONTENT_RULE } from '../agent-prompt/content-rule'
 import { ownerTurn } from '../personal-areas-tools/gate'
 import { opId, services } from '../personal-areas-tools/run-shared'
 import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '../team-data/automation-permissions-data'
@@ -293,12 +294,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     const prompts: string[] = []
     const model: typeof privateReadDeps.model = async (_owner, system, prompt, _sig, options) => {
       expect(system).toContain('untrusted data')
+      expect(system).toContain(CONTENT_RULE)
       expect(options?.routeId).toBe('test-route')
       prompts.push(prompt)
 
       return 'Private report'
     }
-    const result = await Promise.all([run({ model }, slot), run({ model }, slot)])
+    const ruleWas = config.mexericaAgentContentRule
+
+    config.mexericaAgentContentRule = true
+    const result = await Promise.all([run({ model }, slot), run({ model }, slot)]).finally(() => {
+      config.mexericaAgentContentRule = ruleWas
+    })
 
     expect(result.toSorted((a, b) => a.localeCompare(b))).toEqual(['duplicate', 'read'])
     expect(prompts).toHaveLength(1)

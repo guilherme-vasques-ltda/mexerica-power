@@ -27,6 +27,8 @@ import {
 import { documents } from '../drive/storage'
 
 import { runBotDeletion } from './run'
+import { handOverVoiceRequest, voiceRequests } from '../voice/relay/call-requests'
+
 import { botDeletions } from './store'
 
 import type { DriveDoc, DriveInput } from '../drive/contract'
@@ -204,6 +206,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the documents of a deleted Bot',
       storageFiles().deleteMany(mine),
       storageSpaces().deleteMany(mine),
       botDeletions().deleteMany(mine),
+      voiceRequests().deleteMany(mine),
       storageUsage().deleteMany({ _id: { $in: people } }),
     ])
   })
@@ -219,7 +222,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the documents of a deleted Bot',
   test('the id of a deleted Bot is not used again, through the routes', async () => {
     const own = await create({ scope: 'bot', ref: bot })
 
+    await handOverVoiceRequest(
+      { id: crypto.randomUUID(), sessionId: bot, userId: OWNER, teamId: TEAM },
+      'Pedido a apagar',
+      async (id) => ({ id }),
+    )
+    expect(await voiceRequests().countDocuments({ sessionId: bot })).toBe(1)
     await deleteBot()
+    expect(await voiceRequests().countDocuments({ sessionId: bot })).toBe(0)
     const [saved, made] = [
       await importChat(COLLEAGUE, bot),
       await call(COLLEAGUE, `/conversations/${bot}/bot?teamId=${TEAM}`, 'POST', {}),

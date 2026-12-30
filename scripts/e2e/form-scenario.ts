@@ -1,10 +1,11 @@
 // #1914: the agent asks for a website form's details in one secure card and enters them
-// itself. The form is a page served from this computer, and it reports every value an
-// input receives, so the scenario sees what really reached which page.
+// itself, which its isolated browser profile refuses. The form is a page served from this computer,
+// and it reports every value an input receives, so the scenario sees what really reached which page.
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 
+import { answerBrowserDialog, forSite } from './agent-browser.ts'
 import { agentEvents, agentLog } from './agent-log.ts'
 import { appDeviceId } from './backend-log.ts'
 import { freePorts, logPath, until } from './processes.ts'
@@ -61,7 +62,7 @@ export const formScenario = {
   // The card's reply is sent from a transcript the app is one turn behind on: the backend
   // answers 409 once, and the app reloads the transcript and sends the reply again.
   expected: /transcript_out_of_sync/,
-  name: "the agent asks for a form's details in one card and fills them in, only on the site the card named",
+  name: "the agent asks for a form's details in one card, and its isolated browser leaves entering them to the person",
   run: async (page: Page, stack: Stack) => {
     const [port] = await freePorts(1)
     const site = `localhost:${String(port)}`
@@ -108,8 +109,12 @@ export const formScenario = {
         agentEvents(stack).includes('finish E2E_DELIVERY:form'),
       )
       // The Nuphos browser runs on this computer, so the person lets the Task use it.
-      // An earlier scenario's Task keeps its own composer, inert, behind this one.
-      await page.locator('button[title^="Computers"]:not([inert])').last().click()
+      // An earlier scenario's Task keeps its own composer, hidden or inert, behind this one.
+      await page
+        .locator('button[title^="Computers"]:not([inert])')
+        .filter({ visible: true })
+        .last()
+        .click()
       const all = page.getByRole('menu').getByRole('switch')
 
       await all.waitFor()
@@ -125,26 +130,19 @@ export const formScenario = {
 
       if (!kept) throw new Error('The card lost what was typed when the turn ended')
       await page.getByRole('button', { name: 'Send securely' }).filter({ visible: true }).click()
-      // Submitting the card is all the person does: the agent carries on from the saved files.
-      await until('the agent to fill the form', async () => events().length === 2)
+      // The agent carries on from the saved files; the person allows its browser on each site.
+      for (const host of [site.replace('localhost', '127.0.0.1'), site])
+        await answerBrowserDialog(page, forSite(`http://${host}/`, 'Ask before acting'))
+      await until('the agent to try both pages', async () => events().length === 2)
+      // An Agent's profile takes structured actions only, on the card's site and off it: private
+      // details are the person's to enter, with Take over.
+      for (const { event, isError, detail } of events())
+        if (!isError || !detail?.includes('Use look, act, verify or handoff'))
+          throw new Error(`${event} was not refused: ${detail ?? ''}`)
+      if (form.seen.length > 0)
+        throw new Error(`A value reached a page: ${JSON.stringify(form.seen)}`)
 
-      const [elsewhere, filled] = events()
-
-      // Same page, same port, another host name: another origin, so nothing is entered there.
-      if (!elsewhere?.detail?.includes('Nothing was entered'))
-        throw new Error(`A tab off the card's site was not refused: ${elsewhere?.detail ?? ''}`)
-      if (filled?.isError || filled?.detail?.includes('"filled\\":false'))
-        throw new Error(`The form was not filled: ${filled?.detail ?? ''}`)
-      await until('the form to receive both values', async () => form.seen.length >= 2)
-      const got = Object.fromEntries(form.seen.map((entry) => [entry.id, entry.value]))
-
-      if (got.E2E_ID !== ID || got.E2E_BIRTH !== BIRTH)
-        throw new Error(`The form received other values: ${JSON.stringify(form.seen)}`)
-      if (form.seen.some((entry) => entry.host !== site))
-        throw new Error(`A value reached a page off the card's site: ${JSON.stringify(form.seen)}`)
-
-      // The values went from the card to the page. The agent, its log, the conversation on
-      // screen and the backend's log never held them.
+      // The agent, its log, the conversation on screen and the backend's log never held the values.
       const places = {
         'what the agent saw': readFileSync(stack.acpLog, 'utf8'),
         'the conversation': await page.locator('body').innerText(),

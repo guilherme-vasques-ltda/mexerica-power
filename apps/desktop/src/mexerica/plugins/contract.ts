@@ -16,6 +16,7 @@ export type Target = {
 export type Remote = {
   id: string
   runId?: string
+  remoteQueued?: true
   url?: string
   status: 'running' | 'waiting' | 'completed' | 'failed' | 'stopped' | 'unknown'
   summary?: string

@@ -70,6 +70,11 @@ export function storageConfig() {
       s3Endpoint: optional('JOURNAL_S3_ENDPOINT'),
       kmsSigningKeyId: optional('JOURNAL_KMS_SIGNING_KEY_ID'),
       retentionDays: boundedInt('JOURNAL_RETENTION_DAYS', 400, { min: 1, max: 3650 }),
+      // Days a queryable journal row is kept; 0 keeps all. A sealing server keeps them, since the
+      // sealer needs each conversation's rows from the first.
+      hotRetentionDays: optional('JOURNAL_S3_BUCKET')
+        ? 0
+        : boundedInt('AGENT_JOURNAL_RETENTION_DAYS', 0, { min: 0, max: 36500 }),
       sealMaxEvents: 1000,
       sealCron: '*/5 * * * *',
       inventoryCron: '30 2 * * *',

@@ -79,6 +79,7 @@ export function WikiExcerpt({ teamId, userId, onClose, onInsert }: Props) {
         !published(current) ||
         current.id !== id ||
         current.version !== excerpt.page.version ||
+        current.edition !== excerpt.page.edition ||
         current.content !== excerpt.page.content
       ) {
         select(undefined)

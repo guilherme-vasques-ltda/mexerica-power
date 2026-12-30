@@ -1,6 +1,7 @@
 // Workflows (MEP-1389): what a person may save as a workflow. Pure: no clock, no storage.
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
+import { confirmationReference, confirmationSourceId } from './confirmation/model'
 import {
   DEFAULT_ATTEMPTS_PER_STAGE,
   DEFAULT_CONCURRENT_RUNS,
@@ -105,6 +106,14 @@ function parseStage(raw: unknown, ownerUserId: string): StageResult {
         : { ...base, kind, prompt, onReject: raw.onReject }
 
     return { ok: true, stage }
+  }
+  if (kind === 'confirmation_wait') {
+    const triggerId = confirmationSourceId.safeParse(raw.triggerId)
+    const event = confirmationReference.safeParse(raw.event)
+
+    return triggerId.success && event.success
+      ? { ok: true, stage: { ...base, kind, triggerId: triggerId.data, event: event.data } }
+      : { ok: false, error: 'invalid_confirmation_source' }
   }
   if (kind === 'repair_action') {
     const action = REPAIR_ACTIONS.find((code) => code === raw.action)

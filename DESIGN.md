@@ -10,13 +10,13 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Cor fora da tabela, fonte, espaço, raio, sombra, movimento, ícone: [design/tokens.md](design/tokens.md)
 - Texto e tradução: [design/textos.md](design/textos.md)
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
-- Conversa, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
+- Conversa, navegação até a última mensagem, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
 - Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
 - Agentes: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
-- Conectores, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
+- Conectores, verificação de servidores MCP, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
 - Projetos, código, fluxos, entregáveis: [design/projetos.md](design/projetos.md)
 - Automações: [design/automacoes.md](design/automacoes.md)
@@ -26,17 +26,21 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - E-mail: [design/email.md](design/email.md)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
-- Configurações, instruções dos Agentes, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
-- Navegação do celular, widgets, CarPlay: [design/celular.md](design/celular.md)
+- Convites de Agentes no celular, navegação, widgets, CarPlay: [design/celular.md](design/celular.md)
 
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
 ## Desktop
 
-No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
+No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. As [decisões do projeto](design/berga.md#decisões-do-projeto) abrem na conversa privada do Berga ou na Wiki do projeto. A prévia mostra o que mudou antes de confirmar. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No rascunho, a conferência da ordem das aprovações mostra o caminho que pode terminar depois de uma alteração sem revisão. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
+
+Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio. A lista de Trabalhos retoma a posição ao voltar ao projeto.
+
+Na [Atividade do Diretor](design/berga.md#berga-no-chat-e-na-torre-de-controle), a explicação de cada verificação aparece junto do resultado e dos trabalhos encontrados.
 
 No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Agente só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 
@@ -48,7 +52,11 @@ O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md)
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
 
+Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.
+
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
+
+Nos [fluxos de trabalho](design/projetos.md), a troca de Agente de uma etapa com falha mostra o pedido e o resultado que vão junto. Dá para revisar a orientação antes de passar a etapa.
 
 ## 1. Princípios
 
@@ -113,11 +121,13 @@ Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocup
 
 Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pedido privado original e só segue para o trabalho quando a pessoa confirma.
 
+Uma [aprovação de fluxo](design/aprovacao.md#56-aprovação) na Caixa de entrada indica quando o resultado que ela revisa foi retido.
+
 ## 6. Estados
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
 
-Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**.
+Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**. Ao editar, compare as instruções de cada etapa antes e depois da mudança. Ao iniciar, vale a versão que a pessoa viu ao abrir a janela.
 
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 
@@ -165,3 +175,8 @@ Confira só na tela que mudou. No PR basta uma linha dizendo que seguiu o DESIGN
 - Corrigiu um item de `inventario.md`: tire-o da lista.
 
 As orientações de prévia de PDF, exportação de quadros e controles da equipe ficam em [Arquivos](design/arquivos.md), [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).
+
+- As Wikis do Projeto e da Empresa mantêm públicos separados. Busca, citações, revisão e salvamento seguem os fluxos de Projetos, Configurações e Chat.
+
+O cuidado com a confirmação de remoção e a atualização da Wiki durante uma busca está em [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).
+Ao salvar uma seleção ou manter um original da equipe aberto, verifique novamente o acesso com a janela ativa. Veja [Chat](design/chat.md) e [Configurações](design/configuracoes.md).

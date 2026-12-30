@@ -29,9 +29,13 @@ export function agendaSuggestion(
   botId: string,
   example: string,
   now: Date,
+  distinctDaysIn?: string,
 ): string | null {
   let ownReply = false
-  let latest: { id: string; text: string } | undefined
+  let latest: { id: string; text: string; at: number } | undefined
+  const calendar = distinctDaysIn
+    ? new Intl.DateTimeFormat('en-CA', { timeZone: distinctDaysIn })
+    : undefined
   const canonical = normalized(example)
 
   for (const post of messages.slice(-24).reverse()) {
@@ -66,8 +70,10 @@ export function agendaSuggestion(
       (!englishAgenda.test(text) && !portugueseAgenda.test(text) && text !== canonical)
     )
       return null
-    if (latest) return latest.text === text ? latest.id : null
-    latest = { id: post.id, text }
+    if (latest) {
+      if (latest.text !== text || at > latest.at) return null
+      if (!calendar || calendar.format(latest.at) !== calendar.format(at)) return latest.id
+    } else latest = { id: post.id, text, at }
     ownReply = false
   }
 

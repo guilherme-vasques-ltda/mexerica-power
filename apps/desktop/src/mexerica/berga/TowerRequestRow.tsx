@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 
 import { pauseLabel, requestRowLabel, stepLabel, stepReason, stepTone } from './labels'
+import { StepWait } from './StepWait'
 import { StatusIcon } from './StatusIcon'
 import { requestDisplayStatus, stepProgress } from './tower-model'
 import { rowClass } from './tower-row-class'
@@ -135,6 +136,8 @@ export function RequestRow({
             return (
               <li
                 key={`${String(index)}-${step.sessionId ?? step.title}`}
+                data-request-step={step.index}
+                tabIndex={step.index === undefined ? undefined : -1}
                 className="flex min-h-8 items-center gap-2 py-1 text-[12.5px]"
               >
                 <StatusIcon
@@ -145,6 +148,7 @@ export function RequestRow({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-primary">{step.title || t('Untitled')}</span>
+                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
                   {stepReason(step) && (
                     <span className="block truncate text-[12px] text-secondary">
                       {stepReason(step)}

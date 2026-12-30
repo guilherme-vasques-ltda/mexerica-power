@@ -32,8 +32,12 @@ export const bergaKeys = {
   capabilities: (teamId: string, userId: string) =>
     [...bergaKeys.all(teamId, userId), 'capabilities'] as const,
   tower: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'tower'] as const,
+  adjustments: (teamId: string, userId: string, id: string) =>
+    [...bergaKeys.all(teamId, userId), 'adjustments', id] as const,
   attention: (teamId: string, userId: string) =>
     [...bergaKeys.all(teamId, userId), 'attention'] as const,
+  missedRequests: (teamId: string, userId: string) =>
+    [...bergaKeys.all(teamId, userId), 'missed-requests'] as const,
   brief: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'brief'] as const,
   route: (teamId: string, userId: string, botId: string) =>
     [...bergaKeys.all(teamId, userId), 'route', botId] as const,
@@ -146,7 +150,10 @@ export function useBergaPending(teamId: string, userId: string, enabled: boolean
   return enabled && !tower.isError ? (tower.data ?? 0) : 0
 }
 
-function useBergaCapability(teamId: string | undefined, key: keyof BergaCapabilities): boolean {
+export function useBergaCapability(
+  teamId: string | undefined,
+  key: keyof BergaCapabilities,
+): boolean {
   const user = useCurrentUser()
   const userId = user?.id ?? ''
   const check = useQuery(

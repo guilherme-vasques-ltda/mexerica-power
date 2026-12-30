@@ -3,6 +3,7 @@ import { isEventTemplateField } from '@/mexerica/trigger-event-values'
 
 import type { ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentTrigger } from './trigger-db'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
 /** `spans`, when given, collects where each value that came from the event landed in the result. */
@@ -81,6 +82,7 @@ export type TriggerFireOptions = {
   rehearsal?: string
   /** Set exclusively by the worker for a BullMQ repeat job belonging to this schedule. */
   cronJob?: true
+  reservedFire?: ReservedFire
 }
 
 /** The message a fire delivers, and where the event's values landed in it. */
