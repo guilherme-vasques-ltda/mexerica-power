@@ -41,3 +41,11 @@ To resume, choose **Review messages** for the paused Agent. Check the latest mes
 - **Copy a document from a chat (Desktop):** This needs an updated Desktop app. In an older one, use **Download** and attach the saved file. Choose **Copy file** on an available document, wait for **Copied**, then paste the file into a folder or a message draft in a compatible app. The message stays in the draft until the person sends it. Paste within 1 hour, or copy the file again. If **Copy file** is missing or the app refuses the pasted file, use **Download** and attach the saved file. Pictures also have their own **Copy image** action.
 - **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.
 - **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Agents draft replies and **you always publish them manually**.
+
+## Schedule a question in a group
+
+On Desktop, in an internal group, open **Scheduled questions**, choose the Agent, enter the question, check the date, time and zone, then choose **Schedule question**. The list shows your own requests. Open it again to cancel before delivery starts.
+
+Mexerica checks the group’s membership and sharing, the selected Agent and its pause at delivery. Schedule again if the group audience changes or the Agent is paused and resumes before delivery. If the group or Agent is no longer available, the list shows why the question was held. After an interruption, Mexerica has up to an hour to post it. A posted question is not proof that the Agent has answered. The request waits for a busy Agent to finish its current work.
+
+This is a one-time text request. The controls are available on Desktop with an updated server. A self-hosted administrator can turn scheduling off.

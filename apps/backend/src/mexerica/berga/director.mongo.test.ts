@@ -26,6 +26,24 @@ import type { WakeDeps } from './director-wake'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 const team = new ObjectId().toHexString()
+const candidateFor: WakeDeps['select'] = (_scope, items, record, now) => {
+  const first = items.find(
+    ({ sessionId }) => !record.seen?.some((entry) => entry.sessionId === sessionId),
+  )
+
+  return Promise.resolve(
+    first && {
+      sessionId: first.sessionId,
+      taskTitle: first.title,
+      lastHumanMessageId: 'human-1',
+      humanAt: now,
+      idleMinutes: first.idleMinutes,
+      interrupted: false,
+      excerpt: [],
+    },
+  )
+}
+
 const scope = { teamId: team, userId: new ObjectId().toHexString() }
 const other = { teamId: team, userId: new ObjectId().toHexString() }
 
@@ -53,6 +71,7 @@ const wakeDeps = (now: Date, calls: string[]): WakeDeps => ({
   now: () => now,
   // No quiet hours, so a wake never depends on the time the suite runs.
   briefPrefs: () => Promise.resolve({ ...DEFAULT_PREFERENCES, quietStart: 0, quietEnd: 0 }),
+  select: candidateFor,
   diagnose: (_s, item) => {
     calls.push(item.sessionId)
 

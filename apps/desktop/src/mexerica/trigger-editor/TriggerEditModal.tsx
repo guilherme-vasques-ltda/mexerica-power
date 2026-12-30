@@ -449,7 +449,18 @@ function TriggerEditForm({
                   {changed && <span role="status">{t('Save before running.')}</span>}
                 </div>
               )}
-              <TriggerNewsRuns runs={trigger.newsRuns} />
+              <TriggerNewsRuns
+                runs={trigger.newsRuns}
+                teamId={teamId}
+                onOpenConversation={
+                  !changed && onOpenConversation
+                    ? (id) => {
+                        onClose()
+                        onOpenConversation(id)
+                      }
+                    : undefined
+                }
+              />
             </div>
           </fieldset>
         </form>

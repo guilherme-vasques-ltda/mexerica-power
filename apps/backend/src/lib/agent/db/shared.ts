@@ -85,7 +85,7 @@ export type ConversationPreviewContext = {
   /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
   itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
-  newsTurn?: { noNews?: string }
+  newsTurn?: { noNews?: string; fire?: { triggerId: string; messageId: string } }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
   runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */

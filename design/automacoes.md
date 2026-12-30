@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Prazo da confirmação em fluxos
+
+Quando o prazo de **Aguardar confirmação** vence, o fluxo pausa e a pessoa que o criou recebe um aviso com o nome da etapa, uma vez por tentativa. O aviso chega na conversa privada do fluxo ou no chat privado com o Agente, não em **Trabalho**. Se não houver um chat privado com o Agente, ou se a conversa do fluxo for compartilhada ou estiver arquivada, o aviso vai para o Berga. Se a pessoa ainda não abriu o Berga, o aviso espera; se ela perdeu o acesso ao projeto, não recebe. Ao retomar, pular ou cancelar, o fluxo descarta um aviso da tentativa que ainda aguarda entrega. A pessoa pode voltar ao histórico e decidir como continuar. O aviso exige um servidor atualizado, sem precisar atualizar o aplicativo.
+
 ## Ferramenta indisponível
 
 Na primeira execução perdida durante uma indisponibilidade, avise o responsável no idioma da conta. Inclua o nome da automação, o horário e o motivo. Preserve o aviso de computador desconectado quando faltar uma confirmação atual. Não mostre o diagnóstico técnico.
@@ -74,6 +78,8 @@ Quando a pessoa muda o horário, o fuso ou a validade no editor do Desktop, a pr
 
 **Resumo das rotinas silenciosas no Desktop.** No painel da conversa e em Editar Agente → Automações, a linha de uma rotina que avisa só quando houver novidade mostra **Últimas execuções** quando há registros no histórico. O resumo mostra as contagens presentes em até cinco registros, em 12 px `text.secondary`. **Concluídas** reúne as execuções com e sem novidade. A linha também indica **Falhas** e **Sem confirmação** conforme o histórico. Expandir a linha abre as datas e os resultados em ordem da mais nova para a mais antiga, com o motivo quando o servidor o envia ao dono. O controle de expansão e o interruptor continuam independentes.
 
+**Conversa com publicação confirmada.** Em **Últimas execuções** do editor, **Publicado em** mostra a primeira conversa com publicação confirmada, se a pessoa ainda puder abri-la. **Abrir conversa** só aparece quando não houver alterações por salvar. Se a execução falhou depois de publicar, mostrar os dois fatos.
+
 **Horário reservado** (`mexerica/personal-tasks/ReservedTime.tsx`, Desktop): o mesmo bloco aparece nos detalhes de uma tarefa pessoal e, na Agenda, nos detalhes do prazo ou do horário dela, só quando o servidor anuncia `blocks`. Fica separado por um fio `line.control`, com o ícone `CalendarClock` 14 px, a lista de horários (dia curto, início–fim em `tabular-nums`, `IconButton` de alterar e remover com rótulo) e o botão secundário **Reservar horário**, que abre data, início e duração em `AppSelect`. Salva na hora, sem fechar os detalhes nem perder o que está sendo digitado. Na Agenda, enquanto a última leitura das tarefas tiver falhado, os controles ficam desabilitados e aparece, em `role="status"`, o aviso de lista desatualizada com o botão secundário **Tentar de novo**, como em Minhas tarefas. A linha em 12 px `text.secondary` diz que nenhum Agente começa a trabalhar por causa disso. Na grade, usa a cor e o filtro de Minhas tarefas com o ícone `CalendarClock`; quando a tarefa é concluída, fica esmaecido como todo registro passado, com `Check` e a palavra "Concluído" no rótulo acessível.
 
 **Verificações únicas** (`mexerica/one-time-checks/*`): aba da Agenda de automações, ao lado de Loops, só quando o servidor anuncia `scheduledChecks`. Mesmo desenho dos cartões de Loops, com o estado em palavras no selo. Sugestão de um Agente vem primeiro, com o endereço inteiro (nunca cortado) no cartão e na confirmação de **Aceitar**. **Nova verificação** é o único botão primário da lista; no diálogo, o `Checkbox` de consentimento vem desmarcado e se desmarca quando outro campo muda. **Cancelar verificação** aparece só antes de rodar e pede confirmação. O resultado fica na conversa, não na lista.
@@ -97,6 +103,10 @@ No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o te
 ### Metas
 
 Na página de verificações e nos detalhes do Agente, **Metas** reúne fonte, alvo, prazo, próxima conferência e histórico. O cartão separa último valor confirmado de tentativa indisponível. A Torre mostra só metas que pedem atenção. Um alvo atingido oferece **Concluído**. A edição do alvo preserva o valor esperado em cada registro anterior. Os controles se reorganizam em janelas estreitas e o sentido do texto segue o idioma.
+
+### Prazo do relatório privado
+
+Em **O que esta automação pode ler**, o seletor **Até quando o relatório privado pode começar** aparece só no modo de relatório privado. Escolher o prazo grava na hora. Enquanto houver alterações por salvar, o seletor fica desativado. Sem limite preserva o comportamento anterior. Se a fila despertar tarde, só o último horário pode rodar. Depois do limite, a Agenda explica por que aquela vez ficou para trás.
 
 ## Sugestão de horário em um compromisso novo
 
