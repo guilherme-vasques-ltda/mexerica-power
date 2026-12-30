@@ -625,6 +625,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "If an Agent repeats the same simple question in one private request, answer it on the card that’s already open.",
+        "pt-BR": "Se um Agente repetir a mesma pergunta simples num pedido privado, responda no cartão que já está aberto.",
+        "pt-PT": "Se um Agente repetir a mesma pergunta simples num pedido privado, responde no cartão que já está aberto.",
+        "es": "Si un Agente repite la misma pregunta sencilla en un pedido privado, responde en la tarjeta que ya está abierta.",
+        "es-AR": "Si un Agente repite la misma pregunta sencilla en un pedido privado, respondé en la tarjeta que ya está abierta.",
+        "fr": "Si un Agent répète la même question simple dans une demande privée, répondez dans la carte déjà ouverte.",
+        "it": "Se un Agente ripete la stessa domanda semplice in una richiesta privata, rispondi nella scheda già aperta.",
+        "de": "Wiederholt ein Agent dieselbe einfache Frage in einer privaten Anfrage, antworte auf der bereits geöffneten Karte.",
+        "pl": "Jeśli Agent powtórzy to samo proste pytanie w prywatnej prośbie, odpowiedz na karcie, która jest już otwarta.",
+        "ru": "Если Агент повторит простой вопрос в рамках одного личного запроса, ответьте на уже открытой карточке.",
+        "uk": "Якщо Агент повторить просте запитання в межах одного приватного запиту, дайте відповідь у вже відкритій картці.",
+        "id": "Jika Agen mengulangi pertanyaan sederhana yang sama dalam satu permintaan pribadi, jawab di kartu yang sudah terbuka.",
+        "ja": "エージェントが同じ非公開リクエスト内で簡単な質問を繰り返したら、すでに開いているカードで回答できます。",
+        "ko": "에이전트가 하나의 비공개 요청에서 같은 간단한 질문을 반복하면 이미 열려 있는 카드에서 답할 수 있습니다.",
+        "zh-CN": "如果智能体在同一个私密请求中重复简单问题，请在已打开的卡片上回答。",
+        "zh-TW": "如果智慧體在同一個私人請求中重複簡單問題，請在已開啟的卡片上回答。",
+        "th": "หากเอเจนต์ถามคำถามง่าย ๆ เดิมซ้ำในคำขอส่วนตัวเดียวกัน ให้ตอบในบัตรที่เปิดอยู่",
+        "hi": "अगर एजेंट किसी निजी अनुरोध में वही आसान सवाल दोहराए, तो पहले से खुले कार्ड पर जवाब दें।",
+        "bn": "একটি ব্যক্তিগত অনুরোধে এজেন্ট একই সহজ প্রশ্ন আবার করলে আগে থেকে খোলা কার্ডেই উত্তর দিন।",
+        "ur": "اگر ایجنٹ کسی نجی درخواست میں وہی سادہ سوال دہرائے تو پہلے سے کھلے کارڈ پر جواب دیں۔",
+        "gn": "Peteĩ Agente oporandúramo jey upe porandu ndahasýiva peteĩ pedido ñemiguápe, embohovái pe tarjeta ojepe’ávape."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, schedule a question for one Agent in an internal group. Choose the Agent and time, and cancel before it starts.",
