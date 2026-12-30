@@ -2,6 +2,7 @@
 // the team's skills or the member's own with ?scope, and writes come only from the app.
 import { personalSkillsScope, teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import { requireTeamRole } from '@/middleware/auth'
 
@@ -36,6 +37,14 @@ export function requireRole(
   const teamGate = requireTeamRole(...allowed)
 
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
+}
+
+/** The gate above, read again before what a download brought is saved. */
+export async function confirmSkillEditor(c: ScopeContext) {
+  const role = (await getTeamMembership(c.get('userId'), c.get('teamId')))?.role
+
+  if (!role || (!isPersonal(c) && role === 'VIEWER'))
+    throw new AppError(403, 'forbidden', 'Your access to this team changed')
 }
 
 /** A person signed in to the app: not a CLI token, a Bot or a task acting for them. */
