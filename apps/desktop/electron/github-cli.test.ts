@@ -5,6 +5,7 @@ type Call = { file: string; args: string[]; stdin: string }
 
 const calls: Call[] = []
 let reply: { error: Error | null; stdout: string } = { error: null, stdout: '{}' }
+let pullReply: typeof reply
 let consent = true
 
 let cli: typeof import('./github-cli.ts')
@@ -19,9 +20,10 @@ before(async () => {
         done: (error: Error | null, stdout: string) => void,
       ) => {
         const call: Call = { file, args, stdin: '' }
+        const response = args.at(-2) === 'GET' && args.at(-1) === pullPath ? pullReply : reply
 
         calls.push(call)
-        setImmediate(() => done(reply.error, reply.stdout))
+        setImmediate(() => done(response.error, response.stdout))
 
         return {
           stdin: {
@@ -44,12 +46,25 @@ before(async () => {
 beforeEach(() => {
   calls.length = 0
   reply = { error: null, stdout: '{}' }
+  pullReply = currentPull()
   consent = true
 })
 
 const sha = 'a'.repeat(40)
 const pull = { owner: 'nuphos', repo: 'nuphos', number: 50, headSha: sha }
+const pullPath = 'repos/nuphos/nuphos/pulls/50'
 const sender = {} as Parameters<typeof cli.githubCliMerge>[0]
+
+function currentPull(headSha = sha, fullName = 'nuphos/nuphos', number = pull.number) {
+  return {
+    error: null,
+    stdout: JSON.stringify({
+      number,
+      head: { sha: headSha },
+      base: { repo: { full_name: fullName } },
+    }),
+  }
+}
 
 test('comments go to github.com through the gh found on PATH, body on stdin', async () => {
   assert.deepEqual(await cli.githubCliComment(pull, 'looks good'), { ok: true })
@@ -69,6 +84,7 @@ test('comments go to github.com through the gh found on PATH, body on stdin', as
 
 test('a malformed pull reference never reaches gh', async () => {
   await assert.rejects(cli.githubCliComment({ ...pull, owner: '../x' }, 'hi'))
+  await assert.rejects(cli.githubCliComment({ ...pull, repo: '..' }, 'hi'))
   await assert.rejects(cli.githubCliReview(pull, 'DISMISS' as never, 'hi'))
   await assert.rejects(cli.githubCliMerge(sender, { ...pull, headSha: 'HEAD' }, 'squash'))
   await assert.rejects(cli.githubCliMerge(sender, pull, 'fast-forward' as never))
@@ -90,7 +106,8 @@ test('GitHub explains a refused write; other failures get a fixed message', asyn
 
 test('a merge pins the head SHA and does nothing without main-process consent', async () => {
   await cli.githubCliMerge(sender, pull, 'rebase')
-  assert.deepEqual(JSON.parse(calls[0].stdin), { merge_method: 'rebase', sha })
+  assert.deepEqual(calls[0].args.slice(-2), ['GET', pullPath])
+  assert.deepEqual(JSON.parse(calls[1].stdin), { merge_method: 'rebase', sha })
 
   consent = false
   calls.length = 0
@@ -106,8 +123,46 @@ test('the viewer is null when gh is signed out', async () => {
   assert.deepEqual(calls[1].args.slice(-2), ['GET', 'user'])
 })
 
-test('a review is filed against the head the reviewer saw, not a later push', async () => {
+test('a review checks the current head and files against the version the reviewer saw', async () => {
   await cli.githubCliReview(pull, 'APPROVE', '')
-  assert.deepEqual(calls[0].args.slice(-3, -2), ['repos/nuphos/nuphos/pulls/50/reviews'])
-  assert.deepEqual(JSON.parse(calls[0].stdin), { event: 'APPROVE', commit_id: sha, body: '' })
+  assert.deepEqual(calls[0].args.slice(-2), ['GET', pullPath])
+  assert.deepEqual(calls[1].args.slice(-4, -2), ['POST', `${pullPath}/reviews`])
+  assert.deepEqual(JSON.parse(calls[1].stdin), { event: 'APPROVE', commit_id: sha, body: '' })
+})
+
+test('a changed head stops approval, change requests and integration before any write', async () => {
+  pullReply = currentPull('b'.repeat(40))
+  const expected = {
+    ok: false,
+    code: 'head_changed',
+    message: 'The pull request changed. Review the latest version before trying again.',
+  }
+
+  assert.deepEqual(await cli.githubCliReview(pull, 'APPROVE', ''), expected)
+  assert.deepEqual(await cli.githubCliReview(pull, 'REQUEST_CHANGES', 'Please update.'), expected)
+  assert.deepEqual(await cli.githubCliMerge(sender, pull, 'squash'), expected)
+  assert.deepEqual(
+    calls.map(({ args }) => args.slice(-2)),
+    Array.from({ length: 3 }, () => ['GET', pullPath]),
+  )
+})
+
+test('a version from another pull or an unreadable response does not permit a write', async () => {
+  for (const response of [
+    currentPull(sha, 'other/nuphos'),
+    currentPull(sha, 'nuphos/nuphos', 51),
+    currentPull('unknown'),
+    { error: new Error('not readable'), stdout: '{}' },
+  ]) {
+    pullReply = response
+    assert.deepEqual(await cli.githubCliReview(pull, 'APPROVE', ''), {
+      ok: false,
+      code: 'head_unverified',
+      message: 'Could not verify the current version on GitHub.',
+    })
+  }
+  assert.deepEqual(
+    calls.map(({ args }) => args.slice(-2)),
+    Array.from({ length: 4 }, () => ['GET', pullPath]),
+  )
 })

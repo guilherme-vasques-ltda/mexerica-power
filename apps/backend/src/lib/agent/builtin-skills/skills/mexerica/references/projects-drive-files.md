@@ -29,6 +29,12 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
 
+### Formal pull request reviews
+
+In the Desktop pull request page on an up-to-date server, each GitHub review stays tied to the version that was reviewed. **Compare changes** on an earlier review opens the difference between that version and the latest one in GitHub. A dismissed review stays in the history. An incomplete review history or an unknown version is marked unverified. Only approvals of the current version count in the review summary.
+
+When you choose **Approve** or **Merge**, Desktop checks the current version through your GitHub CLI login. If the pull request moved, read the refreshed version before deciding again. The action is recorded with your GitHub account against the version you saw. GitHub applies the repository's merge rules.
+
 ### Pull request review watch
 When a conversation links a GitHub pull request, the review watch is on by default and follows its checks and review until everything passes.
 - Only the main conversation is woken by check results; helper jobs and nested conversations follow the work without being woken on their own.

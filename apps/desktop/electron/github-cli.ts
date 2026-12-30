@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 
+import { isGithubCommitSha, isGithubRepositoryPart } from '../shared/types/github-pr-detail.ts'
 import { BRAND_NAME } from '../src/mexerica/brand.ts'
 
 import { findExecutable } from './agent/cloud-cli-probe-core.ts'
@@ -27,11 +28,11 @@ const MERGE_METHODS = new Set<string>(['merge', 'squash', 'rebase'])
 
 function pullPath({ owner, repo, number, headSha }: GithubPullRef): string {
   if (
-    !NAME.test(owner) ||
-    !NAME.test(repo) ||
+    !isGithubRepositoryPart(owner) ||
+    !isGithubRepositoryPart(repo) ||
     !Number.isInteger(number) ||
     number <= 0 ||
-    !/^[0-9a-f]{40}$/.test(headSha)
+    !isGithubCommitSha(headSha)
   ) {
     throw new Error('Invalid pull request reference')
   }
@@ -96,6 +97,38 @@ function result({ ok, json }: { ok: boolean; json: unknown }): GithubCliResult {
   }
 }
 
+/** Make sure the signed-in account still sees the same pull request and head. */
+async function checkPullHead(path: string, pull: GithubPullRef) {
+  const { ok, json } = await gh('GET', path)
+  const current = json as {
+    number?: unknown
+    head?: { sha?: unknown }
+    base?: { repo?: { full_name?: unknown } }
+  } | null
+  const repo = current?.base?.repo?.full_name
+
+  if (
+    !ok ||
+    current?.number !== pull.number ||
+    typeof repo !== 'string' ||
+    repo.toLowerCase() !== `${pull.owner}/${pull.repo}`.toLowerCase() ||
+    !isGithubCommitSha(current.head?.sha)
+  ) {
+    return {
+      ok: false,
+      code: 'head_unverified',
+      message: 'Could not verify the current version on GitHub.',
+    } as const
+  }
+  if (current.head.sha === pull.headSha) return null
+
+  return {
+    ok: false,
+    code: 'head_changed',
+    message: 'The pull request changed. Review the latest version before trying again.',
+  } as const
+}
+
 /** The account `gh` is signed in to on github.com, or null when gh is missing or signed out. */
 export async function githubCliViewer(): Promise<GithubCliViewer | null> {
   const { ok, json } = await gh('GET', 'user')
@@ -126,15 +159,20 @@ export async function githubCliReview(
   body: string,
 ): Promise<GithubCliResult> {
   if (!REVIEW_EVENTS.has(event)) throw new Error('Invalid review event')
+  const path = `${pullPath(pull)}/pulls/${String(pull.number)}`
+  const text = checkBody(body, event !== 'APPROVE')
+  const failure = await checkPullHead(path, pull)
+
+  if (failure) return failure
 
   return result(
-    await gh('POST', `${pullPath(pull)}/pulls/${String(pull.number)}/reviews`, {
+    await gh('POST', `${path}/reviews`, {
       event,
       // Without it GitHub files the review against whatever the head is now,
       // which may be a commit pushed after the reviewer loaded the page.
       commit_id: pull.headSha,
       // GitHub rejects an empty body on REQUEST_CHANGES and COMMENT reviews.
-      body: checkBody(body, event !== 'APPROVE'),
+      body: text,
     }),
   )
 }
@@ -144,7 +182,7 @@ export async function githubCliMerge(
   pull: GithubPullRef,
   method: GithubMergeMethod,
 ): Promise<GithubCliResult> {
-  const path = pullPath(pull)
+  const path = `${pullPath(pull)}/pulls/${String(pull.number)}`
 
   if (!MERGE_METHODS.has(method)) throw new Error('Invalid merge method')
   // A merge cannot be undone from here, so the confirmation lives where a
@@ -157,10 +195,13 @@ export async function githubCliMerge(
   })
 
   if (!confirmed) return { ok: false, message: 'Merge cancelled.' }
+  const failure = await checkPullHead(path, pull)
+
+  if (failure) return failure
 
   // `sha` makes GitHub refuse the merge if someone pushed after this page loaded.
   return result(
-    await gh('PUT', `${path}/pulls/${String(pull.number)}/merge`, {
+    await gh('PUT', `${path}/merge`, {
       merge_method: method,
       sha: pull.headSha,
     }),

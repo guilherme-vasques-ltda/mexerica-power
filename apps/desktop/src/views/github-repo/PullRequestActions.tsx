@@ -58,6 +58,14 @@ export function PullRequestActions({
         setBody('')
         toast.success(done)
         onChanged()
+      } else if (result.code === 'head_changed') {
+        toast.error(
+          failed,
+          t('The pull request changed. Review the latest version before trying again.'),
+        )
+        onChanged()
+      } else if (result.code === 'head_unverified') {
+        toast.error(failed, t('Could not verify the current version on GitHub.'))
       } else {
         toast.error(failed, result.message)
       }
