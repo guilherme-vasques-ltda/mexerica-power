@@ -236,11 +236,22 @@ export function createLifecycle(deps: LifecycleDeps) {
 
     if (!found) throw new Denied('no_handler')
     if (found.generation !== row.generation) throw new Denied('stale_generation')
-    const output = await untilAborted(found.signal, async () => (found.fn as Handler)(input))
+    const output = await untilAborted(found.signal, async () => {
+      try {
+        return await (found.fn as Handler)(input)
+      } catch (error) {
+        if (error instanceof Denied) throw new Denied(error.reason, true)
+        throw error
+      }
+    })
     const after = await load(key)
 
-    if (after?.effective !== 'active' || after.generation !== found.generation)
-      throw new Denied('stale_generation')
+    if (
+      after?.desired !== 'active' ||
+      after.effective !== 'active' ||
+      after.generation !== found.generation
+    )
+      throw new Denied('stale_generation', true)
 
     return output
   }

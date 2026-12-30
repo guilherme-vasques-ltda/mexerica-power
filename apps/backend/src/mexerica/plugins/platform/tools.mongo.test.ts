@@ -16,6 +16,7 @@ import { COLLECTION, pluginStore } from './store'
 import { createPlatformTools, exposedName } from './tools'
 import { WORK_COLLECTION } from './work'
 
+import type { PluginModule } from './lifecycle'
 import type { InstanceKey } from './store'
 import type { PlatformToolsDeps } from './tools'
 
@@ -69,16 +70,16 @@ const op = (key: InstanceKey) => ({
   actor: 'owner-1',
   ownerUserId: 'user-1',
 })
-const lifecycle = () =>
+const lifecycle = (activate: PluginModule['activate'] = () => {}) =>
   createLifecycle({
     store: pluginStore,
     resources: new ResourceTable(),
     manifest: () => manifest,
-    module: () => ({ activate() {} }),
+    module: () => ({ activate }),
     activity: pluginActivity,
   })
 
-async function setup(options: { granted?: boolean } = {}) {
+async function setup(options: { granted?: boolean; activate?: PluginModule['activate'] } = {}) {
   const teamId = `team-${run}-${n++}`
   const at = (subjectKind: InstanceKey['subjectKind'], subjectId: string): InstanceKey => ({
     teamId,
@@ -87,7 +88,7 @@ async function setup(options: { granted?: boolean } = {}) {
     subjectKind,
     subjectId,
   })
-  const lc = lifecycle()
+  const lc = lifecycle(options.activate)
   const subjects = [
     at('team', teamId),
     at('user', 'user-1'),
@@ -242,6 +243,30 @@ describe('calls', () => {
         q: 'a',
       }),
     ).toEqual({ ok: false, reason: 'not_authorized' })
+  })
+
+  test('switching off during an effect reports uncertainty and discards the late data', async () => {
+    const entered = Promise.withResolvers<void>()
+    const response = Promise.withResolvers<unknown>()
+    const s = await setup({
+      activate(host) {
+        host.handler(`tool:${T('write')}`, async () => {
+          entered.resolve()
+
+          return response.promise
+        })
+      },
+    })
+    const key = s.at('team', s.teamId)
+    const call = createPlatformTools({
+      ...s.deps,
+      invoke: (_p, _i, _t, tool, input) => s.lc.invoke(key, `tool:${tool}`, input),
+    }).call(s.auth, exposedName(T('write')), { q: 'a' })
+
+    await entered.promise
+    await s.lc.deactivate(op(key))
+    expect(await call).toEqual({ ok: false, reason: 'uncertain_effect' })
+    response.resolve({ secret: 'late' })
   })
 
   test('the activity log keeps no arguments or content', async () => {

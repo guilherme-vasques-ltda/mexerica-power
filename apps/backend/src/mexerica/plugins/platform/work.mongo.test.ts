@@ -185,8 +185,9 @@ describe('jobs', () => {
     }
     await s.jobs().tick()
     expect(s.probe.runs).toBe(1)
-    expect(await row(s)).toBeNull()
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
     s.probe.during = undefined
+    await work().deleteOne({ _id: jobRowId(s.key, 'sync') })
     await work().insertOne({
       _id: jobRowId(s.key, 'sync'),
       kind: 'job',
@@ -242,6 +243,7 @@ describe('jobs', () => {
   test('a recoverable failure backs off, gives up after the limit and never blocks the schedule', async () => {
     const s = setup()
 
+    s.kinds.current = 'read'
     await activeInstance(s)
     s.probe.fail = () => new Error('boom')
     s.clock.at += 61_000
@@ -276,8 +278,85 @@ describe('jobs', () => {
     ])
     await s.lifecycle.deactivate(op(s.key, 'off'))
     expect(await row(s)).toMatchObject({ state: 'uncertain' })
+    await s.lifecycle.activate(op(s.key, 'on'))
+    await s.jobs().tick()
+    expect(s.probe.runs).toBe(1)
+    expect(await row(s)).toMatchObject({ state: 'uncertain', generation: 1 })
     expect(await s.jobs().resolvePending(s.key, 'sync')).toBe(true)
     expect(await row(s)).toMatchObject({ state: 'idle' })
+  })
+
+  test('a failed lookup after an effect does not run the effect again', async () => {
+    const s = setup()
+
+    await activeInstance(s)
+    s.probe.fail = () => new Error('lookup failed')
+    s.clock.at += 61_000
+    await s.jobs('p1').tick()
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
+    s.clock.at += backoff(1) + 1
+    await s.jobs('p2').tick()
+    expect(s.probe.runs).toBe(1)
+  })
+
+  test('a timed-out effect ignores its late result and resolution waits for the next period', async () => {
+    const s = setup()
+    const response = Promise.withResolvers<void>()
+    const entered = Promise.withResolvers<void>()
+
+    await activeInstance(s)
+    await work().updateOne({ _id: jobRowId(s.key, 'sync') }, { $set: { timeoutSeconds: 1 } })
+    s.probe.during = () => {
+      entered.resolve()
+
+      return response.promise
+    }
+    s.clock.at += 61_000
+    const first = s.jobs('p1').tick()
+
+    await entered.promise
+    const other = s.jobs('p2')
+
+    await other.tick()
+    expect(s.probe.runs).toBe(1)
+    await first
+    response.resolve()
+    s.clock.at += backoff(1) + 1
+    await other.tick()
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
+    const resolutions = await Promise.all([
+      s.jobs('p1').resolvePending(s.key, 'sync'),
+      other.resolvePending(s.key, 'sync'),
+    ])
+
+    expect(resolutions.filter(Boolean)).toHaveLength(1)
+    s.clock.at += 59_999
+    await other.tick()
+    expect(s.probe.runs).toBe(1)
+    s.clock.at++
+    await other.tick()
+    expect(s.probe.runs).toBe(2)
+  })
+
+  test('a timed-out read keeps its retry schedule', async () => {
+    const s = setup()
+    const response = Promise.withResolvers<void>()
+
+    s.kinds.current = 'read'
+    await activeInstance(s)
+    await work().updateOne({ _id: jobRowId(s.key, 'sync') }, { $set: { timeoutSeconds: 1 } })
+    s.probe.during = () => response.promise
+    s.clock.at += 61_000
+    await s.jobs('p1').tick()
+    expect(await row(s)).toMatchObject({
+      state: 'idle',
+      attempts: 1,
+      nextRunAt: new Date(s.clock.at + backoff(1)),
+    })
+    response.resolve()
+    s.clock.at += backoff(1)
+    await s.jobs('p2').tick()
+    expect(s.probe.runs).toBe(2)
   })
 
   test('after a crash an expired lease is retried only for a read job', async () => {
@@ -307,20 +386,35 @@ describe('jobs', () => {
     }
   })
 
-  test('a late writer with an old lease cannot overwrite the new owner', async () => {
+  test('a late result from an expired lease cannot complete or audit a pending effect', async () => {
     const s = setup()
+    const response = Promise.withResolvers<void>()
+    const entered = Promise.withResolvers<void>()
 
     await activeInstance(s)
     s.clock.at += 61_000
-    await s.jobs('p1').tick()
-    const before = await row(s)
-    const stale = await work().updateOne(
-      { _id: jobRowId(s.key, 'sync'), leaseOwner: 'p1', leaseEpoch: 0 },
-      { $set: { state: 'uncertain' } },
-    )
+    s.probe.during = () => {
+      entered.resolve()
 
-    expect(stale.matchedCount).toBe(0)
-    expect(await row(s)).toMatchObject({ state: before!.state })
+      return response.promise
+    }
+    const first = s.jobs('p1').tick()
+
+    await entered.promise
+    s.clock.at += JOB_LIMITS.leaseGraceMs + 5_001
+    await s.jobs('p2').tick()
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
+    response.resolve()
+    await first
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
+    expect(s.probe.runs).toBe(1)
+    expect(
+      await db().collection(ACTIVITY_COLLECTION).countDocuments({
+        teamId: s.teamId,
+        operation: 'job',
+        outcome: 'ok',
+      }),
+    ).toBe(0)
   })
 
   test('with the flag off the worker claims nothing', async () => {

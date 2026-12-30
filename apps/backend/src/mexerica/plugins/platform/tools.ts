@@ -2,6 +2,7 @@ import { toolNeedsApproval } from '@mexerica/plugin-sdk'
 
 import { pluginActivity } from './activity'
 import { argsHash } from './approvals'
+import { Denied } from './lifecycle-model'
 import { declarationFingerprint } from './policy'
 import { pluginStore } from './store'
 
@@ -203,27 +204,35 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
       return { ok: false, reason: 'not_authorized' }
     }
     await audit(auth, offer, 'tool', 'started', 'ok')
+    const effect = tool.effect !== 'read'
     let output: unknown
+    let delivery: Decision
+    let size: number
 
     try {
       output = await deps.invoke(pluginId, instanceId, auth.teamId, tool.name, input)
-    } catch {
-      await audit(auth, offer, 'tool', 'failed', 'error')
+      delivery = await deps.decide(auth, {
+        pluginId,
+        instanceId,
+        action: { operation: operationOf(tool), resource: tool.name },
+      })
+      size = delivery.allow ? Buffer.byteLength(JSON.stringify(output ?? null)) : 0
+    } catch (error) {
+      const reason =
+        effect && !(error instanceof Denied && !error.started) ? 'uncertain_effect' : 'error'
 
-      return { ok: false, reason: 'error' }
+      await audit(auth, offer, 'tool', 'failed', reason)
+
+      return { ok: false, reason }
     }
-    const delivery = await deps.decide(auth, {
-      pluginId,
-      instanceId,
-      action: { operation: operationOf(tool), resource: tool.name },
-    })
 
     if (!delivery.allow) {
-      await audit(auth, offer, 'tool', 'denied', 'not_authorized')
+      const reason = effect ? 'uncertain_effect' : 'not_authorized'
 
-      return { ok: false, reason: 'not_authorized' }
+      await audit(auth, offer, 'tool', effect ? 'failed' : 'denied', reason)
+
+      return { ok: false, reason }
     }
-    const size = Buffer.byteLength(JSON.stringify(output ?? null))
 
     if (size > TOOL_LIMITS.outputBytes) {
       await audit(auth, offer, 'tool', 'failed', 'too_large')

@@ -71,6 +71,11 @@ export async function platformToolModule(
           async (raw) => {
             const result = await service.call(auth, name, raw)
 
+            if (!result.ok && result.reason === 'uncertain_effect')
+              return toolError(
+                'The plugin action may have been completed. Tell the person and ask them to check the outcome before trying again. Do not retry automatically.',
+              )
+
             return result.ok
               ? toolResult(result.data)
               : toolError(

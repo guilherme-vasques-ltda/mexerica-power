@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 
 import { resourceKey } from './resources'
 
+import type { JobKind } from './jobs-model'
 import type { InstanceKey } from './store'
 
 export const WORK_COLLECTION = 'mexerica_plugin_work'
@@ -26,6 +27,7 @@ export type JobRow = Base & {
   leaseUntil?: Date
   leaseEpoch: number
   runKey?: string
+  runKind?: JobKind
 }
 
 /** A key seen once: a repeated event or operation finds it and is dropped. Expires on its own. */

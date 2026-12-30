@@ -16,7 +16,7 @@ export async function untilAborted<T>(signal: AbortSignal, work: () => Promise<T
   let stop = () => {}
   const aborted = new Promise<never>((_resolve, reject) => {
     stop = () => {
-      reject(new Denied('stale_generation'))
+      reject(new Denied('stale_generation', true))
     }
     signal.addEventListener('abort', stop, { once: true })
   })
