@@ -19,6 +19,7 @@ import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
+import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
@@ -358,6 +359,7 @@ let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
+let stopPlanBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
@@ -386,6 +388,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
   stopIdleBoxSweep = startIdleBoxSweep()
+  stopPlanBoxSweep = startPlanBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startPdfReading()
@@ -406,6 +409,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
   stopIdleBoxSweep?.()
+  stopPlanBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopUnfinishedUploadSweep?.()
