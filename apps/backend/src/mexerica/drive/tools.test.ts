@@ -220,6 +220,22 @@ test('a Wiki search with no match and a wrong field both say what to try next', 
   expect(service.readBotDocument).not.toHaveBeenCalled()
 })
 
+test('a company Wiki search says project notes are out of reach there and what to do instead', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+  const found = await run.wiki_search!({ query: 'Guides' })
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  const empty = await run.wiki_search!({ query: 'pilot deadline' })
+
+  for (const result of [found, empty]) {
+    expect(result.structuredContent).toMatchObject({
+      note: expect.stringMatching(/company pages only.*nor through files.*job of that project/),
+    })
+  }
+  expect(JSON.stringify(await run.bot_documents_list!({}))).not.toContain('company pages only')
+})
+
 test('only the bot identity reaches the service for private and shared documents', async () => {
   const { open, service } = fixture()
   const run = (await open()).handlers(ctx)
