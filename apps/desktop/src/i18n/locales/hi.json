@@ -12022,6 +12022,7 @@
   "This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.": "इस बातचीत में {count} फ़ाइलें ({size}) हैं, जो 500 फ़ाइलें या 200 MB की सीमा से ज़्यादा हैं।",
   "This conversation is long; its latest reply is not shown here yet.": "यह बातचीत लंबी है; इसका नवीनतम उत्तर अभी तक यहां नहीं दिखाया गया है।",
   "This conversation is long; its newest messages may be missing here.": "यह बातचीत लंबी है; इसके नवीनतम संदेश यहां गायब हो सकते हैं।",
+  "This conversation is private. Share it with the team to save excerpts to the Wiki.": "यह बातचीत निजी है। विकी में अंश सहेजने के लिए इसे टीम के साथ साझा करें।",
   "This conversation is resolved. Write here to open it again.|support chat": "यह बातचीत हल हो चुकी है। इसे फिर से खोलने के लिए यहाँ लिखें।",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "यह बातचीत मॉडल के लिए बहुत लंबी है। नई बातचीत शुरू करें या ऐसा मॉडल चुनें जो लंबी बातचीत स्वीकार करता हो।",
   "This conversation keeps working as it does today.": "यह बातचीत आज की तरह ही चलती रहेगी।",
