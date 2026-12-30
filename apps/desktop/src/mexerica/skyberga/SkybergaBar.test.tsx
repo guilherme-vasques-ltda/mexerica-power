@@ -471,7 +471,14 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
   assert.equal(sure.attention, false)
   assert.equal(sure.toClose, false)
   assert.equal(view(paused('manual'), { job: over }).left, null)
-  assert.deepEqual(view(fixtures.idle!, { job: over, step: 'Digitando' }).results, [])
+  assert.deepEqual(
+    view(fixtures.idle!, { job: over, step: 'Digitando' }).results.map(({ outcome }) => outcome),
+    ['uncertain'],
+  )
+  assert.deepEqual(
+    view(paused('manual'), { job: over }).results.map(({ outcome }) => outcome),
+    ['uncertain'],
+  )
   const yours = view(fixtures.idle!, { job: { ...over, yours: true } })
 
   assert.equal(yours.title, 'Preciso de você')
@@ -482,7 +489,8 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
 
   assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 3)
   await h.render({ job: half })
-  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 1)
+  assert.match(h.container.querySelector('[data-bar-results]')?.textContent ?? '', /Not confirmed/)
   await h.render({ job: over })
   await h.wait(BAR_SHRINK_MS * 2)
   assert.equal(h.shape(), 'full', 'what was not confirmed does not shrink away')
@@ -514,6 +522,34 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
+})
+
+test('prior uncertainty leaves the next request’s safety messages and countdown intact', () => {
+  const kept = [{ action: 'save', outcome: 'uncertain' }] as const
+  const snapshot = paused('secureInput')
+  const before = barView({ snapshot, language: 'en' })
+  const after = barView({ snapshot, kept, language: 'en' })
+
+  assert.ok(before.detail)
+  assert.equal(after.detail, before.detail)
+  assert.equal(after.canResume, before.canResume)
+  assert.equal(after.results.length, 1)
+  const ending = {
+    kind: 'send',
+    what: 'message',
+    to: null,
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+    count: 1,
+    seconds: 3,
+    endsAt: Date.now() + 3000,
+  } as const
+
+  assert.deepEqual(
+    barView({ snapshot: fixtures.idle!, update: { ...NO_ACTIVITY, ending }, kept }).results,
+    [],
+  )
+  assert.deepEqual(barView({ snapshot: fixtures.stopped!, kept }).results, [])
 })
 
 test('one click pauses and one click continues, small or in full', async () => {

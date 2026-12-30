@@ -7,6 +7,9 @@ import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { skybergaFixtures } from '../../../../../packages/skyberga/src/fixtures.ts'
+import { SKYBERGA_IPC } from '../../../../../packages/skyberga/src/v1.3.ts'
+import { BAR_IPC, HOST_IPC } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import { STEP_RESULT_IPC } from '../../../shared/mexerica/skyberga-result.ts'
 import { LOCALES, englishText } from '../../i18n/languages.ts'
 
@@ -33,6 +36,9 @@ const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { ConversationMessageList } =
   await import('../../components/agent/panel/conversationMessageList')
+const { DesktopHud } = await import('./DesktopHud')
+const { barView, NO_ACTIVITY } = await import('./bar-view.ts')
+const { useEndedJobs } = await import('./useEndedJobs.ts')
 const { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } = await import('./copy.result-action.ts')
 const { RESULT_LOCALES, RESULT_PT_BR } = await import('./copy.result.ts')
 const { sky } = await import('./copy.ts')
@@ -62,6 +68,180 @@ const receipt = (change: Partial<StepResult> = {}): StepResult => ({
     { action: 'delete', outcome: 'skipped' },
   ],
   ...change,
+})
+
+test('a late notice cannot cover the identical goals of another job', async () => {
+  const box = document.createElement('div')
+  const root = createRoot(box)
+  const first = '00000000-0000-4000-8000-000000000001'
+  const second = '00000000-0000-4000-8000-000000000002'
+  const job = {
+    over: true,
+    yours: false,
+    goals: [{ action: 'save', outcome: 'uncertain' }],
+  } as const
+
+  roots.push(root)
+  function Jobs({
+    step,
+    notice,
+    running,
+    paused,
+    sessionId,
+  }: {
+    step: string
+    notice?: string
+    running?: boolean
+    paused?: boolean
+    sessionId: string
+  }) {
+    const { update, kept } = useEndedJobs(
+      {
+        ...NO_ACTIVITY,
+        job: {
+          ...job,
+          goals: running ? [{ action: 'save', outcome: 'waiting' }] : [...job.goals],
+          over: !running,
+          receiptId: step,
+        },
+      },
+      sessionId,
+      (id) => notice !== undefined && id === notice,
+    )
+    const view = barView({
+      snapshot: paused ? skybergaFixtures.paused_human : skybergaFixtures.idle,
+      update,
+      kept,
+    })
+
+    return `${view.results.length}/${view.results[0]?.text.endsWith('× 2') ?? false}/${Boolean(view.left)}`
+  }
+  const show = (step: string, extra: Partial<Parameters<typeof Jobs>[0]> = {}) =>
+    act(() => root.render(createElement(Jobs, { step, sessionId: 'live', ...extra })))
+
+  await show(first)
+  assert.equal(box.textContent, '1/false/false')
+  await show(first, { notice: second })
+  assert.equal(box.textContent, '1/false/false', 'notice arrives before the matching bar event')
+  await show(second, { running: true })
+  assert.equal(box.textContent, '1/false/false', 'uncertainty survives the next long job')
+  await show(second, { running: true, paused: true, notice: first })
+  assert.equal(
+    box.textContent,
+    '0/false/true',
+    'the earlier matching notice still owns its own rows',
+  )
+  await show(second, { running: true, paused: true })
+  assert.equal(
+    box.textContent,
+    '1/false/true',
+    'pause keeps its own unfinished job and prior doubt',
+  )
+  await show(second)
+  assert.equal(box.textContent, '1/true/false', 'bar event arrives before the matching notice')
+  await show(second, { notice: second })
+  assert.equal(box.textContent, '1/false/false', 'only the earlier uncertain goal remains')
+  await show(second)
+  assert.equal(box.textContent, '1/true/false', 'the generic rows return when the notice expires')
+  await show(second, { sessionId: 'new-session' })
+  assert.equal(box.textContent, '1/false/false', 'earlier uncertainty is not transferred')
+})
+
+test('the dedicated HUD shows one result below its bar, with no conversation message or second list', async () => {
+  const ipc = Object.assign(new EventEmitter(), {
+    async invoke(channel: string, request?: { type?: string }) {
+      if (channel === HOST_IPC && request?.type === 'context') return 'chat'
+      if (channel === SKYBERGA_IPC.getSnapshot) return skybergaFixtures.idle
+
+      return null
+    },
+  })
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
+  const box = document.createElement('div')
+
+  document.body.append(box)
+  const root = createRoot(box)
+
+  roots.push(root)
+  const receiptId = '00000000-0000-4000-8000-000000000001'
+
+  await act(() => root.render(createElement(DesktopHud)))
+  await act(() => {
+    ipc.emit(
+      BAR_IPC,
+      {},
+      {
+        ...NO_ACTIVITY,
+        halt: 'stopped',
+        job: {
+          receiptId,
+          over: true,
+          yours: false,
+          goals: [{ action: 'save', outcome: 'uncertain' }],
+        },
+      },
+    )
+  })
+  assert.ok(box.querySelector('[data-bar-results]'))
+  const update = async (value: unknown) =>
+    act(() => {
+      ipc.emit(STEP_RESULT_IPC, {}, value)
+    })
+  const result = () => box.querySelector('[data-skyberga-result]')
+
+  await update(receipt({ conversationId: 'different' }))
+  assert.equal(result(), null)
+  await update(receipt({ status: 'running', lines: [], receiptId }))
+  assert.ok(result())
+  assert.ok(box.querySelector('[data-bar-results]'))
+  await update(receipt({ receiptId }))
+  assert.ok(result())
+  assert.match(result()?.textContent ?? '', /I checked the record without repeating any steps/u)
+  assert.equal(box.querySelector('[data-message-id]'), null)
+  assert.equal(box.querySelector('[data-bar-results]'), null)
+  assert.equal(box.querySelector('[data-bar-job-close]'), result()?.querySelector('button'))
+  await update(null)
+  assert.equal(result(), null)
+  assert.ok(box.querySelector('[data-bar-results]'))
+  const nextId = '00000000-0000-4000-8000-000000000002'
+
+  await act(() => {
+    ipc.emit(
+      BAR_IPC,
+      {},
+      {
+        ...NO_ACTIVITY,
+        job: {
+          receiptId: nextId,
+          over: true,
+          yours: false,
+          goals: [{ action: 'message', outcome: 'uncertain' }],
+        },
+      },
+    )
+  })
+  const next = receipt({
+    messageId: 'next-question',
+    receiptId: nextId,
+    lines: Array.from({ length: 20 }, () => ({ action: 'message', outcome: 'uncertain' })),
+  })
+
+  await update(next)
+  assert.equal(result()?.querySelectorAll('li').length, 20)
+  assert.ok(result()?.querySelector('.overflow-y-auto'))
+  assert.equal(box.querySelectorAll('[data-bar-job-close]').length, 1)
+  const close = result()?.querySelector<HTMLButtonElement>('[data-bar-job-close]')
+
+  assert.ok(close)
+  await act(() => close.click())
+  assert.equal(result(), null)
+  assert.equal(box.querySelectorAll('[data-bar-results] li').length, 1)
+  assert.match(box.querySelector('[data-bar-results]')?.textContent ?? '', /Saving changes/)
+  await update(next)
+  assert.equal(result(), null, 'renewal does not reopen a result that was dismissed')
+  await update(receipt({ messageId: 'another-question' }))
+  assert.ok(result(), 'dismissing this request does not dismiss the next one')
 })
 
 function rig(legacy = false) {

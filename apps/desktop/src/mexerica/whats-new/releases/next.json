@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga shows progress on long requests below the bar. Unconfirmed results stay visible until you choose **Got it** or the session ends.",
+        "pt-BR": "A Skyberga mostra o andamento de um pedido longo abaixo da barra. O que ficou sem confirmação continua à vista até você escolher **Entendi** ou a sessão terminar.",
+        "pt-PT": "O Skyberga mostra o andamento de um pedido demorado por baixo da barra. O que ficou por confirmar mantém-se visível até escolheres **Percebi** ou a sessão terminar.",
+        "es": "Skyberga muestra el avance de un pedido largo debajo de la barra. Los resultados sin confirmar siguen visibles hasta que elijas **Entendido** o termine la sesión.",
+        "es-AR": "Skyberga muestra el avance de un pedido largo debajo de la barra. Los resultados sin confirmar siguen a la vista hasta que elijas **Entendido** o termine la sesión.",
+        "fr": "Skyberga affiche la progression des demandes longues sous la barre. Les résultats non confirmés restent visibles jusqu’à ce que vous choisissiez **Compris** ou que la session se termine.",
+        "it": "Skyberga mostra l’avanzamento delle richieste lunghe sotto la barra. I risultati non confermati restano visibili finché non scegli **Ho capito** o termina la sessione.",
+        "de": "Skyberga zeigt den Fortschritt längerer Anfragen unter der Leiste. Nicht bestätigte Ergebnisse bleiben sichtbar, bis du **Verstanden** wählst oder die Sitzung endet.",
+        "pl": "Skyberga pokazuje postęp dłuższych próśb pod paskiem. Niepotwierdzone wyniki są widoczne, dopóki nie wybierzesz **Rozumiem** lub nie zakończy się sesja.",
+        "ru": "Skyberga показывает ход долгих запросов под панелью управления. Неподтверждённые результаты видны, пока вы не нажмёте **Понятно** или сеанс не завершится.",
+        "uk": "Skyberga показує перебіг тривалих запитів під панеллю. Непідтверджені результати видно, доки ви не виберете **Зрозуміло** або сеанс не завершиться.",
+        "id": "Skyberga menampilkan kemajuan permintaan yang memakan waktu di bawah bilah. Hasil yang belum dikonfirmasi tetap terlihat hingga Anda memilih **Mengerti** atau sesi berakhir.",
+        "ja": "時間のかかる依頼の進み具合は、Skyberga のバーの下に表示されます。確認できなかった結果は、**わかりました**を選ぶか、セッションが終わるまで表示されます。",
+        "ko": "Skyberga는 오래 걸리는 요청의 진행 상황을 바 아래에 표시합니다. 확인되지 않은 결과는 **확인**을 선택하거나 세션이 끝날 때까지 표시됩니다.",
+        "zh-CN": "Skyberga 会在横条下方显示耗时请求的进度。未确认的结果会保留到您选择**知道了**或会话结束。",
+        "zh-TW": "Skyberga 會在橫列下方顯示耗時請求的進度。未確認的結果會持續顯示，直到您選擇**知道了**或工作階段結束。",
+        "th": "Skyberga แสดงความคืบหน้าของคำขอที่ใช้เวลานานใต้แถบ ผลที่ยังไม่ได้ยืนยันจะแสดงจนกว่าคุณจะเลือก **เข้าใจแล้ว** หรือจนกว่าเซสชันจะสิ้นสุด",
+        "hi": "Skyberga ज़्यादा समय लेने वाले अनुरोधों की प्रगति बार के नीचे दिखाता है। जिन नतीजों की पुष्टि नहीं हुई है, वे **समझ गया** चुनने या सत्र खत्म होने तक दिखते रहते हैं।",
+        "bn": "Skyberga দীর্ঘ সময় লাগা অনুরোধের অগ্রগতি বারের নিচে দেখায়। নিশ্চিত না হওয়া ফলাফল **বুঝেছি** বেছে নেওয়া বা সেশন শেষ হওয়া পর্যন্ত দেখা যায়।",
+        "ur": "Skyberga زیادہ وقت لینے والی درخواستوں کی پیش رفت بار کے نیچے دکھاتا ہے۔ غیر مصدقہ نتائج اس وقت تک دکھائی دیتے ہیں جب تک آپ **ٹھیک ہے** منتخب نہ کریں یا سیشن ختم نہ ہو۔",
+        "gn": "Skyberga ohechauka barra guýpe mba’éichapa oho ne rembiapo ipukúva. Umi mba’e noñemoañetéiva ojehecha reiporavo peve **Aikũmby** térã opa peve pe sesión."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",

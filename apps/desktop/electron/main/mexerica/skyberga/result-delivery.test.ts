@@ -18,10 +18,20 @@ import type { TestContext } from 'node:test'
 const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'computer' }
 const grant = { ...owner, sessionId: 'session', generation: 2, mode: 'act' as const }
 const question = { grant, turnId: 'turn', messageId: 'question', work: 'job' }
+const receiptId = '00000000-0000-4000-8000-000000000001'
 const base = { owner, teamId: 'team' }
 const notice = { ...base, op: 'steps-result', ...question }
 
-function rig(t: TestContext, pointer?: boolean) {
+function deferredPermission() {
+  let resolve!: (allowed: boolean) => void
+  const promise = new Promise<boolean>((accept) => {
+    resolve = accept
+  })
+
+  return { promise, resolve }
+}
+
+function rig(t: TestContext, pointer?: boolean, panel = false) {
   const binding = { ...owner, teamId: 'team' }
   const session = new AbortController()
   const job = new AbortController()
@@ -37,6 +47,13 @@ function rig(t: TestContext, pointer?: boolean) {
   }
   const window = { mainFrame: frame, isDestroyed: () => false }
   const source = window as unknown as WebContents
+  const panelShown: unknown[] = []
+  const panelFrame = {
+    url: 'app://./hud.html',
+    send: (_name: string, value: unknown) => panelShown.push(value),
+  }
+  const hud = { mainFrame: panelFrame, isDestroyed: () => false } as unknown as WebContents
+  const panelRequest = new AbortController()
   const state = {
     ready: true,
     sender: source,
@@ -51,10 +68,20 @@ function rig(t: TestContext, pointer?: boolean) {
     active: () => (state.owner.conversationId === binding.conversationId ? state.binding : null),
     current: () => state.ready,
     controller: { grant: () => grant, signalFor: () => session.signal },
+    resultTarget(_binding: typeof binding, messageId: string) {
+      if (!panel) return
+      if (messageId !== 'question' || panelRequest.signal.aborted) return null
+
+      return { sender: hud, signal: panelRequest.signal }
+    },
   }
   const delivery = resultDelivery(
     host,
-    () => ({ url: 'app://./index.html', owner: () => state.owner, approvalFocused: () => false }),
+    (sender) => ({
+      url: sender === hud ? panelFrame.url : frame.url,
+      owner: () => state.owner,
+      approvalFocused: () => false,
+    }),
     () => state.sender,
     async (scope, message) => {
       assert.equal(scope, binding)
@@ -83,6 +110,7 @@ function rig(t: TestContext, pointer?: boolean) {
 
       return {
         signal: job.signal,
+        receiptId,
         read: () =>
           state.finished
             ? { status: 'finished', lines: [{ action: 'save', outcome: 'saved' }] }
@@ -102,8 +130,85 @@ function rig(t: TestContext, pointer?: boolean) {
     cloudConsent: () => false,
   } as unknown as Parameters<typeof desktopRequest>[0])
 
-  return { state, session, job, events, frame, window, request, shown, off }
+  return {
+    state,
+    session,
+    job,
+    events,
+    frame,
+    window,
+    request,
+    shown,
+    off,
+    panelShown,
+    panelRequest,
+  }
 }
+
+test('a dedicated request reaches only its HUD and disappears when the panel changes request', async (t) => {
+  const { request, shown, panelShown, panelRequest } = rig(t, true, true)
+
+  assert.equal(await request(notice), true)
+  await setImmediate()
+  assert.match(JSON.stringify(panelShown), /"messageId":"question"/u)
+  assert.match(JSON.stringify(panelShown), new RegExp(receiptId, 'u'))
+  assert.deepEqual(shown, [])
+  panelRequest.abort()
+  assert.equal(panelShown.at(-1), null)
+  assert.equal(await request(notice), false)
+  assert.deepEqual(shown, [])
+})
+
+test('a pending access check cannot show a result after the HUD changes request', async (t) => {
+  const { request, state, panelShown, panelRequest, shown } = rig(t, true, true)
+  const access = deferredPermission()
+
+  state.access = () => access.promise
+  assert.equal(await request(notice), true)
+  panelRequest.abort()
+  access.resolve(true)
+  await setImmediate()
+  assert.deepEqual(panelShown, [])
+  assert.deepEqual(shown, [])
+  assert.equal(await request(notice), false)
+})
+
+test('the HUD only recovers after a fresh access check and closes when the session ends', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { request, state, session, panelShown, shown } = rig(t, true, true)
+
+  assert.equal(await request(notice), true)
+  await setImmediate()
+  assert.equal(panelShown.length, 1)
+  state.access = async () => 'offline'
+  t.mock.timers.tick(1500)
+  await setImmediate()
+  assert.equal(panelShown.at(-1), null)
+  const fresh = deferredPermission()
+
+  state.access = () => fresh.promise
+  state.finished = true
+  t.mock.timers.tick(RESULT_LEASE_MS / 2)
+  await setImmediate()
+  assert.equal(panelShown.at(-1), null)
+  fresh.resolve(true)
+  await setImmediate()
+  assert.match(JSON.stringify(panelShown.at(-1)), /"outcome":"saved"/u)
+  const revoke = deferredPermission()
+
+  state.access = () => revoke.promise
+  t.mock.timers.tick(RESULT_LEASE_MS / 2)
+  await setImmediate()
+  revoke.resolve(false)
+  await setImmediate()
+  assert.equal(panelShown.at(-1), null)
+  state.access = async () => true
+  assert.equal(await request(notice), true)
+  await setImmediate()
+  session.abort()
+  assert.equal(panelShown.at(-1), null)
+  assert.deepEqual(shown, [])
+})
 
 test('a host without pointer support still offers addressed steps and results', async (t) => {
   const { request } = rig(t, false)
@@ -134,6 +239,7 @@ test('only the trusted app sees progress and the final answer; loss of access cl
   await setImmediate()
   assert.equal(shown.length, 1)
   assert.equal(shown[0]?.status, 'running')
+  assert.equal(shown[0]?.receiptId, undefined)
   state.finished = true
   t.mock.timers.tick(1500)
   await setImmediate()

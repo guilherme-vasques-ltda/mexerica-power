@@ -155,6 +155,11 @@ Regras:
 - `stopped`: Parar vira **Fechar**. O HUD some sozinho 12 s depois, a não ser que o ponteiro esteja
   sobre ele. Uma ação com `uncertainExecution` aparece no resumo como **“1 ação pode ter sido
   feita pela metade. Confira no Safari.”**, em `status.warning`.
+- **Resultado de um pedido longo:** aparece no painel abaixo da barra, sem cobrir **Pausar** ou
+  o campo de mensagem. Se a lista crescer, só ela rola. **Entendi** fecha o aviso final de um
+  pedido sem limpar dúvidas de outro. Pausar, desconectar o computador, pedir outra coisa ou
+  encerrar a sessão fecha o aviso; o que ficou sem confirmação continua na barra até **Entendi**
+  ou fim da sessão. Nenhum passo é repetido.
 - Troca de título e subtítulo: `--text-swap-dur` (150 ms), como no resto do app.
 
 ### 4.5 Mostre-me × Agir

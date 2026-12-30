@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import { isStepResult } from '../../../../shared/mexerica/skyberga-result.ts'
 
+import { isBarUpdate } from './host-wire.ts'
 import { startingReport } from './step-left.ts'
 import { jobOf, resultRecord, summarize } from './step-result.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -155,12 +156,17 @@ test('the local record belongs to one job, message, turn, grant and uninterrupte
   const job = {
     ...request,
     id: request.work,
+    receiptId: '00000000-0000-4000-8000-000000000001',
     steps,
     report: report('done', done),
     abort: new AbortController(),
   }
 
   assert.deepEqual(resultRecord(job, request)?.read(), summarize(steps, job.report))
+  assert.equal(
+    resultRecord(job, request)?.receiptId,
+    jobOf(steps, job.report, job.receiptId)?.receiptId,
+  )
   for (const field of ['userId', 'deviceId', 'conversationId', 'sessionId', 'generation', 'mode'])
     assert.equal(resultRecord(job, { ...request, grant: { ...grant, [field]: 'other' } }), null)
   for (const field of ['turnId', 'work', 'messageId'])
@@ -180,6 +186,10 @@ test('the display wire accepts only closed, consistent categories and at most tw
   assert.ok(isStepResult(null))
   assert.ok(isStepResult({ ...valid, lines: Array(20).fill(line) }))
   assert.ok(isStepResult({ ...valid, status: 'unknown', lines: [] }))
+  const receiptId = '00000000-0000-4000-8000-000000000001'
+
+  assert.ok(isStepResult({ ...valid, receiptId }))
+  assert.equal(isStepResult({ ...valid, receiptId, status: 'unknown', lines: [] }), false)
   for (const patch of [
     { lines: [] },
     { lines: Array(21).fill(line) },
@@ -190,9 +200,30 @@ test('the display wire accepts only closed, consistent categories and at most tw
     { lines: [{ ...line, action: 'retry' }] },
     { screen: {} },
     { work: 'job' },
+    { receiptId: 'job' },
     { status: 'unknown' },
     { messageId: '' },
     { left: [] },
   ])
     assert.equal(isStepResult({ ...valid, ...patch }), false)
+})
+
+test('the bar accepts a valid local receipt or an older job without one', () => {
+  const bar = {
+    step: null,
+    needs: null,
+    hold: false,
+    missed: false,
+    notch: null,
+    home: false,
+    ending: null,
+    halt: 'running',
+    live: null,
+    hearsStop: false,
+  }
+  const receiptId = '00000000-0000-4000-8000-000000000001'
+
+  assert.ok(isBarUpdate({ ...bar, job: jobOf(steps, report('done', done)) }))
+  assert.ok(isBarUpdate({ ...bar, job: jobOf(steps, report('done', done), receiptId) }))
+  assert.equal(isBarUpdate({ ...bar, job: jobOf(steps, report('done', done), 'job') }), false)
 })

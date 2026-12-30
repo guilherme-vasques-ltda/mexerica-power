@@ -62,6 +62,7 @@ export type SkybergaHudAppProps = {
   inkCount?: number
   onClearInk?: () => void
   localNotice?: string
+  resultCover?: { close: boolean; hides: (id?: string, shown?: boolean) => boolean }
   /** The answer to the last request, under the bar. */
   reply?: ReactNode
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
@@ -130,14 +131,16 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     now,
   })
 
-  const { bar } = props
-  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
+  const { bar, resultCover } = props
+  const covers = (id?: string) => resultCover?.hides(id, !crop.sending) === true
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null, covers)
   const barState = barView({
     snapshot,
     refused: hud.refused,
     live,
     recording: voice?.recording,
     update: job.update,
+    kept: job.kept,
     sending: crop.sending,
   })
   const pointable = bar !== undefined && canPoint(bar, snapshot?.state)
@@ -246,7 +249,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           {!small && (
             <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
           )}
-          {barState.toClose && <CloseJob onClose={job.close} />}
+          {barState.toClose && !resultCover?.close && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
           )}
