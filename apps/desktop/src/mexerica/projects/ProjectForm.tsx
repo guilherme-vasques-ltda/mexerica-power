@@ -276,7 +276,11 @@ export function ProjectForm({
         }}
       />
       {project && notesEnabled && (
-        <div className="mt-4 text-[13px] text-main">
+        <div
+          id="project-section-wiki"
+          tabIndex={-1}
+          className="mt-4 text-[13px] text-main focus:outline-none"
+        >
           <ProjectNotes ref={notes} teamId={teamId} projectId={project.id} />
         </div>
       )}
