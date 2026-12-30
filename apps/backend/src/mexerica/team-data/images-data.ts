@@ -66,7 +66,8 @@ export const IMAGES_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_fal_passes',
-    holds: 'Each batch a Bot asked to send to fal.ai: its texts, settings, cost and what the person decided',
+    holds:
+      'Each batch a Bot asked to send to fal.ai: its texts, settings, cost and what the person decided',
     exported: false,
     why: "A request to the person's own account; its pass only works on this server",
     eraseTeam: (teamId) => falPassCollection().deleteMany({ teamId: sameTeam(teamId) }),

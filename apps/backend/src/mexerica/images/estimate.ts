@@ -10,8 +10,7 @@ const WRITTEN = /prompt|text|lyrics|caption|description|script/iu
 const SETTING = /^[\w.:-]{1,40}$/u
 const STAND_IN = 'https://example.com/file.png'
 
-export const isFileValue = (value: unknown) =>
-  typeof value === 'string' && URL_LIKE.test(value)
+export const isFileValue = (value: unknown) => typeof value === 'string' && URL_LIKE.test(value)
 
 /** Undefined when the price depends on a file only fal.ai could measure. */
 function masked(value: unknown, name: string): unknown {

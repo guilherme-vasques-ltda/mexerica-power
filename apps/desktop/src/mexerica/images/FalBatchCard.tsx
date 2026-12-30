@@ -130,7 +130,9 @@ export function FalBatchCard({ userId, batch }: { userId: string; batch: FalBatc
         waiting
           ? `${t('Your approval is only for this content, and each request is sent once.')} ${
               batch.costUsd === null
-                ? t('fal.ai did not provide the cost of this batch. Check its prices before you approve.')
+                ? t(
+                    'fal.ai did not provide the cost of this batch. Check its prices before you approve.',
+                  )
                 : t('The cost is an estimate from fal.ai, and the charge may differ.')
             }`
           : t('You can approve it once the Agent has shown every request.')
