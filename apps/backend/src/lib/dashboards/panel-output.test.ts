@@ -53,10 +53,10 @@ describe('panelOutputSchema', () => {
   })
 
   test('scalar comparison direction is optional and restricted to higher or lower', () => {
-    const scalar = { kind: 'scalar', title: 'Orders', value: 27, unit: 'count' }
+    const scalar = { kind: 'scalar', title: 'Orders', value: 27, unit: 'count' } as const
 
     expect(panelOutputSchema.parse(scalar)).toEqual(scalar)
-    for (const betterWhen of ['higher', 'lower']) {
+    for (const betterWhen of ['higher', 'lower'] as const) {
       const output = { ...scalar, deltaPct: -8, betterWhen }
 
       expect(panelOutputSchema.parse(output)).toEqual(output)
