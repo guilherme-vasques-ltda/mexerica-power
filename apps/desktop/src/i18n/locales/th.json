@@ -6485,6 +6485,7 @@
   "Mexerica checks the page count or duration. No files are sent.": "Mexerica จะตรวจสอบจำนวนหน้าหรือความยาว ไม่มีการส่งไฟล์ใดๆ",
   "Mexerica coordinates the work and the final response.": "Mexerica ประสานงานและคำตอบสุดท้าย",
   "Mexerica could not confirm whether this work started. Check in the service before you ask for it again.": "Mexerica ยืนยันไม่ได้ว่างานนี้เริ่มแล้วหรือไม่ ตรวจสอบในบริการก่อนขออีกครั้ง",
+  "Mexerica couldn't read this computer's Vault key. Unlock the computer's password store and try again.": "Mexerica อ่านกุญแจห้องนิรภัยของคอมพิวเตอร์เครื่องนี้ไม่ได้ ปลดล็อกที่เก็บรหัสผ่านของระบบแล้วลองอีกครั้ง",
   "Mexerica deletes the key and stops these chats. The key still exists in {service}: delete it there too if you no longer use it.": "Mexerica จะลบคีย์และหยุดการแชทเหล่านี้ คีย์ยังคงอยู่ใน {service} หากไม่ได้ใช้แล้ว ให้ลบที่นั่นด้วย",
   "Mexerica does not connect it to any Bot. Once you link your phone, though, a Bot that runs on this computer can read your messages and send in your name.": "Mexerica ไม่ได้เชื่อมต่อ wacli กับเอเจนต์ใด แต่เมื่อคุณเชื่อมต่อโทรศัพท์แล้ว เอเจนต์ที่ทำงานบนคอมพิวเตอร์เครื่องนี้สามารถอ่านข้อความของคุณและส่งในชื่อของคุณได้",
   "Mexerica found no way to compact this AI. A new session restarts its context with only the recent messages. Your messages stay in the chat, but the AI loses the older details, and this cannot be undone.": "Mexerica ไม่พบวิธีย่อการสนทนาของ AI นี้ เซสชันใหม่จะเริ่มบริบทใหม่ด้วยข้อความล่าสุดเท่านั้น ข้อความของคุณยังอยู่ในแชท แต่ AI จะเสียรายละเอียดเก่าไป และย้อนกลับไม่ได้",

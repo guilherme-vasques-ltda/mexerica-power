@@ -6485,6 +6485,7 @@
   "Mexerica checks the page count or duration. No files are sent.": "Mexerica가 페이지 수나 길이를 확인합니다. 파일은 전송되지 않습니다.",
   "Mexerica coordinates the work and the final response.": "Mexerica가 작업과 최종 응답을 조율합니다.",
   "Mexerica could not confirm whether this work started. Check in the service before you ask for it again.": "Mexerica가 이 작업이 시작되었는지 확인하지 못했습니다. 다시 요청하기 전에 서비스에서 확인하세요.",
+  "Mexerica couldn't read this computer's Vault key. Unlock the computer's password store and try again.": "이 컴퓨터의 보관함 키를 읽을 수 없습니다. 시스템 암호 저장소의 잠금을 해제하고 다시 시도하세요.",
   "Mexerica deletes the key and stops these chats. The key still exists in {service}: delete it there too if you no longer use it.": "Mexerica가 키를 삭제하고 이 대화를 중지합니다. 키는 {service}에 그대로 남아 있으니, 더 이상 쓰지 않는다면 거기서도 삭제하세요.",
   "Mexerica does not connect it to any Bot. Once you link your phone, though, a Bot that runs on this computer can read your messages and send in your name.": "Mexerica는 wacli를 어떤 에이전트에도 연결하지 않습니다. 하지만 휴대전화를 연결하면 이 컴퓨터에서 실행되는 에이전트가 메시지를 읽고 내 이름으로 보낼 수 있습니다.",
   "Mexerica found no way to compact this AI. A new session restarts its context with only the recent messages. Your messages stay in the chat, but the AI loses the older details, and this cannot be undone.": "Mexerica가 이 AI를 압축할 방법을 찾지 못했습니다. 새 세션은 최근 메시지만으로 맥락을 다시 시작합니다. 메시지는 채팅에 그대로 남지만 AI는 오래된 세부 내용을 잃으며, 이 작업은 되돌릴 수 없습니다.",
