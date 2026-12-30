@@ -15,7 +15,7 @@
     <string name="mexerica_files_folder_backups">Backups</string>
     <string name="mexerica_files_folder_exports">Exporte</string>
     <string name="mexerica_files_trash">Müll</string>
-    <string name="mexerica_files_trash_note">Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder löschst du sie endgültig.</string>
+    <string name="mexerica_files_trash_note">Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder lösche sie endgültig.</string>
     <string name="mexerica_files_empty_trash">Papierkorb leeren</string>
     <string name="mexerica_files_empty_trash_title">Papierkorb leeren?</string>
     <string name="mexerica_files_delete_many_title">Diese Dateien endgültig löschen?</string>

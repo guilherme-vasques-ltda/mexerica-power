@@ -83444,7 +83444,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verknüpfe ein Konto für das gesamte Team und wählst du dann aus, wer es verwenden darf."
+            "value" : "Verknüpfe ein Konto für das gesamte Team und wähle dann aus, wer es verwenden darf."
           }
         },
         "es" : {
@@ -132237,7 +132237,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne in R2 „Manage API tokens“ und erstellst du ein token mit Object Read & Write nur für diesen Bucket. Kopiere die Zugriffsschlüssel-ID und den geheimen Zugriffsschlüssel. Das Geheimnis wird nur einmal gezeigt."
+            "value" : "Öffne in R2 „Manage API tokens“ und erstelle ein token mit Object Read & Write nur für diesen Bucket. Kopiere die Zugriffsschlüssel-ID und den geheimen Zugriffsschlüssel. Das Geheimnis wird nur einmal gezeigt."
           }
         },
         "es" : {
@@ -133011,7 +133011,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ज़ोन में, एक्सेस (एफ़टीपी और एक्सपीएच0एक्स एक्सेस) खोलें। एक्सेस कुंजी आईडी ज़ोन का नाम है और रहस्य ज़ोन का पासवर्ड है।"
+            "value" : "ज़ोन में, Access (FTP & API access) खोलें। एक्सेस कुंजी आईडी ज़ोन का नाम है और सीक्रेट ज़ोन का पासवर्ड है।"
           }
         },
         "id" : {
@@ -191128,7 +191128,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beende deinen aktuellen Anruf, bevor du einen anderen beginnen."
+            "value" : "Beende deinen aktuellen Anruf, bevor du einen anderen beginnst."
           }
         },
         "es" : {
@@ -195606,7 +195606,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder löschst du sie endgültig."
+            "value" : "Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder lösche sie endgültig."
           }
         },
         "es" : {
@@ -196102,7 +196102,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suchen, lesen und speicherst du deine eigenen Dateien."
+            "value" : "Deine eigenen Dateien suchen, lesen und speichern."
           }
         },
         "es" : {
@@ -202878,7 +202878,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du deinen Authentifikator verlieren, wirst du mit jedem Code einmal angemeldet. Du wirst erst jetzt angezeigt."
+            "value" : "Wenn du deinen Authentifikator verlierst, meldet dich jeder Code einmal an. Die Codes werden nur jetzt angezeigt."
           }
         },
         "es" : {
@@ -208277,7 +208277,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lässt du das Feld leer, um den automatischen Namen mit einer Nummer zu verwenden."
+            "value" : "Lass das Feld leer, um den automatischen Namen mit einer Nummer zu verwenden."
           }
         },
         "es" : {
@@ -209028,7 +209028,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lässt du sie antworten"
+            "value" : "Antworten erlauben"
           }
         },
         "es" : {
@@ -219015,7 +219015,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verschiebt die Dateien, die du bereits in diesem Team hast, dorthin, wo neue Dateien abgelegt werden. Die alten Kopien bleiben, bis du Ja sagen."
+            "value" : "Verschiebt die Dateien, die du bereits in diesem Team hast, dorthin, wo neue Dateien abgelegt werden. Die alten Kopien bleiben, bis du Ja sagst."
           }
         },
         "es" : {
@@ -221904,7 +221904,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Überprüfe die Überschriften. Verwende eindeutige, zulässige Namen und gibst du neue Werte ein oder entfernst du unvollständige Zeilen."
+            "value" : "Überprüfe die Überschriften. Verwende eindeutige, zulässige Namen und gib neue Werte ein oder entferne unvollständige Zeilen."
           }
         },
         "es" : {
@@ -227929,7 +227929,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Fragen warten auf du."
+            "value" : "Keine Fragen warten auf dich."
           }
         },
         "es" : {
@@ -278072,7 +278072,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einige Artikel passten nicht und wurden weggelassen."
+            "value" : "Einige Elemente passten nicht und wurden weggelassen."
           }
         },
         "es" : {
@@ -278698,7 +278698,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jemand hat diese Liste inzwischen geändert. Überprüfe es noch einmal und speicherst du es."
+            "value" : "Jemand hat diese Liste inzwischen geändert. Überprüfe sie noch einmal und speichere sie."
           }
         },
         "es" : {
@@ -302228,7 +302228,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Name wird bereits im Team verwendet. Wähle eine andere aus, die du genehmigen möchten."
+            "value" : "Dieser Name wird bereits im Team verwendet. Wähle einen anderen aus, den du genehmigen möchtest."
           }
         },
         "es" : {
@@ -330875,7 +330875,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hier ist dein Konto angemeldet. Melde alles ab, was du nicht kennen, und änderst du dann dein Passwort."
+            "value" : "Hier ist dein Konto angemeldet. Melde alles ab, was du nicht kennst, und ändere dann dein Passwort."
           }
         },
         "es" : {
@@ -348950,7 +348950,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktionen, die du per Sprache anfordern, verwenden ebenfalls ein OpenAI-Textmodell, das über denselben Schlüssel abgerechnet wird."
+            "value" : "Aktionen, die du per Sprache anforderst, verwenden ebenfalls ein OpenAI-Textmodell, das über denselben Schlüssel abgerechnet wird."
           }
         },
         "es" : {
@@ -371518,7 +371518,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lesen und akzeptiere den aktuellen Hinweis zur KI-Datenfreigabe in der App, bevor du KI-Funktionen nutzen"
+            "value" : "Lies und akzeptiere den aktuellen Hinweis zur KI-Datenfreigabe in der App, bevor du KI-Funktionen nutzt"
           }
         },
         "es" : {
@@ -378382,7 +378382,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Artikel nicht verfügbar"
+            "value" : "Element nicht verfügbar"
           }
         },
         "es" : {
@@ -382362,7 +382362,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lässt du das Feld leer, um den gespeicherten Wert beizubehalten"
+            "value" : "Lass das Feld leer, um den gespeicherten Wert beizubehalten"
           }
         },
         "es" : {
@@ -398905,7 +398905,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbinden oder entfernst du Cloud-Konten, Cluster, Datenbanken und andere Integrationen"
+            "value" : "Cloud-Konten, Cluster, Datenbanken und andere Integrationen verbinden oder entfernen"
           }
         },
         "es" : {
@@ -400393,7 +400393,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lade Personen ein, änderst du Rollen und entfernst du Mitglieder"
+            "value" : "Personen einladen, Rollen ändern und Mitglieder entfernen"
           }
         },
         "es" : {
@@ -401019,7 +401019,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Benenne das Team um und änderst du sein Bild"
+            "value" : "Das Team umbenennen und sein Bild ändern"
           }
         },
         "es" : {
@@ -473188,7 +473188,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Bearbeitung wird deaktiviert, bis du das Dokument wiederherstellen."
+            "value" : "Die Bearbeitung wird deaktiviert, bis du das Dokument wiederherstellst."
           }
         },
         "es-AR" : {
@@ -474304,7 +474304,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einige Artikel konnten nicht geladen werden."
+            "value" : "Einige Elemente konnten nicht geladen werden."
           }
         },
         "es-AR" : {
@@ -474800,7 +474800,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schließe deinen eigenen Speicher an oder öffnest du Mexerica auf einem Computer, um Dokumente aufzubewahren."
+            "value" : "Schließe deinen eigenen Speicher an oder öffne Mexerica auf einem Computer, um Dokumente aufzubewahren."
           }
         },
         "es-AR" : {
