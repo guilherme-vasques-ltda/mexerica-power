@@ -7,7 +7,7 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { Note, NotesReply, NotesRequest, NotesScope } from './contract'
-import type { OpenSummaryDraft } from './SavedPageSummary'
+import type { OpenSummaryDraft } from './savedPageSummaryContext'
 import type { UserInfo } from '../../types'
 
 const dom = new Window()

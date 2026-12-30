@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createContext, use, useCallback, useRef } from 'react'
+import { use, useCallback, useRef } from 'react'
 
 import { maySummarizePage } from '../../../../../packages/personal-areas/src/saved-page'
 import { Button } from '../../components/ui/button'
@@ -7,14 +7,10 @@ import { t } from '../../i18n'
 import { useBergaEnabled } from '../berga/queries'
 import { useBergaShell, useOpenBergaChat } from '../berga/shell'
 
+import { SavedPageSummaryContext } from './savedPageSummaryContext'
+
 import type { NotesScope } from './contract'
-
-export type OpenSummaryDraft = (sessionId: string, teamId: string, prompt: string) => void
-
-export const SavedPageSummaryContext = createContext<{
-  scope: NotesScope
-  openDraft: OpenSummaryDraft
-} | null>(null)
+import type { OpenSummaryDraft } from './savedPageSummaryContext'
 
 export function SavedPageSummary({ link }: { link: URL }) {
   const context = use(SavedPageSummaryContext)
@@ -56,7 +52,7 @@ function SummaryRequest({
         size="sm"
         variant="secondary"
         disabled={pending}
-        onClick={async () => {
+        onClick={() => {
           if (opening.current) return
           if (needsComputer && openComputers) {
             openComputers()
@@ -64,11 +60,9 @@ function SummaryRequest({
             return
           }
           opening.current = true
-          try {
-            await open()
-          } finally {
+          void open().finally(() => {
             opening.current = false
-          }
+          })
         }}
       >
         {pending

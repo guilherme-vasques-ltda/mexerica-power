@@ -9,10 +9,10 @@ import { queryClient } from '../../lib/query/client'
 import { denied, notesCapabilityQuery, notesKeys, notesListQuery } from './client'
 import { dropScopeDrafts } from './drafts'
 import { NotesContent } from './NotesContent'
-import { SavedPageSummaryContext } from './SavedPageSummary'
+import { SavedPageSummaryContext } from './savedPageSummaryContext'
 
 import type { NotesScope } from './contract'
-import type { OpenSummaryDraft } from './SavedPageSummary'
+import type { OpenSummaryDraft } from './savedPageSummaryContext'
 
 type Props = { scope: NotesScope; openSummaryDraft?: OpenSummaryDraft }
 
