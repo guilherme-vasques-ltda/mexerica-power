@@ -49,3 +49,7 @@ Em grupos, a lista, a conversa e a revisão mostram o mesmo código do grupo, n�
 ### Rascunho de resposta no Desktop
 
 Quando a pessoa volta a uma pergunta comum na conversa ou na Caixa de entrada, o formulário pode recuperar o texto e as opções da mesma versão. A linha “Rascunho de resposta recuperado” oferece “Descartar rascunho” e mantém o foco onde já estava. Uma nova versão não recupera a cópia anterior. Se a pergunta mudar enquanto a pessoa digita, avise sobre a alteração, preserve o texto no campo para revisão e limpe as escolhas. O envio exige uma nova ação. A cópia fica na memória da janela e se perde ao fechá-la. Aprovações, riscos, planos e segredos ficam fora dessa recuperação.
+
+### Arquivos na resposta
+
+Nas perguntas privadas que aceitam texto livre, **Anexar arquivos** fica embaixo do campo da pergunta. Colar uma imagem ali anexa só àquela resposta. A linha de cada arquivo mostra o nome, o andamento e as ações **Substituir** e **Remover**. Falha em um arquivo preserva os outros e oferece **Tentar de novo**. A pessoa pode enviar só o arquivo quando a pergunta aceitar. Para enviar, cada arquivo precisa estar pronto. Uma pergunta que muda exige conferir e anexar de novo. O histórico agrupa os arquivos pela pergunta que recebeu cada um. Aprovações e pedidos de segredo continuam com os seus próprios cartões.

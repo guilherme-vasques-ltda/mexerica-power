@@ -41,6 +41,8 @@ export type QueuedChatTurn = {
   composer?: true
 }
 
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
+
 export type PendingUserMessage = {
   /** Server-side provenance for a single cron fire, including delayed delivery. */
   scheduledTriggerId?: string
@@ -79,6 +81,7 @@ export type PendingUserMessage = {
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
   answerSessionId?: string
+  answerAttachments?: AnswerAttachment[]
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
   /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */

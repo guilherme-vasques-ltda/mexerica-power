@@ -1,0 +1,75 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { File, Paperclip, X } from 'lucide-react'
+
+import { Button } from '../../components/ui/button'
+import { t } from '../../i18n'
+
+import type { AnswerFiles } from './useAnswerFiles'
+
+export function AnswerFilesRow({ index, upload }: { index: number; upload: AnswerFiles }) {
+  if (!upload.available) return null
+
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1.5">
+      {upload.files
+        .filter((file) => file.index === index)
+        .map((file) => {
+          const expired = upload.expired(file)
+          const uploading = file.state === 'uploading'
+
+          return (
+            <div
+              key={file.id}
+              className="surface-muted flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg p-1.5 text-[12px]"
+            >
+              <File aria-hidden className="size-3.5 shrink-0 text-tertiary" />
+              <span className="min-w-0 flex-1 break-all" title={file.name}>
+                {file.name}
+              </span>
+              {uploading && (
+                <progress
+                  value={file.progress}
+                  max={100}
+                  className="w-12"
+                  aria-label={t('Uploading…')}
+                />
+              )}
+              {(file.state === 'failed' || expired) && (
+                <span role="status" className="text-tertiary">
+                  {t('Upload failed')}
+                </span>
+              )}
+              {file.state === 'ready' && !expired && (
+                <span className="text-tertiary">{t('Ready')}</span>
+              )}
+              {(file.state === 'failed' || expired) && (
+                <Button size="xs" variant="ghost" onClick={() => upload.retry(file)}>
+                  {t('Retry')}
+                </Button>
+              )}
+              <Button size="xs" variant="ghost" onClick={() => void upload.choose(index, file.id)}>
+                {t('Replace')}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label={t('Remove')}
+                onClick={() => upload.remove(file.id)}
+              >
+                <X aria-hidden className="size-3.5" />
+              </Button>
+            </div>
+          )
+        })}
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={upload.total >= upload.limit}
+        onClick={() => void upload.choose(index)}
+      >
+        <Paperclip aria-hidden className="size-3.5" />
+        {t('Attach files')}
+      </Button>
+    </div>
+  )
+}

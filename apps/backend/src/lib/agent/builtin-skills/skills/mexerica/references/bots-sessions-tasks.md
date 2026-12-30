@@ -417,6 +417,10 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
+### Attach files to an answer
+
+On Desktop, open a private question that accepts a free answer in the conversation or Inbox. Choose **Attach files** under the question you want to answer, or paste an image into its answer field. Review the file name and wait for it to be ready. Remove or replace it before sending. A failed file stays in that question so you can retry it without redoing the other answers. A question that permits an attachment can be answered with just the file. Attachments do not belong to ordinary messages, approvals or requests for credentials. If the Agent changes the question while the files are uploading, review the new question and add the files again. The answer and its files remain associated in the original private conversation. Files use the same expiry rules as other conversation attachments. Older servers do not offer this control.
+
 ## Inbox ("Needs your reply")
 
 - **Links on iPhone, iPad and Android:** tap a link in an Agent's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.

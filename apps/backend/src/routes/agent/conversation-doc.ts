@@ -2,17 +2,19 @@
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
 import { waitingNotes } from '@/lib/agent/waiting-answers'
+import { canAttachAnswers, privateAnswerConversation } from '@/mexerica/decision-answer-files/scope'
 import { publicExplanation } from '@/mexerica/question-explain/record'
 import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
-import type { ConversationPreviewContext } from '@/lib/agent/db/shared'
+import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 
 export function serializeConversationDoc(
   conversation: Record<string, unknown>,
   answering?: ReadonlySet<string>,
+  viewerId?: string,
 ) {
   const {
     _id,
@@ -90,6 +92,14 @@ export function serializeConversationDoc(
     const explain = stored && publicExplanation(stored, conversation.botTopicOf)
 
     if (explain) Object.assign(request, { explain })
+    if (
+      viewerId &&
+      stored &&
+      canAttachAnswers(stored) &&
+      privateAnswerConversation(conversation as AgentConversation, viewerId)
+    ) {
+      Object.assign(request, { answerFiles: true })
+    }
   }
 
   if (open.length > 0) rest.inputRequests = open

@@ -177,6 +177,11 @@ export function DecisionCard({
                 disabled={false}
                 typeable={typed}
                 revision={request.revision}
+                files={
+                  request.answerFiles && request.revision !== undefined
+                    ? { teamId, sessionId, requestId: request.id, revision: request.revision }
+                    : undefined
+                }
                 unsent={unsentPlace(teamId, sessionId, questions[0])}
                 keyTitle={digitKeysLive ? digitKey : undefined}
                 keyAria={digitKeysLive ? digitKey : undefined}

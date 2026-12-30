@@ -4,6 +4,7 @@ import { ChevronDown, X } from 'lucide-react'
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { answerFilesPlace } from '../../../mexerica/decision-answer-files/place'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
@@ -68,9 +69,10 @@ export function ChoiceCard({
   selectOnly?: boolean
 }) {
   const ctx = useContext(ConnectCardContext)
-  const teamId = useContext(CardConversationContext)?.teamId
+  const conversation = useContext(CardConversationContext)
+  const teamId = conversation?.teamId
   const recorded = useContext(DecisionAnswersContext).get(toolCallId)?.option
-  const card = { toolCallId, question, options }
+  const card = { toolCallId, ...(requestId && { requestId }), question, options }
   const { chosen, failed, submit } = useSubmit(ctx, card, recorded)
   const [dismissed, setDismissed] = useState<'no' | 'sending' | 'yes'>('no')
   // Dismiss asks for its optional reason first, in a field under the options.
@@ -81,6 +83,8 @@ export function ChoiceCard({
   const answers = interactive && !selectOnly
   // A credential takes words only beside its options, never as its value (#4029).
   const typeable = answers && (category !== 'credential' || options.length > 0)
+  const open = ctx?.openQuestions ?? []
+  const request = matchInputRequest(card, open)
   const form = formQuestions({ question, options, multiSelect, questions })
   // One question with one answer is answered by a click, so its keys choose.
   const clicked = clickOptions(form)
@@ -172,7 +176,8 @@ export function ChoiceCard({
           questions={form}
           disabled={!interactive}
           typeable={typeable}
-          revision={matchInputRequest(card, ctx?.openQuestions ?? [])?.revision}
+          revision={request?.revision}
+          files={answerFilesPlace(conversation, card, open)}
           unsent={ctx?.unsent?.(card)}
           hint={
             canAct && (
