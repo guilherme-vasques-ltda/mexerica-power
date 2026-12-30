@@ -51,7 +51,10 @@ export function ReplyQuote({
       <span className="max-w-full truncate font-medium opacity-90">{reply.authorName}</span>
       {/* A run with no break point (a CSV header, a URL) wraps anywhere: otherwise
           its width is the line's own and it spills out of the bubble and the chat. */}
-      <span className="line-clamp-2 w-full whitespace-pre-line [overflow-wrap:anywhere] opacity-80">
+      <span
+        dir="auto"
+        className="line-clamp-2 w-full whitespace-pre-line [overflow-wrap:anywhere] opacity-80"
+      >
         {text}
       </span>
       {id && <span className="sr-only"> — {t('Jump to original message')}</span>}

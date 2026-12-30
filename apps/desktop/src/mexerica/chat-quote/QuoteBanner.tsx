@@ -46,6 +46,7 @@ export function QuoteBanner({
           </span>
         </div>
         <div
+          dir="auto"
           className={
             expanded
               ? 'max-h-32 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] text-secondary'
