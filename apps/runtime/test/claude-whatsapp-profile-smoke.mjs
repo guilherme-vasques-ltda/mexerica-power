@@ -176,7 +176,12 @@ test('a WhatsApp turn runs only the WhatsApp MCP tool, whatever the session asks
   if (!given) {
     const { patchClaudeWhatsappProfile } = await import('../image/mexerica/whatsapp-profile.mjs')
     patched = new URL(`./mexerica-whatsapp-smoke-${process.pid}.js`, target)
-    writeFileSync(patched, patchClaudeWhatsappProfile(readFileSync(target, 'utf8')))
+    // Mirror the claude-code-whatsapp image, including its parent stage.
+    const { patchClaudeWhatsappTurnProfile } =
+      await import('../image/mexerica/whatsapp-turn-profile.mjs')
+    const { patchClaudeVoiceTurnProfile } = await import('../image/mexerica/voice-turn-profile.mjs')
+    const turn = patchClaudeWhatsappTurnProfile(readFileSync(target, 'utf8'))
+    writeFileSync(patched, patchClaudeWhatsappProfile(patchClaudeVoiceTurnProfile(turn)))
     t.after(() => rmSync(patched))
   }
   const root = mkdtempSync(join(tmpdir(), 'mexerica-whatsapp-profile-'))
