@@ -18,6 +18,8 @@ test('Fiscal Brasil works without connecting accounts or starting routines', () 
   assert.ok([...card.skills, ...card.commands].every((item) => item.needs.length === 0))
   assert.equal(card.routines.length, 6)
   assert.ok(manifest.bots[0]!.schedules.every((item) => !item.requestedEnabled))
+  for (const { key, connections } of manifest.bots[0]!.schedules)
+    assert.deepEqual(connections, [], key)
 })
 
 test('the first conversation and guide ship with the commands they describe', () => {

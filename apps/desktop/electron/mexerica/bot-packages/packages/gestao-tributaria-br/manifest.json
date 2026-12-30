@@ -233,6 +233,7 @@
         {
           "key": "legislacao",
           "name": "Mudanças tributárias e editais",
+          "connections": [],
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
@@ -244,6 +245,7 @@
         {
           "key": "vencimentos",
           "name": "Prazos, exclusão e parcelas",
+          "connections": [],
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
@@ -255,6 +257,7 @@
         {
           "key": "teses",
           "name": "PGFN, julgados e oportunidades",
+          "connections": [],
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
@@ -266,6 +269,7 @@
         {
           "key": "importacao",
           "name": "Importações e regras por produto",
+          "connections": [],
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
@@ -277,6 +281,7 @@
         {
           "key": "memoria",
           "name": "Revisão das fichas e acessos",
+          "connections": [],
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
@@ -288,6 +293,7 @@
         {
           "key": "fechamento",
           "name": "Conferência do mês anterior",
+          "connections": [],
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
