@@ -59,8 +59,7 @@ export function ProjectsPage(props: Props) {
   const userId = useCurrentUser()?.id
   const decision = decisionSourceOf(props.filter)
 
-  if (decision && userId)
-    return <ProjectDecisionSource {...props} {...decision} userId={userId} />
+  if (decision && userId) return <ProjectDecisionSource {...props} {...decision} userId={userId} />
 
   if (!enabled)
     return (
