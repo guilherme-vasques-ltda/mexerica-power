@@ -63,12 +63,12 @@ function ConversationCouncil({ teamId, userId, sessionId }: ConversationCouncilP
           requests.data.filter((entry) => entry.originSessionId === sessionId),
           requests.dataUpdatedAt,
         ).map((entry) => (
-            <CouncilCard
-              key={JSON.stringify([entry.id, entry.version])}
-              {...scope}
-              request={entry}
-              onPreparePlan={addCouncilPlan}
-            />
+          <CouncilCard
+            key={JSON.stringify([entry.id, entry.version])}
+            {...scope}
+            request={entry}
+            onPreparePlan={addCouncilPlan}
+          />
         ))
       )}
       {open && (

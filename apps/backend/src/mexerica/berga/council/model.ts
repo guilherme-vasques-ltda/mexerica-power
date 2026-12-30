@@ -55,8 +55,7 @@ function hideAuthors({ participants }: CouncilRound, material: string) {
     .filter((name) => name && !wholeName(name, 'iu').test(material))
     .map((name) => wholeName(name, 'gu'))
 
-  return (value: string) =>
-    names.reduce((text, name) => text.replace(name, '[name]'), scrub(value))
+  return (value: string) => names.reduce((text, name) => text.replace(name, '[name]'), scrub(value))
 }
 
 function mapText(value: object, change: (text: string) => string): object {
