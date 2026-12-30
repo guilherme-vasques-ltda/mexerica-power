@@ -25,6 +25,11 @@ const name = 'account-chats'
 const chats = 'agent_conversations'
 const MESSAGES = ['agent_messages', REWOUND_MESSAGES_COLLECTION]
 const SEAL = 'agent_journal_seal'
+const REWINDS = 'mexerica_conversation_rewinds'
+const SET_ASIDE = ['aside', 'bot.aside'].flatMap((aside) => [
+  `${aside}.compactionSummary`,
+  `${aside}.compactionMessageCount`,
+])
 const BATCH = 500
 /** A report about the person waits for its own decision and its own deadline. */
 const CHILDREN = Object.entries(BY_SESSION).filter(([row]) => row !== 'mexerica_moderation_reports')
@@ -170,7 +175,12 @@ async function removeTexts(sessionId: string, ownerId: string, messageIds: strin
           feedback: '',
         },
       })
-    // The summary the AI goes on from may quote them: it is made again from what is left.
+    // The summary the AI goes on from may quote them: it is made again from what is left. The one
+    // a rewind set aside would come back with it.
+    await collection(REWINDS).updateMany(
+      { $or: [{ sessionId }, { 'bot.sessionId': sessionId }] },
+      { $unset: Object.fromEntries(SET_ASIDE.map((field) => [field, ''])) },
+    )
     await agentConversations().updateOne(
       { sessionId },
       {

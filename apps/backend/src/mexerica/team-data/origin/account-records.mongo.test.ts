@@ -59,7 +59,15 @@ async function did(user: ObjectId, team: ObjectId, tag: string) {
   })
   await col('agent_token_usage').insertMany([
     { recordId: text('alone'), userId, tokenCount: 1 },
-    { recordId: `team-${tag}`, userId, actorUserId: userId, teamId, deviceId: tag, tokenCount: 2 },
+    {
+      recordId: `team-${tag}`,
+      userId,
+      actorUserId: userId,
+      teamId,
+      deviceId: tag,
+      runtimeId: `local_${userId}_mac`,
+      tokenCount: 2,
+    },
   ])
   await col('database_query_audits').insertOne({
     teamId: team,
@@ -316,5 +324,58 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a deleted account leaves in
     await erase(new Date(NOW.getTime() + DAY))
     expect(await state(w.ana)).toBe('done')
     expect([...sent]).toEqual(['transfers/bia'])
+  })
+
+  test('a teammate goes on in her conversation while the job waits, and it still ends', async () => {
+    const w = await world()
+
+    await col('agent_conversations').insertOne({
+      sessionId: 'shared',
+      userId: w.a,
+      teamId: w.teamId,
+      kind: 'channel',
+      generalAccess: 'none',
+      participantIds: [w.b],
+    })
+    await col('agent_todos').insertOne({ userId: w.a, taskId: 'shared', title: 'asked by bia' })
+    // Bia's own use of Ana's computer.
+    await col('agent_token_usage').insertOne({
+      recordId: 'bia-on-mac',
+      userId: w.b,
+      teamId: w.teamId,
+      runtimeId: `local_${w.a}_mac`,
+      deviceId: 'mac',
+    })
+    refuses = true
+    await erase()
+    expect(await state(w.ana)).toBe('external')
+    await col('agent_token_usage').insertOne({
+      recordId: 'late',
+      userId: w.a,
+      actorUserId: w.b,
+      teamId: w.teamId,
+    })
+    const group = new ObjectId()
+
+    await col('file_transfer_groups').insertOne({ _id: group, userId: w.a })
+    await col('file_transfer_items').insertOne({
+      groupId: group,
+      bucket: 'b',
+      region: 'r',
+      objectKey: 'transfers/late',
+    })
+    sent.add('transfers/late')
+    refuses = false
+    await erase(new Date(NOW.getTime() + DAY))
+    expect(await state(w.ana)).toBe('done')
+    expect((await naming(w.a, 'ana')).id).toBe(false)
+    expect([...sent]).toEqual(['transfers/bia'])
+    expect(await count('agent_todos', { title: 'asked by bia', userId: NO_ONE })).toBe(1)
+    expect(await count('agent_token_usage', { recordId: 'late', actorUserId: w.b })).toBe(1)
+    const used = await col('agent_token_usage').findOne({ recordId: 'bia-on-mac' })
+
+    expect(used).toMatchObject({ userId: w.b })
+    expect(used).not.toHaveProperty('runtimeId')
+    await col('agent_conversations').deleteMany({ sessionId: 'shared' })
   })
 })

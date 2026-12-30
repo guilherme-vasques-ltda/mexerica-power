@@ -2,6 +2,8 @@
 // The stored files go first, and the rows that lead to them only once every one is gone.
 import { rm } from 'node:fs/promises'
 
+import { ObjectId } from 'mongodb'
+
 import { getSkillsStore, isSkillsS3Configured } from '@/lib/agent/skill-store/skills-s3'
 import { getScopeCacheDir } from '@/lib/agent/skill-store/sync'
 import { getStorageProvider } from '@/lib/storage'
@@ -10,8 +12,7 @@ import { fileTransferItems } from '@/models'
 import { countSteps, idsOf, runSteps, sameId, collection } from './steps'
 
 import type { Step } from './steps'
-import type { Domain, Target } from './types'
-import type { ObjectId } from 'mongodb'
+import type { Domain, Manifest, Target } from './types'
 
 /** A team's skill keeps its history, without who made or changed it. */
 const ACTORS = [
@@ -27,7 +28,11 @@ const inTheirScope = ({ id }: Target) => new RegExp(`^teams/[^/]+/users/${id}(?:
 const transfers = ({ id }: Target) =>
   idsOf('file_transfer_groups', { userId: sameId(id) }) as Promise<ObjectId[]>
 
-async function steps(target: Target): Promise<Step[]> {
+/** Only the transfers whose files the effect deleted. */
+const saved = (manifest: Manifest) =>
+  (manifest.refs?.groups ?? []).map((ref) => ObjectId.createFromHexString(ref.id!))
+
+function steps(target: Target, groups: ObjectId[]): Step[] {
   const scope = inTheirScope(target)
 
   return [
@@ -36,13 +41,13 @@ async function steps(target: Target): Promise<Step[]> {
       collection: name,
       filter: { _id: scope },
     })),
-    { collection: 'file_transfer_items', filter: { groupId: { $in: await transfers(target) } } },
-    { collection: 'file_transfer_groups', filter: { userId: sameId(target.id) } },
+    { collection: 'file_transfer_items', filter: { groupId: { $in: groups } } },
+    { collection: 'file_transfer_groups', filter: { _id: { $in: groups } } },
   ]
 }
 
 async function left(target: Target) {
-  const counts = await countSteps(await steps(target))
+  const counts = await countSteps(steps(target, await transfers(target)))
 
   for (const [name, field] of ACTORS)
     counts[name] =
@@ -51,8 +56,15 @@ async function left(target: Target) {
   return counts
 }
 
-async function deleteSkills({ id }: Target) {
-  if (!isSkillsS3Configured()) return
+async function deleteSkills(target: Target) {
+  const { id } = target
+
+  if (!isSkillsS3Configured()) {
+    if (await collection('skill_records').countDocuments({ scope: inTheirScope(target) }))
+      throw new Error('The skills store is not configured')
+
+    return
+  }
   const store = getSkillsStore()
 
   for (const team of await store.listCommonPrefixes('teams/')) {
@@ -63,9 +75,9 @@ async function deleteSkills({ id }: Target) {
   }
 }
 
-async function deleteTransfers(target: Target) {
+async function deleteTransfers(groups: ObjectId[]) {
   const items = await fileTransferItems()
-    .find({ groupId: { $in: await transfers(target) } })
+    .find({ groupId: { $in: groups } })
     .toArray()
 
   if (!items.length) return
@@ -88,20 +100,23 @@ export const accountFiles: Domain = {
     'skill_origins',
     'skill_records',
   ],
-  discover: async (target) => ({ counts: await left(target) }),
-  effects: (target) => [
+  discover: async (target) => ({
+    counts: await left(target),
+    refs: { groups: (await transfers(target)).map((id) => ({ id: id.toHexString() })) },
+  }),
+  effects: (target, manifest) => [
     {
       key: `files:${target.id}`,
       run: async () => {
         await deleteSkills(target)
-        await deleteTransfers(target)
+        await deleteTransfers(saved(manifest))
 
         return true
       },
     },
   ],
-  async erase(target, _manifest, session) {
-    await runSteps(await steps(target), session)
+  async erase(target, manifest, session) {
+    await runSteps(steps(target, saved(manifest)), session)
     for (const [name, field] of ACTORS)
       await collection(name).updateMany(
         { [field]: sameId(target.id) },
@@ -111,6 +126,9 @@ export const accountFiles: Domain = {
   },
   residue: left,
   // A file sent since has its own object to delete first.
-  stale: async (target, manifest) =>
-    (await transfers(target)).length > (manifest.counts.file_transfer_groups ?? 0),
+  stale: async (target, manifest) => {
+    const known = new Set((manifest.refs?.groups ?? []).map((ref) => ref.id))
+
+    return (await transfers(target)).some((id) => !known.has(id.toHexString()))
+  },
 }

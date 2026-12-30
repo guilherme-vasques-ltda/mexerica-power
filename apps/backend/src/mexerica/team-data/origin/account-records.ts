@@ -1,7 +1,9 @@
 // What a deleted account leaves in records a team goes on using. The rows that are only the
 // person's go. A record the team needs (what the AI cost, what ran on its databases, who decided
 // a change) stays with no one's id, without the words the person wrote.
-import { collection, countSteps, runSteps, sameId } from './steps'
+import { teamPrefix } from '../sign-in-erasure'
+
+import { collection, countSteps, idsOf, runSteps, sameId } from './steps'
 
 import type { Step } from './steps'
 import type { Domain, Target } from './types'
@@ -12,14 +14,23 @@ export const NO_ONE = '000000000000000000000000'
 
 const TEAM = { teamId: { $type: ['string', 'objectId'] } } as const
 
-/** Rows that are only the person's. */
-const theirs = ({ id }: Target): Step[] => {
+/** Rows of a conversation, by the field that names it. Its owner is on them, whoever asked. */
+const IN_CHAT = { agent_task_reports: 'sessionId', agent_todos: 'taskId' }
+
+/** Rows that are only the person's. What belongs to a conversation goes or stays with it. */
+const theirs = async ({ id }: Target): Promise<Step[]> => {
   const me = sameId(id)
+  const chats = await idsOf('agent_conversations', { userId: me }, 'sessionId')
 
   return [
-    ...['agent_events', 'agent_task_reports', 'agent_team_memory_proposals', 'agent_todos'].map(
-      (name) => ({ collection: name, filter: { userId: me } }),
-    ),
+    ...['agent_events', 'agent_team_memory_proposals'].map((name) => ({
+      collection: name,
+      filter: { userId: me },
+    })),
+    ...Object.entries(IN_CHAT).map(([name, chat]) => ({
+      collection: name,
+      filter: { userId: me, [chat]: { $nin: chats } },
+    })),
     ...['discord_agent_threads', 'lark_agent_threads', 'slack_agent_threads'].map((name) => ({
       collection: name,
       filter: { agentUserId: me },
@@ -32,7 +43,7 @@ const theirs = ({ id }: Target): Step[] => {
 type Change = {
   collection: string
   filter: Document
-  set: Document
+  set?: Document
   unset?: Document
   arrayFilters?: Document[]
 }
@@ -51,6 +62,13 @@ function changes({ id }: Target): Change[] {
   const grants = 'permission_grant_proposals'
 
   return [
+    ...Object.keys(IN_CHAT).map((name) => named(name, 'userId')),
+    // Whoever ran it, a computer of the person's names them.
+    {
+      collection: 'agent_token_usage',
+      filter: { runtimeId: teamPrefix(`local_${id}_`) },
+      unset: { runtimeId: '', deviceId: '' },
+    },
     {
       ...named('agent_token_usage', 'userId'),
       filter: { userId: me, ...TEAM },
@@ -108,11 +126,20 @@ function changes({ id }: Target): Change[] {
   ]
 }
 
-async function left(target: Target) {
-  const counts = await countSteps(theirs(target))
+async function unchanged(target: Target) {
+  const counts: Record<string, number> = {}
 
   for (const { collection: name, filter } of changes(target))
     counts[name] = (counts[name] ?? 0) + (await collection(name).countDocuments(filter))
+
+  return counts
+}
+
+async function left(target: Target) {
+  const counts = await unchanged(target)
+
+  for (const [name, count] of Object.entries(await countSteps(await theirs(target))))
+    counts[name] = (counts[name] ?? 0) + count
 
   return counts
 }
@@ -141,19 +168,21 @@ export const accountRecords: Domain = {
     {
       key: `records:${target.id}`,
       run: async () => {
+        for (const { collection: name, filter } of await theirs(target))
+          await collection(name).deleteMany(filter)
         for (const { collection: name, filter, set, unset, arrayFilters } of changes(target))
           await collection(name).updateMany(
             filter,
-            { $set: set, ...(unset ? { $unset: unset } : {}) },
+            { ...(set ? { $set: set } : {}), ...(unset ? { $unset: unset } : {}) },
             arrayFilters ? { arrayFilters } : {},
           )
-        for (const { collection: name, filter } of theirs(target))
-          await collection(name).deleteMany(filter)
 
         return true
       },
     },
   ],
-  erase: (target, _manifest, session) => runSteps(theirs(target), session),
+  erase: async (target, _manifest, session) => runSteps(await theirs(target), session),
   residue: left,
+  // While the job waited, other people went on in a conversation the person had made.
+  stale: async (target) => Object.values(await unchanged(target)).some(Boolean),
 }
