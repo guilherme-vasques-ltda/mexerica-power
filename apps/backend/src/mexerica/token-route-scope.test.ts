@@ -50,6 +50,25 @@ describe('a bot or task never gives its person’s say-so', () => {
     expect(cliTokenDenied(agent, 'GET', '/teams/t1/avatar')).toBeNull()
   })
 
+  test('waiting messages and held drafts are changed by the person or a personal token only', () => {
+    const queue = '/agent/conversations/c1/queue'
+
+    for (const [method, path] of [
+      ['DELETE', `${queue}/m1`],
+      ['PUT', `${queue}/order`],
+      ['POST', `${queue}/m1/computer-wait`],
+      ['POST', '/agent/conversations/c1/mexerica-queue/order'],
+      ['GET', '/agent/conversations/c1/computer-waits/w1/draft'],
+      ['DELETE', '/agent/conversations/c1/computer-waits/w1/draft'],
+    ] as const) {
+      expect(cliTokenDenied(run, method, path)).not.toBeNull()
+      expect(cliTokenDenied(agent, method, path)).not.toBeNull()
+      expect(cliTokenDenied(personal, method, path)).toBeNull()
+    }
+    expect(cliTokenDenied(run, 'GET', queue)).toBeNull()
+    expect(cliTokenDenied(agent, 'POST', '/agent/conversations/c1/computer-waits')).toBeNull()
+  })
+
   test('question cards are answered and resolved by the person or a personal token only', () => {
     for (const path of [
       '/agent/conversations/c1/decisions/q1/answer',
