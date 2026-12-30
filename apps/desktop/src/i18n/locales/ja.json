@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "ステップ 2 で作成した CAM ロールの ARN。",
   "The ARN of the RAM OIDC provider from step 1.": "ステップ 1 の RAM OIDC プロバイダーの ARN。",
   "The ARN of the RAM role you created in step 2.": "ステップ 2 で作成した RAM ロールの ARN。",
+  "The Agent does not receive this note.": "このメモはエージェントに送られません。",
   "The Agent was told to continue.": "エージェントに続行を伝えました。",
   "The Bot also gets {identifier} and reads the rest in Linear.": "エージェントには {identifier} も渡され、残りは Linear で読み取ります。",
   "The Bot answered": "エージェントが回答しました",

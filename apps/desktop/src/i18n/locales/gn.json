@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "Pe ARN pe CAM rembiaporã rehegua remoheñóiva’ekue 2ha tembiaporãme.",
   "The ARN of the RAM OIDC provider from step 1.": "Pe ARN RAM OIDC puruhára rehegua 1 guive.",
   "The ARN of the RAM role you created in step 2.": "Pe ARN RAM rembiaporã rehegua rejapovaꞌekue 2ha tembiaporãme.",
+  "The Agent does not receive this note.": "Pe Agente ndohupytýi ko nota.",
   "The Agent was told to continue.": "Oñemomarandúma Agente-pe osegui hag̃ua.",
   "The Bot also gets {identifier} and reads the rest in Linear.": "Agente ohupyty avei {identifier} ha olee hembýva Linear-pe.",
   "The Bot answered": "Pe Agente ombohovái",

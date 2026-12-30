@@ -1,6 +1,8 @@
 import { listConversations } from '../../agent/conversations-list'
 import { getConversation } from '../../agent/conversations'
 import { listTeams } from '../../atlas/teams'
+import { requestContext } from '../../auth/request-context'
+import { forgetConversationReminder } from '../return-reminder/channels'
 
 import { confirmLater, dropChat, keepChat, keepListing, keepOnlyTeams } from './keep'
 import { keptAccount } from './session'
@@ -39,6 +41,7 @@ export async function getConversationKept(
   ...[sessionId, teamId, options]: Parameters<typeof getConversation>
 ): ReturnType<typeof getConversation> {
   const account = await keptAccount()
+  const owner = account ?? (await requestContext().catch(() => null))
 
   try {
     const detail = await getConversation(sessionId, teamId, options)
@@ -47,6 +50,12 @@ export async function getConversationKept(
 
     return detail
   } catch (error) {
+    if (
+      owner &&
+      !owner.signal.aborted &&
+      ['forbidden', 'not_found'].includes(String((error as { code?: unknown } | null)?.code))
+    )
+      forgetConversationReminder(owner, sessionId, teamId)
     dropChat(account, sessionId, error)
     throw error
   }

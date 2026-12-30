@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "ARN роли CAM, созданной на шаге 2.",
   "The ARN of the RAM OIDC provider from step 1.": "ARN поставщика RAM OIDC из шага 1.",
   "The ARN of the RAM role you created in step 2.": "ARN роли RAM, созданной на шаге 2.",
+  "The Agent does not receive this note.": "Агент не получит эту заметку.",
   "The Agent was told to continue.": "Агенту сообщили, что можно продолжать.",
   "The Bot also gets {identifier} and reads the rest in Linear.": "Агент также получает {identifier} и читает остальное в Linear.",
   "The Bot answered": "Агент ответил",

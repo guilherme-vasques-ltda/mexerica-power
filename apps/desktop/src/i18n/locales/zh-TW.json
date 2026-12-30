@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "你在步驟 2 建立的 CAM 角色 ARN。",
   "The ARN of the RAM OIDC provider from step 1.": "步驟 1 的 RAM OIDC 提供者 ARN。",
   "The ARN of the RAM role you created in step 2.": "你在步驟 2 建立的 RAM 角色 ARN。",
+  "The Agent does not receive this note.": "代理不會收到這則備註。",
   "The Agent was told to continue.": "已通知智慧體繼續。",
   "The Bot also gets {identifier} and reads the rest in Linear.": "智慧體也會收到 {identifier}，並在 Linear 中讀取其餘內容。",
   "The Bot answered": "智慧體已回覆",

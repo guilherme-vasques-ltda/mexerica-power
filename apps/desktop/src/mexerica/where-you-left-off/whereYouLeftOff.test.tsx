@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { afterEach, beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
@@ -277,9 +280,32 @@ test('the Appearance switch starts on and saves the choice on this device', asyn
 })
 
 test('a private return reminder works without new messages or the return summary', async () => {
-  const { saveReminder } = await import('../return-reminder/store')
+  const { reminderStore } = await import('../../../electron/mexerica/return-reminder/store')
+  const { setStorageAccount } = await import('../../app/accountStorage.ts')
   const { useReturnReminderCard } = await import('../return-reminder/ReturnReminderCard')
   const scope = { userId: 'u1', teamId: 'team', sessionId: 's1' }
+  const account = 'u1@https://one.invalid'
+  const directory = mkdtempSync(join(tmpdir(), 'return-reminder-ui-'))
+  const store = reminderStore(join(directory, 'notes.json'), () => clock)
+  const address = [account, scope.teamId, scope.sessionId] as const
+
+  setStorageAccount(account)
+  Object.assign(dom, {
+    api: {
+      mexericaReturnReminder: async (
+        who: string,
+        where: typeof scope,
+        { action }: { action: string },
+      ) => {
+        assert.equal(who, account)
+        assert.deepEqual(where, scope)
+        if (action === 'take' && focused) return store.take(address)
+        if (action === 'leave') return store.leave(address)
+
+        return null
+      },
+    },
+  })
 
   function ReminderHost({ visible }: { visible: boolean }) {
     return useReturnReminderCard(scope, visible)
@@ -292,24 +318,30 @@ test('a private return reminder works without new messages or the return summary
       await Promise.resolve()
     })
 
-  await act(async () => {
-    setWhereYouLeftOff(false)
-    await saveReminder(scope, 'Check the shipping quote', null, clock)
-    root.render(createElement(ReminderHost, { visible: true }))
-  })
-  assert.equal(card(), null)
-  await changeFocus(false)
-  clock += 29 * MINUTE
-  await changeFocus(true)
-  assert.equal(card(), null)
-  await changeFocus(false)
-  clock += 30 * MINUTE
-  await changeFocus(true)
-  assert.match(card()?.textContent ?? '', /Check the shipping quote/)
-  await act(() => button('Dismiss').click())
-  assert.equal(card(), null)
-  await changeFocus(false)
-  clock += 30 * MINUTE
-  await changeFocus(true)
-  assert.equal(card(), null)
+  try {
+    await act(() => {
+      setWhereYouLeftOff(false)
+      store.save(address, 'Check the shipping quote', null)
+      root.render(createElement(ReminderHost, { visible: true }))
+    })
+    assert.equal(card(), null)
+    await changeFocus(false)
+    clock += 29 * MINUTE
+    await changeFocus(true)
+    assert.equal(card(), null)
+    await changeFocus(false)
+    clock += 30 * MINUTE
+    await changeFocus(true)
+    assert.match(card()?.textContent ?? '', /Check the shipping quote/)
+    await act(() => button('Dismiss').click())
+    assert.equal(card(), null)
+    await changeFocus(false)
+    clock += 30 * MINUTE
+    await changeFocus(true)
+    assert.equal(card(), null)
+  } finally {
+    Object.assign(dom, { api: undefined })
+    setStorageAccount(null)
+    rmSync(directory, { recursive: true, force: true })
+  }
 })

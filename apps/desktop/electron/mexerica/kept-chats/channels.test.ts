@@ -34,6 +34,10 @@ const account = () => ({
 })
 const nina = { api: 'https://a.example', userInfo: { id: 'nina' } }
 
+mock.module('../return-reminder/channels.ts', {
+  namedExports: { forgetConversationReminder: () => {} },
+})
+
 mock.module('electron', {
   namedExports: {
     app: { getPath: () => data },

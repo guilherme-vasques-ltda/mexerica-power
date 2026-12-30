@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "2단계에서 만든 CAM 역할의 ARN입니다.",
   "The ARN of the RAM OIDC provider from step 1.": "1단계의 RAM OIDC 공급자 ARN입니다.",
   "The ARN of the RAM role you created in step 2.": "2단계에서 만든 RAM 역할의 ARN입니다.",
+  "The Agent does not receive this note.": "이 메모는 에이전트에게 전달되지 않습니다.",
   "The Agent was told to continue.": "에이전트에게 계속하라고 알렸습니다.",
   "The Bot also gets {identifier} and reads the rest in Linear.": "에이전트는 {identifier}도 받고 나머지는 Linear에서 읽어요.",
   "The Bot answered": "에이전트가 답했습니다",

@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "ARN ของบทบาท CAM ที่คุณสร้างในขั้นตอนที่ 2",
   "The ARN of the RAM OIDC provider from step 1.": "ARN ของผู้ให้บริการ RAM OIDC จากขั้นตอนที่ 1",
   "The ARN of the RAM role you created in step 2.": "ARN ของบทบาท RAM ที่คุณสร้างในขั้นตอนที่ 2",
+  "The Agent does not receive this note.": "เอเจนต์จะไม่ได้รับโน้ตนี้",
   "The Agent was told to continue.": "แจ้งเอเจนต์ให้ทำต่อแล้ว",
   "The Bot also gets {identifier} and reads the rest in Linear.": "เอเจนต์จะได้รับ {identifier} ด้วย และอ่านส่วนที่เหลือใน Linear",
   "The Bot answered": "เอเจนต์ตอบแล้ว",

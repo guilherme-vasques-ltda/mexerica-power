@@ -397,7 +397,7 @@ It uses only what the app already has: no AI writes it and nothing extra is spen
 
 ### A reminder when you return
 
-On Desktop, choose **Remind on return** in a conversation's header. Write a private note and save it. It appears once above the message box the next time you open the conversation after at least 30 minutes away, even if it has no new messages. It stays on this device. Before you return, use the same button to edit or remove it. Its switch is in **Settings → Appearance → Return reminders**.
+On Desktop, choose **Remind on return** in a conversation's header. Write a note and save it. It stays on that computer, separately for each account and server, and is never sent to the Agent. It appears once above the message box when you return to a focused window after at least 30 minutes away, even with no new messages. Use the same button to edit or remove a pending note. Signing out or deleting the conversation removes it; a deletion made elsewhere takes effect here when the app confirms it. Nothing is shown while Broadcast mode is on. Turn off the feature in **Settings → Appearance → Return reminders**.
 
 ## Summarize conversation (Desktop)
 

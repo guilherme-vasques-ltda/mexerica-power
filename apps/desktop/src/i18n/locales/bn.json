@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "ধাপ 2 এ আপনার তৈরি করা CAM ভূমিকার ARN।",
   "The ARN of the RAM OIDC provider from step 1.": "ধাপ 1 থেকে RAM OIDC প্রদানকারীর ARN।",
   "The ARN of the RAM role you created in step 2.": "ধাপ 2 এ আপনার তৈরি করা RAM ভূমিকার ARN।",
+  "The Agent does not receive this note.": "এজেন্ট এই নোটটি পায় না।",
   "The Agent was told to continue.": "এজেন্টকে চালিয়ে যেতে জানানো হয়েছে।",
   "The Bot also gets {identifier} and reads the rest in Linear.": "এজেন্ট {identifier}-ও পায় এবং বাকিটা Linear-এ পড়ে।",
   "The Bot answered": "এজেন্ট উত্তর দিয়েছে",

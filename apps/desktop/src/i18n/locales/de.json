@@ -11261,6 +11261,7 @@
   "The ARN of the CAM role you created in step 2.": "Der ARN der CAM-Rolle, die du in Schritt 2 erstellt hast.",
   "The ARN of the RAM OIDC provider from step 1.": "Der ARN des RAM-OIDC-Anbieters aus Schritt 1.",
   "The ARN of the RAM role you created in step 2.": "Der ARN der RAM-Rolle, die du in Schritt 2 erstellt hast.",
+  "The Agent does not receive this note.": "Der Agent erhält diese Notiz nicht.",
   "The Agent was told to continue.": "Der Agent weiß Bescheid und macht weiter.",
   "The Bot also gets {identifier} and reads the rest in Linear.": "Der Agent bekommt auch {identifier} und liest den Rest in Linear.",
   "The Bot answered": "Der Agent antwortete",
