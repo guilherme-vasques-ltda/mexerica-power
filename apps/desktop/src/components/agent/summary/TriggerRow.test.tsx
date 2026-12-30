@@ -85,7 +85,7 @@ test('without the field, as from an older server or with the setting off, nothin
 })
 
 test('waiting requests show a count and an opportunity, without a completion claim', async () => {
-  const heldView = { count: 2, nextEligibleAt: '2030-12-01T01:00:00Z' }
+  const heldView = { count: 2, nextEligibleAt: new Date(Date.now() + 60_000).toISOString() }
   const row = await mount({ ...trigger, heldView }, false)
 
   assert.ok(row.text.includes('Waiting at last check · 2'), row.text)
