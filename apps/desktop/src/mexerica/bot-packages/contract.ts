@@ -17,7 +17,7 @@ export type BotPackageCard = {
   skills: PackageItem[]
   commands: PackageItem[]
   memories: string[]
-  routines: string[]
+  routines: { key: string; name: string }[]
   requirements: PackageRequirement[]
 }
 
@@ -28,7 +28,7 @@ export type InstalledBot = { botId: string; packageId: string; version: string; 
 export type PackageNote = { id?: string; text: string }
 export type RequirementState = 'ready' | 'missing' | 'unknown'
 export type RoutineCheck = { key: string } & (
-  { state: 'unverified' | 'unread' } | { state: 'on' | 'off'; id: string; name: string }
+  { state: 'unverified' | 'unread' | 'deleted' } | { state: 'on' | 'off'; id: string; name: string }
 )
 export type BotPackage = {
   packageId: string
@@ -85,7 +85,9 @@ function routineChecks(value: unknown): RoutineCheck[] {
     if ((row.state === 'on' || row.state === 'off') && id && name)
       return [{ key, state: row.state, id, name }]
 
-    return [{ key, state: row.state === 'unread' ? 'unread' : 'unverified' }]
+    return [
+      { key, state: row.state === 'unread' || row.state === 'deleted' ? row.state : 'unverified' },
+    ]
   })
 }
 

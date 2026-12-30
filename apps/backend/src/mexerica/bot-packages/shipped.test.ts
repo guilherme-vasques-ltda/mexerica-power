@@ -10,7 +10,6 @@ import { shipsRoutinesOff } from '@/lib/agent/bot-import/manifest'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { packageBlock, withPackageCommand } from './context'
-import { HUMANANA_ROUTINE_KEYS } from './humanana-routines'
 import { installPackage } from './install'
 import { fakePackageDeps, OWNER } from './test-support'
 import { botPackageToolModule } from './tools'
@@ -46,7 +45,6 @@ for (const id of readdirSync(root))
       [bot!.instructions, ...bot!.memories, ...Object.values(files)].join('\n'),
     )
     expect(shipsRoutinesOff(archive.manifest)).toBe(true)
-    if (id === 'humanana') expect(own.routines).toEqual([...HUMANANA_ROUTINE_KEYS])
     expect(own.memories).toHaveLength(bot!.memories.length)
     for (const memory of own.memories) expect(block).not.toContain(memory.text)
     for (const skill of own.skills) {

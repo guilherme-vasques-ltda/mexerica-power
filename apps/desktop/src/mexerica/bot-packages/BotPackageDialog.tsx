@@ -82,7 +82,7 @@ export function BotPackageDialog({
   const installed = installations.data?.filter((bot) => bot.packageId === card.id) ?? []
   const reviewEnabled = packageRoutineReview.use()
   const routineReviewOffered = useRoutineReviewOffer()
-  const review = reviewEnabled && routineReviewOffered && card.id === 'humanana'
+  const review = reviewEnabled && routineReviewOffered && card.routines.length > 0
   const update = useUpdateBotPackage(teamId)
   const { add, busy, error } = useAddPackage(teamId, card, (chatId) => {
     onOpen(chatId)
@@ -162,7 +162,6 @@ export function BotPackageDialog({
         {installed.length > 0 && (
           <section className="space-y-2" aria-label={packageText.have()}>
             <h4 className="font-medium">{packageText.have()}</h4>
-            {review && <p className="text-xs text-tertiary">{packageText.routineHint()}</p>}
             <ul className="space-y-2">
               {installed.map((bot) => (
                 <li
@@ -189,6 +188,7 @@ export function BotPackageDialog({
                     <InstalledRoutineChecks
                       teamId={teamId}
                       bot={bot.botId}
+                      names={card.routines}
                       onNavigate={onNavigate}
                     />
                   )}
@@ -218,7 +218,7 @@ export function BotPackageDialog({
           {card.routines.length > 0 && (
             <Part title={packageText.routines()} count={card.routines.length}>
               <p className="text-xs">{packageText.routinesOff()}</p>
-              <Lines lines={card.routines} />
+              <Lines lines={card.routines.map(({ name }) => name)} />
             </Part>
           )}
           <Part title={packageText.instructions()}>

@@ -5,8 +5,8 @@ import { SummarySection } from '../../components/agent/summary/SummarySection'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
-
 import { t } from '../../i18n'
+import { openBotEditor } from '../bot-settings/openBotEditor'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 
 import { isNewer, mergeNotes } from './contract'
@@ -31,10 +31,13 @@ export function BotPackageSection({
   teamId,
   bot,
   owned,
+  onOpenAutomations,
 }: {
   teamId: string
   bot: string
   owned: boolean
+  /** Inside the Agent's editor: shows its automations there, so a note being written stays. */
+  onOpenAutomations?: () => void
 }) {
   const read = useBotPackage(teamId, bot, owned)
   const offered = useBotPackages()
@@ -43,7 +46,7 @@ export function BotPackageSection({
   const own = read.data
 
   if (!owned) return null
-  if (read.isError)
+  if (read.isError && !own)
     return (
       <SummarySection title={packageText.section()}>
         <ReadFailed text={packageText.readFailed()} onRetry={() => void read.refetch()} />
@@ -97,13 +100,15 @@ export function BotPackageSection({
         {showRoutines && own.routineChecks.length > 0 && (
           <section className="space-y-2" aria-label={packageText.routines()}>
             <h4 className="text-xs font-medium text-secondary">{packageText.routines()}</h4>
-            <p className="text-xs text-tertiary">{packageText.routineHint()}</p>
             <RoutineChecks
               key={bot}
-              bot={bot}
               teamId={teamId}
               routines={own.routineChecks}
+              names={card?.routines ?? []}
               refresh={() => void read.refetch()}
+              onOpenAutomations={(origin) =>
+                onOpenAutomations ? onOpenAutomations() : openBotEditor(bot, 'automations', origin)
+              }
             />
           </section>
         )}

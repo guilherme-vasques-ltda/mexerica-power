@@ -1,6 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { BotTriggers, AdvancedPage, GeneralPage } from '../../components/agent/EditBotPages'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
@@ -72,12 +72,12 @@ export function BotEditor({
   runtimeId: string | undefined
   initialTab?: BotTab
   /** The settings that apply at once, for each tab. */
-  sections: (tab: BotTab) => ReactNode
+  sections: (tab: BotTab, openTab: (tab: BotTab) => void) => ReactNode
 }) {
   const draft = useBotDraft(teamId, bot, title, instructions)
   const { dirty } = draft
   const expanded = botSkillsAndCopy.use()
-  const tabs = expanded ? BOT_TABS : BOT_TABS.filter((id) => id !== 'skills')
+  const tabs: readonly BotTab[] = expanded ? BOT_TABS : BOT_TABS.filter((id) => id !== 'skills')
 
   const first = !expanded && initialTab === 'skills' ? 'connections' : initialTab
   const [tab, setTab] = useState<BotTab>(first)
@@ -87,6 +87,17 @@ export function BotEditor({
   const ask = useCallback((proceed: () => void) => setLeaving({ proceed }), [setLeaving])
 
   useLeaveGuard(dirty, ask)
+
+  const list = useRef<HTMLDivElement>(null)
+  const show = (next: BotTab) => {
+    setTab(next)
+    setSeen((held) => new Set([...held, next]))
+  }
+  // What asked for the tab hides with its own, so the focus goes on to the tab.
+  const openTab = (next: BotTab) => {
+    show(next)
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[tabs.indexOf(next)]?.focus()
+  }
 
   const content: Record<BotTab, ReactNode> = {
     general: (
@@ -139,14 +150,9 @@ export function BotEditor({
 
   return (
     <>
-      <Tabs.Root
-        value={tab}
-        onValueChange={(next: BotTab) => {
-          setTab(next)
-          setSeen((held) => new Set([...held, next]))
-        }}
-      >
+      <Tabs.Root value={tab} onValueChange={show}>
         <Tabs.List
+          ref={list}
           aria-label={t('Edit Bot')}
           className="flex flex-wrap gap-x-5 border-b border-line-control"
         >
@@ -165,7 +171,7 @@ export function BotEditor({
           >
             <div className="peer flex flex-col gap-4">
               {content[id]}
-              {sections(id)}
+              {sections(id, openTab)}
             </div>
             {/* An older server or a missing component can leave a tab with no section at all. */}
             <p className="hidden text-[13px] text-tertiary peer-empty:block">

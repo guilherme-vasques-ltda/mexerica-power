@@ -5,16 +5,17 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { triggerHistory } from '@/lib/agent/trigger-history'
+import { triggerHistory, writeTrigger } from '@/lib/agent/trigger-history'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { HUMANANA_ROUTINE_KEYS, readHumananaRoutines } from './humanana-routines'
 import { freshPackage, packageContents } from './model'
+import { readPackageRoutines } from './routine-checks'
 import { botPackages, eraseBotPackages, mongoPackageStore as store } from './store'
 import { packageArchive } from './test-support'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
+const ROUTINE_KEYS = ['rascunhos-do-dia', 'voz-em-dia']
 const NOW = new Date('2026-12-23T12:00:00Z')
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
@@ -62,7 +63,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
   })
 
   test('reads only the same Agent’s own package routines with import history', async () => {
-    const [drafts, voice] = HUMANANA_ROUTINE_KEYS
+    const [drafts, voice] = ROUTINE_KEYS as [string, string]
     const scope = { teamId: owner.teamId, userId: owner.ownerId, targetSessionId: owner.botId }
     const makeRoutine = (key: string, fields: Partial<AgentTrigger> = {}) => ({
       ...scope,
@@ -103,10 +104,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
       )
 
       expect(
-        await readHumananaRoutines(owner, {
+        await readPackageRoutines(owner, {
           ...installed,
-          packageId: 'humanana',
-          routines: [...HUMANANA_ROUTINE_KEYS],
+          routines: ROUTINE_KEYS,
         }),
       ).toEqual([
         {
@@ -122,6 +122,69 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
         agentTriggers().deleteMany({ _id: { $in: triggers.map(({ _id }) => _id) } }),
         triggerHistory().deleteMany({ triggerId: { $in: ids } }),
       ])
+    }
+  })
+
+  test('a deleted routine says so; one moved, never brought or of someone else does not', async () => {
+    const [drafts, voice] = ROUTINE_KEYS as [string, string]
+    const mover = randomUUID()
+    const add = async (key: string) => {
+      const trigger: AgentTrigger & { _id: ObjectId } = {
+        _id: new ObjectId(),
+        teamId: owner.teamId,
+        userId: owner.ownerId,
+        targetSessionId: owner.botId,
+        name: key,
+        triggerType: 'cron',
+        cronExpression: '0 9 * * *',
+        messageTemplate: 'Review.',
+        enabled: false,
+        createdAt: NOW,
+        updatedAt: NOW,
+        dedupeKey: `bot-import:${randomBytes(32).toString('hex')}:bot:humanana:${key}`,
+      }
+
+      await writeTrigger(
+        { after: trigger, by: { actorId: owner.ownerId, via: 'bot_import' } },
+        async (session) => {
+          await agentTriggers().insertOne(trigger, { session })
+
+          return true
+        },
+      )
+
+      return trigger
+    }
+    const read = async (over: Partial<typeof owner> = {}, routines = ROUTINE_KEYS) =>
+      (await readPackageRoutines({ ...owner, ...over }, { routines })).map(({ state }) => state)
+    const stored = async () =>
+      JSON.stringify([
+        await agentTriggers().find({ teamId: owner.teamId }).toArray(),
+        await triggerHistory().find({ teamId: owner.teamId }).toArray(),
+      ])
+
+    try {
+      const [first, second] = [await add(drafts), await add(voice)]
+
+      expect(await read()).toEqual(['off', 'off'])
+      await writeTrigger(
+        { before: second, by: { actorId: owner.ownerId, via: 'request' } },
+        async (session) =>
+          (await agentTriggers().deleteOne({ _id: second._id }, { session })).deletedCount === 1,
+      )
+      const before = await stored()
+
+      expect(await read()).toEqual(['off', 'deleted'])
+      for (const over of [{ ownerId: 'other' }, { teamId: 'other' }, { botId: mover }])
+        expect(await read(over)).toEqual(['unverified', 'unverified'])
+      expect(await read({}, [voice, 'never-brought'])).toEqual(['unverified', 'unverified'])
+      expect(await stored()).toBe(before)
+      await agentTriggers().updateOne({ _id: first._id }, { $set: { targetSessionId: mover } })
+      expect(await read()).toEqual(['unverified', 'deleted'])
+      expect(await read({ botId: mover })).toEqual(['unverified', 'unverified'])
+    } finally {
+      await agentTriggers().deleteMany({ teamId: owner.teamId })
+      await triggerHistory().deleteMany({ teamId: owner.teamId })
     }
   })
 })

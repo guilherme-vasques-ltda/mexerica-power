@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { HUMANANA_ROUTINE_KEYS, matchHumananaRoutines } from './humanana-routines'
+import { matchPackageRoutines } from './routine-checks'
 
+const ROUTINE_KEYS = ['rascunhos-do-dia', 'voz-em-dia']
 const botId = 'humanana-agent'
-const [draftsKey, voiceKey] = HUMANANA_ROUTINE_KEYS
+const [draftsKey, voiceKey] = ROUTINE_KEYS as [string, string]
 const batch = 'a'.repeat(64)
 const drafts = {
   _id: new ObjectId(),
@@ -22,7 +23,7 @@ const voice = {
 test('checks the current name and state by import identity, including routines from updates', () => {
   const imported = new Set([drafts._id.toHexString(), voice._id.toHexString()])
 
-  expect(matchHumananaRoutines(HUMANANA_ROUTINE_KEYS, botId, [drafts, voice], imported)).toEqual([
+  expect(matchPackageRoutines(ROUTINE_KEYS, botId, [drafts, voice], imported)).toEqual([
     { key: draftsKey, state: 'on', id: drafts._id.toHexString(), name: drafts.name },
     { key: voiceKey, state: 'off', id: voice._id.toHexString(), name: voice.name },
   ])
@@ -33,9 +34,7 @@ test('a matching name, a caller-supplied key and an update key for another Bot d
   const named = { ...drafts, _id: new ObjectId(), dedupeKey: undefined }
   const imported = new Set([named._id.toHexString(), wrongBot._id.toHexString()])
 
-  expect(
-    matchHumananaRoutines(HUMANANA_ROUTINE_KEYS, botId, [drafts, named, wrongBot], imported),
-  ).toEqual([
+  expect(matchPackageRoutines(ROUTINE_KEYS, botId, [drafts, named, wrongBot], imported)).toEqual([
     { key: draftsKey, state: 'unverified' },
     { key: voiceKey, state: 'unverified' },
   ])
@@ -49,7 +48,7 @@ test('multiple verified matches leave the routine unverified', () => {
   }
   const imported = new Set([drafts._id.toHexString(), duplicate._id.toHexString()])
 
-  expect(matchHumananaRoutines([draftsKey], botId, [drafts, duplicate], imported)).toEqual([
+  expect(matchPackageRoutines([draftsKey], botId, [drafts, duplicate], imported)).toEqual([
     { key: draftsKey, state: 'unverified' },
   ])
 })

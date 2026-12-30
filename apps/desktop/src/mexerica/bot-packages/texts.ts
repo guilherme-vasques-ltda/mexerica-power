@@ -14,7 +14,6 @@ export const packageText = {
   notesHint: () =>
     t('Notes for you. The Bot does not read them. What it must follow goes in its instructions.'),
   routines: () => t('Routines'),
-  routineHint: () => t('Both routines need Gmail. Check the account before turning them on.'),
   routinesOff: () => t('They arrive turned off. You choose which ones to turn on.'),
   instructions: () => t('Instructions'),
   connections: () => t('Connections it uses'),

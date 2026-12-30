@@ -23,7 +23,10 @@ const card: BotPackageCard = {
   skills: [{ key: 'review-text', description: 'How to review', needs: [] }],
   commands: [{ key: 'review', description: 'Reviews a text', needs: ['gmail'] }],
   memories: ['Prefer short sentences'],
-  routines: ['Daily review'],
+  routines: [
+    { key: 'rascunhos-do-dia', name: 'Rascunhos do dia' },
+    { key: 'voz-em-dia', name: 'Voz em dia' },
+  ],
   requirements: [
     { provider: 'gmail', required: true, reason: 'Read drafts' },
     { provider: 'notion', required: false, reason: 'Read pages' },
@@ -49,6 +52,7 @@ let routineReviewOffered = false
 let catalogCard = card
 let installed: unknown[] = []
 let conflict = false
+let offline = false
 let elsewhere: (typeof installedPackage & { routineChecks?: unknown[] }) | null = null
 const calls: Call[] = []
 const updates: string[][] = []
@@ -75,6 +79,7 @@ Object.defineProperty(dom, 'api', {
       if (path.endsWith('/installed')) return { ok: true, body: { bots: installed } }
       if (method === 'PUT' && conflict) return { ok: false, status: 409, code: 'package_changed' }
       if (path.includes('/bots/plain')) return { ok: false, status: 404 }
+      if (offline) return { ok: false, status: 503 }
 
       return { ok: true, body: snapshots.get(path) ?? elsewhere ?? installedPackage }
     },
@@ -135,7 +140,7 @@ const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 const { BotPackageRows } = await import('./BotPackageRows')
 const { BotPackageSection } = await import('./BotPackageSection')
-const { useBotPackages, usePackageCommands } = await import('./use-bot-packages')
+const { refreshPackages, useBotPackages, usePackageCommands } = await import('./use-bot-packages')
 const { noteTopicOf, resetBotTopicNotes } = await import('../bot-topics/topicOf')
 
 const Rows = ({ onNavigate }: { onNavigate?: () => void }) => (
@@ -200,6 +205,7 @@ afterEach(async () => {
   routineReviewOffered = false
   catalogCard = card
   conflict = false
+  offline = false
   elsewhere = null
   resetBotTopicNotes()
   installed = []
@@ -225,7 +231,7 @@ test('the sheet shows everything the Bot brings and needs before it is added', a
     'How to review',
     '/review',
     'Prefer short sentences',
-    'Daily review',
+    'Rascunhos do dia',
     'Review carefully.',
     'They arrive turned off.',
     'without any account or key',
@@ -294,7 +300,13 @@ test('the Humanana package compares routine states and Gmail access across its i
   assert.ok(!calls.some(({ path }) => path.endsWith('/bots/other')))
   await press('Open Second drafts')
   assert.deepEqual(opened, [['team', 'trigger-second']])
-  await press('Open automations')
+  // Every Agent has its way to the list, where a routine is turned on.
+  const lists = [...dom.document.querySelectorAll('button')].filter(
+    (item) => item.textContent === 'Open automations',
+  )
+
+  assert.equal(lists.length, 2)
+  await act(async () => lists[1]?.click())
   assert.deepEqual(openedEditors, [['second', 'automations']])
   assert.deepEqual(closed, ['picker'])
   assert.ok(calls.every(({ method }) => method === 'GET'))
@@ -312,6 +324,7 @@ test('a Bot of someone else asks nothing, and one from no package shows nothing'
 })
 
 test('Humanana opens a verified routine by id and sends an unverified one to the same Agent’s settings', async () => {
+  catalogCard = { ...card, id: 'humanana' }
   elsewhere = {
     ...installedPackage,
     packageId: 'humanana',
@@ -322,13 +335,7 @@ test('Humanana opens a verified routine by id and sends an unverified one to the
   }
   await render(<BotPackageSection teamId="team" bot="bot" owned />)
 
-  for (const text of [
-    'My drafts',
-    'Off',
-    'Monthly writing voice review',
-    'Unverified',
-    'need Gmail',
-  ])
+  for (const text of ['My drafts', 'Off', 'Voz em dia', 'Unverified'])
     assert.ok(page().includes(text), text)
   await press('Open My drafts')
   assert.deepEqual(opened, [['team', 'imported-trigger']])
@@ -350,6 +357,55 @@ test('a failed routine read offers a retry and never links an unchecked result',
 
   await press('Try again')
   assert.equal(calls.length, before + 1)
+})
+
+test('any package with routines is checked, and a deleted one says so', async () => {
+  elsewhere = {
+    ...installedPackage,
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'off', id: 'imported-trigger', name: 'My drafts' },
+      { key: 'voz-em-dia', state: 'deleted' },
+    ],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+
+  const row = [...dom.document.querySelectorAll('li')].find((item) =>
+    item.textContent?.includes('Voz em dia'),
+  )
+
+  assert.match(row?.textContent ?? '', /Deleted/u)
+  assert.equal(row?.querySelector('button'), null)
+  assert.ok(!page().includes('Unverified'))
+  assert.ok(button('Open automations'))
+})
+
+test('a note being written survives a failed new reading and the way to the automations', async () => {
+  const shown: string[] = []
+
+  elsewhere = {
+    ...installedPackage,
+    routineChecks: [{ key: 'rascunhos-do-dia', state: 'off', id: 'one', name: 'My drafts' }],
+  }
+  await render(
+    <BotPackageSection
+      teamId="team"
+      bot="bot"
+      owned
+      onOpenAutomations={() => shown.push('automations')}
+    />,
+  )
+  await press('Add note')
+  const notes = () => dom.document.querySelectorAll('textarea').length
+
+  assert.equal(notes(), 3)
+  offline = true
+  await act(() => refreshPackages('team'))
+  await settle()
+  assert.equal(notes(), 3)
+  await press('Open automations')
+  assert.deepEqual(shown, ['automations'])
+  assert.deepEqual(openedEditors, [])
+  assert.equal(notes(), 3)
 })
 
 test('the owner deletes a starting note, and only that is sent', async () => {

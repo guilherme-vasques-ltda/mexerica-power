@@ -1,16 +1,28 @@
 import { t } from '../../i18n'
+import { openBotEditor } from '../bot-settings/openBotEditor'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 
+import { providerName } from './contract'
 import { RoutineChecks } from './RoutineChecks'
 import { useBotPackage } from './use-bot-packages'
+
+import type { BotPackageCard, RequirementState } from './contract'
+
+const access: Record<RequirementState, () => string> = {
+  ready: () => t('Allowed'),
+  missing: () => t('Unavailable'),
+  unknown: () => t('Could not check'),
+}
 
 export function InstalledRoutineChecks({
   teamId,
   bot,
+  names,
   onNavigate,
 }: {
   teamId: string
   bot: string
+  names: BotPackageCard['routines']
   onNavigate: () => void
 }) {
   const read = useBotPackage(teamId, bot, true)
@@ -23,21 +35,22 @@ export function InstalledRoutineChecks({
 
   if (!own) return <p className="text-xs text-tertiary">{t('Unverified')}</p>
 
-  const gmail = own.requirements.find(({ provider }) => provider === 'gmail')?.state
-  const access =
-    gmail === 'ready' ? t('Allowed') : gmail === 'missing' ? t('Unavailable') : t('Could not check')
-
   return (
     <div className="space-y-2">
-      <p className="text-xs text-secondary">
-        {t('Gmail access for this Agent')} · {access}
-      </p>
+      {own.requirements.map(({ provider, state }) => (
+        <p key={provider} className="text-xs text-secondary">
+          <bdi>{providerName(provider)}</bdi> · {access[state]()}
+        </p>
+      ))}
       <RoutineChecks
         teamId={teamId}
-        bot={bot}
         routines={own.routineChecks}
+        names={names}
         refresh={refresh}
-        onNavigate={onNavigate}
+        onOpenAutomations={() => {
+          onNavigate()
+          openBotEditor(bot, 'automations')
+        }}
       />
     </div>
   )

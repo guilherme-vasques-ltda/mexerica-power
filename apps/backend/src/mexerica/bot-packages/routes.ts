@@ -19,9 +19,9 @@ import { ownBot } from '@/mexerica/transcription/bot-tools-routes'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
 import { livePackageDeps, readPackage } from './context'
-import { readHumananaRoutines } from './humanana-routines'
 import { updatePackage } from './install'
 import { PACKAGE_LIMITS, editedMemories, missingProviders, textHash } from './model'
+import { readPackageRoutines } from './routine-checks'
 import { packageUpdateSteps } from './update-steps'
 
 import type { PackageContext, PackageDeps } from './context'
@@ -86,7 +86,7 @@ export function createBotPackageRoutes(deps: PackageDeps = livePackageDeps) {
   const view = async ({ installed, source, owner }: PackageContext) => {
     const [ready, routineChecks] = await Promise.all([
       installed.requirements.length ? deps.ready(source) : new Set<string>(),
-      readHumananaRoutines(owner, installed),
+      readPackageRoutines(owner, installed),
     ])
 
     return { ...packageView(installed, ready), ...(routineChecks.length ? { routineChecks } : {}) }

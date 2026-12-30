@@ -51,6 +51,7 @@ test('the package can link only routine results with a known state and an automa
       { key: 'voz-em-dia', state: 'on', name: 'Review' },
       { key: 'other', state: 'later', name: 'Other', id: 'other' },
       { key: 'unread', state: 'unread', id: 'untrusted' },
+      { key: 'gone', state: 'deleted', id: 'untrusted' },
     ],
   })
 
@@ -59,6 +60,7 @@ test('the package can link only routine results with a known state and an automa
     { key: 'voz-em-dia', state: 'unverified' },
     { key: 'other', state: 'unverified' },
     { key: 'unread', state: 'unread' },
+    { key: 'gone', state: 'deleted' },
   ])
 })
 

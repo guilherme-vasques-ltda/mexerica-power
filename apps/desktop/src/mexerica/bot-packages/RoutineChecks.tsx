@@ -2,49 +2,47 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { openBotEditor } from '../bot-settings/openBotEditor'
 import { TriggerEditModal } from '../trigger-editor/TriggerEditModal'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 
-import type { RoutineCheck } from './contract'
+import type { BotPackageCard, RoutineCheck } from './contract'
 
-const titles: Readonly<Record<string, () => string>> = {
-  'rascunhos-do-dia': () => t('Daily drafts'),
-  'voz-em-dia': () => t('Monthly writing voice review'),
-}
 const statuses: Record<RoutineCheck['state'], () => string> = {
   on: () => t('On'),
   off: () => t('Off'),
   unverified: () => t('Unverified'),
   unread: () => t('Could not check'),
+  deleted: () => t('Deleted'),
 }
 
 /** A read-only check in the package. The existing editor owns changes to a routine. */
 export function RoutineChecks({
   teamId,
-  bot,
   routines,
+  names,
   refresh,
-  onNavigate,
+  onOpenAutomations,
 }: {
   teamId: string
-  bot: string
   routines: readonly RoutineCheck[]
+  /** What the package calls each routine, for one the server could not identify. */
+  names: BotPackageCard['routines']
   refresh: () => void
-  onNavigate?: () => void
+  /** The Agent's list of automations, the one place that turns a routine on. */
+  onOpenAutomations: (origin: HTMLElement) => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const unread = routines.some(({ state }) => state === 'unread')
-  const unverified = routines.length === 0 || routines.some(({ state }) => state === 'unverified')
 
   return (
     <div className="space-y-2">
       {routines.length === 0 && <p className="text-xs text-tertiary">{t('Unverified')}</p>}
       <ul className="space-y-2">
         {routines.map((routine) => {
-          const title = 'name' in routine ? routine.name : titles[routine.key]?.()
-
-          if (!title) return null
+          const title =
+            'name' in routine
+              ? routine.name
+              : (names.find(({ key }) => key === routine.key)?.name ?? routine.key)
 
           return (
             <li key={routine.key} className="flex flex-wrap items-center justify-between gap-2">
@@ -69,18 +67,9 @@ export function RoutineChecks({
         })}
       </ul>
       {unread && <ReadFailed text={t('Could not check routines')} onRetry={refresh} />}
-      {(unread || unverified) && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={(event) => {
-            onNavigate?.()
-            openBotEditor(bot, 'automations', onNavigate ? undefined : event.currentTarget)
-          }}
-        >
-          {t('Open automations')}
-        </Button>
-      )}
+      <Button size="sm" variant="ghost" onClick={(event) => onOpenAutomations(event.currentTarget)}>
+        {t('Open automations')}
+      </Button>
       {open && (
         <TriggerEditModal
           teamId={teamId}
