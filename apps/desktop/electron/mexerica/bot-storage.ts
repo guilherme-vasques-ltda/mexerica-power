@@ -163,12 +163,13 @@ export const botStorageChannels = {
     sessionId: string,
     artifactId: string,
     version: number,
+    fileId?: string,
   ) => {
     const account = await agentAccount()
     const asAccount: StorageRequest = (method, path, body) =>
       callJson(method, path, body, LINK_TIMEOUT_MS, account)
 
-    return botPageLink(asAccount, account.api, teamId, sessionId, artifactId, version)
+    return botPageLink(asAccount, account.api, teamId, sessionId, artifactId, version, fileId)
   },
   'mexerica:botStorageBytes': (
     _e: unknown,

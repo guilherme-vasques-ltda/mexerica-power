@@ -40,9 +40,13 @@ export function pageLinkPath(
   teamId: string | undefined,
   artifactId: string,
   version: number,
+  fileId?: string,
 ) {
   const page = encodeURIComponent(safeId(artifactId))
   const number = encodeURIComponent(String(version))
 
-  return botStoragePath(sessionId, `prototypes/${page}/versions/${number}/link`, { teamId })
+  return botStoragePath(sessionId, `prototypes/${page}/versions/${number}/link`, {
+    teamId,
+    fileId: fileId === undefined ? undefined : safeId(fileId),
+  })
 }

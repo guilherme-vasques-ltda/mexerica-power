@@ -37,9 +37,16 @@ export async function readPreviewFile(ref: Reference) {
 // The reference stays in the tab after the ticket expires. Never serialize a ticket into a draft.
 const opening = new Map<string, Reference>()
 
-export async function previewLink(origin: PageOrigin & { title: string }, revision: PageVersion) {
+export async function previewLink(
+  origin: PageOrigin & { title: string },
+  revision: PageVersion,
+  expectedFileId?: string,
+) {
   const { teamId, botId, artifactId, title } = origin
-  const url = await window.api.mexericaBotPageLink(teamId, botId, artifactId, revision.version)
+  const args = [teamId, botId, artifactId, revision.version] as const
+  const url = expectedFileId
+    ? await window.api.mexericaBotPageLink(...args, expectedFileId)
+    : await window.api.mexericaBotPageLink(...args)
 
   if (revision.fileId && revision.canComment) {
     opening.set(url, { teamId, botId, artifactId, title, ...revision, fileId: revision.fileId })

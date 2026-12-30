@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { ARTIFACT_MAX_CHARS } from '@/lib/agent/tools-skilled/artifact-tool'
 import { AppError } from '@/lib/errors'
 
-import { botAccess, ownedBot } from '../bot-storage/access'
+import { botAccess, ownedBot, teamOf } from '../bot-storage/access'
 import { failed, json, parsed, personOnly } from '../bot-storage/http'
 import { objectUrl, signStorageTicket } from '../bot-storage/ticket'
 
@@ -33,9 +33,11 @@ export function registerPrototypeRoutes(
   const path = '/bots/:sessionId/mexerica-storage/prototypes'
 
   /** The page's versions whose files can still be opened. */
-  const versionsFor = async (c: Context<AuthedEnv>) => {
+  const versionsFor = async (c: Context<AuthedEnv>, exactTeamId?: string) => {
     ready()
     const { space, archived } = await botAccess(c)
+
+    if (exactTeamId && space.teamId !== exactTeamId) return []
     const line = await prototypes().findOne({
       teamId: space.teamId,
       botId: space.ref,
@@ -65,7 +67,15 @@ export function registerPrototypeRoutes(
   // A link for minutes that shows one version in a browser, on an origin of its own.
   app.get(`${path}/:id/versions/:version/link`, async (c) => {
     personOnly(c)
-    const version = (await versionsFor(c)).find((v) => String(v.version) === c.req.param('version'))
+    const fileId = c.req.query('fileId')
+    const teamId = fileId === undefined ? undefined : await teamOf(c)
+
+    if (fileId !== undefined && !teamId) throw new AppError(404, 'not_found', 'File not found')
+    const version = (await versionsFor(c, teamId)).find(
+      (v) =>
+        String(v.version) === c.req.param('version') &&
+        (fileId === undefined || fileId === v.fileId),
+    )
 
     if (!version) throw new AppError(404, 'not_found', 'File not found')
     const { ticket, expiresAt } = signStorageTicket(version.fileId, 'view')

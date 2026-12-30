@@ -340,6 +340,7 @@
   "GET /agent/mexerica-reactions/preference": "user",
   "GET /agent/mexerica-bot-deletions": "user",
   "GET /agent/mexerica-storage/capabilities": "user",
+  "GET /agent/mexerica-storage/prototypes": "user",
   "GET /agent/mexerica-storage/usage": "user",
   "DELETE /agent/mexerica-pages/:id": "user",
   "GET /agent/mexerica-pages": "user",

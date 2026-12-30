@@ -33,7 +33,7 @@ import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/set
 export { BOTS_SECTION }
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
-/** What the person published at mexerica.page (MEP-2210). */
+/** The person's saved Drive pages and web publications. */
 export const PAGES_SECTION = 'you.pages'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
@@ -73,7 +73,7 @@ export type SettingsOffers = {
   berga: boolean
   /** The server keeps the Bots' files: their space and where new ones go. */
   files: boolean
-  /** The server publishes pages. */
+  /** The server offers saved Drive pages or web publishing. */
   pages?: boolean
   /** The server has the page that manages projects. */
   projects?: boolean
@@ -180,7 +180,13 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     'Backblaze B2',
     'Bunny',
   ],
-  [PAGES_SECTION]: [t('Published on the web'), t('Share'), 'mexerica.page', 'HTML'],
+  [PAGES_SECTION]: [
+    t('Published on the web'),
+    t('Share'),
+    t('Saved in Drive'),
+    'mexerica.page',
+    'HTML',
+  ],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],

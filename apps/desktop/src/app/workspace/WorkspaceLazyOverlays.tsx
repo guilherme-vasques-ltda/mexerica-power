@@ -108,6 +108,13 @@ export function LazyWorkspaceSettings({
             ws.setSettingsOpen(false)
             ws.openConversationInNewTab(sessionId, teamId)
           }}
+          onOpenPrivatePage={(url) => {
+            const opened = ws.stableOpenNuphosLinkFromChat(url)
+
+            if (opened) ws.setSettingsOpen(false)
+
+            return opened
+          }}
           onOpenAgentChat={(prompt, options) => {
             ws.setSettingsOpen(false)
             ws.stableOpenAgentChatWithPrompt(prompt, options)

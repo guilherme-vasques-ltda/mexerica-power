@@ -21,7 +21,7 @@ import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
 import { ContactDialog } from '../contact/ContactDialog'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
-import { MyPages } from '../pages/MyPages'
+import { PagesSettings } from '../pages/PagesSettings'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
@@ -42,6 +42,7 @@ import {
   PROJECTS_SECTION,
 } from './catalog'
 
+import type { OpenLink } from '../../components/agent/panel/LocalUrlChip'
 import type { BotEditorRoute } from '../bot-settings/route'
 import type { ComponentType, ReactNode } from 'react'
 
@@ -57,6 +58,7 @@ export type SectionContext = {
   userId: string
   onSelect: (section: string) => void
   onOpenConversation?: (sessionId: string, teamId?: string) => void
+  onOpenPrivatePage?: OpenLink
   onOpenShortcutsHelp?: () => void
 }
 
@@ -201,7 +203,15 @@ export function MexericaSettingsSection({
   const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
   if (Screen) return <Screen />
-  if (section === PAGES_SECTION) return <MyPages onOpenConversation={context.onOpenConversation} />
+  if (section === PAGES_SECTION)
+    return (
+      <PagesSettings
+        teamId={teamId}
+        userId={context.userId}
+        onOpenConversation={context.onOpenConversation}
+        onOpenPrivatePage={context.onOpenPrivatePage}
+      />
+    )
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)

@@ -12,6 +12,7 @@ import { registerGuestReview } from '../drive/review-page'
 import { approvalsOn } from '../drive/approved-source'
 import { registerPublicPages } from '../drive/public-page'
 import { registerDrive } from '../drive/routes'
+import { registerPrototypeLibrary } from '../prototypes/library'
 import { registerPrototypeRoutes } from '../prototypes/routes'
 
 import { botAccess, groupAccess, teamAccess } from './access'
@@ -46,6 +47,7 @@ export function botStorageCapabilities(
     wikiSuggestions?: boolean
     approvedCopies?: boolean
     pages?: boolean
+    pageLibrary?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -83,6 +85,7 @@ export function botStorageCapabilities(
     // The person may publish the pages their Bots make (MEP-2205).
     // `botPagesAssemble`: the server builds the file, so an app that cannot may publish too.
     ...(settings.pages ? { botPages: true, botPagesAssemble: true } : {}),
+    ...(settings.pageLibrary !== false ? { botPageLibrary: true } : {}),
   }
 }
 
@@ -158,6 +161,15 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     },
   )
   registerPrototypeRoutes(app, ready, () => settings().pageComments !== false)
+  registerPrototypeLibrary(
+    app,
+    () => {
+      if (settings().pageLibrary === false) unavailable()
+
+      ready()
+    },
+    () => settings().pageComments !== false,
+  )
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
     if (!settings().botDeletion) unavailable()

@@ -115,8 +115,9 @@ export async function botPageLink(
   sessionId: string,
   artifactId: string,
   version: number,
+  fileId?: string,
 ): Promise<string> {
-  const path = pageLinkPath(sessionId, teamId, artifactId, version)
+  const path = pageLinkPath(sessionId, teamId, artifactId, version, fileId)
   const url = downloadUrl(await request('GET', path), server)
 
   if (!url) throw new Error('The server answered without a page link')

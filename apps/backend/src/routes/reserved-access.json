@@ -1174,6 +1174,7 @@
     "GET /agent/mexerica-queue/capabilities",
     "GET /agent/mexerica-reactions/capabilities",
     "GET /agent/mexerica-storage/capabilities",
+    "GET /agent/mexerica-storage/prototypes",
     "GET /agent/mexerica-storage/usage",
     "DELETE /agent/mexerica-pages/:id",
     "GET /agent/mexerica-pages",

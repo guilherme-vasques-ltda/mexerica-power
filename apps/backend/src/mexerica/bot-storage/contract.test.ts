@@ -61,6 +61,7 @@ test('capabilities are absent while the flag is off, so an app shows nothing new
 test('capabilities announce bot storage once the operator turns it on', async () => {
   enabled = true
   expect(await (await capabilities()).json()).toEqual({
+    botPageLibrary: true,
     botStorage: true,
     botStorageQuota: true,
     botStorageBackup: true,

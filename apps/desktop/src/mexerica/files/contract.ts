@@ -12,6 +12,7 @@ export type StorageCapabilities = {
   botDeletion?: true
   /** The person may publish the pages their Bots make (MEP-2205). */
   pages?: true
+  pageLibrary?: true
 }
 
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
@@ -105,6 +106,7 @@ export function parseStorageCapabilities(raw: unknown): StorageCapabilities {
     ...(raw.botStorageDevice === true ? { device: true } : {}),
     ...(raw.botDeletion === true ? { botDeletion: true } : {}),
     ...(raw.botPages === true ? { pages: true } : {}),
+    ...(raw.botPageLibrary === true ? { pageLibrary: true } : {}),
   }
 }
 

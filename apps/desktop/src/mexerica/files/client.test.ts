@@ -263,6 +263,11 @@ test('a page opens only through the app server, by its plain id and version', as
   assert.deepEqual(asked, [
     'GET /agent/bots/bot/mexerica-storage/prototypes/painel/versions/2/link?teamId=t',
   ])
+  await botPageLink(request, 'https://app.example', 't', 'bot', 'painel', 2, 'exact-file')
+  assert.equal(
+    asked[1],
+    'GET /agent/bots/bot/mexerica-storage/prototypes/painel/versions/2/link?teamId=t&fileId=exact-file',
+  )
   await assert.rejects(botPageLink(request, 'https://other.example', 't', 'bot', 'painel', 2))
   await assert.rejects(botPageLink(request, 'https://app.example', 't', 'bot', '../x', 2))
 })

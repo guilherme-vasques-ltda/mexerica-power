@@ -1,6 +1,9 @@
 // The pages a person publishes at mexerica.page, asked of the server that holds the key (MEP-2209).
 import { safeId } from '../../src/mexerica/files/contract.ts'
 
+import { parsePrivatePages } from './page-library.ts'
+
+import type { PrivatePageList } from './page-library'
 import type { PublicationReview } from './publication-review'
 
 /** One page of a Bot, named the way its Drive names it. */
@@ -69,6 +72,7 @@ export type PagesOp =
   | { kind: 'visibility'; id: string; version: number; visibility: PageVisibility }
   | { kind: 'open'; id: string; slug: string }
   | { kind: 'list' }
+  | { kind: 'library'; teamId: string; after?: string }
   | { kind: 'rename'; id: string; version: number; title: string }
   | { kind: 'delete'; id: string; version: number; purge?: true }
   | { kind: 'renew'; id: string; version: number; expiresAt: number }
@@ -80,7 +84,9 @@ export type PagesResult<K extends PagesOp['kind']> = K extends 'publication'
     ? string
     : K extends 'list'
       ? Publications
-      : null
+      : K extends 'library'
+        ? PrivatePageList
+        : null
 
 export type PagesRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
 
@@ -150,6 +156,15 @@ export async function runPages<Op extends PagesOp>(
       }
       case 'list':
         return parsePublications(await request('GET', '/agent/mexerica-pages'))
+      case 'library': {
+        const teamId = safeId(op.teamId)
+        const query = new URLSearchParams({ teamId })
+
+        if (op.after) query.set('after', op.after)
+        const path = `/agent/mexerica-storage/prototypes?${query.toString()}`
+
+        return parsePrivatePages(await request('GET', path), teamId)
+      }
       case 'rename': {
         const { version, title } = op
 

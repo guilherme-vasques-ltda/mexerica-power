@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { newestFile, pageExpired, runPages } from '../../../shared/mexerica/pages.ts'
 
-import { matchingPages } from './page-search.ts'
+import { matchingPages, matchingPrivatePages } from './page-search.ts'
 
 import type { ListedPage } from '../../../shared/mexerica/pages.ts'
 
@@ -138,4 +138,58 @@ test('an older server never gets a Drive purge flag without the explicit capabil
     seen,
     Array.from({ length: 3 }, () => ['DELETE', endpoint]),
   )
+})
+
+test('search finds private pages by title and Agent together, without matching an id', () => {
+  const first = {
+    ...origin,
+    title: 'Orçamento anual',
+    agentName: 'Operações',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    version: 3,
+    fileId: 'file123',
+    sha256: 'revision',
+    canComment: true,
+  }
+  const second = { ...first, artifactId: 'outra', agentName: 'Vendas' }
+  const found = matchingPrivatePages([first, second], 'OPERACOES orçamento')
+
+  assert.deepEqual(found, [first])
+  assert.deepEqual(matchingPrivatePages([first], 'painel'), [])
+  assert.deepEqual(matchingPrivatePages([first], '  '), [first])
+})
+
+test('private pages stay in the requested team and drop all public or signed addresses', async () => {
+  const page = {
+    ...origin,
+    agentName: 'Agent',
+    title: 'Painel',
+    version: 4,
+    fileId: 'file123',
+    sha256: 'abc',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    canComment: true,
+  }
+  const after = '2026-12-01T00:00:00.000Z:id'
+  const seen: string[] = []
+  const list = await runPages(
+    async (_method, path) => {
+      seen.push(path)
+
+      return {
+        pages: [
+          { ...page, url: 'https://test.mexerica.page' },
+          { ...page, teamId: 't2' },
+        ],
+        next: after,
+      }
+    },
+    SERVER,
+    { kind: 'library', teamId: 't1', after },
+  )
+
+  assert.deepEqual(list, { pages: [page], next: after })
+  assert.deepEqual(seen, [
+    '/agent/mexerica-storage/prototypes?teamId=t1&after=2026-12-01T00%3A00%3A00.000Z%3Aid',
+  ])
 })
