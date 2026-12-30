@@ -26,6 +26,7 @@ import { createTeamNoticeRoutes } from '@/mexerica/team-notice/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { createSpecialistRoutes } from '@/mexerica/berga/specialist/routes'
+import { registerRoutineReconnect } from '@/mexerica/routine-reconnect/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
@@ -372,7 +373,7 @@ teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)
 teamScoped.route('/skills', teamSkillsRoutes)
 teamScoped.route('/berga/specialist', createSpecialistRoutes())
-teamScoped.route('/berga', createBergaRoutes())
+teamScoped.route('/berga', registerRoutineReconnect(createBergaRoutes()))
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
 teamScoped.route('/mexerica-skills-discover', createSkillsDiscoverRoutes())

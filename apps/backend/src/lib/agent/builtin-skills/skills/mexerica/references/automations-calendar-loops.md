@@ -35,6 +35,14 @@ On Desktop, when People and checks by reads are available, edit a scheduled auto
 
 Triggers wake an existing Agent or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
+### Recover a missed schedule after reconnecting on Desktop
+
+If your private routine uses Claude Code on your own computer and asks before acting, the Inbox can show when a run never started because the AI account was disconnected. The calendar keeps each missed time. Reconnecting starts nothing by itself.
+
+For an internal routine with no connectors, after the original account is verified you can choose **Run once** for one updated report or **Wait for the next run**. If the account or the scope cannot be verified, check the routine before running it again. Only the routine’s owner can decide. Editing, pausing, removing access or a newer scheduled run can close the choice. The schedule itself follows the times you set. If the routine is paused, turn it back on yourself. This feature is on by default where the server supports it and can be turned off by the server administrator.
+
+If the server restarts before it queues your choice, the saved choice can still start the same run once. It does not run if your account, access or routine has changed in the meantime.
+
 ### Four trigger types
 
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.

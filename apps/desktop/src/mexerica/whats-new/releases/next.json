@@ -185,6 +185,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "After signing back into the same account, use the Inbox to run an eligible missed private routine once or wait for its next time.",
+        "pt-BR": "Depois de entrar de novo na mesma conta, use a Caixa de entrada para rodar uma rotina privada que perdeu o horário, se disponível, ou esperar o próximo horário.",
+        "pt-PT": "Depois de voltar a iniciar sessão na mesma conta, usa a Caixa de entrada para executar uma rotina privada que perdeu a hora, se estiver disponível, ou aguardar pela próxima execução.",
+        "es": "Al volver a la misma cuenta, usa la Bandeja de entrada para ejecutar una vez una rutina privada que no se ejecutó, si está disponible, o espera al siguiente horario.",
+        "es-AR": "Al volver a la misma cuenta, usá la Bandeja de entrada para ejecutar una vez una rutina privada que no se ejecutó, si está disponible, o esperá al próximo horario.",
+        "fr": "Après avoir retrouvé le même compte, utilisez la Boîte de réception pour lancer une fois une routine privée manquée, si elle est disponible, ou attendre le prochain créneau.",
+        "it": "Dopo essere rientrato nello stesso account, usa la Posta in arrivo per eseguire una volta una routine privata saltata, se disponibile, o aspettare il prossimo orario.",
+        "de": "Melde dich wieder beim selben Konto an und führe eine verpasste private Routine im Posteingang einmal aus, falls sie verfügbar ist, oder warte auf den nächsten Termin.",
+        "pl": "Po ponownym zalogowaniu na to samo konto użyj Skrzynki odbiorczej, by raz uruchomić pominiętą prywatną procedurę, jeśli jest dostępna, lub poczekaj na kolejny termin.",
+        "ru": "Снова войдите в ту же учётную запись и запустите пропущенную частную задачу один раз из Входящих, если она доступна, или дождитесь следующего запуска.",
+        "uk": "Увійдіть знову до того самого облікового запису й один раз запустіть пропущену приватну задачу з Вхідних, якщо вона доступна, або дочекайтеся наступного запуску.",
+        "id": "Setelah masuk lagi ke akun yang sama, gunakan Kotak Masuk untuk menjalankan sekali rutinitas pribadi yang terlewat, jika tersedia, atau tunggu jadwal berikutnya.",
+        "ja": "同じアカウントに再ログインしたら、受信トレイから、対象となる未実行のプライベートルーチンを一度実行するか、次の予定時刻まで待てます。",
+        "ko": "같은 계정으로 다시 로그인한 후 받은 편지함에서 실행 가능한 비공개 루틴을 한 번 실행하거나 다음 예약 시간까지 기다릴 수 있습니다.",
+        "zh-CN": "重新登录同一账号后，可在收件箱中将符合条件的错过的私人例程运行一次，也可以等待下次运行。",
+        "zh-TW": "重新登入同一帳號後，可在收件匣中將符合條件的錯過的私人例行工作執行一次，或等待下次執行。",
+        "th": "เมื่อลงชื่อเข้าใช้บัญชีเดิมอีกครั้ง ให้ไปที่กล่องจดหมายเพื่อเรียกใช้กิจวัตรส่วนตัวที่พลาดไปหนึ่งครั้งหากทำได้ หรือรอรอบถัดไป",
+        "hi": "उसी खाते में फिर से साइन इन करने पर, इनबॉक्स में छूटी हुई निजी रूटीन उपलब्ध हो तो उसे एक बार चलाएँ, या अगली बार का इंतज़ार करें।",
+        "bn": "একই অ্যাকাউন্টে আবার সাইন ইন করে ইনবক্স থেকে পাওয়া গেলে ছুটে যাওয়া ব্যক্তিগত রুটিনটি একবার চালান, অথবা পরের সময় পর্যন্ত অপেক্ষা করুন।",
+        "ur": "اسی اکاؤنٹ میں دوبارہ سائن اِن کرنے کے بعد، ان باکس میں دستیاب ہونے پر چھوٹی ہوئی نجی روٹین ایک بار چلائیں یا اگلے وقت کا انتظار کریں۔",
+        "gn": "Reike jey rire upe cuéntape, eiporu Marandu renda emombaʼapo hag̃ua peteĩ jey ne rembiapo ndohasái vaʼekue ikatúramo, térã ehaʼarõ iñóra oúva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "Open a video in a conversation or in **Video studio** and choose **Video review** to comment on a moment, with a screenshot if you want. **Add to draft** puts it all in the message, for you to send.",
         "pt-BR": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de tela se quiser. **Juntar ao rascunho** põe tudo na mensagem, para você enviar.",
         "pt-PT": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de ecrã se quiser. **Juntar ao rascunho** põe tudo na mensagem, para enviar quando quiser.",
