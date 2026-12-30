@@ -1351,6 +1351,32 @@
         "ur": "کوڈ کا جائزہ تازہ کرنے پر وہ تبصرہ اب نہیں مٹتا جو آپ لکھ رہے ہیں۔",
         "gn": "Embohekopyahúvo código jehechajey, noñemboguemo’ãi pe ñe’ẽmby ehaíva rehegua."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "A project rule you have not saved waits for you when you leave the project and come back.",
+        "pt-BR": "Uma regra que você ainda não salvou espera por você quando sai do projeto e volta.",
+        "pt-PT": "Uma regra que ainda não guardou espera por si quando sai do projeto e volta.",
+        "es": "Una regla del proyecto que aún no guardaste te espera cuando sales del proyecto y vuelves.",
+        "es-AR": "Una regla del proyecto que todavía no guardaste te espera cuando salís del proyecto y volvés.",
+        "fr": "Une règle de projet pas encore enregistrée vous attend quand vous quittez le projet et y revenez.",
+        "it": "Una regola del progetto non ancora salvata ti aspetta quando esci dal progetto e ci torni.",
+        "de": "Eine noch nicht gespeicherte Projektregel wartet auf dich, wenn du das Projekt verlässt und zurückkommst.",
+        "pl": "Niezapisana reguła projektu czeka na Ciebie, gdy wyjdziesz z projektu i wrócisz.",
+        "ru": "Несохранённое правило проекта дождётся вас, если вы выйдете из проекта и вернётесь.",
+        "uk": "Незбережене правило проєкту чекатиме на вас, якщо ви вийдете з проєкту й повернетеся.",
+        "id": "Aturan proyek yang belum Anda simpan tetap menunggu saat Anda keluar dari proyek lalu kembali.",
+        "ja": "まだ保存していないプロジェクトのルールは、プロジェクトを離れて戻ってきても残っています。",
+        "ko": "아직 저장하지 않은 프로젝트 규칙은 프로젝트를 나갔다가 돌아와도 그대로 남아 있습니다.",
+        "zh-CN": "尚未保存的项目规则会在您离开项目再返回时保留。",
+        "zh-TW": "尚未儲存的專案規則會在您離開專案再返回時保留。",
+        "th": "กฎของโปรเจกต์ที่คุณยังไม่ได้บันทึกจะยังรออยู่เมื่อคุณออกจากโปรเจกต์แล้วกลับมา",
+        "hi": "प्रोजेक्ट का जो नियम आपने अभी सहेजा नहीं है, वह प्रोजेक्ट से बाहर जाकर लौटने पर भी बना रहता है।",
+        "bn": "প্রকল্পের যে নিয়ম আপনি এখনও সংরক্ষণ করেননি, প্রকল্প থেকে বেরিয়ে ফিরে এলেও তা থেকে যায়।",
+        "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
+        "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
+      }
     }
   ]
 }
