@@ -339,32 +339,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
-        "pt-BR": "Quando uma mensagem nova cancela um comando que esperava sua autorização, a conversa agora mostra qual comando não rodou.",
-        "pt-PT": "Quando uma mensagem nova cancela um comando que esperava a sua autorização, a conversa mostra agora qual o comando que não foi executado.",
-        "es": "Cuando un mensaje nuevo cancela un comando que esperaba tu autorización, la conversación ahora muestra qué comando no se ejecutó.",
-        "es-AR": "Cuando un mensaje nuevo cancela un comando que esperaba tu autorización, la conversación ahora muestra qué comando no se ejecutó.",
-        "fr": "Quand un nouveau message annule une commande qui attendait votre autorisation, la conversation indique maintenant quelle commande n’a pas été exécutée.",
-        "it": "Quando un nuovo messaggio annulla un comando che aspettava la tua autorizzazione, la conversazione ora mostra quale comando non è stato eseguito.",
-        "de": "Wenn eine neue Nachricht einen Befehl abbricht, der auf deine Freigabe wartete, zeigt die Unterhaltung jetzt, welcher Befehl nicht ausgeführt wurde.",
-        "pl": "Gdy nowa wiadomość anuluje polecenie czekające na Twoją zgodę, rozmowa pokazuje teraz, które polecenie nie zostało wykonane.",
-        "ru": "Когда новое сообщение отменяет команду, ожидавшую вашего разрешения, в разговоре теперь видно, какая команда не была выполнена.",
-        "uk": "Коли нове повідомлення скасовує команду, що чекала на ваш дозвіл, у розмові тепер видно, яку команду не було виконано.",
-        "id": "Saat pesan baru membatalkan perintah yang menunggu persetujuan Anda, percakapan kini menunjukkan perintah mana yang tidak dijalankan.",
-        "ja": "承認待ちのコマンドが新しいメッセージで取り消されたとき、実行されなかったコマンドが会話に表示されるようになりました。",
-        "ko": "승인을 기다리던 명령이 새 메시지로 취소되면 이제 대화에 어떤 명령이 실행되지 않았는지 표시됩니다.",
-        "zh-CN": "当新消息取消了等待你授权的命令时，对话现在会显示哪条命令没有运行。",
-        "zh-TW": "當新訊息取消了等待你授權的指令時，對話現在會顯示哪個指令沒有執行。",
-        "th": "เมื่อข้อความใหม่ยกเลิกคำสั่งที่รอการอนุมัติจากคุณ ตอนนี้การสนทนาจะแสดงว่าคำสั่งใดไม่ได้ทำงาน",
-        "hi": "जब नया संदेश आपकी मंज़ूरी का इंतज़ार कर रहे कमांड को रद्द करता है, तो अब बातचीत में दिखता है कि कौन सा कमांड नहीं चला।",
-        "bn": "নতুন বার্তা আপনার অনুমোদনের অপেক্ষায় থাকা কোনো কমান্ড বাতিল করলে, কোন কমান্ডটি চলেনি তা এখন কথোপকথনে দেখা যায়।",
-        "ur": "جب نیا پیغام آپ کی منظوری کی منتظر کسی کمانڈ کو منسوخ کرتا ہے، تو اب گفتگو میں نظر آتا ہے کہ کون سی کمانڈ نہیں چلی۔",
-        "gn": "Peteĩ mensaje pyahu ombogue jave peteĩ comando oha'arõva ne autorización, ko'ág̃a pe ñemongeta ohechauka mba'e comando-pa noñemboguatái."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
@@ -388,6 +362,32 @@
         "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
         "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
         "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
+        "pt-BR": "Quando uma mensagem nova cancela um comando que esperava sua autorização, a conversa agora mostra qual comando não rodou.",
+        "pt-PT": "Quando uma mensagem nova cancela um comando que esperava a sua autorização, a conversa mostra agora qual o comando que não foi executado.",
+        "es": "Cuando un mensaje nuevo cancela un comando que esperaba tu autorización, la conversación ahora muestra qué comando no se ejecutó.",
+        "es-AR": "Cuando un mensaje nuevo cancela un comando que esperaba tu autorización, la conversación ahora muestra qué comando no se ejecutó.",
+        "fr": "Quand un nouveau message annule une commande qui attendait votre autorisation, la conversation indique maintenant quelle commande n’a pas été exécutée.",
+        "it": "Quando un nuovo messaggio annulla un comando che aspettava la tua autorizzazione, la conversazione ora mostra quale comando non è stato eseguito.",
+        "de": "Wenn eine neue Nachricht einen Befehl abbricht, der auf deine Freigabe wartete, zeigt die Unterhaltung jetzt, welcher Befehl nicht ausgeführt wurde.",
+        "pl": "Gdy nowa wiadomość anuluje polecenie czekające na Twoją zgodę, rozmowa pokazuje teraz, które polecenie nie zostało wykonane.",
+        "ru": "Когда новое сообщение отменяет команду, ожидавшую вашего разрешения, в разговоре теперь видно, какая команда не была выполнена.",
+        "uk": "Коли нове повідомлення скасовує команду, що чекала на ваш дозвіл, у розмові тепер видно, яку команду не було виконано.",
+        "id": "Saat pesan baru membatalkan perintah yang menunggu persetujuan Anda, percakapan kini menunjukkan perintah mana yang tidak dijalankan.",
+        "ja": "承認待ちのコマンドが新しいメッセージで取り消されたとき、実行されなかったコマンドが会話に表示されるようになりました。",
+        "ko": "승인을 기다리던 명령이 새 메시지로 취소되면 이제 대화에 어떤 명령이 실행되지 않았는지 표시됩니다.",
+        "zh-CN": "当新消息取消了等待你授权的命令时，对话现在会显示哪条命令没有运行。",
+        "zh-TW": "當新訊息取消了等待你授權的指令時，對話現在會顯示哪個指令沒有執行。",
+        "th": "เมื่อข้อความใหม่ยกเลิกคำสั่งที่รอการอนุมัติจากคุณ ตอนนี้การสนทนาจะแสดงว่าคำสั่งใดไม่ได้ทำงาน",
+        "hi": "जब नया संदेश आपकी मंज़ूरी का इंतज़ार कर रहे कमांड को रद्द करता है, तो अब बातचीत में दिखता है कि कौन सा कमांड नहीं चला।",
+        "bn": "নতুন বার্তা আপনার অনুমোদনের অপেক্ষায় থাকা কোনো কমান্ড বাতিল করলে, কোন কমান্ডটি চলেনি তা এখন কথোপকথনে দেখা যায়।",
+        "ur": "جب نیا پیغام آپ کی منظوری کی منتظر کسی کمانڈ کو منسوخ کرتا ہے، تو اب گفتگو میں نظر آتا ہے کہ کون سی کمانڈ نہیں چلی۔",
+        "gn": "Peteĩ mensaje pyahu ombogue jave peteĩ comando oha'arõva ne autorización, ko'ág̃a pe ñemongeta ohechauka mba'e comando-pa noñemboguatái."
       }
     },
     {
