@@ -185,7 +185,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Nothing is removed, and the Agent has already read the text. From there the Agent stops acting on its own, even with Full Access, until you write to it again in the app or 36 hours pass. Check before you approve anything based on it.
 - No warning does not mean the text is safe. Phrases are recognized in English, Portuguese and Spanish only, and an article that explains the trick can sometimes set it off.
 - The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
-- It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines.
+- It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, connected MCP services read by Codex, and the e-mail and other connected accounts the Agent reads through Mexerica. It does not cover Codex's own web search, terminal commands or the other engines.
 
 ### Optional: a check by AI, on your own keys (`Settings → Privacy and security → Hidden order check` on Desktop; **Settings → Security → Hidden order check** on iPhone, iPad and Android)
 - **Off until you turn it on.** While it is off, no text is sent to anyone for this, and the free check above works as always. The section shows only on servers that offer it.
