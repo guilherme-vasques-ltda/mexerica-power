@@ -164,7 +164,12 @@ export function createPanelChat(options: Options) {
       add({ place, text, crops: takeCrops() })
     },
     /** The question about a crop comes right after it, and both go in one message. */
-    attach(place: ChatPlace, part: CropPart) {
+    attach(place: ChatPlace, part: CropPart, cropOnly?: true) {
+      if (cropOnly) {
+        add({ place, text: '', crops: [part] })
+
+        return
+      }
       const parts = [...takeCrops(), part]
       const timer = setTimeout(() => {
         const request = { place, text: '', crops: takeCrops() }

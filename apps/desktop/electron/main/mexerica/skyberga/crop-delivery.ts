@@ -8,7 +8,7 @@ type Options = {
   /** The conversation of this session, while the session may still send to it. */
   host: (grant: SkybergaGrant) => ChatPlace | null
   /** Takes the uploaded crop into that conversation. */
-  accept: (place: ChatPlace, part: CropPart) => void
+  accept: (place: ChatPlace, part: CropPart, cropOnly?: true) => void
   transport: () => Promise<PostTransfer>
   put?: typeof fetch
 }
@@ -99,12 +99,16 @@ export function createCropDelivery({ host, accept, transport, put = fetch }: Opt
         file.status !== 'ready'
       )
         throw unavailable()
-      accept(destination, {
-        type: 'transfer-upload',
-        status: 'ready',
-        groupId,
-        files: [{ fileName: name, size, status: 'ready' }],
-      })
+      accept(
+        destination,
+        {
+          type: 'transfer-upload',
+          status: 'ready',
+          groupId,
+          files: [{ fileName: name, size, status: 'ready' }],
+        },
+        delivery.cropOnly,
+      )
     } finally {
       signal.removeEventListener('abort', wipe)
       wipe()

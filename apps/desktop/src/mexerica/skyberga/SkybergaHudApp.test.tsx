@@ -399,6 +399,28 @@ test('the crop preview is asked by its handle, drawn, and sent only by an explic
   assert.notEqual(state(), 'confirming_crop')
 })
 
+test('clicking to send a reviewed crop with no question marks it as standalone', async () => {
+  const side = main(fixtures.confirming_crop)
+  const { image, button, click, later, sent } = await mount(side)
+
+  assert.equal(image(), null)
+  assert.deepEqual(commandsOf(side), [])
+  await later(() => side.pending.shift()?.(PNG))
+  await later(() => image()?.dispatchEvent(new dom.Event('load') as unknown as Event))
+  await click(button('Send with the crop'))
+  assert.deepEqual(side.session.commands, [
+    {
+      sessionId: fixtures.confirming_crop.sessionId,
+      generation: 3,
+      type: 'confirmPointingCrop',
+      selectionId: 'selection-demo',
+      confirmed: true,
+      cropOnly: true,
+    },
+  ])
+  assert.deepEqual(sent, [])
+})
+
 test('an address that is not a local picture is never drawn, and the crop cannot be sent', async () => {
   const unsafe = [
     'http://example.com/crop.png',
