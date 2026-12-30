@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
+import { isGithubCommitSha } from '../../../shared/types/github-pr-detail'
 import { api } from '../../api'
 import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/ui/button'
@@ -23,6 +24,8 @@ const MERGE_METHODS = [
   { value: 'rebase', label: t('Rebase and merge') },
 ]
 
+type ReviewHead = { sha: string; status: 'confirmed' | 'changed' | 'rejected' }
+
 // Writes go through the user's own `gh` login, never the Nuphos GitHub App, so
 // GitHub records them as that person. Without a login the controls stay off.
 export function PullRequestActions({
@@ -39,6 +42,15 @@ export function PullRequestActions({
   const [body, setBody] = useState('')
   const [method, setMethod] = useState<GithubMergeMethod>('squash')
   const [busy, setBusy] = useState(false)
+  const [reviewHead, setReviewHead] = useState<ReviewHead>({
+    sha: pullRef.headSha,
+    status: 'confirmed',
+  })
+
+  // Polling can replace the proposal while the draft below still belongs to its old head.
+  if (reviewHead.sha !== pullRef.headSha) {
+    setReviewHead({ sha: pullRef.headSha, status: 'changed' })
+  }
 
   const loadViewer = useCallback(
     () => api.githubCliViewer().then(setViewer, () => setViewer(null)),
@@ -58,6 +70,14 @@ export function PullRequestActions({
         setBody('')
         toast.success(done)
         onChanged()
+      } else if (result.code === 'head_changed') {
+        setReviewHead((current) =>
+          current.sha === pullRef.headSha ? { ...current, status: 'rejected' } : current,
+        )
+        toast.error(failed, t('A newer version is available. Review it before trying again.'))
+        onChanged()
+      } else if (result.code === 'head_unverified') {
+        toast.error(failed, t('Could not verify the current version on GitHub.'))
       } else {
         toast.error(failed, result.message)
       }
@@ -69,6 +89,10 @@ export function PullRequestActions({
   }
 
   const disabled = !viewer || busy
+  const verifiedHead = isGithubCommitSha(pullRef.headSha)
+  const versionNeedsConfirmation =
+    reviewHead.sha !== pullRef.headSha || reviewHead.status !== 'confirmed'
+  const decisionsDisabled = disabled || !verifiedHead || versionNeedsConfirmation
   const isAuthor = viewer?.login === pull.author
   const open = pull.state === 'open' && !pull.merged
   const [actingBefore, actingAfter] = t('Acting as {login} through your GitHub CLI').split(
@@ -112,6 +136,26 @@ export function PullRequestActions({
         )}
       </div>
 
+      {open && (!verifiedHead || versionNeedsConfirmation) && (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <p role="status" className="min-w-0 flex-1 text-[12px] text-secondary">
+            {verifiedHead
+              ? t('A newer version is available. Review it before trying again.')
+              : t('Could not verify the current version on GitHub.')}
+          </p>
+          {verifiedHead && reviewHead.status === 'changed' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={disabled}
+              onClick={() => setReviewHead({ sha: pullRef.headSha, status: 'confirmed' })}
+            >
+              {t('Confirm current version')}
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="space-y-2 p-3">
         <div className="flex justify-end">
           <CopyPromptLinkButton
@@ -139,7 +183,7 @@ export function PullRequestActions({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={disabled || !body.trim()}
+                disabled={decisionsDisabled || !body.trim()}
                 onClick={() =>
                   void run(t('Changes requested'), t('Review not submitted'), () =>
                     api.githubCliReview(pullRef, 'REQUEST_CHANGES', body),
@@ -151,7 +195,7 @@ export function PullRequestActions({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={disabled}
+                disabled={decisionsDisabled}
                 onClick={() =>
                   void run(t('Pull request approved'), t('Review not submitted'), () =>
                     api.githubCliReview(pullRef, 'APPROVE', body),
@@ -191,7 +235,7 @@ export function PullRequestActions({
           <Button
             variant="primary"
             size="sm"
-            disabled={disabled}
+            disabled={decisionsDisabled}
             onClick={() =>
               void run(t('Pull request merged'), t('Merge not completed'), () =>
                 api.githubCliMerge(pullRef, method),

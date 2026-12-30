@@ -23,6 +23,10 @@ In **Month** on Desktop, a day shows four or more upcoming times of the same aut
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
 
+### Investigating a stopped automation from the Inbox
+
+Select **Open automation** on a pause notice to read that routine's current state, even if another has the same name. The notice says when and why it stopped. If the routine changed, use its current notice. When your project has an eligible repair workflow, choose it and select **Find the cause** to start the investigation. Opening the notice only reads the case. Changes to the automation or its schedule require approval in the repair workflow.
+
 ## Triggers (Automations)
 
 On Desktop, when People and checks by reads are available, edit a scheduled automation in your own private task. In **Check before waking**, choose **A date in People is today**. Enter the exact label, choose one person or everyone, allow the check and test it. It compares the day and month in the schedule's time zone. The Agent receives only a signal, at most once per matching day for this step. It cannot read a contact or the year through this check. A changed schedule or instruction needs fresh permission. To stop the check from reading and waking the Agent, withdraw consent. Removing the check instead lets the automation run unconditionally.

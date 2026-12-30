@@ -16,6 +16,7 @@ import {
   recoverWorkflowRun,
   resumeWorkflowRun,
 } from './client'
+import { CorrectionReview } from './CorrectionReview'
 import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
 import { confirmationStatusLabel, queueWaitLabel, runDateLabel, runDurationLabel } from './labels'
@@ -240,6 +241,7 @@ export function RunCard({
       {!unavailable && approvalPrompt && (
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>
+          <RunResult run={run} approval />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -267,12 +269,9 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      {!unavailable && (
-        <RunResult
-          run={run}
-          open={phase === 'awaiting'}
-          {...(canDraft ? { correction: { teamId, userId, projectId, workflow } } : {})}
-        />
+      {!unavailable && !approvalPrompt && <RunResult run={run} />}
+      {!unavailable && canDraft && (
+        <CorrectionReview run={run} context={{ teamId, userId, projectId, workflow }} />
       )}
       <AppAlertDialog
         open={confirmCancel}

@@ -4,6 +4,7 @@ import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
+import { presentProof, visibleReceipts } from './proof'
 import { failureView } from './recovery'
 import { mayReviewCorrection } from './review-correction'
 import { isRepairPrivate, repairView } from './repair/view'
@@ -69,6 +70,7 @@ export function presentRun(
   const hidden = isRepairPrivate(workflowRun, viewerId)
   const failure = failureView(workflowRun, viewer)
   const handoff = failure?.choices.includes('handoff') ? failure.stageKey : undefined
+  const receipts = hidden ? [] : visibleReceipts(workflowRun)
 
   return {
     id: workflowRun._id.toHexString(),
@@ -78,24 +80,27 @@ export function presentRun(
     stages: workflowRun.definitionSnapshot.stages.map((stage, index) =>
       runStage(stage, stage.key === handoff, !hidden && index === workflowRun.stageIndex),
     ),
-    receipts: hidden
-      ? []
-      : (workflowRun.receipts ?? []).map(({ stageKey, at, status, output }) => ({
-          stageKey,
-          at: at.toISOString(),
-          status,
-          output: status === 'recorded' ? output : null,
-          ...(status === 'recorded' && mayReviewCorrection(workflowRun, viewer, stageKey, at)
-            ? { guidedRetry: true as const }
-            : {}),
-        })),
+    receipts: receipts.map(({ at, status, output, ...origin }) => ({
+      ...origin,
+      at: at.toISOString(),
+      status,
+      output: status === 'recorded' ? output : null,
+      ...(status === 'recorded' &&
+      origin.completion === undefined &&
+      origin.attempt !== undefined &&
+      origin.round !== undefined &&
+      mayReviewCorrection(workflowRun, viewer, origin.stageKey, at)
+        ? { guidedRetry: true as const }
+        : {}),
+    })),
     status: workflowRun.status,
     ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
     stageIndex: workflowRun.stageIndex,
     attempt: workflowRun.attempt,
     input: hidden ? null : (workflowRun.input ?? null),
-    lastOutput: hidden ? null : (workflowRun.lastOutput ?? null),
-    lastVerdict: hidden ? null : (workflowRun.lastVerdict ?? null),
+    ...(hidden
+      ? { proof: null, lastOutput: null, lastVerdict: null, verdictOrigin: null }
+      : presentProof(workflowRun, receipts)),
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),

@@ -183,6 +183,8 @@ export type BergaAttentionItem = {
   sessionId?: string
   projectId?: string
   runId?: string
+  triggerId?: string
+  configRevision?: number
   at: string
 }
 

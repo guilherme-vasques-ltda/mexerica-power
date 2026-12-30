@@ -77,6 +77,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Agente para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
 
+### Plano do trabalho no Desktop
+
+Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com até 300 caracteres, antes de devolver a evidência da etapa atual. Quem pode ler o trabalho vê a **Última evidência devolvida** e o motivo, em texto secundário separado da evidência em revisão. A ação de aceitar volta quando alguém envia outra evidência. O diálogo avisa quem pode ler o plano. Se houver uma revisão mais recente, o plano atualiza e pede que a pessoa confira antes de enviar novamente.
+
 ### Rascunhos interativos no Desktop
 
 - A conversa direta com um Agente anuncia os visuais que o Desktop pode exibir. O Agente pode oferecer um rascunho quando a equipe usa **Visuais nas respostas**. Quem lê a resposta sem o cartão continua tendo o resumo em texto. O anúncio de uma conversa não habilita cartões em grupos nem em canais externos.

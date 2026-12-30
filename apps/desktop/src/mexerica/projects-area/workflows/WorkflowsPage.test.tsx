@@ -152,6 +152,13 @@ function reset() {
     makeRun(runWaiting, w1, {
       status: 'waiting_approval',
       stageIndex: 1,
+      workflowRevision: 1,
+      stages: [stageAgent, stageApproval, stageNotify],
+      receipts: [
+        { stageKey: 'work', attempt: 0, round: 0, at, status: 'recorded', output: 'Código pronto' },
+      ],
+      proof: { stageKey: 'work', attempt: 0, round: 0, status: 'recorded' },
+      verdictOrigin: { stageKey: 'work', attempt: 0, round: 0 },
       lastOutput: 'Código pronto',
       lastVerdict: {
         recordedAt: at,
@@ -240,6 +247,15 @@ Object.assign(dom, {
         return { ok: true, value }
       }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
+      if (op.kind === 'previewWorkflowHandoff')
+        return {
+          ok: true,
+          value: {
+            input: { state: 'partial', text: 'Resumo:\n    preserve o recuo…' },
+            previousOutput: { state: 'omitted' },
+            guidance: op.guidance ?? null,
+          },
+        }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
       if (op.kind === 'createWorkflow') {
         const draft = makeWorkflow('cccccccccccccccccccccccc', op.draft.name, {
@@ -285,7 +301,6 @@ Object.assign(dom, {
           return { ok: true, value: found }
         }
         found.status = op.decision === 'approve' ? 'completed' : 'failed'
-        found.lastOutput = op.decision === 'approve' ? 'Aprovado' : 'Mudanças pedidas'
 
         return { ok: true, value: found }
       }
@@ -576,7 +591,7 @@ test('lists workflows, conversation names, open runs before ended and run detail
     assert.ok(first.indexOf('Aguardando sua aprovação') < first.indexOf('Concluído'))
     assert.ok(first.indexOf('Pausado') === -1)
     assert.match(first, /Aprovar o deploy\?/)
-    assert.match(first, /Última saída/)
+    assert.match(first, /Resultado da etapa /)
     assert.match(first, /Código pronto/)
     assert.match(first, /PR-1 OPEN · checks verdes/)
     assert.match(secondArticle.textContent ?? '', /Pausado/)
@@ -598,7 +613,7 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
       () => ops.some((op) => op.kind === 'decideWorkflowRun' && op.decision === 'approve'),
       'approve request',
     )
-    await settle(() => view.container.textContent?.includes('Aprovado') === true, 'approval result')
+    await settle(() => button(view.container, 'Aprovar') === undefined, 'approval result')
   } finally {
     await view.close()
   }
@@ -615,7 +630,10 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
       'reject request',
     )
     await settle(
-      () => second.container.textContent?.includes('Mudanças pedidas') === true,
+      () =>
+        [...second.container.querySelectorAll('li[data-stage-state="failed"]')].some((step) =>
+          step.textContent?.includes(stageApproval.title),
+        ),
       'reject result',
     )
     await click(button(second.container, 'Pausar'))
@@ -709,10 +727,30 @@ test('a cancelled run names the step that may still finish, then its result and 
 
   try {
     await settle(() => shows(sentence), 'the step still under way')
-    Object.assign(active, { cancelledStage: 'finished', tokens: 1200, lastOutput: 'Relato final' })
+    Object.assign(active, {
+      cancelledStage: 'finished',
+      tokens: 1200,
+      workflowRevision: 1,
+      stages: [stageAgent, stageApproval, stageNotify],
+      receipts: [
+        {
+          stageKey: 'work',
+          attempt: 0,
+          round: 0,
+          at,
+          status: 'recorded',
+          completion: 'late',
+          output: 'Relato final',
+        },
+      ],
+    })
     await act(() => queryClient.invalidateQueries())
     await settle(() => !shows(sentence), 'the finished step')
     assert.ok(shows('Terminou depois do cancelamento'))
+    const late = view.container.querySelector('li[data-stage-state="finished"] button')
+
+    assert.ok(late)
+    await click(late)
     assert.ok(shows('Relato final'))
     assert.match(view.container.textContent ?? '', /1,2\s+mil tokens/)
   } finally {
@@ -895,7 +933,7 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
     assert.match(
       (modal() as Element).textContent ?? '',
-      /Faça o trabalho.*Ele não lê a outra conversa/,
+      /Faça o trabalho.*Este servidor não mostra a prévia do repasse/,
     )
     assert.deepEqual(
       [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
@@ -922,6 +960,64 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await settle(() => modal() === null, 'the dialog to close')
   } finally {
     conversations.pop()
+    await view.close()
+  }
+})
+
+test('handoff waits for a preview of the current destination and guidance', async () => {
+  conversations.push(second, { ...second, sessionId: 's3', title: 'Caio' })
+  failedStep({ canPreviewHandoff: true })
+  const view = await mount()
+  const modal = () => view.container.querySelector('[data-modal]') as unknown as Element
+  const send = () => button(modal(), 'Passar')
+  const previews = () => ops.filter((op) => op.kind === 'previewWorkflowHandoff')
+
+  try {
+    await settle(() => !!button(view.container, 'Passar para outro Agente'), 'the failed step')
+    await click(button(view.container, 'Passar para outro Agente'))
+    await settle(() => !!modal()?.querySelector('select'), 'the destinations')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(previews().length, 0)
+
+    failures = { previewWorkflowHandoff: { status: 400, code: 'invalid_session', message: 'gone' } }
+    await choose(modal(), 'Conversa com Agente', 's2')
+    await settle(() => !!modal().querySelector('[role="alert"]'), 'preview error')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(recoveries().length, 0)
+
+    await choose(modal(), 'Conversa com Agente', 's3')
+    await settle(() => send()?.hasAttribute('disabled') === false, 'the new preview')
+    assert.ok(modal().textContent?.includes('Resumo:\n    preserve o recuo…'))
+    assert.ok(modal().textContent?.includes('Texto parcial'))
+    assert.ok(modal().textContent?.includes('Omitido'))
+
+    await write(modal(), 'Não publique.')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.ok(!modal().textContent?.includes('Resumo:\n    preserve o recuo…'))
+    await settle(() => send()?.hasAttribute('disabled') === false, 'the preview with guidance')
+    assert.ok(modal().textContent?.includes('Orientação enviada na íntegra'))
+    assert.deepEqual(previews().at(-1), {
+      kind: 'previewWorkflowHandoff',
+      projectId,
+      runId: runPaused,
+      version: 7,
+      sessionId: 's3',
+      guidance: 'Não publique.',
+    })
+
+    await click(send())
+    await settle(() => recoveries().length === 1, 'the handoff')
+    assert.deepEqual(recoveries()[0], {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: runPaused,
+      version: 7,
+      sessionId: 's3',
+      guidance: 'Não publique.',
+      choice: 'handoff',
+    })
+  } finally {
+    conversations.splice(-2)
     await view.close()
   }
 })
@@ -1532,6 +1628,84 @@ test('withheld, empty, skipped and late results are distinct and never reuse the
     assert.match(steps.textContent ?? '', /Terminou depois do cancelamento/u)
     assert.doesNotMatch(steps.textContent ?? '', /Obsoleto|Indevido|Retorno tardio/u)
     assert.equal(steps.querySelectorAll('button').length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('the approval identifies the original step and leaves the earlier check out', async () => {
+  const previous = runs.find((run) => run.id === runWaiting)
+
+  assert.ok(previous)
+  const verify = { ...stageAgent, key: 'verify', title: 'Conferir vagas' }
+
+  runs = [
+    {
+      ...previous,
+      stageIndex: 2,
+      stages: [stageAgent, verify, stageApproval],
+      proof: { stageKey: verify.key, attempt: 1, round: 2, status: 'withheld' },
+      receipts: [
+        {
+          stageKey: stageAgent.key,
+          attempt: 0,
+          round: 0,
+          at,
+          status: 'recorded',
+          output: 'Primeira prova',
+        },
+        { stageKey: verify.key, attempt: 1, round: 2, at, status: 'withheld', output: null },
+      ],
+    },
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Aprovar') !== undefined, 'withheld approval')
+    const approval = button(view.container, 'Aprovar')?.parentElement?.parentElement
+
+    assert.match(
+      approval?.textContent ?? '',
+      /Resultado da etapa Conferir vagas · Resultado retido/u,
+    )
+    assert.doesNotMatch(approval?.textContent ?? '', /Código pronto|Primeira prova|PR-1/u)
+    const first = view.container.querySelector('li[data-stage-state="done"] button')
+
+    assert.ok(first)
+    await click(first)
+    assert.match(first.parentElement?.textContent ?? '', /Primeira prova/u)
+    const waiting = runs[0]
+
+    assert.ok(waiting)
+    const text = `${'x'.repeat(620)}\nConfira as importações pendentes antes de aprovar.`
+    const proof = { stageKey: verify.key, attempt: 1, round: 2, status: 'recorded' as const }
+
+    waiting.proof = proof
+    waiting.lastOutput = text
+    waiting.receipts = [
+      ...(waiting.receipts ?? []).slice(0, 1),
+      { ...proof, at, output: `${'x'.repeat(511)}…` },
+    ]
+    await act(() => queryClient.invalidateQueries())
+    const approvalDetails = () =>
+      button(view.container, 'Aprovar')?.parentElement?.parentElement?.querySelector('details')
+
+    await settle(() => Boolean(approvalDetails()), 'full proof')
+    assert.match(approvalDetails()?.querySelector('summary')?.textContent ?? '', /Conferir vagas/u)
+    assert.equal(approvalDetails()?.querySelector('p')?.textContent, text)
+    assert.doesNotMatch(first.parentElement?.textContent ?? '', /Confira as importações/u)
+
+    waiting.proof = undefined
+    waiting.receipts = []
+    await act(() => queryClient.invalidateQueries())
+    await settle(
+      () => (view.container.textContent ?? '').includes('Origem do resultado não verificada'),
+      'run without proof provenance',
+    )
+    assert.doesNotMatch(
+      view.container.textContent ?? '',
+      /Código pronto|PR-1|Confira as importações/u,
+    )
   } finally {
     await view.close()
   }

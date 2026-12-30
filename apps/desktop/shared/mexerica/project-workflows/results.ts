@@ -17,7 +17,34 @@ export type WorkflowVerdict = WorkflowVerdictSnapshot & {
   previous?: WorkflowVerdictSnapshot
 }
 
-export type WorkflowReceipt = { stageKey: string; at: string } & (
+export type WorkflowProofOrigin = { stageKey: string; attempt: number; round: number }
+type Completion = 'confirmed' | 'late'
+type ReceiptStatus = 'recorded' | 'withheld' | 'empty'
+
+export type WorkflowProof =
+  | (WorkflowProofOrigin & { status: ReceiptStatus; completion?: Completion })
+  | { stageKey: string; status: 'missing' | 'skipped' | 'unverified' }
+
+export type WorkflowReceipt = {
+  stageKey: string
+  attempt?: number
+  round?: number
+  completion?: Completion
+  at: string
+} & (
   | { status: 'recorded'; output: string; guidedRetry?: true }
   | { status: 'withheld' | 'empty'; output: null }
 )
+
+export function receiptMatchesProof(proof: WorkflowProof | null | undefined, row: WorkflowReceipt) {
+  return (
+    proof !== null &&
+    proof !== undefined &&
+    'attempt' in proof &&
+    row.stageKey === proof.stageKey &&
+    row.attempt === proof.attempt &&
+    row.round === proof.round &&
+    row.status === proof.status &&
+    row.completion === proof.completion
+  )
+}
