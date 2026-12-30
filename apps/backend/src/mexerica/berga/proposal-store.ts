@@ -51,7 +51,7 @@ export type Proposal = Scope & {
   newBotId: string
   createdAt: Date
   expiresAt: Date
-  decision?: 'accept' | 'decline'
+  decision?: 'accept' | 'decline' | 'draft'
   leaseUntil?: Date
   result?: Receipt
 }
@@ -127,6 +127,7 @@ export function card(proposal: Proposal) {
     kind: action.kind,
     name: proposal.name,
     originSessionId: proposal.originSessionId,
+    ...(proposal.originChannelId ? { originChannelId: proposal.originChannelId } : {}),
     ...actionDetails(action),
     createdAt: proposal.createdAt.toISOString(),
   }

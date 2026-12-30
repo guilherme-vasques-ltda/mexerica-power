@@ -197,3 +197,43 @@ test('an account being deleted keeps no key, even one saved meanwhile', async ()
   expect((await ask('PUT', '/keys/exa', { key: secretOf('exa') })).status).toBe(409)
   expect(world.keys.size).toBe(0)
 })
+
+test('only a signed-in owner may change or check a monitored source', async () => {
+  const path = `/bots/${BOT.sessionId}/source`
+  const config = {
+    revision: null,
+    source: { url: 'https://example.test/returns', refreshHours: 8, validHours: 24 },
+  }
+
+  deps.sources = {
+    store: {
+      get: async () => null,
+      set: async () => true,
+      claim: async () => false,
+      settle: async () => undefined,
+    },
+    now: deps.now,
+    authorize: async () => true,
+    policy: () => ({ blockedDomains: [], allowedDomains: [] }),
+    fetch: async () => {
+      throw new Error('must not try to fetch')
+    },
+  }
+
+  expect((await ask('GET', '/capabilities')).body).toMatchObject({
+    research: { managedSources: true },
+  })
+  expect((await ask('PUT', path, config, 'bot')).status).toBe(403)
+  expect((await ask('PUT', '/bots/private/source', config)).status).toBe(404)
+  expect(
+    (
+      await ask('PUT', path, {
+        ...config,
+        source: { ...config.source, url: 'https://example.test/returns?secret=internal' },
+      })
+    ).status,
+  ).toBe(422)
+  expect((await ask('PUT', path, config)).status).toBe(200)
+  expect((await ask('POST', `${path}/check`)).status).toBe(404)
+  expect(world.calls).toHaveLength(0)
+})

@@ -26,11 +26,13 @@ import {
   MAX_TIMEOUT,
   MIN_TIMEOUT,
   TIMEOUT_PRESETS,
+  triggerDraftExpiry,
   triggerEditPatch,
 } from './editorState'
 import { PersonalReadPermissions } from './PersonalReadPermissions'
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
+import { ReserveField } from './ReserveField'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
@@ -301,7 +303,13 @@ function TriggerEditForm({
               <TriggerScheduleFields
                 expression={draft.expression}
                 zone={draft.zone}
-                expiry={draft.expiry ? new Date(draft.expiry) : undefined}
+                expiry={triggerDraftExpiry(draft.expiry, baseline.expiry, trigger.expiresAt)}
+                expiryFieldId={expiryId}
+                scheduleChanged={
+                  draft.expiry !== baseline.expiry ||
+                  draft.expression.trim() !== baseline.expression.trim() ||
+                  draft.zone !== baseline.zone
+                }
                 invalid={invalid === 'schedule'}
                 onChange={(expression, zone) => {
                   setInvalid(undefined)
@@ -359,6 +367,15 @@ function TriggerEditForm({
                 checked={draft.newsOnly}
                 disabled={mutation.isPending}
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
+              />
+            )}
+            {trigger.reserve !== undefined && !draft.itemJobs && (
+              <ReserveField
+                value={draft.reserve}
+                disabled={mutation.isPending}
+                until={trigger.reserveUntil}
+                outcome={trigger.reserveOutcome}
+                onChange={(reserve) => setDraft({ ...draft, reserve })}
               />
             )}
             {gate.fields}

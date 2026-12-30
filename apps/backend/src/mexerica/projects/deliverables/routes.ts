@@ -10,6 +10,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { deliveryCheckRoutes } from '../agreements/routes'
 import { PROJECT_ID } from '../schema'
 import { mongoProjectStore } from '../store'
 
@@ -96,6 +97,10 @@ export function createDeliverableRoutes(
   )
 
   app.route('/', createHistoryRoutes(live))
+  app.route(
+    '/',
+    deliveryCheckRoutes(live, () => config.projectNotes),
+  )
   app.get('/:projectId', project, zv('query', listDeliverablesSchema), async (c) =>
     c.json({
       items: await listDeliverables(

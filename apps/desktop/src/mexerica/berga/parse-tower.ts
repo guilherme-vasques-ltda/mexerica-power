@@ -1,6 +1,7 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
-import { parseOutcome } from './parse-outcome.ts'
+import { parseOutcome, parseReviewer } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { parseStepDependencies } from './parse-step-dependencies.ts'
 import { parseUntil } from './parse-until.ts'
 import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
@@ -97,12 +98,18 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     createdAt: text(raw.createdAt) ?? '',
     originSessionId: text(raw.originSessionId) ?? '',
     canStop: raw.canStop === true,
+    ...(raw.canInspectAdjustments === true ? { canInspectAdjustments: true } : {}),
     steps: list(raw.steps).map((step) => {
       const outcome = parseOutcome(step.outcome)
       const until = parseUntil(step.until)
+      const reviewer = parseReviewer(step.reviewer)
 
       return optional(
         {
+          ...parseStepDependencies(
+            step,
+            raw.status === 'running' && (!pause || pause.state === 'running'),
+          ),
           botId: text(step.botId) ?? '',
           ...(isRaw(step.route) && text(step.route.reason)
             ? { routingReason: text(step.route.reason) }
@@ -111,6 +118,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             ? { reasonCode: step.reasonCode }
             : {}),
           ...(outcome ? { outcome } : {}),
+          ...(reviewer ? { reviewer } : {}),
           ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),
           ...(raw.status === 'running' &&

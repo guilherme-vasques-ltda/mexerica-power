@@ -9,6 +9,7 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { useSidebarMode } from '../../components/sidebar/useSidebarMode'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { ConversationOnScreen } from '../../mexerica/favorite-panel/onScreen'
+import { SpecialistDraft } from '../../mexerica/specialist-choice/draft-context'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { SplitPaneCloseButton } from './PaneCloseButton'
@@ -75,7 +76,7 @@ function TeamSessionPane({
   const channelVisible = channel === true
 
   return (
-    <>
+    <SpecialistDraft.Provider value={ws.openConversationWithDraft}>
       <WorkspaceBotsStart
         key={teamId}
         visible={botsStart}
@@ -137,6 +138,6 @@ function TeamSessionPane({
         </main>
       )}
       {channel === undefined && <div className="min-w-0 flex-1" />}
-    </>
+    </SpecialistDraft.Provider>
   )
 }

@@ -15,6 +15,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1400, height: 850 },
     deviceScaleFactor: 2,
+    permissions: ['clipboard-read', 'clipboard-write'],
   })
   const errors = []
   const external = []
@@ -29,22 +30,47 @@ try {
   const dock = page.getByTestId('dock')
   await card.getByRole('button', { name: 'Preview sample.xlsx', exact: true }).press('Enter')
   await dock.getByRole('combobox', { name: 'Worksheet' }).waitFor()
-  await dock.getByRole('cell', { name: '120', exact: true }).waitFor()
+  await dock.getByRole('gridcell', { name: '120', exact: true }).waitFor()
   assert.ok((await dock.textContent()).includes('=1+2'), 'uncached formula stays text')
+  await dock.getByRole('gridcell', { name: 'Item', exact: true }).click()
+  const overview = dock.getByRole('grid', { name: 'Overview' })
+
+  for (const arrow of ['Right', 'Right', 'Down', 'Down'])
+    await overview.press(`Shift+Arrow${arrow}`)
+  assert.equal(await overview.locator('[aria-selected="true"]').count(), 9)
+  await overview.press('Control+c')
+  const expected =
+    "Item\tQuantity\tSaved total\nExample only\t12\t120\nFormula without saved value\t\t'=1+2"
+
+  await page.waitForFunction(
+    (plain) => navigator.clipboard.readText().then((text) => text === plain),
+    expected,
+  )
+  assert.deepEqual(
+    await page.evaluate(async () => (await navigator.clipboard.read())[0].types.toSorted()),
+    ['text/html', 'text/plain'],
+  )
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((theme) => (document.documentElement.className = theme), theme)
+    await page.screenshot({ path: `${evidence}/selection-${theme}.png`, fullPage: true })
+  }
   await dock.getByRole('combobox').click()
   await page.getByRole('option', { name: 'Details', exact: true }).waitFor()
   assert.equal(await page.getByRole('option').count(), 3)
   await page.getByRole('option', { name: 'Details', exact: true }).click()
   await dock
-    .getByRole('cell', { name: '<script>globalThis.xlsxExecuted=true</script>', exact: true })
+    .getByRole('gridcell', { name: '<script>globalThis.xlsxExecuted=true</script>', exact: true })
     .waitFor()
   assert.equal(await page.evaluate(() => window.xlsxExecuted), undefined)
   assert.equal(await dock.locator('script,a').count(), 0)
   assert.ok((await dock.locator('tbody tr').count()) < 100, 'rows are virtualized')
-  await dock.locator('[aria-label="Details"]').evaluate((node) => {
-    node.scrollTop = node.scrollHeight
+  assert.ok(await dock.getByRole('button', { name: 'Copy cells' }).isDisabled())
+  await dock.getByRole('grid', { name: 'Details' }).evaluate((node) => {
+    const viewport = node.parentElement
+
+    viewport.scrollTop = viewport.scrollHeight
   })
-  await dock.getByRole('cell', { name: 'Detail 300', exact: true }).waitFor()
+  await dock.getByRole('gridcell', { name: 'Detail 300', exact: true }).waitFor()
   await dock.getByRole('combobox').click()
   await page.getByRole('option', { name: 'Empty', exact: true }).click()
   await dock.getByText('No data', { exact: true }).waitFor()

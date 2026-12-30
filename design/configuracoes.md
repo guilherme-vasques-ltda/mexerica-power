@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+Em **Este computador → Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
+
 Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano. Onde isso não é possível, a tela pede reinício manual em vez de mostrar uma opção que não funciona.
 
 **Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.
@@ -124,3 +126,7 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Apps conectados
 
 Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
+
+### Instruções pessoais e da equipe no Desktop
+
+Em **Memórias e instruções**, abrir as instruções coloca os dois destinos lado a lado. A lista mostra apenas as regras do destino escolhido. O cartão exibe o estado efetivo da regra e o interruptor guarda a escolha individual. Quando a equipe pausa as instruções, uma mensagem explica por que as regras pessoais também estão pausadas. A preferência continua visível e volta a valer quando a equipe retoma as instruções.

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { api } from '../../api'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
@@ -55,4 +57,16 @@ export function useCenterWrite<C extends Write>(owner: Owner) {
       })
     },
   })
+}
+
+export function useInstructionPolicy(teamId?: string) {
+  const userId = useCurrentUser()?.id
+  const queryKey = ['context-policy', teamId, userId] as const
+  const { data, isError } = useQuery({
+    queryKey,
+    queryFn: () => api.atlasContextPolicy(teamId!),
+    enabled: Boolean(teamId),
+  })
+
+  return { queryKey, data, isError }
 }

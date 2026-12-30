@@ -152,6 +152,11 @@ test('every operation maps to its route under /teams/:teamId/berga', () => {
     path: `${base}/proposals/p1/answer`,
     body: { accept: true },
   })
+  assert.deepEqual(bergaRequest(team, { kind: 'answer', id: 'p1', accept: 'draft' }), {
+    method: 'POST',
+    path: `${base}/proposals/p1/answer`,
+    body: { accept: 'draft' },
+  })
   assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id: 'n1' }), {
     method: 'PUT',
     path: `${base}/brief`,
@@ -1227,4 +1232,28 @@ test('only a running step may report a current usage hold', () => {
     stopped!.steps.some((step) => step.usageHeld),
     false,
   )
+})
+
+test('reviewer evidence comes from the structured step, with only the exact reported model confirmed', () => {
+  const requestedModel = 'reviewer-b'
+  const request = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'r1',
+        steps: [
+          { reviewer: { requestedModel, confirmedModel: requestedModel } },
+          {
+            reviewer: { requestedModel, confirmedModel: 'other' },
+            route: { model: requestedModel },
+          },
+          { route: { model: requestedModel } },
+        ],
+      },
+    ],
+  }).requests[0]!
+
+  assert.deepEqual(request.steps[0]?.reviewer, { requestedModel, confirmedModel: requestedModel })
+  assert.deepEqual(request.steps[1]?.reviewer, { requestedModel, confirmedModel: null })
+  assert.equal(request.steps[2]?.reviewer, undefined)
 })

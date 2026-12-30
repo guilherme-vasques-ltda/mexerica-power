@@ -152,3 +152,41 @@ test('the sources in the chat link out, with their site and date', () => {
   assert.match(html, /href="https:\/\/example\.com\/a" target="_blank" rel="noopener noreferrer"/)
   assert.match(html, /example\.com · Dec 1, 2026/)
 })
+
+test('an expired source warns beside its link and keeps the date the reply depended on', () => {
+  const readAt = '2027-02-05T12:00:00.000Z'
+  const validUntil = '2027-02-06T12:00:00.000Z'
+  const render = (now: number) =>
+    renderToStaticMarkup(
+      createElement(ResearchSourcesCard, {
+        now,
+        found: {
+          service: 'Mexerica',
+          sources: [
+            {
+              title: 'Return terms',
+              url: 'https://example.com/returns',
+              domain: 'example.com',
+              readAt,
+              validUntil,
+            },
+            {
+              title: 'Opening hours',
+              url: 'https://example.com/hours',
+              domain: 'example.com',
+              readAt: validUntil,
+              validUntil: '2027-02-07T12:00:00.000Z',
+            },
+          ],
+        },
+      }),
+    )
+  const before = render(Date.parse(validUntil) - 1)
+  const atExpiry = render(Date.parse(validUntil))
+
+  assert.doesNotMatch(before, /Source may be outdated/)
+  assert.match(atExpiry, /Return terms.*Source may be outdated.*Opening hours/)
+  assert.equal(atExpiry.match(/Source may be outdated/g)?.length, 2)
+  assert.match(atExpiry, /href="https:\/\/example\.com\/returns"/)
+  assert.match(atExpiry, /Last read:/)
+})

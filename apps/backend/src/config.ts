@@ -32,6 +32,7 @@ import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaConnectorUsageConfig } from './config/mexerica-connector-usage'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
+import { mexericaTopicResultsEnabled } from './config/mexerica-topic-results'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaTurnPauseConfig } from './config/mexerica-turn-pause'
 import { mexericaModelCatalogEnabled } from './config/mexerica-model-catalog'
@@ -134,7 +135,9 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaBergaRequiredReviewer: bool('MEXERICA_BERGA_REQUIRED_REVIEWER', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
+  mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
@@ -180,6 +183,7 @@ export const config = {
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaIosModelLimits: bool('MEXERICA_IOS_MODEL_LIMITS', false),
   mexericaRewind: mexericaRewindEnabled(),
+  mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
