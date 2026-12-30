@@ -18,6 +18,9 @@ function scopedDrafts() {
   return left ? undefined : drafts
 }
 
+export const hasAnswer = (states: readonly QuestionState[]) =>
+  states.some((answer) => answer.picked.length > 0 || answer.words.trim() !== '')
+
 export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
   const store = scopedDrafts()
   const held = place && store?.get(place.scope)
@@ -25,13 +28,15 @@ export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
   return held?.place.of === place?.of ? held?.states : undefined
 }
 
-/** These snapshots live only in this window. A new edit never changes another card's snapshot. */
+/**
+ * These snapshots live only in this window. A new edit never changes another card's snapshot. One
+ * emptied stays as empty, so a card kept off screen does not come back with the older answer.
+ */
 export function rememberDraft(place: UnsentPlace | undefined, states: QuestionState[]) {
   const store = scopedDrafts()
 
   if (!store || !place) return
   store.delete(place.scope)
-  if (!states.some((answer) => answer.picked.length || answer.words.trim())) return
   store.set(place.scope, { place, states })
   if (store.size > limit) {
     const oldest = store.keys().next().value

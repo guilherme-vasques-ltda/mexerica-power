@@ -21,10 +21,6 @@ export function savedDraft(key: string) {
   return sentDrafts.get(key)?.files
 }
 
-export function deleteDraft(key: string) {
-  sentDrafts.delete(key)
-}
-
 export function forgetOlderFiles(place: AnswerFilesPlace) {
   clearLeftAccount()
   for (const [key, entry] of sentDrafts) {
@@ -50,7 +46,7 @@ export function forgetAnswerFilesFor(requestId: string) {
 export function touchDraft(key: string, place: AnswerFilesPlace, files: AnswerFile[]) {
   clearLeftAccount()
   sentDrafts.delete(key)
-  if (!accountLeft() && files.length > 0) sentDrafts.set(key, { place, files })
+  if (!accountLeft()) sentDrafts.set(key, { place, files })
   if (sentDrafts.size > 20) sentDrafts.delete(sentDrafts.keys().next().value!)
 }
 
@@ -67,7 +63,7 @@ export function clearAnswerFiles(place: { teamId?: string; sessionId: string; re
 export function interruptDraftUploads(key: string, active: ReadonlySet<string>) {
   const draft = sentDrafts.get(key)
 
-  if (!draft) return
+  if (!draft?.files.some((file) => active.has(file.transferId))) return
   const files = draft.files.map((file) =>
     active.has(file.transferId) ? { ...file, state: 'failed' as const } : file,
   )

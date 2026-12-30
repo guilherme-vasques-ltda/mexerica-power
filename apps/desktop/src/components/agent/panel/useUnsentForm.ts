@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import {
   forgetDraft,
   forgetOutdatedDraft,
+  hasAnswer,
   readDraft,
   rememberDraft,
 } from '../../../mexerica/question-drafts/drafts'
@@ -54,7 +55,7 @@ export function useUnsentForm({
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
-      restored: Boolean(draft),
+      restored: Boolean(draft && hasAnswer(draft)),
       kept: kept && unsent?.of,
       first,
       states: first,
@@ -84,6 +85,23 @@ export function useUnsentForm({
       started: form.states.some(({ picked, words }) => picked.length > 0 || words.trim() !== ''),
     })
   }
+  // A kept conversation shows again: the answer may have changed in the Inbox meanwhile.
+  const catchUp = useStableCallback(() => {
+    const failed = unsentStates(unsent)
+    const states = failed ?? readDraft(unsent)
+
+    if (!states || states === form.states) return
+    setForm((now) => ({
+      ...now,
+      states,
+      first: states,
+      restored: !failed && hasAnswer(states),
+      kept: failed && unsent?.of,
+    }))
+    onTyping?.(clickOptions(questions) !== undefined && states[0]?.other && !closesWords)
+  })
+
+  useLayoutEffect(() => catchUp(), [catchUp])
   const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
   const reopened = form.opened > 0 || form.kept !== undefined || form.restored
   const settle = useStableCallback(() => {
@@ -102,11 +120,11 @@ export function useUnsentForm({
   return {
     restored: form.restored,
     discard: () => {
-      forgetDraft(unsent)
-      holdAnswer(unsent)
-      onTyping?.(false)
       const first = blankStates(questions, typeable)
 
+      rememberDraft(unsent, first)
+      holdAnswer(unsent)
+      onTyping?.(false)
       setForm((now) => ({ ...now, states: first, first, restored: false, kept: undefined }))
     },
     box,
@@ -123,7 +141,8 @@ export function useUnsentForm({
       setForm((now) => ({ ...now, states, restored: false, kept: undefined }))
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
-      forgetDraft(unsent)
+      if (states) rememberDraft(unsent, states)
+      else forgetDraft(unsent)
       holdAnswer(unsent, states)
       onSubmit(answer)
     },
