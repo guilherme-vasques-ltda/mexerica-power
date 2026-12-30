@@ -83,7 +83,6 @@ A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento*
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
 
-
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
