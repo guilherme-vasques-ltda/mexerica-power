@@ -99,12 +99,11 @@ const sidebar = {
   limit: 100,
 } as const
 const refusal = (code: string) => Object.assign(new Error('refused'), { code })
-const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
 
-/** Lets the file work done between timers go on, with the timers mocked. */
-async function drain(tick: () => void) {
-  for (let i = 0; i < 500; i++) {
-    tick()
+/** A read waits its turn behind the writes, so this ends after them however slow the disk. */
+async function settle(between = () => {}) {
+  for (let i = 0; i < 200; i++) {
+    between()
     await read['mexerica:keptChat']({}, 't1', 'a')
   }
 }
@@ -234,13 +233,13 @@ test('with no password vault, leaving still erases what an earlier opening kept'
 test('back from a short drop, the same list still asks about the chats kept', async () => {
   await keepOne()
   mock.timers.enable({ apis: ['setTimeout'] })
-  await drain(() => mock.timers.tick(8_000))
+  await settle(() => mock.timers.tick(8_000))
   serve = () => {
     throw refusal('not_found')
   }
   kept.confirmLater(account())
   kept.keepListing(account(), 't1', sidebar, page('a'))
-  await drain(() => mock.timers.tick(8_000))
+  await settle(() => mock.timers.tick(8_000))
   mock.timers.reset()
   assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
 })
