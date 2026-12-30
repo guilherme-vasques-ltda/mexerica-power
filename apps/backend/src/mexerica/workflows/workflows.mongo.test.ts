@@ -488,6 +488,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(current?.pendingEffectKey).toBeUndefined()
     expect(current?.idempotencyKey).toBe(`${run._id.toHexString()}:step:1`)
   })
+  test('a valid advance at the token limit can still finish the run', async () => {
+    const definition = await create([agent('step'), approval('gate')], { maxTokensPerRun: 10 })
+    const run = await start(definition._id.toHexString())
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ outcome: 'advance', output: 'Done', tokens: 10 }),
+    })
+    await sweepWorkflows(later(1))
+    expect(await workflowRuns().findOne({ _id: run._id })).toMatchObject({
+      status: 'waiting_approval',
+      tokens: 10,
+      receipts: [{ stageKey: 'step', output: 'Done' }],
+    })
+    expect(
+      await decide(teamA, run._id.toHexString(), userA, 'approve', true, later(2)),
+    ).toMatchObject({ status: 'completed', tokens: 10 })
+  })
+
+  test('a valid advance at the token limit keeps its result and never wakes the next Agent', async () => {
+    const definition = await create([agent('a'), agent('b')], { maxTokensPerRun: 10 })
+    const run = await start(definition._id.toHexString())
+    const wakes: string[] = []
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: (_run, stage) => {
+        wakes.push(stage.key)
+
+        return Promise.resolve({ outcome: 'advance', output: 'Done', tokens: 10 })
+      },
+    })
+    await sweepWorkflows(later(1))
+    await sweepWorkflows(later(2))
+    const stopped = await workflowRuns().findOne({ _id: run._id })
+
+    expect(stopped).toMatchObject({
+      status: 'failed',
+      reason: 'token_cap',
+      stageIndex: 1,
+      tokens: 10,
+      receipts: [{ stageKey: 'a', output: 'Done' }],
+    })
+    expect(stopped?.openSlot).toBeUndefined()
+    expect(wakes).toEqual(['a'])
+  })
+
+  test('an expired legacy attempt at the token limit cannot schedule its last retry', async () => {
+    const definition = await create([agent('step', 1)], {
+      maxAttemptsPerStage: 3,
+      maxTokensPerRun: 10,
+    })
+    const run = await start(definition._id.toHexString())
+
+    // The previous rule could schedule attempt 1 after attempt 0 used the entire budget.
+    await workflowRuns().updateOne(
+      { _id: run._id },
+      {
+        $set: {
+          status: 'running',
+          attempt: 1,
+          tokens: 10,
+          idempotencyKey: `${run._id.toHexString()}:step:1`,
+        },
+      },
+    )
+    await sweepWorkflows(later(60))
+    const stopped = await workflowRuns().findOne({ _id: run._id })
+
+    expect(stopped).toMatchObject({ status: 'failed', reason: 'token_cap', attempt: 1, tokens: 10 })
+    expect(stopped?.pendingEffectKey).toBeUndefined()
+    expect(stopped?.stageDeadlineAt).toBeUndefined()
+  })
+
   test('approving a waiting run queues it instead of bypassing the concurrency limit', async () => {
     const definition = await create([agent('prep'), approval('gate'), agent('work')], {
       maxConcurrentRuns: 1,
