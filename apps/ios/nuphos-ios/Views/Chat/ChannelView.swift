@@ -34,7 +34,12 @@ struct ChannelView: View {
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @State private var liveCallControl = BotDirectCallControl()
     #endif
-    @State private var editedDraft: String?
+    @State private var mentionable: (scope: [String], people: [TeamMember])?
+    private var mentionScope: [String] { [channel.teamId, channel.channelId, channel.viewerId ?? ""] }
+    @State private var editedDraft = MexericaComposerDraft()
+    private var draftScope: DraftPhotos.Scope {
+        DraftPhotos.shared.scope(identity: store.token, team: channel.teamId, conversation: channel.channelId)
+    }
     @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -270,6 +275,8 @@ struct ChannelView: View {
             let row = store.bots.first { $0.sessionId == bot.sessionId }
             EditBotSheet(title: title, avatar: row?.avatar ?? agent?.avatar ?? "", background: row?.avatarBackground ?? agent?.avatarBackground,
                          instructions: row?.instructions,
+                         apiBase: NuphosAPI.baseURL(for: store.token),
+                         uploadPhoto: { try await store.uploadBotPhoto(bot.sessionId, teamId: bot.teamId, image: $0) },
                          versions: InstructionVersionsAPI(token: store.token, teamId: bot.teamId, botId: bot.sessionId),
                          onRestored: { _ in Task { await store.reload(afterChange: true) } }) { name, face, text in
                 try await store.saveBot(bot.sessionId, title: name, face: face, instructions: text)
@@ -429,7 +436,13 @@ struct ChannelView: View {
                 if let id = memberBot { memberBot = nil; openBot(id)() }
             }) {
                 // Tall enough for every row, with the chat still showing above it.
-                ChannelMembersSheet(channel: channel, onLeft: onLeft, onOpenBot: { memberBot = $0 })
+                let scope = draftScope
+                ChannelMembersSheet(channel: channel, onLeft: {
+                    guard DraftPhotos.shared.isCurrent(scope) else { return }
+                    DraftPhotos.shared.discard(scope)
+                    ComposerDrafts.set("", team: scope.team, session: scope.conversation, identity: scope.identity)
+                    onLeft()
+                }, onOpenBot: { memberBot = $0 })
                     .presentationDetents([.fraction(0.85), .large])
             }
             .sheet(isPresented: Binding(get: { switchingBot != nil }, set: { if !$0 { switchingBot = nil } })) {
@@ -623,8 +636,13 @@ struct ChannelView: View {
         }
     }
 
+    private var canSend: Bool {
+        channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true
+    }
+
     private var composer: some View {
-        VStack(spacing: 6) {
+        let scope = draftScope
+        return VStack(spacing: 6) {
             TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,
@@ -641,22 +659,28 @@ struct ChannelView: View {
             }
             ChatComposerBar(
                 text: Binding(
-                    get: { editedDraft ?? ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) },
-                    set: { text in
-                        editedDraft = text
-                        ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token)
-                    }),
-                canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,
+                    get: { editedDraft.text(in: scope) },
+                    set: { editedDraft.set($0, in: scope) }),
+                canSend: canSend,
+                photoDraftScope: scope,
+                maySendPreparedDraft: { _ in canSend },
                 editRequest: $channel.unsent,
                 replies: replyChat,
-                // `@` offers the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
+                // `@` offers participants, then the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
                 mentions: MentionSource(
                     teamId: channel.teamId,
+                    people: mentionable?.scope == mentionScope ? mentionable?.people : nil,
                     sessions: SessionMention.offered(channel.agents,
                                                      then: store.mentionableSessions(teamId: channel.teamId, excluding: channel.botId),
                                                      excluding: channel.botId),
                     chatAgentIds: Set(channel.agents.map(\.sessionId)),
-                    refresh: { await store.loadMentionableSessions(teamId: channel.teamId) }
+                    refresh: {
+                        let scope = mentionScope
+                        async let sessions: Void = store.loadMentionableSessions(teamId: channel.teamId)
+                        let people = (try? await listMentionable()) ?? []
+                        if !Task.isCancelled, scope == mentionScope { mentionable = (scope, people) }
+                        await sessions
+                    }
                 ),
                 voiceTeamId: channel.teamId,
                 compactChat: channel.channelId,
@@ -668,10 +692,21 @@ struct ChannelView: View {
                 },
                 controls: { EmptyView() }
             )
+            .id(scope)
+            .id(mentionScope)
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
             #endif
         }
+    }
+
+    private func listMentionable() async throws -> [TeamMember] {
+        guard let viewer = channel.viewerId else { return [] }
+        let participants = try await channel.access("GET").participants
+        guard participants.contains(where: { $0.id != viewer && $0.removed != true && $0.deactivated != true }) else { return [] }
+        let members = try await channel.teamMembers()
+        guard channel.viewerId == viewer else { return [] }
+        return SessionMention.people(members, in: participants, excluding: viewer)
     }
 
     /// The same pin as in the list: it puts the chat among the squares over it.

@@ -23,3 +23,11 @@ No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexeric
 - Sem cor de alerta: aviso de segurança ou de conexão vem antes dele em destaque.
 - Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
 - **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
+
+## E-mail de conclusão de rotina privada
+
+Em **Editar automação**, a seção **E-mail ao concluir** mostra o endereço da conta. Ativar pede o código por e-mail. A confirmação vale para aquela rotina e aquele endereço. **Desativar** revoga a escolha. O aviso externo contém só a confirmação de que o resultado está pronto e um link para o Mexerica. Durante **Não perturbe**, o envio espera por até um dia. Cada pessoa recebe até 20 por dia, somando todas as rotinas. A seção mostra o estado do último aviso, inclusive quando ele passou do limite do dia.
+
+## Conferências de páginas
+
+**Conferência de página na Caixa de entrada (Desktop):** quando chega um retorno válido de 14 ou 28 dias, **Precisa de atenção** mostra o calendário em `status.attention`, o prazo em palavras e **Minhas páginas** (`secondary`, `xs`). O aviso respeita Foco, horário de silêncio e Não perturbe. Tem uma linha por prazo e sai quando a decisão é salva ou a publicação deixa de corresponder à conferência.

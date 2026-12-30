@@ -19,13 +19,14 @@ import type {
   DriveTarget,
   LinkedItem,
   PublicLink,
+  PublicLinkInventoryItem,
   WikiSuggestion,
   WikiSuggestionDecision,
   WikiSuggestionDraft,
 } from './contract'
 import type { StoredFile } from '../files/contract'
 
-async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
+export async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   const response = await window.api.mexericaDrive(teamId, op)
 
   if (!response.ok) throw Object.assign(new Error(response.message), { status: response.status })
@@ -49,7 +50,8 @@ async function driveFlag(
     | 'driveApprovedCopies'
     | 'driveWikiSuggestions'
     | 'driveReviews'
-    | 'drivePublicLinks',
+    | 'drivePublicLinks'
+    | 'driveSourceWatches',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -60,6 +62,10 @@ async function driveFlag(
     if (driveAccessRejected(error)) return false
     throw error
   }
+}
+
+export function driveSourceWatchesEnabled() {
+  return driveFlag('driveSourceWatches')
 }
 
 export function driveEnabled() {
@@ -98,6 +104,18 @@ export const reviewRequests = async (teamId: string) =>
   (await request<{ items: DriveRequest[] }>(teamId, { kind: 'reviewRequests' })).items
 export function reviewAction(teamId: string, id: string, change: ReviewAction) {
   return request<ReviewDraft | { ok: true }>(teamId, { kind: 'reviewAction', id, change })
+}
+
+export async function publicLinkInventory(teamId: string, target: DriveTarget) {
+  const value = await request<{ items: PublicLinkInventoryItem[] }>(teamId, {
+    kind: 'publicLinks',
+    target,
+    inventory: true,
+  })
+
+  if (!Array.isArray(value?.items)) throw new Error('Invalid Drive link inventory')
+
+  return value.items
 }
 
 export async function listPublicLinks(teamId: string, target: DriveTarget) {

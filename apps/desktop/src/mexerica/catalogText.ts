@@ -52,7 +52,7 @@ export const ROLE_TEXT: Record<string, string> = {
   pixtache: t('Accounts receivable'),
   gentarina: t('HR'),
   cacapera: t('Recruiter'),
-  tradoiaba: t('Trading bot'),
+  tradoiaba: t('Trading Agent'),
   bolsaranja: t('Brazilian stock market (B3)'),
   macahattan: t('Wall Street'),
   gritamelo: t('Marketing|role'),

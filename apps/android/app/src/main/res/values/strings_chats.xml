@@ -73,6 +73,7 @@
     <string name="chats_presence_unavailable">Unavailable</string>
     <!-- Why a Bot cannot reply, then what to do next, as on Desktop (#6838). -->
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">The computer is connected, but the tool is unavailable.</string>
     <string name="chats_presence_why_computer">The computer this Agent runs on is asleep or disconnected.</string>
     <string name="chats_presence_why_sign_in">This Agent is signed out on its computer.</string>
     <string name="chats_presence_why_usage">This Agent ran out of usage.</string>

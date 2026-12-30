@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Використовуйте ключ доступу</string>
-    <string name="fixed_bot_make_failed">Не вдалося зробити це Агент. Спробуйте ще раз.</string>
+    <string name="fixed_bot_make_failed">Не вдалося зробити це Агентом. Спробуйте ще раз.</string>
     <string name="fixed_bot_turn_task_failed">Не вдалося перетворити на доручення. Спробуйте ще раз.</string>
-    <string name="fixed_bot_open_failed">Не вдалося відкрити цей Агент. Спробуйте ще раз.</string>
+    <string name="fixed_bot_open_failed">Не вдалося відкрити цього Агента. Спробуйте ще раз.</string>
     <string name="fixed_agent_rename_owner_only">Лише власник може перейменувати це завдання.</string>
     <string name="fixed_agent_archive_participant_only">Лише учасник цього доручення може його архівувати.</string>
     <string name="fixed_title_length">Заголовок має містити 1–120 символів.</string>
@@ -70,7 +70,7 @@
     <string name="fixed_model_unconfirmed">Модель не підтверджено</string>
     <string name="fixed_bot_archive_search_failed">Не вдалося перевірити ваші чати з цим Агентом, тому нічого не архівовано. Спробуйте ще раз.</string>
     <string name="fixed_bot_archive_search_incomplete">Не вдалося прочитати всі ваші чати, тому нічого не архівовано. Спробуйте пізніше.</string>
-    <string name="fixed_bot_archive_failed">Не вдалося архівувати цей Агент. Нічого не змінено. Спробуйте ще раз.</string>
+    <string name="fixed_bot_archive_failed">Не вдалося архівувати цього Агента. Нічого не змінено. Спробуйте ще раз.</string>
     <string name="fixed_bot_archive_stopped">Архівування зупинено, бо змінилися ваш доступ або команда. Більше нічого не надіслано.</string>
     <string name="fixed_bot_archive_no_access">Mexerica відхилила зміну для цього облікового запису, тому більше нічого не надіслано.</string>
     <string name="fixed_bot_archive_not_restored">Архівування не вдалося, і не все, що вже було архівовано, вдалося відновити.</string>

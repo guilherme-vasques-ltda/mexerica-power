@@ -56,6 +56,10 @@ export const projectListQuery = (teamId: string, userId: string) =>
     refetchInterval: 120_000,
   })
 
+/** No answer yet and none on the way: it is not known what the server has. */
+const neverRead = (query: { data: unknown; isError: boolean; isPaused: boolean }) =>
+  !query.data && (query.isError || query.isPaused)
+
 /**
  * The team's projects this person sees. An old server, a signed-out window or a failed check all
  * read as none, so the Tasks list is the one it always was.
@@ -73,9 +77,13 @@ export function useProjectCatalog(teamId: string | undefined) {
   return {
     projects: enabled ? (list.data ?? []) : [],
     loading: check.isLoading || list.isLoading,
+    failed: ready && (neverRead(check) || (enabled && neverRead(list))),
+    retry: () => void (check.data ? list : check).refetch(),
     complete: enabled && list.isSuccess && !list.isPlaceholderData,
   }
 }
+
+export type ProjectCatalog = ReturnType<typeof useProjectCatalog>
 
 export function useServerProjects(teamId: string | undefined): ServerProject[] {
   return useProjectCatalog(teamId).projects

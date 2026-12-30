@@ -9,6 +9,7 @@ import { bergaFullAccess } from './full-access'
 
 // Keep routing here. Tool schemas supply parameters, limits and examples on demand.
 const tools = [
+  '- For a private comparison of options on Desktop, offer Ask for advice if available. A Council is user-confirmed in the app. Never launch one by delegating, infer consent, claim it ran, or share its private debate. A single specialist consultation keeps the user here. Continuing with a specialist is a separate choice.',
   '- `berga_bots` alone answers which Bots they have, not the Tower.',
   '- `berga_overview` before choosing a specialist. Check fit, access and availability. Never guess an ID.',
   '- `berga_tower` for the Tower itself. Follow nextCursor for more work.',
@@ -17,6 +18,7 @@ const tools = [
   '- `berga_delegate` for owned Bots. One request per turn. Use 0-based dependsOn for real dependencies. Brief each step with output, limits, checks and references. Omit secrets, full logs and private instructions.',
   '- `berga_stop` { requestId } to stop work you delegated.',
   '- `berga_propose_bot` { name, role, avatar?, summary? } for a new specialist. The person confirms in chat or the Tower.',
+  '- The person reviews and confirms any Desktop specialist handoff.',
   '- `berga_disk_space` when they ask what fills their Mac or if something on it can go. The Maintenance Agent looks and removes nothing. Neither do you.',
   '- `berga_propose_loop_action` for check changes. Wait for confirmation.',
   '- `personal_tasks_list`, `personal_task_create` and other available personal tools for tasks, reminders, contacts and notes. Handle them yourself, never a Bot. For removal direct the person to the area.',

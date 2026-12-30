@@ -1,18 +1,18 @@
 import { config } from '@/config'
 import { db } from '@/lib/db'
-import { AppError } from '@/lib/errors'
 
-import { LIMITS } from './dispatch-limits'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
 import type { DeadlineRef } from './deadline-reference'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
+import type { ReviewerPick } from './reviewer-pick'
+import { reviewerView } from './reviewer-view'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
-export { LIMITS }
+export { LIMITS } from './dispatch-limits'
 export type { BergaRequestView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
@@ -85,6 +85,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
     route?: BergaRoute
+    requiredReviewer?: ReviewerPick
+    confirmedReviewer?: string
     /** The exact brief the Task got; a retry must send the same one. Never listed. */
     brief?: string
     prepared?: boolean
@@ -200,28 +202,6 @@ export async function setupBergaDispatch(): Promise<void> {
   ])
 }
 
-// The partial index releases a slot as soon as the request finishes. Counting
-// and then inserting could let simultaneous turns exceed the owner's limit.
-export async function reserveRequest(doc: BergaRequestDoc) {
-  for (let slot = 0; slot < LIMITS.openRequests; slot++) {
-    try {
-      await bergaRequests().insertOne({ ...doc, slot })
-
-      return null
-    } catch (error) {
-      if ((error as { code?: number }).code !== 11000) throw error
-      const same = await bergaRequests().findOne({ _id: doc._id })
-
-      if (same) return same
-    }
-  }
-  throw new AppError(
-    429,
-    'berga_requests_limit',
-    `You already have ${String(LIMITS.openRequests)} Berga requests running. Wait for one to finish or stop one.`,
-  )
-}
-
 /** Only live dependencies that actually prevent a pending step from starting. */
 function viewDependencies(doc: BergaRequestDoc, step: StoredStep) {
   const unresolved = dependenciesOf(doc, step).filter((dep) => !isSatisfied(dep))
@@ -283,6 +263,7 @@ export function requestView(
           }
         : {}),
       ...untilView(step, audience),
+      ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
       ...(step.route
         ? {

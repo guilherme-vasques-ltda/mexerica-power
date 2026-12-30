@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">Vous êtes hors ligne</string>
+    <string name="mexerica_no_connection_server">Impossible de joindre le serveur</string>
+    <string name="mexerica_no_connection_check">Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="mexerica_no_connection_opens">Mexerica s’ouvrira automatiquement dès le retour d’Internet.</string>
+</resources>

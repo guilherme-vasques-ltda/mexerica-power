@@ -180,6 +180,7 @@ export async function createTrigger(
       ...(input.itemJobs ? { itemJobs: true } : {}),
       ...(input.requireQuote ? { requireQuote: true } : {}),
       ...(input.notifyMode === 'news' ? { notifyMode: input.notifyMode } : {}),
+      ...(input.reserve ? { reserve: input.reserve } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),

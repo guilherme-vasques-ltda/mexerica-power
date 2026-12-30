@@ -28,6 +28,8 @@ export function LocalAgentSignIn({
 }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [method, setMethod] = useState<SignInMethod>('account')
+  const [keyState, setKeyState] = useState<'saving' | 'saved' | null>(null)
+  const savingKey = keyState === 'saving'
   const { name, login, busy, retry, connected, start, applyApiKey, cancel, resume } =
     useLocalAgentLogin(provider, open)
 
@@ -50,9 +52,10 @@ export function LocalAgentSignIn({
   }, [open, closeFromEscape])
 
   async function close() {
-    if (!(await cancel())) return
+    if (savingKey || !(await cancel())) return
     setOpen(false)
     setMethod('account')
+    setKeyState(null)
     onClosed?.(connected)
   }
 
@@ -77,35 +80,53 @@ export function LocalAgentSignIn({
           closeOnBackdrop={false}
         >
           <div className="space-y-4 p-5" role="status" aria-live="polite">
-            {!connected && !busy && (
+            {!connected && !busy && !savingKey && (
               <MethodSwitch
                 account={agentProvider(provider).account}
                 value={method}
                 onChange={setMethod}
               />
             )}
-            {method === 'key' && !connected && !busy ? (
+            {savingKey && <p className="text-[13px] text-secondary">{t('Saving…')}</p>}
+            {savingKey || (method === 'key' && !connected && !busy) ? (
               <ApiKeyEntry
                 provider={provider}
                 onSubmit={async (key) => {
-                  await applyApiKey(key)
-                  setMethod('account')
+                  setKeyState('saving')
+                  try {
+                    await applyApiKey(key)
+                    setKeyState('saved')
+                    setMethod('account')
+                  } catch (error) {
+                    setKeyState(null)
+                    throw error
+                  }
                 }}
               />
             ) : (
               <>
                 <p className="text-[13px] text-secondary">
-                  {connected
-                    ? t('{name} is connected. Your local runtime is ready.', { name })
-                    : login?.state === 'checking'
-                      ? t('Verifying your sign-in…')
-                      : busy
-                        ? t('Finish signing in in your browser. This updates on its own.')
-                        : retry
-                          ? t('Sign-in did not finish. Try again.')
-                          : t(
-                              'Sign in with ChatGPT using the one-time code. Device-code login must be enabled in ChatGPT security settings. This updates your terminal Codex login and restarts your local Codex runtime.',
-                            )}
+                  {connected ? (
+                    keyState === 'saved' ? (
+                      <>
+                        {t('API key saved')}
+                        <br />
+                        {t('The connection is checked on the first request.')}
+                      </>
+                    ) : (
+                      t('{name} is connected. Your local runtime is ready.', { name })
+                    )
+                  ) : login?.state === 'checking' ? (
+                    t('Verifying your sign-in…')
+                  ) : busy ? (
+                    t('Finish signing in in your browser. This updates on its own.')
+                  ) : retry ? (
+                    t('Sign-in did not finish. Try again.')
+                  ) : (
+                    t(
+                      'Sign in with ChatGPT using the one-time code. Device-code login must be enabled in ChatGPT security settings. This updates your terminal Codex login and restarts your local Codex runtime.',
+                    )
+                  )}
                 </p>
                 {busy && login?.userCode && (
                   <div className="space-y-2">

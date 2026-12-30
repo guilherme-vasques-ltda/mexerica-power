@@ -13,6 +13,7 @@ import { externalLinks, internal } from './internal-audience'
 import { preferences, digest, settings } from './memory-control/settings'
 import { canSeeProject } from './projects/access'
 import { mongoProjectStore } from './projects/store'
+import { visibleText } from './quote/visible-text'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { ProjectDoc } from './projects/schema'
 import type { Owner } from './memory-control/settings'
@@ -59,8 +60,9 @@ type Resolved = {
   links: Set<string>
   prefs: { temporaryTasks: string[]; ignoredSources: string[] }
 }
-async function inspect(who: Owner, post: Post, resolved?: Resolved) {
-  if (
+
+export function canSelectMessage(post: AgentMessage): boolean {
+  return !(
     post.metadata?.guest ||
     carriesOutsideSpans(post.metadata) ||
     (post.metadata?.source && post.metadata.source !== 'nuphos') ||
@@ -68,7 +70,10 @@ async function inspect(who: Owner, post: Post, resolved?: Resolved) {
     post.signedInPostId ||
     post.turnKind
   )
-    return unavailable()
+}
+
+async function inspect(who: Owner, post: Post, resolved?: Resolved) {
+  if (!canSelectMessage(post)) return unavailable()
   const { teamId, userId } = who
   const sessionId = post.sessionId
   const room = resolved?.room ?? (await agentConversations().findOne({ teamId, sessionId }))
@@ -151,7 +156,15 @@ export async function preview(who: Owner, input: z.infer<typeof selectionSchema>
   if (!post) return unavailable()
   const data = await inspect(who, post)
 
-  if (!normalize(data.text).includes(normalize(text))) return unavailable()
+  const excerpt = normalize(text)
+
+  // The screen shows the message without its Markdown marks. Only the message is read as Markdown:
+  // the excerpt is kept as a quote, so its links, punctuation and digits must match as sent.
+  if (
+    !normalize(data.text).includes(excerpt) &&
+    !normalize(visibleText(data.text)).includes(excerpt)
+  )
+    return unavailable()
   const receiptData = { excerpt: digest(text), expires: Date.now() + 600000, nonce: randomUUID() }
   const receipt = (project?: ProjectDoc) => ({
     post: post._id.toHexString(),

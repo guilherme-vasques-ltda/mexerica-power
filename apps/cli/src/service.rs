@@ -20,7 +20,7 @@ const LABEL: &str = "computer.mexerica.agent";
 /// What the service needs from the shell that installed it. HOME keeps the agent's data
 /// where that shell keeps it: launchd and systemd would start the service in the
 /// account's own home. PATH finds node, claude and codex.
-const FORWARD: [&str; 10] = [
+const FORWARD: [&str; 11] = [
     "HOME",
     "PATH",
     "XDG_CONFIG_HOME",
@@ -29,8 +29,27 @@ const FORWARD: [&str; 10] = [
     "NUPHOS_API_URL",
     "MEXERICA_DOWNLOAD_URL",
     "NUPHOS_DOWNLOAD_URL",
+    "MEXERICA_TOOL_UPDATES",
     "MEXERICA_AGENT_HOME",
     "NUPHOS_AGENT_HOME",
+];
+
+/// How the shell reaches the network from behind a proxy or a TLS-inspecting gateway. The CLI's
+/// downloads and the host read these, and the host passes the names network-env.mjs in the runtime
+/// lists on to the agents. NODE_USE_ENV_PROXY is for the host's own Node only. A proxy URL may hold
+/// a password, which the service's 0600 files keep from other users.
+const NETWORK: [&str; 11] = [
+    "HTTPS_PROXY",
+    "https_proxy",
+    "HTTP_PROXY",
+    "http_proxy",
+    "ALL_PROXY",
+    "all_proxy",
+    "NO_PROXY",
+    "no_proxy",
+    "NODE_USE_ENV_PROXY",
+    "NODE_EXTRA_CA_CERTS",
+    "SSL_CERT_FILE",
 ];
 
 /// The agents' own model provider, set where `nuphos agent` is run: the variables Claude Code,
@@ -69,9 +88,9 @@ const PROVIDER: [&str; 30] = [
     "GOOGLE_GEMINI_BASE_URL",
 ];
 
-/// The service's environment: the installing shell's values of FORWARD and PROVIDER.
+/// The service's environment: the installing shell's values of FORWARD, NETWORK and PROVIDER.
 fn service_env(var: impl Fn(&str) -> Option<String>) -> Vec<(&'static str, String)> {
-    FORWARD.iter().chain(&PROVIDER).filter_map(|key| var(key).map(|value| (*key, value))).collect()
+    FORWARD.iter().chain(&NETWORK).chain(&PROVIDER).filter_map(|key| var(key).map(|value| (*key, value))).collect()
 }
 
 /// How long a join may take before the install reports it as not joined.
@@ -420,6 +439,25 @@ mod tests {
             service_env(|key| (key == "PATH").then(|| "/usr/bin".to_owned())),
             [("PATH", "/usr/bin".to_owned())]
         );
+    }
+
+    #[test]
+    fn the_service_keeps_the_proxy_and_ca_settings() {
+        // Each is read in either case by some program the service runs, so each goes on as it was set.
+        let shell = [
+            ("HTTPS_PROXY", "http://user:pass@proxy.test:3128"),
+            ("https_proxy", "http://lower.test:3128"),
+            ("no_proxy", "localhost"),
+            ("MEXERICA_TOOL_UPDATES", "codex"),
+            ("NODE_USE_ENV_PROXY", "1"),
+            ("NODE_EXTRA_CA_CERTS", "/etc/ca.pem"),
+            ("SSL_CERT_FILE", "/etc/ca-all.pem"),
+        ];
+        let env = service_env(|key| shell.iter().find(|(name, _)| *name == key).map(|(_, value)| value.to_string()));
+        assert_eq!(env.len(), shell.len());
+        for (key, value) in shell {
+            assert!(env.contains(&(key, value.to_owned())), "{key} is missing: {env:?}");
+        }
     }
 
     #[test]

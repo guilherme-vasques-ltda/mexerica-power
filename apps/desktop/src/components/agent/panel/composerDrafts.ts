@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import { parseMentionSpans } from './draftMentionSpans.ts'
 import { parseMentions } from './messageMentionText.ts'
 
@@ -12,6 +13,7 @@ export type ComposerDraft = {
   deferredPreviewPaths?: string[]
   mentions?: AgentMessageMention[]
   mentionSpans?: DraftMentionSpan[]
+  reviewer?: import('../../../mexerica/mention/reviewerDraft.ts').ReviewDraft
 }
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
@@ -117,6 +119,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
 
   const mentions = parseMentions(value.mentions)
   const mentionSpans = parseMentionSpans(value.mentionSpans)
+  const reviewer = parseReviewDraft(value.reviewer)
 
   return {
     text: value.text,
@@ -125,6 +128,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
     ...(mentions?.length && { mentions }),
     ...(mentionSpans?.length && { mentionSpans }),
+    ...(reviewer && { reviewer }),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
   }
 }
@@ -168,15 +172,18 @@ function encodeDraft({ filePaths, deferredPreviewPaths, ...draft }: StoredDraft)
   }
 }
 
-function write(storage: Storage | undefined, store: DraftStore): void {
+function write(storage: Storage | undefined, store: DraftStore): boolean {
   try {
     const drafts = Object.fromEntries(
       Object.entries(store.drafts).map(([key, draft]) => [key, encodeDraft(draft)]),
     )
 
     storage?.setItem(STORAGE_KEY, JSON.stringify({ owner: store.owner, drafts }))
+
+    return true
   } catch {
     // Quota or blocked storage: a draft is a convenience, never an error.
+    return false
   }
 }
 
@@ -233,9 +240,12 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
         }),
         ...(draft.mentions?.length ? { mentions: draft.mentions } : {}),
         ...(draft.mentionSpans?.length ? { mentionSpans: draft.mentionSpans } : {}),
+        ...(draft.reviewer ? { reviewer: draft.reviewer } : {}),
       }
     : null
 }
+
+export const storedDraftText = (key: string) => read(defaultStorage()).drafts[key]?.text
 
 /** An empty draft removes the entry, so a sent message never comes back. */
 export function saveComposerDraft(
@@ -272,7 +282,8 @@ export function saveComposerDraft(
     .sort(([, a], [, b]) => b.updatedAt - a.updatedAt)
     .slice(0, MAX_DRAFTS)
 
-  write(storage, { owner: store.owner, drafts: Object.fromEntries(kept) })
+  if (!write(storage, { owner: store.owner, drafts: Object.fromEntries(kept) }) && !empty)
+    unsaved.set(key, draft)
   draftsChanged()
 }
 

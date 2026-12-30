@@ -117,7 +117,8 @@ enum NubieOnboardingImport {
 
         manifest.bots[index].name = name
         let traditionalChinese = locale.identifier == "zh-Hant"
-        manifest.bots[index].greeting = OnboardingConnectors.greeting(traditionalChinese: traditionalChinese, connectors: connectors)
+        let bundle = Bundle.main.path(forResource: locale.identifier, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+        manifest.bots[index].greeting = OnboardingConnectors.greeting(connectors: connectors, bundle: bundle)
         let language = traditionalChinese
             ? "使用者在 onboarding 選擇了繁體中文（台灣）。每輪都用繁體中文回覆。即使使用者只說 Hi、Hey、OK，或夾用英文產品名稱，也維持繁體中文。只有使用者明確要求改用其他語言時才切換。"
             : "The user selected \(Locale(identifier: "en").localizedString(forIdentifier: locale.identifier) ?? locale.identifier) during onboarding. Reply in that language every turn. A greeting, short acknowledgement, or product name in another language does not change this preference. Switch only when explicitly asked."
