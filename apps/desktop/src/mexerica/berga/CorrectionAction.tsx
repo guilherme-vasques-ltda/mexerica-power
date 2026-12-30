@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Forward } from 'lucide-react'
 import { useState } from 'react'
 
@@ -8,87 +8,23 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
-import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 
 import { request } from './client'
-import { useBergaCapability } from './queries'
-
-import type { Message, Tab } from '../../components/agent/panel/model'
 
 const MAX = 600
-type Destination = {
+
+export type CorrectionDestination = {
   available: true
   originSessionId: string
   title: string
   closed: boolean
   previous: { id: string; excerpt: string }[]
 }
-type OpenLink = (href: string, beside?: boolean) => boolean
+export type CorrectionOpenLink = (href: string, beside?: boolean) => boolean
 
-export function useBergaCorrection(teamId: string | undefined, tab: Tab, openLink?: OpenLink) {
-  const user = useCurrentUser()
-  const team = teamId ?? ''
-  const eligible =
-    !tab.foreign &&
-    !tab.readOnly &&
-    !tab.archived &&
-    !tab.slackThread &&
-    Boolean(tab.credentialSource?.sessionId && !tab.botTopicOf && user?.id)
-  const enabled = useBergaCapability(eligible ? teamId : undefined, 'corrections')
-  const key = queryKeys.bergaCorrection(team, user?.id ?? '', tab.sessionId)
-  const destination = useQuery(
-    {
-      queryKey: key,
-      queryFn: () =>
-        request(team, { kind: 'correctionDestination', sessionId: tab.sessionId }) as Promise<
-          Destination | { available: false }
-        >,
-      enabled,
-    },
-    queryClient,
-  )
-
-  return (message: Message) => {
-    const target = destination.data
-    const metadata = message.metadata
-
-    if (
-      !enabled ||
-      destination.isError ||
-      !target?.available ||
-      metadata?.source !== 'nuphos' ||
-      metadata.sender.id !== user?.id ||
-      metadata.sender.type !== 'user' ||
-      metadata.sender.onBehalfOf ||
-      metadata.unattested ||
-      message.turnKind ||
-      message.turnOrigin
-    )
-      return undefined
-    const words = message.parts
-      .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-      .filter(Boolean)
-
-    if (!words.length) return undefined
-
-    return (
-      <CorrectionAction
-        team={team}
-        sessionId={tab.sessionId}
-        messageId={message.id}
-        words={words}
-        target={target}
-        openLink={openLink}
-        onChange={() => queryClient.invalidateQueries({ queryKey: key })}
-      />
-    )
-  }
-}
-
-function CorrectionAction({
+export function CorrectionAction({
   team,
   sessionId,
   messageId,
@@ -101,9 +37,9 @@ function CorrectionAction({
   sessionId: string
   messageId: string
   words: string[]
-  target: Destination
+  target: CorrectionDestination
   onChange: () => Promise<unknown>
-  openLink?: OpenLink
+  openLink?: CorrectionOpenLink
 }) {
   const [open, setOpen] = useState(false)
   const [excerpt, setExcerpt] = useState('')

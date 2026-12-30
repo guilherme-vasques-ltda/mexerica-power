@@ -6,7 +6,7 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { useBergaCorrection } from '../../../mexerica/berga/CorrectionAction'
+import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'

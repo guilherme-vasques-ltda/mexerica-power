@@ -5,6 +5,7 @@ import { agentMessages } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 
 import {
+  correctionCutoff,
   correctionOrigin,
   correctionStep,
   currentCorrections,
@@ -41,7 +42,7 @@ async function correctionCompleted(scope: Scope, claim: NonNullable<Correction['
       {
         sessionId: scope.originSessionId,
         userId: scope.userId,
-        messageId: claim.streamId,
+        messageId: { $in: [claim.streamId, `${claim.streamId}-reply`] },
         role: 'assistant',
         parts: { $elemMatch: { type: RECEIPT, 'data.id': claim.id } },
       },
@@ -166,21 +167,27 @@ export async function reserveCorrectionTurn(
   if (!turn) return undefined
   const scope = { teamId: args.teamId, userId: args.userId, originSessionId: args.sessionId }
   const now = new Date()
-  const requests = await bergaRequests()
+  const requests = bergaRequests()
     .find({
       ...scope,
       ...(turn.requestId ? { _id: turn.requestId } : {}),
       originChannelId: { $exists: false },
-      corrections: { $elemMatch: { consumedAt: { $exists: false } } },
+      corrections: {
+        $elemMatch: {
+          confirmedAt: { $gt: correctionCutoff(now) },
+          consumedAt: { $exists: false },
+        },
+      },
     })
-    .sort({ updatedAt: -1 })
-    .limit(20)
-    .toArray()
+    .sort({ 'corrections.confirmedAt': -1 })
+    .batchSize(20)
   const claim = { id: randomUUID(), streamId, until: new Date(+now + LEASE_MS) }
   const claims = new Set<string>()
   const excerpts = []
 
-  for (const doc of requests) {
+  // Read in batches so expired, replaced, or newly inaccessible items cannot block later requests.
+  for await (const doc of requests) {
+    if (excerpts.length === MAX_PER_TURN) break
     if (!(await correctionOrigin(doc))) continue
     for (const correction of currentCorrections(doc, now)) {
       if (excerpts.length === MAX_PER_TURN) break

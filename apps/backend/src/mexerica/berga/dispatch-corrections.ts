@@ -21,7 +21,9 @@ import type { UIMessage } from 'ai'
 
 export const CORRECTION_MAX_CHARS = 600
 const MAX_CORRECTIONS = 30
-const REFERENCE_DAYS = 30 * 86_400_000
+const CORRECTION_WINDOW_MS = 30 * 86_400_000
+
+export const correctionCutoff = (now: Date) => new Date(+now - CORRECTION_WINDOW_MS)
 
 export type Correction = {
   id: string
@@ -124,10 +126,9 @@ async function source(scope: BergaScope, sessionId: string) {
 export function currentCorrections(doc: BergaRequestDoc, now: Date) {
   const corrections = doc.corrections ?? []
   const replaced = new Set(corrections.flatMap(({ replaces }) => (replaces ? [replaces] : [])))
+  const cutoff = correctionCutoff(now)
 
-  return corrections.filter(
-    ({ id, confirmedAt }) => !replaced.has(id) && +now - +confirmedAt < REFERENCE_DAYS,
-  )
+  return corrections.filter(({ id, confirmedAt }) => !replaced.has(id) && confirmedAt > cutoff)
 }
 
 export async function correctionDestination(scope: BergaScope, sessionId: string) {
@@ -197,7 +198,7 @@ export async function confirmCorrection(scope: BergaScope, sessionId: string, in
               $elemMatch: {
                 id: replaces,
                 step: step.index,
-                confirmedAt: { $gt: new Date(+now - REFERENCE_DAYS) },
+                confirmedAt: { $gt: correctionCutoff(now) },
               },
             },
             'corrections.replaces': { $ne: replaces },

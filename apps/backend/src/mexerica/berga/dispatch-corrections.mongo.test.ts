@@ -1,23 +1,27 @@
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { connectDb, closeDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { finishPreviewTurn } from '@/routes/agent/chat-preview-finish'
 
 import { reserveCorrectionTurn } from './dispatch-correction-turn'
 import { bergaRequests } from './dispatch-store'
 import { createBergaRoutes } from './routes'
 
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
+import type { AgentRun } from '@/routes/agent/types'
 
 const scope = { teamId: new ObjectId().toHexString(), userId: new ObjectId().toHexString() }
 let member = true
+
 useIdentity({
   getTeamMembership: (user) =>
     Promise.resolve(member && user === scope.userId ? { role: 'MEMBER' } : null),
@@ -25,6 +29,7 @@ useIdentity({
 
 function appFor(userId = scope.userId, signedIn = true) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
+
   app.onError(errorHandler)
   app.use('*', async (c, next) => {
     c.set('teamId', scope.teamId)
@@ -57,6 +62,7 @@ async function fixture() {
     title: 'Berga',
     metadata: { source: 'agent.berga' },
   }
+
   await agentConversations().insertMany([
     origin,
     {
@@ -106,6 +112,7 @@ async function fixture() {
     sentAt: new Date().toISOString(),
     sender: { type: 'user' as const, id: scope.userId, displayName: 'Owner' },
   }
+
   for (const [index, [messageId, text]] of [
     ['due', 'Due Monday. Private details.'],
     ['moved', 'Due Tuesday. Other topic.'],
@@ -156,6 +163,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Berga corrections', () =
 
   test('requires the exact approved owner excerpt and dedupes simultaneous confirmations', async () => {
     const f = await fixture()
+
     expect(await (await f.app.request(f.path)).json()).toMatchObject({
       available: true,
       closed: true,
@@ -179,6 +187,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Berga corrections', () =
 
     expect((await f.confirm()).status).toBe(200)
     const old = (await bergaRequests().findOne({ _id: f.requestId }))!.corrections![0]!.id
+
     expect((await f.confirm('other', 'Use the new logo.')).status).toBe(200)
     expect((await f.confirm('moved', 'Due Tuesday.', old)).status).toBe(200)
     expect(
@@ -191,6 +200,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Berga corrections', () =
     ).toBeUndefined()
 
     const first = await reserveCorrectionTurn(f.turn, f.origin, [f.result], 'first')
+
     expect(first?.text).toContain('Due Tuesday.')
     expect(first?.text).toContain('Use the new logo.')
     expect(first?.text).not.toContain('Due Monday.')
@@ -200,16 +210,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Berga corrections', () =
     const second = await reserveCorrectionTurn(f.turn, f.origin, [f.result], 'second')
 
     expect(second?.text).toEqual(first?.text)
-    await agentMessages().insertOne({
-      sessionId: f.originId,
-      userId: scope.userId,
-      messageId: 'second',
-      index: 1,
-      role: 'assistant',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      parts: [second?.receipt],
-    })
+    const reactionsEnabled = config.mexericaReactions.enabled
+
+    config.mexericaReactions.enabled = true
+    try {
+      using sticker = spyOn(Collection.prototype, 'findOneAndUpdate').mockRejectedValueOnce(
+        new Error('Sticker storage is temporarily unavailable'),
+      )
+
+      await finishPreviewTurn({
+        ...scope,
+        run: { streamId: 'second', abortController: new AbortController() } as AgentRun,
+        sessionId: f.originId,
+        messages: [
+          { id: 'second', role: 'user', parts: [{ type: 'text', text: 'Review the date' }] },
+        ],
+        firstMessage: 'Review the date',
+        locale: 'en',
+        provider: 'claude-code',
+        requestId: 'review-date',
+        text: 'The date is now Tuesday.',
+        reasoning: '',
+        toolSteps: [],
+        finalStepStart: 0,
+        steered: [],
+        memory: null,
+        emit: () => {},
+        bergaCorrectionReceipt: second?.receipt,
+      })
+      expect(sticker).toHaveBeenCalled()
+    } finally {
+      config.mexericaReactions.enabled = reactionsEnabled
+    }
+
+    expect(
+      await agentMessages().findOne({ sessionId: f.originId, messageId: 'second-reply' }),
+    ).toMatchObject({ role: 'assistant', parts: expect.arrayContaining([second?.receipt]) })
     // Simulate a restart after saving the answer but before clearing the lease.
     await bergaRequests().updateOne(
       { _id: f.requestId },
@@ -224,8 +260,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Berga corrections', () =
     ).toHaveLength(2)
   })
 
+  test('a new correction in an old request is not blocked by expired or unreadable records', async () => {
+    const f = await fixture()
+    const past = new Date(Date.now() - 31 * 86_400_000)
+
+    await bergaRequests().updateOne({ _id: f.requestId }, { $set: { updatedAt: past } })
+    expect((await f.confirm()).status).toBe(200)
+    const revived = (await bergaRequests().findOne({ _id: f.requestId }))!
+    const correction = revived.corrections![0]!
+
+    await bergaRequests().insertMany(
+      Array.from({ length: 44 }, (_, i) => ({
+        ...revived,
+        _id: randomUUID(),
+        updatedAt: new Date(),
+        corrections: [
+          {
+            ...correction,
+            confirmedAt: i % 2 ? past : new Date(+correction.confirmedAt + 1),
+          },
+        ],
+        steps: revived.steps.map((step) => ({ ...step, sessionId: randomUUID() })),
+      })),
+    )
+    const direct = await reserveCorrectionTurn(
+      { ...f.turn, origin: 'user', humanTurn: true, signedIn: true },
+      f.origin,
+      [{ id: 'review-old', role: 'user', metadata: f.metadata, parts: [] }],
+      'review-old',
+    )
+
+    expect(direct?.text).toContain('Due Monday.')
+    await direct?.release()
+  })
+
   test('an authored correction remains pending when access changes or an automation asks', async () => {
     const f = await fixture()
+
     expect((await f.confirm()).status).toBe(200)
     expect(
       await reserveCorrectionTurn(
