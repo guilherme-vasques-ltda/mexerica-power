@@ -103,10 +103,11 @@ export function useUnsentForm({
     restored: form.restored,
     discard: () => {
       forgetDraft(unsent)
+      holdAnswer(unsent)
       onTyping?.(false)
       const first = blankStates(questions, typeable)
 
-      setForm((now) => ({ ...now, states: first, first, restored: false }))
+      setForm((now) => ({ ...now, states: first, first, restored: false, kept: undefined }))
     },
     box,
     changed,
@@ -116,8 +117,10 @@ export function useUnsentForm({
     states: form.states,
     setStates: (states: QuestionState[]) => {
       onAnswering()
+      // What failed to send gives way to the correction, the one copy to come back to.
+      holdAnswer(unsent)
       rememberDraft(unsent, states)
-      setForm((now) => ({ ...now, states, restored: false }))
+      setForm((now) => ({ ...now, states, restored: false, kept: undefined }))
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
       forgetDraft(unsent)

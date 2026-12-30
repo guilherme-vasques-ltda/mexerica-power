@@ -1,5 +1,7 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
+import type { CouncilOperation } from '../../../shared/mexerica/council.ts'
+
 import type { Autonomy, AutonomyDecision } from './autonomy-types.ts'
 import type {
   AutopilotReviewDecision,
@@ -7,6 +9,7 @@ import type {
   AutopilotSettingsPatch,
 } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
+import type { TopicOperation } from '../specialist-choice/topic-contract.ts'
 import type { DirectorOperation } from './director/director-types.ts'
 import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
@@ -183,6 +186,7 @@ export type BergaAttentionItem = {
   sessionId?: string
   projectId?: string
   runId?: string
+  resultWithheld?: true
   triggerId?: string
   configRevision?: number
   at: string
@@ -193,6 +197,7 @@ export type MissedRequestChange =
   { enabled: boolean } | { id: string; conversationId: string; choice: MissedRequestChoice }
 
 export type BergaOperation =
+  | TopicOperation
   | { kind: 'capabilities' }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
@@ -231,6 +236,7 @@ export type BergaOperation =
   | HistoryOperation
   | AloneOperation
   | DelegationGuideOperation
+  | CouncilOperation
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }

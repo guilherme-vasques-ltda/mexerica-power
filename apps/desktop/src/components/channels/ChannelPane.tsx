@@ -72,7 +72,6 @@ import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
-import { ReplyingBanner } from './channelParts'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -686,6 +685,13 @@ export function ChannelPane({
                       userId={user.id}
                       sessionId={channelId}
                       agentId={bot}
+                      name={title}
+                      revision={
+                        !bridgeBots.length && latest?.metadata?.sender?.id === bot
+                          ? latest.id
+                          : undefined
+                      }
+                      onOpen={onOpenSession}
                     />
                   )}
                   {pluginPlans.pinned}
@@ -733,11 +739,11 @@ export function ChannelPane({
                           />
                         )}
                       {replying ? (
-                        replying.excerpt ? (
-                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
-                        ) : (
-                          <ReplyingBanner reply={replying} onCancel={setReplying} />
-                        )
+                        <QuoteBanner
+                          quote={replying}
+                          wholeMessage={!replying.excerpt}
+                          onCancel={() => setReplying(null)}
+                        />
                       ) : grokWaiting ? (
                         <ExternalBotHint bots={bridgeBots} channel={channelId} />
                       ) : (

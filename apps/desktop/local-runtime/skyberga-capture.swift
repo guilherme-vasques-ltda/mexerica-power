@@ -162,6 +162,15 @@ private func capture(_ request: Request) async throws -> Data {
     return output
 }
 
+/// Started ahead of the request, so the system services are already awake when it comes. It asks
+/// for the list of windows only: no picture is taken before the request names a window.
+private func prepare() async {
+    guard CGPreflightScreenCaptureAccess() else { return }
+    _ = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    let black = CIImage(color: CIColor(red: 0, green: 0, blue: 0)).cropped(to: CGRect(x: 0, y: 0, width: 2, height: 2))
+    _ = context.pngRepresentation(of: black, format: .RGBA8, colorSpace: colorSpace)
+}
+
 private func selfTest() {
     let extent = CGRect(x: 0, y: 0, width: 256, height: 160)
     let window = CGRect(x: 31, y: 23, width: 95, height: 70)
@@ -191,7 +200,8 @@ private struct Capture {
         case ["--self-test"]: selfTest()
         case ["--permissions"]:
             print("{\"screenRecording\":\(CGPreflightScreenCaptureAccess()),\"accessibility\":\(AXIsProcessTrusted())}")
-        case []:
+        case [], ["--ready"]:
+            if CommandLine.arguments.count > 1 { await prepare() }
             guard let line = readLine(), line.utf8.count <= 16_384 else { exit(1) }
             do {
                 let request = try JSONDecoder().decode(Request.self, from: Data(line.utf8))

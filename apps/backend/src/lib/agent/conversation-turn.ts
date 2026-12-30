@@ -28,6 +28,7 @@ import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
+import { enqueueCompletedSlots } from '@/mexerica/routine-notices/completed'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -431,8 +432,11 @@ export async function runTurn(
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
     await (lost ? recordFiresStarted(fresh) : recordFiresRan(fresh))
-    if (outcome.ranToEnd && outcome.finishReason === 'stop') await recordGoodRuns(fresh)
-    else if (outcome.finishReason?.includes('connection-lost')) void recordLateGoodRuns(data, fresh)
+    if (outcome.ranToEnd && outcome.finishReason === 'stop') {
+      await recordGoodRuns(fresh)
+      if (outcome.noNews === undefined) await enqueueCompletedSlots(target.sessionId, fresh)
+    } else if (outcome.finishReason?.includes('connection-lost'))
+      void recordLateGoodRuns(data, fresh)
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {

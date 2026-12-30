@@ -23,6 +23,7 @@ export function ChatModelPicker({
   onSelect,
   onSelectEffort,
   runtimeId,
+  provider,
   teamId,
   trigger,
   chipRef,
@@ -42,6 +43,7 @@ export function ChatModelPicker({
   onSelect: (value: string, nextEffort?: string) => void
   onSelectEffort: (configId: string, value: string) => void
   runtimeId?: string
+  provider?: string
   teamId?: string
   trigger: ReactNode
   chipRef: RefObject<HTMLElement | null>
@@ -106,7 +108,9 @@ export function ChatModelPicker({
                 close={() => setOpen(false)}
               />
             ) : (
-              <ChatModelChoices {...{ model, blocked, onSelect, runtimeId, teamId, searchRef }} />
+              <ChatModelChoices
+                {...{ model, blocked, onSelect, runtimeId, provider, teamId, searchRef }}
+              />
             )}
             {footer}
           </Popover.Popup>
