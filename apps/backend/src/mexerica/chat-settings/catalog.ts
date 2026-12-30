@@ -124,7 +124,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
   ),
   screen(
     'device.appearance',
-    'Desktop Settings > Appearance: time format, technical activity and tips while waiting. Read mexerica_docs with appearance=true for localized labels. Device state is unknown.',
+    'Desktop Settings > Appearance: time format, technical activity and tips while waiting. For the names in the language of the person read mexerica_docs, client-surfaces, “Find an Appearance setting on Desktop”. Device state is unknown.',
   ),
   screen('auto_mode', 'Settings: automatic mode (skipping permission prompts)'),
   screen('connections', 'Settings > Mexerica Plugins: connect, disconnect and personal keys'),
