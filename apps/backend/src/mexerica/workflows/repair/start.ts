@@ -30,8 +30,14 @@ export async function repairForRun(
   startedBy: string,
   automationId: string | undefined,
   now: Date,
+  automationRevision?: number,
 ): Promise<Pick<WorkflowRun, 'repair' | 'input'>> {
-  if (!repairsAutomation(definition)) return {}
+  if (!repairsAutomation(definition)) {
+    if (automationRevision !== undefined)
+      throw new AppError(409, 'conflict', 'This workflow no longer repairs an automation')
+
+    return {}
+  }
   if (!config.mexericaWorkflowRepairs)
     throw new AppError(409, 'repair_off', 'Repairs are switched off on this server')
   // Its Bot reads why the automation stopped, so nobody else's conversation may run it.
@@ -51,6 +57,8 @@ export async function repairForRun(
 
   if (!found)
     throw new AppError(409, 'automation_not_stopped', 'This automation is not stopped anymore')
+  if (automationRevision !== undefined && automationRevision !== found.version)
+    throw new AppError(409, 'conflict', 'The automation changed. Review it before investigating.')
   if (!(await onlyOwnerReads({ ...definition, userId: startedBy })))
     throw new AppError(
       409,

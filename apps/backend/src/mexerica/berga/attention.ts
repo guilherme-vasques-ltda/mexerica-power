@@ -46,6 +46,8 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run that waits for a person. */
   runId?: string
+  triggerId?: string
+  configRevision?: number
   at: string
 }
 
@@ -115,23 +117,34 @@ async function failedReports(scope: BergaScope, since: Date): Promise<BergaAtten
 /** The person's routines that the server paused itself: they stay paused until someone resumes them. */
 async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> {
   const triggers = await agentTriggers()
-    .find({ ...scope, enabled: false, executionAuthorizationStatus: 'invalid' })
+    .find({
+      ...scope,
+      enabled: false,
+      $or: [{ autoPausedAt: { $exists: true } }, { executionAuthorizationStatus: 'invalid' }],
+    })
     .sort({ updatedAt: -1 })
     .limit(KEPT)
     .toArray()
 
   return triggers.map((trigger) => {
     const sessionId = trigger.targetSessionId ?? trigger.sourceContext?.sessionId
+    const reason = trigger.autoPauseReason ?? trigger.executionAuthorizationError
 
     return {
       key: `routine:${String(trigger._id)}:${String(trigger.configRevision ?? 0)}`,
       kind: 'routine_paused' as const,
       title: trigger.name,
-      ...(trigger.executionAuthorizationError
-        ? { detail: clip(trigger.executionAuthorizationError, DETAIL) }
-        : {}),
+      ...(reason ? { detail: clip(reason, DETAIL) } : {}),
+      ...(trigger._id && {
+        triggerId: trigger._id.toHexString(),
+        configRevision: trigger.configRevision ?? 0,
+      }),
       ...(sessionId ? { sessionId } : {}),
-      at: (trigger.executionAuthorizationCheckedAt ?? trigger.updatedAt).toISOString(),
+      at: (
+        trigger.autoPausedAt ??
+        trigger.executionAuthorizationCheckedAt ??
+        trigger.updatedAt
+      ).toISOString(),
     }
   })
 }

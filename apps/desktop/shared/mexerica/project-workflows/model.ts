@@ -226,6 +226,7 @@ export type WorkflowsOperation =
       expectedRevision?: number
       input?: string
       automationId?: string
+      automationRevision?: number
       confirmationRequest?: string
     }
   | {

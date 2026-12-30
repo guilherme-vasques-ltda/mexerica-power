@@ -86,10 +86,16 @@ export function workflowsRequest(
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {
-    const { input, automationId, confirmationRequest, expectedRevision } = unchecked
+    const { input, automationId, automationRevision, confirmationRequest, expectedRevision } =
+      unchecked
 
     if (confirmationRequest !== undefined && !isConfirmationReference(confirmationRequest))
       fail('Invalid confirmation request')
+    if (
+      automationRevision !== undefined &&
+      (!automationId || !Number.isSafeInteger(automationRevision) || automationRevision < 0)
+    )
+      fail('Invalid automation revision')
 
     return {
       method: 'POST',
@@ -98,6 +104,7 @@ export function workflowsRequest(
         ...reviewedVersion(expectedRevision),
         ...(input === undefined ? {} : { input: boundedInput(input) }),
         ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
+        ...(automationRevision === undefined ? {} : { automationRevision }),
         ...(automationId === undefined ? {} : { automationId: objectId(automationId) }),
       },
     }
