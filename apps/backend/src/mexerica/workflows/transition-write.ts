@@ -110,6 +110,7 @@ export async function applyTransition(
     return workflowRuns().findOneAndUpdate(filter, update, { returnDocument: 'after' })
 
   let updated: WorkflowRun | null = null
+
   await withTransaction(async (session: ClientSession) => {
     updated = await workflowRuns().findOneAndUpdate(
       filter,

@@ -31,6 +31,7 @@ import type { ClientSession, UpdateFilter } from 'mongodb'
 
 const version = z.number().int().positive()
 const objectId = z.string().regex(/^[a-f0-9]{24}$/u)
+
 export const personQuestionCommand = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('ask'),
@@ -102,6 +103,7 @@ export async function changePersonQuestion(
         throw absent()
       if (run.personQuestionId) throw questionConflict()
       const checkDeadline = await fenceAccounts(session, [binding.userId, target.userId])
+
       await checkTaskCapacity(actor, binding, target, counterpart, session)
       const taskId = new ObjectId()
 

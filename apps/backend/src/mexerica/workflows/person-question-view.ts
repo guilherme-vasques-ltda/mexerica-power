@@ -33,6 +33,7 @@ export async function pilotQuestionRecipient(teamId: string, userId: string) {
 
 export async function presentPersonQuestion(run: WorkflowRun, viewer: RunViewer) {
   const blocked = run.personQuestionId ? { personQuestion: { status: 'waiting' } } : {}
+
   if (!canAskPerson(run)) return run.status === 'waiting_approval' ? blocked : {}
   const userId = viewer.userId
 

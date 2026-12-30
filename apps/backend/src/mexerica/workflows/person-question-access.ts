@@ -61,6 +61,7 @@ export async function privateQuestionRoom(
   session?: ClientSession,
 ) {
   const room = stepRoom({ ...run, stageIndex })
+
   if (
     room.userId !== userId ||
     room.sessionId !== run.definitionSnapshot.sessionId ||

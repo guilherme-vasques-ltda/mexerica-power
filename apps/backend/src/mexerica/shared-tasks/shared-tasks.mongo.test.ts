@@ -160,6 +160,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
     }
     const stages = [...definitionSnapshot.stages]
     const teamId = one.id
+
     await projects().insertOne({
       _id: projectId,
       teamId,
@@ -189,6 +190,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
     })
     const seedRun = async () => {
       const _id = new ObjectId()
+
       await workflowRuns().insertOne({
         _id,
         teamId,
@@ -212,6 +214,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         idempotencyKey: `${_id.toHexString()}:collect-answer:0`,
         input: 'Private input',
       })
+
       return _id
     }
     const route = `/teams/${teamId}/mexerica-projects/${projectId}/workflows`
@@ -252,6 +255,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
 
       expect(template?.stages.map(({ kind }) => kind)).toEqual(['human_approval', 'agent_step'])
       const roomFilter = { sessionId: definitionSnapshot.sessionId, teamId }
+
       expect((await workflowsCall(ana.token, runQuestion, question)).status).toBe(409)
       await agentConversations().insertOne({
         sessionId: definitionSnapshot.sessionId,
@@ -270,11 +274,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         sessionId: definitionSnapshot.sessionId,
         stages,
       })
+
       expect(created.status).toBe(201)
       const createdId = ((await created.json()) as { id: string }).id
       const started = await workflowsCall(ana.token, `/${createdId}/runs`, {})
+
       expect(started.status).toBe(201)
       const startedId = ((await started.json()) as { id: string }).id
+
       await sweepWorkflows(new Date(now.getTime() + 60_000))
       expect((await workflowRuns().findOne({ _id: new ObjectId(startedId) }))?.status).toBe(
         'waiting_approval',
@@ -301,6 +308,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         ).status,
       ).toBe(409)
       const incompatible = await seedRun()
+
       await workflowRuns().updateOne(
         { _id: incompatible },
         { $set: { 'definitionSnapshot.stages.1.key': 'another-agent-step' } },
@@ -320,8 +328,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         workflowsCall(ana.token, runQuestion, question),
         workflowsCall(ana.token, runQuestion, question),
       ])
+
       expect(requests.map((response) => response.status).sort((a, b) => a - b)).toEqual([204, 409])
       const waiting = await workflowsCall(ana.token)
+
       expect(waiting.status).toBe(200)
       expect(await waiting.json()).toMatchObject({
         runs: expect.arrayContaining([
@@ -331,6 +341,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         ]),
       })
       const waitingItems = await waitingWorkflowRuns({ teamId, userId: ana.id }, 'ADMINISTRATOR')
+
       expect(waitingItems).toEqual([
         expect.objectContaining({ kind: 'workflow_question', detail: 'waiting' }),
       ])
@@ -343,8 +354,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
       ).toBe(409)
 
       const { items } = await list(bia.token)
+
       expect(items).toHaveLength(1)
       const task = items[0]!
+
       expect(task).toMatchObject({
         side: 'received',
         title: question.question,
@@ -353,6 +366,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
       })
       expect((await list(ana.token)).items[0]?.side).toBe('sent')
       const rendered = JSON.stringify(task)
+
       for (const privatePart of [
         projectId,
         runId.toHexString(),
@@ -363,6 +377,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
       expect((await invoke(teamId, third.token, '/' + task.id)).status).toBe(404)
 
       const change = '/' + task.id + '/change'
+
       expect((await invoke(teamId, bia.token, change, command('complete', 1))).status).toBe(409)
       expect(
         (await invoke(teamId, bia.token, change, { ...command('answer', 1), answer: -1 })).status,
@@ -371,6 +386,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         (await invoke(teamId, ana.token, change, { ...command('answer', 1), answer: 123 })).status,
       ).toBe(409)
       const ordinary = await assignment(teamId, ana.token, input(bia.id, one.joinedAt))
+
       expect(
         (
           await invoke(
@@ -401,6 +417,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
 
       expect(ready).toMatchObject({ status: 'answered', answer: '123.45 BRL' })
       const answeredItems = await waitingWorkflowRuns({ teamId, userId: ana.id }, 'ADMINISTRATOR')
+
       expect(answeredItems[0]).toMatchObject({ kind: 'workflow_question', detail: 'answered' })
       expect(answeredItems[0]?.key).not.toEqual(waitingItems[0]?.key)
       expect(
@@ -413,6 +430,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
       ).toBe(409)
       const continueRun = () =>
         workflowsCall(ana.token, runQuestion, { action: 'continue', version: ready.version })
+
       await agentConversations().updateOne(roomFilter, { $set: { participantIds: [third.id] } })
       expect((await continueRun()).status).toBe(409)
       expect((await workflowRuns().findOne({ _id: runId }))?.status).toBe('waiting_approval')
@@ -451,6 +469,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
       expect((await workflowsCall(ana.token, cancelPath, choices)).status).toBe(204)
       const cancelTask = (await list(bia.token)).items.find((item) => item.status === 'todo')!
       const cancelChange = '/' + cancelTask.id + '/change'
+
       expect(
         (await invoke(teamId, bia.token, cancelChange, { ...command('answer', 1), answer: 2 }))
           .status,
@@ -463,6 +482,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
         prompt: 'Earlier?',
         timeoutMinutes: 10,
       } as const
+
       await workflowRuns().updateOne(
         { _id: cancelled },
         {
@@ -481,6 +501,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
           .status,
       ).toBe(200)
       const returned = await workflowRuns().findOne({ _id: cancelled })
+
       expect(returned).toMatchObject({ stageIndex: 0, status: 'waiting_approval' })
       expect(returned?.personQuestionBy).toBeUndefined()
       expect(returned?.personQuestionId).toBeUndefined()
@@ -500,6 +521,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
 
       const removed = await seedRun()
       const removePath = commandFor(removed, 'person-question')
+
       expect((await workflowsCall(ana.token, removePath, choices)).status).toBe(204)
       const removedTask = (await list(bia.token)).items.find((item) => item.status === 'todo')!
 

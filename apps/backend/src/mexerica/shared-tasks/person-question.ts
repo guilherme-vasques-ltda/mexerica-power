@@ -17,6 +17,7 @@ const label = z
   .min(1)
   .max(32)
   .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u)
+
 export const questionField = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('number'), unit: label }),
   z.strictObject({

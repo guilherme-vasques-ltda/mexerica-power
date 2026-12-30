@@ -240,6 +240,7 @@ test('the assignee answers in Assigned to me and cannot complete the question as
     description: '',
     question: { field: { kind: 'number', unit: 'BRL' }, answer: null },
   }
+
   handler = (scope, op) => {
     if (op.kind === 'capability')
       return ok({ version: 1, read: true, write: true, teamName: 'Synthetic team' })
@@ -251,8 +252,10 @@ test('the assignee answers in Assigned to me and cannot complete the question as
         revision: 2,
         question: { ...current.question!, answer: op.body.answer! },
       }
+
       return ok({ task: current })
     }
+
     return basic(scope, op)
   }
 
