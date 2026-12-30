@@ -31,7 +31,7 @@ export async function preserveStepReads(run: WorkflowRun, only?: ReturnType<type
   })
 
   if (run.failure?.summaryWithheld) reads.push(keep(run.stageIndex, run.failure.at))
-  await Promise.all(reads)
+  await Promise.all(reads.filter((read) => read !== undefined))
 }
 
 /**
