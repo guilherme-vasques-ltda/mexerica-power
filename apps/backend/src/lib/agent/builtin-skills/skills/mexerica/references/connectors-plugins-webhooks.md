@@ -109,6 +109,10 @@ When the server and Titanos both enable these reads, sign in again, grant librar
 
 Agents still only read. If your server and Titanos both offer private uploads, open **Connectors → Titanos**. Choose **Enable uploads** on your account and sign in again. Allow the Agent on that account again, then choose **Private upload**. Pick the Agent and one local JPEG, PNG or WebP up to 5 MiB. The app sends the image to your Mexerica server to check it, not to chat. Confirm that exact transfer in Titanos, then return and choose **Send**. Without confirmation no image goes to Titanos. Cancel to change the file or Agent. The receipt identifies a private library item; nothing is added to a project or published. This requires the private storage and approval service from Titanos and is not available on older servers.
 
+### Preparing lookups for a scheduled routine
+
+The offline experiment for repeated calendar and task lookups uses fictional sources. Existing connector access and personal read grants follow their own settings. The experiment first checks whether the scheduled routine should run, then checks access before preparing a read and again before using it. Its scope is read-only. Sending, editing, payments and approval steps remain in their ordinary flow.
+
 ### Per-Agent Connection Policies
 
 Connections are **never** blindly shared with every Agent. For each Agent you control access per connection: **Nothing**, **Custom** (`read`, `create`, `edit`, `delete` where actions are classified), or **Everything** (requires explicit confirmation). Unclassified connections use all-or-nothing. MCP approval cards offer `Approve once` / `Deny`.

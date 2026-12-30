@@ -76,6 +76,12 @@ Uncheck an area to revoke its access immediately. **Manage read access** lists g
 
 The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, groups, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
 
+### Preparing repeated lookups ahead of analysis
+
+Preparing repeated lookups is only an offline experiment with a fictional weekly calendar and task list. It is off in the app. If asked how to turn it on, explain that there is no setting for it today.
+
+In the experiment, two successful scheduled runs with the same opening reads produce a proposal for the routine, account and shared lookups. Acceptance applies to those lookups until the instructions, schedule, time zone, account, source or access changes, or the proposal expires. The simulated history lists which reads were prepared, when and why they were discarded. Turning off preparation restores the ordinary run and keeps its notice setting. Forgetting also clears the experiment's history.
+
 ### Require a quote for each order (Desktop)
 
 In the automation's editor, turn on **One job per item** and **Require one quote per order**. The second switch appears when the automation runs in a project where its Agent can create internal deliverables. It starts off. Each new job gets one new internal quote for its own order and keeps the same 20-job limit per run.
