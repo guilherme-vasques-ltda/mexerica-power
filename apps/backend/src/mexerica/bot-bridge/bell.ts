@@ -116,7 +116,7 @@ export async function testBell(scope: Scope, id: string) {
           },
         },
       },
-      { $unset: ['bell.missedAt', 'bell.failed', 'bell.lastAttemptIds'] },
+      { $unset: ['bell.missedAt', 'bell.failed', 'bell.testOnlyFailure', 'bell.lastAttemptIds'] },
     ],
   )
 
@@ -146,7 +146,7 @@ export async function ringFor(id: string) {
           'bell.attempts': 0,
         },
       },
-      { $unset: ['bell.missedAt', 'bell.failed', 'bell.lastAttemptIds'] },
+      { $unset: ['bell.missedAt', 'bell.failed', 'bell.testOnlyFailure', 'bell.lastAttemptIds'] },
     ],
   )
 }

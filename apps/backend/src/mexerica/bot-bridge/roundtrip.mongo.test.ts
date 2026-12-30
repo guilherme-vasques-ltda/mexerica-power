@@ -236,6 +236,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(notices.at(-1)).toEqual({ event: 'mexerica.message_waiting', waiting: 0 })
         expect((await one(grok)).bell).toMatchObject({
           test: { status: outcome, completedAt: expect.any(String) },
+          ...(outcome !== 'accepted' && { testOnlyFailure: true }),
         })
         expect(await grant(grok)).toMatchObject({ pendingCount: 0, receipts: [] })
       }
@@ -366,7 +367,19 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         }
 
         // Run the actual Grok wake sweep without waiting for the interval between rings.
-        if (round === 1) await owner({ kind: 'bell-test', id: grok.id })
+        if (round === 1) {
+          bellStatus = undefined
+          await forceBell()
+          await ringDueBells([])
+          const result = (await one(grok)).bell
+
+          expect(result).toMatchObject({ failed: 'unreachable', test: { status: 'unreachable' } })
+          expect(result).not.toHaveProperty('testOnlyFailure')
+          expect(notices.at(-1)).toEqual({ event: 'mexerica.message_waiting', waiting: 1 })
+          notices.length = 0
+          bellStatus = 200
+          await owner({ kind: 'bell-test', id: grok.id })
+        }
         await forceBell()
         await ringDueBells([])
         expect(notices).toHaveLength(round)

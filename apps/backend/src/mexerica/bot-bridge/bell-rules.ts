@@ -23,6 +23,8 @@ export type Bell = {
   missedAt?: Date
   /** Why the last ring was not accepted, in a word. */
   failed?: 'rejected' | 'unreachable'
+  /** The latest failure was a test that carried no queued requests. */
+  testOnlyFailure?: true
   /** The person asked for a test ring. */
   test?: true
   testResult?: {
@@ -108,6 +110,7 @@ export function bellView(link: Pick<Link, 'bell'>) {
           : ('idle' as const),
     ...(bell.notifiedAt ? { notifiedAt: bell.notifiedAt.toISOString() } : {}),
     ...(bell.failed ? { failed: bell.failed } : {}),
+    ...(bell.failed && bell.testOnlyFailure ? { testOnlyFailure: true as const } : {}),
     ...(test && {
       test: {
         status: test.status,

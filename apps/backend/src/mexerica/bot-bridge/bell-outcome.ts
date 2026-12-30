@@ -53,6 +53,7 @@ export async function recordRing(
     const testing = test?.status === 'scheduled'
     const completed = testing && test.id === link.bell.testResult?.id
     const pendingTest = testing && !completed
+    const testOnlyFailure = !sent.ok && completed && ids.length === 0
     const saved = await bridgeLinks().findOneAndUpdate(
       mine,
       {
@@ -67,6 +68,7 @@ export async function recordRing(
           }),
           'bell.hour': { start: sameHour?.start ?? now, count: (sameHour?.count ?? 0) + 1 },
           ...(sent.ok ? { 'bell.notifiedAt': recordedAt } : { 'bell.failed': sent.failed }),
+          ...(testOnlyFailure && { 'bell.testOnlyFailure': true as const }),
           ...(completed && {
             'bell.testResult': {
               ...test,
@@ -80,6 +82,7 @@ export async function recordRing(
           ...releaseClaim,
           ...(!pendingTest && { 'bell.test': '' as const }),
           ...(sent.ok ? { 'bell.failed': '' } : {}),
+          ...(!testOnlyFailure && { 'bell.testOnlyFailure': '' as const }),
         },
       },
       {
