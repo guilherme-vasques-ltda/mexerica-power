@@ -42,6 +42,20 @@ export async function recordSkillOrigin(origin: Omit<SkillOrigin, '_id'>): Promi
   await skillOrigins().replaceOne({ _id }, origin, { upsert: true })
 }
 
+/** Records `next` only while the link is still the one `seen`: it may be removed or changed meanwhile. */
+export async function advanceSkillOrigin(
+  seen: SkillOrigin,
+  next: Omit<SkillOrigin, '_id'>,
+): Promise<boolean> {
+  const { scope, name, commitSha, installedAt } = seen
+  const result = await skillOrigins().replaceOne(
+    { _id: skillOriginId(scope, name), commitSha, installedAt },
+    next,
+  )
+
+  return result.matchedCount > 0
+}
+
 export type SkillOriginDTO = Pick<SkillOrigin, 'repo' | 'ref' | 'path' | 'commitSha'> & {
   installedAt: string
 }

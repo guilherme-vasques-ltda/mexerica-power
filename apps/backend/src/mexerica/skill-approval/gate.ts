@@ -130,6 +130,7 @@ export async function gateTeamSkillWrite(
     change.writes,
     change.removeKeys,
     waiting?.edit,
+    waiting?.source === 'import' && actor.source === 'import',
   )
 
   await active.store.hold({
