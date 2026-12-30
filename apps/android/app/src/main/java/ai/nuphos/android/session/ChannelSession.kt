@@ -478,7 +478,7 @@ class ChannelSession(
             readLost = fromDevice
             if (!loaded) {
                 loadError = e.message.takeIf { refused }
-                    ?: Words(if (e is java.io.IOException) R.string.mexerica_kept_needs_connection else R.string.mexerica_compact_connection)
+                    ?: Words(if (ai.nuphos.android.mexerica.keptchats.KeptChats.needsConnection(e)) R.string.mexerica_kept_needs_connection else R.string.mexerica_compact_connection)
                 loaded = true
             }
             return false

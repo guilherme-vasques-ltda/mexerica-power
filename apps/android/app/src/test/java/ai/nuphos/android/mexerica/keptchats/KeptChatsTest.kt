@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.keptchats
 
 import ai.nuphos.android.data.Http
+import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.ChannelAgent
@@ -115,6 +116,12 @@ class KeptChatsTest {
         BotWidgetFiles.received(file, "t", "solo", "Secret push")
         BotWidgetFiles.received(file, "t", "ada", "Open push")
         assertEquals(setOf("Open push", null), BotWidgetFiles.load(file)!!.bots.map { it.lastMessage }.toSet())
+    }
+
+    @Test fun everyWayOfNotReachingTheServerAsksForAConnection() {
+        listOf(NuphosApi.Failure.Offline, NuphosApi.Failure.Unreachable, NuphosApi.Failure.TimedOut, java.io.IOException())
+            .forEach { assertTrue("$it", KeptChats.needsConnection(it)) }
+        assertFalse("the server answered", KeptChats.needsConnection(NuphosApi.Failure.Http(500, null)))
     }
 
     private var online = false

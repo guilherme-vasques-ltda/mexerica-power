@@ -450,7 +450,7 @@ class AgentStore(
             throw e
         } catch (e: Exception) {
             if (current()) {
-                botChatError = Words(if (e is java.io.IOException) R.string.mexerica_kept_needs_connection else R.string.fixed_bot_open_failed)
+                botChatError = Words(if (KeptChats.needsConnection(e)) R.string.mexerica_kept_needs_connection else R.string.fixed_bot_open_failed)
                 botChatFailedId = botId
             }
             return null

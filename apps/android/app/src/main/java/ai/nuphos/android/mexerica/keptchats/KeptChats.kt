@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.keptchats
 import android.content.Context
 import androidx.core.content.edit
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.ChatMessage
@@ -11,6 +12,7 @@ import ai.nuphos.android.model.TransferUpload
 import ai.nuphos.android.session.LaunchChats
 import ai.nuphos.android.widget.BotWidgets
 import java.io.File
+import java.io.IOException
 
 /**
  * What of a person's chats stays on this device, as on the computer: who wrote, when and the words.
@@ -108,6 +110,10 @@ object KeptChats {
 
     private fun metadata(value: JsonValue?): JsonValue? =
         (value as? JsonValue.Obj)?.let { all -> JsonValue.Obj(all.value.filterKeys { it in METADATA }) }
+
+    /** The server was not reached, so a chat this device does not keep opens once the connection is back. */
+    fun needsConnection(e: Throwable) = e is IOException || e is NuphosApi.Failure.Offline ||
+        e is NuphosApi.Failure.Unreachable || e is NuphosApi.Failure.TimedOut
 
     private const val PREFERENCES = "mexerica.kept-chats"
     private const val WORDS_ONLY = "wordsOnly"

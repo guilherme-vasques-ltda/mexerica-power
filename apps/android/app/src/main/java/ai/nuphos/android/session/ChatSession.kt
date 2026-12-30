@@ -759,8 +759,8 @@ class ChatSession(
         }
     }
 
-    private fun connectionLost(e: Throwable) = e is java.io.IOException || e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout ||
-        e is NuphosApi.Failure.Offline || e is NuphosApi.Failure.Unreachable || e is NuphosApi.Failure.TimedOut
+    private fun connectionLost(e: Throwable) = ai.nuphos.android.mexerica.keptchats.KeptChats.needsConnection(e) ||
+        e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout
 
     /** Leaves [submission] on this device until the server takes it. [sent] is the turn that may already have carried it. */
     private fun keepOffline(submission: ComposerSubmission, transfer: AttachmentTransfers.Intent? = null, id: String = newId(), sent: TurnOptions? = null): Boolean {
