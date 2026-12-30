@@ -675,6 +675,58 @@
         "ur": "جس ایجنٹ کو fal.ai چاہیے وہ **ترتیبات** ← **تصویر سازی** میں محفوظ کی گئی آپ کی کلید استعمال کرتا ہے، بس ایک ٹیپ سے اجازت دیں۔ Mexerica Motion اب کلید دوبارہ پیسٹ کرنے کو نہیں کہتا۔",
         "gn": "Agente oikotevẽva fal.ai oiporu pe clave reñongatuva'ekue **Ñemboheko** → **Ta’anga japo**-pe, peteĩ jepokópe reheja hag̃ua. Mexerica Motion ndojeruréi véima emboja jey hag̃ua."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Before you confirm an email reminder, Berga shows the next check, the time zone and whether it keeps checking with the app closed. If you change the account, time or condition, it asks for your approval again.",
+        "pt-BR": "Antes de você confirmar um lembrete de e-mail, o Berga mostra a próxima conferência, o fuso e se ele continua conferindo com o aplicativo fechado. Se você mudar a conta, o horário ou a condição, ele pede sua autorização de novo.",
+        "pt-PT": "Antes de confirmar um lembrete de e-mail, o Berga mostra a próxima verificação, o fuso horário e se continua a verificar com a aplicação fechada. Se mudar a conta, a hora ou a condição, volta a pedir a sua autorização.",
+        "es": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima comprobación, la zona horaria y si sigue comprobando con la aplicación cerrada. Si cambias la cuenta, la hora o la condición, vuelve a pedirte autorización.",
+        "es-AR": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima revisión, la zona horaria y si sigue revisando con la aplicación cerrada. Si cambiás la cuenta, la hora o la condición, te vuelve a pedir autorización.",
+        "fr": "Avant que vous confirmiez un rappel d’e-mail, Berga affiche la prochaine vérification, le fuseau horaire et s’il continue à vérifier quand l’appli est fermée. Si vous changez le compte, l’heure ou la condition, il vous redemande votre accord.",
+        "it": "Prima che tu confermi un promemoria per un’email, Berga mostra il prossimo controllo, il fuso orario e se continua a controllare con l’app chiusa. Se cambi l’account, l’ora o la condizione, ti chiede di nuovo l’autorizzazione.",
+        "de": "Bevor du eine E-Mail-Erinnerung bestätigst, zeigt Berga die nächste Prüfung, die Zeitzone und ob auch bei geschlossener App weiter geprüft wird. Änderst du Konto, Uhrzeit oder Bedingung, fragt Berga erneut nach deiner Zustimmung.",
+        "pl": "Zanim potwierdzisz przypomnienie o e-mailu, Berga pokazuje następne sprawdzenie, strefę czasową i to, czy sprawdza dalej po zamknięciu aplikacji. Gdy zmienisz konto, godzinę lub warunek, ponownie prosi o zgodę.",
+        "ru": "Перед подтверждением напоминания о письме Berga показывает следующую проверку, часовой пояс и то, продолжатся ли проверки при закрытом приложении. Если изменить аккаунт, время или условие, Berga снова запросит разрешение.",
+        "uk": "Перед підтвердженням нагадування про лист Berga показує наступну перевірку, часовий пояс і те, чи триватимуть перевірки із закритим застосунком. Якщо змінити обліковий запис, час або умову, Berga знову попросить дозвіл.",
+        "id": "Sebelum Anda mengonfirmasi pengingat email, Berga menampilkan pemeriksaan berikutnya, zona waktu, dan apakah pemeriksaan berlanjut saat aplikasi ditutup. Jika Anda mengubah akun, waktu, atau syarat, Berga meminta izin lagi.",
+        "ja": "メールのリマインダーを確定する前に、Berga が次の確認日時、タイムゾーン、アプリを閉じても確認を続けるかどうかを表示します。アカウント、時刻、条件を変えると、もう一度許可を求めます。",
+        "ko": "이메일 알림을 확정하기 전에 Berga가 다음 확인 시각, 시간대, 앱을 닫아도 계속 확인하는지를 보여 줍니다. 계정, 시간 또는 조건을 바꾸면 다시 허락을 요청합니다.",
+        "zh-CN": "在你确认邮件提醒之前，Berga 会显示下次检查时间、时区，以及关闭应用后是否继续检查。如果更改账户、时间或条件，它会再次征求你的同意。",
+        "zh-TW": "在你確認郵件提醒之前，Berga 會顯示下次檢查時間、時區，以及關閉應用程式後是否繼續檢查。如果變更帳號、時間或條件，它會再次徵求你的同意。",
+        "th": "ก่อนที่คุณจะยืนยันการเตือนอีเมล Berga จะแสดงการตรวจสอบครั้งถัดไป เขตเวลา และบอกว่าจะตรวจสอบต่อเมื่อปิดแอปหรือไม่ หากคุณเปลี่ยนบัญชี เวลา หรือเงื่อนไข Berga จะขออนุญาตอีกครั้ง",
+        "hi": "ईमेल अनुस्मारक की पुष्टि करने से पहले Berga अगली जाँच, समय क्षेत्र और यह दिखाता है कि ऐप बंद होने पर जाँच जारी रहेगी या नहीं। खाता, समय या शर्त बदलने पर वह फिर से अनुमति माँगता है।",
+        "bn": "ইমেল অনুস্মারক নিশ্চিত করার আগে Berga পরবর্তী পরীক্ষা, সময় অঞ্চল এবং অ্যাপ বন্ধ থাকলেও পরীক্ষা চলবে কি না তা দেখায়। অ্যাকাউন্ট, সময় বা শর্ত বদলালে আবার অনুমতি চায়।",
+        "ur": "ای میل یاد دہانی کی تصدیق سے پہلے Berga اگلا چیک، ٹائم زون اور یہ دکھاتا ہے کہ ایپ بند ہونے پر جانچ جاری رہے گی یا نہیں۔ اکاؤنٹ، وقت یا شرط بدلنے پر وہ دوبارہ اجازت مانگتا ہے۔",
+        "gn": "Remoañete mboyve peteĩ mandu’arã correo rehegua, Berga ohechauka araka’épa ohecha jeýta, pe zona horaria ha ohechápa gueteri oñembotýramo pe tembipuru. Remoambuéramo pe cuenta, aravo térã condición, ojerure jey ndéve permiso."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Choose names and terms to hide while you share your screen: go to **Settings** → **Privacy** and fill in **Custom terms to hide**. They stay covered while **Broadcast mode** is on.",
+        "pt-BR": "Escolha nomes e termos para esconder enquanto você compartilha a tela: vá em **Configurações** → **Privacidade** e preencha **Termos personalizados para ocultar**. Eles ficam cobertos enquanto o **Modo apresentação** estiver ligado.",
+        "pt-PT": "Escolha nomes e termos para esconder enquanto partilha o ecrã: vá a **Definições** → **Privacidade** e preencha **Termos personalizados a ocultar**. Ficam cobertos enquanto o **Modo apresentação** estiver ligado.",
+        "es": "Elige nombres y términos para ocultar mientras compartes la pantalla: ve a **Configuración** → **Privacidad** y rellena **Términos personalizados para ocultar**. Quedan cubiertos mientras el **Modo transmisión** está activado.",
+        "es-AR": "Elegí nombres y términos para ocultar mientras compartís la pantalla: andá a **Configuración** → **Privacidad** y completá **Términos personalizados para ocultar**. Quedan cubiertos mientras el **Modo transmisión** está activado.",
+        "fr": "Choisissez les noms et les termes à masquer pendant un partage d’écran : allez dans **Paramètres** → **Confidentialité** et remplissez **Termes personnalisés à masquer**. Ils restent masqués tant que le **Mode diffusion** est activé.",
+        "it": "Scegli nomi e termini da nascondere mentre condividi lo schermo: vai in **Impostazioni** → **Privacy** e compila **Termini personalizzati da nascondere**. Restano coperti finché la **Modalità di trasmissione** è attiva.",
+        "de": "Wähle Namen und Begriffe, die beim Teilen des Bildschirms verborgen bleiben: Fülle unter **Einstellungen** → **Privatsphäre** das Feld **Eigene Begriffe zum Ausblenden** aus. Sie sind verdeckt, solange der **Broadcast-Modus** eingeschaltet ist.",
+        "pl": "Wybierz nazwy i terminy, które mają być ukryte podczas udostępniania ekranu: otwórz **Ustawienia** → **Prywatność** i wypełnij pole **Własne terminy do ukrycia**. Są zasłonięte, gdy **Tryb nadawania** jest włączony.",
+        "ru": "Выберите имена и слова, которые нужно скрывать во время показа экрана: откройте **Настройки** → **Конфиденциальность** и заполните поле **Свои слова и названия для скрытия**. Они закрыты, пока включён **Режим трансляции**.",
+        "uk": "Виберіть імена й терміни, які треба приховувати під час показу екрана: відкрийте **Налаштування** → **Конфіденційність** і заповніть поле **Власні терміни для приховування**. Вони закриті, поки ввімкнено **Режим трансляції**.",
+        "id": "Pilih nama dan istilah yang disembunyikan saat Anda berbagi layar: buka **Pengaturan** → **Privasi** lalu isi **Istilah khusus untuk disembunyikan**. Semuanya tertutup selama **Mode siaran** aktif.",
+        "ja": "画面共有中に隠したい名前や用語を選べます。**設定** → **プライバシー** を開き、**非表示にするカスタム用語** に入力してください。**ブロードキャストモード** がオンの間は隠れたままです。",
+        "ko": "화면을 공유하는 동안 숨길 이름과 용어를 정할 수 있습니다. **설정** → **개인정보 보호**에서 **숨길 사용자 지정 용어**를 입력하세요. **브로드캐스트 모드**가 켜져 있는 동안 가려집니다.",
+        "zh-CN": "选择共享屏幕时要隐藏的名称和词语：前往 **设置** → **隐私**，填写 **要隐藏的自定义词语**。**演示模式** 开启期间，它们会一直被遮住。",
+        "zh-TW": "選擇分享螢幕時要隱藏的名稱和詞語：前往 **設定** → **隱私權**，填寫 **要隱藏的自訂詞語**。**簡報模式** 開啟期間，它們會一直被遮住。",
+        "th": "เลือกชื่อและคำที่ต้องการซ่อนขณะแชร์หน้าจอ: ไปที่ **การตั้งค่า** → **ความเป็นส่วนตัว** แล้วกรอก **คำที่กำหนดเองเพื่อซ่อน** คำเหล่านี้จะถูกปิดไว้ตลอดเวลาที่เปิด **โหมดนำเสนอ**",
+        "hi": "स्क्रीन साझा करते समय छिपाने के लिए नाम और शब्द चुनें: **सेटिंग्स** → **गोपनीयता** में जाएँ और **छिपाने के लिए अपने शब्द** भरें। **प्रसारण मोड** चालू रहने तक वे ढके रहते हैं।",
+        "bn": "স্ক্রিন শেয়ার করার সময় কোন নাম ও শব্দ লুকানো থাকবে তা বেছে নিন: **সেটিংস** → **গোপনীয়তা**-এ গিয়ে **লুকানোর জন্য নিজের শব্দ** পূরণ করুন। **ব্রডকাস্ট মোড** চালু থাকা পর্যন্ত সেগুলো ঢাকা থাকে।",
+        "ur": "اسکرین شیئر کرتے وقت چھپانے کے لیے نام اور اصطلاحات چنیں: **ترتیبات** → **رازداری** میں جائیں اور **چھپانے کے لیے اپنی اصطلاحات** پُر کریں۔ **براڈکاسٹ موڈ** آن رہنے تک وہ ڈھکی رہتی ہیں۔",
+        "gn": "Eiporavo umi téra ha ñe’ẽ reñomiséva rehechauka aja nde pantalla: eho **Ñemboheko** → **Privacidad rehegua**-pe ha emyenyhẽ **Ñe’ẽ tee ñemigua**. Oñemo’ã opyta **Modo de difusión rehegua** oñemyandy aja."
+      }
     }
   ]
 }
