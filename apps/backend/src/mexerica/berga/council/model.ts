@@ -32,29 +32,36 @@ const TASK: Record<CouncilStage, string> = {
     'Give a conditional recommendation, its decisive fact or reasoning, the strongest remaining objection and what would change the recommendation. You may conclude there is insufficient evidence. Distinguish a calculation, user-reported inputs and opinions. A margin calculation cannot prove demand.',
 }
 
-function anonymize(value: string, round: CouncilRound) {
-  let redacted = redactSignedTokens(value)
+function scrub(value: string) {
+  return redactSignedTokens(value)
     .replace(/https?:\/\/[^\s"'<>]+/giu, '[link]')
     .replace(/\/(?:teams|agent)\/[^\s"'<>]+/giu, '[link]')
     .replace(/\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/giu, '[id]')
-
-  for (const { botId, name } of round.participants) {
-    for (const identity of [botId, name].filter(Boolean)) {
-      const escaped = identity.replace(/[\\^$.*+?()[\]{}|]/gu, '\\$&')
-
-      redacted = redacted.replace(
-        new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'giu'),
-        '[name]',
-      )
-    }
-  }
-
-  return redacted
 }
 
-function blindData(value: object, round: CouncilRound): object {
+const wholeName = (name: string, flags: string) =>
+  new RegExp(
+    `(?<![\\p{L}\\p{N}])${name.replace(/[\\^$.*+?()[\]{}|]/gu, '\\$&')}(?![\\p{L}\\p{N}])`,
+    flags,
+  )
+
+/**
+ * Hides who wrote an opinion. An Agent is often named after its subject ("Sales"), so a name the
+ * person already used in the material stays: it is their word there and points to nobody.
+ */
+function hideAuthors({ participants }: CouncilRound, material: string) {
+  const names = participants
+    .map(({ name }) => name.trim())
+    .filter((name) => name && !wholeName(name, 'iu').test(material))
+    .map((name) => wholeName(name, 'gu'))
+
+  return (value: string) =>
+    names.reduce((text, name) => text.replace(name, '[name]'), scrub(value))
+}
+
+function mapText(value: object, change: (text: string) => string): object {
   return JSON.parse(JSON.stringify(value), (_key: string, data: unknown) =>
-    typeof data === 'string' ? anonymize(data, round) : data,
+    typeof data === 'string' ? change(data) : data,
   ) as object
 }
 
@@ -86,16 +93,12 @@ export function councilModelInput(round: CouncilRound, stage: CouncilStage, reve
       ? ['The position field is either "kept" or "changed".']
       : []),
   ].join('\n')
-  const data = {
-    question,
-    options,
-    facts,
-    constraints,
-    ...prior,
-    ...(role ? { perspective: role } : {}),
-  }
+  // The person reviewed this material word by word, so it reaches every reader as approved.
+  const material = mapText({ question, options, facts, constraints }, scrub)
+  const others = { ...prior, ...(role ? { perspective: role } : {}) }
+  const blind = mapText(others, hideAuthors(round, JSON.stringify(material)))
 
-  return { system: instruction, user: JSON.stringify(blindData(data, round)) }
+  return { system: instruction, user: JSON.stringify({ ...material, ...blind }) }
 }
 
 type CouncilModelAnswer =

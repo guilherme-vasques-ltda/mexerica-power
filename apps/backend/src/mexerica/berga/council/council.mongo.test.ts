@@ -22,7 +22,7 @@ import { getCouncil } from './service'
 import { councils, setupCouncilIndexes } from './store'
 import { councilWorkerDeps, runCouncilStep } from './worker'
 
-import type { CouncilConfirmation, CouncilDraft, CouncilRequest } from './types'
+import type { CouncilConfirmation, CouncilDraft, CouncilRequest, CouncilRound } from './types'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
@@ -271,6 +271,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(
         (await app.request(base, post({ ...approved, participantIds: [second, first] }))).status,
       ).toBe(409)
+      for (const change of [
+        { question: 'Another question?' },
+        { options: ['Normal price', '20% discount'] },
+        { facts: ['Cost is 61'] },
+        { constraints: [] },
+      ])
+        expect((await app.request(base, post({ ...approved, ...change }))).status).toBe(409)
       await routePolicies().updateOne(
         { ...scope, botId: first },
         { $set: { summary: 'Changed perspective' } },
@@ -576,6 +583,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     })
   },
 )
+
+test('the reviewed material keeps its words when an Agent is named after the subject', () => {
+  const now = new Date()
+  const { question: _question, participantIds: _ids, ...material } = draft
+  const round: CouncilRound = {
+    version: 1,
+    mode: 'standard',
+    status: 'running',
+    draft: { ...material, question: 'Vale aumentar as vendas com 10% de desconto?' },
+    participants: [
+      { botId: first, name: 'Vendas', summary: 'Vendas e negociação', model: 'm' },
+      { botId: second, name: 'Agenda', summary: 'Prazos', model: 'm' },
+    ],
+    routeId: 'route',
+    createdAt: now,
+    statusSince: now,
+    deadlineAt: now,
+    attempts: [],
+    opinions: {
+      a: { ...opinion, proposal: 'As vendas sobem com o desconto.' },
+      b: { ...opinion, proposal: 'Agenda recomenda esperar. A agenda está cheia.' },
+    },
+    interruptionUnconfirmed: false,
+  }
+  const sent = JSON.parse(councilModelInput(round, 'critic').user) as {
+    question: string
+    opinions: { proposal: string }[]
+  }
+
+  expect(sent.question).toBe('Vale aumentar as vendas com 10% de desconto?')
+  expect(sent.opinions.map(({ proposal }) => proposal)).toEqual([
+    'As vendas sobem com o desconto.',
+    '[name] recomenda esperar. A agenda está cheia.',
+  ])
+})
 
 test('margin arithmetic and externally reported thresholds have different evidence levels', () => {
   const at = new Date('2026-01-01T01:00:00Z')

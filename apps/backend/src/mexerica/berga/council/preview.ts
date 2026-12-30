@@ -30,7 +30,7 @@ function previewSignature(
   const { invite } = draft
 
   return createHmac('sha256', secret)
-    .update('mexerica-berga-council-preview-v1')
+    .update('mexerica-berga-council-preview-v2')
     .update(
       JSON.stringify([
         scope.teamId,
@@ -38,6 +38,7 @@ function previewSignature(
         draft.originSessionId,
         draft.decisionId,
         draft.locale ?? null,
+        [draft.question, draft.options, draft.facts, draft.constraints],
         invite ? [invite.sessionId, invite.questionId, invite.revision] : null,
         routeStamp,
         pair.map(({ botId, name, summary, model }) => [botId, name, summary, model]),

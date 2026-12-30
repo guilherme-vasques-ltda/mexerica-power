@@ -3,13 +3,14 @@ import { test } from 'node:test'
 
 import { councilRequest } from '../../../../shared/mexerica/council-request.ts'
 import {
+  councilsInChat,
   emptyCouncilDraft,
   normalizeCouncilDraft,
   selectedCouncilQuestion,
   validCouncilDraft,
 } from './model.ts'
 
-import type { CouncilAction } from '../../../../shared/mexerica/council.ts'
+import type { CouncilAction, CouncilRequest } from '../../../../shared/mexerica/council.ts'
 
 const root = '/teams/test/berga'
 
@@ -65,4 +66,28 @@ test('a Tower invite only looks up a live, revisioned decision and keeps the cho
     revision: 0,
   })
   assert.equal(selectedCouncilQuestion([decision], 'old-decision'), undefined)
+})
+
+test('the chat keeps open rounds, a due review and only the latest recent answer', () => {
+  const now = Date.parse('2026-12-29T12:00:00.000Z')
+  const at = (id: string, status: string, hours: number, reviewDue = false) =>
+    ({
+      id,
+      status,
+      reviewDue,
+      statusSince: new Date(now - hours * 3_600_000).toISOString(),
+    }) as CouncilRequest
+  const shown = (requests: CouncilRequest[]) => councilsInChat(requests, now).map(({ id }) => id)
+
+  assert.deepEqual(
+    shown([
+      at('open', 'running', 0),
+      at('due', 'completed', 500, true),
+      at('latest', 'completed', 2),
+      at('earlier', 'completed', 3),
+      at('old', 'expired', 300),
+    ]),
+    ['open', 'due', 'latest'],
+  )
+  assert.deepEqual(shown([at('old', 'completed', 25)]), [])
 })

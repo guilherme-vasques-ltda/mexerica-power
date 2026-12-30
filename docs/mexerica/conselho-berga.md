@@ -15,7 +15,7 @@ Escolha previamente a margem mínima e a fonte. Com receita unitária de 90, cus
 ## Decisão e público
 
 - O Conselho recomenda manter o preço. Você escolhe um desconto de 10%. Deixe a execução vazia. A oferta continua inalterada. Registre uma previsão se quiser compará-la depois.
-- Somente você vê a ficha. Alterar um campo mantém os demais na mesma rodada. Uma decisão revista substitui a anterior. A ficha mostra até 12 registros recentes, enquanto a origem continuar acessível.
+- Somente você vê a ficha. Alterar um campo mantém os demais na mesma rodada. Uma decisão revista substitui a anterior. A ficha mostra até 12 registros recentes, enquanto a origem continuar acessível. Apagar um dos Agentes consultados apaga também as fichas dos conselhos de que ele participou. Uma nota já compartilhada com o projeto permanece.
 - Para o projeto, revise um texto de até 500 caracteres. Todos com acesso ao projeto poderão ler a nota. A conversa, os participantes e os anexos não acompanham o texto. Cancele para não publicar. Outra edição ou nova composição do público exige revisão.
 - O caderno aceita 24 decisões. Apague uma nota pelo próprio caderno. Limpar o histórico particular não apaga cópias que já foram compartilhadas nem as lições que você aprovou.
 

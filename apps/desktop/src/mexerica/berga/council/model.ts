@@ -11,6 +11,21 @@ export const isCouncilOpen = (status: CouncilStatus) =>
   status === 'paused' ||
   status === 'awaiting_evidence'
 
+const RECENT_MS = 24 * 60 * 60_000
+
+/** What the chat shows below its messages: work in progress and what still asks for the person. */
+export function councilsInChat(requests: CouncilRequest[], now: number) {
+  const settled = requests
+    .filter(({ status }) => !isCouncilOpen(status))
+    .map(({ statusSince }) => Date.parse(statusSince))
+  const latest = Math.max(...settled, now - RECENT_MS)
+
+  return requests.filter(
+    ({ status, reviewDue, statusSince }) =>
+      isCouncilOpen(status) || reviewDue || Date.parse(statusSince) >= latest,
+  )
+}
+
 export const canReviewCouncil = (request: CouncilRequest) =>
   !isCouncilOpen(request.status) &&
   request.mode === 'standard' &&

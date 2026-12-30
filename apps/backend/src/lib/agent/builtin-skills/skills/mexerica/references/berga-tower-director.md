@@ -97,7 +97,7 @@ On Desktop, choose **Ask for advice** to compare alternatives without leaving Be
 4. To challenge the answer, agree on a criterion and its source before entering the measurement. The app can check arithmetic. It cannot certify a number you enter. A second review has its own confirmation and budget.
 5. Under **Decision**, record your choice, reason, expected result and what was actually done. Only you see the record. A recommendation never performs an action. If sharing, review the exact text for everyone who can see the project. The private discussion is not attached.
 6. Request one reminder for a date or the completion of a particular task, with an end date. The Director checks during its scheduled visits. Focus, quiet hours and Do not disturb can delay the reminder. Dismiss it in the decision. A result does not start another review.
-7. Compare expectations with the result. Record other changes that might explain it. Save a lesson for one task or project only with explicit approval. Manage it in the Director. Turning memory off prevents its reuse. Clearing a private record does not delete a published project note.
+7. Compare expectations with the result. Record other changes that might explain it. Save a lesson for one task or project only with explicit approval. Manage it in the Director. Turning memory off prevents its reuse. Clearing a private record does not delete a published project note. Deleting an Agent also deletes the private record of every Council that used its perspective, so share or copy a decision you want to keep first.
 
 Use the visible controls. There is no Council command for the model, CLI or MCP clients. Do not start it through delegation or use a tool to bypass a confirmation.
 

@@ -6,6 +6,8 @@ import { queryClient } from '../../../lib/query/client'
 import { request } from '../client'
 import { bergaCapabilitiesQuery, bergaKeys } from '../queries'
 
+import { isCouncilOpen } from './model'
+
 import type {
   CouncilAction,
   CouncilOffer,
@@ -13,7 +15,11 @@ import type {
   CouncilScope,
 } from '../../../../shared/mexerica/council'
 
-const LIST_MS = 4000
+const OPEN_MS = 4000
+const IDLE_MS = 30_000
+
+const pace = (requests: CouncilRequest[] = []) =>
+  requests.some(({ status }) => isCouncilOpen(status)) ? OPEN_MS : IDLE_MS
 
 const councilKeys = {
   all: ({ teamId, userId }: CouncilScope) => [...bergaKeys.all(teamId, userId), 'council'] as const,
@@ -49,7 +55,7 @@ function requestsOptions(scope: CouncilScope, originSessionId?: string) {
         })
       ).requests,
     staleTime: 0,
-    refetchInterval: LIST_MS,
+    refetchInterval: (query) => pace(query.state.data),
   })
 }
 
@@ -63,7 +69,7 @@ export function useCouncilRequest(scope: CouncilScope, id: string) {
       queryKey: councilKeys.details(scope, id),
       queryFn: () => send<CouncilRequest>(scope, { action: 'get', id }),
       staleTime: 0,
-      refetchInterval: LIST_MS,
+      refetchInterval: (query) => pace(query.state.data && [query.state.data]),
     },
     queryClient,
   )
@@ -93,7 +99,7 @@ export function useCouncilOffer(
         (await send<{ offer?: CouncilOffer }>(scope, { action: 'offer', sessionId, questionId }))
           .offer ?? null,
       staleTime: 0,
-      refetchInterval: LIST_MS,
+      refetchInterval: OPEN_MS,
     },
     queryClient,
   )

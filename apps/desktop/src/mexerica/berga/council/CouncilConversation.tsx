@@ -9,7 +9,7 @@ import { CouncilPreviewDialog } from './CouncilPreviewDialog'
 import { CouncilSettings } from './CouncilSettings'
 import { addCouncilPlan, askBergaInstead } from './composer'
 import { CouncilReadFailed } from './CouncilReadFailed'
-import { emptyCouncilDraft } from './model'
+import { councilsInChat, emptyCouncilDraft } from './model'
 import { useCouncilAvailable, useCouncilRequests, useCouncilSettings } from './queries'
 
 import type { CouncilScope } from '../../../../shared/mexerica/council'
@@ -59,16 +59,17 @@ function ConversationCouncil({ teamId, userId, sessionId }: ConversationCouncilP
           {t('Loading…')}
         </p>
       ) : (
-        requests.data
-          .filter((entry) => entry.originSessionId === sessionId)
-          .map((entry) => (
+        councilsInChat(
+          requests.data.filter((entry) => entry.originSessionId === sessionId),
+          requests.dataUpdatedAt,
+        ).map((entry) => (
             <CouncilCard
               key={JSON.stringify([entry.id, entry.version])}
               {...scope}
               request={entry}
               onPreparePlan={addCouncilPlan}
             />
-          ))
+        ))
       )}
       {open && (
         <CouncilPreviewDialog
