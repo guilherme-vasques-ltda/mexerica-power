@@ -187,15 +187,16 @@ export function desktopDriver(
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
-  function prepareWindowRequest(
+  async function prepareWindowRequest(
     input: WindowInput | { action: 'paste'; text: string },
     target: PointWindow,
     signal: AbortSignal,
   ) {
     const active = grant()
-    const sample = surface()
+    const sample = await probe.read(signal)
 
     if (
+      signal.aborted ||
       !active ||
       active.mode === 'show' ||
       (input.action === 'paste' && active.mode !== 'act') ||

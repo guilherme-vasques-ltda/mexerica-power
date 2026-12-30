@@ -24,6 +24,8 @@ type Options = {
   exclusions: (windowIds: readonly number[]) => void
   launch?: (absolutePath: string) => ChildProcessWithoutNullStreams
   monotonicNow?: () => number
+  /** What to say beside the pointer while the person points, or null when they know it. */
+  pointHint?: () => string | null
 }
 type VisualRequest = {
   id: number
@@ -66,6 +68,7 @@ export function createOverlayHost(options: Options) {
   let pendingClearInk: ((res: { cleared: number }) => void) | undefined
   const inkLoss = new Set<(id?: string) => void>()
   let doneUntil = 0
+  let hinted = false
 
   function invalidate() {
     epoch++
@@ -122,6 +125,17 @@ export function createOverlayHost(options: Options) {
         deadlineMs: expiresAt + offset,
       })
     )
+  }
+
+  /** The helper follows the pointer by itself, and drops the words when the button goes down. */
+  function hint(pointing: boolean) {
+    const label = pointing && latest?.state !== 'pointing' ? options.pointHint?.() : null
+
+    if (label) hinted = send({ op: 'hint', label })
+    else if (!pointing && hinted) {
+      hinted = false
+      send({ op: 'hint' })
+    }
   }
 
   function flush() {
@@ -371,6 +385,7 @@ export function createOverlayHost(options: Options) {
         !isDeepStrictEqual(latest?.pins, snapshot.pins) ||
         !isDeepStrictEqual(latest?.dragRegion, snapshot.dragRegion)
 
+      hint(snapshot.state === 'pointing')
       latestPoints = pointGeometry
       latest = snapshot
       latestExpiresAt = expiresAt
@@ -445,6 +460,7 @@ export function createOverlayHost(options: Options) {
     hide() {
       invalidate()
       latestPoints = undefined
+      hint(false)
       send({ op: 'clearInk', reason: 'stop' })
       send({ op: 'annotations', annotations: [] })
       send({ op: 'hide' })

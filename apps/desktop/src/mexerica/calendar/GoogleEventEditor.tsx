@@ -55,7 +55,7 @@ function Text({
 }) {
   return (
     <Field label={label}>
-      <InputGroup>
+      <InputGroup className={`${fieldClass} flex h-9 items-center`}>
         <InputGroupInput
           type={type}
           value={value}

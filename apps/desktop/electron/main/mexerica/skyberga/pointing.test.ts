@@ -456,6 +456,8 @@ test('a click on nothing in particular takes what is around it, inside the windo
   assert.deepEqual(aimedArea({ ...line, y: 92 }, window), { ...line, y: 100 })
   assert.deepEqual(aimedArea({ ...line, y: 494 }, window), { ...line, y: 484 })
   assert.equal(aimedArea({ ...line, y: 500 }, window), null)
+  // A window thinner than that has no crop to give, and never one that passes its edge.
+  assert.equal(aimedArea({ ...line, y: 0 }, { ...window, y: 0, height: 12 }), null)
 })
 
 test('the panel and main accept what they say to each other about pointing', () => {

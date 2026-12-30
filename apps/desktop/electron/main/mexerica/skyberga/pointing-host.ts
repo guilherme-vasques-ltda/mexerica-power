@@ -18,6 +18,7 @@ type Options = {
   ready: () => void
   live: () => SkybergaGrant | null
   dir: string
+  learned: () => void
   root: string
   changed: () => void
 }
@@ -29,6 +30,7 @@ export function desktopPointing({
   ready,
   live,
   dir,
+  learned,
   root,
   changed,
 }: Options) {
@@ -61,6 +63,7 @@ export function desktopPointing({
       return grant !== null && runtime.checkCapture(grant).kind === 'allowed'
     },
     seen: join(dir, 'skyberga-point-example'),
+    learned,
     changed,
   })
 
