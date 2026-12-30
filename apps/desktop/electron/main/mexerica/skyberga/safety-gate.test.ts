@@ -607,7 +607,19 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
   const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
 
   f.setSurface({ bundleId: 'com.exemplo.notas', appName: 'Notas', windowTitle: 'Rascunho' })
-  for (const text of ['Preço: ${valor}', 'use `npm test` antes', "$'texto'", 'total $(a+b)'])
+  for (const text of [
+    'R$10',
+    'US$5',
+    'Preço: ${valor}',
+    'use `npm test` antes',
+    "$'texto'",
+    'total $(a+b)',
+    'function exemplo(a,b) {}',
+    'import {a,b} from "exemplo"',
+    'const {a,b} = exemplo',
+    'exemplo={a:1,b:2}',
+    '{"a":1,"b":2}',
+  ])
     assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
 })
