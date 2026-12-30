@@ -56,3 +56,7 @@ export function assistantQuoteAttrs(
     senderName?.trim() || (tab.isBot && tab.title?.trim()) || fallback,
   )
 }
+
+/** Whether `sanitizeQuoteSelectionText` left out the end of what the person picked. */
+export const wasShortened = (excerpt: string) =>
+  excerpt.endsWith('…') && Array.from(excerpt).length > MAX_QUOTE_TEXT_CHARS - 20

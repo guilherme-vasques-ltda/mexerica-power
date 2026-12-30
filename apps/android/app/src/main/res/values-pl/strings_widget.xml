@@ -3,9 +3,9 @@
     <string name="widget_bot_name">Agent</string>
     <string name="widget_bots_name">Agenci</string>
     <string name="widget_bot_description">Stan Agenta. Pokazuje Agenta, który Cię potrzebuje, lub wybierz jednego.</string>
-    <string name="widget_bots_description">Stan Twoich Agentów — najpierw te, które Cię potrzebują.</string>
+    <string name="widget_bots_description">Stan Twoich Agentów — najpierw ci, którzy Cię potrzebują.</string>
     <string name="widget_bot_pick_hint">Zostaw puste, aby pokazać Agenta, który Cię potrzebuje.</string>
-    <string name="widget_bots_pick_hint">Zostaw puste, aby pokazać najpierw Agenci wymagające uwagi.</string>
+    <string name="widget_bots_pick_hint">Zostaw puste, aby pokazać najpierw Agentów wymagających uwagi.</string>
     <string name="widget_caught_up">Wszystko nadrobione</string>
     <string name="widget_bot_not_found">Nie znaleziono Agenta</string>
     <string name="widget_pick_another">Przytrzymaj, aby wybrać innego Agenta.</string>

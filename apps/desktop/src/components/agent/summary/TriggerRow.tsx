@@ -6,6 +6,8 @@ import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { EditTriggerButton } from '../../../mexerica/trigger-editor/EditTriggerButton'
 import { RunTriggerButton } from '../../../mexerica/trigger-editor/RunTriggerButton'
+import { TriggerNewsRuns } from '../../../mexerica/trigger-editor/TriggerNewsOnly'
+import { newsRunsSummary } from '../../../mexerica/trigger-editor/newsRuns'
 import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
 import { sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -54,6 +56,7 @@ export function TriggerRow({
       ? `${rule} · ${t('Waiting for webhook')}`
       : rule
   const conditions = eventConditions(trigger)
+  const newsSummary = trigger.notifyMode === 'news' ? newsRunsSummary(trigger.newsRuns) : undefined
 
   return (
     <div>
@@ -65,7 +68,7 @@ export function TriggerRow({
           aria-controls={`trigger-details-${trigger.id}`}
           title={rowTitle(trigger, schedule)}
           onClick={onToggleOpen}
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1.5 text-left"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1.5 text-start"
         >
           <TriggerIcon
             trigger={trigger}
@@ -82,6 +85,9 @@ export function TriggerRow({
                 <span className="text-status-warning"> · {t('Only the incoming text')}</span>
               )}
             </span>
+            {newsSummary && (
+              <span className="break-words text-xs leading-4 text-secondary">{newsSummary}</span>
+            )}
           </span>
         </button>
         <Switch
@@ -106,7 +112,7 @@ export function TriggerRow({
       {open && (
         <div
           id={`trigger-details-${trigger.id}`}
-          className="mt-1 flex flex-col gap-2 pb-2 pl-[26px]"
+          className="mt-1 flex flex-col gap-2 pb-2 ps-[26px]"
         >
           <p className="whitespace-pre-wrap break-words rounded-md bg-surface-sunken px-2 py-1.5 text-xs leading-5 text-secondary">
             {trigger.messageTemplate}
@@ -125,6 +131,7 @@ export function TriggerRow({
           ))}
           {/* A paused row already says why above. */}
           {trigger.triggerType === 'cron' && trigger.enabled && <NextRuns trigger={trigger} />}
+          {newsSummary && <TriggerNewsRuns runs={trigger.newsRuns} compact />}
           <div className="flex flex-wrap gap-2">
             <EditTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />
             <RunTriggerButton teamId={teamId} trigger={trigger} disabled={busy} />

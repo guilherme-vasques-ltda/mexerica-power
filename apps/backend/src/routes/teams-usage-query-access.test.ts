@@ -3,6 +3,7 @@
 // database answers with one group in an administrator's conversation.
 import { describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
@@ -87,6 +88,7 @@ const read = async (who: string, teamRole: NuphosTeamRole) => {
   return (await response.json()) as {
     rows: { keys: { conversation: string }; totalTokens: number }[]
     names: { conversation: Record<string, string | null> }
+    usageImage?: true
   }
 }
 
@@ -112,6 +114,20 @@ describe('/usage/query', () => {
   test('the owner gets their own name, whatever their role', async () => {
     answers.agent_conversations = [{ sessionId: CHAT, title: 'Pricing plan', userId: MEMBER }]
     expect((await read(MEMBER, 'VIEWER')).names.conversation).toEqual({ [CHAT]: 'Pricing plan' })
+  })
+
+  test('only a team the operator named may prepare the usage image', async () => {
+    const { teams } = config.mexericaUsageImage
+
+    expect(await read(ADMIN, 'ADMINISTRATOR')).not.toHaveProperty('usageImage')
+    try {
+      teams.push('64b5f1c2e4b0a1d2c3e4f5a7')
+      expect(await read(ADMIN, 'ADMINISTRATOR')).not.toHaveProperty('usageImage')
+      teams.push(TEAM)
+      expect((await read(MEMBER, 'VIEWER')).usageImage).toBe(true)
+    } finally {
+      teams.length = 0
+    }
   })
 
   // The merge itself runs in the database; usage-query.mongo.test.ts checks it against MongoDB.

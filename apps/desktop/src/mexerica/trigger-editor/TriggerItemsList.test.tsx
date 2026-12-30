@@ -5,7 +5,11 @@ import { afterEach, beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { AgentTriggerItems, AgentTriggerQuote } from '../../api/agent-trigger-types'
+import type {
+  AgentTrigger,
+  AgentTriggerItems,
+  AgentTriggerQuote,
+} from '../../api/agent-trigger-types'
 
 const answer = (status: 'handled' | 'again'): AgentTriggerItems => ({
   total: 150,
@@ -28,6 +32,28 @@ let openQuote: () => Promise<AgentTriggerQuote>
 const errors: string[] = []
 let load: () => Promise<AgentTriggerItems>
 let ask: () => Promise<AgentTriggerItems>
+let viewer = 'owner'
+
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: viewer }) }))
+mock.module('../../components/ui/select', () => ({
+  AppSelect: ({
+    value,
+    onValueChange,
+    options,
+  }: {
+    value: string
+    onValueChange: (value: string) => void
+    options: { value: string; label: string }[]
+  }) =>
+    createElement(
+      'select',
+      {
+        value,
+        onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onValueChange(e.target.value),
+      },
+      options.map(({ value, label }) => createElement('option', { key: value, value }, label)),
+    ),
+}))
 
 mock.module('../../api', () => ({
   api: {
@@ -63,9 +89,13 @@ for (const [key, value] of Object.entries(browser))
 
 const { createRoot } = await import('react-dom/client')
 const { TriggerItemsList } = await import('./TriggerItemsList')
+const { TriggerResultsButton } = await import('./TriggerResultsButton')
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
-async function show(opened: string[] = []) {
+async function show(
+  opened: string[] = [],
+  options?: { filterable?: boolean; trigger?: AgentTrigger },
+) {
   const host = document.createElement('div')
 
   document.body.append(host)
@@ -78,23 +108,36 @@ async function show(opened: string[] = []) {
     client.clear()
     host.remove()
   })
-  await act(() =>
-    root.render(
-      createElement(
-        QueryClientProvider,
-        { client },
-        createElement(TriggerItemsList, {
-          teamId: 't',
-          triggerId: 'trg',
-          onOpenConversation: (id: string) => opened.push(id),
-        }),
+  const onOpenConversation = (id: string) => opened.push(id)
+  const render = () =>
+    act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          options?.trigger
+            ? createElement(TriggerResultsButton, {
+                teamId: 't',
+                trigger: options.trigger,
+                onOpenConversation,
+              })
+            : createElement(TriggerItemsList, {
+                teamId: 't',
+                triggerId: 'trg',
+                filterable: options?.filterable,
+                onOpenConversation,
+              }),
+        ),
       ),
-    ),
-  )
+    )
+
+  await render()
   await settle()
 
   return {
     host,
+    client,
+    render,
     press: async (label: string) => {
       const button = [...host.querySelectorAll('button')].find((one) => one.textContent === label)
 
@@ -112,6 +155,7 @@ beforeEach(() => {
   errors.length = 0
   load = async () => answer('handled')
   ask = async () => answer('again')
+  viewer = 'owner'
 })
 
 afterEach(async () => {
@@ -217,4 +261,82 @@ test('a stale delivery is refreshed on a refusal and does not open cached text',
     document.querySelectorAll('[role="dialog"]').item(0)?.textContent ?? '',
     /First revision text/u,
   )
+})
+
+test('the results selector separates last run outcomes, current pending items and completed jobs', async () => {
+  const data = answer('handled')
+
+  data.lastRun!.left = 7
+  data.items.push(
+    { id: 'i3', key: 'order:3', status: 'again' },
+    { id: 'i4', key: 'order:4', status: 'handled', jobPhase: 'completed' },
+    { id: 'i5', key: 'order:5', status: 'failed' },
+  )
+  load = async () => data
+  const { host } = await show([], { filterable: true })
+  const select = host.querySelector('select')!
+
+  assert.equal(host.querySelector('time')?.getAttribute('datetime'), data.lastRun?.at)
+  assert.match(host.textContent ?? '', /7 left for the next run/u)
+  assert.match(select.textContent ?? '', /Pending items \(3\)Completed jobs \(1\)/u)
+  await act(() => {
+    select.value = 'pending'
+    select.dispatchEvent(new dom.Event('change', { bubbles: true }) as unknown as Event)
+  })
+  assert.deepEqual(
+    [...host.querySelectorAll('li bdi')].map((item) => item.textContent),
+    ['order:2', 'order:3', 'order:5'],
+  )
+  await act(() => {
+    select.value = 'completed'
+    select.dispatchEvent(new dom.Event('change', { bubbles: true }) as unknown as Event)
+  })
+  assert.match(host.querySelector('ul')?.textContent ?? '', /order:4.*Job completed/u)
+  assert.doesNotMatch(host.querySelector('ul')?.textContent ?? '', /Order 1/u)
+})
+
+test('a failed recheck hides previously loaded private items and closes the quote', async () => {
+  load = async () => withQuotes()
+  const { host, press, client } = await show()
+
+  await press('Open quote')
+  assert.match(document.body.textContent ?? '', /Bound quote/u)
+  load = () => Promise.reject(new Error('access lost'))
+  await act(() => client.invalidateQueries())
+  await settle()
+  assert.match(host.textContent ?? '', /Could not load the items/u)
+  assert.doesNotMatch(document.body.textContent ?? '', /Order 1|Bound quote/u)
+})
+
+test('only the current owner opens the private results and an accessible job', async () => {
+  const trigger: AgentTrigger = {
+    id: 'trg',
+    userId: 'owner',
+    teamId: 't',
+    name: 'Workshop orders',
+    triggerType: 'cron',
+    messageTemplate: 'Check for orders',
+    enabled: true,
+    itemJobs: true,
+    createdAt: '2026-12-22T09:00:00Z',
+    updatedAt: '2026-12-22T09:00:00Z',
+  }
+  const opened: string[] = []
+  const { host, press, render } = await show(opened, { trigger })
+
+  await press('View results')
+  const dialog = document.querySelector('[role="dialog"]')!
+
+  assert.match(dialog.textContent ?? '', /Private results.*Workshop orders.*Order 1/u)
+  const open = dialog.querySelector<HTMLButtonElement>(
+    'button[aria-label="Open the job of Order 1"]',
+  )!
+
+  await act(() => open.click())
+  assert.deepEqual(opened, ['job-1'])
+  await press('View results')
+  viewer = 'another-member'
+  await render()
+  assert.doesNotMatch(host.textContent ?? '', /View results/u)
+  assert.doesNotMatch(document.body.textContent ?? '', /Order 1/u)
 })

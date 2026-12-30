@@ -28,6 +28,7 @@ const editor: unknown[] = []
 let user = 'one'
 let allowed = true
 let refuseSave = false
+let nowhere = false
 
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: user }) }))
 mock.module('../chat-quote/QuotePopover', () => ({
@@ -43,6 +44,7 @@ mock.module('../projects/client', () => ({
   ProjectError: class extends Error {},
   request: async (...args: unknown[]) => {
     requests.push(args)
+    if (nowhere) return {}
 
     return allowed ? destination : { company: destination.company }
   },
@@ -111,6 +113,7 @@ afterEach(async () => {
   user = 'one'
   allowed = true
   refuseSave = false
+  nowhere = false
 })
 
 test('a project selection needs confirmation, cancellation keeps neither a note nor a draft', async () => {
@@ -123,6 +126,14 @@ test('a project selection needs confirmation, cancellation keeps neither a note 
     ['team', 'pilot', { kind: 'decision', text: '30 days', capture: { stamp: 'p' } }],
   ])
   assert.deepEqual(editor, [])
+})
+test('a private conversation says how to save from it instead of asking for the text again', async () => {
+  nowhere = true
+  root = createRoot(host as unknown as HTMLElement)
+  await render()
+  await click('Select')
+  assert.match(body.querySelector('[role=alert]')?.textContent ?? '', /conversation is private/)
+  assert.equal(body.querySelector('textarea'), null)
 })
 test('choosing the company creates a personal copy and opens the editor without publishing', async () => {
   await select()

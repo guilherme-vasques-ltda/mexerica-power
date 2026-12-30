@@ -17,7 +17,7 @@ import {
 } from './machine'
 import { getWorkflow, getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT } from './policy'
-import { receiptsBefore, recordStep } from './receipts'
+import { receiptsBefore, recordStep, stageOrigin } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
@@ -45,6 +45,7 @@ export type StartRunInput = {
   confirmationRequest?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
+  automationRevision?: number
   /** A Bot starts it in a turn its owner did not ask for. */
   askedByOthers?: true
 }
@@ -54,7 +55,9 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
 
   // A legacy start has no reviewed version. It is safe only before the first step edit.
   if (
-    (definition.reviewedDraft || input.expectedRevision !== undefined) &&
+    (definition.reviewedDraft ||
+      input.expectedRevision !== undefined ||
+      input.automationRevision !== undefined) &&
     input.expectedRevision !== definition.revision
   )
     throw new AppError(
@@ -83,7 +86,13 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
-  const repair = await repairForRun(definition, input.startedBy, input.automationId, now)
+  const repair = await repairForRun(
+    definition,
+    input.startedBy,
+    input.automationId,
+    now,
+    input.automationRevision,
+  )
   const _id = new ObjectId()
   const runId = _id.toHexString()
   const snapshot: WorkflowSnapshot = {
@@ -206,10 +215,11 @@ export async function reportAgentResult(
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
-  const text = output === null ? '' : output?.slice(0, MAX_OUTPUT)
+  const summary = output === null ? null : output?.slice(0, MAX_OUTPUT)
+  const text = summary === null ? '' : summary
   const report = {
     outcome,
-    output: text,
+    output: summary,
     tokens,
     lastVerdict: output === null ? null : lastVerdict,
   }
@@ -231,19 +241,27 @@ export async function reportAgentResult(
   )
 
   if (!result.ok) return run
-  const receipts = recordStep(run, result.state, outcome, output === null ? null : text, now)
+  const origin = stageOrigin(run)
+  const receipts = recordStep(run, result.state, outcome, summary, now)
   const { failure } = result.state
   // What a failed step said is kept with its failure: the output of the step before it still counts.
-  const state =
-    failure && text?.trim()
-      ? { ...result.state, failure: { ...failure, said: text } }
-      : result.state
+  const state = failure
+    ? {
+        ...result.state,
+        failure: {
+          ...failure,
+          ...(summary === null ? { summaryWithheld: true as const } : {}),
+          ...(text?.trim() ? { said: text } : {}),
+        },
+      }
+    : result.state
   const written =
     failure || text === undefined
       ? {}
       : {
           lastOutput: text,
           lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
+          lastOutputOrigin: origin,
         }
   // The next steps may read what it said, and someone else may have written in that turn.
   const mark = text === undefined ? {} : await askMark(stepRoom(run))
@@ -261,6 +279,7 @@ export async function reportAgentResult(
       ...mark,
       receipts,
       lastVerdict: report.lastVerdict,
+      lastVerdictOrigin: report.lastVerdict ? origin : undefined,
     }),
     { returnDocument: 'after' },
   )

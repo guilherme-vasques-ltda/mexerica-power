@@ -6,11 +6,14 @@ import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { ownedBot } from '@/mexerica/bot-storage/access'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
+import { publicUrl } from '@/mexerica/bot-storage/ticket'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import { endAccountImages } from './bot-gone'
 import { botImageFiles } from './files'
 import { imageToolModuleWith } from './module'
+import { falToolModuleWith } from './relay-module'
+import { mongoFalRelayStore } from './relay-store'
 import { falFetch } from './net'
 import { pursueImage, sweepImages } from './pursue'
 import {
@@ -20,6 +23,7 @@ import {
   mongoImageUsageStore,
 } from './store'
 
+import type { FalRelayRouteDeps } from './relay-routes'
 import type { ImageRouteDeps } from './routes'
 import type {
   PreviewToolContext,
@@ -76,6 +80,22 @@ export const imageToolModule = (ctx: PreviewToolContext): Promise<PreviewToolMod
     ...liveDeps(),
     bot: botOfConversation,
     publish: publishPreviewFrame,
+  })
+
+/** Letting a Bot ask for an image never lets it send requests of its own: that is another list. */
+export const falRelayDeps = (): FalRelayRouteDeps => ({
+  ...liveDeps(),
+  choices: mongoImageChoiceStore(undefined, 'relayBots'),
+  relay: mongoFalRelayStore(),
+  requestsPerDay: () => config.mexericaFalRequestsPerDay,
+  bot: botOfConversation,
+})
+
+export const falToolModule = (ctx: PreviewToolContext): Promise<PreviewToolModule> =>
+  falToolModuleWith(ctx, {
+    ...falRelayDeps(),
+    publish: publishPreviewFrame,
+    queueUrl: () => publicUrl('/mexerica-fal/queue'),
   })
 
 /** Finishes what a stopped server left, on every server; each order is taken by one at a time. */

@@ -25,6 +25,9 @@ import {
   parseJsonc,
 } from '../image/mexerica/opencode-config-home.mjs'
 
+// The last two keep OpenCode 1.x from installing its plugin package at every start.
+const OPENCODE_HOME = ['node_modules', 'opencode.json', 'package-lock.json']
+
 const dir = () => mkdtempSync(join(tmpdir(), 'mexerica-opencode-test-'))
 const write = (path, content) => {
   mkdirSync(join(path, '..'), { recursive: true })
@@ -139,7 +142,7 @@ test('OpenCode starts under a private configuration home that links everything e
   assert.equal(env.KEEP, '1')
   assert.equal(env.OPENCODE_CONFIG, undefined)
   assert.equal(env.OPENCODE_CONFIG_DIR, undefined)
-  assert.deepEqual(readdirSync(join(home, 'opencode')), ['opencode.json'])
+  assert.deepEqual(readdirSync(join(home, 'opencode')), OPENCODE_HOME)
   assert.deepEqual(JSON.parse(readFileSync(join(home, 'opencode', 'opencode.json'), 'utf8')), {
     model: 'a/b',
   })
@@ -269,11 +272,19 @@ test('the shim starts OpenCode under the private home, with plugins off, and ref
     assert.equal(spawned.length, 1)
     assert.equal(env.OPENCODE_PURE, '1')
     assert.notEqual(env.XDG_CONFIG_HOME, join(home, '.config'))
-    assert.deepEqual(readdirSync(join(env.XDG_CONFIG_HOME, 'opencode')), ['opencode.json'])
+    assert.deepEqual(readdirSync(join(env.XDG_CONFIG_HOME, 'opencode')), OPENCODE_HOME)
 
     write(join(home, '.opencode', 'tool', 't.js'), 'x')
     const refused = await initialize(home, accepts)
     assert.match(refused.answer.error?.message ?? '', /~\/\.opencode/)
     assert.equal(refused.spawned.length, 0)
   }
+})
+
+test('OpenCode 1.x finds its plugin package listed as installed, with nothing in it', () => {
+  const home = openCodeConfigHome({ HOME: dir() }).env.XDG_CONFIG_HOME
+  const lock = JSON.parse(readFileSync(join(home, 'opencode', 'package-lock.json'), 'utf8'))
+
+  assert.ok('@opencode-ai/plugin' in lock.packages[''].dependencies)
+  assert.deepEqual(readdirSync(join(home, 'opencode', 'node_modules')), [])
 })

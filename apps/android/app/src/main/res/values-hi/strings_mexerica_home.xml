@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">खोजें</string>
     <string name="mexerica_home_tabs">मुख्य टैब</string>
     <string name="mexerica_home_new_section">नया सत्र</string>
-    <string name="mexerica_home_no_section">मेरा एजेंट</string>
+    <string name="mexerica_home_no_section">मेरे एजेंट</string>
     <string name="mexerica_home_hint">एजेंट को दबाकर रखें और सत्र में खींचें। खोलने या बंद करने के लिए नाम पर टैप करें</string>
     <string name="mexerica_home_hint_dismiss">सुझाव छिपाएँ</string>
     <string name="mexerica_home_section_open">खुला</string>
@@ -68,7 +68,7 @@
     <string name="mexerica_home_open_chat">खुली बातचीत</string>
     <string name="mexerica_home_toggle_failed">ऑटोमेशन बदला नहीं जा सका</string>
     <string name="mexerica_home_automation_of">%1$s का ऑटोमेशन</string>
-    <string name="mexerica_home_drop_here">एजेंट यहाँ खींचें</string>
+    <string name="mexerica_home_drop_here">एजेंट यहाँ खींचकर लाएँ</string>
     <string name="mexerica_home_all_in_sections">सभी एजेंट सत्रों में हैं</string>
     <string name="mexerica_home_rule_daily">हर दिन %1$s बजे</string>
     <string name="mexerica_home_rule_weekdays">कार्यदिवसों पर %1$s बजे</string>

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 
+import { useBroadcastModeEnabled } from '../broadcast-mode/broadcastStore'
+
 import { completion } from './phrases'
 import { knownPhrases, learnPhrase } from './store'
 
@@ -34,6 +36,8 @@ function caretAtEnd(el: HTMLElement): boolean {
  */
 export function usePhraseCompletion({ ref, composingRef, readText }: Editor, active: boolean) {
   const account = useCurrentUser()?.id
+  // Masks cannot cover text drawn by CSS, so nothing is suggested while the screen is shared.
+  const sharing = useBroadcastModeEnabled()
   /** The draft while all of it was typed here; null once anything else entered it. */
   const typed = useRef<string | null>('')
   const pasting = useRef(false)
@@ -48,6 +52,7 @@ export function usePhraseCompletion({ ref, composingRef, readText }: Editor, act
     if (!text) dismissed.current = false
     const rest =
       active &&
+      !sharing &&
       !dismissed.current &&
       !composingRef.current &&
       el.childElementCount === 0 &&

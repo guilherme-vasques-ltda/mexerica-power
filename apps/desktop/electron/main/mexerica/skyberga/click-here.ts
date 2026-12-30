@@ -21,7 +21,7 @@ type Resolver = ReturnType<typeof createAxResolver>
 type Button = 'left' | 'right' | 'double'
 type Core = Pick<
   NonNullable<ReturnType<typeof createDesktopSession>>,
-  'controller' | 'current' | 'driver' | 'pointed' | 'runtime' | 'values'
+  'controller' | 'current' | 'driver' | 'lookInFront' | 'pointed' | 'runtime' | 'values'
 >
 
 const HERE = new Set(
@@ -120,11 +120,22 @@ async function click(
   if (core.controller.snapshot(grant)?.state === 'paused_human') return 'quick_paused'
   if (grant.mode !== 'act') return 'quick_not_allowed'
   const place = await cursor()
-  const admitted = await secondLook(core.driver.surface, () => core.runtime.checkCapture(grant))
+  const signal = core.controller.signalFor(grant)
+
+  if (!signal) return 'quick_point_first'
+  let seen: Awaited<ReturnType<Core['lookInFront']>> = null
+  const admitted = await secondLook(
+    async () => {
+      seen = await core.lookInFront(signal)
+
+      return seen
+    },
+    (front) => core.runtime.checkCapture(grant, front),
+  )
 
   if (admitted.kind === 'policy_denied') return 'quick_protected_app'
   if (admitted.kind !== 'allowed') return 'quick_point_first'
-  const window = core.driver.metadata(admitted.surface)
+  const window = core.driver.metadata(admitted.surface, seen)
 
   if (!window || !sameSurface(admitted.surface, window)) return 'quick_point_first'
   const now = await cursor()

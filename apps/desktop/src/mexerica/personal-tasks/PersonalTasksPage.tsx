@@ -18,6 +18,7 @@ import { filters, history, matchingTasks } from './filters'
 import { TaskSidebar } from './TaskSidebar'
 import { usePersonalTasks } from './usePersonalTasks'
 import { useQuickTasks } from './useQuickTasks'
+import { useTaskTarget } from './useTaskTarget'
 
 import type { Command, Item, TaskScope } from './contract'
 import type { ListModal } from './ListDialog'
@@ -29,6 +30,7 @@ type PageProps = {
   scope: TaskScope
   teamName?: string
   beforeLeave?: Ref<(proceed: () => void) => void>
+  taskId?: string
 }
 type Tasks = ReturnType<typeof usePersonalTasks>
 
@@ -38,19 +40,13 @@ export function PersonalTasksPage(props: PageProps) {
   return <ScopedPersonalTasks key={JSON.stringify([server, teamId, userId])} {...props} />
 }
 
-function ScopedPersonalTasks({ scope, teamName, beforeLeave }: PageProps) {
+function ScopedPersonalTasks({ scope, ...props }: PageProps) {
   const tasks = usePersonalTasks(scope)
 
   if (tasks.load.kind !== 'ready') return <TasksPlaceholder tasks={tasks} />
 
   return (
-    <PersonalTasksContent
-      key={tasks.accessVersion}
-      tasks={tasks}
-      load={tasks.load}
-      teamName={teamName}
-      beforeLeave={beforeLeave}
-    />
+    <PersonalTasksContent key={tasks.accessVersion} tasks={tasks} load={tasks.load} {...props} />
   )
 }
 
@@ -59,7 +55,8 @@ function PersonalTasksContent({
   load,
   teamName,
   beforeLeave,
-}: Pick<PageProps, 'teamName' | 'beforeLeave'> & {
+  taskId,
+}: Omit<PageProps, 'scope'> & {
   tasks: Tasks
   load: Extract<Tasks['load'], { kind: 'ready' }>
 }) {
@@ -146,6 +143,8 @@ function PersonalTasksContent({
     })
   }
   const openItem = useStableCallback((item: Item) => open({ kind: 'editor', item }))
+
+  useTaskTarget(taskId, items, load.stale, openItem)
   const sendRow = useStableCallback((command: Command) => {
     if (dirty && command.id === editing?.id) setLeaving({ command })
     else send(command)
