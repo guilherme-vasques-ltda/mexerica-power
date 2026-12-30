@@ -54,7 +54,7 @@ Object.assign(dom, {
     mexericaBerga: (_team: string, op: BergaOperation) => {
       bergaOps.push(op)
 
-      return Promise.resolve({ ok: true, value: { ok: true } })
+      return Promise.resolve({ ok: true, value: { ok: true, accepted: true } })
     },
     mexericaProjects: async (_team: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       ops.push(raw as WorkflowsOperation)
@@ -672,4 +672,65 @@ test('the open notice starts the chosen project repair only on its own investiga
     container.remove()
     Object.assign(dom, { api: originalApi })
   }
+})
+
+test('a routine offers a single explicit choice after reconnect, and the check state only offers waiting', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const item = {
+    key: 'routine-reconnect',
+    kind: 'routine_reconnect' as const,
+    title: 'Internal report',
+    at,
+    routineId: 'a'.repeat(24),
+    recoveryId: '00000000-0000-4000-8000-000000000001',
+  }
+  const show = (routineReconnect: 'waiting' | 'ready' | 'check') =>
+    act(async () =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items: parseAttention({ items: [{ ...item, routineReconnect }] }),
+          onOpen: () => assert.fail('this item has no open action'),
+          onDismiss: () => assert.fail('wait is a decision on the server'),
+        }),
+      ),
+    )
+  const choices = () => [...container.querySelectorAll('button')]
+  const click = (name: string) =>
+    act(async () =>
+      choices()
+        .find((b) => b.textContent === name)!
+        .click(),
+    )
+
+  bergaOps.length = 0
+  await show('waiting')
+  assert.equal(choices().length, 0)
+  assert.match(container.textContent!, /Waiting for the account to reconnect/)
+  await show('ready')
+  assert.deepEqual(
+    choices().map((b) => b.textContent),
+    ['Run once', 'Wait for the next run'],
+  )
+  assert.deepEqual(bergaOps, [])
+  await click('Run once')
+  assert.deepEqual(bergaOps, [
+    { kind: 'routineReconnect', id: item.routineId, recoveryId: item.recoveryId, choice: 'run' },
+  ])
+  await show('check')
+  assert.deepEqual(
+    choices().map((b) => b.textContent),
+    ['Wait for the next run'],
+  )
+  await click('Wait for the next run')
+  assert.deepEqual(bergaOps[1], {
+    kind: 'routineReconnect',
+    id: item.routineId,
+    recoveryId: item.recoveryId,
+    choice: 'wait',
+  })
+  await act(async () => root.unmount())
 })

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ArrowLeft, Search } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { DEFAULT_SIDEBAR_WIDTH } from '../../components/sidebar/state'
@@ -14,10 +14,28 @@ import {
 } from '../../components/SidebarNavItem'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { openUpdates, UPDATES_SETTINGS_KEY } from '../../mexerica/desktop-updates/open'
 
 import { filterSettingsNavGroups } from './settingsNav'
 
 import type { SettingsNavGroup } from './settingsNav'
+
+const updateSearch: SettingsNavGroup = {
+  title: t('Updates'),
+  items: [
+    {
+      key: UPDATES_SETTINGS_KEY,
+      label: t('Check for updates'),
+      icon: RefreshCw,
+      keywords: [
+        t('Updates'),
+        t('Update available'),
+        t('Install updates automatically'),
+        t('Download installer'),
+      ],
+    },
+  ],
+}
 
 export function SettingsNav({
   groups,
@@ -31,8 +49,9 @@ export function SettingsNav({
   onBack: () => void
 }) {
   const [query, setQuery] = useState('')
-  const visible = filterSettingsNavGroups(groups, query)
+  const visible = filterSettingsNavGroups(query.trim() ? [updateSearch, ...groups] : groups, query)
   const firstMatch = visible.at(0)?.items.at(0)
+  const select = (key: string) => (key === UPDATES_SETTINGS_KEY ? openUpdates() : onSelect(key))
 
   return (
     <aside
@@ -58,7 +77,7 @@ export function SettingsNav({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && firstMatch) onSelect(firstMatch.searchTarget ?? firstMatch.key)
+            if (e.key === 'Enter' && firstMatch) select(firstMatch.searchTarget ?? firstMatch.key)
             if (e.key === 'Escape' && query) {
               e.stopPropagation()
               setQuery('')
@@ -78,7 +97,7 @@ export function SettingsNav({
                 <SidebarNavItem
                   key={item.key}
                   active={section === item.key}
-                  onClick={() => onSelect(item.searchTarget ?? item.key)}
+                  onClick={() => select(item.searchTarget ?? item.key)}
                   label={item.label}
                   icon={<SidebarNavIcon icon={item.icon} />}
                 />

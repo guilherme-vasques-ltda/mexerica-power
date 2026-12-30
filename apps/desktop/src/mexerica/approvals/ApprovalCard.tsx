@@ -27,6 +27,8 @@ type ApprovalCardProps = Omit<PocketCardProps, 'title' | 'why' | 'note'> & {
   partial?: boolean
   /** Asks for the request in plain words, where the server offers it (MEP-1830). */
   explain?: { id: string; ask: () => Promise<ApprovalExplanation> }
+  beforeDetails?: ReactNode
+  wrapDetails?: (content: ReactNode) => ReactNode
   automation?: { teamId: string; offer: AutomationOffer }
   /** How the answer went, beside the choice. */
   status?: ReactNode
@@ -55,6 +57,8 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
     known = true,
     partial,
     explain,
+    beforeDetails,
+    wrapDetails,
     automation,
     status,
     disabled,
@@ -73,6 +77,14 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
   const unexplained = name
     ? t('{name} sent a request without explaining it', { name })
     : t('A request that does not say what it would do')
+
+  const detail = (
+    <>
+      <div className="flex flex-col gap-2 empty:hidden">{children}</div>
+      {/* What was explained belongs to that request alone, never to the next one of the same step. */}
+      {known && !answered && explain && <ApprovalExplain key={explain.id} onAsk={explain.ask} />}
+    </>
+  )
 
   return (
     <PocketCard
@@ -93,9 +105,8 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
       {...card}
     >
       <div className="[&>:empty+*]:mt-0">
-        <div className="flex flex-col gap-2 empty:hidden">{children}</div>
-        {/* What was explained belongs to that request alone, never to the next one of the same step. */}
-        {known && !answered && explain && <ApprovalExplain key={explain.id} onAsk={explain.ask} />}
+        {beforeDetails}
+        {wrapDetails ? wrapDetails(detail) : detail}
         {!known && !answered && <UnknownApproval {...{ partial, disabled, onAskAgain, onDeny }} />}
         {known && !answered && (
           <PocketActions>

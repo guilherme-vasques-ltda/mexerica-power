@@ -239,7 +239,10 @@ export async function handleSkybergaSteps(params: Params) {
 
       id = workId
       if (link.stepResult && steps.length && ctx.turnHuman && ctx.callerTurnKey === turnId)
-        notify = () => link.request('steps-result', { grant: link.grant, turnId, work: workId })
+        notify = () =>
+          link
+            .request('steps-result', { grant: link.grant, turnId, work: workId })
+            .catch(() => undefined)
       const started = await link
         .request('steps', {
           grant: link.grant,
@@ -260,13 +263,18 @@ export async function handleSkybergaSteps(params: Params) {
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')
-      if (report.status !== 'running' || now() >= deadline) return stepResult(report)
+      if (report.status === 'running') {
+        if (now() < deadline) continue
+        void notify?.()
+      }
+
+      return stepResult(report)
     }
   } catch {
     // The steps may be running: starting them again could send something twice.
     if (!id) return toolError('comm_error: this call did not start any steps.')
     if (notify) {
-      await notify().catch(() => undefined)
+      await notify()
 
       return toolError(
         'unreachable: the steps may have run. Never restart them or call another tool. ' +

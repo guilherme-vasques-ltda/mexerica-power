@@ -142,6 +142,7 @@ export async function createTrigger(
     resolved: ComposioTriggerBinding | undefined,
   ): Promise<{ doc: AgentTrigger & { _id: ObjectId } } | { existing: AgentTrigger }> {
     const credentials = await resolveTriggerCredentialSelection(ctx)
+    const packageConnections = ctx.via === 'bot_import' ? input.packageConnections : undefined
 
     // The instance exists before the row that routes its events, so an enabled
     // Trigger never sits in MongoDB with nothing watching for it.
@@ -156,6 +157,7 @@ export async function createTrigger(
       // execution identity explicit for all newly-created rows.
       userId: ctx.userId,
       ...credentials,
+      ...(packageConnections ? { packageConnections } : {}),
       executionAuthorizationStatus: 'unchecked',
       ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
       name,

@@ -442,18 +442,42 @@ describe('a fire its offline computer dropped', () => {
     })
   })
 
+  test('an expired private routine tells its owner the scheduled time once', async () => {
+    const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
+    const fire = { ...scheduledFire(NOW), dueAt: DUE }
+
+    await recordDroppedFire(TRIGGER_ID, fire, deps, 'late-window-expired')
+    await recordDroppedFire(TRIGGER_ID, fire, deps, 'late-window-expired')
+
+    expect(state.row.missedRunAt).toEqual(NOW)
+    expect(state.row.runAnomalies?.map(({ at }) => at)).toEqual([DUE])
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(['owner'], {
+      kind: 'routine',
+      sessionId: 'session-1',
+      teamId: 'team-1',
+      title: 'Trigger missed a run',
+      body: 'Morning digest was due at 2026-11-13 09:00 (UTC) and did not run.',
+    })
+  })
+
   // A restart cut the fire off after it ran a tool: it ran, so the owner is not told it did not.
   test('cut off after a tool tells its owner it ran and was cut off', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
 
-    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps, 'cut-off-after-tools')
-    expect(state.row.missedRunAt).toEqual(DUE)
+    await recordDroppedFire(
+      TRIGGER_ID,
+      { ...scheduledFire(NOW), dueAt: DUE },
+      deps,
+      'cut-off-after-tools',
+    )
+    expect(state.row.missedRunAt).toEqual(NOW)
     expect(notify).toHaveBeenCalledWith(['owner'], {
       kind: 'routine',
       sessionId: 'session-1',
       teamId: 'team-1',
       title: 'Trigger run cut off',
-      body: 'Morning digest started at 2026-11-13 09:00 (UTC) and a restart cut it off after it ran tools. Check what it did before running it again.',
+      body: 'Morning digest started at 2026-11-13 09:20 (UTC) and a restart cut it off after it ran tools. Check what it did before running it again.',
     })
   })
 

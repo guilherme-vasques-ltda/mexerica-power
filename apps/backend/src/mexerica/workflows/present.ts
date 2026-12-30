@@ -5,8 +5,9 @@ import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
 import { presentProof, visibleReceipts } from './proof'
-import { failureView } from './recovery'
+import { failureView, mayGuide } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
+import { recoveryFailure } from './repetition'
 
 import type { StageDef, WorkflowDefinition } from './policy'
 import type { QueueWait } from './queue-capacity'
@@ -137,5 +138,14 @@ export async function presentLiveRun(
         )
       : null
 
-  return presentRun(run, now, viewer, queueWait, source ? (source.configRevision ?? 0) : undefined)
+  const failure = viewer.repeatMode === 'legacy-desktop' ? run.failure : await recoveryFailure(run)
+  const canGuide = viewer.canDecide && failure ? await mayGuide(run, viewer.userId) : false
+
+  return presentRun(
+    run,
+    now,
+    { ...viewer, canGuide, recoveryFailure: failure },
+    queueWait,
+    source ? (source.configRevision ?? 0) : undefined,
+  )
 }

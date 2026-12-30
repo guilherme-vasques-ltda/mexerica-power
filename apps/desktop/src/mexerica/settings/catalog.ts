@@ -134,7 +134,6 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       APPROVALS_SECTION,
     ],
   },
-  { title: t('Updates'), keys: ['device.updates'] },
   { title: t('Help'), keys: [HELP_SECTION] },
   { title: t('Server administration'), keys: ['account.management'] },
 ]
@@ -248,11 +247,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Token usage'),
     t('Tell me when my use is far above my normal'),
     'vCPU',
-  ],
-  'device.updates': [
-    t('Install updates automatically'),
-    t('Check for updates'),
-    t('Download installer'),
   ],
   [HELP_SECTION]: [
     t('Support|support chat'),

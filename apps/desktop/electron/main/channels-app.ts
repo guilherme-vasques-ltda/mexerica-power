@@ -20,6 +20,7 @@ import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
 import { forgetLeftChats, thenForgetLeft } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
+import { forgetSignedOutReminders } from '../mexerica/return-reminder/channels'
 import { raiseWindow } from '../window-raise'
 
 import { mayLeaveAccount } from './account-leave'
@@ -108,16 +109,24 @@ export const appChannels = {
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
   // The analytics identity is reset when the account is left (account-leave.ts),
   // not when these return: a slow revoke must not clear the next account's.
-  'auth:logout': () => thenForgetLeft(auth.logout()).finally(forgetSignedOutMessages),
+  'auth:logout': () =>
+    thenForgetLeft(auth.logout())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
-  'auth:switchAccount': (_e: unknown, key: string) => thenForgetLeft(auth.switchAccount(key)),
+  'auth:switchAccount': (_e: unknown, key: string) =>
+    thenForgetLeft(auth.switchAccount(key)).finally(forgetSignedOutReminders),
   'auth:signOutAccount': (_e: unknown, key: string) =>
-    thenForgetLeft(auth.signOutAccount(key)).finally(forgetSignedOutMessages),
+    thenForgetLeft(auth.signOutAccount(key))
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:signOutAllAccounts': () =>
-    thenForgetLeft(auth.signOutAllAccounts()).finally(forgetSignedOutMessages),
+    thenForgetLeft(auth.signOutAllAccounts())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
@@ -130,7 +139,11 @@ export const appChannels = {
     setAnalyticsTeam(teamId)
   },
   // The server may have just refused the account saved here.
-  'app:bootState': () => handleBootState().finally(() => void forgetLeftChats()),
+  'app:bootState': () =>
+    handleBootState().finally(() => {
+      void forgetLeftChats()
+      void forgetSignedOutReminders()
+    }),
   'diagnostics:set': (_e: unknown, send: unknown) => {
     const next = setSendDiagnostics(send)
 

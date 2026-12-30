@@ -182,8 +182,8 @@ export async function recordDroppedFire(
     fire,
     cause,
   )
-  // A fire that never started was due at its slot; one cut off started when it arrived.
-  const when = cause === 'did-not-run' && fire.dueAt ? entry.at : fire.firedAt
+  const neverStarted = cause === 'did-not-run' || cause === 'late-window-expired'
+  const when = neverStarted && fire.dueAt ? entry.at : fire.firedAt
 
   if (before && opened) await alertMissedRun(before, when, deps, cause, missingTool)
 }
