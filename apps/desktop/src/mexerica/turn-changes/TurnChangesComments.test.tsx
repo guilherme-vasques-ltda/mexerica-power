@@ -236,6 +236,38 @@ test('shift-click across sides restarts the selection', async () => {
   )
 })
 
+test('extending a selection keeps the unsent comment on the new range', async () => {
+  await render(
+    <Panel conversationId={conversationId} />,
+    async ({ body, click }) => {
+      const first = body.querySelector('[data-line-new="1"][data-side="unified"]')
+      const second = body.querySelector('[data-line-new="2"][data-side="unified"]')
+
+      assert.ok(first && second)
+      await clickRow(first)
+      await typeComment(body, 'Review both lines')
+      await clickRow(second, true)
+      assert.equal(
+        body.querySelector<HTMLTextAreaElement>('[data-diff-comment-box] textarea')?.value,
+        'Review both lines',
+      )
+      await click('Refresh')
+
+      const editor = body.querySelector<HTMLTextAreaElement>('[data-diff-comment-box] textarea')
+
+      assert.equal(body.querySelectorAll('[data-selected="true"]').length, 2)
+      assert.equal(editor?.value, 'Review both lines')
+      assert.equal(getCitations(draftKey).length, 0)
+
+      await click('Add comment')
+      assert.equal(getCitations(draftKey)[0]?.comment, 'Review both lines')
+      await click('Refresh')
+      assert.equal(body.querySelector('[data-diff-comment-box]'), null)
+    },
+    () => clearCitations(draftKey),
+  )
+})
+
 test('side-by-side maps left to old lines and right to new lines', async () => {
   await render(
     <Panel conversationId={conversationId} />,

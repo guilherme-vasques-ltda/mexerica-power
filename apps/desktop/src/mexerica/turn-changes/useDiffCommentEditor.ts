@@ -127,8 +127,14 @@ export function useDiffCommentEditor({
       return { ...snapshot, selection, editingId, needsSideBySide }
     }
 
-    if (shiftKey && selection?.side === line.side) {
-      setEditor(newTarget(applyLineClick(selection, line, true)))
+    if (shiftKey && target && selection?.side === line.side) {
+      const next = newTarget(applyLineClick(selection, line, true))
+
+      if (saved && !target.editingId && !drafts.some((draft) => isSameCommentTarget(draft, next))) {
+        updateDraft?.(target)
+        updateDraft?.(next, saved.text)
+      }
+      setEditor(next)
 
       return
     }
