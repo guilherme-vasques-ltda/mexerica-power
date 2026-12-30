@@ -9836,6 +9836,7 @@
   "Screen": "화면",
   "Screen of {device}": "{device} 화면",
   "Screen recording is off. Allow it to frame part of the screen.": "화면 기록이 꺼져 있습니다. 화면 일부를 지정하려면 허용하세요.",
+  "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again.": "이 Mac에서 화면 공유가 중지되었습니다. 2분 후에 화면을 다시 여세요.",
   "Screen {n}": "화면 {n}",
   "Screens": "화면",
   "Screenshot": "스크린샷",
