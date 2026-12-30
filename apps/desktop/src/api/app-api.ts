@@ -191,7 +191,10 @@ export const appApi = {
     window.api.savePastedAttachments(payload),
   updaterGetState: () => window.api.updaterGetState(),
   updaterCheck: () => window.api.updaterCheck(),
-  updaterInstall: () => window.api.updaterInstall(),
+  // The installer starts before the windows close, so each is asked first whether it can go.
+  updaterInstall: async () => {
+    if (await window.api.authMayLeave()) await window.api.updaterInstall()
+  },
   updaterGetAutoInstall: () => window.api.updaterGetAutoInstall(),
   updaterSetAutoInstall: (enabled: boolean) => window.api.updaterSetAutoInstall(enabled),
   onUpdaterStatus: (cb: (state: UpdaterState) => void) => window.api.onUpdaterStatus(cb),
