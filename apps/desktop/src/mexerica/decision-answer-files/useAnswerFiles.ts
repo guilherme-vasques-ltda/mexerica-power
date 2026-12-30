@@ -2,13 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { newFile } from './answerFile'
-import {
-  interruptDraftUploads,
-  savedDraft,
-  forgetOlderFiles,
-  touchDraft,
-  deleteDraft,
-} from './drafts.ts'
+import { interruptDraftUploads, savedDraft, forgetOlderFiles, touchDraft } from './drafts.ts'
 import { orderAnswerFiles } from './photoText.ts'
 
 import { api } from '../../api'
@@ -73,6 +67,13 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   useLayoutEffect(() => {
     lifetime.current = key ? Symbol('answer file editor') : undefined
     if (place) forgetOlderFiles(place)
+    const files = savedDraft(key)
+
+    // A kept conversation shows again: its files may have changed in the Inbox meanwhile.
+    if (files && files !== state.current.files) {
+      state.current = { key, files, restored: files.length > 0 }
+      setDraft(state.current)
+    }
 
     return () => {
       lifetime.current = undefined
@@ -288,7 +289,6 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     discard: () => {
       for (const file of files) remove(file.id)
       if (lifetime.current) lifetime.current = Symbol('answer file editor')
-      deleteDraft(key)
     },
     retry: (file: AnswerFile) => replace(file, file.path),
     isAnswered,
