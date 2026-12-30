@@ -1,6 +1,6 @@
 import { Slider } from '@base-ui/react/slider'
 import { Pause, Play } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -11,14 +11,23 @@ import { paintMotion } from './art'
 import { cuts, poster, scenes } from './script'
 
 import type { MotionPlan } from './script'
+import type { ReviewPlayback } from '../video-review/frames'
+import type { RefObject } from 'react'
 
 type Film = { plan: MotionPlan; image?: HTMLImageElement }
-export function Still({ plan, image, time, large }: Film & { time: number; large?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null)
+export function Still({
+  plan,
+  image,
+  time,
+  large,
+  canvas,
+}: Film & { time: number; large?: boolean; canvas?: RefObject<HTMLCanvasElement | null> }) {
+  const own = useRef<HTMLCanvasElement>(null)
+  const ref = canvas ?? own
 
   useEffect(() => {
     if (ref.current) paintMotion(ref.current, time, plan, image)
-  }, [time, plan, image])
+  }, [time, plan, image, ref])
 
   return (
     <canvas
@@ -86,11 +95,20 @@ export function Preview({
   sound,
   start = 0,
   compact = false,
-}: Film & { sound?: Blob; start?: number; compact?: boolean }) {
+  playback,
+  reviewVersion,
+}: Film & {
+  sound?: Blob
+  start?: number
+  compact?: boolean
+  playback?: RefObject<ReviewPlayback | null>
+  reviewVersion?: (plan: MotionPlan) => string
+}) {
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(poster[start])
   const origin = useRef(0)
   const audio = useRef<HTMLAudioElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
   const time = position * plan.segundos
   const scene = position < cuts[1] ? 0 : position < cuts[2] ? 1 : 2
 
@@ -152,12 +170,26 @@ export function Preview({
     setPosition(p)
   }
 
+  useImperativeHandle(playback, () => ({
+    mark: () => {
+      setPlaying(false)
+
+      return time
+    },
+    seek: (seconds) => seek(Math.min(1, Math.max(0, seconds / plan.segundos))),
+    frame: () => canvas.current,
+    source: () => ({
+      key: plan,
+      label: [plan.marca, plan.versao, reviewVersion?.(plan)].filter(Boolean).join(' · '),
+    }),
+  }))
+
   return (
     <div className="space-y-1">
       <audio ref={audio} />
       <div className="flex items-center justify-center rounded-xl bg-surface-sunken p-2">
         <div className={compact ? 'w-[min(36%,19vh)]' : 'w-[min(60%,26vh)]'}>
-          <Still plan={plan} image={image} large time={time} />
+          <Still plan={plan} image={image} large time={time} canvas={canvas} />
         </div>
       </div>
       <div className="flex items-center gap-3 text-xs tabular-nums text-secondary" dir="ltr">

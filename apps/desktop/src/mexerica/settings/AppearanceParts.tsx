@@ -14,6 +14,7 @@ import { PhrasePreference } from '../phrase-complete/PhrasePreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
+import { ReviewPreference } from '../video-review/ReviewPreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { BotFixPreference } from './BotFixPreference'
@@ -88,6 +89,7 @@ export function AppearanceWithParts({
         <PhrasePreference />
         <BotFixPreference />
         <PromptLinkPreference />
+        <ReviewPreference />
       </div>
       {notices && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>
