@@ -128,7 +128,15 @@ export function mayKeep(detail: ListedConversation, listed: ListedConversation[]
 // Parts nobody sees in the chat, so nothing is missing without them.
 const UNSEEN = new Set(['data-model-context', 'data-mexerica-turn', 'step-start'])
 
-export function messagesOf(detail: ReadConversation): KeptMessage[] {
+/** A chat with an Agent holds everyone's posts as `user`; only the reader's own are shown as theirs. */
+function roleOf(message: ReadConversation['messages'][number], chat: boolean, readerId: string) {
+  const sender = message.metadata?.sender
+  const others = sender && (sender.type === 'agent' || (chat && sender.id !== readerId))
+
+  return others ? 'assistant' : message.role
+}
+
+export function messagesOf(detail: ReadConversation, readerId: string): KeptMessage[] {
   return detail.messages.slice(-KEPT_MESSAGES).map((message) => {
     const parts = message.parts as { type?: unknown; text?: unknown }[]
     const whole = parts
@@ -141,7 +149,7 @@ export function messagesOf(detail: ReadConversation): KeptMessage[] {
 
     return {
       id: message.id,
-      role: message.role,
+      role: roleOf(message, detail.kind === 'channel', readerId),
       ...(message.metadata && { author: message.metadata.sender.displayName }),
       ...(message.createdAt && { at: message.createdAt }),
       text,

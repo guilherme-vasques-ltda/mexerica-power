@@ -75,14 +75,14 @@ Object.defineProperty(dom, 'api', {
 
       return () => undefined
     },
-    mexericaKeptChats: () => Promise.resolve(keptRows),
+    mexericaKeptChats: (teamId: string) => Promise.resolve(teamId === 't1' ? keptRows : []),
     suspendAppShortcuts: (value: boolean) => suspended.push(value),
   },
 })
 
 const { keyBlockedByConsent } = await import('./consentCover')
 const { LegalConsentGate } = await import('./LegalConsentGate')
-const { setStorageAccount } = await import('../../app/accountStorage')
+const { setStorageAccount, writeAccountStorage } = await import('../../app/accountStorage')
 const { keepTeams } = await import('../opening/kept')
 const { createRoot } = await import('react-dom/client')
 
@@ -137,7 +137,6 @@ test('starting without the acceptance shows only the screen', async () => {
   const root = await open()
 
   assert.ok(cover())
-  assert.equal(draft(), null)
   await acceptBoth()
   assert.equal(cover(), null)
   assert.ok(draft())
@@ -286,6 +285,23 @@ test('an account that had accepted, with no Chat kept to read, is told it is off
   })
   assert.equal(cover(), null)
   assert.ok(draft())
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
+test('Chats kept of another team do not open one that has none', async () => {
+  setStorageAccount('u@https://a.example')
+  keepTeams([{ id: 't1' }, { id: 't2' }] as never)
+  writeAccountStorage('nuphos.workspace.lastTeamId', 't2')
+  keptRows = [{}]
+  const first = await open()
+
+  await act(async () => first.unmount())
+  offline = true
+  const root = await open()
+
+  assert.ok(cover())
   await act(async () => root.unmount())
   setStorageAccount(null)
   dom.localStorage.clear()

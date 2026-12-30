@@ -106,12 +106,12 @@ function confirmSoon(account: SignedIn) {
   setTimeout(() => aside(() => confirmChats(account)), CONFIRM_AFTER_MS)
 }
 
-const readOf = (teamId: string, detail: ReadConversation): Read => ({
+const readOf = (account: SignedIn, teamId: string, detail: ReadConversation): Read => ({
   teamId,
   sessionId: detail.sessionId,
   at: Date.now(),
   revision: detail.transcriptUpdatedAt ?? null,
-  messages: messagesOf(detail),
+  messages: messagesOf(detail, ownerOf(account).userId),
 })
 
 const without = (record: KeptRecord, sessionId: string): KeptRecord | null =>
@@ -144,7 +144,7 @@ export function keepChat(
   aside(async () => {
     const state = sessionOf(account)
     const { messages: _messages, ...row } = detail
-    const entry = { row, read: readOf(teamId, detail) }
+    const entry = { row, read: readOf(account, teamId, detail) }
 
     state.read.delete(detail.sessionId)
     state.read.set(detail.sessionId, entry)
@@ -187,7 +187,7 @@ async function confirmChats(account: SignedIn) {
           runtimeState: 'omit',
         })
 
-        await writeChat(account, detail, readOf(teamId, detail), openedAt)
+        await writeChat(account, detail, readOf(account, teamId, detail), openedAt)
       } else
         await change(account, (record) =>
           mayKeep(head, listedRows(record, teamId, Date.now()))
