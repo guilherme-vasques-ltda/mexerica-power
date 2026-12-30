@@ -69,6 +69,8 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 **When a reply fails for something you can fix (Desktop):** next to **Turn failed.**, the conversation says what to do: check the internet, proxy or VPN of that computer, update Mexerica there, choose another model, or start a new conversation when this one is too long for the model.
 
+**Using an API key with Claude Code or Codex (Desktop):** when the agent saves a key through its sign-in, the confirmation says **API key saved**. The connection is checked on your first request. If that request is refused, check the key or its access in the original provider. A separate **Test key** in **Connect your AI** still reports the result of the test.
+
 ### When a model changes or is retired
 
 - If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. If it refuses the one already saved for a conversation, the conversation still opens, on the AI's own choice; check the model shown in the conversation and pick again if you want another. OpenCode asks you to choose a model instead of using its own. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.
