@@ -119,12 +119,14 @@ export function useSidebarCrdSections({
 // A just-opened session needs a beat to be persisted before it lists, so opening one lists again.
 export function useSidebarChats({
   teamId,
+  userId,
   agentSessionId,
   chatShown,
   onArchived,
   onBotArchiveSelect,
 }: {
   teamId: string
+  userId?: string
   agentSessionId: string | null
   chatShown: boolean
   /** A chat left the list for the archive — the caller closes any tab showing it. */
@@ -153,6 +155,7 @@ export function useSidebarChats({
   const rawChatItems = useChatItems({
     agentSessions,
     teamId,
+    userId,
     chatShown,
     agentSessionId,
     lifecycleEnabled,

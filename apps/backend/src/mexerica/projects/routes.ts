@@ -27,6 +27,7 @@ import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
 import { PROJECT_ID, linkBotSchema } from './schema'
+import { createSelectedProject, selectedProjectSchema } from './selected-project'
 import {
   createSealed,
   deleteSealed,
@@ -39,7 +40,7 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
-import { readProject } from './service'
+import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
@@ -133,6 +134,9 @@ export function createProjectRoutes(
   app.get('/capabilities', (c) =>
     c.json({
       ...wikiCapabilities(notesOn(), actor(c).role, driveOn()),
+      ...(notesOn() && areaOn() && config.projectDecisionWrites && actor(c).role !== 'VIEWER'
+        ? { projectFromSelection: 1 }
+        : {}),
       ...projectCapabilities(
         notesOn(),
         areaOn(),
@@ -146,6 +150,20 @@ export function createProjectRoutes(
       ),
     }),
   )
+  app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
+    if (
+      !notesOn() ||
+      !areaOn() ||
+      !config.projectDecisionWrites ||
+      !c.get('sessionId') ||
+      c.get('cliToken')
+    )
+      throw new AppError(404, 'not_found', 'Not found')
+    const who = actor(c)
+    const project = await createSelectedProject(live, who, c.req.valid('json'))
+
+    return c.json(serializeProject(project, who), 201)
+  })
   app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
     const who = actor(c)

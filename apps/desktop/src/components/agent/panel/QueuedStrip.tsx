@@ -18,7 +18,7 @@ import { sendingDraftIds } from './queuedAutoSend'
 import { fileNameFromPath } from './textUtils'
 
 import type { QueuedMessage } from './model'
-import type { HTMLAttributes } from 'react'
+import type { HTMLAttributes, MouseEvent } from 'react'
 
 // This person's messages waiting in the session queue, in the order they run.
 // Rendered between the conversation and the composer so the user can see what
@@ -31,6 +31,7 @@ export function QueuedStrip({
   onSteer,
   onRetry,
   onPromote,
+  composerHasFocus,
   canSteer = false,
   canSteerItem,
   approval,
@@ -45,6 +46,7 @@ export function QueuedStrip({
   onRetry?: (item: QueuedMessage) => void
   /** Hold one waiting for its offline computer up to 24 hours instead (MEP-796). */
   onPromote?: (item: QueuedMessage) => void
+  composerHasFocus?: () => boolean
   canSteer?: boolean
   canSteerItem?: (queuedId: string) => boolean
   /** On a teammate's computer shared at "Ask me first": these wait for its owner, or were
@@ -57,6 +59,9 @@ export function QueuedStrip({
   if (items.length === 0 && !approval) return null
   // A message being sent is no longer in the queue, so it cannot change places.
   const sending = sendingDraftIds()
+  const keepComposerFocus = (event: MouseEvent<HTMLButtonElement>) => {
+    if (event.button === 0 && composerHasFocus?.()) event.preventDefault()
+  }
 
   return (
     <div className="flex flex-col gap-2 pb-2 pt-3">
@@ -141,6 +146,7 @@ export function QueuedStrip({
                 !sending.has(items[index - 1]!.id) && (
                   <button
                     type="button"
+                    onMouseDown={keepComposerFocus}
                     onClick={() => onMoveUp(item.id)}
                     className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors hover:bg-state-hover hover:text-main"
                     title={t('Move up')}
@@ -198,6 +204,7 @@ export function QueuedStrip({
                 ))}
               <button
                 type="button"
+                onMouseDown={keepComposerFocus}
                 onClick={() => onRemove(item.id)}
                 disabled={
                   item.pendingComputerWait ||

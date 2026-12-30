@@ -92,11 +92,17 @@ Você também pode ajustar o Diretor conversando com o Berga no chat privado: pe
 
 O Diretor nunca age sozinho. Ele não faz o trabalho e não arquiva, para, apaga nem inicia tarefas. Também não responde a pedidos de permissão. Texto de tarefa, e-mail ou página é tratado como dado, nunca como ordem. O modo **Autônomo** fica guardado, mas funciona como Aprendizado até o Berga ganhar as ferramentas com aprovação. A janela **Atividade** mostra o que o Diretor olhou, o que fez e o que deixou para você, com o motivo de cada caso.
 
+No Desktop, a **Atividade** explica quando o horário de silêncio, o modo Foco, os limites, a falta de um modelo ou um erro impediu toda ou parte da verificação. Se o Diretor chegou a resumir alguns trabalhos, você pode abrir os resultados na mesma entrada.
+
 ## Avisos
 
 Em **Ajustes de avisos**, escolha as fontes, o horário de silêncio e o modo Foco. Calendário, e-mail e Git começam desligados. Os avisos dependem de gatilhos ou recursos já conectados e autorizados. Sem fonte ativa, a ausência de avisos não indica que está tudo em dia.
 
 O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e-mail podem sugerir que você confira uma renovação. Eles não comprovam uma cobrança e não fazem pagamentos.
+
+No Desktop, abra **Torre de controle → Para você** e escolha **Responder** em um aviso opcional. Escreva **Agora não** para deixar só aquele aviso de lado. Se escrever **Não quero**, o Berga mostra o assunto e pede confirmação antes de ocultar avisos opcionais semelhantes. Respostas ambíguas, citações e relatos sobre outra pessoa não criam preferência. Avisos obrigatórios continuam visíveis e as permissões para agir são independentes.
+
+Use **Ajustes de avisos → O que o Berga aprendeu → Desfazer** para voltar a ver os avisos do assunto. No iPhone e no Android, você também pode desfazer a preferência na Torre. O servidor anuncia a opção de responder no cartão e a habilita por padrão. Para desativar novas respostas escritas, configure `MEXERICA_BERGA_NOTICE_REPLIES=false`.
 
 ## Operação do servidor
 

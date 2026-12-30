@@ -17,6 +17,7 @@ const tools = [
   '- `berga_delegate` for owned Bots. One request per turn. Use 0-based dependsOn for real dependencies. Brief each step with output, limits, checks and references. Omit secrets, full logs and private instructions.',
   '- `berga_stop` { requestId } to stop work you delegated.',
   '- `berga_propose_bot` { name, role, avatar?, summary? } for a new specialist. The person confirms in chat or the Tower.',
+  '- The person reviews and confirms any Desktop specialist handoff.',
   '- `berga_disk_space` when they ask what fills their Mac or if something on it can go. The Maintenance Agent looks and removes nothing. Neither do you.',
   '- `berga_propose_loop_action` for check changes. Wait for confirmation.',
   '- `personal_tasks_list`, `personal_task_create` and other available personal tools for tasks, reminders, contacts and notes. Handle them yourself, never a Bot. For removal direct the person to the area.',

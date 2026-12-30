@@ -6,6 +6,7 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
 import { EditTriggerButton } from '../trigger-editor/EditTriggerButton'
 import { RunTriggerButton } from '../trigger-editor/RunTriggerButton'
+import { TriggerResultsButton } from '../trigger-editor/TriggerResultsButton'
 
 import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
@@ -66,6 +67,11 @@ export function OccurrenceDetails({
             onOpenConversation={onOpenConversation}
           />
           <RunTriggerButton
+            teamId={teamId}
+            trigger={row.trigger}
+            onOpenConversation={onOpenConversation}
+          />
+          <TriggerResultsButton
             teamId={teamId}
             trigger={row.trigger}
             onOpenConversation={onOpenConversation}

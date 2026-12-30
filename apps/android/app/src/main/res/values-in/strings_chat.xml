@@ -59,6 +59,7 @@
     <string name="chat_plan_still_drafting">Agen masih menyusun rencana ini. Persetujuan tersedia setelah langkah, biaya, dan risiko lengkap.</string>
     <string name="chat_plan_change_prompt">Apa yang perlu diubah?</string>
     <string name="chat_memory_recalled">Memori diingat · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Kali ini saya tidak bisa mengakses ingatan pribadi Anda.</string>
     <string name="chat_memory_details_unavailable">Detail tidak tersedia</string>
     <string name="chat_memory_hide_details">Sembunyikan detail memori</string>
     <string name="chat_memory_show_details">Tampilkan detail memori</string>

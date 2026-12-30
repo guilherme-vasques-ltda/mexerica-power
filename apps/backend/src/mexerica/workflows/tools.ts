@@ -15,6 +15,8 @@ import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 import { WITHHELD_SUMMARY } from './after-read'
 import { getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT, STAGE_REPORT_TOOL } from './policy'
+import { presentProof, visibleReceipts } from './proof'
+import { isRepairPrivate } from './repair/view'
 import { reportAgentResult, startRun } from './service'
 import { stepRoom } from './step-bot'
 import { workflows } from './store'
@@ -60,14 +62,22 @@ const definitions = [
   },
 ] as const
 
-export function workflowRunView(run: WorkflowRun) {
+export function workflowRunView(run: WorkflowRun, viewerId: string) {
+  const proof = isRepairPrivate(run, viewerId) ? null : presentProof(run, visibleReceipts(run))
+  const expected = run.definitionSnapshot.stages.find(
+    (stage) => stage.key === proof?.proof?.stageKey,
+  )
+
   return {
     runId: run._id.toHexString(),
     workflowId: run.workflowId.toHexString(),
     status: run.status,
     stageIndex: run.stageIndex,
     attempt: run.attempt,
-    ...(run.lastVerdict ? { verdict: run.lastVerdict } : {}),
+    ...(proof?.proof && expected ? { proof: { ...proof.proof, stageTitle: expected.title } } : {}),
+    ...(proof?.lastVerdict
+      ? { verdict: proof.lastVerdict, verdictOrigin: proof.verdictOrigin }
+      : {}),
   }
 }
 
@@ -104,13 +114,16 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
         const summary = data.data.summary ?? ''
         const now = new Date()
         const tokens = (await checkTurnTokens(sessionId, run.stageStartedAt)) ?? 0
-        const verdict = parseVerdictRecord(summary, run.lastVerdict, now) ?? undefined
+        const withheld = WITHHELD_SUMMARY in args
+        const verdict = withheld
+          ? undefined
+          : (parseVerdictRecord(summary, run.lastVerdict, now) ?? undefined)
         const updated = await reportAgentResult(
           ctx.teamId,
           data.data.runId,
           data.data.effectKey,
           data.data.outcome,
-          WITHHELD_SUMMARY in args ? null : summary,
+          withheld ? null : summary,
           tokens,
           undefined,
           now,
@@ -119,7 +132,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
 
         if (!updated) return toolError('Workflow run not found.')
 
-        return toolResult(workflowRunView(updated))
+        return toolResult(workflowRunView(updated, ctx.userId))
       }),
       [START_TOOL]: guarded(async (args) => {
         const data = startSchema.safeParse(args)
@@ -155,7 +168,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           ...(data.data.input === undefined ? {} : { input: data.data.input }),
         })
 
-        return toolResult(workflowRunView(run))
+        return toolResult(workflowRunView(run, ctx.userId))
       }),
     }),
   }

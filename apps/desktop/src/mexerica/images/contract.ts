@@ -71,6 +71,36 @@ export function parseImageState(value: unknown): ImageState {
   return { key: parseSavedKeys(value, ['fal'])[0] ?? null, bots }
 }
 
+/** Whether the Bot of a conversation may send its own requests on the key, and if the key works. */
+export type FalGrant = { botId: string; allowed: boolean; key: boolean; perDay: number }
+
+/** Null when it is not this person's Bot, or on a server that keeps the key to images alone. */
+export function parseFalGrant(value: unknown): FalGrant | null {
+  if (value === null) return null
+  if (
+    !isRecord(value) ||
+    !isText(value.botId) ||
+    typeof value.allowed !== 'boolean' ||
+    typeof value.key !== 'boolean' ||
+    !positive(value.perDay)
+  )
+    throw new Error('Unexpected fal.ai answer')
+
+  return { botId: value.botId, allowed: value.allowed, key: value.key, perDay: value.perDay }
+}
+
+export type FalGrants = { bots: string[]; perDay: number }
+
+export function parseFalGrants(value: unknown): FalGrants | null {
+  if (value === null) return null
+  const { bots, perDay } = isRecord(value) ? value : {}
+
+  if (!Array.isArray(bots) || !bots.every(isText) || !positive(perDay))
+    throw new Error('Unexpected fal.ai answer')
+
+  return { bots, perDay }
+}
+
 function parseFile(value: unknown): ImageOrder['file'] {
   return isRecord(value) &&
     isText(value.id) &&

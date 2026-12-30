@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { MEXERIQUINHA_DEFAULTS, MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { byCodeUnit } from '@/lib/agent/sort-order'
+import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
@@ -34,6 +35,54 @@ test('exposes the past-conversation tools in a team', () => {
     'report_task',
     'update_self',
   ])
+})
+
+test('publishes and executes find arguments, including a period with explicit time zones', async () => {
+  const flag = config.mexericaSearch.conversationExcerpts
+
+  try {
+    config.mexericaSearch.conversationExcerpts = true
+    const tools = createSessionTools('u', 'c', 'team', async () => null)
+    const module = toolModuleFromAiSdkTools(
+      { read_conversation: tools.read_conversation },
+      { publish: async () => {} },
+    )
+    const definition = module.definitions[0] as { inputSchema: { properties: object } }
+
+    expect(Object.keys(definition.inputSchema.properties)).toEqual(
+      expect.arrayContaining(['label', 'find', 'period', 'cursor', 'passage']),
+    )
+    const run = module.handlers({
+      userId: 'u',
+      teamId: 'team',
+      sessionId: 'c',
+      locale: 'en',
+    }).read_conversation!
+    const input = {
+      label: 'Search the billing conversation',
+      session_id: 'billing',
+      find: 'frete',
+      period: { start: '2026-12-21T00:00:00-03:00', end: '2026-12-28T00:00:00-03:00' },
+    }
+
+    expect((await run(input)).structuredContent).toEqual({
+      error: 'Conversation not found or not readable in this workspace.',
+    })
+    const missingOffset = await run({
+      ...input,
+      period: { ...input.period, start: '2026-12-21T00:00:00' },
+    })
+
+    expect(missingOffset.isError).toBe(true)
+    config.mexericaSearch.conversationExcerpts = false
+    const off = createSessionTools('u', 'c', 'team')
+    const offModule = toolModuleFromAiSdkTools({ read_conversation: off.read_conversation })
+    const offDefinition = offModule.definitions[0] as typeof definition
+
+    expect(Object.keys(offDefinition.inputSchema.properties)).not.toContain('find')
+  } finally {
+    config.mexericaSearch.conversationExcerpts = flag
+  }
 })
 
 test('report_task has no working status: routine progress would wake the parent for nothing', () => {
