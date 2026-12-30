@@ -45,6 +45,7 @@ export type Item = {
   task?: boolean
   enabled: boolean
   active?: boolean
+  hasDraft?: boolean
   /** Status content preserved when the item is pinned. */
   trailing?: ReactNode
   /** Shown after the label even while the row's actions take the trailing slot on hover. */

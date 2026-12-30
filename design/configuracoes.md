@@ -32,6 +32,8 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 
 ## Minhas páginas (Configurações → Você)
 
+**Conferências de páginas (Desktop):** abaixo do uso do mês, o calendário com acento cítrico identifica os retornos de 14 e 28 dias. Cada linha diz a versão, a data e o estado em palavras, com **Revisar** quando pendente e **Resultados da verificação** quando completa. O diálogo exibe os dois intervalos, distingue uma caixa em branco de zero e identifica as medições como manuais. **Revisar** calcula o indício antes de **Salvar** a decisão. O histórico é privado.
+
 **Vencimento e exclusão definitiva:** quando o servidor envia o prazo, a linha mostra a data (em aviso na última semana) ou **Vencida**. **Renovar página** mantém o endereço sem consumir cota; links vencidos não oferecem Abrir nem Compartilhar. Se a exclusão ficou incompleta, a linha avisa e ainda permite tentar excluir de novo. A confirmação só anuncia a exclusão de todas as versões no Drive quando o servidor oferece o novo modo; com servidor antigo, fica o texto de retirada da web.
 
 Em **Links públicos**, **Minhas páginas · Esta conta** reaproveita a lista da conta inteira, inclusive publicações de outras equipes. As páginas que uma pessoa de fora consegue abrir têm contagem própria. Uma revisão em andamento pode manter uma versão anterior pública. Vencidas, privadas, primeiras publicações em análise e exclusões incompletas ficam abaixo, fora da contagem. **Tornar privada** usa o controle de privacidade da página e confirma o resultado após reler a lista. O trabalho e o prazo ficam.
@@ -128,3 +130,7 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Apps conectados
 
 Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
+
+### Instruções pessoais e da equipe no Desktop
+
+Em **Memórias e instruções**, abrir as instruções coloca os dois destinos lado a lado. A lista mostra apenas as regras do destino escolhido. O cartão exibe o estado efetivo da regra e o interruptor guarda a escolha individual. Quando a equipe pausa as instruções, uma mensagem explica por que as regras pessoais também estão pausadas. A preferência continua visível e volta a valer quando a equipe retoma as instruções.

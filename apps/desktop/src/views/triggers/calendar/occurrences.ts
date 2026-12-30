@@ -113,11 +113,15 @@ export function nextOccurrencesAfter(
   count: number,
   timeZone = 'UTC',
 ): Date[] {
+  const occurrences: Date[] = []
+
   try {
     const interval = parseV4CronExpression(expression, { currentDate: after, tz: timeZone })
 
-    return Array.from({ length: count }, () => interval.next().toDate())
+    while (occurrences.length < count) occurrences.push(interval.next().toDate())
   } catch {
-    return []
+    // Keep any runs found before the parser ran out of occurrences.
   }
+
+  return occurrences
 }
