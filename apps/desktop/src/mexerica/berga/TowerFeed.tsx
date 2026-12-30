@@ -90,7 +90,7 @@ function Feed({
           question={question}
           onClose={() => setAnswering(undefined)}
           onSettled={() => {
-            setAnswering((current) => current === question.sessionId ? undefined : current)
+            setAnswering((current) => (current === question.sessionId ? undefined : current))
             void refresh()
           }}
         />
