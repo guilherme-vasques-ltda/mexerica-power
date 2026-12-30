@@ -43,10 +43,11 @@ final class OnDeviceDictationUITests: XCTestCase {
         record()
         app.buttons["Finish voice input"].tap()
         let heard = expectation(for: NSPredicate(format: "value == 'Pomar in spring'"), evaluatedWith: words)
-        XCTAssertEqual(XCTWaiter.wait(for: [heard], timeout: 10), .completed, "The words did not reach the answer")
+        let reached = XCTWaiter.wait(for: [heard], timeout: 10)
+        shot("device-dictation-inbox")
+        XCTAssertEqual(reached, .completed, "The words did not reach the answer: \(app.debugDescription.replacingOccurrences(of: "\n", with: " "))")
         XCTAssertFalse(requests().contains("voice-transcriptions"), "The recording left the iPhone")
         XCTAssertFalse(requests().contains("/answer"), "The answer was sent by itself")
-        shot("device-dictation-inbox")
     }
 
     func testSettingsPromiseOnlyWhatThisIPhoneDoes() throws {
