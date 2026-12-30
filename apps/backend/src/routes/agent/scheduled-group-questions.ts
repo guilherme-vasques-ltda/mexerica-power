@@ -29,6 +29,7 @@ async function groupScope(c: Route, sessionId: string, bodyTeamId?: string) {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId))
 
   if (!teamId) throw new AppError(404, 'not_found', 'Group unavailable')
+
   return { teamId, sessionId, userId: c.get('userId') }
 }
 

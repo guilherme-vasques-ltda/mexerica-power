@@ -103,6 +103,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
   test('uses the chosen room member, not a matching name, and sends only once with two workers', async () => {
     const input = question()
     const row = await scheduleQuestion(scope, input, now)
+
     expect((await scheduleQuestion(scope, input, now))._id).toEqual(row._id)
     expect(row.dueAt).toEqual(due)
     expect(await listReminders({ userId }, { sessionId })).toEqual([])
@@ -110,7 +111,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
     await Promise.all([deliverGroupQuestions(due), deliverGroupQuestions(due)])
     const [posted] = await messages()
 
-    expect((await messages()).length).toBe(1)
+    expect(await messages()).toHaveLength(1)
     expect(posted?.messageId).toBe(groupQuestionMessageId(row))
     expect(posted?.metadata).toMatchObject({
       sender: { id: userId },
@@ -122,6 +123,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
 
   test('recovers a receipt after a restart without posting twice', async () => {
     const row = await make()
+
     await deliverGroupQuestions(due)
     await reminders().updateOne(
       { _id: row._id },
@@ -134,18 +136,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
     )
     await deliverGroupQuestions(new Date(+due + 120_000))
 
-    expect((await messages()).length).toBe(1)
+    expect(await messages()).toHaveLength(1)
     expect((await questions())[0]?.status).toBe('delivered')
   })
 
   test('does not send when its author is removed or the agent is paused', async () => {
     const row = await make()
+
     await agentConversations().updateOne(groupFilter, { $pull: { participantIds: userId } })
     await deliverGroupQuestions(due)
     expect((await reminders().findOne({ _id: row._id }))?.failureReason).toBe('group_changed')
     await agentConversations().updateOne(groupFilter, { $addToSet: { participantIds: userId } })
     const paused = await make()
     const room = (await agentConversations().findOne(groupFilter))!
+
     await setGroupBotPause(room, agent)
     await deliverGroupQuestions(due)
 
@@ -157,6 +161,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
     const row = await make()
     const stopped = await cancelGroupQuestion(scope, row._id.toHexString())
     const claimed = await make()
+
     await reminders().updateOne({ _id: claimed._id }, { $set: { attempts: 1 } })
 
     expect(stopped.status).toBe('cancelled')
@@ -169,6 +174,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
 
   test('lists and can cancel every pending question when the group has more than 50', async () => {
     const original = await make()
+
     await reminders().insertMany(
       Array.from({ length: 52 }, (_, index) => ({
         ...original,
@@ -185,6 +191,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
 
   test('protects old drafts from new group members and rejects access by a removed author', async () => {
     const row = await make()
+
     await agentConversations().updateOne(groupFilter, {
       $addToSet: { participantIds: new ObjectId().toHexString() },
     })
@@ -201,8 +208,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
   test('requires a fresh schedule after a pause was reviewed and resumed', async () => {
     const row = await make()
     const active = (await agentConversations().findOne(groupFilter))!
+
     await setGroupBotPause(active, agent)
     const paused = (await agentConversations().findOne(groupFilter))!
+
     await setGroupBotPause(paused, agent, await groupBotPauseReceipt(paused, agent))
 
     await deliverGroupQuestions(due)

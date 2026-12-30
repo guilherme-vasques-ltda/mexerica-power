@@ -58,6 +58,7 @@ export async function deliverGroupQuestions(now: Date): Promise<number> {
     handled += 1
     try {
       const problem = await deliver(row, now)
+
       await reminders().updateOne(
         { _id: row._id, status: 'pending', attempts: row.attempts },
         problem

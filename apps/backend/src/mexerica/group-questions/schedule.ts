@@ -10,6 +10,7 @@ import { notebookMemberKey } from '@/lib/agent/db/participants'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { isTimeZone, parseDueAt } from '@/lib/agent/reminder-time'
 import { CHECK_REMINDER_PREFIX, reminders } from '@/lib/agent/reminders'
+import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
@@ -79,9 +80,9 @@ function audienceOf(chat: AgentConversation) {
   const audience = [
     chat.userId,
     chat.generalAccess ?? null,
-    [...(chat.participantIds ?? [])].sort(),
-    [...(chat.agentSessionIds ?? [])].sort(),
-    [...(chat.guestAgentIds ?? [])].sort(),
+    [...(chat.participantIds ?? [])].sort(byCodeUnit),
+    [...(chat.agentSessionIds ?? [])].sort(byCodeUnit),
+    [...(chat.guestAgentIds ?? [])].sort(byCodeUnit),
   ]
 
   return createHash('sha256').update(JSON.stringify(audience)).digest('hex')
