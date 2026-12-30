@@ -189,6 +189,7 @@ test('keeps files with their answer and saves inline images in sentence order, i
       dom.getSelection().removeAllRanges()
       dom.getSelection().addRange(range)
     }
+
     await act(async () => {
       select(false)
       const data = new dom.DataTransfer()
