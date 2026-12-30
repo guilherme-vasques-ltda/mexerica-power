@@ -951,6 +951,7 @@ final class AgentStore {
             let firstLoad = self.teams.isEmpty
             let teams = try await NuphosAPI.teams(token: token)
             self.teams = teams
+            LaunchCache.keepTeams(teams.map(\.id), token: token)
             teamsPhase = .loaded
             let remembered = UserDefaults.standard.string(forKey: lastTeamKey)
             let pick = teams.first { $0.id == remembered } ?? teams.first
@@ -1036,7 +1037,7 @@ final class AgentStore {
             if conversations != rows { conversations = rows }
             jobStatusUnavailable = false
             phase = .loaded
-            if search.isEmpty {
+            if search.isEmpty, !LaunchCache.hasEnded(token) {
                 LaunchCache.write(LaunchCache.Agents(
                     team: team, conversations: rows, accountKey: LaunchCache.accountKey(token),
                     channels: channelsLoaded ? channels : nil, bots: channelsLoaded ? bots : nil,

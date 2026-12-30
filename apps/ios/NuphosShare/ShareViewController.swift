@@ -19,6 +19,7 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        ResponseCache.memoryOnly()
         do {
             try FileManager.default.createDirectory(at: operationDirectory, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
             operationLock = open(operationDirectory.appendingPathComponent("operation.lock").path, O_CREAT | O_RDWR, 0o600)
