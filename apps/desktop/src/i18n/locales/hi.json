@@ -11418,6 +11418,7 @@
   "The new version did not pass the check. The installed version is still available.": "नया संस्करण जांच में सफल नहीं हुआ. स्थापित संस्करण अभी भी उपलब्ध है.",
   "The new version is discarded. The approved version keeps working.": "नया संस्करण छोड़ दिया जाता है। मंज़ूर संस्करण काम करता रहता है।",
   "The next change to the instructions keeps the current text here.": "निर्देशों में अगला बदलाव मौजूदा पाठ को यहाँ सँभालकर रखेगा।",
+  "The next step changed. Check the note and try again.": "अगला कदम बदल गया है। नोट देखें और फिर कोशिश करें।",
   "The next steps will not start, but a Bot already working may still finish its step.": "अगले चरण शुरू नहीं होंगे, लेकिन जो एजेंट पहले से काम कर रहा है वह अपना चरण पूरा कर सकता है।",
   "The note is deleted for good. This cannot be undone.": "नोट हमेशा के लिए हटा दिया गया है. इसे असंपादित नहीं किया जा सकता है।",
   "The note is full": "नोट भर गया है",

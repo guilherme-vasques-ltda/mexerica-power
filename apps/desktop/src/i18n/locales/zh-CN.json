@@ -11418,6 +11418,7 @@
   "The new version did not pass the check. The installed version is still available.": "新版本未通过检查。已安装的版本仍可使用。",
   "The new version is discarded. The approved version keeps working.": "新版本将被丢弃，已批准的版本继续生效。",
   "The next change to the instructions keeps the current text here.": "下次修改指令时，当前文本会保留在这里。",
+  "The next step changed. Check the note and try again.": "下一步已更改。请检查笔记后重试。",
   "The next steps will not start, but a Bot already working may still finish its step.": "后续步骤不会开始，但正在工作的智能体仍可能完成它的步骤。",
   "The note is deleted for good. This cannot be undone.": "笔记将被永久删除,无法撤销。",
   "The note is full": "笔记已满",

@@ -11418,6 +11418,7 @@
   "The new version did not pass the check. The installed version is still available.": "新しいバージョンは確認に合格しませんでした。インストール済みのバージョンは引き続き使えます。",
   "The new version is discarded. The approved version keeps working.": "新しいバージョンは破棄されます。承認済みのバージョンは引き続き動作します。",
   "The next change to the instructions keeps the current text here.": "次に指示を変更すると、現在の文章がここに残ります。",
+  "The next step changed. Check the note and try again.": "次のステップが変更されました。ノートを確認して、もう一度お試しください。",
   "The next steps will not start, but a Bot already working may still finish its step.": "次のステップは始まりませんが、すでに作業中のエージェントは担当のステップを完了することがあります。",
   "The note is deleted for good. This cannot be undone.": "メモは完全に削除されます。元に戻せません。",
   "The note is full": "ノートがいっぱいです",

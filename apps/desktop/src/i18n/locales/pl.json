@@ -11418,6 +11418,7 @@
   "The new version did not pass the check. The installed version is still available.": "Nowa wersja nie przeszła kontroli. Zainstalowana wersja jest nadal dostępna.",
   "The new version is discarded. The approved version keeps working.": "Nowa wersja zostanie odrzucona. Zatwierdzona wersja nadal działa.",
   "The next change to the instructions keeps the current text here.": "Następna zmiana instrukcji zachowa tutaj obecny tekst.",
+  "The next step changed. Check the note and try again.": "Następny krok się zmienił. Sprawdź notatkę i spróbuj ponownie.",
   "The next steps will not start, but a Bot already working may still finish its step.": "Kolejne kroki się nie rozpoczną, ale Agent, który już pracuje, może jeszcze dokończyć swój krok.",
   "The note is deleted for good. This cannot be undone.": "Notatka została usunięta na stałe. Tego nie można cofnąć.",
   "The note is full": "Notatka jest pełna",

@@ -11418,6 +11418,7 @@
   "The new version did not pass the check. The installed version is still available.": "নতুন সংস্করণ চেক পাস না. ইনস্টল করা সংস্করণ এখনও উপলব্ধ।",
   "The new version is discarded. The approved version keeps working.": "নতুন সংস্করণ বাদ দেওয়া হবে। অনুমোদিত সংস্করণ চালু থাকবে।",
   "The next change to the instructions keeps the current text here.": "নির্দেশাবলির পরের পরিবর্তনে বর্তমান লেখাটি এখানে থেকে যাবে।",
+  "The next step changed. Check the note and try again.": "পরবর্তী ধাপটি বদলেছে। নোটটি দেখে আবার চেষ্টা করুন।",
   "The next steps will not start, but a Bot already working may still finish its step.": "পরের ধাপগুলো শুরু হবে না, তবে যে এজেন্ট ইতিমধ্যে কাজ করছে সে তার ধাপটি শেষ করতে পারে।",
   "The note is deleted for good. This cannot be undone.": "নোট ভাল জন্য মুছে ফেলা হয়. এটি পূর্বাবস্থায় ফেরানো যাবে না।",
   "The note is full": "নোটটি পূর্ণ",
