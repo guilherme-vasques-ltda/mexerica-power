@@ -726,11 +726,26 @@ private final class TabTrack {
 }
 private var tabTrack: TabTrack?
 
+private let executionPath = #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[^?#]+\.ipynb/?)$"#
+
+func pageTakesExecution(_ url: URL) -> Bool {
+    guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+          let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+          let host = components.host?.lowercased().replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
+    else { return false }
+    if host == "colab.research.google.com" { return true }
+    let local = host == "localhost" || host.hasSuffix(".localhost") || host == "::1" || host == "[::1]" ||
+        host.range(of: #"^127(?:\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil
+    return local && components.percentEncodedPath.range(of: executionPath, options: .regularExpression) != nil
+}
+
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
-func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)]) -> [String]? {
+func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
+                  _ takesExecution: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
+    var execution = false
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
@@ -738,6 +753,7 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
     func origin(_ value: AnyObject?) -> String? {
         guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
               let scheme = url.scheme?.lowercased() else { return nil }
+        if !execution { execution = pageTakesExecution(url) }
         if url.absoluteString == "about:blank" { return "about:blank" }
         guard let host = url.host, !host.isEmpty else { return scheme + ":" }
         let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
@@ -795,10 +811,12 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
         met = []
+        execution = false
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
             // Windows are found by their place, so with two of them there it is not known which it is.
             areas = windows.count == 1 ? met : []
+            takesExecution = execution
             return Array(Set(answers.flatMap { $0 })).sorted()
         }
     }
@@ -857,13 +875,15 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     }) {
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
-        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas)
+        var takesExecution = false
+        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
         if let tab = tabTrack?.number(TabTrack.browsers.contains(bundle) ? areas : [],
                                       in: "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)") {
             result["tab"] = tab
         }
         if let pages {
             result["pages"] = pages
+            if takesExecution { result["pageTakesExecution"] = true }
         } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
             result["pageTimedOut"] = true
         }

@@ -25,7 +25,12 @@ import {
   systemApps,
 } from './surface-policy.ts'
 import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
-import { browserTextRisk, isExecutionPage } from './browser-execution.ts'
+import {
+  blocksBrowserWrite,
+  browserNavigationKey,
+  browserTextRisk,
+  isExecutionSurface,
+} from './browser-execution.ts'
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
@@ -54,6 +59,7 @@ export type Surface = SurfaceIdentity & {
   windowTitle: string
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
+  pageTakesExecution?: boolean
   pageTimedOut?: boolean
   /** When its app started, and the helper's number for the tab in it: only `crop-tab.ts` reads these. */
   startTime?: string
@@ -65,9 +71,6 @@ export type GuardHealth = { tapActive: boolean; secureInput: boolean; human: boo
 export type CaptureSurface = SurfaceIdentity & Partial<Pick<Surface, 'bundleId' | 'appName'>>
 export type CaptureAdmission =
   { kind: 'allowed'; surface: CaptureSurface } | Exclude<CuaGateResult, { kind: 'allowed' }>
-type SurfaceAdmission =
-  | { kind: 'allowed'; surface: Surface; page: string | null | undefined }
-  | Exclude<CuaGateResult, { kind: 'allowed' }>
 const nativeReads = ['get_window_state', 'list_windows', 'list_apps', 'get_guide'] as const
 
 type NativeRead = (typeof nativeReads)[number]
@@ -188,7 +191,10 @@ export class SafetyGate {
         surfaceIdentity: surface.identity,
       },
       targetProtected:
-        systemForbidden || userForbidden || isTerminal(surface) || isExecutionPage(page),
+        systemForbidden ||
+        userForbidden ||
+        isTerminal(surface) ||
+        isExecutionSurface(surface, page),
       sensitiveInput: secureInput,
       allowed: this.deps.enabled() && tapActive && !human && surface.focused,
     }
@@ -235,11 +241,7 @@ export class SafetyGate {
     )
   }
 
-  private inspect(
-    grant: SkybergaGrant,
-    backgroundTarget?: WindowAddress,
-    seen?: Surface | null,
-  ): SurfaceAdmission {
+  private inspect(grant: SkybergaGrant, backgroundTarget?: WindowAddress, seen?: Surface | null) {
     try {
       const current = this.deps.currentGrant()
 
@@ -258,7 +260,7 @@ export class SafetyGate {
 
       if (!canCapture({ ...restrictions, secureInput, tapActive })) return DENIED
 
-      return { kind: 'allowed', surface, page }
+      return { ...ALLOWED, surface, page }
     } catch {
       return OFFLINE
     }
@@ -293,14 +295,10 @@ export class SafetyGate {
       if (surface.appPid !== value.target.appPid || surface.windowId !== value.target.windowId)
         return DENIED
       if (isTerminal(surface) && value.action !== 'show') return DENIED
+      if (blocksBrowserWrite(value, surface, page)) return DENIED
       const typing = value.action === 'type_text' || value.action === 'browser_type'
       const textRisk = page && !value.browser ? browserTextRisk : destructive
 
-      if (
-        (typing || value.action === 'click' || value.action === 'browser_click') &&
-        (isExecutionPage(page) || isExecutionPage(value.browser?.url))
-      )
-        return DENIED
       if (
         typing &&
         this.typedLine.isDenied(value.target, value.args.text, textRisk, isShellSurface(surface))
@@ -343,8 +341,8 @@ export class SafetyGate {
       const { surface, page } = admitted
 
       if (surface.appPid !== target.appPid || surface.windowId !== target.windowId) return DENIED
-      if (isTerminal(surface) || isExecutionPage(page))
-        return isQuickShortcut(keys) ? ALLOWED : DENIED
+      if (isTerminal(surface)) return isQuickShortcut(keys) ? ALLOWED : DENIED
+      if (isExecutionSurface(surface, page)) return browserNavigationKey(keys) ? ALLOWED : DENIED
       const { types } = keyEffect(keys)
       const textRisk = page ? browserTextRisk : destructive
 

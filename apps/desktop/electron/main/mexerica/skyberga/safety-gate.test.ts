@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
+import { ordinaryPage } from './browser-page.ts'
 import { SafetyGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
 import { TYPED_LINE_CAP } from './typed-guard.ts'
@@ -64,7 +65,7 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   let page: string | null = null
   const gate = new SafetyGate({
     probe,
-    browserPage: () => page,
+    browserPage: (sample) => (sample.pages === undefined ? page : ordinaryPage(sample.pages)),
     enabled: () => true,
     currentGrant: () => current,
     surface: () => {
@@ -374,18 +375,18 @@ test('browser pages reserved for manual input still allow reading', () => {
 
   f.setSurface({ bundleId: 'com.google.Chrome', appName: 'Chrome', windowTitle: 'Exemplo' })
   f.setBrowser()
-  for (const url of [
-    'http://localhost:8888/terminals/demo',
-    'http://[::1]:8888/notebooks/demo.ipynb',
-    'http://127.0.0.1:8888/lab/tree/demo.ipynb',
-    'https://colab.research.google.com/drive/demo',
+  for (const pages of [
+    ['http://localhost:8888/'],
+    ['https://example.test/', 'http://[::1]:8888/'],
+    ['https://example.test/', 'http://127.0.0.1:8888/'],
+    ['https://example.test/', 'https://colab.research.google.com/'],
   ]) {
-    f.setPage(url)
+    f.setSurface({ pages, pageTakesExecution: true })
     assert.equal(f.gate.capture(grant).kind, 'allowed')
     assert.equal(f.gate.pointPasteTarget()?.targetProtected, true)
     assert.deepEqual(f.gate.action(typeText('Amostra')), denied)
     assert.deepEqual(f.gate.action(intent), denied)
-    for (const keys of ['a', 'return', 'shift+return', 'ctrl+enter', 'cmd+v'])
+    for (const keys of ['a', 'return', 'shift+return', 'ctrl+enter', 'cmd+v', 'cmd+z'])
       assert.deepEqual(f.gate.key(grant, keys, window), denied)
     assert.equal(f.gate.key(grant, 'cmd+f', window).kind, 'allowed')
     assert.deepEqual(
@@ -396,8 +397,8 @@ test('browser pages reserved for manual input still allow reading', () => {
         browser: {
           target_id: 'target',
           tab_id: 'tab',
-          url,
-          origin: new URL(url).origin,
+          url: pages[0]!,
+          origin: new URL(pages[0]!).origin,
           profile: { authenticated: false },
           mutation_allowed: true,
         },
@@ -405,17 +406,18 @@ test('browser pages reserved for manual input still allow reading', () => {
       denied,
     )
   }
-  for (const url of [
-    'http://localhost:8888/form',
-    'https://example.test/notebooks/demo',
-    'https://127.example.test/lab',
-  ]) {
-    f.setPage(url)
+  for (const [pages, pageTakesExecution] of [
+    [['http://localhost:8888/'], false],
+    [['https://example.test/', 'https://other.test/'], undefined],
+  ] as const) {
+    f.setSurface({ pages, pageTakesExecution })
     assert.equal(f.gate.action(typeText('Amostra')).kind, 'allowed')
     assert.equal(f.gate.action(intent).kind, 'allowed')
     assert.equal(f.gate.key(grant, 'shift+return', window).kind, 'allowed')
     assert.equal(f.gate.pointPasteTarget()?.targetProtected, false)
   }
+  f.setSurface({ pages: ['https://colab.research.google.com/'], pageTakesExecution: undefined })
+  assert.deepEqual(f.gate.action(typeText('Amostra')), denied)
 })
 
 test('native browser typing admits text but not an address reserved for manual input', () => {

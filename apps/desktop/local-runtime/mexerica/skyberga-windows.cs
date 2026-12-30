@@ -263,9 +263,12 @@ static class Windows {
         { "windowFrame", new Fields { { "x", place.X }, { "y", place.Y }, { "width", place.Width }, { "height", place.Height } } },
       };
       if (pageApps != null && (Regex.IsMatch(file, pageApps, RegexOptions.IgnoreCase) || Regex.IsMatch(name, pageApps, RegexOptions.IgnoreCase))) {
-        bool late;
-        var pages = Pages(window, out late);
-        if (pages != null) result["pages"] = pages;
+        bool late, takesExecution;
+        var pages = Pages(window, out late, out takesExecution);
+        if (pages != null) {
+          result["pages"] = pages;
+          if (takesExecution) result["pageTakesExecution"] = true;
+        }
         else if (late) result["pageTimedOut"] = true;
       }
       return result;
@@ -282,10 +285,12 @@ static class Windows {
     return found;
   }
   /** The pages of a browser window as origins only: never a path, a query, a title or page text. */
-  static string[] Pages(IntPtr window, out bool late) {
+  static string[] Pages(IntPtr window, out bool late, out bool takesExecution) {
     late = false;
+    takesExecution = false;
     var until = Tools.Now() + 300;
     var found = new SortedSet<string>();
+    var execution = false;
     try {
       var cache = new CacheRequest { TreeScope = TreeScope.Element };
       cache.Add(AutomationElement.ControlTypeProperty);
@@ -295,8 +300,11 @@ static class Windows {
       Func<AutomationElement, bool> read = item => {
         object pattern;
         if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return false;
-        var page = Origin(((ValuePattern)pattern).Cached.Value);
-        return page != null && (found.Add(page) || true);
+        Uri url;
+        if (!Uri.TryCreate(((ValuePattern)pattern).Cached.Value, UriKind.Absolute, out url)) return false;
+        if (!execution) execution = PageTakesExecution(url);
+        found.Add(Origin(url));
+        return true;
       };
       using (cache.Activate()) {
         // Chrome, Edge and the like draw each page in a window of its own, much faster to ask than to look for.
@@ -304,8 +312,11 @@ static class Windows {
         var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).ToList();
         var whole = Frame(window) ?? Rect.Empty;
         if (!whole.IsEmpty && pages.All(item => item.Cached.ControlType == ControlType.Document && !item.Cached.BoundingRectangle.IsEmpty) &&
-            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2)
-          return pages.All(read) ? found.ToArray() : null;
+            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2) {
+          if (!pages.All(read)) return null;
+          takesExecution = execution;
+          return found.ToArray();
+        }
         var queue = new Queue<AutomationElement>();
         queue.Enqueue(AutomationElement.FromHandle(window));
         while (queue.Count > 0) {
@@ -317,13 +328,22 @@ static class Windows {
         }
       }
     } catch (Exception) { return null; }
+    takesExecution = execution;
     return found.Count == 0 ? null : found.ToArray();
   }
-  static string Origin(string address) {
-    if (address == "about:blank") return address;
-    Uri url;
-    if (!Uri.TryCreate(address, UriKind.Absolute, out url)) return null;
+  static string Origin(Uri url) {
+    if (url.OriginalString == "about:blank") return "about:blank";
     return url.Host == "" ? url.Scheme + ":" : url.Scheme + "://" + url.Host + (url.IsDefaultPort || url.Port < 0 ? "" : ":" + url.Port) + "/";
+  }
+
+  internal static bool PageTakesExecution(Uri url) {
+    if (url.Scheme != "http" && url.Scheme != "https") return false;
+    var host = url.Host.ToLowerInvariant().TrimEnd('.');
+    if (host == "colab.research.google.com") return true;
+    var local = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ||
+      host == "::1" || host == "[::1]" || Regex.IsMatch(host, @"^127(?:\.[0-9]{1,3}){3}$");
+    return local && Regex.IsMatch(url.AbsolutePath,
+      @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[^?#]+\.ipynb/?)$");
   }
 }
 
