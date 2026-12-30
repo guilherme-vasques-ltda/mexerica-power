@@ -151,6 +151,12 @@ export function StageLine({
     <ol aria-label={t('Steps')} className="space-y-0">
       {stages.map((stage, index) => {
         const state = states[index] ?? 'pending'
+        const receipt = receipts?.find((row) => row.stageKey === stage.key)
+        const showReceipt =
+          stage.kind === 'agent_step' &&
+          ((state === 'done' && receipts) ||
+            (state === 'confirmed' && receipt?.completion === 'confirmed') ||
+            (state === 'finished' && receipt?.completion === 'late'))
         const handed = run.stepBots?.find((row) => row.stageKey === stage.key)
         const name = handed?.sessionId ? botNames[handed.sessionId] : undefined
         const current = index === run.stageIndex && isOpenRun(run.status)
@@ -210,13 +216,7 @@ export function StageLine({
                 highlighted ? 'text-main' : 'text-secondary',
               )}
             >
-              {state === 'done' && stage.kind === 'agent_step' && receipts ? (
-                <StepResult receipt={receipts.find((row) => row.stageKey === stage.key)}>
-                  {label}
-                </StepResult>
-              ) : (
-                label
-              )}
+              {showReceipt ? <StepResult receipt={receipt}>{label}</StepResult> : label}
               {(wait !== undefined || history.length > 0) && (
                 <ConfirmationDetails wait={wait} deadline={run.stageDeadlineAt} history={history} />
               )}

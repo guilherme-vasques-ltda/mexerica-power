@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { getWorkflowRun } from './management'
 import { RECOVER_CHOICES } from './policy'
+import { recordReceipt } from './receipts'
 import { recoverRun } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
@@ -96,9 +97,14 @@ export async function recover(
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
   const said = answer.choice === 'confirm' ? run.failure?.said : undefined
+  const receipts =
+    answer.choice === 'confirm' && run.failure
+      ? recordReceipt(run, run.failure.summaryWithheld ? null : said, run.failure.at, 'confirmed')
+      : undefined
 
   return saveTransition(run, result.state, now, {
     ...movedBy(run, userId),
+    receipts,
     ...(said && run.failure ? { lastOutput: said, lastOutputStage: run.failure.stageKey } : {}),
   })
 }

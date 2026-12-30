@@ -7,7 +7,7 @@ import { projects } from '@/mexerica/projects/store'
 import { applyDecision } from './machine'
 import { push } from './machine-shared'
 import { canDecideOnRun, getWorkflowRun } from './management'
-import { MAX_OUTPUT } from './policy'
+import { recordReceipt, stageOrigin } from './receipts'
 import { lastApplied, repairHolds } from './repair/machine'
 import { workflowRuns } from './store'
 import { saveTransition } from './transition-write'
@@ -71,7 +71,7 @@ export function cancelledStageView(
 
 type LateResult = {
   outcome: StageOutcome
-  output?: string
+  output?: string | null
   tokens?: number
   lastVerdict?: LoopVerdictRecord | null
 }
@@ -83,7 +83,8 @@ export async function recordLateResult(
   late: LateResult,
   now: Date,
 ): Promise<WorkflowRun | null> {
-  const stageKey = run.definitionSnapshot.stages[run.stageIndex]?.key
+  const origin = stageOrigin(run)
+  const receipts = recordReceipt(run, late.output, now, 'late')
   const updated = await workflowRuns().findOneAndUpdate(
     {
       _id: run._id,
@@ -100,13 +101,20 @@ export async function recordLateResult(
           at: now,
           from: 'cancelled',
           to: 'cancelled',
-          stageKey,
+          stageKey: origin?.stageKey,
           outcome: late.outcome,
         }),
-        ...(late.output === undefined ? {} : { lastOutput: late.output.slice(0, MAX_OUTPUT) }),
-        ...(late.lastVerdict ? { lastVerdict: late.lastVerdict } : {}),
+        ...(receipts ? { receipts } : {}),
+        ...(late.output === undefined
+          ? {}
+          : { lastOutput: late.output ?? '', lastOutputStage: origin?.stageKey }),
+        ...(late.lastVerdict && origin
+          ? { lastVerdict: late.lastVerdict, lastVerdictOrigin: origin }
+          : {}),
       },
-      ...(late.lastVerdict === null ? { $unset: { lastVerdict: '' as const } } : {}),
+      ...(late.lastVerdict === null
+        ? { $unset: { lastVerdict: '' as const, lastVerdictOrigin: '' as const } }
+        : {}),
       $inc: { version: 1, tokens: late.tokens ?? 0 },
     },
     { returnDocument: 'after' },

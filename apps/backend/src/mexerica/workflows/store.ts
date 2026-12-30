@@ -15,7 +15,7 @@ import type {
   StepBot,
   WorkflowDefinition,
 } from './policy'
-import type { StageReceipt } from './receipts'
+import type { StageOrigin, StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
@@ -64,6 +64,7 @@ export type WorkflowRun = {
   /** The step `lastOutput` came from; absent on runs older than this field. */
   lastOutputStage?: string
   lastVerdict?: LoopVerdictRecord
+  lastVerdictOrigin?: StageOrigin
   tokens: number
   startedBy: string
   /** Someone other than the workflow's creator moved the run, or may have: its steps are not only theirs. */

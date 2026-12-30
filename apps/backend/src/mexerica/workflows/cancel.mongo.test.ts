@@ -188,7 +188,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
       lastOutput: 'Late work',
     })
     expect(late?.cancelledStage?.settled).toBe('finished')
-    expect(late?.receipts ?? []).toEqual([])
+    expect(late?.receipts).toMatchObject([
+      {
+        stageKey: 'first',
+        attempt: 0,
+        round: 0,
+        status: 'recorded',
+        completion: 'late',
+        output: 'Late work',
+      },
+    ])
     expect(late?.history.at(-1)).toMatchObject({
       from: 'cancelled',
       to: 'cancelled',

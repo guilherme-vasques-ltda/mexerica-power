@@ -17,7 +17,7 @@ import {
 } from './machine'
 import { getWorkflow, getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT } from './policy'
-import { receiptsBefore, recordStep } from './receipts'
+import { receiptsBefore, recordStep, stageOrigin } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
@@ -206,10 +206,11 @@ export async function reportAgentResult(
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
-  const text = output === null ? '' : output?.slice(0, MAX_OUTPUT)
+  const summary = output === null ? null : output?.slice(0, MAX_OUTPUT)
+  const text = summary === null ? '' : summary
   const report = {
     outcome,
-    output: text,
+    output: summary,
     tokens,
     lastVerdict: output === null ? null : lastVerdict,
   }
@@ -231,13 +232,19 @@ export async function reportAgentResult(
   )
 
   if (!result.ok) return run
-  const receipts = recordStep(run, result.state, outcome, output === null ? null : text, now)
+  const receipts = recordStep(run, result.state, outcome, summary, now)
   const { failure } = result.state
   // What a failed step said is kept with its failure: the output of the step before it still counts.
-  const state =
-    failure && text?.trim()
-      ? { ...result.state, failure: { ...failure, said: text } }
-      : result.state
+  const state = failure
+    ? {
+        ...result.state,
+        failure: {
+          ...failure,
+          ...(summary === null ? { summaryWithheld: true as const } : {}),
+          ...(text?.trim() ? { said: text } : {}),
+        },
+      }
+    : result.state
   const written =
     failure || text === undefined
       ? {}
@@ -261,6 +268,7 @@ export async function reportAgentResult(
       ...mark,
       receipts,
       lastVerdict: report.lastVerdict,
+      lastVerdictOrigin: report.lastVerdict ? stageOrigin(run) : undefined,
     }),
     { returnDocument: 'after' },
   )
