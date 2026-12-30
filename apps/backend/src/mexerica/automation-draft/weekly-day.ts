@@ -8,7 +8,7 @@ const recurrence = new RegExp(
   `^(?:[a-z]+(?:ar|er|ir)\\b[^,?:"“”‘’'«»]*?\\s+)?tod[ao]\\s+${weekday}\\s+${clock}$`,
 )
 const unclearDirective =
-  /\b(?:nao|nunca|evitar|deixar de|se|caso|quando|ou|talvez|entre|ate|antes|depois|apos|a partir|vez|cada|quinzenal\w*|alternad\w*|preferir)\b/
+  /\b(?:nao|nunca|evitar|deixar de|se|caso|quando|ou|talvez|quinzenal\w*|alternad\w*|preferir)\b/
 const scheduleException =
   /\b(?:exceto|salvo|excetuar|menos|excecao|feriados?|quinzenal\w*|alternad\w*|a cada|de \w+ em \w+ dias)\b/
 
@@ -18,6 +18,7 @@ export function explicitWeeklyDayInBrazilianPortuguese(goal: string) {
   const [first, ...rest] = normalized.split(/[.!\n]/)
   const directive = first?.trim() ?? ''
   const suffix = rest.map((sentence) => sentence.trim()).filter(Boolean)
+
   // A second schedule or a correction can change the intended weekdays.
   if (
     suffix.length > 1 ||
@@ -29,6 +30,7 @@ export function explicitWeeklyDayInBrazilianPortuguese(goal: string) {
 
   if (
     unclearDirective.test(directive) ||
+    /\b(?:entre|ate|antes|depois|apos|a partir|vez|cada)\b/.test(directive) ||
     scheduleException.test(normalized) ||
     [...normalized.matchAll(weekdayMentions)].length !== 1 ||
     [...normalized.matchAll(clockMentions)].length !== 1
