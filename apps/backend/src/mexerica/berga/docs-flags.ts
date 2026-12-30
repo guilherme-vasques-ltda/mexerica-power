@@ -7,6 +7,7 @@ export function liveServerFlags(): Record<string, boolean> {
     'Berga with Bot tools (approval cards still apply)': config.mexericaBergaFullAccess,
     'Group and Berga instructions': config.mexericaInstructionContext,
     'Director mode': config.mexericaBergaAutopilot.directorEnabled,
+    'Meeting agenda in Calendar notices': config.mexericaBergaMeetingAgenda,
     'Stalled jobs: automatic checks': config.mexericaBergaAutopilot.schedulerEnabled,
     'Stalled jobs: limited automatic replies': config.mexericaBergaAutopilot.autonomousEnabled,
     'AI built into Desktop': config.mexericaEngineEnabled,

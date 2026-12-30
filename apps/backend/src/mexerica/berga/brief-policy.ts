@@ -170,6 +170,27 @@ const noticeReply = z
   .strict()
 const confirmNoticeReply = z.object({ id: itemId, token: z.uuid(), accept: z.boolean() }).strict()
 
+export const AGENDA_BODY_LIMIT = 5_000
+const agendaId = z.string().regex(/^s\.[a-f\d]{24}\.agenda\.-?\d{1,16}\.-?\d{1,16}\.\d{1,16}$/u)
+const agendaChange = z.discriminatedUnion('intent', [
+  z.object({ id: agendaId, intent: z.literal('prepare') }).strict(),
+  z.object({ id: agendaId, intent: z.literal('open') }).strict(),
+  z
+    .object({
+      id: agendaId,
+      intent: z.literal('save'),
+      revision: z
+        .number()
+        .int()
+        .positive()
+        .max(Number.MAX_SAFE_INTEGER - 1),
+      body: z.string().max(AGENDA_BODY_LIMIT),
+    })
+    .strict(),
+])
+
+export type BriefAgendaChange = z.infer<typeof agendaChange>
+
 const updateInput = z.union([
   z.object({ dismissId: itemId, told: toldIds }).strict(),
   z.object({ openedId: itemId, told: toldIds }).strict(),
@@ -178,6 +199,7 @@ const updateInput = z.union([
   z.object({ undoRule: itemId }).strict(),
   z.object({ noticeReply }).strict(),
   z.object({ confirmNoticeReply }).strict(),
+  z.object({ meetingAgenda: agendaChange }).strict(),
 ])
 
 export type BriefUpdate = z.infer<typeof updateInput>

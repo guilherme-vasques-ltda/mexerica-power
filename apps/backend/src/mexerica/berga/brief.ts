@@ -9,6 +9,7 @@ import { accountLanguage } from '@/mexerica/push-copy'
 
 import { clearFollowUps } from '../mail/clear-follow-ups'
 
+import { actOnMeetingAgenda } from './brief-agenda'
 import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
 import { briefWords } from './brief-copy'
 import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
@@ -107,8 +108,7 @@ export async function bergaBrief(
 }
 
 /**
- * Applies one of `{dismissId}`, `{openedId}`, `{preferences}`, `{answer}` or `{undoRule}` and
- * returns the brief again.
+ * Applies a brief update and returns the brief again.
  * Turning a source off deletes what it left, so no pending alert of it survives.
  */
 export async function updateBergaBrief(
@@ -121,7 +121,21 @@ export async function updateBergaBrief(
   const cleanScope = { teamId: scope.teamId, userId: scope.userId }
 
   await setupBriefIndexes()
-  if ('preferences' in update) {
+  if ('meetingAgenda' in update) {
+    const deps = { ...defaultDeps, ...options.deps }
+    const words = await wordsFor(scope.userId, options)
+    const meetingAgendaDraft = await actOnMeetingAgenda(cleanScope, update.meetingAgenda, {
+      deps,
+      now,
+      words,
+    })
+
+    const brief = await bergaBrief(cleanScope, options)
+
+    if (!brief.preferences.calendar) throw notFound()
+
+    return { ...brief, meetingAgendaDraft }
+  } else if ('preferences' in update) {
     const off = (['calendar', 'email', 'git'] as const).filter(
       (source) => update.preferences[source] === false,
     )

@@ -199,6 +199,17 @@ const HANDLERS: {
   noticeReply: briefWrite,
   confirmNoticeReply: briefWrite,
   undoBriefRule: briefWrite,
+  meetingAgenda: (base, op) => {
+    const id = checked(op.id, NOTICE_ID)
+    const { intent } = op
+
+    if (intent !== 'prepare' && intent !== 'open' && intent !== 'save')
+      throw new Error('Invalid agenda action')
+    const meetingAgenda =
+      intent === 'save' ? { id, intent, revision: op.revision, body: op.body } : { id, intent }
+
+    return { method: 'PUT', path: `${base}/brief`, body: { meetingAgenda } }
+  },
   route: (base, op) => ({ method: 'GET', path: `${base}/bots/${segment(op.botId)}/route` }),
   setRoute: routeWrite,
   autopilotProposals: autopilotRequest,

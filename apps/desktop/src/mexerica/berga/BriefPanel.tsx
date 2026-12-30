@@ -12,10 +12,15 @@ import { BriefStatus } from './BriefStatus'
 import { DirectorBriefCard } from './director/DirectorBriefCard'
 import { KeepDaily } from './KeepDaily'
 import { NoticeReply } from './NoticeReply'
+import { MeetingAgendaEditor } from './MeetingAgenda'
 import { useBrief } from './useBrief'
+import { useMeetingAgenda } from './useMeetingAgenda'
 
 import type { BriefScope, BriefWrite as Write } from './brief-model'
 import type { Brief, BriefItem } from './contract'
+import type { AgendaEditor } from './useMeetingAgenda'
+
+export { UrgentNotices } from './UrgentNotices'
 
 function BriefHeader({
   data,
@@ -74,11 +79,13 @@ function BriefItems({
   data,
   items,
   write,
+  agenda,
   onOpenSession,
 }: {
   data: Brief
   items: BriefItem[]
   write: Write
+  agenda: AgendaEditor
   onOpenSession: (sessionId: string) => void
 }) {
   function openerOf(item: BriefItem) {
@@ -118,6 +125,16 @@ function BriefItems({
             onAnswer={(answer) => write.mutate({ kind: 'answer', id: item.id, answer })}
             onDismiss={() => write.mutate({ kind: 'dismiss', id: item.id })}
           >
+            {item.meetingAgenda && (
+              <Button
+                size="xs"
+                variant="secondary"
+                disabled={agenda.pending}
+                onClick={() => item.meetingAgenda && agenda.open(item.meetingAgenda)}
+              >
+                {item.meetingAgenda.label}
+              </Button>
+            )}
             {item.keepDaily && (
               <KeepDaily
                 pending={write.pending}
@@ -143,6 +160,7 @@ function BriefItems({
 function KeptItems(props: {
   data: Brief
   write: Write
+  agenda: AgendaEditor
   onOpenSession: (sessionId: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -188,6 +206,7 @@ export function BriefPanel({
   onOpenSession,
 }: BriefScope & { onOpenSession: (sessionId: string) => void }) {
   const { brief, write, note } = useBrief({ teamId, userId }, true)
+  const agenda = useMeetingAgenda({ teamId, userId })
   const [settings, setSettings] = useState(false)
   const data = brief.data
   const empty = data && !data.items.length && (
@@ -233,51 +252,21 @@ export function BriefPanel({
         </div>
       )}
       {data && data.items.length > 0 && (
-        <BriefItems data={data} items={data.items} write={writer} onOpenSession={onOpenSession} />
+        <BriefItems
+          data={data}
+          items={data.items}
+          write={writer}
+          agenda={agenda}
+          onOpenSession={onOpenSession}
+        />
       )}
       {!data?.preferences.email && empty}
-      {data && <KeptItems data={data} write={writer} onOpenSession={onOpenSession} />}
-    </section>
-  )
-}
-
-/** The band above the tower: only what may interrupt now, and nothing while held. */
-export function UrgentNotices({
-  teamId,
-  userId,
-  onOpenSession,
-}: BriefScope & { onOpenSession: (sessionId: string) => void }) {
-  const { brief, note } = useBrief({ teamId, userId })
-  const urgent = (brief.data?.items ?? []).filter((item) => item.urgent)
-
-  if (!urgent.length) return null
-
-  function open(id: string, sessionId: string) {
-    note.mutate({ kind: 'opened', id })
-    onOpenSession(sessionId)
-  }
-
-  return (
-    <section
-      aria-label={t('Needs you now')}
-      className="mx-4 mb-2 rounded-lg border border-status-attention/40 bg-status-attention/10 px-3 py-2 @[40rem]:mx-5"
-    >
-      <h2 className="text-[12px] font-semibold text-primary">{t('Needs you now')}</h2>
-      <ul className="mt-1 flex flex-col gap-1">
-        {urgent.map(({ id, title, detail, sessionId }) => (
-          <li key={id} className="flex flex-wrap items-center gap-2 text-[12.5px]">
-            <span className="min-w-0 flex-1">
-              <span className="font-medium text-primary">{title}</span>
-              {detail && <span className="text-secondary"> · {detail}</span>}
-            </span>
-            {sessionId && (
-              <Button size="xs" onClick={() => open(id, sessionId)}>
-                {t('Open')}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {data && (
+        <KeptItems data={data} write={writer} agenda={agenda} onOpenSession={onOpenSession} />
+      )}
+      {agenda.draft && (
+        <MeetingAgendaEditor key={agenda.draft.id} {...agenda} draft={agenda.draft} />
+      )}
     </section>
   )
 }

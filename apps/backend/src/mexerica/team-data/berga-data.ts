@@ -31,7 +31,10 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
     'mexerica_berga_brief_preferences',
     'Sources, quiet hours, focus, digest preferences and the rules learned from answers',
   ),
-  personal('mexerica_berga_brief_signals', 'Brief source references, timing and dismissals'),
+  personal(
+    'mexerica_berga_brief_signals',
+    'Brief source references, timing, dismissals and private meeting drafts',
+  ),
   personal('mexerica_berga_autonomy', 'Private suggestions, bounded grants and approval receipts'),
   personal(
     'mexerica_alone_actions',
