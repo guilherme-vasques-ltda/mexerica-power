@@ -86,6 +86,7 @@ import {
   mobileSimulatorChannels,
   stopMobileSimulator,
 } from './main/mexerica/mobile-simulator/channels.ts'
+import { installQuestionIndicator } from './main/mexerica/question-indicator.ts'
 import { resourceMonitorChannels } from './main/mexerica/resource-monitor/channels'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
@@ -316,6 +317,7 @@ app
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
     initBrowserSessionGuards()
+    installQuestionIndicator()
     nativeTheme.themeSource = readPersistedThemeSource()
 
     restoreWindows(restartWasBackground())

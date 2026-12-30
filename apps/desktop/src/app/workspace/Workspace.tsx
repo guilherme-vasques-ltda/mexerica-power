@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { NotificationTargetHost } from '../../mexerica/notification-target/NotificationTargetHost'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { QuestionIndicatorHost } from '../../mexerica/question-indicator/QuestionIndicatorHost'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 
 import { ActivePaneSidebar } from './SidebarSlotHost'
@@ -272,6 +273,7 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
       </div>
       <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
       <NotificationTargetHost />
+      <QuestionIndicatorHost teamId={scope.teamId} userId={user.id} />
       <WorkspaceSearch ws={ws} userId={user.id} shown={searchShown} onCommand={runPaletteCommand} />
       <LazyShortcutsHelpModal
         open={shortcutsHelpOpen}

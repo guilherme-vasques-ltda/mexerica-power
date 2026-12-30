@@ -132,6 +132,10 @@ In **Settings › Appearance › Notices and focus**, the first line, **Do not d
 - **It follows your account:** the choice is the same in every team, on every computer and on every phone you are signed in to: pausing in one place pauses all. Without a connection, the computer uses the last choice it read and still ends it on time.
 - It does not change Berga's Focus or Quiet hours, which keep their own settings. On the phone, the number on the app icon keeps updating while paused, and on iPhone no new Live Activity card starts (one already showing keeps updating). Older self-hosted servers without this feature do not show it.
 
+### Questions in the Mac menu bar
+
+When an Agent has a question for you in your current team's Inbox, Mexerica shows a count in the Mac menu bar, even with the window closed. Click it to open the latest question in the Inbox. The menu bar shows only a count and never displays the question itself. Snoozed or answered questions leave the count, including on the next sync after an answer on another device. **Do not disturb** hides this shortcut. Turn it off just on this Mac in **Settings › Appearance › Notices and focus › Questions in the menu bar**. It needs a server that supports **Do not disturb**.
+
 ### Agent posts on Desktop
 
 When a single attachment cannot be saved from a message, Desktop shows **Download failed** instead of a saved confirmation. The attachment card stays in the conversation, so you can try again. If the file is no longer available, ask for a new copy.

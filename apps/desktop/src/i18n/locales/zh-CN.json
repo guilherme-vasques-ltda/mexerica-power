@@ -8718,6 +8718,7 @@
   "Question": "问题",
   "Question sent with the PDF": "随 PDF 发送的问题",
   "Questions for you: {count}": "向你提出的问题: {count}",
+  "Questions in the menu bar": "在菜单栏显示问题",
   "Queue a follow-up — sends when this turn ends…": "排队追加消息，将在本轮结束后发送…",
   "Queue after this turn": "在本轮结束后排队",
   "Queued": "排队中",

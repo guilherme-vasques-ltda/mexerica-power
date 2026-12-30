@@ -135,6 +135,8 @@ O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → A
 
 Uma conexão aberta pela menção do Todoist mantém a [caixa de mensagem](design/chat-compositor.md) no lugar e pede a [confirmação de acesso](design/conectores.md) antes de voltar ao rascunho.
 
+No Mac, o [atalho para perguntas](design/avisos.md#perguntas-na-barra-de-menus-do-mac) usa a barra de menus e mostra apenas a contagem. A pergunta fica dentro do app.
+
 ## 7. Texto
 
 O app fala com quem não programa: frase curta, voz ativa, uma frase de explicação.

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type { PendingQuestionIndicator } from '../../shared/mexerica/question-indicator.ts'
 import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
 import type {
   AgentChatDeepLinkPayload,
@@ -125,6 +126,7 @@ export type WindowAppApi = MexericaWindowApi &
     appGetAppIcon(): Promise<string>
     appSetAppIcon(icon: string): Promise<void>
     appSetDockBadge(count: number): Promise<void>
+    mexericaQuestionIndicator(value: PendingQuestionIndicator | null): Promise<void>
     appGetLoginItem(): Promise<LoginItemState>
     appSetLoginItem(openAtLogin: boolean): Promise<LoginItemState>
     onNativeThemeUpdated(cb: (payload: { shouldUseDarkColors: boolean }) => void): () => void

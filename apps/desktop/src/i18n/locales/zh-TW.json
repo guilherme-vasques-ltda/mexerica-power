@@ -8718,6 +8718,7 @@
   "Question": "問題",
   "Question sent with the PDF": "隨 PDF 傳送的問題",
   "Questions for you: {count}": "向你提出的問題: {count}",
+  "Questions in the menu bar": "在選單列顯示問題",
   "Queue a follow-up — sends when this turn ends…": "排入後續訊息，將在本輪結束後傳送…",
   "Queue after this turn": "本輪結束後排隊",
   "Queued": "排隊中",

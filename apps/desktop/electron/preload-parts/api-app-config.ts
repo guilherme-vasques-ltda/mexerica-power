@@ -8,6 +8,7 @@ import { WEB_BASE_URL } from '../web-base-url'
 import { getBootSendDiagnostics, getBootSendUsageData } from './boot-config'
 
 import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent'
+import type { PendingQuestionIndicator } from '../../shared/mexerica/question-indicator.ts'
 import type { UserInfo } from '../auth-status'
 import type { LoginItemState } from '../main/login-item'
 
@@ -70,6 +71,8 @@ export const appConfigApi = {
   appGetAppIcon: (): Promise<string> => ipcRenderer.invoke('app:getAppIcon'),
   appSetAppIcon: (icon: string): Promise<void> => ipcRenderer.invoke('app:setAppIcon', icon),
   appSetDockBadge: (count: number): Promise<void> => ipcRenderer.invoke('app:setDockBadge', count),
+  mexericaQuestionIndicator: (value: PendingQuestionIndicator | null): Promise<void> =>
+    ipcRenderer.invoke('mexerica:questionIndicator', value),
   appGetLoginItem: (): Promise<LoginItemState> => ipcRenderer.invoke('app:getLoginItem'),
   appSetLoginItem: (openAtLogin: boolean): Promise<LoginItemState> =>
     ipcRenderer.invoke('app:setLoginItem', openAtLogin),

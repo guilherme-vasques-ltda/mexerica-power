@@ -8718,6 +8718,7 @@
   "Question": "問い",
   "Question sent with the PDF": "PDF と一緒に送る質問",
   "Questions for you: {count}": "あなたへの質問: {count}",
+  "Questions in the menu bar": "メニューバーに質問を表示",
   "Queue a follow-up — sends when this turn ends…": "フォローアップをキューに追加 — このターンの終了後に送信されます…",
   "Queue after this turn": "このターンの後にキューに追加",
   "Queued": "待機中",

@@ -10,6 +10,7 @@ import { openAppPath } from '../main/deep-links.ts'
 import { openNotice } from '../mexerica/notice-gate.ts'
 import { raiseWindow } from '../window-raise.ts'
 
+import type { NotificationTarget } from '../../shared/mexerica/notification-target.ts'
 import type { WebContents } from 'electron'
 
 export function send(wc: WebContents, channel: string, payload: unknown) {
@@ -41,6 +42,15 @@ function retainNotification(n: Notification): () => void {
 
 let clickSeq = 0
 const nextClickSeq = () => ++clickSeq
+
+/** Brings the app forward and follows an account-scoped target through the renderer. */
+export function focusAgentNotification(
+  window: BrowserWindow,
+  args: { owner: string; sessionId: string; teamId?: string; target?: NotificationTarget },
+): void {
+  if (accountOf(authSession.context()) !== args.owner || !raiseWindow(window)) return
+  send(window.webContents, 'agent:focus-session', { ...args, clickSeq: nextClickSeq() })
+}
 
 // A renderer can reload without unmounting its conversation panes.
 const visibleSessions = new WeakMap<WebContents, Set<string>>()
@@ -166,16 +176,8 @@ export function notifyAgentStopped(args: {
     release()
     // A click is only followed in the account it was raised for, in the window that raised it:
     // after a switch, or with no window left, nothing opens and nothing is kept.
-    if (badTarget || !owner || accountOf(authSession.context()) !== owner) return
-    if (!parentWindow || !raiseWindow(parentWindow)) return
-    // Counted here, as the clicks are made: the workspace follows the newest, whatever order they arrive in.
-    send(parentWindow.webContents, 'agent:focus-session', {
-      sessionId,
-      teamId,
-      target,
-      clickSeq: nextClickSeq(),
-      owner,
-    })
+    if (!badTarget && owner && parentWindow)
+      focusAgentNotification(parentWindow, { sessionId, teamId, target, owner })
   })
   n.show()
 

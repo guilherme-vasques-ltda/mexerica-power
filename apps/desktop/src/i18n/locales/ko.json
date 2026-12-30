@@ -8718,6 +8718,7 @@
   "Question": "질문",
   "Question sent with the PDF": "PDF와 함께 보내는 질문",
   "Questions for you: {count}": "나에게 한 질문: {count}",
+  "Questions in the menu bar": "메뉴 막대에 질문 표시",
   "Queue a follow-up — sends when this turn ends…": "후속 메시지 대기열에 추가 — 이번 턴이 끝나면 전송됩니다…",
   "Queue after this turn": "현재 턴 이후 대기열에 추가",
   "Queued": "대기열",

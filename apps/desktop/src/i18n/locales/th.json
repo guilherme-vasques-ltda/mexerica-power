@@ -8718,6 +8718,7 @@
   "Question": "คำถาม",
   "Question sent with the PDF": "คำถามที่ส่งไปพร้อม PDF",
   "Questions for you: {count}": "คำถามถึงคุณ: {count}",
+  "Questions in the menu bar": "คำถามในแถบเมนู",
   "Queue a follow-up — sends when this turn ends…": "เพิ่มคำถามต่อในคิว — จะส่งเมื่อรอบนี้จบ…",
   "Queue after this turn": "เข้าคิวหลังจบเทิร์นนี้",
   "Queued": "อยู่ในคิว",
