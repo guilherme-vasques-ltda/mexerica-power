@@ -325,3 +325,65 @@ test('a chat that turns reserved leaves with the next list, its row otherwise th
   assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
   assert.deepEqual(await read['mexerica:keptChats']({}, 't1'), [])
 })
+
+/** Keeps chat `a`, has the server answer about it, and lists again: a refusal must outlast that. */
+async function afterAnswer(answer: () => unknown, next = page('b')) {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    await keepOne()
+    assert.ok(await read['mexerica:keptChat']({}, 't1', 'a'))
+    serve = answer
+    mock.timers.tick(60_000)
+    await settle()
+    kept.keepListing(account(), 't1', sidebar, next)
+    await settle()
+
+    return (await read['mexerica:keptChat']({}, 't1', 'a'))?.map(({ text }) => text) ?? null
+  } finally {
+    mock.timers.reset()
+  }
+}
+
+for (const code of ['not_found', 'forbidden'])
+  test(`a chat refused as ${code} does not return with the next list`, async () => {
+    const refuse = () => {
+      throw refusal(code)
+    }
+
+    assert.equal(await afterAnswer(refuse), null)
+  })
+
+test('a chat the server says is reserved does not return with the next list', async () => {
+  const reserved = { ...detail('a'), reservedFromBots: true }
+
+  assert.equal(await afterAnswer(() => reserved), null)
+})
+
+test('newer text stays when the list changes', async () => {
+  const newer = { ...detail('new text'), sessionId: 'a', transcriptUpdatedAt: 'r2' }
+
+  assert.deepEqual(await afterAnswer(() => newer, page('a', 'b')), ['oi new text'])
+})
+
+test('a chat that turned reserved does not return once it leaves the list', async () => {
+  await keepOne()
+  kept.keepListing(account(), 't1', sidebar, {
+    ...page(),
+    conversations: [{ ...row('a'), reservedFromBots: true }],
+  })
+  await settle()
+  kept.keepListing(account(), 't1', sidebar, page('b'))
+  await settle()
+  assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+})
+
+test('a chat of a team left does not return when another team’s list changes', async () => {
+  await keepOne('a', 't1')
+  await keepOne('b', 't2')
+  kept.keepOnlyTeams(account(), ['t2'])
+  await settle()
+  kept.keepListing(account(), 't2', sidebar, page('b', 'c'))
+  await settle()
+  assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+  assert.ok(await read['mexerica:keptChat']({}, 't2', 'b'))
+})

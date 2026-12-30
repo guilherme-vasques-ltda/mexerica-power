@@ -1,4 +1,5 @@
 import { botTopicOf } from '../../../shared/mexerica/bot-topics.ts'
+import { botOfChannel } from '../../../src/components/channels/botChats.ts'
 
 import type {
   KeptMessage,
@@ -67,9 +68,16 @@ const ROW_FIELDS = [
   'readMarkVersion',
 ] as const satisfies readonly (keyof ListedConversation)[]
 
+/** The face of an Agent's own chat, which joins it to the Agent's row; never a person's. */
+const facesOf = (row: ListedConversation) =>
+  botOfChannel(row) ? row.faces?.map(({ id, name, agent }) => ({ id, name, agent })) : undefined
+
 const rowOf = (row: ListedConversation) =>
   Object.fromEntries(
-    ROW_FIELDS.flatMap((field) => (row[field] === undefined ? [] : [[field, row[field]]])),
+    [
+      ...ROW_FIELDS.map((field) => [field, row[field]] as const),
+      ['faces', facesOf(row)] as const,
+    ].filter(([, value]) => value !== undefined),
   ) as unknown as ListedConversation
 
 /** Reserved, or still kept with a reserved Bot that left it. */

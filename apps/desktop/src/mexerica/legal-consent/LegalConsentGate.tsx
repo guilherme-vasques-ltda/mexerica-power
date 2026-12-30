@@ -66,6 +66,8 @@ export function LegalConsentGate({
   )
 
   const again = useCallback(() => setAttempt((n) => n + 1), [])
+  // The account whose workspace opened with no answer; it stays open whichever team is looked at.
+  const openedOffline = useRef<string | null>(null)
   const returnFocus = useRef<Element | null>(null)
 
   useEffect(
@@ -95,10 +97,11 @@ export function LegalConsentGate({
         }
       })
       .catch(async () => {
-        const readable = keptConsent() && (await keepsChats())
+        const readable = keptConsent() && (openedOffline.current === userId || (await keepsChats()))
 
         if (!active) return
         if (readable) {
+          openedOffline.current = userId
           setOutcome({ key: requestKey, kind: 'allowed', unanswered: true })
 
           return

@@ -33,10 +33,12 @@ const { createRoot } = await import('react-dom/client')
 const { atlasError } = await import('../../api/errors')
 const { setStorageAccount } = await import('../../app/accountStorage')
 const { keepKind, keptKind } = await import('../../mexerica/opening/kept')
+const { queryClient } = await import('../../lib/query/client')
 const { useIsChannel } = await import('./channelKind')
 let root: Root | undefined
 
 setStorageAccount('nina@https://a.example')
+Object.assign(dom, { api: {} })
 
 function Kind({ id }: { id: string }) {
   return <p>{String(useIsChannel('t1', id))}</p>
@@ -99,4 +101,13 @@ test('a kept task is not asked about, and a chat never seen is', async () => {
   answer = async () => ({ kind: 'channel' })
   assert.deepEqual(await show('new'), ['undefined', 'true'])
   assert.equal(asked, 1)
+})
+
+test('with no kind remembered, the list this computer kept tells it', async () => {
+  const listed = [{ sessionId: 'listed', kind: 'channel' }]
+
+  Object.assign(dom, { api: { mexericaKeptChats: () => Promise.resolve(listed) } })
+  answer = () => Promise.reject(new Error('fetch failed'))
+  queryClient.clear()
+  assert.deepEqual(await show('listed'), ['undefined', 'true'])
 })
