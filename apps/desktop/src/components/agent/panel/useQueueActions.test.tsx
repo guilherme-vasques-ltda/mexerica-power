@@ -18,7 +18,10 @@ let readQueue: () => Promise<{ messages: { id: string; mine: boolean; text: stri
 const unqueued: string[] = []
 let failWith: unknown
 
-mock.module('react', () => ({ useCallback: <T,>(fn: T) => fn }))
+mock.module('react', () => ({
+  useCallback: <T,>(fn: T) => fn,
+  useRef: <T,>(current: T) => ({ current }),
+}))
 mock.module('../../../api', () => ({
   api: {
     agentUnqueueMessage: (_session: string, id: string) => {
@@ -166,6 +169,25 @@ test('a failed refresh leaves a newer move between the pair in place', async () 
   await refused
 
   assert.deepEqual(order(), ['second', 'third', 'first'])
+})
+
+test('a late refresh from a refused move cannot overwrite a later move', async () => {
+  const { actions, order } = useStrip(['first', 'second', 'third'])
+  const read = Promise.withResolvers<Awaited<ReturnType<typeof readQueue>>>()
+
+  reorderError = atlasError({ code: 'started', message: 'This message has already started' })
+  readQueue = () => read.promise
+  const refused = actions.moveQueuedUp('tab', 'second')
+
+  await Promise.resolve()
+  assert.deepEqual(queueReads, ['session-1'])
+  reorderError = undefined
+  await actions.moveQueuedUp('tab', 'third')
+  read.resolve({ messages: ['first', 'second', 'third'].map((id) => ({ id, text: id, mine: true })) })
+  await refused
+
+  assert.deepEqual(order(), ['second', 'third', 'first'])
+  assert.deepEqual(notices, [])
 })
 
 test.each([

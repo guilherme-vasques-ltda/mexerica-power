@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { api } from '../../../api'
 import { parseAtlasError } from '../../../api/errors'
@@ -33,6 +33,8 @@ export function useQueueActions({
     queuedId: string,
   ) => Promise<void>
 }) {
+  const pendingMoves = useRef(new Map<string, symbol>())
+
   // Steer a waiting message into the running turn; the server moves it off the queue.
   const steerQueued = useCallback(
     async (tabId: string, queuedId: string) => {
@@ -130,15 +132,25 @@ export function useQueueActions({
       const ahead = queued[queued.findIndex((item) => item.id === queuedId) - 1]
 
       if (!tab || !ahead) return
+      const scope = JSON.stringify([teamId, tabId, tab.sessionId])
+      const move = Symbol()
+      const isLatestMove = () => pendingMoves.current.get(scope) === move
+
+      pendingMoves.current.set(scope, move)
       const apply = (change: (candidate: Tab) => Tab) =>
         setTabs((previous) =>
-          previous.map((candidate) => (candidate.id === tabId ? change(candidate) : candidate)),
+          previous.map((candidate) =>
+            candidate.id === tabId && candidate.sessionId === tab.sessionId
+              ? change(candidate)
+              : candidate,
+          ),
         )
 
       apply((candidate) => movedUp(candidate, queuedId))
       try {
         await api.agentReorderQueue(tab.sessionId, [queuedId, ahead.id], teamId)
       } catch (error) {
+        if (!isLatestMove()) return
         const started = parseAtlasError(error).code === 'started'
 
         if (!started)
@@ -147,6 +159,7 @@ export function useQueueActions({
           })
         const read = await api.agentListQueue(tab.sessionId, teamId).catch(() => null)
 
+        if (!isLatestMove()) return
         if (read)
           apply((candidate) =>
             syncQueued(candidate, read.messages, read.held, undefined, read.serverNow),
@@ -165,6 +178,8 @@ export function useQueueActions({
             t('The Agent already started on one of the messages'),
             read ? t('The queue was refreshed.') : t('Could not refresh the queue.'),
           )
+      } finally {
+        if (isLatestMove()) pendingMoves.current.delete(scope)
       }
     },
     [tabsRef, setTabs, teamId],
