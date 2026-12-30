@@ -168,7 +168,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
       agentStep: (current: typeof run, _stage: unknown, key: string) => {
         reviews.push({ key, guidance: current.guidance })
 
-        return Promise.resolve({ outcome: 'advance' as const, output: `Draft ${String(reviews.length)}` })
+        return Promise.resolve({
+          outcome: 'advance' as const,
+          output: `Draft ${String(reviews.length)}`,
+        })
       },
       notify: (current: typeof run, _stage: unknown, key: string) => {
         expect(current.guidance).toBeUndefined()
