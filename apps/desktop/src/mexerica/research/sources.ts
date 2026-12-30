@@ -6,6 +6,9 @@ export type ResearchSource = {
   domain: string
   date?: string
   reading?: ResearchReading
+  readAt?: string
+  validUntil?: string
+  refreshFailed?: true
 }
 export type ResearchSources = { service: string; sources: ResearchSource[] }
 
@@ -61,10 +64,21 @@ function readingOf(
     return reading
 }
 
+const isoInstant = (value: unknown) =>
+  typeof value === 'string' &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString() === value
+    ? value
+    : undefined
+
+export const sourceOutdated = (source: ResearchSource, now: number) =>
+  source.refreshFailed === true || (!!source.validUntil && now >= Date.parse(source.validUntil))
+
 function sourceOf(
   value: unknown,
   call: string,
   payload: Record<string, unknown>,
+  isManaged: boolean,
 ): ResearchSource[] {
   const item = value as Record<string, unknown> | null
 
@@ -74,7 +88,9 @@ function sourceOf(
   if (protocol !== 'https:' && protocol !== 'http:') return []
   const title = typeof item.title === 'string' ? item.title.trim() : ''
   const date = dayOf(item.date)
-  const reading = readingOf(item.reading, call, payload)
+  const reading = isManaged ? undefined : readingOf(item.reading, call, payload)
+  const readAt = isManaged ? isoInstant(item.readAt) : undefined
+  const validUntil = isManaged ? isoInstant(item.validUntil) : undefined
 
   return [
     {
@@ -84,6 +100,8 @@ function sourceOf(
       domain: hostname.replace(/^www\./u, ''),
       ...(date ? { date } : {}),
       ...(reading ? { reading } : {}),
+      ...(readAt && validUntil && readAt < validUntil ? { readAt, validUntil } : {}),
+      ...(isManaged && item.refreshFailed === true ? { refreshFailed: true as const } : {}),
     },
   ]
 }
@@ -97,9 +115,10 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
   const payload = payloadOf(part.output)
 
   if (typeof payload?.service !== 'string' || !Array.isArray(payload.sources)) return null
+  const isManaged = payload.service === 'Mexerica' && call === 'read_page'
   const sources = payload.sources
     .slice(0, SOURCES_MAX)
-    .flatMap((item) => sourceOf(item, call, payload))
+    .flatMap((item) => sourceOf(item, call, payload, isManaged))
 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }

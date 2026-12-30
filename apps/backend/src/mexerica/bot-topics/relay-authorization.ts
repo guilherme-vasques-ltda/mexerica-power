@@ -35,6 +35,16 @@ export async function relayRoom(bot: AgentConversation & { teamId: string }, liv
   return sessionId ? agentConversations().findOne({ sessionId, ...privateTopicRoom(bot) }) : null
 }
 
+export function privateRelayTopic(topic: AgentConversation, teamId: string, links: Set<string>) {
+  return (
+    internal(topic, teamId, links) &&
+    !topic.participantIds?.some((id) => id !== topic.userId) &&
+    !topic.parentSessionId &&
+    !topic.delegation &&
+    !topic.originChannelIds?.length
+  )
+}
+
 export async function relayPair(topic: AgentConversation, liveRoot = true) {
   if (!topic.botTopicOf || !topic.teamId || topic.generalAccess !== 'none' || topic.kind)
     return null
@@ -59,12 +69,8 @@ export async function relayPair(topic: AgentConversation, liveRoot = true) {
   const links = await externalLinks([topic.sessionId, bot.sessionId, room.sessionId])
 
   return internal(room, root.teamId, links) &&
-    internal(topic, root.teamId, links) &&
     internal(bot, root.teamId, links) &&
-    !topic.participantIds?.some((id) => id !== topic.userId) &&
-    !topic.parentSessionId &&
-    !topic.delegation &&
-    !topic.originChannelIds?.length
+    privateRelayTopic(topic, root.teamId, links)
     ? { root, room, topic }
     : null
 }

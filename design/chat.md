@@ -18,6 +18,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 - **Assuntos de um Agente individual** (Desktop, `mexerica/bot-topics/BotTopicStrip.tsx`). A **Principal** com alfinete fica sempre no início, inclusive sozinha, sem ações de edição ou arquivo. Só as paralelas rolam. A aba ativa tem fundo discreto e traço laranja. Ao redimensionar, manter a seleção visível. As setas da faixa rolam sem trocar de conversa. O **+** e o contador de abertas, incluindo a Principal, ficam no fim. Em largura pequena, ocultar só a palavra **Assuntos**.
 - **Assuntos** exibe os títulos completos e permite reabrir abas arquivadas neste dispositivo. Com seis entradas, incluindo arquivadas, aparece a busca. Enter abre o resultado único. Duplo clique renomeia uma paralela. Com foco na aba, usar setas, Home e End para navegar. **×** ou Delete arquiva a paralela sem apagar a conversa. Se estiver ativa, abrir a próxima ou, no fim, a anterior. O **+** reaproveita uma aba comprovadamente vazia em servidores com troca de modelo. O rascunho identifica a aba até chegar o título da conversa.
+- **Citar resultados** aparece acima do compositor na **Principal** privada do Agente quando há recados de resultado à vista. Na revisão, marque os recados e confira os títulos e os trechos completos. **Juntar ao rascunho** coloca as citações abaixo do texto já escrito. A seleção se encerra ao trocar de conversa, equipe ou conta. A ação de envio fica no compositor.
 
 - A mensagem da pessoa fica numa bolha (`.user-message-bubble`); a resposta do agente é texto corrido na folha, sem bolha.
 - Chamada de ferramenta aparece como uma linha com rótulo traduzido e estado (`ToolPartView`, `ToolRunView`). Nunca nome cru de ferramenta nem prefixo `mcp__`. Use `tool-labels.ts`.
@@ -105,8 +106,34 @@ Em **Entregas**, **Ver** abre uma imagem no visualizador já usado pela conversa
 
 **Álbum de imagens** reúne as entregas confirmadas do Trabalho e das subtarefas diretas. As imagens aparecem por conversa de origem, com **Novo** para o que chegou desde a visita anterior. **Carregar mais** busca a próxima página. **Abrir conversa** leva à origem daquele grupo, e **Ver** abre a imagem em tamanho maior.
 
-### Salvar uma seleção na Wiki
+### Meus pedidos no Desktop
+
+O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode buscar no texto, abrir a mensagem, reabrir a lista na mesma posição ou copiar o pedido por inteiro. Os números seguem a ordem dos pedidos carregados. Uma linha avisa quando há mensagens anteriores fora da lista. Pedidos só com arquivo aparecem como **Anexo**. A lista exclui mensagens de outras pessoas, respostas do Agente e respostas a cartões. Esc devolve o foco ao botão.
+
+### Tirar dúvida sobre um trecho no Desktop
+
+A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. A janela mostra o trecho escolhido e explica que a consulta pode consumir saldo. A pessoa pode cancelar enquanto espera ou fechar com Esc. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+
+### Continuar com outro Agente no Desktop
+
+Uma sugestão de consulta existente pode aparecer no fim da conversa que a originou. O cartão mostra o especialista e sua função. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
+
+### Fontes acompanhadas
+
+Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página pública, escolher a validade e a frequência máxima de leitura, conferir agora ou remover a referência. A ficha mostra separadamente a última tentativa e a última leitura bem-sucedida. Quando a conversa usa uma cópia vencida ou cuja atualização falhou, o aviso aparece na linha que abre as fontes e no endereço correspondente, com a data da cópia usada. Abrir a fonte segue sendo uma ação da pessoa.
+
+## Sugestões de especialistas
+
+A pessoa ativa o ensaio em **Configurações → Este computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
+
+Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o diálogo fecha e a resposta não entra no rascunho. Quando a conversa tem um Agente identificado, o nome aparece no diálogo.
+
+## Salvar uma seleção na Wiki
 
 A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
+
+## Voltar à última mensagem no Desktop
+
+Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.

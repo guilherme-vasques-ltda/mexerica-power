@@ -115,6 +115,32 @@ test('the IPC channels pass the team and the Bot through, in that order', async 
   )
 })
 
+test('reads available topic results without sending a chat message', async () => {
+  const messageIds = ['topic-note-' + 'a'.repeat(64)]
+
+  await botTopicsChannels['agent:mexericaReadTopicResults'](
+    null,
+    'team-1',
+    'bot/1',
+    'main-1',
+    messageIds,
+  )
+  assert.deepEqual(calls, [
+    {
+      method: 'POST',
+      route: '/agent/conversations/bot%2F1/topics/results',
+      body: { teamId: 'team-1', channelId: 'main-1', messageIds },
+      timeoutMs: BOT_TOPICS_TIMEOUT_MS,
+    },
+  ])
+  const { parseBotTopicResults } = await import('../../shared/mexerica/bot-topics.ts')
+  const result = { messageId: messageIds[0], title: 'Prices', text: 'Quote ready.' }
+
+  assert.deepEqual(parseBotTopicResults({ results: [result] }, messageIds), [result])
+  assert.equal(parseBotTopicResults({ results: [result, result] }, messageIds), null)
+  assert.equal(parseBotTopicResults({ results: [result] }, ['different-post']), null)
+})
+
 test('the app accepts only the agreed shape: anything else means the server lacks topics', async () => {
   const { botTopicOf, parseBotTopics, parseCreatedBotTopic } =
     await import('../../shared/mexerica/bot-topics.ts')

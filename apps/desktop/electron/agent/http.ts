@@ -78,6 +78,7 @@ export async function callJson<T>(
   body?: unknown,
   timeoutMs?: number,
   context?: SignedIn,
+  cancel?: AbortSignal,
 ): Promise<T> {
   assertSafeRequestRoute(route)
   const account = context ?? (await agentAccount())
@@ -92,7 +93,12 @@ export async function callJson<T>(
   }
   const requestId = tagRequest(headers)
   const get = beginGet(account, method, route, headers)
-  const init: RequestInit = { method, headers, signal: accountSignal(account, timeoutMs) }
+  const signal = accountSignal(account, timeoutMs)
+  const init: RequestInit = {
+    method,
+    headers,
+    signal: cancel ? AbortSignal.any([signal, cancel]) : signal,
+  }
 
   if (body !== undefined) {
     headers['content-type'] = 'application/json'

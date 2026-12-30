@@ -31,6 +31,7 @@ import {
 import { PersonalReadPermissions } from './PersonalReadPermissions'
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
+import { ReserveField } from './ReserveField'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
@@ -359,6 +360,15 @@ function TriggerEditForm({
                 checked={draft.newsOnly}
                 disabled={mutation.isPending}
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
+              />
+            )}
+            {trigger.reserve !== undefined && !draft.itemJobs && (
+              <ReserveField
+                value={draft.reserve}
+                disabled={mutation.isPending}
+                until={trigger.reserveUntil}
+                outcome={trigger.reserveOutcome}
+                onChange={(reserve) => setDraft({ ...draft, reserve })}
               />
             )}
             {gate.fields}

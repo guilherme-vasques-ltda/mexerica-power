@@ -43,6 +43,9 @@ export type ResearchSourceView = {
   snippet?: string
   date?: string
   reading?: 'found' | 'partial' | 'consulted'
+  readAt?: string
+  validUntil?: string
+  refreshFailed?: true
 }
 
 export type ResearchAnswer = {
