@@ -236,4 +236,6 @@
     <string name="chat_trigger_run_paused">यह रुका हुआ है और इस बार चलने के बाद भी रुका रहेगा।</string>
     <string name="chat_trigger_run_started">ऑटोमेशन शुरू हो गया। अगर एजेंट व्यस्त है, तो उसके खाली होते ही यह चलेगा।</string>
     <string name="chat_trigger_run_failed">ऑटोमेशन नहीं चलाया जा सका</string>
+    <string name="attachment_ref_image">छवि %1$d</string>
+    <string name="attachment_ref_video">वीडियो %1$d</string>
 </resources>

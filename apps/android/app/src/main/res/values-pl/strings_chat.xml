@@ -242,4 +242,6 @@
     <string name="chat_trigger_run_paused">Jest wstrzymana i pozostanie wstrzymana po tym uruchomieniu.</string>
     <string name="chat_trigger_run_started">Automatyzacja uruchomiona. Jeśli Agent jest zajęty, uruchomi się, gdy tylko będzie wolny.</string>
     <string name="chat_trigger_run_failed">Nie udało się uruchomić automatyzacji</string>
+    <string name="attachment_ref_image">Obraz %1$d</string>
+    <string name="attachment_ref_video">Film %1$d</string>
 </resources>

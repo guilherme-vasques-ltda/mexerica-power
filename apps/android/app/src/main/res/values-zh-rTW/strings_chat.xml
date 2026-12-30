@@ -232,4 +232,6 @@
     <string name="chat_trigger_run_paused">它已暫停，這次執行後仍保持暫停。</string>
     <string name="chat_trigger_run_started">自動化已開始。如果智慧體正忙，會在空閒後立即執行。</string>
     <string name="chat_trigger_run_failed">無法執行自動化</string>
+    <string name="attachment_ref_image">圖片 %1$d</string>
+    <string name="attachment_ref_video">影片 %1$d</string>
 </resources>
