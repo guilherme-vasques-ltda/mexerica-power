@@ -20,6 +20,10 @@ After signing in, review the Terms of Service and the Privacy Policy separately.
 
 Before installing the service with `agent`, set `HTTPS_PROXY` or `ALL_PROXY` to an HTTP or HTTPS URL. Use `NO_PROXY` for exceptions. For an internal certificate, set `NODE_EXTRA_CA_CERTS` to the trusted PEM file. Keep proxy passwords private.
 
+## Optional CLI tool updates
+
+On a managed computer, follow the CLI guide to opt in before installing the service. With automatic updates on and no active tasks, the service prepares a separate copy of the selected npm tool at least seven days after publication. The next launch uses it. Reinstall the service without the pilot setting to use the original. Personal installations stay unchanged.
+
 ## Desktop behind a proxy
 
 When Desktop reaches Mexerica through the system's HTTP or HTTPS proxy, built-in Agent tools use that route in new sessions. A proxy set in the shell takes priority. Use HTTP or HTTPS instead of SOCKS for these tools. After a VPN change, let Desktop reconnect and start a new session.
