@@ -23,6 +23,7 @@ export const correctionAttempts = () =>
   db().collection<CorrectionAttempt>('mexerica_research_corrections')
 
 let indexed: Promise<unknown> | undefined
+
 function ready() {
   indexed ??= Promise.all([
     correctionAttempts().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
@@ -41,6 +42,7 @@ export function correctionStore() {
     async create(row: CorrectionAttempt) {
       await ready()
       let inserted = false
+
       await countedUpsert(async () => {
         const written = await correctionAttempts().updateOne(
           { _id: row._id },

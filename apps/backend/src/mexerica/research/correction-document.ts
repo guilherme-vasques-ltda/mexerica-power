@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { storageContext } from '@/mexerica/bot-storage/context'
 import { actorFor } from '@/mexerica/drive/access'
+import { hasPublicDraftLinks } from '@/mexerica/drive/public-visibility'
 import { documents, readContent } from '@/mexerica/drive/storage'
 
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
@@ -21,7 +22,7 @@ export async function privateCorrectionHead(bot: StorageBot, document: Correctio
   if (!correctionAvailable()) return null
   await actorFor(bot.teamId, bot.userId, bot.sessionId)
 
-  return documents().findOne({
+  const row = await documents().findOne({
     _id: document.id,
     teamId: bot.teamId,
     ownerId: bot.userId,
@@ -30,8 +31,11 @@ export async function privateCorrectionHead(bot: StorageBot, document: Correctio
     scope: 'personal',
     archived: false,
     published: { $exists: false },
+    review: { $exists: false },
     grants: { $size: 0 },
   })
+
+  return row && !(await hasPublicDraftLinks(bot.teamId, bot.userId, [row])) ? row : null
 }
 
 export async function correctionClaim(
@@ -45,5 +49,5 @@ export async function correctionClaim(
   const content = await readContent(storageContext(), bot.teamId, row.head)
   const start = content.indexOf(claim)
 
-  return start >= 0 && content.indexOf(claim, start + 1) < 0
+  return start >= 0 && !content.includes(claim, start + 1)
 }

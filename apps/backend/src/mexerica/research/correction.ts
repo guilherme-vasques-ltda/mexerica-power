@@ -14,6 +14,7 @@ import type { ResearchService } from './services'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
 
 const MINUTE = 60_000
+
 export const CORRECTION_TTL = 24 * 60 * MINUTE
 
 type ReviewRequest = {

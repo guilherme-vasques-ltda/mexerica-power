@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { BSON } from 'mongodb'
 
 import { checkCorrection } from './correction'
 import { answered, BOT, MAKER, researchDeps } from './test-doubles'
@@ -19,7 +20,10 @@ function inMemory(): CorrectionStore {
     get: () => Promise.resolve(saved ? structuredClone(saved) : null),
     create: (row) => {
       if (saved) return Promise.resolve(false)
-      saved = structuredClone(row)
+      saved = {
+        ...structuredClone(row),
+        pin: BSON.deserialize(BSON.serialize(row.pin)) as CorrectionAttempt['pin'],
+      }
 
       return Promise.resolve(true)
     },
@@ -42,6 +46,7 @@ function inMemory(): CorrectionStore {
 
 async function fixture() {
   const base = researchDeps()
+
   await base.choices.setActive(MAKER, 'exa')
   await base.choices.allowBot(MAKER, 'exa', BOT.sessionId, true)
   const document = { id: 'draft', version: 3, sequence: 4 }
@@ -117,6 +122,7 @@ describe('private draft correction', () => {
 
   test('a matching number in the wrong context is no evidence', async () => {
     const { read, state } = await fixture()
+
     await read()
     state.answer = () => page('The quote remains valid for 15 days.')
 
@@ -125,6 +131,7 @@ describe('private draft correction', () => {
 
   test('a correction can still contradict the fresh source', async () => {
     const { read } = await fixture()
+
     await read()
 
     expect(await read('The deadline for returns is 31 days.')).toMatchObject({
@@ -134,6 +141,7 @@ describe('private draft correction', () => {
 
   test('discard late proof upon a private revision change and keep the usage', async () => {
     const { read, live, state, calls } = await fixture()
+
     await read()
     state.answer = () => {
       live.sequence += 1
@@ -151,6 +159,7 @@ describe('private draft correction', () => {
 
   test('a revoked grant restored before the second request still prevents the charge', async () => {
     const { read, calls, choices } = await fixture()
+
     await read()
     await choices.allowBot(MAKER, 'exa', BOT.sessionId, false)
     await choices.allowBot(MAKER, 'exa', BOT.sessionId, true)
@@ -161,6 +170,7 @@ describe('private draft correction', () => {
 
   test('no fallback or proof after a service change and change back', async () => {
     const { read, calls, choices } = await fixture()
+
     await read()
     await choices.setActive(MAKER, 'firecrawl')
     await choices.setActive(MAKER, 'exa')

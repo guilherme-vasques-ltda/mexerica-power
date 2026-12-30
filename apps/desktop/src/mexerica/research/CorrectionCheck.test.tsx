@@ -24,7 +24,14 @@ Object.assign(dom, {
   api: {
     mexericaResearch: async (op: { kind: string; request: CorrectionRequest }) => {
       if (op.kind === 'offer')
-        return { research: { services: ['exa'], callsPerTurn: 2, callsPerDay: 8, correctionCheck: advertised } }
+        return {
+          research: {
+            services: ['exa'],
+            callsPerTurn: 2,
+            callsPerDay: 8,
+            correctionCheck: advertised,
+          },
+        }
       if (op.kind === 'state')
         return { active: 'exa', keys: [], bots: { exa: ['agent'], firecrawl: [] } }
       captured.push(op.request)
@@ -57,7 +64,9 @@ for (const [key, value] of Object.entries({
 }
 dom.localStorage.setItem('nuphos.locale', 'en')
 Object.defineProperty(dom.navigator.clipboard, 'writeText', {
-  value: async (text: string) => { copied.push(text) },
+  value: async (text: string) => {
+    copied.push(text)
+  },
 })
 
 const { createRoot } = await import('react-dom/client')
@@ -66,6 +75,7 @@ const { queryClient } = await import('../../lib/query/client')
 
 let root: ReturnType<typeof createRoot>
 const box = document.createElement('div')
+
 document.body.append(box)
 
 async function settled(work: () => void) {
@@ -77,20 +87,23 @@ async function settled(work: () => void) {
 
 async function show() {
   root = createRoot(box)
-  await settled(() => root.render(
-    <CorrectionCheck
-      userId="owner"
-      teamId="team"
-      document={{ id: 'doc', version: 2, sequence: 3 }}
-      agents={[{ id: 'agent', name: 'Support Agent' }]}
-      selection={original}
-    />,
-  ))
+  await settled(() =>
+    root.render(
+      <CorrectionCheck
+        userId="owner"
+        teamId="team"
+        document={{ id: 'doc', version: 2, sequence: 3 }}
+        agents={[{ id: 'agent', name: 'Support Agent' }]}
+        selection={original}
+      />,
+    ),
+  )
   await settled(() => {})
 }
 
 async function click(label: string) {
   const button = [...document.querySelectorAll('button')].find((one) => one.textContent === label)
+
   assert.ok(button && !button.disabled, label)
   await settled(() => button.click())
 }

@@ -21,6 +21,8 @@ import { discordAgentThreads } from '@/lib/discord/store'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 import { whatsappAgents } from '@/lib/whatsapp/store'
 import { requireAuth } from '@/middleware/auth'
+import { checkCorrection, correctionDocumentChecks } from '@/mexerica/research/correction'
+import { correctionAttempts, correctionStore } from '@/mexerica/research/correction-store'
 import { answered, researchDeps } from '@/mexerica/research/test-doubles'
 
 import { storageContext } from '../bot-storage/context'
@@ -231,6 +233,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
 
     await wikiSuggestions().deleteMany(scope)
     await sourceWatches().deleteMany(scope)
+    await correctionAttempts().deleteMany(scope)
     await publicLinks().deleteMany(scope)
     await documents().deleteMany(scope)
     await agentConversations().deleteMany(scope)
@@ -2258,6 +2261,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await checkWatch(deps, scope, watch.id, further.revision)).toMatchObject({
       status: 'blocked',
     })
+  })
+
+  test('a correction stops before a second reading after a direct or ancestor public link', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const claim = 'O prazo de troca é de 30 dias.'
+    const correction = 'O prazo de troca é de 15 dias.'
+    const sourceUrl = 'https://shop.example.test/trocas'
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'personal',
+      ref: editor,
+      payerUserId: editor,
+    })
+
+    for (const kind of ['document', 'folder'] as const) {
+      const doc = await create(editor, { content: claim, folder: 'Policies/Returns' })
+      const { deps: research, choices, state, calls } = researchDeps()
+      const deps = { research, store: correctionStore(), ...correctionDocumentChecks }
+
+      await choices.setActive(editor, 'exa')
+      await choices.allowBot(editor, 'exa', bot.sessionId, true)
+      state.answer = () => answered({ results: [{ url: sourceUrl, text: correction }] })
+      const input = {
+        attempt: `${state.now.getTime()}-${crypto.randomUUID()}`,
+        document: { id: doc.id, version: doc.version, sequence: doc.sequence! },
+        claim,
+        service: 'exa' as const,
+        sourceUrl,
+      }
+
+      expect(await checkCorrection(deps, bot, input)).toMatchObject({
+        first: { status: 'contradiction', excerpt: correction },
+      })
+      const link = await insertLink({
+        teamId: team,
+        spaceId: space._id,
+        kind,
+        item: kind === 'document' ? doc.id : 'Policies',
+        createdBy: editor,
+      })
+
+      expect((await read(editor, doc.id)).sequence).toBe(doc.sequence)
+      expect(await checkCorrection(deps, bot, { ...input, correction })).toMatchObject({
+        state: 'changed',
+        first: { status: 'unproven' },
+        second: undefined,
+      })
+      expect(calls).toHaveLength(1)
+      await publicLinks().deleteOne({ _id: link._id })
+    }
   })
 
   test('a corrupt or missing published object never falls back to the draft', async () => {

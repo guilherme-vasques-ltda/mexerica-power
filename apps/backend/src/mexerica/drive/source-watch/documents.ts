@@ -1,7 +1,7 @@
 import { ensureSpace } from '../../bot-storage/files'
-import { storageSpaces } from '../../bot-storage/store'
 import { actorFor } from '../access'
-import { fencePublicLinks, publicLinks } from '../public-link-store'
+import { fencePublicLinks } from '../public-link-store'
+import { hasPublicDraftLinks, hasPublicLink } from '../public-visibility'
 import { retainRevision, revision } from '../retention'
 import { conflict, documents, readContent, writeContent } from '../storage'
 
@@ -68,30 +68,6 @@ export async function proposalsFor(
   ).filter((item): item is WatchProposal => item !== null)
 }
 
-function folderAncestors(folder: string) {
-  const steps = folder.split('/')
-
-  return ['', ...steps.map((_, index) => steps.slice(0, index + 1).join('/'))]
-}
-
-async function hasPublicLink(spaceId: string, rows: DocumentRow[], session?: ClientSession) {
-  return Boolean(
-    await publicLinks().findOne(
-      {
-        spaceId,
-        $or: [
-          { kind: 'document', item: { $in: rows.map((row) => row._id) } },
-          {
-            kind: 'folder',
-            item: { $in: rows.flatMap((row) => folderAncestors(row.head.folder)) },
-          },
-        ],
-      },
-      { projection: { _id: 1 }, session },
-    ),
-  )
-}
-
 export function watchDocuments(ctx: BotStorageContext) {
   return {
     async capture(owner: WatchOwner, botId: string, ids: string[]) {
@@ -111,13 +87,7 @@ export function watchDocuments(ctx: BotStorageContext) {
         .toArray()
 
       if (rows.length !== ids.length) return null
-      const space = await storageSpaces().findOne({
-        teamId: owner.teamId,
-        kind: 'personal',
-        ref: owner.userId,
-      })
-
-      return space && (await hasPublicLink(space._id, rows)) ? null : rows
+      return (await hasPublicDraftLinks(owner.teamId, owner.userId, rows)) ? null : rows
     },
     read: (row: DocumentRow) => readContent(ctx, row.teamId, row.head),
     async save(

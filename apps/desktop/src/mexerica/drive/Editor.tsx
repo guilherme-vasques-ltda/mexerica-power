@@ -16,8 +16,7 @@ import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
 import { useDriveMove } from './useDriveEnabled'
-import { locateWatchExcerpt } from './source-watch/position'
-import { SourceWatchAction } from './source-watch/SourceWatch'
+import { EditorSourceWatch } from './source-watch/EditorSourceWatch'
 
 import type { EditorProps } from './contract'
 import type { Session } from './EditorSession'
@@ -121,7 +120,7 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
     !/[\r\n]/u.test(statement) &&
     statement.length <= 1_000 &&
     start >= 0 &&
-    head.content.indexOf(statement, start + 1) < 0
+    !head.content.includes(statement, start + 1)
 
   const review =
     editable &&
@@ -248,26 +247,14 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
             selection={checkable ? statement : ''}
           />
         )}
-        {!props.wiki && scope === 'personal' && head.canManage && (
-          <SourceWatchAction
-            teamId={props.teamId}
-            userId={ownerId}
-            currentId={id}
-            agents={props.choices.bots}
-            onRevision={() => {
-              if (!dirty) void session.reload()
-            }}
-            onLocate={(proposal) =>
-              locateWatchExcerpt(
-                proposal,
-                dirty,
-                head,
-                () => editor.current,
-                () => setPreview(false),
-              )
-            }
-          />
-        )}
+        <EditorSourceWatch
+          session={session}
+          teamId={props.teamId}
+          wiki={props.wiki}
+          agents={props.choices.bots}
+          area={() => editor.current}
+          showText={() => setPreview(false)}
+        />
         <Ask choices={props.choices} selection={excerpt} onAsk={props.onAsk} />
       </div>
       {preview ? (
