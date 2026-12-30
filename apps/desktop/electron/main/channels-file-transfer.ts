@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { basename, join } from 'node:path'
 
 import { BrowserWindow, dialog, shell } from 'electron'
 
 import * as fileTransfer from '../fileTransfer'
+import { copyTransferChannels } from '../mexerica/copy-transfer-ipc.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -13,6 +15,7 @@ const E2E_SAVE_DIR = process.env.NUPHOS_E2E_SAVE_DIR
 
 // Transfer files read back or saved to disk.
 export const fileTransferReadChannels = {
+  ...copyTransferChannels,
   // The renderer's PDF preview reads its bytes here rather than fetching the
   // presigned link: the store sends no CORS headers and serves an attachment.
   'fileTransfer:readOne': (
