@@ -3,7 +3,8 @@ import { generalAccessOf, isBot, readableByFilter } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
-import { activeRunForSession } from '@/lib/agent/run-admission'
+import { activeRunForSession, getLocalActiveAgentRun } from '@/lib/agent/run-admission'
+import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { getTeamMembers, getTeamMembership } from '@/lib/identity'
 import { internalGroup } from '@/mexerica/drive/turn-audience'
@@ -108,12 +109,58 @@ export async function confirmConversationListing(
   return ids.flatMap((id) => allowed.get(id) ?? [])
 }
 
+/** Session MCP tokens can discover their own private task between turns. */
+async function ownIdleListing(ctx: PreviewToolContext): Promise<ConversationAudience | null> {
+  const { userId, teamId, sessionId } = ctx
+
+  if (
+    ctx.callerTurnKey ||
+    ctx.callerTurnOrigin ||
+    ctx.turnOrigin ||
+    (ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== userId) ||
+    getLocalActiveAgentRun(userId, sessionId)
+  )
+    return null
+  const [origin, member, run, channel, links] = await Promise.all([
+    agentConversations().findOne({ sessionId, userId, teamId, generalAccess: 'none' }),
+    getTeamMembership(userId, teamId),
+    getActiveAgentRunForSession(userId, sessionId),
+    agentConversations().findOne(
+      { kind: 'channel', agentSessionIds: sessionId, archivedAt: { $exists: false } },
+      { projection: { _id: 1 } },
+    ),
+    externalLinks([sessionId]),
+  ])
+
+  if (
+    !origin ||
+    !member ||
+    run ||
+    channel ||
+    getLocalActiveAgentRun(userId, sessionId) ||
+    origin.claudeCodePreviewContext?.activeTurnKey ||
+    origin.kind ||
+    origin.group ||
+    origin.botTopicOf ||
+    origin.externalBotDirectLink ||
+    origin.externalBotPrivateRoom ||
+    origin.meeting ||
+    origin.originChannelIds?.length ||
+    origin.participantIds?.some((id) => id !== userId) ||
+    !internal(origin, teamId, links)
+  )
+    return null
+
+  return { kind: 'only', sessionId }
+}
+
 /** A group's run may read its own room or team-wide records, without inheriting its actor's private access. */
 export async function excerptTurnAudience(
   ctx: PreviewToolContext,
+  use: 'list' | 'read' = 'read',
 ): Promise<ConversationAudience | null> {
-  if (!ctx.turnKey || ctx.slackThread || (ctx.callerTurnKey && ctx.callerTurnKey !== ctx.turnKey))
-    return null
+  if (ctx.slackThread || (ctx.callerTurnKey && ctx.callerTurnKey !== ctx.turnKey)) return null
+  if (!ctx.turnKey) return use === 'list' ? ownIdleListing(ctx) : null
   const { teamId, userId, sessionId } = ctx
   const [audience, member] = await Promise.all([
     memoryAudience(ctx),

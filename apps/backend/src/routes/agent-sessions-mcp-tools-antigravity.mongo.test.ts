@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { CREDENTIALS_MCP_SURFACE } from '@/lib/claude-code-preview/credentials-mcp-surface'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
@@ -18,7 +19,10 @@ import { agentSessions } from '@/routes/agent-sessions'
 const USER = new ObjectId().toHexString()
 const TEAM = new ObjectId().toHexString()
 const SESSION = new ObjectId().toHexString()
+const OTHER = new ObjectId().toHexString()
+const GROUP = new ObjectId().toHexString()
 const TITLE = 'Antigravity reaches every tool'
+const OTHER_TITLE = 'Another private conversation'
 
 // Antigravity's measured budget for every MCP server's declarations, as in #4517.
 const ANTIGRAVITY_BUDGET = 32 * 1024
@@ -33,7 +37,10 @@ useAgentsIdentity({
     conversationOwnerUserId: owner,
   }),
 })
-useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: TEAM } }) })
+useIdentity({
+  getTeamMembership: async (userId, teamId) =>
+    userId === USER && teamId === TEAM ? { role: 'EDITOR', team: { id: TEAM } } : null,
+})
 
 async function rpc(method: string, params?: unknown) {
   const token = await mintPreviewMcpToken({
@@ -68,8 +75,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Antigravity conversation', ()
       locale: 'en',
       agentRuntime: 'antigravity',
     })
+    await upsertConversationShell({
+      sessionId: OTHER,
+      userId: USER,
+      teamId: TEAM,
+      title: OTHER_TITLE,
+      firstMessage: 'Another task',
+      locale: 'en',
+      agentRuntime: 'antigravity',
+    })
   })
   afterAll(async () => {
+    await agentConversations().deleteMany({
+      userId: USER,
+      teamId: TEAM,
+      sessionId: { $in: [SESSION, OTHER, GROUP] },
+    })
     await closeDb()
   })
 
@@ -125,5 +146,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Antigravity conversation', ()
     expect(ran.structuredContent.conversations.map((c: { title: string }) => c.title)).toContain(
       TITLE,
     )
+  })
+
+  test('an idle session can list itself within its own workspace', async () => {
+    const list = await call({
+      tool: 'list_recent_conversations',
+      arguments: { label: 'Listing recent conversations' },
+    })
+
+    expect(
+      list.structuredContent.conversations.map((row: { session_id: string }) => row.session_id),
+    ).toEqual([SESSION])
+    const other = await call({
+      tool: 'list_recent_conversations',
+      arguments: { label: 'Looking for a conversation', search: OTHER_TITLE },
+    })
+    const find = await call({
+      tool: 'read_conversation',
+      arguments: { label: 'Searching this conversation', session_id: SESSION, find: 'hello' },
+    })
+
+    expect(other.structuredContent).toEqual({ conversations: [], next_cursor: null })
+    expect(find.structuredContent.error).toContain('not readable')
+  })
+
+  test('an idle session linked to a group does not return its separate conversation', async () => {
+    const now = new Date()
+
+    await agentConversations().insertOne({
+      sessionId: GROUP,
+      userId: USER,
+      teamId: TEAM,
+      kind: 'channel',
+      group: true,
+      agentSessionIds: [SESSION],
+      title: 'Shared room',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: now,
+      lastActiveAt: now,
+      generalAccess: 'none',
+    })
+    try {
+      const list = await call({
+        tool: 'list_recent_conversations',
+        arguments: { label: 'Listing recent conversations', search: TITLE },
+      })
+
+      expect(list.structuredContent).toEqual({ conversations: [], next_cursor: null })
+    } finally {
+      await agentConversations().deleteOne({ sessionId: GROUP, userId: USER, teamId: TEAM })
+    }
   })
 })

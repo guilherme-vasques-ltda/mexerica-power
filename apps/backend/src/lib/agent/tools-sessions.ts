@@ -75,7 +75,7 @@ export function createSessionTools(
   userId: string,
   conversationId: string,
   teamId: string | null | undefined,
-  readAudience?: () => Promise<ConversationAudience | null>,
+  readAudience?: (use?: 'list') => Promise<ConversationAudience | null>,
 ): Record<string, ReturnType<typeof withLabel>> {
   if (!teamId) return {}
 
@@ -106,7 +106,7 @@ export function createSessionTools(
       inputSchema: z.object(listShape),
       execute: async ({ limit, search, scope, cursor, children, bots }) => {
         if (await isBotTopicSession(conversationId)) return { conversations: [], next_cursor: null }
-        const audience = await readAudience?.()
+        const audience = await readAudience?.('list')
 
         if (audience === null) return { conversations: [], next_cursor: null }
         const { conversations, nextCursor } = await getConversations(userId, {
@@ -133,7 +133,7 @@ export function createSessionTools(
             )
           : conversations
         const own = confirmed.some(isReserved) ? await reservedRootOf(conversationId) : null
-        const latest = await readAudience?.()
+        const latest = await readAudience?.('list')
         const visible =
           latest === undefined
             ? confirmed

@@ -214,7 +214,9 @@ export async function previewAiSdkToolSets(
     ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
     artifact: { render_artifact: createArtifactTool((page) => keepPrototype(ctx, page)) },
     sessions: withRenameUndo(
-      createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId, () => excerptTurnAudience(ctx)),
+      createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId, (use) =>
+        excerptTurnAudience(ctx, use),
+      ),
       ctx,
     ),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
