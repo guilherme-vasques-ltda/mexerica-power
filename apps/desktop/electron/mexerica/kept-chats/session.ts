@@ -97,7 +97,7 @@ async function askSwitch(account: SignedIn): Promise<boolean | null> {
       account,
     )
 
-    if (features?.keptChats === 1) return true
+    if (features?.keptChats === 2) return true
     await store()?.erase(ownerOf(account))
 
     return false

@@ -24,9 +24,12 @@ export function showKeptMessages(
   const kept = readKeptChat(teamId, sessionId)
 
   void kept.then((messages) => {
-    if (messages && isOpening())
+    // Nothing kept any more: what an earlier try showed goes too.
+    if (isOpening())
       setOpening((cur) =>
-        cur?.sessionId === sessionId && !cur.unavailable ? { ...cur, kept: messages } : cur,
+        cur?.sessionId === sessionId && !cur.unavailable && (messages || cur.kept)
+          ? { ...cur, kept: messages ?? undefined }
+          : cur,
       )
   })
 
