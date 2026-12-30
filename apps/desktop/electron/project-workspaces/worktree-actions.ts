@@ -85,6 +85,13 @@ export async function worktreeAction(
     const removing = action === 'discard' || action === 'complete'
     const missing = removing && status.missing ? await inspectMissingCheckout(store, record) : null
     const fingerprint = removing && !status.missing ? await removalFingerprint(source) : null
+
+    if (
+      removing &&
+      !status.missing &&
+      (status.locked || status.operation || !status.head || status.branch !== record.branch)
+    )
+      throw new Error('Worktree is locked or has an unexpected branch or Git operation')
     const destinationIdentity = destination && (await folderIdentity(destination.root))
 
     if (
@@ -99,7 +106,10 @@ export async function worktreeAction(
     return maintain(record, destination?.root, async () => {
       const now = await store.readStatus(record)
 
-      if (JSON.stringify(status) !== JSON.stringify(now))
+      if (
+        JSON.stringify(record) !== JSON.stringify(store.get(id)) ||
+        JSON.stringify(status) !== JSON.stringify(now)
+      )
         throw new Error('Worktree changed during confirmation')
       guard()
       if (action === 'close') {

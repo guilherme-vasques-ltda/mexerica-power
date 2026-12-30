@@ -2,11 +2,14 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { writeFileSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test, mock } from 'node:test'
 
-import { fixture } from '../project-workspaces/worktree-set-fixture.ts'
+import { fixture, git, guard, makeRepo } from '../project-workspaces/worktree-set-fixture.ts'
 
+import type { AppDialogOptions } from '../app-dialog-html.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 let auth = new AbortController()
@@ -17,9 +20,32 @@ let confirmResult = false
 const verifyRuntimeCalls: string[] = []
 const newConversationCalls: string[] = []
 const consents: { title: string; detail: string; confirmLabel: string }[] = []
+const removalChoices: AppDialogOptions[] = []
+const openedFolders: string[] = []
 const maintainCalls: string[] = []
 const createCalls: unknown[] = []
 
+mock.module('electron', {
+  namedExports: {
+    BrowserWindow: { fromWebContents: () => ({}) },
+    shell: {
+      openPath: (folder: string) => {
+        openedFolders.push(folder)
+
+        return Promise.resolve('')
+      },
+    },
+  },
+})
+mock.module('../app-dialog.ts', {
+  namedExports: {
+    showAppChoice: (_window: unknown, options: AppDialogOptions) => {
+      removalChoices.push(options)
+
+      return Promise.resolve('alternate')
+    },
+  },
+})
 mock.module('../agent/http.ts', {
   namedExports: {
     agentAccount: () =>
@@ -88,6 +114,8 @@ function reset() {
   verifyRuntimeCalls.length = 0
   newConversationCalls.length = 0
   consents.length = 0
+  removalChoices.length = 0
+  openedFolders.length = 0
   maintainCalls.length = 0
   createCalls.length = 0
 }
@@ -246,6 +274,41 @@ test('set-action confirms once, lists each member and maintains each member', as
   assert.equal(store.getSet(set.id).closedAt !== undefined, true)
 })
 
+test('set-action replies with folder names when finishing stops after one removal', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const [first, second] = set.members
+  const draft = path.join(second.workspacePath, 'late.txt')
+  let calls = 0
+
+  confirmResult = true
+  currentStore = {
+    directory: store.directory,
+    setAction: (...[id, action, authorize, guard, maintain]: Parameters<typeof store.setAction>) =>
+      store.setAction(
+        id,
+        action,
+        authorize,
+        () => {
+          guard()
+          if (++calls === 3) writeFileSync(draft, 'keep me')
+        },
+        maintain,
+      ),
+  }
+  const result = await channels['project-workspaces:set-action'](ipc, 'team', {
+    id: set.id,
+    action: 'complete',
+  })
+
+  assert.deepEqual(result, { removedFolders: ['one'], stoppedAt: 'two' })
+  assert.equal(store.get(first.id).state, 'closed')
+  assert.equal(store.get(second.id).state, 'ready')
+  assert.equal(await readFile(draft, 'utf8'), 'keep me')
+})
+
 test('sets lists plain sets and repositories returns an empty list when unauthorized', async () => {
   reset()
   const { ipc } = event()
@@ -271,5 +334,64 @@ test('sets lists plain sets and repositories returns an empty list when unauthor
   assert.deepEqual(
     await channels['project-workspaces:repositories'](ipc, 'team', { path: '/authorized' }),
     [{ name: 'alpha', branch: 'main' }],
+  )
+})
+
+test('opens only the affected member and shows no private file details', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const affected = set.members[1].worktreeRoot
+  const filename = path.join(affected, 'private-draft.txt')
+  const excludes = git(
+    affected,
+    'rev-parse',
+    '--path-format=absolute',
+    '--git-path',
+    'info/exclude',
+  )
+
+  currentStore = store
+  await writeFile(excludes, 'private-draft.txt\n')
+  await writeFile(filename, 'private sample')
+  assert.equal(
+    await channels['project-workspaces:set-action'](ipc, 'team', {
+      id: set.id,
+      action: 'complete',
+    }),
+    false,
+  )
+  assert.equal(removalChoices.length, 1)
+  assert.deepEqual(removalChoices[0].review?.files, [{ name: 'two' }])
+  assert.doesNotMatch(JSON.stringify(removalChoices[0]), /private-draft|private sample/)
+  assert.deepEqual(openedFolders, [affected])
+  assert.equal(await readFile(filename, 'utf8'), 'private sample')
+  assert.equal(store.getSet(set.id).closedAt, undefined)
+})
+
+test('distinguishes affected folders when the original repositories share a name', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { temp, store, projects, createSet } = await fixture(t)
+  const sameName = await store.authorize(await makeRepo(temp, 'another/one'), guard)
+  const set = await createSet([projects[0].id, sameName.id])
+  const roots = set.members.map(({ worktreeRoot }) => worktreeRoot)
+
+  currentStore = store
+  await Promise.all(roots.map((root) => writeFile(path.join(root, 'local.txt'), 'keep me')))
+  assert.equal(
+    await channels['project-workspaces:set-action'](ipc, 'team', { id: set.id, action: 'discard' }),
+    false,
+  )
+  assert.equal(new Set(roots.map((root) => path.basename(root))).size, 2)
+  assert.deepEqual(
+    removalChoices[0].review?.files,
+    roots.map((root) => ({ name: path.basename(root) })),
+  )
+  assert.deepEqual(openedFolders, [set.root])
+  assert.deepEqual(
+    await Promise.all(roots.map((root) => readFile(path.join(root, 'local.txt'), 'utf8'))),
+    ['keep me', 'keep me'],
   )
 })

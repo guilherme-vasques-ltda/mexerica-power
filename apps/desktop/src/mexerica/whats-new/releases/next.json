@@ -1199,6 +1199,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Before removing an isolated copy, see which folders have local files and open them to check.",
+        "pt-BR": "Antes de remover uma cópia isolada, veja quais pastas têm arquivos locais e abra-as para conferir.",
+        "pt-PT": "Antes de remover uma cópia isolada, veja que pastas têm ficheiros locais e abra-as para confirmar.",
+        "es": "Antes de quitar una copia aislada, mira qué carpetas tienen archivos locales y ábrelas para revisarlos.",
+        "es-AR": "Antes de quitar una copia aislada, mirá qué carpetas tienen archivos locales y abrilas para revisarlos.",
+        "fr": "Avant de supprimer une copie isolée, repérez les dossiers contenant des fichiers locaux et ouvrez-les pour les vérifier.",
+        "it": "Prima di rimuovere una copia isolata, vedi quali cartelle contengono file locali e aprile per controllare.",
+        "de": "Sieh vor dem Entfernen einer isolierten Kopie, welche Ordner lokale Dateien enthalten, und öffne sie zur Kontrolle.",
+        "pl": "Przed usunięciem odizolowanej kopii sprawdź, w których folderach są pliki lokalne, i otwórz te foldery do wglądu.",
+        "ru": "Перед удалением изолированной копии посмотрите, в каких папках есть локальные файлы, и откройте их для проверки.",
+        "uk": "Перед видаленням ізольованої копії подивіться, у яких папках є локальні файли, і відкрийте їх для перевірки.",
+        "id": "Sebelum menghapus salinan terpisah, lihat folder mana yang berisi file lokal lalu buka folder itu untuk memeriksanya.",
+        "ja": "分離コピーを削除する前に、ローカルファイルがあるフォルダーを確認し、開いて中身を確かめられます。",
+        "ko": "격리된 사본을 삭제하기 전에 로컬 파일이 있는 폴더를 확인하고 열어 볼 수 있습니다.",
+        "zh-CN": "移除隔离副本前，可以查看哪些文件夹含有本地文件，并打开它们确认。",
+        "zh-TW": "移除隔離副本前，可以查看哪些資料夾含有本機檔案，並開啟確認。",
+        "th": "ก่อนนำสำเนาแยกออก ให้ดูว่าโฟลเดอร์ใดมีไฟล์ในเครื่อง และเปิดโฟลเดอร์เพื่อตรวจสอบ",
+        "hi": "अलग कॉपी हटाने से पहले देखें कि किन फ़ोल्डरों में स्थानीय फ़ाइलें हैं और जाँचने के लिए उन्हें खोलें।",
+        "bn": "আলাদা কপি সরানোর আগে দেখুন কোন ফোল্ডারে স্থানীয় ফাইল আছে এবং সেগুলো খুলে যাচাই করুন।",
+        "ur": "الگ نقل ہٹانے سے پہلے دیکھیں کہ کن فولڈروں میں مقامی فائلیں ہیں اور انہیں کھول کر جانچ لیں۔",
+        "gn": "Embogue mboyve peteĩ kopia ijeheguíva, ehecha moõpa oĩ marandurenda ko komputadórape ha eipe’a umi ñongatuhápe ehecha hag̃ua."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Find a setting by typing just the start of each word, in any order.",
         "pt-BR": "Encontre um ajuste digitando só o começo de cada palavra, em qualquer ordem.",
         "pt-PT": "Encontre uma definição escrevendo só o início de cada palavra, em qualquer ordem.",
