@@ -8,6 +8,7 @@ import {
   detectSelfLaunch,
   normalizeBackspaces,
 } from './typed-guard.ts'
+import { MAX_TRACKED_SCOPES } from './typed-guard-rules.ts'
 
 test('detectSelfLaunch denies agent launches with permission/sandbox bypass flags', () => {
   const denied = [
@@ -84,4 +85,23 @@ test('TypedLineTracker keeps per-scope buffers, resets on newline, and fails clo
   assert.equal(tracker.preview(scopeA, '--yolo').overflow, true)
   tracker.commit(scopeA, '\n')
   assert.equal(tracker.preview(scopeA, 'hello').overflow, false)
+})
+
+test('new windows fit up to the limit without forgetting a pending line', () => {
+  const tracker = new TypedLineTracker()
+  const target = (windowId: number) => ({ appPid: 2, windowId })
+  const reserved = (text: string) => text.includes('etapa reservada')
+
+  assert.equal(tracker.isDenied(target(1), 'etapa ', reserved), false)
+  tracker.commit('2:1', 'etapa ')
+  for (let id = 2; id <= MAX_TRACKED_SCOPES; id++) {
+    assert.equal(tracker.isDenied(target(id), 'Amostra', reserved), false)
+    tracker.commit(`2:${id}`, 'Amostra')
+  }
+  assert.ok(MAX_TRACKED_SCOPES >= 65)
+  assert.equal(tracker.isDenied(target(MAX_TRACKED_SCOPES + 1), 'Amostra', reserved), true)
+  assert.equal(tracker.isDenied(target(1), 'reservada', reserved), true)
+  tracker.commit('2:2', '\n')
+  assert.equal(tracker.isDenied(target(MAX_TRACKED_SCOPES + 1), 'Amostra', reserved), false)
+  assert.equal(tracker.isDenied(target(1), 'reservada', reserved), true)
 })

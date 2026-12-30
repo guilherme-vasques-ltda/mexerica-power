@@ -624,6 +624,27 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
 })
 
+test('two ordinary text fields can be filled without sending either field', () => {
+  const f = fixture()
+  const first = typeText('a'.repeat(1400))
+  const second = { ...typeText('b'.repeat(1400)), requestId: 'req-2' }
+
+  assert.equal(f.gate.action(first).kind, 'allowed')
+  f.gate.typedLine.recordDispatched(first)
+  f.gate.typedLine.recordDispatched(intent)
+  assert.equal(f.gate.action(second).kind, 'allowed')
+})
+
+test('an empty ordinary field accepts a single text action at its size limit', () => {
+  const f = fixture()
+  const text = 'a'.repeat(8192)
+
+  assert.equal(f.gate.action(typeText(text)).kind, 'allowed')
+  assert.deepEqual(f.gate.action(typeText(text + 'a')), denied)
+  f.gate.typedLine.recordDispatched(typeText(text))
+  assert.deepEqual(f.gate.action(typeText('b')), denied)
+})
+
 const window = { appPid: intent.target.appPid, windowId: intent.target.windowId }
 
 /** Sends keys one by one, as Live does, and stops at the first one refused. */
