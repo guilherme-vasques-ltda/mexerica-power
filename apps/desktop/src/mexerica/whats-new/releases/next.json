@@ -1095,6 +1095,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "When you ask where words are or ask to circle them, Skyberga marks them without covering or cutting across the text.",
+        "pt-BR": "Quando você pede para apontar ou circular palavras na tela, a Skyberga marca o texto sem cobrir nem cortar as palavras.",
+        "pt-PT": "Quando pede para apontar ou circundar palavras no ecrã, a Skyberga marca o texto sem tapar nem atravessar as palavras.",
+        "es": "Cuando pides señalar o rodear palabras en la pantalla, Skyberga las marca sin tapar ni atravesar el texto.",
+        "es-AR": "Cuando pedís que señale o encierre palabras en la pantalla, Skyberga las marca sin tapar ni cruzar el texto.",
+        "fr": "Quand vous demandez de montrer ou d’entourer des mots à l’écran, Skyberga les repère sans masquer ni barrer le texte.",
+        "it": "Quando chiedi di indicare o cerchiare parole sullo schermo, Skyberga le evidenzia senza coprire né attraversare il testo.",
+        "de": "Wenn du Skyberga bittest, Wörter auf dem Bildschirm zu zeigen oder einzukreisen, markiert es sie, ohne den Text zu verdecken oder zu kreuzen.",
+        "pl": "Gdy prosisz o wskazanie lub zakreślenie słów na ekranie, Skyberga zaznacza je, nie zasłaniając ani nie przecinając tekstu.",
+        "ru": "Когда вы просите указать на слова на экране или обвести их, Skyberga выделяет их, не закрывая и не пересекая текст.",
+        "uk": "Коли ви просите показати або обвести слова на екрані, Skyberga позначає їх, не закриваючи й не перетинаючи текст.",
+        "id": "Saat Anda meminta Skyberga menunjukkan atau melingkari kata di layar, Skyberga menandainya tanpa menutupi atau melintasi teks.",
+        "ja": "画面上の言葉を指したり囲んだりするよう頼むと、Skyberga は文字を隠したり横切ったりせずに印を付けます。",
+        "ko": "화면의 단어를 가리키거나 둘러 달라고 하면 Skyberga가 글자를 가리거나 가로지르지 않게 표시합니다.",
+        "zh-CN": "当你请 Skyberga 指出或圈出屏幕上的词语时，标记不会遮挡或穿过文字。",
+        "zh-TW": "當你請 Skyberga 指出或圈出畫面上的詞語時，標記不會遮住或穿過文字。",
+        "th": "เมื่อคุณขอให้ Skyberga ชี้หรือวงคำบนหน้าจอ เครื่องหมายจะไม่บังหรือพาดทับข้อความ",
+        "hi": "जब आप स्क्रीन पर शब्द दिखाने या उन पर घेरा लगाने को कहते हैं, तो Skyberga उन्हें इस तरह चिह्नित करती है कि निशान शब्दों को न ढके, न उनके ऊपर से गुज़रे।",
+        "bn": "স্ক্রিনে কোনো শব্দ দেখিয়ে দিতে বা ঘিরতে বললে Skyberga লেখাটি না ঢেকে বা তার ওপর দিয়ে দাগ না টেনে চিহ্নিত করে।",
+        "ur": "جب آپ اسکرین پر الفاظ دکھانے یا ان کے گرد دائرہ بنانے کو کہتے ہیں، تو Skyberga انہیں اس طرح نشان زد کرتی ہے کہ نشان نہ متن کو چھپائے نہ اس پر سے گزرے۔",
+        "gn": "Rejeruréramo ohechauka térã omongorávo ñe’ẽ oĩva pantállape, Skyberga omoĩ peteĩ techaukaha ojaho’i’ỹre térã ohasá’ỹre umi ñe’ẽ ári."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "With OpenCode, an Agent no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
         "pt-BR": "Com o OpenCode, um Agente não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
         "pt-PT": "Com o OpenCode, um Agente já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
