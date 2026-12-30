@@ -20,6 +20,11 @@ let accounts: object[] = []
 let serve: () => unknown = () => null
 let open: (event: unknown, teamId: string, sessionId: string) => void = () => {}
 let leaving = new AbortController()
+/** Another opening, with nothing left running from this one. */
+const reopen = () => {
+  leaving.abort(new Error('left'))
+  leaving = new AbortController()
+}
 const account = () => ({
   epoch: 1,
   api: 'https://a.example',
@@ -116,8 +121,7 @@ async function keepOne(sessionId = 'a', teamId = 't1') {
 }
 
 beforeEach(async () => {
-  leaving.abort(new Error('left'))
-  leaving = new AbortController()
+  reopen()
   accounts = []
   await channels.forgetLeftChats()
   accounts = [nina]
@@ -145,11 +149,11 @@ test('with the switch off nothing is written, and turning it off erases what the
   on = false
   await keepOne()
   assert.deepEqual(files(), [])
-  leaving = new AbortController()
+  reopen()
   on = true
   await keepOne()
   assert.equal(files().length, 1)
-  leaving = new AbortController()
+  reopen()
   on = 'silent'
   await keepOne('b')
   assert.ok(await read['mexerica:keptChat']({}, 't1', 'a'))
@@ -175,7 +179,7 @@ test('a chat the server refuses goes, and a failed connection takes nothing', as
 
 test('a chat deleted meanwhile goes without being opened again', async () => {
   await keepOne()
-  leaving = new AbortController()
+  reopen()
   serve = () => {
     throw refusal('not_found')
   }
