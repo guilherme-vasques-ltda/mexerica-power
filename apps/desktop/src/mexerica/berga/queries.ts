@@ -148,7 +148,10 @@ export function useBergaPending(teamId: string, userId: string, enabled: boolean
   return enabled && !tower.isError ? (tower.data ?? 0) : 0
 }
 
-function useBergaCapability(teamId: string | undefined, key: keyof BergaCapabilities): boolean {
+export function useBergaCapability(
+  teamId: string | undefined,
+  key: keyof BergaCapabilities,
+): boolean {
   const user = useCurrentUser()
   const userId = user?.id ?? ''
   const check = useQuery(

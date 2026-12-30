@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-
 import * as delegationGuide from '../delegation-guide/routes'
 
 import { createActionHistoryRoutes, historyCapabilities } from './action-history'
@@ -130,6 +129,7 @@ export function createBergaRoutes(options?: {
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
+      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
       ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,

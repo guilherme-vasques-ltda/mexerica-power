@@ -39,6 +39,8 @@ let writeFails = false
 let botWrites = false
 let empty = false
 let role: AtlasTeam['role'] = 'VIEWER'
+let policyAvailable = true
+let policy = { teamInstructions: true, personalInstructions: true, memory: true }
 let managesInstructions = false
 let offersResponseStyle = false
 let audience = 'a'.repeat(64)
@@ -192,6 +194,15 @@ Object.assign(dom, {
         nextCursor: null,
       }
     },
+    atlasContextPolicy: async (
+      _teamId: string,
+      change?: { field: keyof typeof policy; enabled: boolean },
+    ) => {
+      if (!policyAvailable) return null
+      if (change) policy = { ...policy, [change.field]: change.enabled }
+
+      return policy
+    },
     atlasListInstructions: async (teamId: string) => {
       instructionReads.push(teamId)
 
@@ -294,6 +305,8 @@ beforeEach(() => {
   consultationsUnavailable = false
   conflicts = []
   role = 'VIEWER'
+  policyAvailable = true
+  policy = { teamInstructions: true, personalInstructions: true, memory: true }
   managesInstructions = false
   offersResponseStyle = false
   instructions = (['personal', 'team'] as const).map((scope: InstructionScope) => ({
@@ -1143,4 +1156,48 @@ test('the notebook in the settings of a Bot keeps the entry too, for that Bot an
   await show('new')
   assert.match(body.textContent, /new\/owner\/bot/)
   assert.equal(written(), null)
+})
+
+test('a team pause keeps the saved personal choice and both instruction lists are one click apart', async () => {
+  role = 'ADMINISTRATOR'
+  managesInstructions = true
+  policy.teamInstructions = false
+  await render('t', 'preferences.instructions')
+  const toggle = (name: string) =>
+    host.querySelector<HTMLButtonElement>(`[role="switch"][aria-label="${name}"]`)!
+
+  assert.equal(toggle('Personal instructions').disabled, true)
+  assert.equal(toggle('Personal instructions').getAttribute('aria-checked'), 'true')
+  assert.match(host.textContent, /Paused/)
+  await click('Team instructions')
+  assert.doesNotMatch(host.textContent, /A private rule/)
+  assert.match(host.textContent, /A shared rule/)
+  await act(async () => toggle('Team instructions').click())
+  await click('Personal instructions')
+  assert.match(host.textContent, /Active/)
+  assert.equal(toggle('Personal instructions').disabled, false)
+  assert.deepEqual(instructionWrites, [])
+})
+
+test('an older server keeps rules editable without guessing their effective status', async () => {
+  policyAvailable = false
+  await render('t', 'preferences.instructions')
+  assert.match(host.textContent, /A private rule/)
+  assert.doesNotMatch(host.textContent, /Active|Paused/)
+  assert.equal(button('Disable A private rule').disabled, false)
+})
+test('a paused personal choice does not hide active team instructions', async () => {
+  policy.personalInstructions = false
+  await render('t', 'preferences.instructions')
+  assert.match(host.textContent, /Paused/)
+  await click('Team instructions')
+  assert.match(host.textContent, /Active/)
+  assert.equal(
+    host.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Team instructions"]')
+      ?.disabled,
+    true,
+  )
+  await click('Personal instructions')
+  assert.match(host.textContent, /Paused/)
+  assert.deepEqual(instructionWrites, [])
 })

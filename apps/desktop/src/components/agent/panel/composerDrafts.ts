@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import { parseMentionSpans } from './draftMentionSpans.ts'
 import { parseMentions } from './messageMentionText.ts'
 
@@ -12,6 +13,7 @@ export type ComposerDraft = {
   deferredPreviewPaths?: string[]
   mentions?: AgentMessageMention[]
   mentionSpans?: DraftMentionSpan[]
+  reviewer?: import('../../../mexerica/mention/reviewerDraft.ts').ReviewDraft
 }
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
@@ -117,6 +119,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
 
   const mentions = parseMentions(value.mentions)
   const mentionSpans = parseMentionSpans(value.mentionSpans)
+  const reviewer = parseReviewDraft(value.reviewer)
 
   return {
     text: value.text,
@@ -125,6 +128,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
     ...(mentions?.length && { mentions }),
     ...(mentionSpans?.length && { mentionSpans }),
+    ...(reviewer && { reviewer }),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
   }
 }
@@ -233,6 +237,7 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
         }),
         ...(draft.mentions?.length ? { mentions: draft.mentions } : {}),
         ...(draft.mentionSpans?.length ? { mentionSpans: draft.mentionSpans } : {}),
+        ...(draft.reviewer ? { reviewer: draft.reviewer } : {}),
       }
     : null
 }

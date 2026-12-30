@@ -37,6 +37,8 @@ import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
 import { checkProgress, startStep } from './dispatch-step'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { proposals } from './proposal-store'
+import { confirmReviewerExecution } from './reviewer-evidence'
+import { routePolicies } from './routing-policy'
 import { answerBergaProposal, proposeBerga } from './proposals'
 import { registerBerga } from './routes'
 
@@ -75,6 +77,7 @@ useAgentRunStore({
 useThreadRuntime({
   assertThreadRuntime: () => Promise.resolve(undefined),
   currentPick: () => ({}),
+  setThreadModel: () => Promise.resolve({}),
 })
 useConversationTurn({
   executeConversationTurn: (data, _target, text) => {
@@ -175,6 +178,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         .collection(name)
         .deleteMany({ userId: { $in: [USER, OTHER] } })
     await bergaRequests().deleteMany({ userId: USER })
+    await routePolicies().deleteMany({ userId: USER })
     Object.assign(bergaDispatchDeps, real)
     await closeDb()
   })
@@ -220,6 +224,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         return Promise.resolve()
       },
     })
+  })
+
+  test('uses the owner’s exact reviewer only for the authenticated turn', async () => {
+    const requiredReviewer = { runtimeId: 'runtime-1', modelId: 'reviewer-b' }
+    const turnKey = 'owner-message'
+    const strictActor = { ...actor, callerTurnKey: 'live-execution' }
+    const review = { ...one(INBOX)[0]!, runtimeId: 'runtime-1', model: 'reviewer-b' }
+
+    await agentConversations().updateOne(
+      { sessionId: BERGA },
+      {
+        $set: {
+          claudeCodePreviewContext: {
+            activeTurnKey: strictActor.callerTurnKey,
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: turnKey,
+            requiredReviewer,
+          },
+        },
+      },
+    )
+    await expect(dispatchBerga(actor, turnKey, [review])).rejects.toThrow('new message')
+    await expect(dispatchBerga(strictActor, turnKey, one(INBOX))).rejects.toThrow('chosen model')
+    await expect(dispatchBerga(strictActor, turnKey, [review, review])).rejects.toThrow(
+      'one review',
+    )
+    await expect(
+      dispatchBerga(strictActor, turnKey, [{ ...review, model: 'reviewer-a' }]),
+    ).rejects.toThrow('chosen model')
+    await expect(
+      dispatchBerga(strictActor, turnKey, [
+        {
+          ...review,
+          projectDeadline: { projectId: randomUUID(), decisionId: randomUUID(), version: 1 },
+        },
+      ]),
+    ).rejects.toThrow('one review')
+    bergaDispatchDeps.checkReviewerRuntime = () => Promise.reject(new Error('Computer is offline'))
+    await expect(dispatchBerga(strictActor, turnKey, [review])).rejects.toThrow('offline')
+    expect(await occupied()).toBe(0)
+    expect(started).toHaveLength(0)
+
+    bergaDispatchDeps.checkReviewerRuntime = () => Promise.resolve()
+    bergaDispatchDeps.pickRoute = () =>
+      Promise.resolve({ model: 'reviewer-b', runtimeId: 'runtime-1', reason: 'Owner choice' })
+    const request = await dispatchBerga(strictActor, turnKey, [review])
+    const doc = await requestOf()
+    const step = doc.steps[0]!
+    const task = await agentConversations().findOne({ sessionId: step.sessionId })
+
+    expect(request.steps[0]?.reviewer).toEqual({
+      requestedModel: 'reviewer-b',
+      confirmedModel: null,
+    })
+    expect(task?.delegation?.requiredReviewer).toEqual(requiredReviewer)
+    expect(step.requiredReviewer).toEqual(requiredReviewer)
+    expect(started).toHaveLength(1)
+
+    await confirmReviewerExecution({ scope, requestId: doc._id, key: step.key }, requiredReviewer, {
+      stopReason: 'end_turn',
+      quota: { model_usage: [{ model: 'reviewer-b', token_count: { outputTokens: 1 } }] },
+    })
+    await deliverTaskReport(await report(step.sessionId, INBOX, 'ready', 'Human check needed.'))
+    expect(turns.at(-1)?.text).toContain('"confirmedModel":"reviewer-b"')
+
+    await agentConversations().updateOne(
+      { sessionId: BERGA },
+      { $unset: { claudeCodePreviewContext: '' } },
+    )
+    bergaDispatchDeps.pickRoute = () => Promise.resolve({ reason: 'Bot machine' })
+    const normal = await dispatchBerga(actor, 'next-message', one(INBOX))
+
+    expect(normal.steps[0]?.reviewer).toBeUndefined()
   })
 
   test('Berga gives only the agreed field to the two authors and never repeats or guesses it', async () => {

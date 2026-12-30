@@ -503,6 +503,14 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
 
+## Ask an Agent to find a passage
+
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
+
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
+
 ## Search messages (iPhone and Android)
 
 Open **Search** in the bottom bar and type a word or phrase. Besides Agents, jobs and the Inbox, it finds words inside messages, in the **Messages** group; pick the **Messages** filter to see only them. Each result shows the conversation, who sent the message, an excerpt with your words marked, and when. Tap it to open the conversation right at that message, even an old one.
