@@ -46,7 +46,9 @@ export function keepListing(
     const kind = `${options!.scope!}:${options?.kind ?? 'agent'}`
     const key = `${teamId}:${kind}`
     const all = [...page.conversations, ...(page.parents ?? [])]
-    const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt, closed(row)]))
+    const rows = JSON.stringify(
+      all.map((row) => [row.sessionId, row.title, row.lastActiveAt, closed(row)]),
+    )
     const last = state.written.get(key)
     const gone = last && all.length < (JSON.parse(last.rows) as unknown[]).length
 

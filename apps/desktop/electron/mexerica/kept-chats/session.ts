@@ -20,11 +20,14 @@ export const SWITCH_MS = 10 * 60_000
 let opened: KeptChatsStore | undefined
 
 /** Every copy on this computer. Erasing one needs no password vault. */
-export const files = (): KeptChatsStore =>
-  (opened ??= keptChatsStore(join(app.getPath('userData'), 'kept-chats-v1'), {
+export function files(): KeptChatsStore {
+  opened ??= keptChatsStore(join(app.getPath('userData'), 'kept-chats-v1'), {
     seal: (value) => safeStorage.encryptString(value),
     open: (bytes) => safeStorage.decryptString(bytes),
-  }))
+  })
+
+  return opened
+}
 
 /** Null on a computer with no password vault: there, nothing is kept. */
 export function store(): KeptChatsStore | null {

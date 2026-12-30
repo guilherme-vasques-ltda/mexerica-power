@@ -116,7 +116,8 @@ export const appChannels = {
   'auth:switchAccount': (_e: unknown, key: string) => thenForgetLeft(auth.switchAccount(key)),
   'auth:signOutAccount': (_e: unknown, key: string) =>
     thenForgetLeft(auth.signOutAccount(key)).finally(forgetSignedOutMessages),
-  'auth:signOutAllAccounts': () => thenForgetLeft(auth.signOutAllAccounts()).finally(forgetSignedOutMessages),
+  'auth:signOutAllAccounts': () =>
+    thenForgetLeft(auth.signOutAllAccounts()).finally(forgetSignedOutMessages),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
