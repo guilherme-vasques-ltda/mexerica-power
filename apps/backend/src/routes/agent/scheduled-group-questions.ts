@@ -20,9 +20,12 @@ type Route = Context<{ Variables: AuthVariables }>
 
 const scheduledGroupQuestions = new Hono<{ Variables: AuthVariables }>()
 
-async function groupScope(c: Route, sessionId: string, bodyTeamId?: string) {
+function requireQuestionSignIn(c: Route) {
   if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
     throw new AppError(403, 'forbidden', 'Sign in to schedule questions')
+}
+
+async function groupScope(c: Route, sessionId: string, bodyTeamId?: string) {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId))
 
   if (!teamId) throw new AppError(404, 'not_found', 'Group unavailable')
@@ -41,6 +44,7 @@ const present = (row: Reminder) => ({
 })
 
 scheduledGroupQuestions.get('/conversations/:sessionId/scheduled-questions', async (c) => {
+  requireQuestionSignIn(c)
   const scope = await groupScope(c, c.req.param('sessionId'))
 
   return c.json({
@@ -50,6 +54,7 @@ scheduledGroupQuestions.get('/conversations/:sessionId/scheduled-questions', asy
 })
 
 scheduledGroupQuestions.post('/conversations/:sessionId/scheduled-questions', async (c) => {
+  requireQuestionSignIn(c)
   if (!questionEnabled()) throw new AppError(404, 'not_found', 'Scheduling is unavailable')
   const body = questionRequest.safeParse(await c.req.json().catch(() => null))
 
@@ -63,6 +68,7 @@ scheduledGroupQuestions.post('/conversations/:sessionId/scheduled-questions', as
 scheduledGroupQuestions.delete(
   '/conversations/:sessionId/scheduled-questions/:questionId',
   async (c) => {
+    requireQuestionSignIn(c)
     const scope = await groupScope(c, c.req.param('sessionId'))
 
     return c.json(present(await cancelGroupQuestion(scope, c.req.param('questionId'))))
