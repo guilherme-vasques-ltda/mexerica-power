@@ -76,8 +76,7 @@ function OwnedChoice({
   const entry = proposed && !comesBack(proposed.specialist.botId) ? proposed : undefined
   const suggested = page && !entry && !topic.isError ? topic.data?.suggestion : undefined
   // Text being reviewed stays on screen until the person closes it. The server still decides.
-  const suggestion =
-    reviewing ?? (suggested && !comesBack(suggested.botId) ? suggested : undefined)
+  const suggestion = reviewing ?? (suggested && !comesBack(suggested.botId) ? suggested : undefined)
 
   const dismiss = (id: string) => {
     ignoreOffer(teamId, userId, id)
@@ -151,12 +150,7 @@ function OwnedChoice({
 
     offer = (
       <SpecialistReview
-        key={JSON.stringify([
-          proposal.id,
-          specialist.botId,
-          proposal.role,
-          proposal.createdAt,
-        ])}
+        key={JSON.stringify([proposal.id, specialist.botId, proposal.role, proposal.createdAt])}
         stillEnrolled={stillEnrolled}
         offer={{
           name: specialist.name,

@@ -20,9 +20,7 @@ import type { Origin } from './eligibility'
 import type { BergaScope } from '../marker'
 
 type Choice = { id: string; botId: string; locale: string } & (
-  | { action: 'dismiss' }
-  | { action: 'continue' }
-  | { action: 'consult'; reviewed: string }
+  { action: 'dismiss' } | { action: 'continue' } | { action: 'consult'; reviewed: string }
 )
 
 async function suggestion(scope: BergaScope, origin: Origin, locale: string) {
@@ -77,10 +75,7 @@ export async function answerSpecialist(scope: BergaScope, sessionId: string, cho
   const origin = await privateOrigin(scope, sessionId)
   const latest = origin && (await latestRequest(scope, origin))
 
-  if (
-    !latest ||
-    selectionId(scope, sessionId, latest.messageId, latest.text) !== choice.id
-  )
+  if (!latest || selectionId(scope, sessionId, latest.messageId, latest.text) !== choice.id)
     throw suggestionChanged()
   const { id: _id, botId, action: decision } = choice
   const base = { ...scope, _id, sessionId, botId, decision, createdAt: new Date() }
@@ -112,40 +107,37 @@ export async function answerSpecialist(scope: BergaScope, sessionId: string, cho
       'Review the request and remove links, account details and secrets.',
     )
 
-  await deliverOnce(
-    await reserve({ ...base, reviewedHash, done: false }),
-    async (aboutToSend) => {
-      const current = await privateOrigin(scope, sessionId)
-      const verified = current && (await suggestion(scope, current, locale))
+  await deliverOnce(await reserve({ ...base, reviewedHash, done: false }), async (aboutToSend) => {
+    const current = await privateOrigin(scope, sessionId)
+    const verified = current && (await suggestion(scope, current, locale))
 
-      if (!current || verified?.id !== _id || verified.target.botId !== botId)
-        throw suggestionChanged()
-      await aboutToSend()
-      try {
-        await specialistDelivery.consult(
-          {
-            ...scope,
-            sessionId: current.bot.sessionId,
-            originChannelId: current.channelId,
-            locale,
-          },
-          `specialist:${_id}`,
-          [{ botId, title: verified.target.name, prompt: reviewed }],
-          undefined,
-          { returnToOrigin: true },
-        )
-      } catch (cause) {
-        // The request may already be running. Its key makes the same text safe to send again.
-        throw new AppError(
-          409,
-          'specialist_unconfirmed',
-          'Could not confirm the consultation. Keep the text and try again.',
-          undefined,
-          { cause },
-        )
-      }
-    },
-  )
+    if (!current || verified?.id !== _id || verified.target.botId !== botId)
+      throw suggestionChanged()
+    await aboutToSend()
+    try {
+      await specialistDelivery.consult(
+        {
+          ...scope,
+          sessionId: current.bot.sessionId,
+          originChannelId: current.channelId,
+          locale,
+        },
+        `specialist:${_id}`,
+        [{ botId, title: verified.target.name, prompt: reviewed }],
+        undefined,
+        { returnToOrigin: true },
+      )
+    } catch (cause) {
+      // The request may already be running. Its key makes the same text safe to send again.
+      throw new AppError(
+        409,
+        'specialist_unconfirmed',
+        'Could not confirm the consultation. Keep the text and try again.',
+        undefined,
+        { cause },
+      )
+    }
+  })
 
   return {}
 }

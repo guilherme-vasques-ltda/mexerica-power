@@ -1,9 +1,7 @@
 export type TopicReason = 'sales' | 'scheduling' | 'billing'
 
 export type TopicChoice = { id: string; botId: string } & (
-  | { action: 'dismiss' }
-  | { action: 'continue' }
-  | { action: 'consult'; reviewed: string }
+  { action: 'dismiss' } | { action: 'continue' } | { action: 'consult'; reviewed: string }
 )
 
 export type TopicOperation =
