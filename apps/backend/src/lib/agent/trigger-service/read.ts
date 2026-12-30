@@ -4,9 +4,10 @@ import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { canCopyAutomation } from '@/mexerica/automation-copy/policy'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
-import { readableNewsDestinations } from '@/mexerica/news-only/delivery-view'
-import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
+import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
+import { readableNewsDestinations } from '@/mexerica/news-only/delivery-view'
+import { routineEmailAvailable } from '@/mexerica/routine-notices/availability'
 
 import { getConversationBySessionId } from '../db'
 import { readsConversation } from '../db/access'
@@ -21,14 +22,11 @@ import { triggerListFilter } from './list-filter'
 import { triggerScheduleDescription } from './schedule-description'
 import { findManagedTrigger, parseTriggerId, serializeTrigger } from './shared'
 
-import type { TriggerActor } from '../trigger-access'
+import type { TriggerActor, TriggerActorContext } from '../trigger-access'
 import type { SerializedTrigger } from './shared'
 
 export async function listTriggers(
-  scope: {
-    userId: string
-    teamId?: string
-  },
+  scope: Pick<TriggerActorContext, 'userId' | 'teamId' | 'agentCaller'>,
   targetSessionId?: string,
 ) {
   if (scope.teamId) await assertTeamMember(scope)
@@ -87,6 +85,7 @@ export async function getTrigger(
     canRunNow?: true
     timeoutEditable?: false
     quoteEditable?: true
+    completionNoticeOffered?: true
   }
 > {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
@@ -109,6 +108,13 @@ export async function getTrigger(
     canManage,
     ...(canManage && canCopyAutomation(trigger) ? { canCopy: true as const } : {}),
     ...(await quoteCapability(trigger, actor)),
+    ...(canManage &&
+    trigger.triggerType === 'cron' &&
+    (routineEmailAvailable() || trigger.completionEmail) &&
+    typeof actor !== 'string' &&
+    !actor.agentCaller
+      ? { completionNoticeOffered: true as const }
+      : {}),
     // Mexerica (MEP-1780): tells the apps this server runs one press once, paused or not.
     ...(canManage ? { canRunNow: true as const } : {}),
     ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),

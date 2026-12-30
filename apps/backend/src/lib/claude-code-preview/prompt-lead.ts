@@ -13,6 +13,7 @@ export async function promptLead(
   args: PromptTurnArgs,
   fresh: boolean,
   hasAttachments: boolean,
+  putBack: (() => Promise<unknown>)[] = [],
 ) {
   // Mexerica (MEP-1981): Codex reads a command only in the prompt's first block, so a compaction goes
   // alone; what the lead would say stays pending for the next message.
@@ -38,10 +39,10 @@ export async function promptLead(
     hasAttachments
       ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
       : '',
-    await retractedPrompt(session, fresh),
+    await retractedPrompt(session, fresh, putBack),
     session.endpoint.provider === 'codex' ? '' : update.text,
     decisions,
-    await backgroundWorkPrompt(session, fresh, args),
+    await backgroundWorkPrompt(session, fresh, args, putBack),
   ]
     .filter(Boolean)
     .join('\n\n')

@@ -13,10 +13,7 @@ import type { AgentConversation } from '../../api/agent-types'
 const MAX_PAGES = 10
 
 /** Every page of the team's readable conversations with an open question. */
-async function listPending(
-  teamId: string,
-  includeOnboarding: boolean,
-): Promise<AgentConversation[]> {
+async function listPending(teamId: string): Promise<AgentConversation[]> {
   const conversations: AgentConversation[] = []
   let cursor: string | undefined
 
@@ -24,7 +21,8 @@ async function listPending(
     const listed = await api.agentListConversations(teamId, {
       scope: 'team',
       pendingDecision: true,
-      includeOnboarding,
+      // A chat answers its Bot's setup questions too; the Inbox sets those aside itself.
+      includeOnboarding: true,
       archived: 'exclude',
       limit: 100,
       cursor,
@@ -40,12 +38,10 @@ async function listPending(
   return conversations
 }
 
-export const inboxListingQuery = (teamId: string, includeOnboarding = false) =>
+export const inboxListingQuery = (teamId: string) =>
   queryOptions({
-    queryKey: includeOnboarding
-      ? [...queryKeys.inbox(teamId), 'onboarding']
-      : queryKeys.inbox(teamId),
-    queryFn: () => listPending(teamId, includeOnboarding),
+    queryKey: queryKeys.inbox(teamId),
+    queryFn: () => listPending(teamId),
     staleTime: 0,
   })
 

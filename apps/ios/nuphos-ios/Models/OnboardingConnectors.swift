@@ -24,8 +24,7 @@ enum OnboardingConnectors {
         let group: LocalizedStringResource
         let kind: Kind
         /// What the Bot offers to do once it is connected, for the greeting ("sum up your recent mail").
-        let task: String
-        let taskZh: String
+        let task: LocalizedStringResource
         /// The Try button's message: a read-only task, sent in the onboarding language.
         let tryPrompt: LocalizedStringResource
         /// The same task, for the Bot's instructions.
@@ -38,43 +37,43 @@ enum OnboardingConnectors {
     /// join when the phone can finish their sign-in.
     static let tools: [Tool] = [
         Tool(key: "gmail", title: "Gmail", logo: "logo-gmail", group: "Personal", kind: .personal,
-             task: "sum up your recent mail", taskZh: "整理最近的信",
+             task: "sum up your recent mail",
              tryPrompt: "Gmail is connected. Please sum up my three most recent emails without sending anything.",
              instruction: "sum up their three most recent emails without sending anything"),
         Tool(key: "google-drive", title: "Google Drive", logo: "logo-google-drive", group: "Personal", kind: .personal,
-             task: "find the documents you worked on recently", taskZh: "找出最近編輯過的文件",
+             task: "find the documents you worked on recently",
              tryPrompt: "Google Drive is connected. Please list up to three files I edited recently without changing anything.",
              instruction: "list up to three files they edited recently without changing anything"),
         Tool(key: "google-calendar", title: "Google Calendar", logo: "logo-google-calendar", group: "Personal", kind: .personal,
-             task: "see what’s coming up on your calendar", taskZh: "看看接下來的行程",
+             task: "see what’s coming up on your calendar",
              tryPrompt: "Google Calendar is connected. Please list my next three events without changing anything.",
              instruction: "list their next three events without changing anything"),
         Tool(key: "linear", title: "Linear", logo: "logo-linear", group: "Projects & tasks", kind: .team,
-             task: "see what’s on your to-do list", taskZh: "看看手上有哪些待辦",
+             task: "see what’s on your to-do list",
              tryPrompt: "Linear is connected. Please list up to three of my open issues.",
              instruction: "list up to three of their open issues"),
         Tool(key: "jira", title: "Jira", logo: "logo-jira", group: "Projects & tasks", kind: .team,
-             task: "see which tickets are assigned to you", taskZh: "看看指派給你的工單",
+             task: "see which tickets are assigned to you",
              tryPrompt: "Jira is connected. Please list up to three tickets assigned to me.",
              instruction: "list up to three tickets assigned to them"),
         Tool(key: "asana", title: "Asana", logo: "logo-asana", group: "Projects & tasks", kind: .team,
-             task: "see which tasks are on your plate", taskZh: "看看你手上的任務",
+             task: "see which tasks are on your plate",
              tryPrompt: "Asana is connected. Please list up to three of my open tasks.",
              instruction: "list up to three of their open tasks"),
         Tool(key: "trello", title: "Trello", logo: "logo-trello", group: "Projects & tasks", kind: .team,
-             task: "sum up what’s on your boards", taskZh: "整理看板上的卡片",
+             task: "sum up what’s on your boards",
              tryPrompt: "Trello is connected. Please sum up up to three cards on my boards.",
              instruction: "sum up up to three cards on their boards"),
         Tool(key: "plaud", title: "Plaud", logo: "logo-plaud", group: "Docs & knowledge", kind: .team,
-             task: "sum up your recent recordings", taskZh: "整理最近的錄音",
+             task: "sum up your recent recordings",
              tryPrompt: "Plaud is connected. Please sum up my most recent recording.",
              instruction: "sum up their most recent recording"),
         Tool(key: "github", title: "GitHub", logo: "logo-github", group: "Code", kind: .team,
-             task: "catch you up on recent pull requests and issues", taskZh: "整理最近的 PR 和 issue",
+             task: "catch you up on recent pull requests and issues",
              tryPrompt: "GitHub is connected. Please list up to three recent pull requests or issues that need my attention.",
              instruction: "list up to three recent pull requests or issues that need their attention"),
         Tool(key: "sentry", title: "Sentry", logo: "logo-sentry", group: "Monitoring", kind: .team,
-             task: "see which errors happened recently", taskZh: "看看最近發生了哪些錯誤",
+             task: "see which errors happened recently",
              tryPrompt: "Sentry is connected. Please list up to three recent unresolved errors.",
              instruction: "list up to three recent unresolved errors"),
     ]
@@ -114,49 +113,24 @@ enum OnboardingConnectors {
         tools.filter { picks.contains($0.key) && isConnectable($0, connectKeys: connectKeys) }
     }
 
-    /// Names as a sentence would list them: "A", "A and B", "A, B, and C" (zh-Hant: 「A、B 和 C」).
-    static func list(_ names: [String], traditionalChinese zh: Bool) -> String {
-        guard names.count > 1, let last = names.last else { return names.first ?? "" }
-        let head = names.dropLast()
-        if zh { return "\(head.joined(separator: "、")) 和 \(last)" }
-        return names.count == 2 ? "\(head[0]) and \(last)" : "\(head.joined(separator: ", ")), and \(last)"
-    }
-
-    /// The first message: who the Bot is, that the Box is a trial, then what to do first. Every
-    /// picked tool is named with its button; one pick says what the Bot will do with it.
-    static func greeting(traditionalChinese zh: Bool, connectors: [Tool]) -> String {
-        let introduction = zh
-            ? "歡迎！這是 Mexerica 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
-            : "Welcome! This is your first Box, a cloud computer from Mexerica. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
-        let trial = zh
-            ? "這台 Box 是暫時給你試用的。等你想繼續使用，我再帶你連接自己的 AI 訂閱或電腦。"
-            : "This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer."
-        return [introduction, trial, invitation(zh: zh, connectors: connectors)].joined(separator: "\n\n")
-    }
-
-    private static func invitation(zh: Bool, connectors: [Tool]) -> String {
-        guard let first = connectors.first else {
-            // No buttons to point at: nothing picked, so ask instead.
-            return zh ? "想先試哪件小事？" : "What would you like to try first?"
+    /// The first message, in the language of `bundle`: that the Box is a trial, then what to do first.
+    /// Every picked tool is named; the first one's task is the example.
+    static func greeting(connectors: [Tool], bundle: Bundle) -> String {
+        var invitation = String(localized: "What would you like to try first?", bundle: bundle)
+        if let first = connectors.first {
+            let names = connectors.map(\.title).joined(separator: ", ")
+            let task = String(localized: String.LocalizationValue(first.task.key), bundle: bundle)
+            invitation = String(localized: "You picked: \(names). Tap Connect below and we can try a small job with your trial credit, for example: \(task).", bundle: bundle)
         }
-        let google = connectors.contains { $0.kind == .personal }
-        if connectors.count == 1 {
-            let title = first.title
-            if zh {
-                let signIn = google ? "用你自己的 Google 帳號登入，" : ""
-                return "你剛才選了 \(title)。點下方的「連接 \(title)」，\(signIn)我就能用試用額度幫你\(first.taskZh)。"
-            }
-            return google
-                ? "You picked \(title). Tap Connect \(title) below, sign in with your own Google account, and I can use your trial credit to \(first.task)."
-                : "You picked \(title). Tap Connect \(title) below to try using your trial credit to \(first.task)."
+        var paragraphs = [
+            String(localized: "Welcome! This is your first Box, a Mexerica computer. It comes with free AI trial credit, so you can give me a small job and see what an Agent can do.", bundle: bundle),
+            String(localized: "This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer.", bundle: bundle),
+            invitation,
+        ]
+        if connectors.contains(where: { $0.kind == .personal }) {
+            paragraphs.append(String(localized: "Google tools sign in with your own Google account.", bundle: bundle))
         }
-        let names = list(connectors.map(\.title), traditionalChinese: zh)
-        let googleNote = google
-            ? (zh ? "Google 的工具會用你自己的 Google 帳號登入。" : " Google tools sign in with your own Google account.")
-            : ""
-        return zh
-            ? "你剛才選了 \(names)。點下方任一個「連接」按鈕，就能用試用額度一起跑一個小任務，例如\(first.taskZh)。\(googleNote)"
-            : "You picked \(names). Tap any Connect button below and we can try a small task with your trial credit, like having me \(first.task).\(googleNote)"
+        return paragraphs.joined(separator: "\n\n")
     }
 
     /// The onboarding part of the Bot's instructions, after its language and the template's own.

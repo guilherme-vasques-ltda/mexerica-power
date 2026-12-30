@@ -147,6 +147,8 @@ export async function publicationsOf(settings: Settings, owner: string) {
         ...shown,
         updatedAt: new Date(page.updated * 1000).toISOString(),
         ...(line?.deletingPage ? { deleting: true } : {}),
+        // The service still has the page, so its address opens until the deletion finishes.
+        ...(line?.deletingPage && known.has(page.id) ? { stillOnline: true } : {}),
         origin:
           line && latest && kept
             ? {

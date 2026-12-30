@@ -244,6 +244,7 @@ async function writeSkill(
     contentHash: skillContentHash(skill.files),
     fileHashes: skillFileHashes(skill.files),
     installedEtags: Object.fromEntries(saved.map((object) => [object.key, object.etag])),
+    linkedWithEdits: false,
     installedAt: new Date(),
     installedByUserId: context.actor.userId,
   })
@@ -284,11 +285,13 @@ export async function installGithubSkills(
     for (const { skill, replay } of chosen)
       if (!replay && (await skillPackageExists(scope, skill.name)))
         throw new AppError(409, 'skill_exists', 'A skill with this name already exists')
-    for (const { skill } of chosen)
+    for (const { skill } of chosen) {
+      await context.confirmAccess?.()
       await writeSkill(scope, source, archive.commitSha, skill, {
         ...context,
         mutationId: mutationOf(skill.name),
       })
+    }
   } finally {
     await release()
   }

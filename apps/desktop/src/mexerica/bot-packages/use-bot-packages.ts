@@ -5,6 +5,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { useBotTopicOf } from '../bot-topics/topicOf'
+import { cachedSwitch } from '../cached-switch'
 import { catalogStartRoute } from '../composio/contract'
 import {
   useCatalogCapabilities,
@@ -12,13 +13,20 @@ import {
   useStartCatalogConnection,
 } from '../composio/use-catalog'
 
-import { parseBotPackage, parseInstalledBots, parsePackagesOffer } from './contract'
+import {
+  parseBotPackage,
+  parseInstalledBots,
+  parsePackagesOffer,
+  parseRoutineReviewOffer,
+} from './contract'
 import { packageText } from './texts'
 
 import type { PackageAnswer, PackageItem, PackageNote } from './contract'
 
 const PATH = '/agent/mexerica-bot-packages'
 const OFFER_MS = 5 * 60 * 1000
+
+export const packageRoutineReview = cachedSwitch('mexerica.bot-packages.routine-review')
 
 function bodyOf(answer: PackageAnswer): unknown {
   if (!answer.ok)
@@ -33,33 +41,34 @@ const statusOf = (error: unknown) => (error as { status?: unknown } | null)?.sta
 const packagesKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'mexerica-bot-packages'] as const
 
-/** The packages to offer: none until the server says it can take a complete one. */
-export function useBotPackages() {
+function usePackageCatalog() {
   const user = useCurrentUser()
 
-  return (
-    useQuery(
-      {
-        queryKey: ['user', user?.id, 'mexerica-bot-packages'] as const,
-        queryFn: async () => {
-          const offered = await request('GET', '/capabilities').then(
-            parsePackagesOffer,
-            () => false,
-          )
+  return useQuery(
+    {
+      queryKey: ['user', user?.id, 'mexerica-bot-packages'] as const,
+      queryFn: async () => {
+        const offered = await request('GET', '/capabilities').catch(() => undefined)
 
-          return offered ? await window.api.mexericaBotPackages() : []
-        },
-        staleTime: OFFER_MS,
-        retry: false,
-        enabled: Boolean(user?.id),
+        return {
+          cards: parsePackagesOffer(offered) ? await window.api.mexericaBotPackages() : [],
+          routineReview: parseRoutineReviewOffer(offered),
+        }
       },
-      queryClient,
-    ).data ?? []
-  )
+      staleTime: OFFER_MS,
+      retry: false,
+      enabled: Boolean(user?.id),
+    },
+    queryClient,
+  ).data
 }
 
-function useInstalled(teamId: string, enabled: boolean) {
-  const { data = [] } = useQuery(
+/** The packages to offer: none until the server says it can take a complete one. */
+export const useBotPackages = () => usePackageCatalog()?.cards ?? []
+export const useRoutineReviewOffer = () => usePackageCatalog()?.routineReview === true
+
+export function useInstalledPackages(teamId: string, enabled = true) {
+  return useQuery(
     {
       queryKey: [...packagesKey(teamId), 'installed'],
       queryFn: async () =>
@@ -70,12 +79,10 @@ function useInstalled(teamId: string, enabled: boolean) {
     },
     queryClient,
   )
-
-  return data
 }
 
 export const useInstalledBots = (teamId: string, packageId: string, enabled = true) =>
-  useInstalled(teamId, enabled).filter((bot) => bot.packageId === packageId)
+  useInstalledPackages(teamId, enabled).data?.filter((bot) => bot.packageId === packageId) ?? []
 
 const NONE: PackageItem[] = []
 
@@ -83,8 +90,8 @@ const NONE: PackageItem[] = []
 export function usePackageCommands(teamId = '', conversation = '') {
   const own = useBotTopicOf(conversation || null) ?? conversation
   const offered = useBotPackages().length > 0
-  const installed = useInstalled(teamId, offered && teamId !== '')
-  const has = installed.some((entry) => entry.botId === own)
+  const installed = useInstalledPackages(teamId, offered && teamId !== '')
+  const has = installed.data?.some((entry) => entry.botId === own) ?? false
 
   return useBotPackage(teamId, own, has).data?.commands ?? NONE
 }

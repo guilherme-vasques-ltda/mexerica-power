@@ -8,6 +8,7 @@ import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 
+import { endSetAside } from '../../credential-ends'
 import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
@@ -229,6 +230,9 @@ export async function originErasurePass(now = new Date()) {
 
   await finishRemovedUse().catch((error: unknown) => {
     logError('gestao.removal.cleanup_failed', error)
+  })
+  await endSetAside().catch((error: unknown) => {
+    logError('personal_credential.end_failed', error)
   })
   if (!enabled) return
   try {

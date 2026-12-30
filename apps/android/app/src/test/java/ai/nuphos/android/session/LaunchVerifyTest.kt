@@ -74,6 +74,8 @@ class LaunchVerifyTest {
         settle()
         Http.client = clientBefore
         AiAccess.clear()
+        LaunchTerms.preferences(app).clear()
+        LaunchLists.preferences(app).forget(token)
     }
 
     private fun until(what: String, ok: () -> Boolean) {
@@ -235,6 +237,140 @@ class LaunchVerifyTest {
         assertEquals(6, asked.size)
     }
 
+    @Test fun anOfflineLaunchWaitsForTheConnectionAndOpensHome() {
+        launch()
+        answer(ME, OFFLINE)
+        until("waiting") { auth.waitingForConnection }
+        auth.reconnect()
+        auth.reconnect()
+        assertTrue(auth.reconnecting)
+        answer(ME, OFFLINE, nth = 2)
+        until("still waiting") { !auth.reconnecting }
+        assertTrue(auth.waitingForConnection)
+        assertEquals("one retry at a time", 2, count(ME))
+        for (nth in 1..2) { answer(AI, OFFLINE, nth = nth); answer(LEGAL, OFFLINE, nth = nth) }
+        auth.reconnect()
+        answer(AI, 200, ai(true), nth = 3)
+        answer(LEGAL, 200, legal(true), nth = 3)
+        answer(ME, 200, user(), nth = 3)
+        until("Home") { home && !auth.reconnecting }
+        assertFalse(auth.waitingForConnection)
+    }
+
+    @Test fun comingBackOfflineKeepsHome() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(true))
+        answer(ME, 200, user())
+        until("Home") { home }
+        val revision = AiAccess.revision
+        auth.onHostResumed()
+        answer(AI, OFFLINE, nth = 2)
+        answer(LEGAL, OFFLINE, nth = 2)
+        until("unverified") { auth.unverified && !auth.consentBusy && !auth.legalConsentBusy }
+        assertTrue(home)
+        assertFalse(auth.waitingForConnection)
+        assertEquals("the open chats were closed", revision, AiAccess.revision)
+        auth.reconnect()
+        answer(ME, 200, user(), nth = 2)
+        answer(AI, 200, ai(true), nth = 3)
+        answer(LEGAL, 200, legal(true), nth = 3)
+        until("confirmed") { home && !auth.unverified && !auth.legalConsentBusy }
+    }
+
+    private fun keepTerms(user: String = ada.id, lists: Boolean = true) {
+        LaunchTerms.preferences(app).remember(token, user)
+        if (lists) LaunchLists.preferences(app).remember(token, LaunchLists.Lists(ai.nuphos.android.model.Team("team", "Example Labs")))
+    }
+    private val termsKept get() = LaunchTerms.preferences(app).accepted(token, ada.id)
+
+    @Test fun aKeptAcceptanceOpensHomeOfflineAndIsConfirmedLater() {
+        keepTerms()
+        launch()
+        assertTrue("Home waited for the server", home && auth.legalConsentFromDevice)
+        answer(AI, OFFLINE); answer(LEGAL, OFFLINE); answer(ME, OFFLINE)
+        until("unverified") { auth.unverified }
+        settle()
+        assertTrue(home && !auth.reconnecting && termsKept)
+        auth.reconnect()
+        answer(ME, 200, user(), nth = 2)
+        answer(AI, 200, ai(true), nth = 2)
+        answer(LEGAL, 200, legal(true), nth = 2)
+        until("confirmed") { !auth.legalConsentFromDevice }
+        settle()
+        assertTrue(home && !auth.unverified && termsKept)
+    }
+
+    @Test fun termsAskedForCoverHomeThoughTheUserCannotBeRead() {
+        keepTerms()
+        launch()
+        answer(LEGAL, 200, legal(false))
+        until("the Terms cover Home") { !home }
+        answer(AI, OFFLINE); answer(ME, OFFLINE)
+        settle()
+        assertFalse(home || auth.waitingForConnection || termsKept)
+        assertEquals(false, auth.legalConsentStatus?.allAccepted)
+    }
+
+    @Test fun withdrawnAiConsentCoversHomeThoughTheUserCannotBeRead() {
+        keepTerms()
+        launch()
+        answer(AI, 200, ai(false))
+        until("the notice covers Home") { !home }
+        answer(LEGAL, OFFLINE); answer(ME, OFFLINE)
+        settle()
+        assertFalse(home || auth.aiAllowed || termsKept)
+    }
+
+    @Test fun aRefusalCoversHomeOpenedFromTheDevice() {
+        keepTerms()
+        launch()
+        LegalConsentRefresh.onForbidden(token, """{"error":{"code":"legal_consent_required"}}""")
+        answer(LEGAL, OFFLINE, nth = 2)
+        until("Home is covered") { !home && auth.waitingForConnection }
+        answer(LEGAL, OFFLINE); answer(AI, OFFLINE); answer(ME, OFFLINE)
+        settle()
+        assertFalse(home || termsKept)
+    }
+
+    @Test fun aKeptAcceptanceNeedsItsAccountAndListsToShow() {
+        keepTerms(user = "synthetic-other")
+        launch()
+        assertFalse(home)
+    }
+
+    @Test fun aKeptAcceptanceWithoutListsWaitsForTheServer() {
+        keepTerms(lists = false)
+        launch()
+        assertFalse(home)
+    }
+
+    @Test fun onlyTheServersYesIsKept() {
+        launch()
+        answer(AI, 200, ai(true)); answer(LEGAL, 404); answer(ME, 200, user())
+        until("Home") { home }
+        assertFalse("an older server's silence was kept", termsKept)
+        auth.loadLegalConsent()
+        answer(LEGAL, 200, legal(true), nth = 2)
+        until("kept") { termsKept }
+        auth.signOut()
+        settle()
+        assertFalse(termsKept)
+    }
+
+    @Test fun pendingConsentIsNotAMissingConnection() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(false))
+        answer(ME, 200, user())
+        until("pending") { auth.legalConsentLoaded }
+        auth.loadLegalConsent()
+        answer(LEGAL, OFFLINE, nth = 2)
+        until("the failure") { auth.legalConsentError != null }
+        assertFalse(auth.waitingForConnection)
+        assertFalse(home)
+    }
+
     @Test fun withdrawnAiConsentKnownWithTheUserNeverShowsHome() {
         launch()
         answer(LEGAL, 200, legal(true))
@@ -315,6 +451,19 @@ class LaunchVerifyTest {
         answer(LEGAL, 200, legal(false), nth = 2)
         until("new consent displayed") { auth.legalConsentLoaded && !auth.legalConsentAccepted }
         assertFalse(home)
+    }
+
+    @Test fun aRefusalWithTheTermsOnScreenLeavesThemAsTheyAre() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(false))
+        answer(ME, 200, user())
+        until("the Terms") { auth.legalConsentLoaded }
+        settle()
+        LegalConsentRefresh.onForbidden(token, """{"error":{"code":"legal_consent_required"}}""")
+        settle()
+        assertTrue("the Terms left the screen", auth.legalConsentLoaded)
+        assertEquals("asked again", 1, count(LEGAL))
     }
 
     @Test fun aBackgroundedAppChecksTheNewConsentWhenItResumes() {

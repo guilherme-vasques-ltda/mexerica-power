@@ -10,9 +10,10 @@ import { t } from '../../i18n'
 import { DiffLine } from './ChangedFile'
 import { openOnGithub } from './openOnGithub'
 import { PullRequestActions } from './PullRequestActions'
-import { humanize } from './pullRequestChecks'
 import { PullRequestMergeBox } from './PullRequestMergeBox'
+import { reviewVersion } from './pullRequestReviews'
 import { PullRequestSidebar } from './PullRequestSidebar'
+import { ReviewVersionNote } from './ReviewVersionNote'
 import { TONE_BADGE } from './toneClasses'
 
 import type {
@@ -139,21 +140,35 @@ function CommentCard({ comment }: { comment: GithubPRComment }) {
   )
 }
 
-function reviewVerb(state: string): { label: string; tone: StatusTone } {
+function reviewVerb(state: string): { label: string; badge: string; tone: StatusTone } {
   switch (state.toUpperCase()) {
     case 'APPROVED':
-      return { label: t('approved these changes'), tone: 'success' }
+      return { label: t('approved these changes'), badge: t('Approved'), tone: 'success' }
     case 'CHANGES_REQUESTED':
-      return { label: t('requested changes'), tone: 'error' }
+      return { label: t('requested changes'), badge: t('Requested changes'), tone: 'error' }
     case 'DISMISSED':
-      return { label: t('left a review that was dismissed'), tone: 'neutral' }
+      return {
+        label: t('left a review that was dismissed'),
+        badge: t('Review dismissed'),
+        tone: 'neutral',
+      }
     default:
-      return { label: t('reviewed'), tone: 'neutral' }
+      return { label: t('reviewed'), badge: t('Commented'), tone: 'neutral' }
   }
 }
 
-function ReviewCard({ review, at }: { review: GithubPRReview; at: string }) {
+function ReviewCard({
+  review,
+  at,
+  pullRef,
+}: {
+  review: GithubPRReview
+  at: string
+  pullRef: GithubPullRef
+}) {
   const verb = reviewVerb(review.state)
+  const version = reviewVersion(review, pullRef.headSha)
+  const dismissed = review.state.toUpperCase() === 'DISMISSED'
 
   return (
     <Card
@@ -161,7 +176,7 @@ function ReviewCard({ review, at }: { review: GithubPRReview; at: string }) {
         <AuthorLine
           name={review.author}
           avatarUrl={review.authorAvatarUrl}
-          verb={verb.label}
+          verb={version === 'current' || dismissed ? verb.label : t('reviewed')}
           at={at}
         />
       }
@@ -169,13 +184,16 @@ function ReviewCard({ review, at }: { review: GithubPRReview; at: string }) {
         <span
           className={clsx(
             'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize ring-1 ring-inset',
-            TONE_BADGE[verb.tone],
+            TONE_BADGE[version === 'current' ? verb.tone : 'neutral'],
           )}
         >
-          {humanize(review.state.toLowerCase())}
+          {verb.badge}
         </span>
       }
     >
+      {!dismissed && version !== 'current' && (
+        <ReviewVersionNote review={review} pullRef={pullRef} version={version} />
+      )}
       {review.body?.trim() ? <Markdown>{review.body}</Markdown> : null}
     </Card>
   )
@@ -227,18 +245,22 @@ function CommitsCard({ commits }: { commits: GithubPRCommit[] }) {
 }
 
 export function PullRequestConversation({
+  hidden,
   pull,
   status,
   pullRef,
+  canUseCurrentVersion,
   onChanged,
 }: {
+  hidden: boolean
   pull: GithubPRDetail
   status: PullRequestStatus
   pullRef: GithubPullRef
+  canUseCurrentVersion: boolean
   onChanged: () => void
 }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+    <div hidden={hidden} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="mx-auto max-w-3xl space-y-4 px-3 py-3 @sm:px-4 @sm:py-4 @xl:px-5 @xl:py-5">
         <PullRequestSidebar pull={pull} reviewers={status.review.reviewers} />
         <main className="min-w-0 space-y-4">
@@ -258,11 +280,17 @@ export function PullRequestConversation({
                 key={`review-${String(item.review.id)}`}
                 review={item.review}
                 at={item.at}
+                pullRef={pullRef}
               />
             )
           })}
           <PullRequestMergeBox pull={pull} status={status} />
-          <PullRequestActions pull={pull} pullRef={pullRef} onChanged={onChanged} />
+          <PullRequestActions
+            pull={pull}
+            pullRef={pullRef}
+            canUseCurrentVersion={canUseCurrentVersion}
+            onChanged={onChanged}
+          />
         </main>
       </div>
     </div>

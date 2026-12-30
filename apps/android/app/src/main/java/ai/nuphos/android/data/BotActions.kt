@@ -1,9 +1,27 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 private typealias Request = suspend (String, String, String, List<Pair<String, String>>, JsonValue?) -> String
+private typealias Upload = suspend (String, String, String, List<Pair<String, String>>, ByteArray) -> String
 
 /** Creating Bots and their 1:1 chats, and turning a Task into a Bot and back. */
 object BotActions {
+    /**
+     * `PUT …/avatar/image`: a photo for a Bot's face, as Desktop uploads it. The backend re-encodes it
+     * to a 256px WebP; this returns the URL it now serves it from.
+     */
+    suspend fun uploadPhoto(
+        token: String,
+        team: String,
+        session: String,
+        image: ByteArray,
+        upload: Upload = { method, path, bearer, query, bytes -> AgentChatApi.send(method, path, bearer, query, encodedPath = true, image = bytes, timeoutSeconds = 60) },
+    ): String {
+        val response = upload("PUT", "agent/conversations/${ConversationActions.segment(session)}/avatar/image", token,
+            listOf("teamId" to team), image)
+        return JsonValue.parse(response)?.get("avatar")?.stringValue?.takeIf { it.isNotEmpty() } ?: throw NuphosApi.Failure.InvalidResponse
+    }
+
     /** `POST /agent/bots`: a Bot with the picked name and face, on the runtime a new chat would use. */
     suspend fun create(token: String, team: String, title: String, avatar: String,
         runtimeId: String? = null, agentRuntime: String? = null, runtimeLabel: String? = null,
@@ -36,9 +54,11 @@ object BotActions {
     }
 
     /** The rest of it: the Bot in the chat. A retry adds to the same chat instead of making another. */
-    suspend fun addBot(token: String, team: String, channel: String, botId: String, request: Request = AgentChatApi::send) {
+    suspend fun addBot(token: String, team: String, channel: String, botId: String, noticed: Boolean = false, request: Request = AgentChatApi::send) {
+        val id = "sessionId" to JsonValue.Str(botId)
+        val body = if (noticed) JsonValue.obj(id, "ownerReadsNoticed" to JsonValue.Bool(true)) else JsonValue.obj(id)
         request("POST", "agent/conversations/${ConversationActions.segment(channel)}/agents", token,
-            listOf("teamId" to team), JsonValue.obj("sessionId" to JsonValue.Str(botId)))
+            listOf("teamId" to team), body)
     }
 
     /** `DELETE …/agents/<id>`: the chat's owner, or the Bot's, takes it out of the chat. */

@@ -14,6 +14,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { queueToken, sentBy } from '@/mexerica/queue-sender'
 import { storedMessageBody } from '@/mexerica/stored-message-text'
 import { mcpMayReach } from '@/routes/mcp/reserved'
 import { queued, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
@@ -128,7 +129,7 @@ export async function nuphosListQueue(
     queued: (await queued(conversation)).map((message) => ({
       queued_id: message.id,
       text: storedMessageBody(message.renderedText, message.metadata),
-      mine: (message.actorUserId ?? owner) === ctx.userId,
+      mine: sentBy(message, owner, ctx.userId, queueToken(ctx)),
       received_at: new Date(message.receivedAt).toISOString(),
     })),
   })
@@ -144,7 +145,7 @@ export async function nuphosRemoveQueued(
   if (isError(conversation)) return conversation
   if (!queuedId) return toolError('`queued_id` is required. See nuphos_list_queue.')
   try {
-    const message = await takeOwnQueued(conversation, ctx.userId, queuedId)
+    const message = await takeOwnQueued(conversation, ctx.userId, queuedId, queueToken(ctx))
 
     // What waited behind it may run now.
     if (message.computerWait) computerWaitEnded(conversation.userId, conversation.sessionId)

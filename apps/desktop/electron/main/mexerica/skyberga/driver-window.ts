@@ -221,7 +221,7 @@ export function createDriverWindowObserver(
 /** The controller admits the surface before this AX-only locator runs and again before pixels. */
 export function createDriverPointPinLocator(
   read: DriverRead,
-  frontmost: (expected: SurfaceIdentity) => Metadata | null,
+  frontmost: (expected: SurfaceIdentity, signal: AbortSignal) => WindowLook,
   cursor: () => { x: number; y: number },
   monotonicNow = () => performance.now(),
 ): PointPinCapture['locate'] {
@@ -230,7 +230,7 @@ export function createDriverPointPinLocator(
   return async (grant, expected, region, signal, aim) => {
     const snapshot = await readDriverWindow(
       read,
-      () => frontmost(expected),
+      () => frontmost(expected, signal),
       expected,
       grant.sessionId,
       signal,

@@ -2,6 +2,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
+import { COPY_TRANSFER_ARG, COPY_TRANSFER_CHANNEL } from '../shared/mexerica/copy-transfer.ts'
 import { clockPreloadApi } from './mexerica/clock-format-preload'
 import { draftPreloadApi } from './mexerica/draft-preload'
 import { metaPdfApi } from './mexerica/meta-pdf-preload'
@@ -49,6 +50,8 @@ import { windowSessionApi } from './preload-parts/api-window-session'
 import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
+import type { CopyTransferSource } from '../shared/mexerica/copy-transfer.ts'
+
 const api = {
   metaPdf: metaPdfApi,
   clock: clockPreloadApi,
@@ -67,6 +70,12 @@ const api = {
   ...cloudflareApi,
   ...cloudAccountsApi,
   ...databasesApi,
+  ...(process.argv.includes(COPY_TRANSFER_ARG)
+    ? {
+        fileTransferCopyOne: (source: CopyTransferSource) =>
+          ipcRenderer.invoke(COPY_TRANSFER_CHANNEL, source),
+      }
+    : {}),
   ...deviceApi,
   ...awsApi,
   ...cloudOpsApi,

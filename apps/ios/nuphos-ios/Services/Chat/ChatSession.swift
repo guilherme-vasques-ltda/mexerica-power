@@ -507,6 +507,13 @@ final class ChatSession {
         } catch {
             // A failed reread keeps the transcript already shown.
             readFailed = !Task.isCancelled
+            // Except one only this device still has, of a chat the server refuses.
+            if fromDevice, NuphosAPI.refusesChat(error) {
+                fromDevice = false
+                loaded = false
+                messages = []
+                lastSyncedSignature = signature()
+            }
             guard !loaded, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
             loadError = error.localizedDescription
             loaded = true

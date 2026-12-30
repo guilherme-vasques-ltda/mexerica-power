@@ -56,7 +56,7 @@
     <string name="onboarding_tools_monitoring">Monitoreo rehegua</string>
     <string name="onboarding_tools_more">AWS, Grafana, base de datos ha 20+ hetave oñembojoaju Nuphos guive ne komputadórape.</string>
     <string name="onboarding_notifications_title">Eikuaa araka\'épa nde Agente oikotevẽ nderehe</string>
-    <string name="onboarding_notifications_detail">Eguereko marandu’i Agente opa vove térã oikotevẽ vove ñembohovái.</string>
+    <string name="onboarding_notifications_detail">Eguereko marandu’i ne Agente rembiapo opa vove térã oikotevẽ vove ñembohovái, ha embohovái upégui voi.</string>
     <string name="onboarding_notifications_date">Viernes 20 jasyporundy</string>
     <string name="onboarding_notifications_now">ko’ágã</string>
     <string name="onboarding_notifications_standup_done">Ojejapo. 5 punto clave ha 2 ítem acción rehegua.</string>
@@ -75,11 +75,11 @@
     <string name="onboarding_claim_detail_offer">Mexerica oĩma pype, ne Agente-kuéra ikatu oñepyrũ pya’e. Ikatu avei embojoaju ne computadora.</string>
     <string name="onboarding_claim_detail_offer_opencode">OpenCode oĩma pype, ne Agente-kuéra ikatu oñepyrũ pya’e. Ikatu avei embojoaju ne computadora.</string>
     <string name="onboarding_claim_detail_claimed">Oñembosako’i hína…</string>
-    <string name="onboarding_claim_detail_starting">Eiporavo rova ne Agente-pe g̃uarã.</string>
+    <string name="onboarding_claim_detail_starting">Oñepyrũ aja, eiporavo rova ne Agente peteĩhápe g̃uarã.</string>
     <string name="onboarding_claim_detail_slow">Ikatu eku’e. Computadora oñepyrũ hína.</string>
     <string name="onboarding_claim_detail_ready">Eme’ẽ téra ne Agente peteĩhápe.</string>
     <string name="onboarding_claim_detail_naming">Ikatu remoambue hova ha héra oimeha ára.</string>
-    <string name="onboarding_claim_detail_created">Ne Agente peteĩha oĩma.</string>
+    <string name="onboarding_claim_detail_created">Ne Agente peteĩha oĩma ne computadora-pe, oĩmbáma omba’apo hag̃ua.</string>
     <string name="onboarding_claim_claim">Ejagarra che computadora</string>
     <string name="onboarding_claim_create">Omoheñói</string>
     <string name="onboarding_claim_creating">Omohenda nde Agente...</string>
@@ -100,7 +100,7 @@
     <string name="onboarding_claim_check_connecting">Ojoaju hína Nuphos ndive</string>
     <string name="onboarding_claim_slow">Ogueraha areve</string>
     <string name="onboarding_claim_ready">Oĩma preparádo</string>
-    <string name="onboarding_claim_instabox_body">InstaBox omongu’e computadoras. Ne Nuphos computadora ha’e peteĩ.</string>
+    <string name="onboarding_claim_instabox_body">InstaBox omongu’e computadora-kuéra. Ne Nuphos computadora ha’e peteĩva umíva apytégui, upévare ne Agente-kuéra oñongatu imba’e’oka ha hembipuru peteĩ hendápe ha omba’apo meme ne teléfono oñemboty jave.</string>
     <string name="onboarding_claim_instabox_visit">Eike instabox.sh-pe</string>
     <string name="onboarding_claim_failed">Computadora gratis noñepyrũri. Eiporu ne mba’e.</string>
     <string name="onboarding_claim_nubie_failed">Ndaikatúi oñemboheko Mexeriquinha. Eha’ã jey.</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub ojoaju. Ehechauka mbohapy pull request térã issue ipaháva.</string>
     <string name="onboarding_try_prompt_sentry">Sentry ojoaju. Ehechauka mbohapy javy ipaháva.</string>
     <string name="my_workspace">Che mba’apoha renda</string>
+    <string name="onboarding_greeting_box">Eg̃uahẽporãite! Kóva ha’e ne Box peteĩha, peteĩ Mexerica computadora. Oguereko crédito IA rehegua gratis reipuru hag̃ua ñeha’ãrã: eme’ẽ chéve peteĩ tembiapo michĩva ha ehecha mba’épa ikatu ojapo peteĩ Agente.</string>
+    <string name="onboarding_greeting_trial">Ko Box oĩ peteĩ ñeha’ã sapy’aguápe g̃uarã. Reku’eséramo tenonde, ikatu roipytyvõ rembojuaju hag̃ua ne IA suscripción térã ne computadóra teete.</string>
+    <string name="onboarding_greeting_ask">Mba’épa reñeha’ãse raẽ?</string>
+    <string name="onboarding_greeting_picked">Reiporavo: %1$s. Epoko Ombojoaju rehe iguýpe ha ikatu ñañeha’ã peteĩ tembiapo michĩva ne crédito ñeha’ãrã reheve, techapyrã: %2$s.</string>
+    <string name="onboarding_greeting_google">Google rembipurukuéra oike ne cuenta Google teete rupive.</string>
+    <string name="onboarding_task_gmail">amombyky ne correo ipahaguéva</string>
+    <string name="onboarding_task_google_drive">ajuhu umi kuatia remba’apo ramoite hague</string>
+    <string name="onboarding_task_google_calendar">ahecha mba’épa ou ne calendario-pe</string>
+    <string name="onboarding_task_linear">ahecha mba’épa oĩ ne rembiaporã rysýipe</string>
+    <string name="onboarding_task_jira">ahecha mba’e ticket-pa oñeme’ẽ ndéve</string>
+    <string name="onboarding_task_asana">ahecha mba’e tembiapópa oĩ nde pópe</string>
+    <string name="onboarding_task_trello">amombyky mba’épa oĩ ne tablero-kuérape</string>
+    <string name="onboarding_task_plaud">amombyky ne grabación ipahaguéva</string>
+    <string name="onboarding_task_github">amombe’u ndéve umi pull request ha issue ipahaguéva</string>
+    <string name="onboarding_task_sentry">ahecha mba’e javýpa oiko ramoite</string>
 </resources>

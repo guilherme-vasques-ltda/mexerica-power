@@ -16,8 +16,8 @@
     <string name="mexerica_bot_voice_reset">Использовать стандартные</string>
     <string name="mexerica_bot_voice_undo">Отменить</string>
     <string name="mexerica_bot_voice_apply_all">Применить ко всем</string>
-    <string name="mexerica_bot_voice_apply_help">Применяет эти настройки ко всем вашим Агентам (%1$d), только в «%2$s». Потом каждого Агент можно изменить.</string>
-    <string name="mexerica_bot_voice_missed">Не изменено Агенты: %1$d. Их настройки остались прежними.</string>
+    <string name="mexerica_bot_voice_apply_help">Применяет эти настройки ко всем вашим Агентам (%1$d), только в «%2$s». Потом каждого Агента можно изменить.</string>
+    <string name="mexerica_bot_voice_missed">Не изменено Агентов: %1$d. Их настройки остались прежними.</string>
     <string name="mexerica_bot_voice_problem_read">Не удалось прочитать настройки ваших Агентов. Сохранённое остаётся.</string>
     <string name="mexerica_bot_voice_problem_conflict">Агент был изменён в другом месте, поэтому ничего не перезаписано. Его настройки прочитаны заново: проверьте их и попробуйте ещё раз.</string>
     <string name="mexerica_bot_voice_problem_key">Добавьте рабочий ключ для этой службы в разделе «Добавить подключение».</string>
@@ -25,11 +25,11 @@
     <string name="mexerica_bot_voice_problem_gone">Этот Агент больше не ваш в этой команде.</string>
     <string name="mexerica_bot_voice_problem_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
     <string name="mexerica_bot_voice_unknown">Не удалось прочитать голосовые настройки этого Агента. Попробуйте ещё раз.</string>
-    <string name="mexerica_bot_voice_read_unavailable">Голос этого Агента сейчас недоступен. Проверьте в Настройки &amp;gt; Голос.</string>
+    <string name="mexerica_bot_voice_read_unavailable">Голос этого Агента сейчас недоступен. Проверьте в Настройки &gt; Голос.</string>
     <string name="mexerica_bot_voice_read_enabled">Читать ответы</string>
-    <string name="mexerica_bot_voice_read_help">Нажмите на динамик под ответом, чтобы послушать Агент.</string>
+    <string name="mexerica_bot_voice_read_help">Нажмите на динамик под ответом, чтобы послушать Агента.</string>
     <string name="mexerica_bot_voice_live_enabled">Говорить вживую</string>
-    <string name="mexerica_bot_voice_live_help">В чате нажмите кнопку рядом с микрофоном, чтобы позвонить Агент.</string>
+    <string name="mexerica_bot_voice_live_help">В чате нажмите кнопку рядом с микрофоном, чтобы позвонить Агенту.</string>
     <string name="mexerica_bot_voice_source">Служба</string>
     <string name="mexerica_bot_voice_account">Выбор вашего аккаунта</string>
     <string name="mexerica_bot_voice_connect_hint">Чтобы использовать другую службу, подключите её в разделе «Добавить подключение».</string>
@@ -53,7 +53,7 @@
     <string name="mexerica_bot_voice_silence">Завершать после тишины</string>
     <string name="mexerica_bot_voice_silence_default">По умолчанию сервера</string>
     <string name="mexerica_bot_voice_seconds">с</string>
-    <string name="mexerica_bot_voice_tools_help">Отправьте запись в чат и попросите Агент перевести её в текст или на другой язык. На этом экране ничего не обрабатывается.</string>
+    <string name="mexerica_bot_voice_tools_help">Отправьте запись в чат и попросите Агента преобразовать её в текст или перевести. На этом экране ничего не обрабатывается.</string>
     <string name="mexerica_bot_voice_tools_privacy">Выбранная служба получает разрешённые вами файлы. Она может хранить их содержимое и брать плату за использование.</string>
     <string name="mexerica_bot_voice_unnamed">Агент</string>
     <string name="mexerica_bot_voice_read_changed">Голос этого Агента изменился во время чтения, поэтому оно остановлено. Нажмите «слушать» ещё раз, чтобы услышать новый голос.</string>
