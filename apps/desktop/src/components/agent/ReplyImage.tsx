@@ -7,6 +7,7 @@ import { locale, t } from '../../i18n'
 import { CitedMedia } from '../../mexerica/chat/WideReplyImage'
 import { currentImageTrust } from '../../mexerica/current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
+import { registerReplyImage } from '../../mexerica/recent-reply-images/images'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
 import { toast } from '../ui/toast'
 
@@ -215,7 +216,12 @@ export function ReplyImage({
   if (Date.parse(group.expiresAt) <= now) return expired
 
   return (
-    <span className="my-2 block">
+    <span
+      className="my-2 block"
+      ref={kind === 'image' ? registerReplyImage : undefined}
+      data-reply-image-id={kind === 'image' ? `${groupId}/${file.id}` : undefined}
+      data-reply-image-expires={kind === 'image' ? group.expiresAt : undefined}
+    >
       <CitedMedia
         file={file}
         kind={kind}

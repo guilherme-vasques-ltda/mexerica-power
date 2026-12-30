@@ -83,6 +83,7 @@ A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento*
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
 
+
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
@@ -136,3 +137,7 @@ Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa 
 ## Voltar à última mensagem no Desktop
 
 Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.
+
+## Imagens recentes durante o trabalho no Desktop
+
+Na conversa direta de um Agente próprio, a faixa **Imagens recentes** fica acima do campo de mensagem quando uma imagem do trabalho atual sai da área visível. Mostra até três imagens já carregadas nas mensagens, da mais recente para a mais antiga. Clique para abrir no visualizador da própria mensagem. **Recolher imagens recentes** guarda as imagens conhecidas naquele momento até chegar outra. Ao voltar à imagem no histórico, expirar o arquivo, sair da conversa ou encerrar o trabalho, a faixa se atualiza. Mantém o escopo de acesso das imagens existentes. O ajuste local `mexerica.recentReplyImages.enabled` em `off` desliga a faixa no aparelho. Aplicativos móveis e conversas em grupo ficam fora deste recorte.

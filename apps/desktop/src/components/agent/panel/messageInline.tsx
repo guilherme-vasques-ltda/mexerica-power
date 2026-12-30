@@ -3,6 +3,7 @@ import { Image as ImageIcon, FileSearch, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
+import { registerReplyImage } from '../../../mexerica/recent-reply-images/images'
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 import { UiIcon } from '../../ui/ui-icon'
 
@@ -59,6 +60,7 @@ export function ImageAttachmentThumb({
   onError,
   badge,
   transfer,
+  expiresAt,
 }: {
   url?: string
   fileName: string
@@ -69,6 +71,7 @@ export function ImageAttachmentThumb({
   /** `md` is the shared media preview box. */
   size?: keyof typeof THUMB_SIZE
   transfer?: { groupId: string; id: string; contentType?: string | null }
+  expiresAt?: string
   onError?: () => void
 }) {
   return (
@@ -82,6 +85,11 @@ export function ImageAttachmentThumb({
             data-transfer-group-id={transfer?.groupId}
             data-transfer-file-id={transfer?.id}
             data-transfer-content-type={transfer?.contentType ?? undefined}
+            ref={transfer && expiresAt ? registerReplyImage : undefined}
+            data-reply-image-id={
+              transfer && expiresAt ? `${transfer.groupId}/${transfer.id}` : undefined
+            }
+            data-reply-image-expires={expiresAt}
             className="block h-full w-full cursor-zoom-in outline-none"
           >
             <img

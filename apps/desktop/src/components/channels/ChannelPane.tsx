@@ -6,7 +6,7 @@ import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
-import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { runtimeTurnActive, runtimeTypingIn } from '../../lib/runtimeExecution'
 import { ExternalBotContext } from '../../mexerica/bot-bridge/ExternalBotContext'
 import { ExternalBotHint } from '../../mexerica/bot-bridge/ExternalBotHint'
 import { ExternalBotPage } from '../../mexerica/bot-bridge/ExternalBotPage'
@@ -42,6 +42,7 @@ import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtM
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useAgendaSuggestion } from '../../mexerica/routine-suggestion/useAgendaSuggestion'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
+import { RecentReplyImagesSlot } from '../../mexerica/recent-reply-images/RecentReplyImages'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import {
   postChannelVideo,
@@ -718,6 +719,21 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible &&
+                        bot &&
+                        botOwned &&
+                        detail &&
+                        !detail.readOnly &&
+                        runtimeTypingIn(botState, channelId) && (
+                          <RecentReplyImagesSlot
+                            scope={composerScope}
+                            run={listedBot?.activeRun}
+                            scrollRoot={scrollRef}
+                            messages={stored}
+                            agent={bot}
+                            onDismiss={focusComposer}
+                          />
+                        )}
                       {visible &&
                         bot &&
                         botOwned &&

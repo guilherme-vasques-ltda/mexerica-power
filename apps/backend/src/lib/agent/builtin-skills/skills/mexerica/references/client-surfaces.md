@@ -138,6 +138,10 @@ Inside repository views, inspect changed files, diffs, PR discussions, and check
 
 If one part of the window cannot be shown (a chat, a side panel, the sidebar, the top bar or a dialog), only that part is replaced by a short notice, **This panel could not be displayed.**, and the rest of the window keeps working. **Try again** redraws the panel and **Reload** reloads the window; a dialog notice also has **Close**. When the panel failed because the app was just updated in the background, the window reloads by itself once to pick up the new version; if that happens again within the hour, the notice says **A newer version is available, so this panel could not load. Reload to update.** instead. Switching to another conversation or view also clears the notice.
 
+### Recent images while an Agent is working on Desktop
+
+In a direct conversation with an Agent you own, **Recent images** appears above the message field when a loaded image from the current turn is outside the visible conversation. Up to three images remain within reach. Select one to open the conversation's image viewer. **Hide recent images** puts away the images already known in this turn until a new one is available. Images leave the strip when they come back into view, expire, or the conversation changes or finishes working. The strip shows images already posted in the conversation. It takes no screenshots.
+
 ## Mobile (iOS & Android)
 
 - **Control Tower:** open **Areas → Control Tower** on iPhone or **Shortcuts → Tower** on Android. Tap a waiting job to read its conversation. If **Load more** appears, there may be more jobs even when this page is empty. If the connection fails, use **Try again**. Opening a job does not send another message. **For you** lists Berga's private notices, with the same answers as Desktop, and **What Berga learned** undoes a rule. **Keep daily** makes the summary come every day. Sources, quiet hours and turning the summary off are set on Desktop.
