@@ -420,6 +420,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "If your team has two or more Microsoft accounts connected, each automation now has to say which one to use. With a single account, nothing changes.",
+        "pt-BR": "Se a sua equipe tem duas ou mais contas Microsoft conectadas, cada automação agora precisa dizer qual delas usar. Com uma conta só, nada muda.",
+        "pt-PT": "Se a sua equipa tem duas ou mais contas Microsoft ligadas, cada automatização tem agora de dizer qual delas usar. Com uma só conta, nada muda.",
+        "es": "Si tu equipo tiene dos o más cuentas de Microsoft conectadas, cada automatización ahora debe decir cuál usar. Con una sola cuenta, nada cambia.",
+        "es-AR": "Si tu equipo tiene dos o más cuentas de Microsoft conectadas, cada automatización ahora tiene que decir cuál usar. Con una sola cuenta, no cambia nada.",
+        "fr": "Si votre équipe a connecté au moins deux comptes Microsoft, chaque automatisation doit désormais indiquer lequel utiliser. Avec un seul compte, rien ne change.",
+        "it": "Se il tuo team ha collegato due o più account Microsoft, ogni automazione ora deve indicare quale usare. Con un solo account non cambia nulla.",
+        "de": "Wenn dein Team zwei oder mehr Microsoft-Konten verbunden hat, muss jede Automatisierung jetzt angeben, welches sie verwendet. Mit nur einem Konto ändert sich nichts.",
+        "pl": "Jeśli Twój zespół ma połączone co najmniej dwa konta Microsoft, każda automatyzacja musi teraz wskazywać, którego użyć. Przy jednym koncie nic się nie zmienia.",
+        "ru": "Если у вашей команды подключены две или более учётные записи Microsoft, каждая автоматизация теперь должна указывать, какую использовать. Если учётная запись одна, ничего не меняется.",
+        "uk": "Якщо у вашої команди підключено два або більше облікових записів Microsoft, кожна автоматизація тепер має вказувати, який використовувати. Якщо обліковий запис один, нічого не змінюється.",
+        "id": "Jika tim Anda menghubungkan dua akun Microsoft atau lebih, setiap otomatisasi kini harus menyebutkan akun mana yang dipakai. Dengan satu akun saja, tidak ada yang berubah.",
+        "ja": "チームで2つ以上のMicrosoftアカウントを接続している場合、自動化ごとにどのアカウントを使うかを指定する必要があります。アカウントが1つだけなら、何も変わりません。",
+        "ko": "팀에 Microsoft 계정이 두 개 이상 연결되어 있으면 이제 자동화마다 어떤 계정을 쓸지 지정해야 합니다. 계정이 하나뿐이면 달라지는 것은 없습니다.",
+        "zh-CN": "如果你的团队连接了两个或更多 Microsoft 账户，现在每个自动化都需要指明使用哪一个。只有一个账户时，一切照旧。",
+        "zh-TW": "如果你的團隊連接了兩個或更多 Microsoft 帳戶，現在每個自動化都需要指明使用哪一個。只有一個帳戶時，一切照舊。",
+        "th": "หากทีมของคุณเชื่อมต่อบัญชี Microsoft ไว้ตั้งแต่สองบัญชีขึ้นไป ตอนนี้ระบบอัตโนมัติแต่ละรายการต้องระบุว่าจะใช้บัญชีใด หากมีบัญชีเดียว ทุกอย่างยังเหมือนเดิม",
+        "hi": "अगर आपकी टीम के दो या उससे ज़्यादा Microsoft खाते जुड़े हैं, तो अब हर ऑटोमेशन में बताना होगा कि कौन सा खाता इस्तेमाल करना है। एक ही खाता हो, तो कुछ नहीं बदलता।",
+        "bn": "আপনার টিমে দুই বা তার বেশি Microsoft অ্যাকাউন্ট সংযুক্ত থাকলে, এখন প্রতিটি অটোমেশনে কোনটি ব্যবহার হবে তা বলে দিতে হবে। একটিমাত্র অ্যাকাউন্ট থাকলে কিছুই বদলায় না।",
+        "ur": "اگر آپ کی ٹیم کے دو یا زیادہ Microsoft اکاؤنٹ منسلک ہیں، تو اب ہر آٹومیشن میں بتانا ہوگا کہ کون سا اکاؤنٹ استعمال کرنا ہے۔ ایک ہی اکاؤنٹ ہو تو کچھ نہیں بدلتا۔",
+        "gn": "Ne equipo oguerekóramo mokõi térã hetave cuenta Microsoft oñembojoajúva, peteĩteĩ automatización he’iva’erã ko’ág̃a mávapa oipurúta. Peteĩ cuenta añónte oĩramo, mba’eve noñemoambuéi."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Ask Berga how to use one of the newer Desktop features or where an Appearance setting is, and the answer uses the names on your own screen, in your language.",
         "pt-BR": "Pergunte ao Berga como usar uma função nova do Desktop ou onde fica um ajuste de Aparência, e a resposta usa os nomes da sua própria tela, no seu idioma.",
         "pt-PT": "Pergunte ao Berga como usar uma função nova do Desktop ou onde fica uma definição de Aparência, e a resposta usa os nomes do seu próprio ecrã, no seu idioma.",
