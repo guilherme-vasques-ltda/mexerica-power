@@ -42,6 +42,24 @@ test('Gmail starts from a silent baseline and counts 51 additions once for each 
   assert.deepEqual(retry.events, [])
 })
 
+test('Gmail rejects a checkpoint from another account and repeated subscription IDs', async () => {
+  const provider = gmailFixture()
+  const { checkpoint } = await pollGmail(provider, mailOptions)
+
+  await assert.rejects(
+    pollGmail(provider, { ...mailOptions, account: 'other-account', checkpoint }),
+    /checkpoint account differs/u,
+  )
+  await assert.rejects(
+    pollGmail(provider, {
+      ...mailOptions,
+      subscriptions: [subscriptions[0], subscriptions[0]],
+      checkpoint,
+    }),
+    /subscription IDs must be unique/u,
+  )
+})
+
 test('a page or message failure leaves the Gmail checkpoint available for a complete retry', async () => {
   const provider = gmailFixture()
   const { checkpoint } = await pollGmail(provider, mailOptions)
@@ -145,6 +163,26 @@ test('Calendar pages create, move and cancel individual occurrences before sched
     calendarReminders(delta.checkpoint, { ...remind, now: baseTime + 16 * 60_000 }).events,
     [],
   )
+})
+
+test('Calendar checkpoints can only be used for the account and calendar that created them', async () => {
+  const provider = calendarFixture()
+  const { checkpoint } = await pollCalendar(provider, calendarOptions)
+  const others = [
+    { ...calendarOptions, account: 'other-account' },
+    { ...calendarOptions, calendarId: 'other-calendar' },
+  ]
+
+  for (const options of others) {
+    await assert.rejects(
+      pollCalendar(provider, { ...options, checkpoint }),
+      /checkpoint account or calendar differs/u,
+    )
+    assert.throws(
+      () => calendarReminders(checkpoint, { ...options, now: baseTime, minutesBeforeStart: 10 }),
+      /checkpoint account or calendar differs/u,
+    )
+  }
 })
 
 test('Calendar rejects an incomplete page stream and recovers an expired calendar token', async () => {

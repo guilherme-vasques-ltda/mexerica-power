@@ -60,6 +60,10 @@ async function changes(source, checkpoint) {
 
 /** Produces the next checkpoint and all notices together. The caller commits them as one batch. */
 export async function pollGmail(source, { account, subscriptions, observedAt, checkpoint }) {
+  if (checkpoint && checkpoint.account !== account)
+    throw new Error('Gmail checkpoint account differs')
+  if (new Set(subscriptions.map(({ id }) => id)).size !== subscriptions.length)
+    throw new Error('Gmail subscription IDs must be unique within the account')
   const { cursor, added, known, recovery } = await changes(source, checkpoint)
   const recorded = new Set(checkpoint?.recorded)
   const events = []
@@ -92,5 +96,5 @@ export async function pollGmail(source, { account, subscriptions, observedAt, ch
     }
   }
 
-  return { checkpoint: { cursor, observedAt, known, recorded }, events, recovery }
+  return { checkpoint: { account, cursor, observedAt, known, recorded }, events, recovery }
 }

@@ -34,7 +34,13 @@ const changesKind = (next, before) => {
   if (next.etag !== before.etag) return 'event_updated'
 }
 
+function checkCalendar(checkpoint, account, calendarId) {
+  if (checkpoint && (checkpoint.account !== account || checkpoint.calendarId !== calendarId))
+    throw new Error('Calendar checkpoint account or calendar differs')
+}
+
 export async function pollCalendar(source, { account, calendarId, observedAt, checkpoint }) {
+  checkCalendar(checkpoint, account, calendarId)
   const { changes, cursor, recovered } = await calendarChanges(source, calendarId, checkpoint)
   const items = new Map(checkpoint?.items)
   const events = []
@@ -58,13 +64,14 @@ export async function pollCalendar(source, { account, calendarId, observedAt, ch
   }
 
   return {
-    checkpoint: { cursor, items, reminded: new Set(checkpoint?.reminded) },
+    checkpoint: { account, calendarId, cursor, items, reminded: new Set(checkpoint?.reminded) },
     events,
     recovered,
   }
 }
 
 export function calendarReminders(checkpoint, { account, calendarId, now, minutesBeforeStart }) {
+  checkCalendar(checkpoint, account, calendarId)
   const reminded = new Set(checkpoint.reminded)
   const events = []
 
