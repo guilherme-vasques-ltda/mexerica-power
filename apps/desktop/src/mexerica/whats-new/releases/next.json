@@ -1247,6 +1247,32 @@
         "ur": "جب پروجیکٹ کا نوٹ اس لیے مسترد ہو کہ متن پہلے سے موجود ہے، تو اطلاع اب آپ کی زبان میں وجہ بتاتی ہے۔",
         "gn": "Peteĩ nota tembiaporã rehegua noñeñongatúi jave pe moñe’ẽrã oĩmágui, pe marandu omyesakã ko’ág̃a mba’érepa, ne ñe’ẽme."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Refreshing a code review no longer clears a comment you’re still writing.",
+        "pt-BR": "Atualizar uma revisão de código não apaga mais o comentário que você está escrevendo.",
+        "pt-PT": "Atualizar uma revisão de código já não apaga o comentário que está a escrever.",
+        "es": "Actualizar una revisión de código ya no borra el comentario que estás escribiendo.",
+        "es-AR": "Actualizar una revisión de código ya no borra el comentario que estás escribiendo.",
+        "fr": "Actualiser une revue de code n’efface plus le commentaire que vous écrivez.",
+        "it": "Aggiornare una revisione del codice non cancella più il commento che stai scrivendo.",
+        "de": "Beim Aktualisieren einer Code-Review bleibt der Kommentar erhalten, den du gerade schreibst.",
+        "pl": "Odświeżenie przeglądu kodu nie usuwa już komentarza, który piszesz.",
+        "ru": "При обновлении проверки кода комментарий, который вы пишете, больше не пропадает.",
+        "uk": "Оновлення перевірки коду більше не стирає коментар, який ви пишете.",
+        "id": "Memuat ulang tinjauan kode tidak lagi menghapus komentar yang sedang Anda tulis.",
+        "ja": "コードレビューを更新しても、入力中のコメントは消えなくなりました。",
+        "ko": "코드 리뷰를 새로고침해도 작성 중인 댓글이 지워지지 않습니다.",
+        "zh-CN": "刷新代码审查时，正在编辑的评论不会再被清除。",
+        "zh-TW": "重新整理程式碼審查時，正在編輯的留言不會再被清除。",
+        "th": "รีเฟรชการตรวจโค้ดแล้ว ความคิดเห็นที่กำลังเขียนจะไม่หายอีก",
+        "hi": "कोड समीक्षा रीफ़्रेश करने पर आपकी लिखी जा रही टिप्पणी अब नहीं मिटती।",
+        "bn": "কোড পর্যালোচনা রিফ্রেশ করলে আপনি যে মন্তব্য লিখছেন, তা আর মুছে যায় না।",
+        "ur": "کوڈ کا جائزہ تازہ کرنے پر وہ تبصرہ اب نہیں مٹتا جو آپ لکھ رہے ہیں۔",
+        "gn": "Embohekopyahúvo código jehechajey, noñemboguemo’ãi pe ñe’ẽmby ehaíva rehegua."
+      }
     }
   ]
 }

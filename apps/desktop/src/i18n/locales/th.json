@@ -11646,6 +11646,7 @@
   "The offer changed. Check the new price before confirming.": "ข้อเสนอเปลี่ยนแล้ว ตรวจสอบราคาใหม่ก่อนยืนยัน",
   "The one-year token this runtime signed in with has expired. Sign in again.": "โทเค็นหนึ่งปีที่เอนจินนี้ใช้ลงชื่อเข้าใช้หมดอายุแล้ว ลงชื่อเข้าใช้อีกครั้ง",
   "The opinions and comparison interpret the facts you provided. Suggested tests have not been run.": "ความเห็นและการเปรียบเทียบเป็นการตีความข้อเท็จจริงที่คุณให้ การทดสอบที่แนะนำยังไม่ได้ทำ",
+  "The original lines could not be confirmed. Copy your draft to use it again.": "ยืนยันบรรทัดเดิมไม่ได้ คัดลอกฉบับร่างเพื่อนำมาใช้อีกครั้ง",
   "The original stays on this device.": "วิดีโอต้นฉบับจะอยู่ในอุปกรณ์นี้",
   "The original steps are unavailable. Try again before reviewing this run.": "ขั้นตอนเดิมไม่พร้อมใช้งาน โปรดลองอีกครั้งก่อนตรวจสอบการทำงานครั้งนี้",
   "The owner of this connection": "เจ้าของการเชื่อมต่อนี้",
