@@ -16,11 +16,12 @@ export type ResultRequest = {
   messageId: string
   work: string
 }
-type RecordOfWork = {
+export type RecordOfWork = {
   grant: SkybergaGrant
   turnId: string
   messageId?: string
   id: string
+  receiptId: string
   steps: readonly WorkStep[]
   report: WorkReport
   abort: AbortController
@@ -88,7 +89,11 @@ export function summarize(
 }
 
 /** What the bar says of the work: only what it sends, saves or deletes, and what is still to do. */
-export function jobOf(steps: readonly WorkStep[], report: WorkReport): BarJob | null {
+export function jobOf(
+  steps: readonly WorkStep[],
+  report: WorkReport,
+  receiptId?: string,
+): BarJob | null {
   const { status, lines } = summarize(steps, report)
 
   if (status === 'unknown') return null
@@ -96,6 +101,7 @@ export function jobOf(steps: readonly WorkStep[], report: WorkReport): BarJob | 
 
   return {
     over: status === 'finished',
+    ...(receiptId && { receiptId }),
     goals: steps.flatMap((step, index) => {
       const action = actionOf(step)
       const outcome = lines[index]?.outcome ?? 'waiting'
@@ -125,6 +131,7 @@ export function resultRecord(job: RecordOfWork | null, request: ResultRequest) {
 
   return {
     signal: job.abort.signal,
+    receiptId: job.receiptId,
     read: () => summarize(job.steps, job.report),
   }
 }

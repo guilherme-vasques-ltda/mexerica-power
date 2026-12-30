@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { HomeError } from '../home/client'
 
+import { PersonalReadDelay } from './PersonalReadDelay'
 import { PersonalReadHistory } from './PersonalReadHistory'
 import { PersonalReadManagement } from './PersonalReadManagement'
 import { PersonalReadReview } from './PersonalReadReview'
@@ -71,6 +72,7 @@ function ReadSection({
         setRevision((_data as { revision: number }).revision)
         setPanel(undefined)
       }
+      if (request.action === 'setMaxDelay') setRevision((_data as { revision: number }).revision)
       await client.invalidateQueries({ queryKey: personalReadKey(teamId) })
     },
     onError: (error, request) => {
@@ -165,6 +167,15 @@ function ReadSection({
           )
         })}
       </div>
+      {protectedMode && data.maxDelayMinutes !== undefined && (
+        <PersonalReadDelay
+          minutes={data.maxDelayMinutes}
+          disabled={unsaved || stale || change.isPending}
+          onChange={(minutes) =>
+            change.mutate({ action: 'setMaxDelay', triggerId, editorRevision: revision, minutes })
+          }
+        />
+      )}
       {protectedMode && (
         <p className="text-xs leading-5 text-secondary">
           {t(

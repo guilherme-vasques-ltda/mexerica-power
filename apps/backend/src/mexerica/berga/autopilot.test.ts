@@ -615,6 +615,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       ),
     ).toEqual({
       lastHumanMessageId: 'human-1',
+      humanAt: validHuman.createdAt,
       interruption: { cancelled: false, interrupted: false },
       excerpt: [
         { role: 'assistant', text: 'Webhook noted.' },
@@ -629,6 +630,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       ),
     ).toEqual({
       lastHumanMessageId: 'human-1',
+      humanAt: validHuman.createdAt,
       interruption: { cancelled: false, interrupted: true, reason: 'connection-lost' },
       excerpt: [
         { role: 'user', text: 'Run checks' },

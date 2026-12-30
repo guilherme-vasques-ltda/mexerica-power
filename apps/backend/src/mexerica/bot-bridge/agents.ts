@@ -243,18 +243,21 @@ export async function disconnectAgent(scope: Scope, provider: AgentProvider) {
 
 /** The person wrote to the agent: send soon and keep reading its answers for a while. */
 export async function agentDue(id: string) {
-  await bridgeLinks().updateOne({ _id: id, provider: { $in: [...agentProviders] } }, [
-    {
-      $set: {
-        'agent.nextAt': '$$NOW',
-        'agent.idle': 0,
-        'agent.watchUntil': {
-          $dateAdd: { startDate: '$$NOW', unit: 'millisecond', amount: WATCH_MS },
+  await bridgeLinks().updateOne(
+    { _id: id, provider: { $in: [...agentProviders] }, revoked: { $ne: true } },
+    [
+      {
+        $set: {
+          'agent.nextAt': '$$NOW',
+          'agent.idle': 0,
+          'agent.watchUntil': {
+            $dateAdd: { startDate: '$$NOW', unit: 'millisecond', amount: WATCH_MS },
+          },
+          expiresAt: linkLife(),
         },
-        expiresAt: linkLife(),
       },
-    },
-  ])
+    ],
+  )
 }
 
 export function agentView(link: Pick<Link, 'agent'>) {
