@@ -432,9 +432,11 @@ test('a panel left open while it opened says nothing when its chat comes back', 
   await act(async () => reject(failure('private_no_vault_device')))
 
   checkHost = refuse
+  calls.length = 0
   const back = await mount('bot-left')
 
   await settle()
+  assert.deepEqual(calls, [], 'the Vault key is not read')
   assert.deepEqual(toasts, [])
   assert.equal(back.container.querySelector('[data-incognito-panel]'), null)
 
@@ -451,6 +453,7 @@ test('a click that waited too long for the Bots no longer speaks for the person'
   const now = Date.now
 
   checkHost = refuse
+  calls.length = 0
   toasts.length = 0
   await act(async () => {
     ;(container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement).click()
@@ -458,6 +461,7 @@ test('a click that waited too long for the Bots no longer speaks for the person'
   })
   await settle()
   Date.now = now
+  assert.deepEqual(calls, [], 'the Vault key is not read')
   assert.deepEqual(toasts, [])
   assert.equal(container.querySelector('[data-incognito-panel]'), null)
   checkHost = undefined

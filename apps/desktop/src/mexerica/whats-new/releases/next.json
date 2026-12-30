@@ -675,6 +675,32 @@
         "ur": "OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
         "gn": "OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",
+        "pt-BR": "Um computador com nome muito comprido agora entra no **Cofre**. O app encurta o nome para você.",
+        "pt-PT": "Um computador com um nome muito comprido já entra no **Cofre**. A app encurta o nome por si.",
+        "es": "Un ordenador con un nombre muy largo ya se puede añadir a la **Bóveda**. La app acorta el nombre por ti.",
+        "es-AR": "Una computadora con un nombre muy largo ya se puede agregar a la **Bóveda**. La app acorta el nombre por vos.",
+        "fr": "Un ordinateur au nom très long peut maintenant être ajouté au **Coffre**. L’app raccourcit le nom pour vous.",
+        "it": "Un computer con un nome molto lungo ora si può aggiungere alla **Volta**. L’app accorcia il nome per te.",
+        "de": "Ein Computer mit einem sehr langen Namen lässt sich jetzt zum **Tresor** hinzufügen. Die App kürzt den Namen für dich.",
+        "pl": "Komputer o bardzo długiej nazwie można teraz dodać do **Skarbca**. Aplikacja sama skróci nazwę.",
+        "ru": "Компьютер с очень длинным именем теперь можно добавить в **Хранилище**. Приложение само сократит имя.",
+        "uk": "Комп’ютер із дуже довгою назвою тепер можна додати до **Сховища**. Застосунок сам скоротить назву.",
+        "id": "Komputer dengan nama yang sangat panjang kini bisa ditambahkan ke **Vault**. Aplikasi memendekkan namanya untuk Anda.",
+        "ja": "名前がとても長いコンピューターも **ボールト** に追加できるようになりました。名前はアプリが短くします。",
+        "ko": "이름이 아주 긴 컴퓨터도 이제 **보관함**에 추가할 수 있습니다. 앱이 이름을 알아서 줄입니다.",
+        "zh-CN": "名称很长的电脑现在也可以添加到 **保险库**。应用会自动缩短名称。",
+        "zh-TW": "名稱很長的電腦現在也可以加入 **保險庫**。應用程式會自動縮短名稱。",
+        "th": "คอมพิวเตอร์ที่มีชื่อยาวมากเพิ่มลงใน **ห้องนิรภัย** ได้แล้ว แอปจะย่อชื่อให้คุณ",
+        "hi": "बहुत लंबे नाम वाला कंप्यूटर अब **तिजोरी** में जोड़ा जा सकता है। ऐप नाम को अपने आप छोटा कर देता है।",
+        "bn": "খুব লম্বা নামের কম্পিউটারও এখন **ভল্ট**-এ যোগ করা যায়। অ্যাপ নিজেই নামটি ছোট করে দেয়।",
+        "ur": "بہت لمبے نام والا کمپیوٹر اب **والٹ** میں شامل کیا جا سکتا ہے۔ ایپ خود نام چھوٹا کر دیتی ہے۔",
+        "gn": "Peteĩ komputadóra héra puku etereíva ikatúma oike **Bóveda**-pe. App omombyky chupe héra."
+      }
     }
   ]
 }
