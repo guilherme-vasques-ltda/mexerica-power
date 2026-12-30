@@ -9,6 +9,7 @@ test('a failed bridge startup retries without stopping the server or starting it
   const stop = retryBridgeStartup(async () => {
     if (++attempts === 1) throw new Error('fixture')
     ready.resolve()
+
     return () => stopped++
   }, 1)
 
