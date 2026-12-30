@@ -4,11 +4,12 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
 import { MAX_ACCOUNT_BOTS } from '../account-bots'
+import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { availableProvider } from './availability'
 import { accountFilter, badBot, knownProvider, notFound, ownBots } from './connections'
 import { connectionView } from './grants'
-import { currentEntry, notMember } from './membership'
+import { notMember } from './membership'
 import { officialMcpConnections, ready } from './store'
 
 import type { Account } from './connections'
@@ -29,12 +30,14 @@ export async function saveAccountAccessReview(input: Account & z.infer<typeof ac
   const provider = added.length ? availableProvider(input.provider) : knownProvider(input.provider)
 
   await ready()
-  const membership = await currentEntry(input.teamId, input.userId)
+  const membership = membershipIn(await teamMembers(input.teamId), input.userId)
 
-  if (membership === null) throw notMember()
+  if (membership.state !== 'active') throw notMember()
   const mine = {
     ...accountFilter(input, provider),
-    membership,
+    ...(membership.entries === 1
+      ? { $or: [{ membership: membership.generation }, { membership: { $exists: false } }] }
+      : { membership: membership.generation }),
     status: { $ne: 'closing' as const },
   }
 

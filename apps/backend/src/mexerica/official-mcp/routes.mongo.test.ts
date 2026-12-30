@@ -202,6 +202,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who changes an official connecto
     })
   })
 
+  test('a legacy connection can be reviewed during the only team membership', async () => {
+    const person = as(await createUserSession(userId))
+    const connected = await person('POST', '/helium10/complete', await connect(person))
+    const { id, updatedAt } = (await connected.json()) as { id: string; updatedAt: string }
+
+    await officialMcpConnections().updateOne(
+      { _id: new ObjectId(id) },
+      { $unset: { membership: '' } },
+    )
+    const reviewed = await person('PUT', `/helium10/connections/${id}/bots`, {
+      reviewedAt: updatedAt,
+      before: [],
+      after: [botId],
+    })
+
+    expect(reviewed.status).toBe(200)
+    expect(await reviewed.json()).toMatchObject({ botIds: [botId] })
+  })
+
   for (const [who, token] of Object.entries(tokens)) {
     test(`${who} neither sees nor changes an account the person connected`, async () => {
       const person = as(await createUserSession(userId))
