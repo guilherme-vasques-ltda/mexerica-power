@@ -23,7 +23,7 @@ const MAX_FOLDERS = 2000
 /** The longest folder a document accepts. */
 const MAX_DOCUMENT_FOLDER = 256
 
-const under = (folder: string) =>
+export const folderSubtree = (folder: string) =>
   new RegExp(`^${folder.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?:/|$)`, 'u')
 
 /** The documents of the space a person browses together with its files. */
@@ -36,7 +36,7 @@ export function documentsIn(space: StorageSpace, folder?: string): Filter<Docume
     archived: false,
     ...(scope === 'personal' ? { ownerId: space.ref } : {}),
     ...(scope === 'bot' || scope === 'group' ? { ref: space.ref } : {}),
-    ...(folder === undefined ? {} : { 'head.folder': under(folder) }),
+    ...(folder === undefined ? {} : { 'head.folder': folderSubtree(folder) }),
   }
 }
 
@@ -106,8 +106,8 @@ function noFolder(): never {
 
 export async function folderExists(space: StorageSpace, folder: string) {
   const found = await Promise.all([
-    storageSpaces().findOne({ _id: space._id, folders: under(folder) }),
-    storageFiles().findOne({ spaceId: space._id, folder: under(folder) }),
+    storageSpaces().findOne({ _id: space._id, folders: folderSubtree(folder) }),
+    storageFiles().findOne({ spaceId: space._id, folder: folderSubtree(folder) }),
     documents().findOne(documentsIn(space, folder)),
   ])
 
@@ -129,11 +129,11 @@ export async function renameFolder(access: SpaceAccess, from: string, to: string
       'A folder with this name already exists',
     )
   const rows = await allowedDocuments(access, from, 'canEdit')
-  const files = { spaceId: space._id, folder: under(from) }
+  const files = { spaceId: space._id, folder: folderSubtree(from) }
   const paths = [
     ...((await storageSpaces().findOne({ _id: space._id }))?.folders ?? []),
     ...(await storageFiles().distinct('folder', files)),
-  ].filter((path) => under(from).test(path))
+  ].filter((path) => folderSubtree(from).test(path))
   const next = (path: string) => to + path.slice(from.length)
 
   if (
@@ -155,7 +155,7 @@ export async function renameFolder(access: SpaceAccess, from: string, to: string
   await withTransaction(async (session) => {
     const current = await storageSpaces().findOne({ _id: space._id }, { session })
     const folders = (current?.folders ?? []).map((path) =>
-      under(from).test(path) ? next(path) : path,
+      folderSubtree(from).test(path) ? next(path) : path,
     )
 
     await storageSpaces().updateOne(
@@ -164,7 +164,7 @@ export async function renameFolder(access: SpaceAccess, from: string, to: string
       { session },
     )
     await storageFiles().updateMany(files, [{ $set: { folder: renamed('$folder') } }], { session })
-    await renameFolderLinks(space._id, under(from), next, session)
+    await renameFolderLinks(space._id, folderSubtree(from), next, session)
     // The sequence fences an edit already on its way, which would bring the old folder back.
     await documents().updateMany(
       { ...documentsIn(space, from), _id: { $in: rows.map((row) => row._id) } },
@@ -198,7 +198,7 @@ export async function deleteFolder(ctx: BotStorageContext, access: SpaceAccess, 
   const files = await storageFiles()
     .find({
       spaceId: space._id,
-      folder: under(folder),
+      folder: folderSubtree(folder),
       trashedAt: { $exists: false },
       state: { $in: ['ready', 'unavailable'] },
     })
@@ -217,8 +217,8 @@ export async function deleteFolder(ctx: BotStorageContext, access: SpaceAccess, 
     'document',
     rows.map((row) => row._id),
   )
-  await dropFolderLinks(space._id, under(folder))
-  await storageSpaces().updateOne({ _id: space._id }, { $pull: { folders: under(folder) } })
+  await dropFolderLinks(space._id, folderSubtree(folder))
+  await storageSpaces().updateOne({ _id: space._id }, { $pull: { folders: folderSubtree(folder) } })
 
   return { files: files.length, documents: rows.length }
 }

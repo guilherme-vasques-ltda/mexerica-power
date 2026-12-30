@@ -121,7 +121,7 @@ function DrivePageView({
   }
   const key = [...queryKeys.team(teamId), 'drive', userId] as const
   const choices = useQuery(
-    { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId) },
+    { queryKey: queryKeys.driveChoices(teamId, userId), queryFn: () => driveChoices(teamId) },
     queryClient,
   )
   const doc = useQuery(

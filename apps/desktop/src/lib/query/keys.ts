@@ -15,6 +15,7 @@ export const queryKeys = {
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
@@ -74,6 +75,12 @@ export const queryKeys = {
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveChoices: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'choices'] as const,
+  drivePublicLinks: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'public-links'] as const,
+  driveLinkInventory: (teamId: string, userId: string, target: string) =>
+    [...queryKeys.drivePublicLinks(teamId, userId), 'inventory', target] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>

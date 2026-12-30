@@ -201,7 +201,8 @@ export function MexericaSettingsSection({
   const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
   if (Screen) return <Screen />
-  if (section === PAGES_SECTION) return <MyPages onOpenConversation={context.onOpenConversation} />
+  if (section === PAGES_SECTION)
+    return <MyPages teamId={context.teamId} onOpenConversation={context.onOpenConversation} />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
