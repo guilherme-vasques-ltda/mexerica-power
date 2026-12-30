@@ -266,7 +266,12 @@ export type AgentMessageMetadata = {
   /** A person's answer to question card `requestId`, posted for them; `answeredIn` if in the Inbox. */
   requestId?: string
   answeredIn?: 'inbox'
-  answeredCard?: { body?: string; options: string[][]; bergaSaidAt?: string }
+  answeredCard?: {
+    body?: string
+    options: string[][]
+    bergaSaidAt?: string
+    files?: { index: number; groupId: string; fileName: string }[]
+  }
   /** A Discord author with no verified Nuphos identity; the name is theirs to choose. */
   unattested?: true
   /** Teammates it @mentions, as the server resolved them. */

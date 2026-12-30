@@ -5,10 +5,12 @@ import { randomUUID } from 'node:crypto'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 import { sanitizeSearchItems, WEB_OUTSIDE_WARNING } from '@/mexerica/websearch/sanitize'
 
-import { preparePage } from './page-reading'
+import { fullPageAnswer, preparePage } from './page-reading'
+import { matchesAccess, researchAccess } from './research-access'
 import { publicSource, RESEARCH_ADAPTERS, RESEARCH_SERVICE_NAMES } from './services'
 
 import type { RecentPages } from './page-reading'
+import type { ResearchAccess, ResearchAccessPin } from './research-access'
 import type { ResearchRequest, ResearchSearch, ResearchService } from './services'
 import type { ResearchChoiceStore, ResearchTurn, ResearchUsageStore } from './store'
 import type { MexericaResearchSettings } from '@/config/mexerica-research'
@@ -17,6 +19,8 @@ import type { meterWebSearch } from '@/mexerica/metering/sources'
 import type { VoiceKeySealer, VoiceKeyStore } from '@/mexerica/voice/keys'
 import type { DomainPolicy } from '@/mexerica/websearch/domain-policy'
 import type { SafeFetchResult } from '@/mexerica/websearch/policy-types'
+
+export { researchAccess } from './research-access'
 
 export type ResearchHttp = (request: ResearchRequest) => Promise<SafeFetchResult>
 
@@ -144,31 +148,6 @@ function inputRefusal(call: ResearchCall, policy: DomainPolicy): ResearchRefusal
   return redactSecretsSync(sent) === sent ? null : 'research_secret'
 }
 
-/** The service in use for this Bot now, with its key; or why there is none. */
-export async function researchAccess(
-  deps: Pick<ResearchRunDeps, 'choices' | 'keys' | 'deletionPending'>,
-  bot: StorageBot,
-) {
-  const choice = await deps.choices.read(bot.userId)
-
-  if (!choice.active) return 'research_off'
-  if (!choice.bots[choice.active].includes(bot.sessionId)) return 'research_not_allowed'
-  const key = await deps.keys.get(bot.userId, choice.active)
-
-  if (key?.status !== 'ok') return 'research_key_missing'
-  // Asked last, so a request that lands while the key is read still stops the call.
-  if (await deps.deletionPending(bot.userId)) return 'research_off'
-
-  return {
-    service: choice.active,
-    revision: choice.revision,
-    grantRevision: choice.grantRevision,
-    key,
-  }
-}
-
-type ResearchAccess = Exclude<Awaited<ReturnType<typeof researchAccess>>, string>
-
 /** A continuation belongs to one authorized request, including its exact address and key revision. */
 function readScope(bot: StorageBot, turn: ResearchTurn, access: ResearchAccess, url: string) {
   return JSON.stringify([
@@ -185,11 +164,29 @@ function readScope(bot: StorageBot, turn: ResearchTurn, access: ResearchAccess, 
   ])
 }
 
+type PinnedReadOptions = {
+  pin: ResearchAccessPin
+  authorize: () => Promise<boolean>
+  onUsage: (calls: 0 | 1 | undefined) => void
+}
+
+async function allowsPinnedRead(
+  deps: ResearchRunDeps,
+  bot: StorageBot,
+  options: PinnedReadOptions,
+) {
+  if (!deps.settings().enabled || !(await options.authorize())) return false
+  const current = await researchAccess(deps, bot)
+
+  return typeof current !== 'string' && matchesAccess(current, options.pin)
+}
+
 export async function runResearch(
   deps: ResearchRunDeps,
   bot: StorageBot,
   turn: ResearchTurn,
   call: ResearchCall,
+  pinned?: PinnedReadOptions,
 ): Promise<ResearchOutcome> {
   const { enabled, callsPerTurn, callsPerDay } = deps.settings()
 
@@ -201,6 +198,7 @@ export async function runResearch(
   const access = await researchAccess(deps, bot)
 
   if (typeof access === 'string') return refused(access)
+  if (pinned && !matchesAccess(access, pinned.pin)) return refused('research_changed')
   const { service, revision, key } = access
 
   if (call.kind === 'read' && call.continuation) {
@@ -224,14 +222,24 @@ export async function runResearch(
   const day = at.toISOString().slice(0, 10)
 
   if (!(await deps.usage.reserve(bot, day, callsPerDay))) return refused('research_daily_limit')
+  if (pinned && !(await allowsPinnedRead(deps, bot, pinned))) {
+    await deps.usage.release(bot, day)
+
+    return refused('research_changed')
+  }
   const adapter = RESEARCH_ADAPTERS[service]
+
+  pinned?.onUsage(undefined)
   const res = await deps.http(
-    call.kind === 'search' ? adapter.search(secret, call, at) : adapter.read(secret, call.url),
+    call.kind === 'search'
+      ? adapter.search(secret, call, at)
+      : adapter.read(secret, call.url, Boolean(pinned)),
   )
   const refusal = res.ok ? statusRefusal(res.status) : 'research_unavailable'
   // Only a request that never left, or that the service refused, surely spent nothing.
   const spent = res.ok ? res.status < 400 || res.status >= 500 : res.sentNetworkRequest
 
+  pinned?.onUsage(spent ? 1 : 0)
   if (!spent) await deps.usage.release(bot, day)
   await deps
     .meter({
@@ -253,7 +261,7 @@ export async function runResearch(
   const body = json(res.body)
 
   if (call.kind === 'search') return searchAnswer(service, call, body, policy)
-  const page = adapter.page(body, call.url)
+  const page = adapter.page(body, call.url, Boolean(pinned))
 
   if (!page) return refused('research_page_unreadable')
   const livePolicy = deps.policy()
@@ -272,5 +280,8 @@ export async function runResearch(
   if (typeof current === 'string') return refused(current)
   if (readScope(bot, turn, current, call.url) !== scope) return refused('research_changed')
 
-  return { ok: true, answer: deps.pages.first(scope, reading) }
+  if (pinned && (source.url !== call.url || !(await pinned.authorize())))
+    return refused('research_changed')
+
+  return { ok: true, answer: pinned ? fullPageAnswer(reading) : deps.pages.first(scope, reading) }
 }
