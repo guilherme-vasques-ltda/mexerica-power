@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { pluginActivity } from './activity'
 import { JOB_LIMITS, UncertainEffect, backoff, isLive, runJob, teamKey } from './jobs-model'
 import { Denied } from './lifecycle-model'
-import { jobRowId, work, workIndexes, claimOnce } from './work'
+import { jobRowId, work, workIndexes, claimOnce, pendingJobs, resolvePendingJob } from './work'
 
 import type { ActivityReason, ActivitySink } from './activity'
 import type { JobsDeps } from './jobs-model'
@@ -41,7 +41,10 @@ export function createJobs(deps: JobsDeps) {
       $unset: { leaseOwner: '', leaseUntil: '', runKey: '', runKind: '' },
     })
   const hold = async (row: JobRow, epoch: number) => {
-    const { matchedCount } = await settle(row, epoch, { state: 'uncertain' })
+    const { matchedCount } = await settle(row, epoch, {
+      state: 'uncertain',
+      pendingId: randomUUID(),
+    })
 
     if (matchedCount) await audit(row, 'failed', 'uncertain_effect')
   }
@@ -95,7 +98,7 @@ export function createJobs(deps: JobsDeps) {
     await work().updateMany(
       { ...scope, state: 'running', runKind: { $ne: 'read' } },
       {
-        $set: { state: 'uncertain' },
+        $set: { state: 'uncertain', pendingId: randomUUID() },
         $unset: { leaseOwner: '', leaseUntil: '', runKey: '', runKind: '' },
       },
     )
@@ -107,38 +110,8 @@ export function createJobs(deps: JobsDeps) {
     return deletedCount
   }
 
-  async function pending(
-    teamId: string,
-  ): Promise<{ pluginId: string; instanceId: string; jobId: string }[]> {
-    await workIndexes()
-    const rows = await work().find({ kind: 'job', teamId, state: 'uncertain' }).toArray()
-
-    return (rows as JobRow[]).map(({ pluginId, instanceId, jobId }) => ({
-      pluginId,
-      instanceId,
-      jobId,
-    }))
-  }
-
-  /** The person checked the outside effect; the job runs on its schedule again. */
-  async function resolvePending(key: InstanceKey, jobId: string): Promise<boolean> {
-    await workIndexes()
-    const { modifiedCount } = await work().updateOne(
-      { _id: jobRowId(key, jobId), state: 'uncertain' },
-      [
-        {
-          $set: {
-            state: 'idle',
-            attempts: 0,
-            nextRunAt: { $add: [new Date(clock()), { $multiply: ['$everySeconds', 1000] }] },
-          },
-        },
-        { $unset: ['leaseOwner', 'leaseUntil', 'runKey', 'runKind'] },
-      ],
-    )
-
-    return modifiedCount === 1
-  }
+  const resolvePending = (key: InstanceKey, jobId: string, pendingId: string) =>
+    resolvePendingJob(key, jobId, pendingId, clock())
 
   async function execute(claimed: JobRow, epoch: number, tookOver: boolean) {
     const key = teamKey(claimed)
@@ -295,5 +268,5 @@ export function createJobs(deps: JobsDeps) {
     return started.length
   }
 
-  return { scheduleInstance, cancelInstance, pending, resolvePending, tick }
+  return { scheduleInstance, cancelInstance, pending: pendingJobs, resolvePending, tick }
 }

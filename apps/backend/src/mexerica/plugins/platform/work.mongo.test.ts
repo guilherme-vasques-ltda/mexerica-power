@@ -273,8 +273,10 @@ describe('jobs', () => {
     s.clock.at += 10 * 60_000
     await s.jobs().tick()
     expect(s.probe.runs).toBe(1)
-    expect(await s.jobs().pending(s.teamId)).toEqual([
-      { pluginId: FIXTURE_ID, instanceId: 'main', jobId: 'sync' },
+    const pending = await s.jobs().pending(s.teamId)
+
+    expect(pending).toEqual([
+      { pluginId: FIXTURE_ID, instanceId: 'main', jobId: 'sync', pendingId: expect.any(String) },
     ])
     await s.lifecycle.deactivate(op(s.key, 'off'))
     expect(await row(s)).toMatchObject({ state: 'uncertain' })
@@ -282,8 +284,33 @@ describe('jobs', () => {
     await s.jobs().tick()
     expect(s.probe.runs).toBe(1)
     expect(await row(s)).toMatchObject({ state: 'uncertain', generation: 1 })
-    expect(await s.jobs().resolvePending(s.key, 'sync')).toBe(true)
+    expect(await s.jobs().resolvePending(s.key, 'sync', pending[0]!.pendingId)).toBe(true)
     expect(await row(s)).toMatchObject({ state: 'idle' })
+  })
+
+  test('resolving an old pending item cannot release a newer occurrence of the job', async () => {
+    const s = setup()
+    const firstWorker = s.jobs('p1')
+    const secondWorker = s.jobs('p2')
+
+    await activeInstance(s)
+    s.probe.fail = () => new UncertainEffect()
+    s.clock.at += 61_000
+    await firstWorker.tick()
+    // A pending item from before occurrence IDs existed can still be reviewed.
+    await work().updateOne({ _id: jobRowId(s.key, 'sync') }, { $unset: { pendingId: '' } })
+    const [old] = await firstWorker.pending(s.teamId)
+
+    expect(await secondWorker.pending(s.teamId)).toEqual([old])
+    expect(await secondWorker.resolvePending(s.key, 'sync', old!.pendingId)).toBe(true)
+    s.clock.at += 60_000
+    await secondWorker.tick()
+    const [current] = await secondWorker.pending(s.teamId)
+
+    expect(current!.pendingId).not.toBe(old!.pendingId)
+    expect(await firstWorker.resolvePending(s.key, 'sync', old!.pendingId)).toBe(false)
+    expect(await firstWorker.pending(s.teamId)).toEqual([current])
+    expect(await firstWorker.resolvePending(s.key, 'sync', current!.pendingId)).toBe(true)
   })
 
   test('a failed lookup after an effect does not run the effect again', async () => {
@@ -324,9 +351,10 @@ describe('jobs', () => {
     s.clock.at += backoff(1) + 1
     await other.tick()
     expect(await row(s)).toMatchObject({ state: 'uncertain' })
+    const [pending] = await other.pending(s.teamId)
     const resolutions = await Promise.all([
-      s.jobs('p1').resolvePending(s.key, 'sync'),
-      other.resolvePending(s.key, 'sync'),
+      s.jobs('p1').resolvePending(s.key, 'sync', pending!.pendingId),
+      other.resolvePending(s.key, 'sync', pending!.pendingId),
     ])
 
     expect(resolutions.filter(Boolean)).toHaveLength(1)
