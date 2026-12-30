@@ -265,6 +265,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an automation that speaks only o
     await agentConversations().updateOne({ sessionId: CHAT }, { $set: { archivedAt: new Date() } })
     const unavailable = await getTrigger(TRIGGER.toHexString(), actor)
 
+    expect(unavailable.newsRuns?.[0]).toMatchObject({ result: 'no-news' })
     expect(unavailable.newsRuns?.[0]?.delivery).toBeUndefined()
     expect(unavailable.newsRuns?.[0]).not.toHaveProperty('receiptChannelId')
   })

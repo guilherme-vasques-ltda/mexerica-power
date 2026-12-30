@@ -216,6 +216,7 @@ export function serializeTrigger(
     runNowRequests: _runNowRequests,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
+    newsRuns: _storedNewsRuns,
     ...rest
   } = trigger
 
@@ -248,7 +249,7 @@ export function serializeTrigger(
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
     itemJobs: rest.itemJobs ?? false,
-    ...newsOnlyFields(rest, exposeReadsGate, destinations),
+    ...newsOnlyFields(trigger, exposeReadsGate, destinations),
     ...reserveView(trigger, exposeReadsGate),
     ...(rest.scheduledGate
       ? {
