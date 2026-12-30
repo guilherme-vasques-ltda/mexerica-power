@@ -106,7 +106,11 @@ export type LocalRuntimeControllerDeps = {
   ) => Promise<AgentCliStatus>
   /** Asks the provider what is left of this computer's account; undefined when
    *  it cannot say, which leaves the last reading in place. */
-  readUsage: (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => Promise<unknown>
+  readUsage: (
+    provider: LocalAgentProvider,
+    env: NodeJS.ProcessEnv,
+    bindAccount?: (key: string) => void,
+  ) => Promise<unknown>
   /** The last probe per provider, so a restart shows the agents before the CLIs answer again. */
   readCliCache: (userId: string) => Partial<Record<LocalAgentProvider, AgentCliStatus>>
   writeCliCache: (userId: string, cli: Partial<Record<LocalAgentProvider, AgentCliStatus>>) => void
@@ -149,6 +153,7 @@ export type Agent = {
    *  arrives, with the instant this computer read it. */
   usage?: unknown
   usageAt?: string
+  usageAccountKey?: string
   models?: LocalModelCatalog
   error?: string
   restartAttempt: number

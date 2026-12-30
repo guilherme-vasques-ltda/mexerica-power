@@ -410,6 +410,7 @@ services:
       MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-true}
       # Mensagem guardada sem internet: entrega uma vez so, e arquivo que retoma (MEP-725).
       MEXERICA_OFFLINE_SEND: ${MEXERICA_OFFLINE_SEND:-true}
+      MEXERICA_QUOTA_SCHEDULE: ${MEXERICA_QUOTA_SCHEDULE:-true}
       MEXERICA_LOOPS: ${MEXERICA_LOOPS:-true}
       # Mensagem suspeita de webhook espera a pessoa decidir antes de acordar o Bot (MEP-1558).
       MEXERICA_HELD_MESSAGES: ${MEXERICA_HELD_MESSAGES:-true}

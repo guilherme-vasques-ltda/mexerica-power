@@ -6,6 +6,7 @@ import { LOGIN_FILE } from './providers.ts'
 export type UsageRequest = {
   url: string
   headers: Record<string, string>
+  accountKey?: string
   post?: true
   redirect?: 'error'
 }

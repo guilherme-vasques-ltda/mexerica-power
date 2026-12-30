@@ -3,6 +3,7 @@ import { useRef } from 'react'
 
 import { readReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
+import { submitQuotaDraft } from '../../../mexerica/quota-schedule/draft'
 
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { mentionedChipOffsets } from './draftMentionSpans.ts'
@@ -11,6 +12,8 @@ import type { ReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips.ts'
 import type { DraftMentionSpan } from './draftMentionSpans.ts'
 import type { ComposerState } from './useComposerState.ts'
+
+export type ComposerSubmitMode = ComposerSendMode | 'quotaSchedule'
 
 type HeldDraft = {
   editor: HTMLDivElement
@@ -90,6 +93,7 @@ export function useComposerSubmit({
   composeOutgoing,
   onClearExtra,
   onSend,
+  onSchedule,
   onLocalCommand,
   hold,
   waitForPaste,
@@ -102,6 +106,7 @@ export function useComposerSubmit({
   composeOutgoing?: (text: string) => string
   onClearExtra?: (key?: string) => void
   onSend: ComposerSend
+  onSchedule?: (text: string) => Promise<boolean>
   onLocalCommand?: (text: string, attachments: number) => boolean | null
   hold: (text: string, send: () => void) => boolean
   /** Null with no paste being read; otherwise whether the send that waits for it went out. */
@@ -116,6 +121,7 @@ export function useComposerSubmit({
       v: string,
       sentMentions: readonly DraftMentionSpan[],
       attached: readonly string[],
+      textOnly = false,
     ) => {
       if (
         draftKey === sentFromKey &&
@@ -123,7 +129,7 @@ export function useComposerSubmit({
         sameMentionSpans(mentionedChipOffsets(state.ref.current), sentMentions)
       )
         state.clearEditor()
-      if (draftKey === sentFromKey) {
+      if (!textOnly && draftKey === sentFromKey) {
         state.setFilePaths((paths) => paths.filter((file) => !attached.includes(file)))
         state.setFolderPaths(
           (paths) => new Set([...paths].filter((file) => !attached.includes(file))),
@@ -203,9 +209,18 @@ export function useComposerSubmit({
 
   // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
   // eslint-disable-next-line sonarjs/function-return-type
-  function submit(mode?: ComposerSendMode, anyway = false): boolean | Promise<boolean> {
+  function submit(mode?: ComposerSubmitMode, anyway = false): boolean | Promise<boolean> {
     if (pendingSubmit.current) return false
     if (readOnly || state.composingRef.current) return false
+    if (mode === 'quotaSchedule')
+      return submitQuotaDraft({
+        state,
+        draftKey,
+        pending: pendingSubmit,
+        schedule: onSchedule,
+        guard: anyway ? undefined : hold,
+        clear: clearAsyncDraft,
+      })
     if (sendBlocked && mode !== 'computerWait' && !onLocalCommand) return false
     const waiting = waitForPaste(mode)
 

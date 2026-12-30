@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { t } from '../../../i18n'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
+import { QuotaScheduleStrip } from '../../../mexerica/quota-schedule/QuotaSchedule'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { RenewalQuestion } from '../../../mexerica/compact/RenewalQuestion'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
@@ -11,15 +12,14 @@ import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
-import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
-import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { AttachmentChips } from './composerAttachments'
-import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
+import { ComposerEditor, ComposerSecondaryControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
+import { ComposerSendArea } from './ComposerSendArea'
 import { ModelSelector } from './ModelSelector'
 import { OfflineComposeActions } from './offlineCompose'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
@@ -29,41 +29,32 @@ import type { ComposerProps } from './useComposer'
 
 export function Composer(props: ComposerProps) {
   const {
-    onStop,
     readOnlyNotice,
     activitySource,
     slackThread,
     bypassControl,
-    voiceVisible,
-    onOpenConversation,
     onImportSession,
     nextPrompt,
     workspaceControl,
     outbox,
     runtimeState,
-    executing = false,
     credentialSelector,
     runtimeControl,
     modelSession,
     modelLocked,
     sidebar = false,
-    draftKey,
     conversationLabel,
     mentionScope,
     replies,
     queued,
     aboveStatus,
   } = props
+  const composer = useComposer(props)
   const {
     streaming,
     runtimeSendBlock,
-    runtimeCanCancel,
     modelControl,
     hero,
-    agentSendBlock,
-    steersOnSend,
-    canSendNow,
-    hasNextPending,
     agentMenuOpen,
     setAgentMenuOpen,
     switchAgent,
@@ -84,18 +75,19 @@ export function Composer(props: ComposerProps) {
     citations,
     attachments,
     actions,
+    quotaSchedule,
     pastes,
     hasPayload,
-    sendDisabled,
     canCompleteSuggestion,
     readOnly,
-  } = useComposer(props)
+  } = composer
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
       <RenewalQuestion sessionId={compact.sessionId} />
       <div className="relative w-full">
         {queued}
+        {props.quotaScheduleScope && <QuotaScheduleStrip {...quotaSchedule} />}
         {attachments.ui}
         {memoryHold.notice}
         {retirement.notice}
@@ -231,48 +223,7 @@ export function Composer(props: ComposerProps) {
                 )}
               </>
             }
-            send={
-              <ComposerSendControls
-                runtimeCanCancel={runtimeCanCancel}
-                canSteer={steersOnSend}
-                canSendNow={canSendNow}
-                {...{ executing, hero, readOnly, slackThread }}
-                hasQueueablePayload={hasPayload}
-                preparing={pastes.waiting}
-                sendDisabled={sendDisabled}
-                sendBlockedReason={
-                  pastes.failed
-                    ? t('Could not attach files')
-                    : (agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason ?? retirement.reason)
-                }
-                onConnectAgent={runtimeControl?.onConnectAgent}
-                onSubmit={() => actions.submit()}
-                onSendNow={actions.submitNow}
-                onQueue={() => actions.submit('queue')}
-                onStop={onStop}
-                voice={{
-                  editor: state.ref,
-                  teamId: mentionScope?.teamId,
-                  draftKey: readOnly ? undefined : draftKey,
-                  conversationLabel,
-                  visible: voiceVisible,
-                  onOpenConversation,
-                  supportsNativeAudio: modelSupportsNativeAudio(picker?.data),
-                  onAttachFile: (path) =>
-                    state.setFilePaths((prev) => (prev.includes(path) ? prev : [...prev, path])),
-                }}
-                quickSend={
-                  <QuickSendKeycaps
-                    canSendNow={canSendNow}
-                    hasNextPending={hasNextPending}
-                    sendDisabled={sendDisabled || pastes.waiting}
-                    hasPayload={!isEmpty || hasFiles}
-                    onSendNow={actions.submitNow}
-                    onSendAndNext={actions.submitAndNext}
-                  />
-                }
-              />
-            }
+            send={<ComposerSendArea props={props} composer={composer} />}
           />
         </div>
         <div className="@container mt-1 flex min-w-0 flex-wrap items-center gap-1 text-xs text-secondary empty:hidden">

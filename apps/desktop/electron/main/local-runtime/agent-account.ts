@@ -44,14 +44,31 @@ async function claudeAccountId(env: NodeJS.ProcessEnv): Promise<string | undefin
 async function codexAccountId(env: NodeJS.ProcessEnv): Promise<string | undefined> {
   const dir = env.CODEX_HOME ?? path.join(homeOf(env), '.codex')
   const auth = await readJson(path.join(dir, 'auth.json'))
-  const claims = jwtClaims((auth?.tokens as { id_token?: unknown } | undefined)?.id_token)
+
+  return codexTokenAccount((auth?.tokens as { id_token?: unknown } | undefined)?.id_token)
+}
+
+function codexTokenAccount(token: unknown, requestedWorkspace?: unknown): string | undefined {
+  const claims = jwtClaims(token)
   const openai = claims?.['https://api.openai.com/auth'] as
     { chatgpt_account_id?: unknown; chatgpt_user_id?: unknown } | undefined
   const { chatgpt_account_id: workspace, chatgpt_user_id: user } = openai ?? {}
 
+  if (requestedWorkspace && requestedWorkspace !== workspace) return undefined
+
   return typeof workspace === 'string' && workspace && typeof user === 'string' && user
     ? `${workspace}:${user}`
     : undefined
+}
+
+const hashAccount = (provider: LocalAgentProvider, id: string) =>
+  createHash('sha256').update(`${provider}:${id}`).digest('hex').slice(0, 20)
+
+/** Identifies the actual credential sent to the usage endpoint. */
+export function codexUsageAccountKey(accessToken: string, requestedWorkspace: unknown) {
+  const id = codexTokenAccount(accessToken, requestedWorkspace)
+
+  return id && hashAccount('codex', id)
 }
 
 /** The signed-in account's own id, one quota per id. */
@@ -67,5 +84,5 @@ export async function readAccountKey(
 ): Promise<string | undefined> {
   const id = await ACCOUNT_ID[provider]?.(env)
 
-  return id && createHash('sha256').update(`${provider}:${id}`).digest('hex').slice(0, 20)
+  return id && hashAccount(provider, id)
 }

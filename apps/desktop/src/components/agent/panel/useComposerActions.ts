@@ -35,6 +35,7 @@ import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
+import type { ComposerSubmitMode } from './useComposerSubmit'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 export function useComposerActions(
@@ -52,6 +53,7 @@ export function useComposerActions(
     streaming,
     onWrite,
     onSend,
+    onSchedule,
     onLocalCommand,
     onSendFirstQueued,
     pendingSeed,
@@ -72,6 +74,7 @@ export function useComposerActions(
     /** The person edited the draft, which holds text. */
     onWrite?: () => void
     onSend: ComposerSend
+    onSchedule?: (text: string) => Promise<boolean>
     onLocalCommand?: (text: string, attachments: number) => boolean | null
     onSendFirstQueued?: () => void
     pendingSeed?: AgentPromptSeed | null
@@ -142,6 +145,7 @@ export function useComposerActions(
     composeOutgoing,
     onClearExtra,
     onSend: phrases.learning(onSend),
+    onSchedule,
     onLocalCommand,
     hold: secretGuard.hold,
     waitForPaste: pastes.defer,
@@ -152,7 +156,7 @@ export function useComposerActions(
     return rawSubmit(mode)
   }
 
-  const submit = (mode?: ComposerSendMode) => {
+  const submit = (mode?: ComposerSubmitMode) => {
     Promise.resolve(rawSubmit(mode ?? keyboardSendMode(readComposerSendKeyMode()))).catch(() => {})
   }
 

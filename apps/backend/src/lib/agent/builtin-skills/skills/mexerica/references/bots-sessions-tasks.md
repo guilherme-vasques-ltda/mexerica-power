@@ -124,6 +124,12 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
 
+## Scheduling a message when the usage limit renews
+
+In a conversation you own on Desktop, type a plain-text message and open the clock next to **Send**. Choose **Schedule when the limit resets** to keep that one message on the server for the estimated renewal time. The clock is available when the computer reports a recent Codex usage reading for the signed-in account, even if the account still has usage left. The feature needs an updated server and computer, and the server administrator can turn it off. Attachments, quoted messages, mentions and commands use the regular composer actions.
+
+The message appears above the composer with its estimated time and **Cancel**. Each conversation holds one scheduled message at a time. Ordinary messages keep their place and go first. The server checks the same computer and account at dispatch, even if Desktop is closed. If it cannot confirm availability within 24 hours of the original estimate, or the computer or account changed, the message stays available to copy. If delivery is unconfirmed, check the conversation before deciding whether to send the text again.
+
 ## Topics with the same Agent (Desktop)
 
 Open **Conversations** and choose your own private Agent. **Main** stays pinned and returns to the original chat. **+** goes to an empty topic if one is available on servers that support changing models. Otherwise it starts a topic with the current tab’s model and connection. Switching tabs keeps replies running. Double-click a topic to rename it. With a tab focused, use the arrow keys, Home or End to switch. The on-screen arrows scroll without switching.

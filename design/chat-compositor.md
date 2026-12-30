@@ -4,6 +4,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Agendar para quando o limite voltar** no Desktop fica no botão de relógio ao lado de Enviar, em uma conversa existente da pessoa, com texto simples e uma renovação estimada pelo provedor. O menu mostra o horário local antes de confirmar. O pedido aceito fica em uma faixa própria acima do campo com texto, horário e **Cancelar**. Os envios normais podem seguir. A faixa indica o envio e, se a entrega falhar ou ficar sem confirmação, oferece **Copiar** e **Dispensar**.
 - No Desktop, o nome acessível do campo inclui o destino da mensagem, mesmo com rascunho. Cada conversa visível anuncia “Nome: Resposta concluída” uma vez, sem ler o conteúdo, mover o foco ou repetir o histórico ao trocar de aba.
 - Ao usar **Parar** no Desktop, o leitor de tela ouve o pedido e um desfecho. A conversa anuncia a parada confirmada pelo Agente, mesmo antes da primeira palavra, ou diz que faltou confirmação. Se o pedido falhar ou só der para parar aqui, o aviso da operação informa o desfecho. Trocar de conversa descarta o anúncio pendente.
 - No Desktop, **Perguntar ao Agente** sobre um painel abre a conversa e coloca a pergunta depois do que já espera no campo, inclusive mensagens que falharam. Reabrir não envia nem repete o texto.

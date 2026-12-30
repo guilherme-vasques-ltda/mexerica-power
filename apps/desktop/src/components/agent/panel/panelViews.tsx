@@ -419,6 +419,23 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   )
   const composerProps = shown && {
     outbox: localDelivery,
+    quotaScheduleScope:
+      c.visible &&
+      teamId &&
+      currentUserId &&
+      queueCapabilities.quotaSchedule &&
+      !shown.foreign &&
+      !shown.berga &&
+      !shown.readOnly &&
+      serverHasConversation(shown)
+        ? {
+            teamId,
+            userId: currentUserId,
+            sessionId: shown.sessionId,
+            newMessages: queueCapabilities.quotaSchedule.newMessages,
+            textOnly: !quote.activeQuote,
+          }
+        : undefined,
     placeholder: shown.berga ? t('Ask Berga') : undefined,
     aboveStatus,
     onSend: quote.sendWithQuote,

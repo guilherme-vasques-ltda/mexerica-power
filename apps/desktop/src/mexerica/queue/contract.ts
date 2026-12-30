@@ -9,6 +9,7 @@ export type QueueCapabilities = {
   computerWait: boolean
   /** Takes a message once however often it arrives, and resumes its files (MEP-725). */
   offlineSend?: true
+  quotaSchedule?: { newMessages: boolean }
 }
 
 export const NO_QUEUE_CAPABILITIES: QueueCapabilities = {
@@ -31,11 +32,15 @@ export function announcesOfflineSend(value: unknown): boolean {
 /** Only `true` turns a part on: a missing key, an old server or a strange answer leaves it off. */
 export function parseQueueCapabilities(value: unknown): QueueCapabilities {
   const body = record(value)
+  const schedule = record(body?.quotaSchedule)
 
   return {
     queueFirst: body?.queueFirst === true,
     reorder: body?.queueReorder === true,
     computerWait: announcesComputerWait(body),
     ...(announcesOfflineSend(body) ? { offlineSend: true as const } : {}),
+    ...(schedule?.version === 1
+      ? { quotaSchedule: { newMessages: schedule.newMessages === true } }
+      : {}),
   }
 }

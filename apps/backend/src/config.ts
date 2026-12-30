@@ -62,6 +62,7 @@ import { mexericaPlaceAutomationsEnabled } from './config/mexerica-place-automat
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaOfflineSendEnabled } from './config/mexerica-offline-send'
+import { mexericaQuotaScheduleEnabled } from './config/mexerica-quota-schedule'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
@@ -172,6 +173,7 @@ export const config = {
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaOfflineSend: mexericaOfflineSendEnabled(),
+  mexericaQuotaSchedule: mexericaQuotaScheduleEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),

@@ -4,7 +4,7 @@ import { agentCliEnv } from './config.ts'
 import { USAGE_SAMPLE_MS, USAGE_SIGN_IN_FLOOR_MS } from './controller-types.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
-import type { Agent } from './controller-types.ts'
+import type { Agent, LocalRuntimeControllerDeps } from './controller-types.ts'
 
 type Attempt = { at: number; inFlight: boolean }
 
@@ -23,7 +23,7 @@ export function createUsageSampler(
   deps: {
     userEnv: () => Promise<NodeJS.ProcessEnv>
     agentHome?: (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => string | undefined
-    readUsage: (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => Promise<unknown>
+    readUsage: LocalRuntimeControllerDeps['readUsage']
     /** The agents this computer lists; the others are only read for the app, never sampled. */
     listed?: (provider: LocalAgentProvider) => boolean
   },
@@ -78,6 +78,7 @@ export function createUsageSampler(
 
         if (deps.agentHome && !agentHome) return undefined
 
+        let accountKey: string | undefined
         const usage = await deps.readUsage(
           provider,
           agentHome
@@ -88,9 +89,12 @@ export function createUsageSampler(
                 cliPath: agent.cli && agent.cli.installed ? agent.cli.path : '',
               })
             : env,
+          (key) => {
+            accountKey = key
+          },
         )
 
-        return { usage }
+        return { usage, accountKey }
       })
       .catch(() => {})
       .finally(() => {
@@ -105,7 +109,8 @@ export function createUsageSampler(
     )
       return
     agent.usage = result.usage
-    agent.usageAt = result.usage === undefined ? undefined : new Date().toISOString()
+    agent.usageAt = result.usage === undefined ? undefined : new Date(startedAt).toISOString()
+    agent.usageAccountKey = result.accountKey
     onReading()
   }
 
@@ -116,6 +121,7 @@ export function createUsageSampler(
       signedOut.delete(provider)
       agents[provider].usage = undefined
       agents[provider].usageAt = undefined
+      agents[provider].usageAccountKey = undefined
     },
     stop: () => {
       if (timer) clearInterval(timer)

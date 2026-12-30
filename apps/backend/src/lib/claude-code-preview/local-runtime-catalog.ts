@@ -29,6 +29,7 @@ import {
 } from '@/mexerica/engine/report'
 
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
+import { reportedRuntimeUsage } from './local-runtime-usage-report'
 import { runtimeLabel } from './runtime-provider'
 import { localRuntimeKind, runtimeGone } from './runtime-refusal'
 
@@ -67,6 +68,7 @@ export type LocalRuntimeSummary = LocalAgentSignIn & {
   usage?: unknown
   /** When that computer read the usage above. */
   usageAt?: string
+  usageAccountKey?: string
   /** Which account's quota the agent spends, hashed by that computer; see runtime-quota-shape. */
   accountKey?: string
   /** Present when the computer is a Box Nuphos made, rather than someone's own machine. */
@@ -197,13 +199,7 @@ export async function listOwnLocalRuntimes(
               online: reported !== undefined,
               ...localAgentSignIn(device, agent, reported ? reported.cli.loggedIn : agent.signedIn),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
-              ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
-              ...(reported?.usage !== undefined
-                ? {
-                    usage: reported.usage,
-                    ...(reported.usageAt ? { usageAt: reported.usageAt } : {}),
-                  }
-                : {}),
+              ...reportedRuntimeUsage(reported),
             },
           }
         }),

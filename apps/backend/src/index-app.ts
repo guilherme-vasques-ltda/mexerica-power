@@ -36,7 +36,9 @@ import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { todoistRoutes } from '@/mexerica/todoist/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
+import { startQuotaScheduleWorker } from '@/mexerica/quota-schedule/worker'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
+import { launchQuotaSchedule } from '@/routes/agent/quota-schedule-send'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
@@ -354,6 +356,7 @@ app.notFound(notFoundHandler)
 app.onError(errorHandler)
 
 let stopComputerWaitSweep: (() => void) | undefined
+let stopQuotaSchedule: (() => Promise<void>) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
@@ -366,6 +369,7 @@ export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
+  stopQuotaSchedule = startQuotaScheduleWorker(launchQuotaSchedule)
   stopBellSweep = startBridgeSweeps(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
@@ -415,6 +419,7 @@ export async function stopMexericaJobs(): Promise<void> {
     stopMessageSearchBackfill(),
     stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
+    stopQuotaSchedule?.(),
     stopAutopilotScheduler(),
   ])
 }

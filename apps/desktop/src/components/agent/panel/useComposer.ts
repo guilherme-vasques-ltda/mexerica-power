@@ -11,6 +11,7 @@ import { clearCitations, useDraftCitations } from '../../../mexerica/citations/c
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { useQuotaSchedule } from '../../../mexerica/quota-schedule/use-quota-schedule'
 import { useOfferStopAndSwitch } from '../../../mexerica/slow-start/exits'
 import { warmOnTyping } from '../../../mexerica/chat/warmOnTyping'
 import { useResponsesAttachmentsSend } from '../../../mexerica/responses-attachments/useResponsesAttachmentsSend'
@@ -37,6 +38,7 @@ export function useComposer({
   onLocalCommand,
   onSendFirstQueued,
   outbox,
+  quotaScheduleScope,
   canStop,
   runtimeState,
   queueWhileAwaitingApproval,
@@ -142,6 +144,14 @@ export function useComposer({
   )
   const activeDraftKey = readOnly ? undefined : draftKey
   const citations = useDraftCitations(activeDraftKey)
+  const quotaSchedule = useQuotaSchedule(quotaScheduleScope)
+  const canScheduleText =
+    quotaScheduleScope?.textOnly &&
+    !outbox?.isOffline &&
+    !modelControl.saving &&
+    citations.length === 0 &&
+    !hasFiles &&
+    Boolean(quotaSchedule.offer)
   const attachments = useResponsesAttachmentsSend({
     ...modelSession,
     options: modelControl.data?.options,
@@ -166,6 +176,7 @@ export function useComposer({
       compact,
       mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
     ),
+    onSchedule: canScheduleText ? quotaSchedule.submit : undefined,
     onSendFirstQueued,
     onLocalCommand,
     pendingSeed,
@@ -221,6 +232,8 @@ export function useComposer({
     citations,
     attachments,
     actions,
+    quotaSchedule,
+    canScheduleText,
     pastes: actions.pastes,
     hasPayload,
     sendDisabled,

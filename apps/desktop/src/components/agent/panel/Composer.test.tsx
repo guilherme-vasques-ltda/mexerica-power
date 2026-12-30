@@ -895,6 +895,55 @@ test('same-batch folder edit survives a pending held-send acknowledgement', asyn
   }
 })
 
+test('scheduling uses its own send and preserves text edited while the server confirms', async () => {
+  let actions: ReturnType<typeof useComposerActions> | undefined
+  let acknowledge: (sent: boolean) => void = () => {}
+  const schedule = mock(
+    () =>
+      new Promise<boolean>((resolve) => {
+        acknowledge = resolve
+      }),
+  )
+  const normal = mock(() => true)
+
+  function Harness() {
+    const state = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+
+    actions = useComposerActions(state, {
+      draftKey: 'quota-schedule-edit',
+      readOnly: false,
+      streaming: false,
+      sendBlocked: true,
+      clearStoredDraft: noop,
+      onSend: normal,
+      onSchedule: schedule,
+    })
+
+    return <div ref={state.ref} contentEditable />
+  }
+
+  const { host, close } = await mount(<Harness />)
+  const editor = host.querySelector('[contenteditable]')!
+
+  try {
+    editor.textContent = 'Request to schedule'
+    await act(async () => actions?.submit('quotaSchedule'))
+    assert.equal(schedule.mock.calls.length, 1)
+    assert.equal(normal.mock.calls.length, 0)
+    assert.equal(editor.textContent, 'Request to schedule')
+    editor.textContent = 'A new draft while waiting'
+    await act(async () => acknowledge(true))
+    assert.equal(editor.textContent, 'A new draft while waiting')
+  } finally {
+    await close()
+  }
+})
+
 test('a pending paste counts as an attached file in the composer and never enters the saved draft', async () => {
   const draftKey = 'test:pending-paste'
   const api = window.api as unknown as Record<string, unknown>

@@ -77,6 +77,7 @@ export function createMessageQueueRoutes(
     return c.json({
       ...messageQueueCapabilities(flags()),
       ...(offlineSend() ? { offlineSend: OFFLINE_SEND_CAPABILITY } : {}),
+      quotaSchedule: { version: 1, newMessages: config.mexericaQuotaSchedule },
       computerWait: {
         ...COMPUTER_WAIT_CAPABILITY,
         firstMessage: allowNew,

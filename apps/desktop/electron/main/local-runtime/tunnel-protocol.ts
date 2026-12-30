@@ -87,6 +87,7 @@ export type LocalRuntimeTunnelStatus = {
         }
         usage?: unknown
         usageAt?: string
+        usageAccountKey?: string
         /** Which account's quota it spends, hashed on that computer. */
         accountKey?: string
         version?: string

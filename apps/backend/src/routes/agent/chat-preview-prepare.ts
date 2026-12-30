@@ -382,7 +382,7 @@ export async function preparePreviewTurn(
   const coordinationOnly = coordinationOnlyFor(berga)
   const opening = conversation?.openingProjectRules?.messageId
   const pending =
-    args.turnSource === IDLE_COMPACTION_SOURCE
+    args.turnSource === IDLE_COMPACTION_SOURCE || args.scheduled
       ? Promise.resolve([])
       : turnQueue(args, actorUserId).then(reply(requestId, args))
   const candidate =
