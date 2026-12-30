@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
+import { hasChannelWake } from '@/mexerica/channel-discussion'
+import { unreadChannelWakePosts } from '@/mexerica/channel-wake-page'
 import { noticeAsk } from '@/mexerica/own-request/channel'
 
 import { newestPost } from './channel-newest-post'
@@ -74,7 +76,6 @@ export async function steerRunningTurn(
   const notice = { source: 'agent.resource', metadata, renderedText: channelNotice(channel) }
   const { messages, markRead } = await withChannelPosts(agent.sessionId, agent.userId, [notice])
 
-  // Already read, during the very turn it would steer.
   if (!messages[0]) return true
   // Reading posts can outlive a turn. Never deliver them into its replacement.
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
@@ -194,9 +195,9 @@ export async function withChannelPosts<
     if (lastTurnTooLong(channel, agentSessionId)) continue
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
-    const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
+    const page = await unreadChannelWakePosts(channel, agentSessionId, ownerId)
 
-    if (page.messages.length === 0) continue
+    if (!hasChannelWake(channel, page.messages)) continue
     if (page.upTo !== undefined)
       read.push({
         channel,

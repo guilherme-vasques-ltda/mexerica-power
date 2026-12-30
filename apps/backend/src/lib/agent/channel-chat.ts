@@ -6,6 +6,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { openChannelDiscussion, takeChannelHandoff } from '@/mexerica/channel-discussion'
 import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
 import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
@@ -83,6 +84,13 @@ export async function postChannelMessage(
   if (duplicate || (!topicReply && !(await persist()))) return false
   if (replyOrigin && authorSessionId === replyOrigin.botSessionId)
     await stampReplyOrigin(channel, post.id, replyOrigin).catch(() => {})
+  if (
+    !authorSessionId &&
+    !post.metadata.requestId &&
+    !post.metadata.sender.onBehalfOf &&
+    post.metadata.sender.type === 'user'
+  )
+    await openChannelDiscussion(channel, post.id)
   await stampSignedInPost(channel, post, authorSessionId)
   if (!authorSessionId) await stampChatClient(channel, post)
   let told = !post.newsOnly
@@ -113,8 +121,7 @@ export async function postChannelMessage(
 
 /**
  * An agent's turn ended: each channel it posted in wakes its other agents once,
- * with everything it said. No count stops agents waking each other: the channel
- * guidance has them post only when it has to do with them (#5454).
+ * with everything it said, subject to the channel's automatic handoff budget.
  */
 export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
   const agent = await agentConversations().findOneAndUpdate(
@@ -143,6 +150,7 @@ export async function wakeChannelAgents(
   )
 
   if (recipients.length === 0) return false
+  if (authorSessionId && !(await takeChannelHandoff(channel, authorSessionId))) return false
   // A fire that may end quietly waits for a turn of its own, never steered into a running one.
   const waits = authorSessionId !== undefined || post?.newsOnly === true
   const woken = await Promise.all(

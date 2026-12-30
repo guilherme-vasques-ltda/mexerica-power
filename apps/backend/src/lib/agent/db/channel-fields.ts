@@ -26,6 +26,8 @@ export type ChannelFields = {
   guestSpans?: GuestSpan[]
   /** An ordinary member selected as the group's lead; never an access grant. */
   leadAgentSessionId?: string
+  /** Mexerica (MEP-324): bounded automatic handoffs since the last human post. */
+  mexericaDiscussion?: import('@/mexerica/channel-discussion').ChannelDiscussion
   /** The index of the last channel message each agent has read, by session id. */
   agentReadIndex?: Record<string, number>
   /** The last person's post each agent was woken again to answer, and how many times, by session id. */
