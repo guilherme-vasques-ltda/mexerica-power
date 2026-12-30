@@ -75,7 +75,11 @@ export function presentRun(
     workflowId: workflowRun.workflowId.toHexString(),
     workflowRevision: workflowRun.workflowRevision,
     stages: workflowRun.definitionSnapshot.stages.map((stage, index) =>
-      runStage(stage, stage.key === handoff, !hidden && index === workflowRun.stageIndex),
+      runStage(
+        stage,
+        stage.key === handoff,
+        viewer.canDecide && !hidden && index === workflowRun.stageIndex,
+      ),
     ),
     receipts: hidden
       ? []
@@ -85,6 +89,7 @@ export function presentRun(
           status,
           output: status === 'recorded' ? output : null,
         })),
+    canDecide: viewer.canDecide,
     status: workflowRun.status,
     ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
     stageIndex: workflowRun.stageIndex,

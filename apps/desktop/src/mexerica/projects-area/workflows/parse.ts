@@ -184,6 +184,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     workflowId: run.workflowId,
     ...runDetails(run, repair?.mine === false),
     ...parseConfirmation(run),
+    ...(typeof run.canDecide === 'boolean' ? { canDecide: run.canDecide } : {}),
     status: run.status,
     ...(run.status === 'queued' &&
     (run.queueWait === 'team_capacity' || run.queueWait === 'workflow_capacity')

@@ -29,6 +29,7 @@ const owner = 'owner'
 const at = '2026-12-20T12:00:00.000Z'
 const ops: WorkflowsOperation[] = []
 const messages: string[] = []
+let teamRole: 'EDITOR' | 'VIEWER'
 const opened: string[] = []
 let failures: Partial<
   Record<WorkflowsOperation['kind'], { status: number; code?: string; message: string }>
@@ -304,6 +305,7 @@ Object.assign(dom, {
 })
 
 mock.module('../../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: owner }) }))
+mock.module('../../../hooks/useTeamRole', () => ({ useTeamRole: () => teamRole }))
 mock.module('../../../components/ui/select', () => ({
   AppSelect: (props: {
     ariaLabel: string
@@ -430,11 +432,50 @@ const click = async (target: Element | undefined) => {
 }
 
 beforeEach(() => {
+  teamRole = 'EDITOR'
   queryClient.clear()
   reset()
 })
 afterEach(() => {
   queryClient.clear()
+})
+
+test('a viewer sees a human approval as information with current and older servers', async () => {
+  for (const legacy of [false, true]) {
+    queryClient.clear()
+    teamRole = legacy ? 'VIEWER' : 'EDITOR'
+    workflows = [makeWorkflow(w1, 'Pedidos')]
+    runs = [
+      makeRun(runWaiting, w1, {
+        stageIndex: 1,
+        status: 'waiting_approval',
+        ...(legacy
+          ? {}
+          : {
+              canDecide: false,
+              workflowRevision: 1,
+              stages: [stageAgent, { ...stageApproval, prompt: '' }, stageNotify],
+            }),
+      }),
+    ]
+    const view = await mount()
+
+    try {
+      await settle(
+        () => view.container.querySelector('[aria-current="step"]') !== null,
+        'human approval',
+      )
+      assert.match(view.container.textContent ?? '', /Aguardando aprovação de uma pessoa/u)
+      assert.doesNotMatch(
+        view.container.textContent ?? '',
+        /Aguardando sua aprovação|Aprovar o deploy\?/u,
+      )
+      for (const label of ['Aprovar', 'Pedir alterações', 'Pausar', 'Cancelar'])
+        assert.equal(button(view.container, label), undefined)
+    } finally {
+      await view.close()
+    }
+  }
 })
 
 test('library edits and undoes steps without starting a run', async () => {

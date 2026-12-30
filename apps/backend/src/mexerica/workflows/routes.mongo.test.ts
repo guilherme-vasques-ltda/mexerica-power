@@ -361,6 +361,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     expect((await call('DELETE', `/${projectA}/workflows/${workflow.id}`)).status).toBe(403)
   })
 
+  test('the run list only presents an approval prompt to a reader who can decide', async () => {
+    const { call, as } = await harness()
+    const approval = {
+      kind: 'human_approval',
+      key: 'approve',
+      title: 'Approve purchase',
+      prompt: 'Approve order 482?',
+      timeoutMinutes: 60,
+    }
+    const created = await call(
+      'POST',
+      `/${projectA}/workflows`,
+      createBody({ stages: [stage, approval] }),
+    )
+
+    expect(created.status).toBe(201)
+    const { id: workflowId } = (await created.json()) as { id: string }
+    const started = await startRun(
+      { teamId: teamA, projectId: projectA, workflowId, startedBy: ANA },
+      NOW,
+    )
+    const id = started._id.toHexString()
+    const list = `/${projectA}/workflows`
+    const decision = `${list}/runs/${id}/decide`
+
+    await workflowRuns().updateOne(
+      { _id: started._id },
+      { $set: { stageIndex: 1, status: 'waiting_approval' } },
+    )
+    as(CAIO, 'VIEWER')
+    expect(await (await call('GET', list)).json()).toMatchObject({
+      runs: [
+        {
+          id,
+          canDecide: false,
+          status: 'waiting_approval',
+          stages: [{ key: stage.key }, { ...approval, prompt: '' }],
+        },
+      ],
+    })
+    expect((await call('POST', decision, { decision: 'approve' })).status).toBe(403)
+    as(BIA, 'EDITOR')
+    expect(await (await call('GET', list)).json()).toMatchObject({
+      runs: [
+        { id, canDecide: true, status: 'waiting_approval', stages: [{ key: stage.key }, approval] },
+      ],
+    })
+  })
+
   test('a non-member of a members-only project and another team get 404', async () => {
     const { call, as } = await harness()
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
 import { toast } from '../../../components/ui/toast'
+import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { formatTokens } from '../../loops/contract'
@@ -54,11 +55,13 @@ export function RunCard({
   const [confirmCancel, setConfirmCancel] = useState(false)
   const stages = run.stages ?? workflow.stages
   const current = stages.at(run.stageIndex)
+  const legacyRole = useTeamRole(run.canDecide === undefined ? teamId : undefined)
+  const canDecide = run.canDecide ?? (legacyRole === 'ADMINISTRATOR' || legacyRole === 'EDITOR')
   const unavailable =
     !current ||
     (run.status === 'waiting_approval' &&
       current.kind !== 'repair_action' &&
-      (current.kind !== 'human_approval' || !current.prompt.trim())) ||
+      (current.kind !== 'human_approval' || (canDecide && !current.prompt.trim()))) ||
     (run.failure && current.key !== run.failure.stageKey)
   const sessions = useTeamConversations(teamId, Boolean(run.stepBots?.length))
   const botNames = Object.fromEntries((sessions ?? []).map((row) => [row.sessionId, row.title]))
@@ -120,12 +123,17 @@ export function RunCard({
     decide.isPending || pause.isPending || resume.isPending || cancel.isPending || skip.isPending
   const { confirmationWait: wait, confirmationRequest } = run
   const confirmationLabel = wait && confirmationStatusLabel(wait.status)
-  const controlsAllowed = current?.kind !== 'confirmation_wait' || wait?.version !== undefined
+  const controlsAllowed =
+    canDecide && (current?.kind !== 'confirmation_wait' || wait?.version !== undefined)
   const phase = repairStepOf(run, current?.key)?.phase
-  const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
+  const waitsForOther =
+    run.status === 'waiting_approval' && (!canDecide || run.repair?.mine === false)
   const approvalPrompt =
-    current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current.prompt : null
-  const { failure } = run
+    canDecide && current?.kind === 'human_approval' && run.status === 'waiting_approval'
+      ? current.prompt
+      : null
+  const failure =
+    !canDecide && run.failure ? { ...run.failure, choices: [], canGuide: false } : run.failure
   const open = isOpenRun(run.status)
   const when = runDateLabel(run.createdAt)
   const duration = runDurationLabel(run)
@@ -146,9 +154,11 @@ export function RunCard({
               waitsForOther ? t('Waiting for approval') : (queueWaitLabel(run) ?? confirmationLabel)
             }
             tone={
-              wait?.status === 'expired' || wait?.status === 'needs_review'
-                ? 'text-status-attention'
-                : undefined
+              waitsForOther
+                ? 'text-tertiary'
+                : wait?.status === 'expired' || wait?.status === 'needs_review'
+                  ? 'text-status-attention'
+                  : undefined
             }
           />
         )}
@@ -259,7 +269,7 @@ export function RunCard({
       )}
       {!unavailable && run.repair && (
         <RepairPanel
-          repair={run.repair}
+          repair={canDecide ? run.repair : { ...run.repair, choices: [] }}
           status={run.status}
           busy={busy}
           onDecide={(decision, version) => decide.mutate({ decision, version })}
