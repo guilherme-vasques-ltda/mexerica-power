@@ -144,8 +144,7 @@ export function createBergaRoutes(options?: {
     }),
   )
   app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
-  app.route('/', createStepAdjustmentRoutes())
-  app.route('/', createActionHistoryRoutes())
+  app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
