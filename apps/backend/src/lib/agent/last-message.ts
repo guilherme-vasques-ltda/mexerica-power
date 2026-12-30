@@ -2,6 +2,7 @@
 import { plainText } from '@/lib/push/turn-outcome'
 import { perTranscript } from '@/mexerica/chat-list/per-transcript'
 import { newestMessagesOf } from '@/mexerica/chat-list/newest-messages'
+import { CONFIRMATION_DEADLINE_SENDER } from '@/mexerica/workflows/confirmation/model'
 
 import { agentMessages } from './db/shared'
 import { parseMessageMetadata } from './message-metadata'
@@ -30,8 +31,11 @@ type Chat = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'> & { kind?
 const SHOWN = {
   // Skip a turn's tool-only messages, so the preview holds while an agent works.
   'parts.type': { $in: ['text', ...FILE_PARTS] },
-  // A system wake-up (a channel's new messages) is not something anyone said.
-  'metadata.sender.type': { $ne: 'system' },
+  // Skip system wake-ups, but show a confirmation deadline meant for the reader.
+  $or: [
+    { 'metadata.sender.type': { $ne: 'system' } },
+    { 'metadata.sender.id': CONFIRMATION_DEADLINE_SENDER },
+  ],
 }
 
 /** Only short text and file markers leave the database: a turn's tool output can be large. */

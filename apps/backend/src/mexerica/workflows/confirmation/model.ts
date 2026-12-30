@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const CONFIRMATION_KIND = 'confirmation_wait'
 export const CONFIRMATION_TYPE = 'mexerica.workflow.confirmation.v1'
 export const CONFIRMATION_REASON = 'confirmation_deadline'
+export const CONFIRMATION_DEADLINE_SENDER = 'mexerica:workflow:confirmation-deadline'
 export const CONFIRMATION_REVIEW = 'confirmation_needs_review'
 export const CONFIRMATION_HISTORY_LIMIT = 100
 
