@@ -144,6 +144,7 @@ export function createTransferImagePreviews(read: typeof fetch = fetch) {
     // Stop waiting even if a native resize is still unwinding. The global concurrency
     // slot stays occupied until the operation actually finishes.
     const done = Promise.all([worker(), worker()])
+
     await new Promise<void>((resolve) => {
       if (signal.aborted) {
         resolve()
