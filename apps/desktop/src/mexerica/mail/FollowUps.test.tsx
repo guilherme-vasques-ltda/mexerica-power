@@ -32,6 +32,7 @@ let ownReplyDecisionLinks = false
 let holdRetry: Promise<void> | undefined
 let emailNotices = true
 let failList = false
+let detailSource: typeof source
 
 beforeEach(() => {
   supported = true
@@ -40,6 +41,7 @@ beforeEach(() => {
   emailNotices = true
   failList = false
   items = []
+  detailSource = source
 })
 
 const source = {
@@ -82,7 +84,8 @@ Object.assign(dom, {
 
         return { items, emailNotices }
       }
-      if (body.action === 'detail') return { ok: true, current: true, source, state: 'pending' }
+      if (body.action === 'detail')
+        return { ok: true, current: true, source: detailSource, state: 'pending' }
       if (body.action === 'retry') {
         await holdRetry
         items = items.map((item) =>
@@ -125,8 +128,15 @@ Object.assign(dom, {
   },
 })
 const { createRoot } = await import('react-dom/client')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
 const { FollowUps } = await import('./FollowUps')
+const person = {
+  id: scope.userId,
+  name: 'Test account',
+  email: source.from[0]!.address,
+  username: 'me',
+}
 const date = '2030-01-20T17:00:00Z'
 const held: FollowUpCard = {
   accountId: 'a',
@@ -155,7 +165,15 @@ async function mount(compact = false, sessionId?: string, offer?: FollowUpIntent
   document.body.append(node)
   const root = createRoot(node)
 
-  await act(async () => root.render(createElement(FollowUps, { scope, compact, sessionId, offer })))
+  await act(async () =>
+    root.render(
+      createElement(
+        CurrentUserContext.Provider,
+        { value: person },
+        createElement(FollowUps, { scope, compact, sessionId, offer }),
+      ),
+    ),
+  )
   await settle()
   await settle()
 
@@ -185,15 +203,8 @@ test('an older server never receives a follow-up request', async () => {
 })
 
 test('the own reply form links a decision only when its server supports the link', async () => {
-  const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
   const { followUpRequest } = await import('../../../shared/mexerica/mail-follow-ups')
   const { Schedule } = await import('./FollowUpSchedule')
-  const person = {
-    id: scope.userId,
-    name: 'Test account',
-    email: source.from[0]!.address,
-    username: 'me',
-  }
   const choose = async (label: string, option: string) => {
     const trigger = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
 
@@ -290,6 +301,47 @@ test('the own reply form links a decision only when its server supports the link
       node.remove()
       queryClient.clear()
     }
+  }
+})
+
+test('opening a reminder clears a project link revoked after the list loaded', async () => {
+  managed = true
+  ownReplyDecisionLinks = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  items = [
+    {
+      ...held,
+      mode: 'mine',
+      reference: undefined,
+      linkedDecision: { projectId, decisionId, version: 2 },
+      decisionNeedsReview: true,
+    },
+  ]
+  const view = await mount()
+
+  try {
+    assert.match(view.node.textContent ?? '', /Check deadline/)
+    const opener = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup=dialog]')
+
+    assert.ok(opener)
+    await act(async () => opener.click())
+    await settle()
+    const dialog = document.querySelector('[role=dialog]')
+    const edit = Array.from(dialog?.querySelectorAll('button') ?? []).find(
+      (button) => button.textContent === 'Edit',
+    )
+
+    assert.match(dialog?.textContent ?? '', /Fictitious source/)
+    assert.doesNotMatch(view.node.textContent ?? '', /Check deadline/)
+    assert.ok(edit)
+    await act(async () => edit.click())
+    await settle()
+    const project = document.querySelector('button[aria-label="Project"]')
+
+    assert.equal(project?.textContent, 'None')
+    assert.equal(document.querySelector('button[aria-label="Decision"]'), null)
+  } finally {
+    await view.close()
   }
 })
 
