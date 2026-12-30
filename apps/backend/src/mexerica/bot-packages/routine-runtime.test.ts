@@ -32,7 +32,7 @@ const args: PromptTurnArgs = {
   ],
 }
 const promptParts = (name: string): OpenAbPermissionRequest => ({
-  toolCall: { toolCallId: name, name },
+  toolCall: { toolCallId: name, title: name, name },
   options: [
     { optionId: 'allow', name: 'Allow once', kind: 'allow_once' },
     { optionId: 'deny', name: 'Deny once', kind: 'reject_once' },
@@ -69,7 +69,7 @@ test('Claude Code without the restricted profile receives no session, grant or p
     createSession,
     prompt,
     cancel: () => {},
-    closeSession: async () => {},
+    closeSession: async () => ({}),
     close: () => {},
   })
 
@@ -117,7 +117,7 @@ test('a verified Claude guest-profile turn mounts only the scoped MCP and denies
     createSession,
     prompt,
     cancel: () => {},
-    closeSession: async () => {},
+    closeSession: async () => ({}),
     close: () => {},
   })
 
