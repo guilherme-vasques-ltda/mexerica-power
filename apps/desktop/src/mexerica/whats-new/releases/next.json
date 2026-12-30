@@ -237,6 +237,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Desktop, choose how late a private report can start. The limit doesn't stop a report that's already running.",
+        "pt-BR": "No Desktop, escolha até quanto tempo depois do horário um relatório privado pode começar. O limite não para um relatório já em andamento.",
+        "pt-PT": "No Desktop, escolha quanto tempo depois da hora marcada pode começar um relatório privado. O limite não interrompe um relatório já em curso.",
+        "es": "En Desktop, elige cuánto puede retrasarse el inicio de un informe privado. El límite no detiene un informe que ya está en curso.",
+        "es-AR": "En Desktop, elegí cuánto puede demorarse el inicio de un informe privado. El límite no detiene un informe que ya está en curso.",
+        "fr": "Sur Desktop, choisissez avec quel retard un rapport privé peut démarrer. La limite n’interrompt pas un rapport déjà en cours.",
+        "it": "Su Desktop, scegli con quanto ritardo può iniziare un rapporto privato. Il limite non interrompe un rapporto già in corso.",
+        "de": "In Desktop legst du fest, wie spät ein privater Bericht starten darf. Das Limit stoppt keinen Bericht, der bereits läuft.",
+        "pl": "W Desktop wybierz, z jakim opóźnieniem może ruszyć prywatny raport. Limit nie zatrzymuje rozpoczętego raportu.",
+        "ru": "В Desktop выберите, с какой задержкой может начаться личный отчёт. Ограничение не прерывает отчёт, который уже выполняется.",
+        "uk": "У Desktop виберіть, із яким запізненням може початися приватний звіт. Обмеження не зупиняє вже розпочатий звіт.",
+        "id": "Di Desktop, pilih seberapa terlambat laporan pribadi boleh dimulai. Batas ini tidak menghentikan laporan yang sudah berjalan.",
+        "ja": "Desktop で、非公開レポートの開始がどこまで遅れてよいかを選べます。すでに実行中のレポートは停止しません。",
+        "ko": "Desktop에서 비공개 보고서를 얼마나 늦게 시작할 수 있는지 선택하세요. 이미 실행 중인 보고서는 중단되지 않습니다.",
+        "zh-CN": "在 Desktop 中，选择私密报告最晚何时可以开始。此限制不会停止已经运行的报告。",
+        "zh-TW": "在 Desktop 中，選擇私人報告最晚何時可以開始。此限制不會停止已經執行的報告。",
+        "th": "บน Desktop เลือกได้ว่ารายงานส่วนตัวจะเริ่มช้าได้เท่าไร ขีดจำกัดนี้ไม่หยุดรายงานที่กำลังทำอยู่",
+        "hi": "Desktop में चुनें कि निजी रिपोर्ट कितनी देर से शुरू हो सकती है। यह सीमा पहले से चल रही रिपोर्ट को नहीं रोकती।",
+        "bn": "Desktop-এ বেছে নিন ব্যক্তিগত প্রতিবেদন কতটা দেরিতে শুরু করতে পারবে। এই সীমা আগে থেকে চলতে থাকা প্রতিবেদন থামায় না।",
+        "ur": "Desktop میں طے کریں کہ نجی رپورٹ کتنی دیر سے شروع ہو سکتی ہے۔ یہ حد پہلے سے جاری رپورٹ کو نہیں روکتی۔",
+        "gn": "Desktop-pe eiporavo mboy aravo ohasa rire ikatu oñepyrũ ne marandu ñemigua. Pe límite ndojokói marandu oñepyrũma va’ekue."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In a group, **Pause in this group** makes your Agent stop answering only there. It goes on working everywhere else.",
         "pt-BR": "Em um grupo, **Pausar neste grupo** faz o seu Agente parar de responder só ali. No resto, ele continua trabalhando.",
         "pt-PT": "Num grupo, **Pausar neste grupo** faz o seu Agente deixar de responder só ali. No resto, continua a trabalhar.",

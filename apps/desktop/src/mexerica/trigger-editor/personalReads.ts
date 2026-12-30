@@ -6,6 +6,7 @@ import { askHome, HomeError } from '../home/client.ts'
 import { toast } from '../../components/ui/toast'
 
 import type {
+  PersonalDelayMinutes,
   PersonalReadArea,
   PersonalReadOperation,
   PersonalReadScope,
@@ -38,9 +39,11 @@ export type PersonalReadHistory = {
   at: string
   areas: PersonalReadArea[]
   hasResult?: boolean
+  skippedForDelay?: true
   outcome: 'denied' | 'failed' | 'pending' | 'read'
 }
 export type PersonalReadView = {
+  maxDelayMinutes?: PersonalDelayMinutes | null
   protectedMode: boolean
   editorRevision: number
   context: {

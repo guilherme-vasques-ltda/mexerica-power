@@ -102,6 +102,10 @@ No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o te
 
 Na página de verificações e nos detalhes do Agente, **Metas** reúne fonte, alvo, prazo, próxima conferência e histórico. O cartão separa último valor confirmado de tentativa indisponível. A Torre mostra só metas que pedem atenção. Um alvo atingido oferece **Concluído**. A edição do alvo preserva o valor esperado em cada registro anterior. Os controles se reorganizam em janelas estreitas e o sentido do texto segue o idioma.
 
+### Prazo do relatório privado
+
+Em **O que esta automação pode ler**, o seletor **Até quando o relatório privado pode começar** aparece só no modo de relatório privado. Escolher o prazo grava na hora. Enquanto houver alterações por salvar, o seletor fica desativado. Sem limite preserva o comportamento anterior. Se a fila despertar tarde, só o último horário pode rodar. Depois do limite, a Agenda explica por que aquela vez ficou para trás.
+
 ## Sugestão de horário em um compromisso novo
 
 No calendário do Google, uma frase em português com dia e intervalo explícito mostra título, data e horários abaixo do título. Aplicar, ou Enter no título, preenche o formulário e devolve o foco ao título. Enquanto a sugestão está à vista, Enter não salva. Dispensar conserva a frase e os horários. As duas ações preservam os convidados e não salvam o compromisso.
