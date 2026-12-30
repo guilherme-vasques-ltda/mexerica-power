@@ -129,6 +129,8 @@ Before the first message of a topic, you can pick another model or connection in
 
 While you stay in the main conversation, a topic can send a short result, ask the Agent for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Agent can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
 
+On Desktop, choose **Quote topic results** in the private main conversation. Select the received results you want, review the topic titles and excerpts, then choose **Add to draft**. The quotes appear after anything you already wrote. Edit them and use the regular **Send** button when you are ready. Questions and decisions stay in their own exchanges. The server needs to support the feature and an administrator can turn it off.
+
 Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Agent cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
 
 Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
@@ -175,6 +177,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 
 ## Group Chats & Adding People
+
+**Reading earlier messages on Desktop.** In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
 
 In a group, you can see when an Agent is working on a reply to that group even if someone else owns it. This indicator never shares the Agent's private messages, tools or work in other chats. It stops while the Agent waits for an answer or approval. An older server may show the indicator only to people who can open the Agent's own conversation.
 
