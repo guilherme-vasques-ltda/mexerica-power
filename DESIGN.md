@@ -36,6 +36,8 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
+Em [Privacidade](design/configuracoes.md#511-modo-privacidade-para-compartilhamento-de-tela-broadcast-mode), salve nomes e termos que quer ocultar ao compartilhar a tela. A lista fica neste computador e some dos ajustes enquanto o modo apresentação está ligado.
+
 No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. As [decisões do projeto](design/berga.md#decisões-do-projeto) abrem na conversa privada do Berga ou na Wiki do projeto. A prévia mostra o que mudou antes de confirmar. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No rascunho, a conferência da ordem das aprovações mostra o caminho que pode terminar depois de uma alteração sem revisão. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
 
 Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio. A lista de Trabalhos retoma a posição ao voltar ao projeto.

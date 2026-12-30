@@ -625,6 +625,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "Choose names and terms to hide while you share your screen: go to **Settings** → **Privacy** and fill in **Custom terms to hide**. They stay covered while **Broadcast mode** is on.",
+        "pt-BR": "Escolha nomes e termos para esconder enquanto você compartilha a tela: vá em **Configurações** → **Privacidade** e preencha **Termos personalizados para ocultar**. Eles ficam cobertos enquanto o **Modo apresentação** estiver ligado.",
+        "pt-PT": "Escolha nomes e termos para esconder enquanto partilha o ecrã: vá a **Definições** → **Privacidade** e preencha **Termos personalizados a ocultar**. Ficam cobertos enquanto o **Modo apresentação** estiver ligado.",
+        "es": "Elige nombres y términos para ocultar mientras compartes la pantalla: ve a **Configuración** → **Privacidad** y rellena **Términos personalizados para ocultar**. Quedan cubiertos mientras el **Modo transmisión** está activado.",
+        "es-AR": "Elegí nombres y términos para ocultar mientras compartís la pantalla: andá a **Configuración** → **Privacidad** y completá **Términos personalizados para ocultar**. Quedan cubiertos mientras el **Modo transmisión** está activado.",
+        "fr": "Choisissez les noms et les termes à masquer pendant un partage d’écran : allez dans **Paramètres** → **Confidentialité** et remplissez **Termes personnalisés à masquer**. Ils restent masqués tant que le **Mode diffusion** est activé.",
+        "it": "Scegli nomi e termini da nascondere mentre condividi lo schermo: vai in **Impostazioni** → **Privacy** e compila **Termini personalizzati da nascondere**. Restano coperti finché la **Modalità di trasmissione** è attiva.",
+        "de": "Wähle Namen und Begriffe, die beim Teilen des Bildschirms verborgen bleiben: Fülle unter **Einstellungen** → **Privatsphäre** das Feld **Eigene Begriffe zum Ausblenden** aus. Sie sind verdeckt, solange der **Broadcast-Modus** eingeschaltet ist.",
+        "pl": "Wybierz nazwy i terminy, które mają być ukryte podczas udostępniania ekranu: otwórz **Ustawienia** → **Prywatność** i wypełnij pole **Własne terminy do ukrycia**. Są zasłonięte, gdy **Tryb nadawania** jest włączony.",
+        "ru": "Выберите имена и слова, которые нужно скрывать во время показа экрана: откройте **Настройки** → **Конфиденциальность** и заполните поле **Свои слова и названия для скрытия**. Они закрыты, пока включён **Режим трансляции**.",
+        "uk": "Виберіть імена й терміни, які треба приховувати під час показу екрана: відкрийте **Налаштування** → **Конфіденційність** і заповніть поле **Власні терміни для приховування**. Вони закриті, поки ввімкнено **Режим трансляції**.",
+        "id": "Pilih nama dan istilah yang disembunyikan saat Anda berbagi layar: buka **Pengaturan** → **Privasi** lalu isi **Istilah khusus untuk disembunyikan**. Semuanya tertutup selama **Mode siaran** aktif.",
+        "ja": "画面共有中に隠したい名前や用語を選べます。**設定** → **プライバシー** を開き、**非表示にするカスタム用語** に入力してください。**ブロードキャストモード** がオンの間は隠れたままです。",
+        "ko": "화면을 공유하는 동안 숨길 이름과 용어를 정할 수 있습니다. **설정** → **개인정보 보호**에서 **숨길 사용자 지정 용어**를 입력하세요. **브로드캐스트 모드**가 켜져 있는 동안 가려집니다.",
+        "zh-CN": "选择共享屏幕时要隐藏的名称和词语：前往 **设置** → **隐私**，填写 **要隐藏的自定义词语**。**演示模式** 开启期间，它们会一直被遮住。",
+        "zh-TW": "選擇分享螢幕時要隱藏的名稱和詞語：前往 **設定** → **隱私權**，填寫 **要隱藏的自訂詞語**。**簡報模式** 開啟期間，它們會一直被遮住。",
+        "th": "เลือกชื่อและคำที่ต้องการซ่อนขณะแชร์หน้าจอ: ไปที่ **การตั้งค่า** → **ความเป็นส่วนตัว** แล้วกรอก **คำที่กำหนดเองเพื่อซ่อน** คำเหล่านี้จะถูกปิดไว้ตลอดเวลาที่เปิด **โหมดนำเสนอ**",
+        "hi": "स्क्रीन साझा करते समय छिपाने के लिए नाम और शब्द चुनें: **सेटिंग्स** → **गोपनीयता** में जाएँ और **छिपाने के लिए अपने शब्द** भरें। **प्रसारण मोड** चालू रहने तक वे ढके रहते हैं।",
+        "bn": "স্ক্রিন শেয়ার করার সময় কোন নাম ও শব্দ লুকানো থাকবে তা বেছে নিন: **সেটিংস** → **গোপনীয়তা**-এ গিয়ে **লুকানোর জন্য নিজের শব্দ** পূরণ করুন। **ব্রডকাস্ট মোড** চালু থাকা পর্যন্ত সেগুলো ঢাকা থাকে।",
+        "ur": "اسکرین شیئر کرتے وقت چھپانے کے لیے نام اور اصطلاحات چنیں: **ترتیبات** → **رازداری** میں جائیں اور **چھپانے کے لیے اپنی اصطلاحات** پُر کریں۔ **براڈکاسٹ موڈ** آن رہنے تک وہ ڈھکی رہتی ہیں۔",
+        "gn": "Eiporavo umi téra ha ñe’ẽ reñomiséva rehechauka aja nde pantalla: eho **Ñemboheko** → **Privacidad rehegua**-pe ha emyenyhẽ **Ñe’ẽ tee ñemigua**. Oñemo’ã opyta **Modo de difusión rehegua** oñemyandy aja."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the Director’s **Activity**, each check now says why it was skipped or stopped short: quiet hours, Focus mode, an AI limit or an error. Jobs it did list stay there to open.",

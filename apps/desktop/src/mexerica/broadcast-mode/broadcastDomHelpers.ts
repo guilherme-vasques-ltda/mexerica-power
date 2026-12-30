@@ -8,18 +8,48 @@ export const HIGHLIGHT_NAME = 'broadcast'
 export const STYLE_ATTR = 'data-broadcast-style'
 export const MODE_ATTR = 'data-broadcast-mode'
 export const MASK_ATTR = 'data-broadcast-mask'
+export const PENDING_ATTR = 'data-broadcast-pending'
 export const HIGHLIGHT_ATTR = 'data-broadcast-highlight'
 export const BLOCK_SELECTOR =
   'p, .line, [data-line], li, td, th, h1, h2, h3, h4, h5, h6, blockquote, pre, code'
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const SKIP_TAG_NAMES = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG'])
+const INLINE_TEXT_TAGS = new Set([
+  'A',
+  'ABBR',
+  'B',
+  'BDI',
+  'BDO',
+  'BR',
+  'CITE',
+  'DEL',
+  'EM',
+  'I',
+  'INS',
+  'KBD',
+  'MARK',
+  'Q',
+  'S',
+  'SAMP',
+  'SMALL',
+  'SPAN',
+  'STRONG',
+  'SUB',
+  'SUP',
+  'TIME',
+  'tspan',
+  'U',
+  'VAR',
+  'WBR',
+])
 
 export type Segment = { node: Text; start: number; end: number }
 export type HighlightRegistryLike = {
   set(name: string, highlight: unknown): void
   delete(name: string): boolean
 }
-type HighlightCtor = new () => { add(range: AbstractRange): unknown }
+type HighlightCtor = new () => { priority: number; add(range: AbstractRange): unknown }
 type StaticRangeCtor = new (init: StaticRangeInit) => AbstractRange
 
 export function getHighlightRegistry(doc: Document): HighlightRegistryLike | null {
@@ -79,46 +109,77 @@ export function isFormField(node: Node): node is HTMLInputElement | HTMLTextArea
   )
 }
 
-export function maskFieldIfSensitive(field: HTMLInputElement | HTMLTextAreaElement) {
+export function maskFieldIfSensitive(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  customTerms: RegExp | null,
+) {
   if (field.tagName === 'INPUT') {
     const type = (field as HTMLInputElement).type?.toLowerCase() ?? 'text'
 
     if (type === 'password' || type === 'hidden' || type === 'checkbox' || type === 'radio') return
   }
-  if (hasBroadcastMatch(field.value ?? '')) field.setAttribute(MASK_ATTR, '')
+  if (hasBroadcastMatch(field.value || field.placeholder, customTerms))
+    field.setAttribute(MASK_ATTR, '')
   else field.removeAttribute(MASK_ATTR)
 }
 
-export function collectBlockTextNodes(container: Element): Text[] {
-  const nodes: Text[] = []
+export function isInlineTextNode(node: Node): boolean {
+  return (
+    node.nodeType === 3 || (node.nodeType === 1 && INLINE_TEXT_TAGS.has((node as Element).tagName))
+  )
+}
 
-  // Outside rich-text blocks (e.g. a plain div/span in sidebar, toast, or tool output),
-  // collect only direct text children so nested containers aren't scanned redundantly.
-  if (!container.matches(BLOCK_SELECTOR)) {
-    for (let child = container.firstChild; child; child = child.nextSibling) {
-      if (child.nodeType === 3 && child.nodeValue) nodes.push(child as Text)
-    }
+/** Group styled spans within one label without joining independent rows or controls. */
+export function inlineTextContainer(element: Element, root: Element): Element {
+  let block = element
+  let parent = block.parentElement
 
-    return nodes
+  while (isInlineTextNode(block) && parent && parent !== root && !isSkippedElement(parent)) {
+    block = parent
+    parent = block.parentElement
   }
 
+  return block
+}
+
+/** The text of a block and where each of its nodes starts. A <br> counts as a line break. */
+export function collectBlockText(
+  container: Element,
+  joinInline: boolean,
+): { segments: Segment[]; joined: string } {
+  const segments: Segment[] = []
+  let joined = ''
+  const richText = container.matches(BLOCK_SELECTOR)
+
+  // Rich text can nest formatting freely. In other blocks consider only the label's inline text.
   const walk = (current: Node) => {
     for (let child = current.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === 3) {
-        const text = child as Text
+        const node = child as Text
+        const start = joined.length
 
-        if (text.nodeValue) nodes.push(text)
+        if (!node.data) continue
+        joined += node.data
+        segments.push({ node, start, end: joined.length })
+      } else if (joinInline && child.nodeName === 'BR') {
+        joined += '\n'
       } else if (child.nodeType === 1) {
         const el = child as Element
 
-        if (!isSkippedElement(el) && !el.matches(BLOCK_SELECTOR)) walk(el)
+        if (
+          (richText || (joinInline && isInlineTextNode(el))) &&
+          !isSkippedElement(el) &&
+          !el.matches(BLOCK_SELECTOR)
+        ) {
+          walk(el)
+        }
       }
     }
   }
 
   walk(container)
 
-  return nodes
+  return { segments, joined }
 }
 
 /** Maps `matches`, sorted by start, onto the text nodes they cover. */
@@ -133,10 +194,11 @@ export function mapRangesToDom(
   let first = 0
 
   for (const match of matches) {
-    while (segments[first].end <= match.start) first += 1
+    while (first < segments.length && segments[first].end <= match.start) first += 1
+    if (first === segments.length) return
     let last = first
 
-    while (segments[last].end < match.end) last += 1
+    while (last + 1 < segments.length && segments[last + 1].start < match.end) last += 1
     const startSeg = segments[first]
     const endSeg = segments[last]
 
@@ -144,18 +206,19 @@ export function mapRangesToDom(
       const range = makeRange(
         doc,
         startSeg.node,
-        match.start - startSeg.start,
+        Math.max(match.start - startSeg.start, 0),
         endSeg.node,
-        match.end - endSeg.start,
+        Math.min(match.end, endSeg.end) - endSeg.start,
       )
 
       if (range) rangesOut.push(range)
-    } else {
-      for (let i = first; i <= last; i += 1) {
-        const parent = segments[i].node.parentElement
+    }
+    for (let i = first; i <= last; i += 1) {
+      const parent = segments[i].node.parentElement
 
-        if (parent) fallbackMaskElements.add(parent)
-      }
+      // A highlight does not paint over the text of an SVG drawing.
+      if (parent && (!useHighlights || parent.namespaceURI === SVG_NAMESPACE))
+        fallbackMaskElements.add(parent)
     }
   }
 }
