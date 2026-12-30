@@ -1,5 +1,4 @@
 import { botTopicOf } from '../../../shared/mexerica/bot-topics.ts'
-import { botOfChannel } from '../../../src/components/channels/botChats.ts'
 
 import type {
   KeptMessage,
@@ -69,8 +68,10 @@ const ROW_FIELDS = [
 ] as const satisfies readonly (keyof ListedConversation)[]
 
 /** The face of an Agent's own chat, which joins it to the Agent's row; never a person's. */
-const facesOf = (row: ListedConversation) =>
-  botOfChannel(row) ? row.faces?.map(({ id, name, agent }) => ({ id, name, agent })) : undefined
+const facesOf = ({ faces, group }: ListedConversation) =>
+  !group && faces?.length === 1 && faces[0]!.agent
+    ? faces.map(({ id, name, agent }) => ({ id, name, agent }))
+    : undefined
 
 const rowOf = (row: ListedConversation) =>
   Object.fromEntries(
