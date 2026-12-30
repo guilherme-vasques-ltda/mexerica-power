@@ -104,7 +104,7 @@ function SourceMessage({ userId, request }: Scope) {
   return (
     <>
       <div className="w-full min-w-0 space-y-1 rounded-lg bg-surface-sunken px-3 py-2.5">
-        <p className="text-[12px] text-secondary">{t('The Bot quoted this message.')}</p>
+        <p className="text-[12px] text-secondary">{t('The Agent quoted this message.')}</p>
         <blockquote
           dir="auto"
           className="selectable max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-start text-[13px] text-main"

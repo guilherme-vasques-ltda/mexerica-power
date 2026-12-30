@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { approvalSourceEnabled } from '@/config/mexerica-approval-source'
+import { config } from '@/config'
 import { getConversationBySessionId, getReadableConversation } from '@/lib/agent/db'
 import { postText } from '@/lib/agent/db/channels'
 import { agentMessages } from '@/lib/agent/db/shared'
@@ -70,7 +70,7 @@ export async function bindChannelQuote(
   address: ApprovalSourceAddress,
   input: unknown,
 ): Promise<ChannelQuote | undefined> {
-  if (!approvalSourceEnabled()) return undefined
+  if (!config.mexericaApprovalSource) return undefined
   const parsed = quoteInput.safeParse(input)
 
   if (!parsed.success) return undefined

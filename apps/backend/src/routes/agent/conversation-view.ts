@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { approvalSourceEnabled } from '@/config/mexerica-approval-source'
 import { config } from '@/config'
 import { normalizeConversationActivitySource } from '@/lib/agent/conversation-activity-source'
 import { normalizeConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
@@ -197,7 +196,7 @@ export function serializeConversationForViewer(
         card.actorUserId === viewer.id &&
         canReply(access) &&
         card.hasSource === true &&
-        approvalSourceEnabled() && { hasSource: true }),
+        config.mexericaApprovalSource && { hasSource: true }),
       ...(card.actorUserId === viewer.id && {
         // This server takes `again` and `dismiss`.
         askAgain: true,

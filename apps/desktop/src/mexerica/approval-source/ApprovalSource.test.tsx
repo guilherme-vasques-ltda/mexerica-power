@@ -100,7 +100,7 @@ async function setup(surface: 'panel' | 'chat' | 'inbox') {
         <ToolApprovalCard
           teamId={teamId}
           row={{
-            conversation: { sessionId, title: 'Shop Bot' } as AgentConversation,
+            conversation: { sessionId, title: 'Shop Agent' } as AgentConversation,
             bot: undefined,
             request: {
               id: `tool-approval:${waitId}`,

@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb'
 
-import { approvalSourceEnabled } from '@/config/mexerica-approval-source'
+import { config } from '@/config'
 import { postText } from '@/lib/agent/db/channels'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { findPendingPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
@@ -71,7 +71,7 @@ async function sourceFilter(source: ChannelQuote) {
 
 /** Reads only. The card and its destination must still be authorized after reading the message. */
 export async function readApprovalSource(address: ReadAddress) {
-  if (!approvalSourceEnabled()) throw unavailable()
+  if (!config.mexericaApprovalSource) throw unavailable()
   const pending = await pendingSource(address)
   const { source } = pending
   const message = await agentMessages().findOne(await sourceFilter(source), {
