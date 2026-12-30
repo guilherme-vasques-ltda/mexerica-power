@@ -55,15 +55,11 @@ export const excerptDeps = {
   answer: chatSummaryDeps.answer,
 }
 
-export async function answerExcerpt(
-  scope: SummaryScope,
-  request: ExcerptRequest,
-  signal: AbortSignal,
-  deps = excerptDeps,
-): Promise<{ text: string; revision?: number }> {
+async function readExcerpt(scope: SummaryScope, request: ExcerptRequest, deps: typeof excerptDeps) {
   const chat = await deps.read(scope)
 
-  if (!chat || chat.kind === 'channel') throw unavailable()
+  if (!chat || chat.kind === 'channel' || !(await deps.canReply(chat, scope.userId)))
+    throw unavailable()
   if (!(await deps.reserve(scope.userId)))
     throw new AppError(429, 'excerpt_question_busy', 'Try again in a minute')
 
@@ -78,6 +74,17 @@ export async function answerExcerpt(
   const revision = message.updatedAt.getTime()
 
   if (request.previous && request.previous.revision !== revision) throw unavailable()
+
+  return { chat, excerpt, revision }
+}
+
+export async function answerExcerpt(
+  scope: SummaryScope,
+  request: ExcerptRequest,
+  signal: AbortSignal,
+  deps = excerptDeps,
+): Promise<{ text: string; revision?: number }> {
+  const { chat, excerpt, revision } = await readExcerpt(scope, request, deps)
   const stillReadable = async () => {
     const current = await deps.read(scope)
 
