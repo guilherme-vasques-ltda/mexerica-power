@@ -42,7 +42,7 @@ import { acceptClientTail, normalizeIncomingChat, validateChatBody } from './cha
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { appendAgentRunFrame } from './run-frames'
-import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
+import { agentRunKey, agentRuns, assertAcceptingRuns, createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
 import { isQueued, queuedReply } from './session-queue-sign-in'
 import { isAnsweredResend } from './session-queue-resend'
@@ -289,6 +289,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
           'An agent conversation is missing its Team scope.',
         )
       }
+      if (!conversationForResume) assertAcceptingRuns()
       const storedTurn = conversationForResume
         ? undefined
         : await persistAppTurn(runOwnerUserId, turn).catch((err: unknown) => {
@@ -374,7 +375,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       }
       const run = createAgentRun(runOwnerUserId, id, streamId, runTrace, { humanTurn: true })
 
-      acceptAgentRun(run, messages)
+      acceptAgentRun(run, messages, Boolean(storedTurn))
       keepAdopting()
       launchChatWithAttachments(media, {
         ...turn,
