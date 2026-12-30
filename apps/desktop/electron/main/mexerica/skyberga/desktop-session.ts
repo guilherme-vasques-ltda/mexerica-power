@@ -40,13 +40,13 @@ import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createChromeHold } from './chrome-hold.ts'
-import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
+import { createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
 import { desktopPointing } from './pointing-host.ts'
 import { sameGrant } from './safety-gate.ts'
 import { createSessionInk } from './session-ink.ts'
-import { createOcrAdapter } from './ocr-adapter.ts'
+import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
@@ -162,24 +162,15 @@ export function createDesktopSession(state: PanelState) {
     publish: (reply) => toPanel(REPLY_IPC, reply),
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
-  const captureOptions = {
-    executable: process.platform === 'win32' ? guardPath : join(root, 'skyberga-capture'),
+  const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
+    ...{ root, guardPath },
+    driver: () => driver,
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
     excludedWindows: () => {
       const hud = state.hud?.captureExclusion()
 
       return hud ? [...exclusions, hud] : exclusions
     },
-  }
-  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
-    ...captureOptions,
-    surface: () => driver.surface(),
-  })
-  const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
-    ...captureOptions,
-    executable: join(root, 'skyberga-ocr'),
-    surface: (signal) => driver.probe(signal),
-    timeoutMs: 1000,
   })
   const executor = nativeHelper(root, 'executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
@@ -209,7 +200,7 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
-  const pointCapture = createLiveCapture({ ...captureOptions, look: surfaces.sight })
+  const pointCapture = createLiveCapture({ ...pictures.options, look: surfaces.sight })
   const pointed = createPointed(decide)
   const runner = createActionRunner({
     current,
@@ -262,7 +253,7 @@ export function createDesktopSession(state: PanelState) {
     pointPinCapture: {
       locate: driver.locate,
       crop: (_grant, expected, bounds, signal, authorize) =>
-        capture(expected, bounds, signal, authorize),
+        pictures.capture(expected, bounds, signal, authorize),
     },
     capturePointing: createSingleCapture({
       currentGrant: () => live,
@@ -331,8 +322,8 @@ export function createDesktopSession(state: PanelState) {
     stop: () => void controller.shutdown(),
     dir,
     root,
-    ocr,
-    liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
+    ocr: pictures.ocr,
+    liveCapture: createLiveCapture({ ...pictures.options, look: driver.look }),
     visible: surfaces.visible,
     sight: surfaces.sight,
     lookInFront: surfaces.lookInFront,
