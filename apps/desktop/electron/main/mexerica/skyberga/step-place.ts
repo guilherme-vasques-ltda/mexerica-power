@@ -2,28 +2,30 @@
 /* eslint max-lines: ["error", 330] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
-import { appearedInSentItems } from './step-draft.ts'
+import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
+import { atWindow, sameWindow } from './window-view.ts'
+import { editsDraft, goesOut, needsPlace } from './work-step.ts'
 
-import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
-import type { DraftCheck, Sending } from './step-draft.ts'
+import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
 
 type Deps = {
   steps: readonly WorkStep[]
+  turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
   shown: Place | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
-  pending: Map<string, Place>
+  pending: Map<string, PendingDraft>
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
@@ -39,18 +41,10 @@ export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** Anything but typing may bring up another window of the same app, or change what this one shows. */
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
-/** It goes out to whatever is open. */
-const goesOut = ({ ends, direct, stays }: WorkStep) =>
-  ends !== null ||
-  (!stays && direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
-
-/** The same window, whatever its title says now. */
-const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
-  a.appPid === b.appPid && a.windowId === b.windowId
-const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export function createStepPlace({
   steps,
+  turnId,
   shown,
   drafts,
   pending,
@@ -70,13 +64,8 @@ export function createStepPlace({
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
   const afterTyping = (index: number) => steps.slice(index).find(moves)
 
-  const feeds = (index: number) => {
-    const after = afterTyping(index)
-
-    if (after?.chooseDesktop) return true
-
-    return after !== undefined && goesOut(after)
-  }
+  /** Whether this step sends, or types what is about to be sent. */
+  const feeds = (index: number) => needsPlace(afterTyping(index))
 
   /**
    * Whether this window is what the step before brought up: a page that went on to the next one, or
@@ -178,6 +167,7 @@ export function createStepPlace({
       }
       place ??= atWindow(front)
       if (!paused && !feeds(index)) return 'here'
+      // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
         !recipient ||
@@ -250,16 +240,25 @@ export function createStepPlace({
     },
     /** The only place where this step may land. */
     of(index: number, bind = false): Place | null {
-      if (bind) place ??= atWindow(here())
+      if (bind) {
+        place ??= atWindow(here())
+        if (place?.content && !place.draft) {
+          return {
+            ...place,
+            draft: draftForShortcut(place, pending.get(app(place.window)), turnId),
+          }
+        }
+      }
 
       return place && (feeds(index) ? place : { ...place, content: null })
     },
     written(step: WorkStep, confirmed: boolean) {
-      if (place && isDraft(step))
+      if (place && (isDraft(step) || (!confirmed && editsDraft(step))))
         pending.set(app(place.window), {
           ...place,
           content: null,
           draft: confirmed ? place.draft : null,
+          turnId,
         })
     },
     async sentItem(expected: string) {
@@ -296,7 +295,7 @@ export function createStepPlace({
       firstForm = null
       const step = steps[index]!
 
-      unsettled = moves(step)
+      unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {
         place.content = null
@@ -315,7 +314,7 @@ export function createStepPlace({
             if (isDraft(step) && !sight.page) {
               place.window = sight.window
               place.draft = sight.draft?.(step) ?? null
-              pending.set(app(place.window), { ...place })
+              pending.set(app(place.window), { ...place, turnId })
             }
           }
         }

@@ -17,13 +17,13 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DraftCheck } from './step-draft.ts'
 
-export type FakeControl = {
-  role: string
-  label?: string
+export type FakeControl = AxFacts & {
   automationId?: string
+  /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */
   inside?: number
@@ -42,6 +42,7 @@ export type FakeWindow = {
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
+  /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
@@ -49,9 +50,11 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   checkDraft?: (draft: DraftCheck) => boolean
   focusRole?: () => string
   windows: Record<string, FakeWindow>
+  /** The app in front, or null for the empty desk. */
   front: string | null
   /** What really left this Mac: forms and messages sent. */
   sent: string[]
+  /** Every action that reached a window. */
   acted: string[]
   readMs: number
   actMs: number
@@ -209,14 +212,18 @@ export async function fakeSession(
       windowTitle: window.title,
       site: window.site,
       nodes: window.controls.map(
-        ({ role, label, value, inside, row, frame, automationId }, index) => ({
+        (
+          { role, label, title, description, value, inside, row, frame, automationId },
+          index,
+        ) => ({
           index,
           parent_index: inside ?? null,
           depth: inside === undefined ? 0 : 1,
           role,
           // As the driver does: a field with no name of its own gets what was typed in it.
           label: label ?? value,
-          ...(role.startsWith('AXText') && { title: label }),
+          title: title ?? (role.startsWith('AXText') ? label : undefined),
+          description,
           ...(automationId && { automation_id: automationId }),
           frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
           element_token: id + ':' + String(index),

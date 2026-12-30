@@ -1182,7 +1182,7 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
       hold.cancel(notice.id)
     })
     const action = { action: 'keys', keys, to: 'Bia' }
-    const batch = [action, click('Finish', { ends: kind, to: 'Bia' })]
+    const batch = [action, click('Finish', { ends: kind, to: 'Caio' })]
     const result = await all(batch)
 
     assert.equal(result?.status, 'cancelled')
@@ -1190,7 +1190,7 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
     assert.equal((await all([action]))?.status, 'cancelled')
     assert.deepEqual(
       seen.map((n) => [n.kind, n.count, n.to, n.seconds]),
-      [[kind, 2, 'Bia', 3]],
+      [[kind, 2, null, 3]],
     )
     assert.deepEqual(mac.acted, [])
   }
@@ -2013,6 +2013,83 @@ test('work that gives up says once, at the end, that it did not find what it nee
   assert.equal((await all([site, click('Nowhere')]))?.status, 'failed')
   assert.deepEqual([...new Set(errors)], ['target_not_found'])
   assert.deepEqual(mac.sent, [])
+})
+
+test('partial names resolve or stop without an approval or countdown', async () => {
+  const results: string[] = []
+  let approvals = 0
+  let countdowns = 0
+
+  for (const [context, request, control] of [
+    ['trash', 'Файл', { label: 'Переместить файл примера в корзину' }],
+    ['ordinary place', 'Файл', { label: 'Переместить файл примера в папку' }],
+    ['shopping cart', 'Корзина', { label: 'Корзина покупок' }],
+    ['action in title', 'Arquivo', { label: 'Arquivo de teste', title: 'Enviar' }],
+    ['action in description', 'Arquivo', { label: 'Arquivo de teste', description: 'Enviar' }],
+    ['negation in title', 'Salvar', { label: 'Salvar arquivo', title: 'Não salvar' }],
+    ['negation in description', 'Salvar', { label: 'Salvar arquivo', description: "Don't save" }],
+    ['decorated title', 'Arquivo', { label: 'Arquivo de teste', title: '📁 Excluir este arquivo' }],
+    [
+      'decorated description',
+      'Arquivo',
+      { label: 'Arquivo de teste', description: '📁 Excluir este arquivo' },
+    ],
+    [
+      'ordinary decoration',
+      'Arquivo',
+      { label: 'Arquivo de teste', title: '📁 Abrir este arquivo' },
+    ],
+    [
+      'item preview',
+      'Projeto Demo',
+      { role: 'AXRow', label: 'Projeto Demo da turma', description: 'Enviar um arquivo' },
+    ],
+    ['unread status', 'Chats', { label: 'Chats da equipe', description: '3 mensagens não lidas' }],
+    ['empty inbox status', 'Inbox', { label: 'Inbox Work', description: 'No unread messages' }],
+    ['sharing status', 'Budget', { label: 'Budget 2026', description: 'Shared with you' }],
+    ['order details', 'Pedido', { label: 'Abrir pedido', description: 'Detalhes da compra' }],
+  ] as const) {
+    const role = 'role' in control ? control.role : 'AXButton'
+    const { all, mac, controller, hold } = await rig((desk) => {
+      desk.front = 'Notes'
+      desk.windows.Notes!.controls = [{ ...control, role }]
+    })
+
+    controller.subscribe(({ state }) => {
+      if (state === 'awaiting_approval') approvals++
+    })
+    hold.subscribe((notice) => {
+      if (notice) countdowns++
+    })
+    const result = await all([click(request, { role })])
+
+    assert.equal(result?.steps.length, 1, context)
+    if (mac.acted.length) {
+      assert.equal(mac.acted.length, 1, context)
+      results.push(`${context}: pressed`)
+    } else {
+      assert.equal(result?.steps[0]?.reason, 'target_changed', context)
+      results.push(`${context}: not found`)
+    }
+  }
+  assert.deepEqual({ approvals, countdowns }, { approvals: 0, countdowns: 0 })
+  assert.deepEqual(results, [
+    'trash: not found',
+    'ordinary place: pressed',
+    'shopping cart: pressed',
+    'action in title: not found',
+    'action in description: not found',
+    'negation in title: not found',
+    'negation in description: not found',
+    'decorated title: not found',
+    'decorated description: not found',
+    'ordinary decoration: pressed',
+    'item preview: pressed',
+    'unread status: pressed',
+    'empty inbox status: pressed',
+    'sharing status: pressed',
+    'order details: pressed',
+  ])
 })
 
 test('a conversation opened while the text is being written does not get it sent', async () => {

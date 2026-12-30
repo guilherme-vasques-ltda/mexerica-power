@@ -48,6 +48,12 @@ export type StepWindow = SurfaceIdentity &
     windowTitle?: string
   }
 
+/** The same window, whatever its title says now. */
+export const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
+  a.appPid === b.appPid && a.windowId === b.windowId
+
+export const atWindow = (window: StepWindow | null) => window && { window, content: null }
+
 export const stillThere = (
   snapshot: AxSnapshot,
   front: { windowId: number; windowTitle?: string; pages?: unknown } | null | undefined,
