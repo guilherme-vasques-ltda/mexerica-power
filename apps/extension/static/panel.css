@@ -229,7 +229,7 @@
 
 .bg-tab-title {
   font-size: 12px;
-  text-align: match-parent;
+  text-align: -webkit-match-parent;
 }
 .bg-tab-detail {
   font-size: 11px;
