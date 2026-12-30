@@ -189,13 +189,13 @@ test('a private open question yields a generic warning only for its owner', asyn
   })
   const own = await (await get()).json()
 
-  expect(own.workInProgress).toBe(true)
+  expect(own).toHaveProperty('workInProgress', true)
   expect(JSON.stringify(own)).not.toContain('Internal question text')
 
   owner = 'cccccccccccccccccccccccc'
   const shared = await (await get()).json()
 
-  expect(shared.workInProgress).toBeUndefined()
+  expect(shared).not.toHaveProperty('workInProgress')
   expect(JSON.stringify(shared)).not.toContain('Internal question text')
 })
 
@@ -204,5 +204,5 @@ test('a resolved question does not warn', async () => {
     inputRequests: [{ id: 'question', category: 'preference', status: 'answered' }],
   })
 
-  expect((await (await get()).json()).workInProgress).toBeUndefined()
+  expect(await (await get()).json()).not.toHaveProperty('workInProgress')
 })
