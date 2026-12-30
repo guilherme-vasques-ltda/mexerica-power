@@ -12,12 +12,13 @@ import { BriefStatus } from './BriefStatus'
 import { DirectorBriefCard } from './director/DirectorBriefCard'
 import { KeepDaily } from './KeepDaily'
 import { NoticeReply } from './NoticeReply'
-import { MeetingAgendaEditor, useMeetingAgenda } from './MeetingAgenda'
+import { MeetingAgendaEditor } from './MeetingAgenda'
 import { useBrief } from './useBrief'
+import { useMeetingAgenda } from './useMeetingAgenda'
 
 import type { BriefScope, BriefWrite as Write } from './brief-model'
 import type { Brief, BriefItem } from './contract'
-import type { AgendaEditor } from './MeetingAgenda'
+import type { AgendaEditor } from './useMeetingAgenda'
 
 export { UrgentNotices } from './UrgentNotices'
 

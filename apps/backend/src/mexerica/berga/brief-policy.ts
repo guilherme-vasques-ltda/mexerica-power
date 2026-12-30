@@ -169,6 +169,7 @@ const noticeReply = z
   .object({ id: itemId, revision: z.string().regex(/^[\da-f]{64}$/u), text: z.string().max(160) })
   .strict()
 const confirmNoticeReply = z.object({ id: itemId, token: z.uuid(), accept: z.boolean() }).strict()
+
 export const AGENDA_BODY_LIMIT = 5_000
 const agendaId = z.string().regex(/^s\.[a-f\d]{24}\.agenda\.-?\d{1,16}\.-?\d{1,16}\.\d{1,16}$/u)
 const agendaChange = z.discriminatedUnion('intent', [

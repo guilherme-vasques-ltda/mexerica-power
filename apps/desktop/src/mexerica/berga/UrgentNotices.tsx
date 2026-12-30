@@ -1,8 +1,9 @@
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { MeetingAgendaEditor, useMeetingAgenda } from './MeetingAgenda'
+import { MeetingAgendaEditor } from './MeetingAgenda'
 import { useBrief } from './useBrief'
+import { useMeetingAgenda } from './useMeetingAgenda'
 
 import type { BriefScope } from './brief-model'
 

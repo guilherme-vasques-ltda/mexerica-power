@@ -158,6 +158,7 @@ async function noteStartingSoon(meeting: Meeting, lead: number) {
       ...insert,
     },
   )
+
   if (!announced) await confirm()
 }
 

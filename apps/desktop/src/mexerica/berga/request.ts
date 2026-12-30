@@ -202,6 +202,7 @@ const HANDLERS: {
   meetingAgenda: (base, op) => {
     const id = checked(op.id, NOTICE_ID)
     const { intent } = op
+
     if (intent !== 'prepare' && intent !== 'open' && intent !== 'save')
       throw new Error('Invalid agenda action')
     const meetingAgenda =

@@ -200,6 +200,7 @@ test('the first notice prepares the agenda and the urgent notice reopens the sam
     body: 'Review the decisions',
     revision: 1,
   }
+
   extra = {
     items: [
       { ...meeting, urgent: false, meetingAgenda: { id, label: 'Prepare agenda', ready: false } },
