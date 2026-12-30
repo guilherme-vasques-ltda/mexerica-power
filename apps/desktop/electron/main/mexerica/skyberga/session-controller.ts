@@ -51,7 +51,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { isSurfaceIdentity, matchesProtectedApp, sameGrant, sameSurface } from './safety-gate.ts'
-import type { CaptureAdmission, CaptureSurface } from './safety-gate.ts'
+import type { CaptureAdmission, CaptureSurface, Surface } from './safety-gate.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
@@ -123,7 +123,8 @@ export type SessionDependencies = {
   actionGate: (intent: ActionIntent) => CuaGateResult
   reviewAction?: (intent: ActionIntent, signal: AbortSignal) => Promise<CuaGateResult>
   onActionDispatched?: (intent: ActionIntent) => void
-  captureGate: (grant: SkybergaGrant) => CaptureAdmission
+  /** `seen` is the window the caller has just looked at, so that asking does not hold the process. */
+  captureGate: (grant: SkybergaGrant, seen?: Surface | null) => CaptureAdmission
   resolve?: (
     intent: ActionIntent,
     signal: AbortSignal,
@@ -396,11 +397,11 @@ export class SkybergaSessionController {
   }
 
   /** Trusted pointing gesture source. The pin IPC is for the final region only. */
-  setPointDragRegion(scope: PointScope, region: unknown): boolean {
+  setPointDragRegion(scope: PointScope, region: unknown, seen?: Surface | null): boolean {
     const grant = this.grant()
 
     if (!grant || !this.current(scope) || this.state?.state !== 'pointing') return false
-    const bounds = isPointRegion(region) && this.captureAdmission(grant) ? region : null
+    const bounds = isPointRegion(region) && this.captureAdmission(grant, seen) ? region : null
 
     if (!bounds && !this.drag) return region === null
     this.drag = bounds
@@ -681,7 +682,8 @@ export class SkybergaSessionController {
   async capturePointing({
     endOnFailure = false,
     aim,
-  }: { endOnFailure?: boolean; aim?: PointAim } = {}): Promise<boolean> {
+    seen,
+  }: { endOnFailure?: boolean; aim?: PointAim; seen?: Surface | null } = {}): Promise<boolean> {
     // Letting go quickly: what was under way is still being stopped.
     if (this.cleanup) await this.cleanup
     const grant = this.grant()
@@ -701,7 +703,7 @@ export class SkybergaSessionController {
       this.state?.state !== 'pointing'
     )
       return failed()
-    const before = this.captureAdmission(grant)
+    const before = this.captureAdmission(grant, seen)
 
     if (!before) return failed()
 
@@ -720,7 +722,7 @@ export class SkybergaSessionController {
       if (signal.aborted) return false
       if (!crop) return failed()
       const now = this.now()
-      const after = this.captureAdmission(grant)
+      const after = this.captureAdmission(grant, crop.seen)
 
       if (
         signal.aborted ||
@@ -767,14 +769,14 @@ export class SkybergaSessionController {
     }
   }
 
-  readCropPreview(owner: SessionOwner, ref: string): Uint8Array | null {
+  readCropPreview(owner: SessionOwner, ref: string, seen?: Surface | null): Uint8Array | null {
     if (!this.owns(owner) || !isCropRef(ref)) return null
     const index = this.pins.findIndex(({ pin }) => pin.cropRef === ref)
     const pinned = this.pins[index]
 
     if (pinned) {
       const grant = this.grant()
-      const current = grant && this.captureAdmission(grant)
+      const current = grant && this.captureAdmission(grant, seen)
       const age = this.now() - pinned.pin.capturedAt
 
       if (!current) return null
@@ -797,7 +799,7 @@ export class SkybergaSessionController {
     )
       return null
     const grant = this.grant()
-    const surface = grant && this.captureAdmission(grant)
+    const surface = grant && this.captureAdmission(grant, seen)
 
     if (
       !surface ||
@@ -1447,7 +1449,7 @@ export class SkybergaSessionController {
     approval?.wake('approval_invalid')
   }
 
-  private captureAdmission(grant: SkybergaGrant): CaptureSurface | null {
+  private captureAdmission(grant: SkybergaGrant, seen?: Surface | null): CaptureSurface | null {
     try {
       const current = this.grant()
 
@@ -1457,7 +1459,7 @@ export class SkybergaSessionController {
         current &&
         sameGrant(current, grant)
       ) {
-        const result = this.deps.captureGate(grant)
+        const result = this.deps.captureGate(grant, seen)
 
         if (result.kind === 'allowed' && isSurfaceIdentity(result.surface)) {
           const { windowId, appPid, identity, bundleId, appName } = result.surface

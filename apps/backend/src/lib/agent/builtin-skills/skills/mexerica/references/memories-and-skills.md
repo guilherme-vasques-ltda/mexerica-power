@@ -35,7 +35,7 @@ Under a reply, **Looked up N memories** lists the memories the Agent searched or
 
 A memory the Agent opened directly, or one from an older conversation or server, has no search reason. Click a memory to open its details in **Memories and instructions**. If it was removed or you do not have access, the app says so and does not open it. Facts pinned to your profile are also given to the Agent automatically in private jobs; that automatic use is not listed in the chat. The iOS and Android apps and the CLI do not show these reasons yet.
 
-In private jobs, a clearly named client, project or campaign can guide automatic personal memory. In Portuguese, questions like “E quem aprova?”, “Qual o prazo?” and “Quanto temos de verba?” can follow the subject of your recent messages. A name in your current message takes priority. If several subjects could fit, name the one you want to use. Memories pinned to your profile remain eligible. The server operator can turn subject matching off.
+In private jobs, a clearly named client, project or campaign can guide automatic personal memory. In Portuguese, name the campaign first, for example “Vamos falar da campanha aurora norte”. Then ask “Quem toca isso?”, “Até quando precisamos entregar?” or “Quanto temos de verba?”. A full name in lowercase also works when its boundaries are clear. A name in your current message takes priority. If several subjects could fit, name the one you want to use. Memories pinned to your profile remain eligible. The server operator can turn subject matching off.
 
 ### If personal memories could not be looked up
 
@@ -58,6 +58,7 @@ Reusable instruction packages that teach Agents how your team works. Skills guid
   - **Import from this computer** (or mirror continuously via **Settings → Sync my setup**).
   - **Install & update from GitHub.**
   - **Link to GitHub** (when enabled, on by default): links a skill to a GitHub repo/branch/folder, tracks commits, lets you pick **Tell me and wait for my review** or **Do not check**, review changed/executable files, skip a version, or unlink.
+    - To compare your version with a new one, see “Review a skill update on Desktop” below.
   - **Skill packs** (on by default; the server can turn it off): official curated packs downloaded from reviewed GitHub commits (up to **50 skills** per install/update; locally edited skills are never overwritten). Current packs:
     - **Matt Pocock skills** (MIT): engineering and productivity skills for coding agents.
     - **Cinetic** (MIT, by Leonxlnx): motion design for launch films, product demos and explainer videos rendered from code. Pick **cinetic-studio** for new films; it needs Python 3.10+ with NumPy (the Agent installs NumPy in the film's own Python environment) and FFmpeg with ffprobe. On a server or self-hosted Agent computer, FFmpeg installs by itself the first time the Agent runs it (about 430 MB, needs network access). On a Mac, Windows or Linux computer running Mexerica Desktop, install FFmpeg there first (for example `brew install ffmpeg` on a Mac). The older **cinetic** skill renders with Remotion and Node 22+; Remotion has its own license, paid for companies with more than 3 people.
@@ -76,6 +77,12 @@ Reusable instruction packages that teach Agents how your team works. Skills guid
   - **Requires review:** instructions trying to bypass permissions/approvals or remote code execution (`curl | bash`).
   - **Incomplete:** binary/non-UTF-8 files (including PDF/GIF), missing/empty `SKILL.md`, or size/timeout limits.
 - **Readiness check (non-blocking warnings):** when a skill passes the security scan, the skill upload and GitHub preview/install APIs and Agent skill create/update tools also return advisory warnings (not yet shown as a card in the Desktop UI) if `SKILL.md` is missing YAML frontmatter (`name` and `description`), its `name` does not match the skill folder, its `description` exceeds **100 characters**, or its body references a `scripts/<file>` helper missing from the skill package. Warnings never block saving, installing, or delivering legacy skills.
+
+### Review a skill update on Desktop
+
+On Desktop, open the linked skill and choose **Review skill update**. **Your version** and **New version** show changed instructions side by side, including the description. If the installation can be verified, **Your edits since installing** shows your changes separately. **Keep my version** keeps the installed files and hides that update until you choose **Review again** or the skill's files change on GitHub.
+
+Other files changed here are listed by name, because updating replaces or removes them. To replace edited files, confirm after comparing. A skill linked before this review existed is treated as edited unless its files came from GitHub, so it also asks first. While a member's or an Agent's change to the skill waits for approval, updating is blocked until an administrator decides on that change. Changes made to the source or installed files during the review require a fresh check. The team's approval policy still applies.
 
 ## Connections and skills per Agent
 The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code.

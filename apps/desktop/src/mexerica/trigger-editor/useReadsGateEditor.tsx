@@ -4,7 +4,13 @@ import { useState } from 'react'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { hasOtherGate, readsGateChanged, readsGateDraft, readsGatePatch } from './readsGate'
+import {
+  emptyStep,
+  hasOtherGate,
+  readsGateChanged,
+  readsGateDraft,
+  readsGatePatch,
+} from './readsGate'
 import { gateReadsSupportedQuery, peopleDatesQuery } from './readsGateClient'
 import { TriggerReadsGateFields } from './TriggerReadsGateFields'
 
@@ -27,7 +33,16 @@ export function useReadsGateEditor(teamId: string, trigger: AgentTrigger, disabl
       .data === true
 
   return {
+    shown,
     changed: shown && readsGateChanged(baseline, draft),
+    reviewTrial(taskId: string): void {
+      setProblem(undefined)
+      setDraft({
+        combine: 'any',
+        consent: false,
+        steps: [{ ...emptyStep('task_status'), target: taskId, to: 'completed' }],
+      })
+    },
     /** The save with the check added to it, or `null` when the person must fix the check first. */
     save(patch: UpdateAgentTriggerInput): UpdateAgentTriggerInput | null {
       if (!shown) return patch

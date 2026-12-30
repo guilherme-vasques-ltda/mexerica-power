@@ -86,6 +86,10 @@ For the messages that wait under **Queued on this device**:
 - **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device. If your session ends by itself, they wait for you to sign in to the same account again; on iPhone and Android they are deleted after 30 days without that sign-in.
 - **Limits:** up to 20 messages waiting in each conversation. Answers to an Agent's approval or question cards, live voice and videos sent for the Agent to watch still need internet when you send them.
 
+On Android, if the Agent explicitly declines an instruction during a reply, the app can move it and the following messages to the device queue in order. This requires server support for duplicate prevention. If saving fails, review the messages in the conversation.
+
+On Android, retry a refused message from its original draft. Once the server accepts it, sending the same words again creates a new message. If delivery is unconfirmed, check the conversation before sending another copy.
+
 This works in the Desktop, iPhone and Android apps, and is on for everyone. On a phone, open the app once with internet first: a conversation it has never loaded cannot take a message offline. The browser extension and the command line still need internet to send. It needs an up-to-date server, and a self-hosted server's administrator can turn it off. With an older server, Desktop keeps only text messages, in conversations that already exist.
 
 ## Check for a reply after a connection problem (Desktop)
@@ -99,6 +103,8 @@ On Desktop, a dashboard indicator can show the change from a comparison period. 
 ## A job that ends without an answer
 
 Sometimes an Agent does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Agent, once, to write the answer. A short line in the job says so, in your language. The Agent is told to answer from what it already did and not to run, repeat or undo any action.
+
+A short promise such as “I’ll check the sales” also counts as missing an answer when the Agent then works, successfully or not, and says nothing else. This extra check recognizes common phrases in English, Portuguese and Spanish. A sentence that names a time or already gives a finding is left alone. Mexerica asks only for a summary of what the Agent already has.
 
 If it still writes nothing, the job shows that there is no answer and, if notifications are on, your phone gets one. The work already done stays as it is: open the steps above the notice to see it, or send a message asking for the result.
 

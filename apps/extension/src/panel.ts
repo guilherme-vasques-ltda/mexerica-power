@@ -14,6 +14,7 @@ import {
   MAX_ATTACHMENTS,
 } from './panel/attachments'
 import { ExtensionServerBridge } from './panel/bridge'
+import { renderBrowserTabs } from './panel/browser-tabs'
 import { applyChatSseFrame, createStreamTurnState, toChatWireMessage } from './panel/chat-stream'
 import { renderMessagesList } from './panel/chat-view'
 import { startVoiceRecording } from './panel/voice'
@@ -27,6 +28,7 @@ import {
   cleanPageRead,
   formatPageContextForPrompt,
   isWebUrl,
+  panelSessionKey,
   PANEL_PORT_NAME,
 } from './shared/protocol'
 import {
@@ -136,6 +138,11 @@ let pendingHandoffs: { callId: string; message: string }[] = []
 let bridgeStatus: BridgeStatus = 'disconnected'
 let bgPortConnected = false
 let managedTabs: ManagedTabInfo[] = []
+let tabsSessionKey = ''
+let tabsListOpen = false
+let tabControlError = ''
+let allowedPrimaryTab: number | null = null
+const tabControlRequests = new Map<number, string>()
 let workingLabel = ''
 
 let attachedPage: PageRead | null = null
@@ -173,9 +180,9 @@ let bgReconnectTimer: ReturnType<typeof setTimeout> | null = null
 let bgReconnectBackoff = 500
 
 function currentSessionKey(): string {
-  return boundTabId !== null
-    ? `tab-${boundTabId}-${activeSessionId}`
-    : `link-${linkId}-${activeSessionId}`
+  const panel = boundTabId !== null ? `tab-${boundTabId}` : `link-${linkId}`
+
+  return panelSessionKey(panel, [auth ? accountKey(auth) : null, activeTeamId, activeSessionId])
 }
 
 function currentConversationTitle(): string {
@@ -212,13 +219,17 @@ function activeEntityInfo():
   }
 }
 
-function postBg(msg: PanelToBgMessage): void {
-  if (!bgPort) return
+function postBg(msg: PanelToBgMessage): boolean {
+  if (!bgPort) return false
   try {
     bgPort.postMessage(msg)
+
+    return true
   } catch {
     bgPortConnected = false
     updateStatusIndicator()
+
+    return false
   }
 }
 
@@ -242,6 +253,13 @@ function connectBgPort(): void {
     port.onDisconnect.addListener(() => {
       if (bgPort === port) bgPort = null
       bgPortConnected = false
+      allowedPrimaryTab = null
+      if (tabControlRequests.size > 0) {
+        tabControlRequests.clear()
+        tabControlError = t('tabControlNotConfirmed')
+        renderTabsBar()
+      }
+      void bridge.syncMeta({ tabId: undefined, pageUrl: undefined, pageTitle: undefined })
       updateStatusIndicator()
       const delay = bgReconnectBackoff
 
@@ -260,6 +278,7 @@ function connectBgPort(): void {
 /** Must reach the background before any call: without it the panel has no tab of its own there. */
 function sendPanelInitToBg(): void {
   if (!settings) return
+  resetTabsForSession()
   postBg({
     type: 'panel-init',
     tabId: boundTabId,
@@ -334,8 +353,23 @@ function handleBgMessage(msg: BgToPanelMessage): void {
     return
   }
   if (msg.type === 'session-tabs') {
-    managedTabs = msg.tabs.filter((tab) => tab.background)
+    if (msg.sessionKey !== currentSessionKey()) return
+    resetTabsForSession()
+    managedTabs = msg.tabs.filter((tab) => tab.control || isWebUrl(tab.url))
+    allowedPrimaryTab = msg.availablePrimary
     renderTabsBar()
+    scheduleTabMetaSync()
+
+    return
+  }
+  if (msg.type === 'tab-control-result') {
+    if (msg.sessionKey !== currentSessionKey()) return
+    for (const [tabId, requestId] of tabControlRequests) {
+      if (requestId !== msg.requestId) continue
+      tabControlRequests.delete(tabId)
+      tabControlError = msg.ok ? '' : t('tabControlNotConfirmed')
+      renderTabsBar()
+    }
 
     return
   }
@@ -579,9 +613,7 @@ function scheduleTabMetaSync(): void {
     void resolveCurrentTab().then((tab) => {
       if (!client || !activeTeamId) return
       void bridge.syncMeta({
-        tabId: tab?.id ?? undefined,
-        pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-        pageTitle: tab?.title,
+        ...pageMetaForAgent(tab),
       })
     })
   }, 250)
@@ -592,7 +624,7 @@ function installTabSyncListener(): void {
   tabSyncListenerInstalled = true
   chrome.tabs.onActivated.addListener((info) => {
     if (boundTabId !== null && info.tabId !== boundTabId) return
-    scheduleTabMetaSync()
+    postBg({ type: 'list-session-tabs' })
   })
   chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (boundTabId !== null) {
@@ -601,9 +633,24 @@ function installTabSyncListener(): void {
       return
     }
     if (changeInfo.url || changeInfo.title || changeInfo.status === 'complete') {
-      scheduleTabMetaSync()
+      postBg({ type: 'list-session-tabs' })
     }
   })
+}
+
+function pageMetaForAgent(tab: chrome.tabs.Tab | null) {
+  const mayRead =
+    bgPortConnected &&
+    tabsSessionKey === currentSessionKey() &&
+    tab !== null &&
+    tab.id === allowedPrimaryTab &&
+    !tabControlRequests.has(allowedPrimaryTab)
+
+  return {
+    tabId: mayRead ? tab.id : undefined,
+    pageUrl: mayRead && isWebUrl(tab.url) ? tab.url : undefined,
+    pageTitle: mayRead ? tab.title : undefined,
+  }
 }
 
 /** Nothing of a session stays for the next one: neither its work nor what was prepared in it. */
@@ -634,6 +681,10 @@ function leaveSession(): void {
   browserApprovals = []
   pendingHandoffs = []
   managedTabs = []
+  tabsSessionKey = ''
+  tabControlRequests.clear()
+  tabControlError = ''
+  allowedPrimaryTab = null
   workingLabel = ''
   errorBanner = ''
   compactNotices.clear()
@@ -871,17 +922,12 @@ async function refreshModelOptions(): Promise<void> {
 
 async function connectBridgeAndBg(): Promise<void> {
   if (!client || !activeTeamId) return
-  const tab = await resolveCurrentTab()
-
   sendPanelInitToBg()
   bridge.start(client, {
     teamId: activeTeamId,
     sessionId: activeSessionId,
-    tabId: tab?.id ?? undefined,
     driverMode: settings.driverMode,
     backgroundMode: settings.backgroundMode,
-    pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-    pageTitle: tab?.title,
   })
 }
 
@@ -1076,7 +1122,8 @@ async function selectConversationTarget(target: string): Promise<boolean> {
     sessionKey: currentSessionKey(),
     sessionTitle: currentConversationTitle(),
   })
-  await bridge.syncMeta({ sessionId: activeSessionId })
+  renderTabsBar()
+  await bridge.syncMeta({ sessionId: activeSessionId, ...pageMetaForAgent(null) })
 
   return true
 }
@@ -1335,7 +1382,8 @@ function bindShellEvents(): void {
       sessionKey: currentSessionKey(),
       sessionTitle: currentConversationTitle(),
     })
-    void bridge.syncMeta({ sessionId: activeSessionId })
+    renderTabsBar()
+    void bridge.syncMeta({ sessionId: activeSessionId, ...pageMetaForAgent(null) })
   })
 
   document.getElementById('btn-prefs')?.addEventListener('click', () => {
@@ -2184,8 +2232,7 @@ async function handleSendOrStop(
     runCtx.abort.signal.throwIfAborted()
     await bridge.syncMeta({
       sessionId: turnSessionId,
-      pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-      pageTitle: tab?.title,
+      ...pageMetaForAgent(tab),
     })
 
     if (!isCurrentRun()) runCtx.abort.abort()
@@ -2724,43 +2771,61 @@ function renderComposerTray(): void {
   }
 }
 
+function resetTabsForSession(): void {
+  const sessionKey = currentSessionKey()
+
+  if (tabsSessionKey === sessionKey) return
+  tabsSessionKey = sessionKey
+  managedTabs = []
+  tabControlRequests.clear()
+  tabControlError = ''
+  allowedPrimaryTab = null
+}
+
 function renderTabsBar(): void {
   const bar = document.getElementById('bg-tabs-bar')
 
   if (!bar) return
-  if (managedTabs.length === 0) {
-    bar.hidden = true
-    bar.replaceChildren()
+  resetTabsForSession()
+  renderBrowserTabs(bar, {
+    tabs: managedTabs,
+    open: tabsListOpen,
+    error: tabControlError,
+    pending: new Set(tabControlRequests.keys()),
+    onToggle: (open) => {
+      tabsListOpen = open
+    },
+    onFocus: (tabId) => postBg({ type: 'focus-tab', tabId }),
+    onCloseAll: () => postBg({ type: 'close-session-tabs' }),
+    onControl: (tab) => {
+      if (!bgPortConnected) {
+        tabControlError = t('tabControlNotConfirmed')
+        renderTabsBar()
 
-    return
-  }
-  bar.hidden = false
-  bar.replaceChildren()
-  const label = document.createElement('span')
+        return
+      }
+      if (tabControlRequests.has(tab.tabId)) return
+      const requestId = crypto.randomUUID()
 
-  label.className = 'bg-tabs-label'
-  label.textContent = t('bgTabsCount', { n: managedTabs.length })
-  bar.appendChild(label)
+      tabControlRequests.set(tab.tabId, requestId)
+      tabControlError = ''
+      if (tab.tabId === allowedPrimaryTab) {
+        void bridge.syncMeta({ tabId: undefined, pageUrl: undefined, pageTitle: undefined })
+      }
+      const posted = postBg({
+        type: tab.control === 'person' ? 'return-tab' : 'take-tab',
+        tabId: tab.tabId,
+        sessionKey: tabsSessionKey,
+        requestId,
+      })
 
-  for (const tab of managedTabs.slice(0, 4)) {
-    const btn = document.createElement('button')
-
-    btn.type = 'button'
-    btn.className = 'bg-tab-chip'
-    btn.textContent = (tab.title || tab.url).slice(0, 22)
-    btn.title = tab.url
-    btn.addEventListener('click', () => postBg({ type: 'focus-tab', tabId: tab.tabId }))
-    bar.appendChild(btn)
-  }
-
-  const closeAll = document.createElement('button')
-
-  closeAll.type = 'button'
-  closeAll.className = 'bg-tab-close'
-  closeAll.innerHTML = ICONS.x
-  closeAll.title = t('closeBgTabs')
-  closeAll.addEventListener('click', () => postBg({ type: 'close-session-tabs' }))
-  bar.appendChild(closeAll)
+      if (!posted) {
+        tabControlRequests.delete(tab.tabId)
+        tabControlError = t('tabControlNotConfirmed')
+      }
+      renderTabsBar()
+    },
+  })
 }
 
 function updateStatusIndicator(): void {
