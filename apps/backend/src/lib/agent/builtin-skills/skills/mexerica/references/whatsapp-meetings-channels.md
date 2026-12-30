@@ -32,5 +32,6 @@ Configured by a team Admin under **Settings → General → Meeting bots** (BYOK
 
 ## Other Channels
 - **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Agents in shared channels, and mention `@` participants.
+- **Copy a document from a chat (Desktop):** Choose **Copy file** on an available document, wait for **Copied**, then paste the file into a folder or a message draft in a compatible app. The message stays in the draft until the person sends it. If **Copy file** is missing, use **Download**. Pictures also have their own **Copy image** action.
 - **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.
 - **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Agents draft replies and **you always publish them manually**.

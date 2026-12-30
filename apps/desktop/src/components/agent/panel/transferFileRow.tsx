@@ -3,10 +3,12 @@ import clsx from 'clsx'
 import { Download, FileX, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { COPY_TRANSFER_MAX_BYTES } from '../../../../shared/mexerica/copy-transfer.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { filePreviewKind } from '../../../lib/filePreviews'
 import { isXlsxFile } from '../../../lib/xlsxPreview'
+import { CopyTransferButton } from '../../../mexerica/files/CopyTransferButton'
 import { extension, fileKind } from '../../../mexerica/files/fileKind'
 import { Button } from '../../ui/button'
 
@@ -16,7 +18,7 @@ import {
   openSpreadsheetPreview,
   prefetchFilePreview,
 } from './filePreview'
-import { formatTransferBytes } from './transferDownloads'
+import { formatTransferBytes, previewKind } from './transferDownloads'
 
 import type { FileTransferGroup } from '../../../types'
 
@@ -129,6 +131,13 @@ export function FileRow({
       ) : (
         label
       )}
+      {!expired &&
+        f.status === 'ready' &&
+        preview &&
+        previewKind(f) === null &&
+        (f.size ?? 0) <= COPY_TRANSFER_MAX_BYTES && (
+          <CopyTransferButton source={{ ...preview, fileId: f.id }} />
+        )}
       {!expired && f.status === 'ready' && (
         <Button
           variant="secondary"
