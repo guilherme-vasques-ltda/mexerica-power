@@ -13,6 +13,7 @@ const browser: Record<string, unknown> = {
   navigator: dom.navigator,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
+
 for (const name of Object.getOwnPropertyNames(dom)) {
   if (!(name in globalThis)) browser[name] = Reflect.get(dom, name)
 }
@@ -20,6 +21,7 @@ for (const [name, value] of Object.entries(browser))
   Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
 
 const reports: (PendingQuestionIndicator | null)[] = []
+
 Reflect.set(dom, 'api', {
   mexericaQuestionIndicator: async (value: PendingQuestionIndicator | null) => {
     reports.push(value)
