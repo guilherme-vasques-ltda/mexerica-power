@@ -46,7 +46,7 @@ private final class Backend: URLProtocol, @unchecked Sendable {
         } else if url.path.hasSuffix("/agent/devices") {
             body = #"{"devices":[]}"#
         } else if url.path.hasSuffix("/agent/conversations") {
-            let tasks = !query.contains { ["channels", "bots", "archived"].contains($0.name) }
+            let tasks = !query.contains { ["kind", "bots"].contains($0.name) }
             if tasks, query.contains(where: { $0.name == "scope" && $0.value == "mine" }) { Self.lock.withLock { Self.reads[team, default: []].append(.now) } }
             let run = team == "running" ? #","activeRun":{"streamId":"s"}"# : ""
             body = #"{"conversations":[\#(tasks ? #"{"sessionId":"ses","title":"Task","messageCount":1,"createdAt":"2026-12-30T10:00:00.000Z","lastActiveAt":"2026-12-30T10:00:00.000Z"\#(run)}"# : "")],"nextCursor":null,"hasMore":false}"#
