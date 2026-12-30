@@ -28,7 +28,7 @@ final class ModelLimitsUITests: XCTestCase {
         try launch("channel-responses", [
             "GET /agent/conversations/\(session)": ["status": 200, "body": conversation],
             "POST /agent/chat": ["status": 409, "body": ["error": ["code": "model_not_on_ios", "message": "raw"]]],
-        ], ["-open-links", "https://nuphos.ai/teams/\(team)/agent/\(session)"])
+        ], ["-open-links", "https://web.mexerica.app/teams/\(team)/agent/\(session)"])
         let transcript = app.collectionViews["chat.transcript"]
         XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 20), "The conversation did not load")
         let composer = app.textViews.firstMatch
