@@ -67,7 +67,7 @@ async function readExcerpt(scope: SummaryScope, request: ExcerptRequest, deps: t
   const excerpt = sanitizeQuoteText(request.excerpt)
   const textParts = message?.parts.filter(
     (part): boolean =>
-      Boolean(part) && typeof part === 'object' && 'type' in part && part.type === 'text',
+      part !== null && typeof part === 'object' && 'type' in part && part.type === 'text',
   )
 
   if (!message || !isQuoteAdherentToOriginal(excerpt, textParts)) throw unavailable()
