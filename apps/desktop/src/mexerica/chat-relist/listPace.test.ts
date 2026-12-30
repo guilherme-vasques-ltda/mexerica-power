@@ -39,3 +39,17 @@ test('the first change after the calm asks for a read at once, and the pace is b
   leavePace('t')
   assert.equal(wakeList('t', 200_000), false)
 })
+
+test('a pending request keeps the fast pace even after a quiet minute in the background', () => {
+  const pending = [{ runtimeState: { state: 'idle', requestPending: true } }] as AgentConversation[]
+
+  followPace('pending', 0)
+  focused = false
+  try {
+    assert.equal(listPollMs('pending', pending, 60_000), 4_000)
+    assert.equal(listPollMs('pending', rows, 60_000), 10_000)
+  } finally {
+    focused = true
+    leavePace('pending')
+  }
+})
