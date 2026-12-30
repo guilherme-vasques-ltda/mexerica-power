@@ -68,7 +68,9 @@ export function ExternalBotPage({
         <PageCrumbs
           home={title}
           onHome={onClose}
-          trail={[{ label: connectionTitle(entries[0]?.bot) }]}
+          trail={[
+            { label: entries.length === 1 ? connectionTitle(entries[0]?.bot) : t('Connections') },
+          ]}
         />
         {entries.map(({ bot, grant }) => {
           if (isAgentLink(bot))

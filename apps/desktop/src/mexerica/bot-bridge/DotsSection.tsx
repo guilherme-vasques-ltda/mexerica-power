@@ -6,6 +6,7 @@ import { bridgeState } from './connectionState'
 import { CheckInHoursForm } from './CheckInHoursForm'
 import { CheckInSchedule, ManualCheckIn } from './CheckInSetup'
 import {
+  dotsLateText,
   dotsManualMessage,
   dotsScheduleMessage,
   dotsScheduleText,
@@ -44,7 +45,7 @@ export function DotsSection({
   const missed = missedCheckIn(bot, channel, now)
   const name = privateConnectorName(bot)
   const hours = linkHours(bot)
-  const text = dotsStateText(state, now, missed, hours.timeZone)
+  const text = dotsStateText(state, now)
   const checkedIn = state.kind === 'checked-in' && state.at !== null
   const steps = (
     <ol className="space-y-4 text-[13px] text-main">
@@ -104,7 +105,12 @@ export function DotsSection({
           <StatusDot tone={missed === undefined ? stateTone(state) : 'warning'} label={text} />
           {text}
         </p>
-        {missed !== undefined && <p className="text-[13px] text-main">{missedCheckInHelp()}</p>}
+        {missed !== undefined && (
+          <div className="space-y-1 text-[13px]">
+            <p className="text-status-warning">{dotsLateText(missed, hours.timeZone)}</p>
+            <p className="text-secondary">{missedCheckInHelp(bot.name)}</p>
+          </div>
+        )}
         <PendingRequests bots={[bot]} channel={channel} />
       </header>
       <details className="text-[13px]" open={!checkedIn || missed !== undefined}>

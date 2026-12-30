@@ -75,6 +75,7 @@ export type BridgeLink = {
   agent?: AgentView
   /** Bots that come by on their own: the hours the owner set; absent before any was set. */
   schedule?: CheckInHours
+  scheduleChangedAt?: string
   conversations: BridgeGrant[]
 }
 export type BridgeOp =

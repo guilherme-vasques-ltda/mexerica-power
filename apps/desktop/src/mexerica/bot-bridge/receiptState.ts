@@ -48,7 +48,9 @@ export function receiptText(receipt: BridgeReceipt, bot: string | undefined, now
         ? deliveryText({ kind: 'answered', at: receipt.answeredAt }, now, bot)
         : t('Reply saved')
     case 'claimed':
-      return bot && isDate(receipt.fetchedAt)
+      if (!isDate(receipt.fetchedAt)) return t('Pickup not confirmed')
+
+      return bot
         ? deliveryText({ kind: 'fetched', at: receipt.fetchedAt }, now, bot)
         : t('Message fetched')
     case 'pending':

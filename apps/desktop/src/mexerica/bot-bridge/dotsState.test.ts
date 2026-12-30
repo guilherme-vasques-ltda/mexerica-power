@@ -6,6 +6,7 @@ import {
   missedCheckIn,
   checkInWords,
   DEFAULT_CHECK_IN,
+  dotsLateText,
   dotsScheduleText,
   dotsManualMessage,
   dotsScheduleMessage,
@@ -31,14 +32,17 @@ test('Dots labels legacy pings as contact and real check-ins as conversation act
   )
 })
 
-test('Dots distinguishes fetch from saved reply and flags a later missed check-in', () => {
+test('Dots shows the last check-in separately from an overdue schedule', () => {
   const at = new Date(now - 120_000).toISOString()
 
   assert.equal(dotsStateText({ kind: 'fetched', at }, now), 'Dots fetched your message 2 min. ago')
   assert.equal(dotsStateText({ kind: 'answered', at }, now), 'Reply from Dots saved 2 min. ago')
-  for (const kind of ['fetched', 'answered'] as const)
-    assert.match(dotsStateText({ kind, at }, now + 1_200_000, now), /^No check-in since /u)
-  assert.equal(dotsStateText({ kind: 'paused' }, now, now), 'External Agent paused')
+  assert.match(
+    dotsStateText({ kind: 'checked-in', at }, now),
+    /^Last check-in in this conversation: /u,
+  )
+  assert.match(dotsLateText(now), /^No check-in since /u)
+  assert.equal(dotsStateText({ kind: 'paused' }, now), 'External Agent paused')
 })
 
 test('a late check-in is detected and shown in the configured zone even with a fractional UTC offset', () => {
@@ -54,9 +58,28 @@ test('a late check-in is detected and shown in the configured zone even with a f
 
   assert.equal(missedCheckIn(link, channel, late - 1), undefined)
   assert.equal(missedCheckIn(link, channel, late), slot)
+  assert.equal(dotsLateText(slot, schedule.timeZone), 'No check-in since 9:00 AM')
+})
+
+test('changing hours or time zone starts the late clock without erasing check-ins', () => {
+  const lastCheckInAt = '2026-12-20T02:01:00Z'
+  const scheduleChangedAt = '2026-12-20T03:18:00Z'
+  const schedule = { from: 9, to: 10, timeZone: 'Asia/Kathmandu' }
+  const link = { schedule, scheduleChangedAt, conversations: [direct(lastCheckInAt)] }
+  const firstSlotAfterChange = Date.parse('2026-12-20T04:15:00Z')
+
+  assert.equal(missedCheckIn(link, channel, firstSlotAfterChange + 19 * 60_000), undefined)
   assert.equal(
-    dotsStateText({ kind: 'waiting' }, late, slot, schedule.timeZone),
-    'No check-in since 9:00 AM',
+    missedCheckIn(link, channel, firstSlotAfterChange + 20 * 60_000),
+    firstSlotAfterChange,
+  )
+  assert.equal(
+    missedCheckIn({ ...link, scheduleChangedAt: undefined }, channel, firstSlotAfterChange),
+    Date.parse('2026-12-20T03:15:00Z'),
+  )
+  assert.match(
+    dotsStateText({ kind: 'checked-in', at: lastCheckInAt }, firstSlotAfterChange),
+    /^Last check-in in this conversation: /u,
   )
 })
 

@@ -92,6 +92,7 @@ import { useSendingPosts } from './useSendingPosts'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
+import type { ExternalAsk } from '../../mexerica/bot-bridge/conversationLinks'
 import type { ComposerQuote, QuoteSelectionTarget } from '../../mexerica/chat-quote/contract'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
@@ -154,19 +155,10 @@ export function ChannelPane({
 
   // Mexerica: the Grok connection opens as a page of the chat; a link just made opens on it.
   const [connectionPage, setConnectionPage] = useState<string>()
-  const [askedGrok, setAskedGrok] = useState<string>()
+  const [lastExternalAsk, setLastExternalAsk] = useState<ExternalAsk>()
   const showConnection =
     bridgeBots.length > 0 &&
     (connectionPage === channelId || freshCredential(channelId) !== undefined)
-  const grokWaiting = bridgeBots.some((item) =>
-    item.conversations.some(
-      (grant) =>
-        grant.channel === channelId &&
-        (grant.pendingCount !== undefined
-          ? grant.pendingCount > 0
-          : (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId))),
-    ),
-  )
 
   useConversationRead(channelId, visible)
   useReopenChatAtMark(channelId)
@@ -385,7 +377,7 @@ export function ChannelPane({
     try {
       await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
       externalRequest.current = undefined
-      setAskedGrok(channelId)
+      setLastExternalAsk({ channel: channelId, link: id })
       stickToBottom()
       refresh()
       void externalBots.refresh()
@@ -544,6 +536,9 @@ export function ChannelPane({
         : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
     [extraRows, failure, pluginPlans.rows, botPlan.rows],
   )
+  const onboardingConnector = bot && botOwned && (
+    <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+  )
 
   return (
     <FileDropZone target={dropRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -565,6 +560,7 @@ export function ChannelPane({
               <ExternalBotContext
                 channel={channelId}
                 bots={bridgeBots}
+                lastAsk={lastExternalAsk}
                 onOpen={() => setConnectionPage(channelId)}
               />
             ) : (
@@ -741,13 +737,15 @@ export function ChannelPane({
                         ) : (
                           <ReplyingBanner reply={replying} onCancel={setReplying} />
                         )
-                      ) : grokWaiting ? (
-                        <ExternalBotHint bots={bridgeBots} channel={channelId} />
+                      ) : bridgeBots.length > 0 ? (
+                        <ExternalBotHint
+                          bots={bridgeBots}
+                          channel={channelId}
+                          lastAsk={lastExternalAsk}
+                          fallback={onboardingConnector}
+                        />
                       ) : (
-                        bot &&
-                        botOwned && (
-                          <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                        )
+                        onboardingConnector
                       )}
                     </>
                   }

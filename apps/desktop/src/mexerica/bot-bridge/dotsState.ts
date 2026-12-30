@@ -2,7 +2,7 @@
 import { locale, t } from '../../i18n/index.ts'
 import { timeZoneName } from '../../lib/time-zone-name.ts'
 
-import { ago, conversationCheckIn } from './connectionState.ts'
+import { ago, isDate } from './connectionState.ts'
 import { checkInText, deliveryText } from './deliveryText.ts'
 
 import type { BridgeState } from './connectionState'
@@ -20,18 +20,27 @@ export const linkHours = (link: Pick<BridgeLink, 'schedule'>) => link.schedule ?
 const LATE_MINUTES = 20
 
 /**
- * The last check-in time the Bot missed: a time it should have come by, at least 20 minutes
- * ago, after it first came, with no visit since. Undefined when it is on time or never came.
+ * The most recent scheduled slot without a check-in, at least 20 minutes ago.
+ * Only consider slots after both the last check-in and the latest change to the schedule.
  */
 export function missedCheckIn(
-  link: Pick<BridgeLink, 'schedule' | 'conversations'>,
+  link: Pick<BridgeLink, 'schedule' | 'scheduleChangedAt' | 'expiresAt' | 'conversations'>,
   channel: string,
   now: number,
 ): number | undefined {
-  const lastCheckIn = conversationCheckIn(link, channel)
+  const grant = link.conversations.find((item) => item.channel === channel)
+  const lastCheckIn = grant?.lastCheckInAt
 
-  if (!lastCheckIn) return undefined
-  const seen = Date.parse(lastCheckIn)
+  if (
+    !isDate(lastCheckIn) ||
+    grant?.paused ||
+    (link.expiresAt && Date.parse(link.expiresAt) <= now)
+  )
+    return undefined
+  const earliest = Math.max(
+    Date.parse(lastCheckIn),
+    isDate(link.scheduleChangedAt) ? Date.parse(link.scheduleChangedAt) : 0,
+  )
   const hours = linkHours(link)
   const clock = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
@@ -41,7 +50,7 @@ export function missedCheckIn(
   })
   let slot = (Math.floor(now / 60_000) - LATE_MINUTES) * 60_000
 
-  for (let step = 0; step < 48 && slot > seen; step++) {
+  for (let step = 0; step < 48 && slot > earliest; step++) {
     const [hour, minutes] = clock.format(slot).split(':').map(Number)
 
     // On the hour in the scheduled zone can be :15 or :30 in UTC.
@@ -83,25 +92,18 @@ export function dotsScheduleText(hours: CheckInHours) {
   })
 }
 
+export function dotsLateText(missed: number, timeZone = DEFAULT_CHECK_IN.timeZone) {
+  return t('No check-in since {time}', {
+    time: new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone,
+    }).format(missed),
+  })
+}
+
 /** Where the Dots connection stands, in the words the person sees. */
-export function dotsStateText(
-  state: BridgeState,
-  now: number,
-  missed?: number,
-  timeZone = DEFAULT_CHECK_IN.timeZone,
-) {
-  // A missed visit takes priority over an earlier receipt.
-  if (
-    missed !== undefined &&
-    (state.kind === 'waiting' || ('at' in state && state.at && missed > Date.parse(state.at)))
-  )
-    return t('No check-in since {time}', {
-      time: new Intl.DateTimeFormat(locale, {
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone,
-      }).format(missed),
-    })
+export function dotsStateText(state: BridgeState, now: number) {
   switch (state.kind) {
     case 'checked-in':
       return checkInText(state.at, now)
@@ -172,4 +174,5 @@ function dotsMessage(connector: string, instruction: string) {
 }
 
 /** What to do when Dots did not come at a check-in time. */
-export const missedCheckInHelp = () => t('Ask {service} to check in manually.', { service: 'Dots' })
+export const missedCheckInHelp = (service: string) =>
+  t('Ask {service} to check in manually.', { service })
