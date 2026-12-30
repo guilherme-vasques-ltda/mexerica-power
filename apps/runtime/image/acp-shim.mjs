@@ -21,6 +21,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
+import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
@@ -126,7 +127,10 @@ export const PROVIDERS = {
       '--gemini-dir',
       join(env.NUPHOS_AGENT_HOME, '.gemini'),
     ],
-    home: (runtimeHome) => ({ NUPHOS_AGENT_HOME: runtimeHome }),
+    home: (runtimeHome, _session, runtimeEnv) => {
+      refuseSchedule(runtimeHome, runtimeEnv)
+      return { NUPHOS_AGENT_HOME: runtimeHome }
+    },
     // Reuse the existing first-prompt instruction path.
     instruct: null,
     // Keep separate Nuphos turns separate: native ACP treats overlapping prompts as steering.

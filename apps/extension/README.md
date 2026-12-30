@@ -13,6 +13,7 @@ Chrome Manifest V3 extension ready for unpacked development and Chrome Web Store
 3. **Browser Control via CDP (`chrome.debugger`) + Background Tabs**:
    - Lets Mexerica see the screen (`capture`), inspect interactive elements (`look`), perform real clicks/typing/navigation (`act`), and read DevTools console & network logs (`devtools`, with credentials redacted).
    - **Background tab separation**: opens background work in color-coded Chrome Tab Groups or a dedicated unfocused Mexerica window without stealing focus.
+   - **Take control of one tab**: expand **Chrome tabs** to see all tabs available to the conversation and the last Agent known to be working in each one. Use **Take control** to keep a tab open and stop the extension from reading or acting there. **Return to Agent** restores access within the existing Chrome permissions, from any side panel on the same conversation. Other tabs keep working. The choice survives a service worker restart, an extension update and a Chrome restart.
    - **Safety first**: top-layer notch (`popover="manual"` + closed Shadow DOM) with `isTrusted` Approve/Decline/Stop/Continue buttons, automatic blocking & handoff on password/card/OTP fields, and instant debugger detachment whenever the Side Panel closes.
 
 ## Build & Test
@@ -33,7 +34,7 @@ bun run build:zip   # Chrome Web Store .zip package
 ## Chrome Web Store permissions justification
 
 - `sidePanel`: renders the tab-bound Mexerica copilot beside the active website.
-- `storage`: stores preferences and authenticated session state in trusted extension contexts (`TRUSTED_CONTEXTS`) and managed background tab metadata in `chrome.storage.session`.
+- `storage`: stores preferences and authenticated session state in trusted extension contexts (`TRUSTED_CONTEXTS`) and managed background tab metadata in `chrome.storage.session`. The address of a page the person took control of stays in `chrome.storage.local`, on this computer only, so it is recognized after Chrome restarts. It goes when they return or close the page or, if the page does not come back after a restart, at the next one; never for private windows.
 - `scripting` and `activeTab`: injects on-demand page capture, visual annotation pins (`#1..#10`), read-only framework probes, and top-layer approval/handoff overlays only when invoked.
 - `tabs` and `tabGroups`: reads active tab metadata and isolates background browsing into color-coded tab groups or a dedicated unfocused window.
 - `debugger`: enables real-browser CDP inspection, DevTools console/network logs (with secret redaction), and user-approved interactions; detached automatically whenever the Side Panel closes.

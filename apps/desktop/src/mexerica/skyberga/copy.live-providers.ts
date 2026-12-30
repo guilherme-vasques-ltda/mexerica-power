@@ -37,7 +37,7 @@ export const LIVE_PROVIDERS_LOCALES: Record<
       'Conversación por voz de OpenAI que escucha mientras habla. Solo voz: la pantalla no se le envía aquí. Solo con tu propia clave.',
     'Only with your own key.': 'Solo con tu propia clave.',
     'Add the key in Settings. This option works only with your own key.':
-      'Agrega la clave en Ajustes. Esta opción funciona solo con tu propia clave.',
+      'Agrega la clave en Configuración. Esta opción funciona solo con tu propia clave.',
     'Natural conversation (beta) has no key': 'Conversación natural (beta) no tiene clave',
     'Google refused the key for Natural conversation (beta)':
       'Google rechazó la clave de Conversación natural (beta)',
@@ -55,7 +55,7 @@ export const LIVE_PROVIDERS_LOCALES: Record<
       'Conversation vocale d’OpenAI qui écoute pendant qu’elle parle. Voix seulement : l’écran ne lui est pas envoyé ici. Uniquement avec votre propre clé.',
     'Only with your own key.': 'Uniquement avec votre propre clé.',
     'Add the key in Settings. This option works only with your own key.':
-      'Ajoutez la clé dans Réglages. Cette option fonctionne uniquement avec votre propre clé.',
+      'Ajoutez la clé dans Paramètres. Cette option fonctionne uniquement avec votre propre clé.',
     'Natural conversation (beta) has no key': 'Conversation naturelle (bêta) n’a pas de clé',
     'Google refused the key for Natural conversation (beta)':
       'Google a refusé la clé de Conversation naturelle (bêta)',
@@ -182,7 +182,7 @@ export const LIVE_PROVIDERS_LOCALES: Record<
       'Conversación por voz de OpenAI que escucha mientras habla. Solo voz: la pantalla no se le envía acá. Solo con tu propia clave.',
     'Only with your own key.': 'Solo con tu propia clave.',
     'Add the key in Settings. This option works only with your own key.':
-      'Agregá la clave en Ajustes. Esta opción funciona solo con tu propia clave.',
+      'Agregá la clave en Configuración. Esta opción funciona solo con tu propia clave.',
     'Natural conversation (beta) has no key': 'Conversación natural (beta) no tiene clave',
     'Google refused the key for Natural conversation (beta)':
       'Google rechazó la clave de Conversación natural (beta)',

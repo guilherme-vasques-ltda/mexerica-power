@@ -13,6 +13,8 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { useCreateTrigger } from '../trigger-editor/queries'
 import { TriggerScheduleFields } from '../trigger-editor/TriggerScheduleFields'
 
+import { AutomationDraftPrompt } from './AutomationDraftPrompt'
+import { useAutomationCoauthor } from './useAutomationCoauthor'
 import { dedupeKeys, newAutomationInput } from './newAutomation'
 import { nextRunLine } from './nextRunLine'
 
@@ -96,6 +98,8 @@ export function NewAutomationDialog({
   const present = useRef(false)
   const [preparing, setPreparing] = useState(false)
   const create = useCreateTrigger(teamId)
+  const coauthor = useAutomationCoauthor(teamId, draft, setDraft)
+  const manual = !copy && !suggested
 
   useEffect(() => {
     present.current = true
@@ -111,7 +115,8 @@ export function NewAutomationDialog({
 
   function change(next: Partial<NewAutomationDraft>) {
     setProblem(undefined)
-    setDraft({ ...draft, ...next })
+    if (manual) coauthor.change(next)
+    else setDraft({ ...draft, ...next })
   }
 
   async function submit(event: SyntheticEvent) {
@@ -126,6 +131,7 @@ export function NewAutomationDialog({
       return
     }
     saving.current = true
+    if (manual) coauthor.cancel()
 
     try {
       const input = copy
@@ -190,8 +196,18 @@ export function NewAutomationDialog({
           className="text-sm"
         >
           <fieldset className="space-y-4" disabled={busy}>
+            {manual && (
+              <AutomationDraftPrompt
+                teamId={teamId}
+                available={Boolean(draft.sessionId)}
+                draft={coauthor}
+              />
+            )}
             <label className="block space-y-1 text-secondary">
               <span>{t('Name')}</span>
+              {coauthor.suggested.includes('name') && (
+                <span className="ms-2 text-xs text-tertiary">{t('Suggested by the Bot')}</span>
+              )}
               <input
                 className={`${fieldClass} block h-9`}
                 maxLength={100}
@@ -202,6 +218,9 @@ export function NewAutomationDialog({
             </label>
             <label className="block space-y-1 text-secondary">
               <span>{t('What should the Bot do?')}</span>
+              {coauthor.suggested.includes('instructions') && (
+                <span className="ms-2 text-xs text-tertiary">{t('Suggested by the Bot')}</span>
+              )}
               <textarea
                 className={`${fieldClass} block min-h-20 resize-y py-2`}
                 value={draft.instructions}
@@ -250,6 +269,16 @@ export function NewAutomationDialog({
                   invalid={problem === 'schedule'}
                   onChange={(next, zone) => change({ expression: next, zone })}
                 />
+                {coauthor.suggested.includes('time') && (
+                  <p className="text-xs text-tertiary">
+                    {t('Time')} · {t('Suggested by the Bot')}
+                  </p>
+                )}
+                {coauthor.suggested.includes('days') && (
+                  <p className="text-xs text-tertiary">
+                    {t('Days')} · {t('Suggested by the Bot')}
+                  </p>
+                )}
                 {next && <p className="text-xs text-secondary">{next}</p>}
               </>
             )}

@@ -95,6 +95,7 @@ export async function finishApprovalWait(
   status: 'timed_out' | 'finished',
   now = new Date(),
   toolCall?: PreviewWait['toolCall'],
+  receipt?: Pick<ApprovalCard, 'resolutionId' | 'decision'>,
 ) {
   const action =
     status === 'timed_out' ? await askedAction(toolCall).catch(() => undefined) : undefined
@@ -107,6 +108,10 @@ export async function finishApprovalWait(
         'approvalCards.$.resolvedAt': now,
         ...(status === 'timed_out' && { 'approvalCards.$.timedOutAt': now }),
         ...(action && { 'approvalCards.$.action': action }),
+        ...(receipt && {
+          'approvalCards.$.resolutionId': receipt.resolutionId,
+          'approvalCards.$.decision': receipt.decision,
+        }),
       },
     },
   )
@@ -117,7 +122,7 @@ export async function persistApprovalDecision(
   decision: PreviewDecision,
   toolCall?: PreviewWait['toolCall'],
 ) {
-  const { reason, messageId } = decision.payload
+  const { reason, messageId, resolutionId, decision: choice } = decision.payload
 
   if (reason === 'superseded_by_user_message' && typeof messageId === 'string')
     await finishApprovalInChat(wait, messageId)
@@ -127,6 +132,9 @@ export async function persistApprovalDecision(
       decision.timedOut ? 'timed_out' : 'finished',
       new Date(),
       toolCall,
+      !decision.timedOut && typeof resolutionId === 'string'
+        ? { resolutionId, decision: choice === 'approved' ? 'allow' : 'reject' }
+        : undefined,
     )
 }
 

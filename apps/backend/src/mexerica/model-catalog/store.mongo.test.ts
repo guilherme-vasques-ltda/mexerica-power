@@ -18,7 +18,7 @@ const readings = [
         id: 'google/gemini-4',
         provider: 'google',
         name: 'Gemini 4',
-        price: { input: 1, output: 2 },
+        price: { input: 1, output: 2, tiered: true as const },
       },
     ],
   },
@@ -45,7 +45,11 @@ describe.skipIf(!mongoEnabled)('the stored model catalog with MongoDB', () => {
     expect(await store.save(first)).toBe(true)
     expect(await store.save(first)).toBe(false)
     expect(await store.read()).toMatchObject({ version: 1, readAt: now, lists: first.lists })
-    expect((await store.read())?.models[0]).toMatchObject({ ...readings[0]?.models[0], missing: 0 })
+    expect((await store.read())?.models[0]).toMatchObject({
+      ...readings[0]?.models[0],
+      prices: { direct: { input: 1, output: 2, tiered: true } },
+      missing: 0,
+    })
 
     const second = planReading(await store.read(), readings, later)
 

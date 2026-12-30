@@ -29,7 +29,10 @@ function rig() {
     current: () => state.live,
     controller: { grant, signalFor: () => new AbortController().signal },
     runtime: { checkCapture: () => ({ kind: state.gate, surface }) },
-    driver: { metadata: () => ({ windowFrame: { x: 100, y: 50, width: 800, height: 600 } }) },
+    lookInFront: async () => ({
+      ...surface,
+      windowFrame: { x: 100, y: 50, width: 800, height: 600 },
+    }),
     ocr: async () => {
       state.reads++
       state.onRead()

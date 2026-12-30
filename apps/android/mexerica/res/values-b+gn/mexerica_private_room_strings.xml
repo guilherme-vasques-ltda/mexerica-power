@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_private_title">Ñemongeta privado</string>
     <string name="mexerica_private_warning">Eñepyrũ mboyve: ko ñemongeta oĩ nde tembiporu ha Agente computadora-pe añónte.</string>
-    <string name="mexerica_private_warning_body">Reperdéramo opa tembiporu, tembiasakue ndojevyvéima. Jehai añónte.</string>
+    <string name="mexerica_private_warning_body">Reperdéramo opa tembiporu ha Agente computadora, tembiasakue ndojevyvéima. Jehai añónte — ndaipóri ta’anga, archivo ni reacción.</string>
     <string name="mexerica_private_understand">Aikuaa</string>
     <string name="mexerica_private_new">Ñemongeta privado pyahu</string>
     <string name="mexerica_private_no_bot">Ndaipóri Agente gueteri.</string>
@@ -12,8 +12,8 @@
     <string name="mexerica_private_message_hint">Marandu</string>
     <string name="mexerica_private_notification">Marandu pyahu</string>
     <string name="mexerica_private_host_confirm_title">Emoneĩ ne Agente computadora</string>
-    <string name="mexerica_private_host_confirm_body">Téra: %1$s\nID: %2$s\nHuella: %3$s\n\nEhecha ko huella ojoajúpa ne Agente computadora ndive.</string>
+    <string name="mexerica_private_host_confirm_body">Téra: %1$s\nID: %2$s\nHuella: %3$s\n\nEhecha ko huella ojoajúpa pe ojehechaukáva ne Agente computadora-pe ndive. Pe koty llave oñemboty ko dispositivo-pe g̃uarã añoite.</string>
     <string name="mexerica_private_host_confirm_use">Eiporu ko computadora</string>
-    <string name="mexerica_private_host_pin_changed">Agente computadora clave oñemoambue. Mba’eve noñemondói.</string>
-    <string name="mexerica_private_host_ambiguous">Ndaikatúi ojekuaa porã Agente computadora. Mba’eve noñemondói.</string>
+    <string name="mexerica_private_host_pin_changed">Agente computadora clave oñemoambue, upévare mba’eve noñemondói. Ehecha Bóveda tembiporu Desktop-pe eñeha’ã jey mboyve.</string>
+    <string name="mexerica_private_host_ambiguous">Ndaikatúi ojekuaa porã Agente computadora. Mba’eve noñemondói. Ehecha Bóveda tembiporu Desktop-pe.</string>
 </resources>

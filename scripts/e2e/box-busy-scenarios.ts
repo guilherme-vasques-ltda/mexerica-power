@@ -35,6 +35,12 @@ export const boxBusyScenarios: Scenario[] = [
           .waitFor()
         await page.getByText(STILL_PAUSING).filter({ visible: true }).first().waitFor()
         await page.screenshot({ path: join(artifacts, 'box-still-pausing.png') })
+        // Error toasts stay until dismissed; this one would cover the next scenario's menu.
+        await page
+          .getByRole('region', { name: 'Notifications' })
+          .getByLabel('Dismiss', { exact: true })
+          .last()
+          .click()
         if (!(await card.count())) throw new Error('A Box still pausing was deleted')
         if (!instaboxMachines.has(sandboxId)) throw new Error('Its machine went')
         await page.getByText('Back to app', { exact: true }).click()

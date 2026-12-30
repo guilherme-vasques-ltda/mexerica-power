@@ -25,9 +25,7 @@ final class MarkdownTableSelectionUITests: XCTestCase {
         // The table's first column holds the header and then a "Cellword" per
         // row. A label is only as tall as its text, while the wrapped notes make
         // each row taller, so press the fifth row's label itself.
-        let cell = app.collectionViews["chat.transcript"].scrollViews.firstMatch
-            .children(matching: .other).element(boundBy: 0)
-            .children(matching: .other).element(boundBy: 5)
+        let cell = cells("Cellword", in: app).element(boundBy: 4)
         XCTAssertTrue(cell.waitForExistence(timeout: 5), "No table cell")
         cell.press(forDuration: 1)
         let copy = app.menuItems["Copy"].firstMatch
@@ -42,6 +40,23 @@ final class MarkdownTableSelectionUITests: XCTestCase {
         paste.tap()
         XCTAssertEqual(composer.value as? String, "Cellword", "The press on \(cell.frame) in \(window) copied the wrong word")
         shot(app, "pasted")
+    }
+
+    /// Assistive technologies find each cell by its text (#8606).
+    func testEveryTableCellIsFoundByItsText() throws {
+        let app = try launch(with: "Paragraph above the table.\\n\\n| Name | Region |\\n|---|---|\\n| Cellword | eu-west-1 |\\n\\nParagraph below the table.")
+        XCTAssertTrue(app.collectionViews["chat.transcript"].scrollViews.firstMatch.waitForExistence(timeout: 30), "No table")
+        for text in ["Name", "Region", "Cellword", "eu-west-1"] {
+            _ = cells(text, in: app).firstMatch.waitForExistence(timeout: 5)
+            XCTAssertEqual(cells(text, in: app).count, 1, "Elements labelled “\(text)” in the table")
+        }
+        shot(app, "cells")
+    }
+
+    /// The elements in the reply's table whose label is `text`.
+    private func cells(_ text: String, in app: XCUIApplication) -> XCUIElementQuery {
+        app.collectionViews["chat.transcript"].scrollViews.firstMatch
+            .descendants(matching: .any).matching(NSPredicate(format: "label == %@", text))
     }
 
     /// Opens the dock Task with its last reply replaced by `markdown`.

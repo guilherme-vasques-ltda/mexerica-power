@@ -26,6 +26,7 @@ final class AuthSession {
                 if aiConsentAccepted, let version = aiConsentVersion {
                     LaunchCache.write(LaunchCache.User(user: user, aiConsentVersion: version))
                 }
+                rememberTerms()
                 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                 PlaceMonitor.shared.follow(savedAccounts.active?.id)
                 #endif
@@ -39,7 +40,9 @@ final class AuthSession {
         }
     }
     private(set) var sharingLoginID: UUID?
-    private(set) var token: String?
+    private(set) var token: String? {
+        didSet { LaunchCache.signedIn(token, after: oldValue) }
+    }
     private(set) var aiConsentAccepted = false
     private(set) var aiConsentVersion: String?
     private(set) var aiConsentError: String?
@@ -51,8 +54,18 @@ final class AuthSession {
     /// Counts what makes a launch's own consent answers old: a consent asked for, saved or revoked after them.
     private var consentChanges = 0
     var legalConsentAccepted: Bool {
-        !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
+        !legalConsentSupported || legalConsentFromDevice || (legalConsentStatus?.allAccepted == true)
     }
+    /// Home opened on the acceptance this device saw the server confirm, and the server has not answered since.
+    private(set) var legalConsentFromDevice = false
+    /// A sign-in's answer comes before its user: kept once both are known.
+    private var termsToRemember: (token: String, asked: Bool)?
+    /// The Terms could not be read and none is known to be pending: there is nothing to accept, only a connection to wait for.
+    var waitingForConnection: Bool { legalConsentError != nil && legalConsentStatus?.allAccepted != false }
+    private var reconnectingAs: Int?
+    private var reconnectingCovers = false
+    /// The waiting screen stays while the server is asked again.
+    var reconnecting: Bool { reconnectingAs == generation && reconnectingCovers }
     /// A sign-in that needs the account's second factor: its challenge, and the
     /// backend it came from. The sign-in screen asks for the code.
     private(set) var mfaChallenge: (token: String, origin: String)?
@@ -159,6 +172,7 @@ final class AuthSession {
             PlaceStore.standard.eraseUnclaimed(signedIn: signedIn)
             #endif
         }
+        LaunchCache.dropExpired()
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
         // reset would drop the cache this launch paints from.
@@ -171,17 +185,23 @@ final class AuthSession {
         } else if !savedAccounts.hasRegistry, savedAccounts.error == nil, let legacy = Keychain.read(Self.tokenKey) {
             saved = legacy
         } else {
+            // Nobody is signed in, unless the accounts could not be read.
+            if savedAccounts.error == nil { eraseKept() }
             state = .signedOut(error: nil)
             return
         }
 
         let expected = generation
         token = saved
-        unverified = false
         if let cached = LaunchCache.read(LaunchCache.User.self), cached.aiConsentVersion == AccountAPI.aiConsentVersion,
            account == nil || cached.user.id == account?.user.id {
             aiConsentAccepted = true
             aiConsentVersion = cached.aiConsentVersion
+            if !legalConsentLoaded, LaunchCache.hasLists, LaunchCache.terms(token: saved, userId: cached.user.id)?.asked == true {
+                legalConsentFromDevice = true
+                legalConsentLoaded = true
+                legalConsentError = nil
+            }
             state = .signedIn(cached.user)
         }
         // Both consents are asked for beside the user, and told only once the user is confirmed:
@@ -190,6 +210,21 @@ final class AuthSession {
         let aiConsent = Task { try await readAIConsent(saved) }
         let legalConsent = Task { try await LegalConsentAPI.read(token: saved) }
         defer { aiConsent.cancel(); legalConsent.cancel() }
+        // Except a "no" with Home already open from this device: it covers Home at once, whoever answers first.
+        let refusals = legalConsentFromDevice ? [
+            Task {
+                guard let status = try? await legalConsent.value, !status.allAccepted,
+                      generation == expected, token == saved, changes == consentChanges else { return }
+                adopt(legalConsent: status)
+            },
+            Task {
+                guard let answer = try? await aiConsent.value, !answer.accepted,
+                      generation == expected, token == saved, changes == consentChanges else { return }
+                aiConsentVersion = answer.version
+                aiConsentAccepted = false
+                eraseKept()
+            },
+        ] : []
         do {
             let user = try await NuphosAPI.currentUser(token: saved)
             guard generation == expected, token == saved else { return }
@@ -199,10 +234,11 @@ final class AuthSession {
             // The AI consent first: the legal one opens Home, and a withdrawn consent must not see it.
             await loadAIConsent { token in try await early(aiConsent, changes) { try await readAIConsent(token) } }
             guard generation == expected, token == saved else { return }
-            await loadLegalConsent { token in try await early(legalConsent, changes) { try await LegalConsentAPI.read(token: token) } }
+            await loadLegalConsent(userAnswered: true) { token in try await early(legalConsent, changes) { try await LegalConsentAPI.read(token: token) } }
             // Home may already be open from the cache, so the user can sign
             // out, or in again, before this answers. That session wins.
             guard generation == expected, token == saved else { return }
+            unverified = legalConsentFromDevice
             sharingLoginID = try? SharedShareSession.publishLogin(token: saved, accountID: user.id, backend: NuphosAPI.baseURL(for: saved))
             state = .signedIn(user)
         } catch NuphosAPI.Failure.unauthorized {
@@ -216,6 +252,8 @@ final class AuthSession {
             guard generation == expected, token == saved else { return }
             if self.user != nil {
                 unverified = true
+                for refusal in refusals { await refusal.value }
+                guard generation == expected, token == saved else { return }
                 if !legalConsentLoaded {
                     legalConsentError = String(localized: "We could not reach Mexerica. Check your connection and try again.")
                 }
@@ -284,7 +322,8 @@ final class AuthSession {
         addingAccount = false
         returnAccountID = nil
         await loadAIConsent()
-        await loadLegalConsent()
+        consentChanges += 1
+        await loadLegalConsent(userAnswered: true) { try await LegalConsentAPI.read(token: $0) }
         guard generation == expected, self.token == token else { return }
         sharingLoginID = try? SharedShareSession.publishLogin(token: token, accountID: user.id, backend: NuphosAPI.baseURL(for: token))
         state = .signedIn(user)
@@ -420,8 +459,14 @@ final class AuthSession {
         aiConsentError = nil
         clearLegalConsent()
         MexericaOfflineSend.deactivate()
+        eraseKept()
+    }
+
+    /// What this device kept to show the account that is leaving.
+    private func eraseKept() {
         ComposerDrafts.clear()
         LaunchCache.clear()
+        ResponseCache.clear()
         TransferFiles.clear()
         BotWidgetSnapshot.clear()
     }
@@ -487,8 +532,10 @@ final class AuthSession {
         do {
             let result = try await read(token)
             guard generation == expected, self.token == token else { return }
+            AccountAPI.keepConsentVersion(server: result.version)
             aiConsentVersion = result.version
             aiConsentAccepted = result.accepted
+            if !result.accepted { LaunchCache.forgetUser() }
         } catch { if generation == expected, !Task.isCancelled { aiConsentError = error.localizedDescription } }
     }
 
@@ -503,10 +550,7 @@ final class AuthSession {
         guard generation == expected, self.token == token else { return }
         consentChanges += 1
         aiConsentAccepted = result.accepted
-        if !accepted {
-            ComposerDrafts.clear()
-            LaunchCache.clear()
-        }
+        if !accepted { eraseKept() }
     }
 
     /// What a launch asked for beside its user. After a change since then that answer is older, so the server is asked again.
@@ -518,31 +562,59 @@ final class AuthSession {
         return try await ask()
     }
 
+    /// Asks again for what the missing connection kept from being read.
+    func reconnect() async {
+        guard waitingForConnection || unverified, reconnectingAs != generation else { return }
+        let expected = generation
+        reconnectingAs = expected
+        reconnectingCovers = waitingForConnection
+        defer { if reconnectingAs == expected { reconnectingAs = nil } }
+        if unverified { await restore() } else { await loadLegalConsent() }
+    }
+
     func loadLegalConsent() async {
         consentChanges += 1
         await loadLegalConsent { try await LegalConsentAPI.read(token: $0) }
     }
 
-    private func loadLegalConsent(_ read: (String) async throws -> LegalConsentStatus?) async {
+    private func loadLegalConsent(userAnswered: Bool = false, _ read: (String) async throws -> LegalConsentStatus?) async {
         legalConsentError = nil
         guard let token else { return }
         let expected = generation
         do {
             let result = try await read(token)
             guard generation == expected, self.token == token else { return }
-            if let result {
-                legalConsentSupported = true
-                legalConsentStatus = result
-            } else {
-                legalConsentSupported = false
-                legalConsentStatus = nil
-            }
-            legalConsentLoaded = true
+            adopt(legalConsent: result, userAnswered: userAnswered)
         } catch {
             if generation == expected, self.token == token, !Task.isCancelled {
+                // Home opened from this device stays, and is asked about again.
+                if legalConsentFromDevice { unverified = true; return }
                 legalConsentError = String(localized: "We could not reach Mexerica. Check your connection and try again.")
             }
         }
+    }
+
+    /// Nil is a server that asks for no Terms, kept only if it also answered for the user just now:
+    /// a network that answers for everything, such as a hotel's, does not count.
+    private func adopt(legalConsent result: LegalConsentStatus?, userAnswered: Bool = false) {
+        legalConsentSupported = result != nil
+        legalConsentStatus = result
+        legalConsentFromDevice = false
+        legalConsentLoaded = true
+        guard let token else { return }
+        if let result, !result.allAccepted {
+            termsToRemember = nil
+            LaunchCache.forgetTerms()
+        } else if result != nil || userAnswered {
+            termsToRemember = (token, result != nil)
+            rememberTerms()
+        }
+    }
+
+    private func rememberTerms() {
+        guard let kept = termsToRemember, let user, kept.token == token else { return }
+        termsToRemember = nil
+        LaunchCache.rememberTerms(token: kept.token, userId: user.id, asked: kept.asked)
     }
 
     /// The backend refused an open app for the missing acceptance: reads it again, so the screen
@@ -550,6 +622,11 @@ final class AuthSession {
     func legalConsentRefused(token refused: String) async {
         guard token == refused, legalConsentLoaded, legalConsentAccepted, !checkingLegalConsent else { return }
         checkingLegalConsent = true
+        LaunchCache.forgetTerms()
+        if legalConsentFromDevice {
+            legalConsentFromDevice = false
+            legalConsentLoaded = false
+        }
         defer { checkingLegalConsent = false }
         await loadLegalConsent()
     }
@@ -567,9 +644,7 @@ final class AuthSession {
         )
         guard generation == expected, self.token == token else { return }
         consentChanges += 1
-        legalConsentSupported = true
-        legalConsentStatus = result
-        legalConsentLoaded = true
+        adopt(legalConsent: result)
         legalConsentError = nil
     }
 
@@ -704,9 +779,9 @@ final class AuthSession {
         BotShareSuggestions.forgetAll()
         clearLegacyToken()
         MexericaOfflineSend.deactivate()
-        LaunchCache.clear()
-        TransferFiles.clear()
+        eraseKept()
         token = nil
+        unverified = false
         aiConsentAccepted = false
         aiConsentVersion = nil
         clearLegalConsent()
@@ -717,6 +792,8 @@ final class AuthSession {
         legalConsentSupported = true
         legalConsentLoaded = false
         legalConsentError = nil
+        legalConsentFromDevice = false
+        termsToRemember = nil
     }
 
     enum Failure: LocalizedError {

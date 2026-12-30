@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.R
@@ -161,7 +162,7 @@ object NubieOnboardingImport {
         val instructions = listOf(languageLine, original, OnboardingConnectors.instructions(connectors)).joinToString("\n\n")
         val updated = JsonObject(bot + mapOf(
             "name" to (name?.let(::JsonPrimitive) ?: bot.getValue("name")),
-            "greeting" to JsonPrimitive(OnboardingConnectors.greeting(traditionalChinese, connectors)),
+            "greeting" to JsonPrimitive(OnboardingConnectors.greeting(connectors)),
             "instructions" to JsonPrimitive(instructions),
         ))
         val result = JsonObject(manifest + ("bots" to JsonArray(bots.toMutableList().also { it[index] = updated })))

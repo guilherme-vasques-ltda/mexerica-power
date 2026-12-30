@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Baked default, installed at /etc/openab/config.toml.
 #
 # openab exits if the file named by `-c` does not exist, so the image ships one
@@ -25,3 +26,4 @@ working_dir = "/workspace"
 
 [agent.env]
 BASH_ENV = "/opt/nuphos-runtime/runtime-guard.sh"
+MEXERICA_ANTIGRAVITY_HOME = "/home/node"

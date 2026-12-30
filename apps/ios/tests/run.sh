@@ -12,6 +12,10 @@ bash tests/analytics.sh
 bash tests/social-login.sh
 bash tests/auth-session.sh
 
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/ComposerDrafts.swift \
+  nuphos-ios/Mexerica/ComposerDrafts/DraftPhotos.swift tests/DraftPhotosTests.swift -o "$test_dir/draft-photo-tests"
+"$test_dir/draft-photo-tests"
+
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 # The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
@@ -225,6 +229,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   tests/support/LinuxLocalized.swift \
   tests/MexericaCatalogLogosTests.swift -o "$test_dir/mexerica-catalog-logos-tests"
 "$test_dir/mexerica-catalog-logos-tests"
+# Every AI, connector and storage service has its brand's icon, and one of ours by kind behind it.
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ConnectAiCards.swift \
+  nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift nuphos-ios/Mexerica/ServiceMark/ServiceMarks.swift BotAvatars/BotAvatars.swift BotAvatars/MexeriquinhaCatalog.swift \
+  tests/support/LinuxLocalized.swift tests/ServiceMarksTests.swift -o "$test_dir/service-marks-tests"
+"$test_dir/service-marks-tests"
 # The official MCP sign-ins: the six cards, the server's list, the broad permission, the return and disconnecting (MEP-1032).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift \
   nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcpModel.swift tests/support/LinuxLocalized.swift tests/MexericaOfficialMcpTests.swift -o "$test_dir/mexerica-official-mcp-tests"

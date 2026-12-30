@@ -65,6 +65,38 @@ class OfflineChatTest {
     private suspend fun until(what: String, met: () -> Boolean) = try { withTimeout(5_000) { while (!met()) delay(10) } }
         catch (_: kotlinx.coroutines.TimeoutCancellationException) { fail(what) }
 
+    @Test fun refusedSteeringMovesTheWholeLineToTheExistingOutbox() = runBlocking {
+        open(online = true)
+        val refusal = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var attempts = 0
+        val chat = ChatSession("token", "team", "chat", aiAllowed = { true }, readBypass = { _, _ -> false },
+            readDetail = { _, _, _ -> AgentConversationDetail(agentRuntime = "openab", isOwner = true, canRespondToRun = true,
+                runtimeState = JsonValue.parse("""{"schemaVersion":2,"actions":{"reply":false,"send":false,"steer":true}}""")) },
+            steerRuntime = { _, _, _, _ ->
+                attempts++
+                refusal.await()
+                throw ai.nuphos.android.data.AgentChatApi.Conflict.Other("runtime_steering_unavailable", "Unavailable", 409)
+            })
+        try {
+            chat.load()
+            until("can steer") { chat.offline!!.supported && chat.canEnqueueSteering && chat.loaded }
+            assertTrue(chat.send("first"))
+            until("steering") { attempts == 1 }
+            assertTrue(chat.send("second"))
+            hub.connection(false)
+            refusal.complete(Unit)
+            until("saved") { chat.queued.isEmpty() && chat.offline!!.sends.size == 2 }
+            val saved = chat.offline!!.sends
+            assertEquals(listOf("first", "second"), saved.map { it.text })
+            assertFalse(chat.steeringRetryRequired)
+            hub.connection(true)
+            until("sent") { posts.size == 2 && chat.offline!!.sends.isEmpty() }
+            assertEquals(1, attempts)
+            assertEquals(saved.map { it.id }, posts.map { it["messages"]!!.get(0)!!["id"]!!.stringValue })
+            assertTrue(posts.all { it["sendOnce"]?.boolValue == true })
+        } finally { chat.disposeForConsent() }
+    }
+
     @Test fun withoutAConnectionTheMessageWaitsHereAndGoesOnceItIsBack() = runBlocking {
         open(online = false)
         val chat = chat().also { it.load() }
