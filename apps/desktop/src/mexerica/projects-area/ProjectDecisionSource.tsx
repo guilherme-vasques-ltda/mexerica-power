@@ -10,20 +10,20 @@ export function ProjectDecisionSource({
   userId,
   projectId,
   decisionId,
-  onNavigate,
+  onFilterChange,
 }: {
   teamId: string
   userId: string
   projectId: string
   decisionId: string
-  onNavigate: (filter: string) => void
+  onFilterChange: (filter: string) => void
 }) {
   const project = useServerProjects(teamId).find((item) => item.id === projectId)
   const wiki = useCapability(teamId, 'projectWiki')
 
   return (
     <div className="projects-page">
-      <Crumbs project={project} group={t('Wiki')} onNavigate={onNavigate} />
+      <Crumbs project={project} group={t('Wiki')} onNavigate={onFilterChange} />
       <header className="projects-head">
         <h1>{t('Wiki')}</h1>
       </header>
