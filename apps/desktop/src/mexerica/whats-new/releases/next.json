@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Before you confirm an email reminder, Berga shows the next check, the time zone and whether it keeps checking with the app closed. If you change the account, time or condition, it asks for your approval again.",
+        "pt-BR": "Antes de você confirmar um lembrete de e-mail, o Berga mostra a próxima conferência, o fuso e se ele continua conferindo com o aplicativo fechado. Se você mudar a conta, o horário ou a condição, ele pede sua autorização de novo.",
+        "pt-PT": "Antes de confirmar um lembrete de e-mail, o Berga mostra a próxima verificação, o fuso horário e se continua a verificar com a aplicação fechada. Se mudar a conta, a hora ou a condição, volta a pedir a sua autorização.",
+        "es": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima comprobación, la zona horaria y si sigue comprobando con la aplicación cerrada. Si cambias la cuenta, la hora o la condición, vuelve a pedirte autorización.",
+        "es-AR": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima revisión, la zona horaria y si sigue revisando con la aplicación cerrada. Si cambiás la cuenta, la hora o la condición, te vuelve a pedir autorización.",
+        "fr": "Avant que vous confirmiez un rappel d’e-mail, Berga affiche la prochaine vérification, le fuseau horaire et s’il continue à vérifier quand l’appli est fermée. Si vous changez le compte, l’heure ou la condition, il vous redemande votre accord.",
+        "it": "Prima che tu confermi un promemoria per un’email, Berga mostra il prossimo controllo, il fuso orario e se continua a controllare con l’app chiusa. Se cambi l’account, l’ora o la condizione, ti chiede di nuovo l’autorizzazione.",
+        "de": "Bevor du eine E-Mail-Erinnerung bestätigst, zeigt Berga die nächste Prüfung, die Zeitzone und ob auch bei geschlossener App weiter geprüft wird. Änderst du Konto, Uhrzeit oder Bedingung, fragt Berga erneut nach deiner Zustimmung.",
+        "pl": "Zanim potwierdzisz przypomnienie o e-mailu, Berga pokazuje następne sprawdzenie, strefę czasową i to, czy sprawdza dalej po zamknięciu aplikacji. Gdy zmienisz konto, godzinę lub warunek, ponownie prosi o zgodę.",
+        "ru": "Перед подтверждением напоминания о письме Berga показывает следующую проверку, часовой пояс и то, продолжатся ли проверки при закрытом приложении. Если изменить аккаунт, время или условие, Berga снова запросит разрешение.",
+        "uk": "Перед підтвердженням нагадування про лист Berga показує наступну перевірку, часовий пояс і те, чи триватимуть перевірки із закритим застосунком. Якщо змінити обліковий запис, час або умову, Berga знову попросить дозвіл.",
+        "id": "Sebelum Anda mengonfirmasi pengingat email, Berga menampilkan pemeriksaan berikutnya, zona waktu, dan apakah pemeriksaan berlanjut saat aplikasi ditutup. Jika Anda mengubah akun, waktu, atau syarat, Berga meminta izin lagi.",
+        "ja": "メールのリマインダーを確定する前に、Berga が次の確認日時、タイムゾーン、アプリを閉じても確認を続けるかどうかを表示します。アカウント、時刻、条件を変えると、もう一度許可を求めます。",
+        "ko": "이메일 알림을 확정하기 전에 Berga가 다음 확인 시각, 시간대, 앱을 닫아도 계속 확인하는지를 보여 줍니다. 계정, 시간 또는 조건을 바꾸면 다시 허락을 요청합니다.",
+        "zh-CN": "在你确认邮件提醒之前，Berga 会显示下次检查时间、时区，以及关闭应用后是否继续检查。如果更改账户、时间或条件，它会再次征求你的同意。",
+        "zh-TW": "在你確認郵件提醒之前，Berga 會顯示下次檢查時間、時區，以及關閉應用程式後是否繼續檢查。如果變更帳號、時間或條件，它會再次徵求你的同意。",
+        "th": "ก่อนที่คุณจะยืนยันการเตือนอีเมล Berga จะแสดงการตรวจสอบครั้งถัดไป เขตเวลา และบอกว่าจะตรวจสอบต่อเมื่อปิดแอปหรือไม่ หากคุณเปลี่ยนบัญชี เวลา หรือเงื่อนไข Berga จะขออนุญาตอีกครั้ง",
+        "hi": "ईमेल अनुस्मारक की पुष्टि करने से पहले Berga अगली जाँच, समय क्षेत्र और यह दिखाता है कि ऐप बंद होने पर जाँच जारी रहेगी या नहीं। खाता, समय या शर्त बदलने पर वह फिर से अनुमति माँगता है।",
+        "bn": "ইমেল অনুস্মারক নিশ্চিত করার আগে Berga পরবর্তী পরীক্ষা, সময় অঞ্চল এবং অ্যাপ বন্ধ থাকলেও পরীক্ষা চলবে কি না তা দেখায়। অ্যাকাউন্ট, সময় বা শর্ত বদলালে আবার অনুমতি চায়।",
+        "ur": "ای میل یاد دہانی کی تصدیق سے پہلے Berga اگلا چیک، ٹائم زون اور یہ دکھاتا ہے کہ ایپ بند ہونے پر جانچ جاری رہے گی یا نہیں۔ اکاؤنٹ، وقت یا شرط بدلنے پر وہ دوبارہ اجازت مانگتا ہے۔",
+        "gn": "Remoañete mboyve peteĩ mandu’arã correo rehegua, Berga ohechauka araka’épa ohecha jeýta, pe zona horaria ha ohechápa gueteri oñembotýramo pe tembipuru. Remoambuéramo pe cuenta, aravo térã condición, ojerure jey ndéve permiso."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",
@@ -596,6 +622,58 @@
         "bn": "পুরোনো রেকর্ড মুছে ফেলা হলে, **অডিট লগ** এখন জানায় সার্ভার কত দিনের এজেন্ট কার্যকলাপ রাখে।",
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the Director’s **Activity**, each check now says why it was skipped or stopped short: quiet hours, Focus mode, an AI limit or an error. Jobs it did list stay there to open.",
+        "pt-BR": "Na **Atividade** do Diretor, cada verificação agora diz por que foi pulada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "pt-PT": "Na **Atividade** do Diretor, cada verificação diz agora por que foi ignorada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "es": "En la **Actividad** del Director, cada comprobación ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "es-AR": "En la **Actividad** del Director, cada revisión ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "fr": "Dans l’**Activité** du Directeur, chaque vérification indique maintenant pourquoi elle a été ignorée ou est restée incomplète : heures calmes, mode Concentration, limite d’IA ou erreur. Les travaux listés restent là, prêts à ouvrir.",
+        "it": "In **Attività** del regista, ogni verifica ora dice perché è stata saltata o è rimasta incompleta: ore tranquille, modalità Focus, limite di IA o errore. I lavori elencati restano lì da aprire.",
+        "de": "Unter **Aktivität** des Regisseurs steht jetzt bei jeder Prüfung, warum sie übersprungen wurde oder unvollständig blieb: Ruhezeit, Fokusmodus, KI-Limit oder Fehler. Die gefundenen Aufträge kannst du dort weiter öffnen.",
+        "pl": "W sekcji **Aktywność** reżysera każde sprawdzenie mówi teraz, dlaczego zostało pominięte lub jest niepełne: ciche godziny, tryb skupienia, limit AI albo błąd. Znalezione zlecenia nadal można tam otworzyć.",
+        "ru": "В разделе **Деятельность** Директора у каждой проверки теперь указано, почему она пропущена или не завершена: тихие часы, режим фокусировки, лимит ИИ или ошибка. Найденные работы по-прежнему можно открыть там же.",
+        "uk": "У розділі **діяльність** Директора біля кожної перевірки тепер сказано, чому її пропущено або не завершено: тихі години, режим фокусування, ліміт ШІ чи помилка. Знайдені доручення, як і раніше, можна відкрити там.",
+        "id": "Di **Aktivitas** Direktur, setiap pemeriksaan kini menjelaskan mengapa dilewati atau tidak selesai: jam tenang, mode Fokus, batas AI, atau kesalahan. Pekerjaan yang didaftarnya tetap bisa dibuka di sana.",
+        "ja": "ディレクターの**アクティビティ**で、確認が見送られた理由や途中で終わった理由がわかるようになりました。おやすみ時間、集中モード、AIの上限、エラーのどれかが表示されます。見つかったジョブはそのまま開けます。",
+        "ko": "디렉터의 **활동**에서 각 확인을 건너뛰었거나 끝내지 못한 이유를 이제 알려 줍니다. 방해 금지 시간, 집중 모드, AI 한도, 오류 중 하나입니다. 찾은 작업은 그 자리에서 열 수 있습니다.",
+        "zh-CN": "在导演的**活动**中，每次检查现在都会说明被跳过或未完成的原因：免打扰时段、专注模式、AI 上限或错误。已列出的工作仍可在那里打开。",
+        "zh-TW": "在導演的**活動**中，每次檢查現在都會說明被略過或未完成的原因：勿擾時段、專注模式、AI 上限或錯誤。已列出的工作仍可在那裡開啟。",
+        "th": "ใน**กิจกรรม**ของผู้กำกับ การตรวจแต่ละครั้งจะบอกแล้วว่าทำไมจึงถูกข้ามหรือไม่เสร็จ เช่น ช่วงเวลาเงียบ โหมดโฟกัส ขีดจำกัด AI หรือข้อผิดพลาด ภารกิจที่พบยังเปิดได้จากที่นั่น",
+        "hi": "निदेशक की **गतिविधि** में अब हर जाँच बताती है कि वह क्यों छोड़ी गई या अधूरी रही: शांत घंटे, फोकस मोड, एआई सीमा या त्रुटि। मिले हुए काम वहीं से खोले जा सकते हैं।",
+        "bn": "পরিচালকের **কার্যকলাপ**-এ প্রতিটি যাচাই এখন জানায় কেন তা বাদ পড়েছে বা অসম্পূর্ণ থেকেছে: শান্ত সময়, ফোকাস মোড, এআই সীমা বা ত্রুটি। পাওয়া জবগুলো সেখান থেকেই খোলা যায়।",
+        "ur": "ڈائریکٹر کی **سرگرمی** میں ہر جانچ اب بتاتی ہے کہ وہ کیوں چھوڑی گئی یا ادھوری رہی: خاموشی کے اوقات، فوکس موڈ، اے آئی کی حد یا خرابی۔ ملے ہوئے جابز وہیں سے کھولے جا سکتے ہیں۔",
+        "gn": "Director **Tembiaporã**-pe, káda jehechajey he’i ko’ág̃a mba’érepa ojehejarei térã noñemohu’ãi: aravo kirirĩháme, modo Enfoque, IA límite térã jejavy. Umi tembiapo ojuhúva ikatu gueteri ojepe’a upépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent that needs fal.ai uses the key you saved in **Settings** → **Image creation**, with one tap to allow it. Mexerica Motion no longer asks you to paste it again.",
+        "pt-BR": "O Agente que precisa da fal.ai usa a chave que você salvou em **Configurações** → **Criação de imagens**, com um toque para permitir. O Mexerica Motion não pede mais para colar a chave de novo.",
+        "pt-PT": "O Agente que precisa da fal.ai usa a chave que guardou em **Definições** → **Criação de imagens**, com um toque para permitir. O Mexerica Motion já não pede para colar a chave outra vez.",
+        "es": "El Agente que necesita fal.ai usa la clave que guardaste en **Configuración** → **Creación de imágenes**, con un toque para permitirlo. Mexerica Motion ya no te pide pegarla otra vez.",
+        "es-AR": "El Agente que necesita fal.ai usa la clave que guardaste en **Configuración** → **Creación de imágenes**, con un toque para permitirlo. Mexerica Motion ya no te pide pegarla de nuevo.",
+        "fr": "Un Agent qui a besoin de fal.ai utilise la clé enregistrée dans **Paramètres** → **Création d’images**, après un simple clic pour l’autoriser. Mexerica Motion ne vous demande plus de la coller à nouveau.",
+        "it": "Un Agente che ha bisogno di fal.ai usa la chiave salvata in **Impostazioni** → **Creazione di immagini**, con un tocco per consentirlo. Mexerica Motion non chiede più di incollarla di nuovo.",
+        "de": "Ein Agent, der fal.ai braucht, verwendet den Schlüssel aus **Einstellungen** → **Bilderstellung**, sobald du es mit einem Klick erlaubst. Mexerica Motion bittet dich nicht mehr, ihn erneut einzufügen.",
+        "pl": "Agent, który potrzebuje fal.ai, używa klucza zapisanego tutaj: **Ustawienia** → **Tworzenie obrazów**, po jednym kliknięciu zgody. Mexerica Motion nie prosi już o ponowne wklejenie klucza.",
+        "ru": "Агент, которому нужен fal.ai, использует ключ из раздела **Настройки** → **Создание изображений** после одного нажатия для разрешения. Mexerica Motion больше не просит вставить его снова.",
+        "uk": "Агент, якому потрібен fal.ai, використовує ключ із розділу **Налаштування** → **Створення зображень** після одного натискання для дозволу. Mexerica Motion більше не просить вставити його знову.",
+        "id": "Agen yang memerlukan fal.ai memakai kunci yang Anda simpan di **Pengaturan** → **Pembuatan gambar**, dengan satu ketukan untuk mengizinkan. Mexerica Motion tidak lagi meminta Anda menempelkannya lagi.",
+        "ja": "fal.ai が必要なエージェントは、**設定** → **画像作成**に保存したキーを、ワンタップの許可で使えます。Mexerica Motion がキーの貼り付けをもう一度求めることはなくなりました。",
+        "ko": "fal.ai가 필요한 에이전트는 한 번 눌러 허용하면 **설정** → **이미지 생성**에 저장한 키를 사용합니다. Mexerica Motion이 키를 다시 붙여넣으라고 요청하지 않습니다.",
+        "zh-CN": "需要 fal.ai 的智能体会使用你在**设置** → **图片创建**中保存的密钥，只需点一下允许。Mexerica Motion 不再要求你重新粘贴密钥。",
+        "zh-TW": "需要 fal.ai 的智慧體會使用你在**設定** → **圖片建立**中儲存的金鑰，只需點一下允許。Mexerica Motion 不再要求你重新貼上金鑰。",
+        "th": "เอเจนต์ที่ต้องใช้ fal.ai จะใช้คีย์ที่คุณบันทึกไว้ใน **การตั้งค่า** → **การสร้างรูปภาพ** โดยแตะอนุญาตครั้งเดียว Mexerica Motion ไม่ขอให้วางคีย์ซ้ำอีกแล้ว",
+        "hi": "जिस एजेंट को fal.ai चाहिए, वह **सेटिंग्स** → **छवि निर्माण** में सहेजी गई आपकी कुंजी का उपयोग करता है, बस एक टैप से अनुमति दें। Mexerica Motion अब कुंजी दोबारा चिपकाने को नहीं कहता।",
+        "bn": "যে এজেন্টের fal.ai দরকার, সেটি **সেটিংস** → **ছবি তৈরি**-তে সংরক্ষিত আপনার কী ব্যবহার করে, এক ট্যাপে অনুমতি দিলেই। Mexerica Motion আর কী আবার পেস্ট করতে বলে না।",
+        "ur": "جس ایجنٹ کو fal.ai چاہیے وہ **ترتیبات** ← **تصویر سازی** میں محفوظ کی گئی آپ کی کلید استعمال کرتا ہے، بس ایک ٹیپ سے اجازت دیں۔ Mexerica Motion اب کلید دوبارہ پیسٹ کرنے کو نہیں کہتا۔",
+        "gn": "Agente oikotevẽva fal.ai oiporu pe clave reñongatuva'ekue **Ñemboheko** → **Ta’anga japo**-pe, peteĩ jepokópe reheja hag̃ua. Mexerica Motion ndojeruréi véima emboja jey hag̃ua."
       }
     }
   ]

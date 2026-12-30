@@ -43,3 +43,5 @@ Na conversa de origem, **Pedidos da ligação** abre uma folha privada com até 
 ### Conferir antes do envio
 
 No computador, se o ditado curto contém uma frase repetida muitas vezes em relação à duração, o texto fica inteiro no rascunho, mesmo ao escolher enviar ao parar. Um aviso pede revisão. A pessoa pode editar, enviar como está ou apagar o texto e ditar de novo. Nada muda no envio de áudio como arquivo, na ligação ou no ditado em campos avulsos.
+
+Na Caixa de Entrada do iPhone, o microfone fica junto ao campo da resposta livre. Cada gravação pertence a um único campo. O quadrado laranja termina a gravação e o X cancela. Durante a transcrição, mantenha o X, o indicador de progresso e o envio desativado. Mostre o texto editável e aguarde uma ação explícita para enviar. O motivo do descarte, pedidos de credenciais e aprovações ficam sem microfone.
