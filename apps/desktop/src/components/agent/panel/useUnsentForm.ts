@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import {
@@ -9,6 +9,7 @@ import {
   OUTDATED,
   readDraft,
   rememberDraft,
+  subscribeDrafts,
 } from '../../../mexerica/question-drafts/drafts'
 import { holdAnswer, sentStates, unsentStates } from '../../../views/inbox/unsentAnswers'
 
@@ -96,28 +97,29 @@ export function useUnsentForm({
       started: hasAnswer(form.states),
     })
   }
-  // A kept conversation shows again: the answer may have changed in the Inbox meanwhile.
+  // The answer changed in this question's other card.
   const catchUp = useStableCallback(() => {
-    const sent = sentStates(unsent)
-    const states = sent ?? readDraft(unsent)
+    const latest = latestDraft(unsent)
 
-    if (!states || states === form.states) return
+    if (!latest || latest.states === form.draft || latest.place.of !== unsent?.of) return
+    const states = latest.states === OUTDATED ? sentStates(unsent) : latest.states
+
+    if (!states) return
     setForm((now) => ({
       ...now,
-      draft: states,
+      draft: latest.states,
       states,
       first: states,
-      restored: !sent && hasAnswer(states),
-      kept: unsentStates(unsent) && unsent?.of,
+      restored: false,
+      kept: undefined,
     }))
     onTyping?.(clickOptions(questions) !== undefined && states[0]?.other && !closesWords)
   })
 
-  const shown = useRef(false)
-
   useLayoutEffect(() => {
-    if (shown.current) catchUp()
-    shown.current = true
+    catchUp()
+
+    return subscribeDrafts(catchUp)
   }, [catchUp])
   const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
   const reopened = form.opened > 0 || form.kept !== undefined || form.restored
@@ -139,8 +141,8 @@ export function useUnsentForm({
     discard: () => {
       const first = blankStates(questions, typeable)
 
-      rememberDraft(unsent, first)
       holdAnswer(unsent)
+      rememberDraft(unsent, first, catchUp)
       onTyping?.(false)
       setForm((now) => ({
         ...now,
@@ -161,13 +163,13 @@ export function useUnsentForm({
       onAnswering()
       // What failed to send gives way to the correction, the one copy to come back to.
       holdAnswer(unsent)
-      rememberDraft(unsent, states)
+      rememberDraft(unsent, states, catchUp)
       setForm((now) => ({ ...now, draft: states, states, restored: false, kept: undefined }))
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
-      rememberDraft(unsent, OUTDATED)
-      setForm((now) => ({ ...now, draft: OUTDATED }))
       holdAnswer(unsent, states)
+      rememberDraft(unsent, OUTDATED, catchUp)
+      setForm((now) => ({ ...now, draft: OUTDATED }))
       onSubmit(answer)
     },
   }
