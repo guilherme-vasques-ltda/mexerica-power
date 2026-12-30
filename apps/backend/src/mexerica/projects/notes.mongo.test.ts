@@ -11,6 +11,8 @@ import { closeDb, connectDb } from '@/lib/db'
 import { teamMemories } from '@/lib/agent/memory-native/store/shared'
 import { teams, users } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
+import { NOTEBOOK_DATA } from '@/mexerica/team-data/notebook-data'
+import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import {
   NOTE_LIMITS,
@@ -28,6 +30,7 @@ import { mongoProjectStore as store, projects } from './store'
 
 import type { DecisionProposal } from './decision'
 import type { DecisionPreview } from './decision-preview'
+import type { NotebookEntry } from '@/mexerica/notebooks/store'
 import type { FollowUp } from '@/mexerica/mail/follow-up-policy'
 import type { ProjectDoc } from './schema'
 import type { ProjectActor } from './service'
@@ -420,6 +423,57 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
     expect(
       await status(createNote(store, as(caio, 'VIEWER'), loja._id, { kind: 'note', text: 'y' })),
     ).toBe(403)
+  })
+
+  test("erasing a person keeps the team's notes without their name and drops their own projects", async () => {
+    const person = new ObjectId().toHexString()
+    const loja = await made()
+    const own = await made({ createdBy: person, visibility: 'members', memberIds: [bia] })
+    const row = await createNote(store, as(ana), loja._id, { kind: 'note', text: 'Base.' })
+    const base = (await entries().findOne({ _id: row.id }))!
+    const past = (authorId: string) => ({ version: 1, text: 'Antes.', authorId, changedAt: at })
+    const make = async (over: Partial<NotebookEntry>) => {
+      const _id = randomUUID()
+
+      await entries().insertOne({ ...base, _id, hashes: [_id], ...over })
+
+      return _id
+    }
+    const theirs = await make({
+      authorId: person,
+      editorId: person,
+      kind: 'decision',
+      decisionHistory: [past(person), past(bia)],
+      deadlineCheck: {
+        id: 'check',
+        decisionVersion: 1,
+        deliverableIds: ['a', 'b'],
+        approvedBy: person,
+        approvedAt: at,
+      },
+    })
+    const edited = await make({ authorId: bia, editorId: person })
+    const gone = [
+      await make({ authorId: person, audience: 'me' }),
+      await make({ authorId: person, target: noteTarget(own._id), projectId: own._id }),
+      await make({ authorId: bia, target: noteTarget(own._id), projectId: own._id }),
+    ]
+    const order = MEXERICA_TEAM_DATA.map((entry) => entry.collection)
+
+    expect(order.indexOf('mexerica_notebook_entries')).toBeLessThan(
+      order.indexOf('mexerica_projects'),
+    )
+    // Twice, as after a stop halfway.
+    for (let pass = 0; pass < 2; pass++) await NOTEBOOK_DATA[0]!.eraseAccount!(person)
+    const kept = await entries().findOne({ _id: theirs })
+
+    expect(kept).toMatchObject({ text: 'Base.', authorId: '', editorId: '' })
+    expect(kept?.decisionHistory?.map((old) => old.authorId)).toEqual(['', bia])
+    expect(kept?.deadlineCheck?.approvedBy).toBe('')
+    expect(await entries().findOne({ _id: edited })).toMatchObject({ authorId: bia, editorId: '' })
+    expect(await entries().countDocuments({ _id: { $in: gone } })).toBe(0)
+    expect(JSON.stringify(await entries().find({ teamId: team }).toArray())).not.toContain(person)
+    expect((await listNotes(store, as(bia), loja._id)).map((note) => note.id)).toContain(theirs)
   })
 
   test('a members project follows its list at the moment of reading', async () => {
