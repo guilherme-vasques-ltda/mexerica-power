@@ -17,7 +17,7 @@ import type { BotStorageContext } from '../bot-storage/files'
  */
 export type StoredComment = Omit<DriveComment, 'text' | 'quote' | 'unavailable'> & {
   external?: 'pending' | 'accepted' | 'declined'
-  adjustment?: { ownerId: string; prepared?: true }
+  adjustment?: { ownerId: string; prepared: boolean }
   invitedAt?: string
   openedAt?: string
   fileId?: string

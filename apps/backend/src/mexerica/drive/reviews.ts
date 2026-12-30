@@ -8,9 +8,10 @@ import { json, parsed } from '../bot-storage/http'
 import { actorFor, missing, permissions } from './access'
 import { sourceOf } from './approved-source'
 import { readComments, writeComment } from './comments'
-import { fence, manager, readManaged, revision } from './review-access'
+import { ensureIndexes } from './document-indexes'
+import { fence, manager, readManaged, revision, waitingRequests, waitsFor } from './review-access'
 import { adjustment, decide } from './review-decisions'
-import { conflict, documents, ensureIndexes, readContent } from './storage'
+import { conflict, documents, readContent } from './storage'
 
 import type { Actor } from './access'
 import type { ReviewAccess as Access } from './review-access'
@@ -69,52 +70,32 @@ async function invite(actor: Actor, row: DocumentRow, version: number) {
 }
 
 async function pending({ ctx, actor }: Access, includeAccepted: boolean) {
+  await ensureIndexes()
   const items = []
   const may = permissions(actor)
-  const rows = documents().find({
-    teamId: actor.teamId,
-    archived: false,
-    scope: { $ne: 'bot' },
-    ...(includeAccepted
-      ? {
-          $or: [
-            { 'comments.external': 'pending' },
-            {
-              comments: {
-                $elemMatch: {
-                  external: 'accepted',
-                  'adjustment.ownerId': actor.userId,
-                  'adjustment.prepared': { $ne: true },
-                },
-              },
-            },
-          ],
-        }
-      : { 'comments.external': 'pending' }),
-  })
+  const waiting = waitsFor(actor.teamId)
 
-  for await (const row of rows) {
+  for await (const row of documents().find(waitingRequests(actor.teamId))) {
     if (!(await may(row))?.canManage) continue
-    const messages = await readComments(
-      ctx,
-      row.teamId,
-      row.comments.filter(
-        (c) =>
-          c.external === 'pending' ||
-          (includeAccepted &&
-            c.external === 'accepted' &&
-            c.adjustment?.ownerId === actor.userId &&
-            !c.adjustment.prepared),
-      ),
-    )
+    const accepted = new Set<string>()
+    const shown = []
+
+    for (const comment of row.comments) {
+      const on = await waiting(row, comment)
+
+      if (on === 'anyone') shown.push(comment)
+      else if (includeAccepted && on?.userId === actor.userId) {
+        shown.push(comment)
+        accepted.add(comment.id)
+      }
+    }
+    const messages = await readComments(ctx, row.teamId, shown)
 
     await manager(actor, row)
     if (!(await documents().findOne(fence(row), { projection: { _id: 1 } }))) continue
     for (const message of messages) {
       const rev = revision(row, message.version)
       const stored = row.comments.find((c) => c.id === message.id)
-
-      if (stored?.external === 'accepted' && (!rev || !message.text)) continue
 
       items.push({
         id: message.id,
@@ -128,7 +109,7 @@ async function pending({ ctx, actor }: Access, includeAccepted: boolean) {
         createdAt: message.createdAt,
         text: message.text,
         unavailable: !rev || !message.text,
-        ...(stored?.external === 'accepted' && { accepted: true }),
+        ...(accepted.has(message.id) && { accepted: true }),
       })
     }
   }
@@ -186,15 +167,7 @@ export function registerReviews(
     if (body.action === 'recover' || body.action === 'prepared')
       return c.json(await adjustment(access, row, body.id, body.action === 'prepared'))
 
-    return c.json(
-      await decide(
-        access,
-        row,
-        body.id,
-        body.action === 'accept',
-        c.req.query('recover') === 'true',
-      ),
-    )
+    return c.json(await decide(access, row, body.id, body.action === 'accept'))
   })
 }
 

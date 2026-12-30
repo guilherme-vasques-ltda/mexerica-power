@@ -27,6 +27,8 @@ import { createDeliverable } from '../projects/deliverables/service'
 
 import { revokeDriveMembership } from './departure'
 import { publicLinks } from './public-link-store'
+import { waitingRequests } from './review-access'
+import { guest } from './reviews'
 import { documents } from './storage'
 
 import type { DriveDoc, DriveInput } from './contract'
@@ -408,6 +410,148 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
     expect((await pending(winner)).items).toHaveLength(0)
     expect((await followup(winner, 'recover')).status).toBe(409)
   })
+
+  const role = (user: string, value: 'EDITOR' | 'VIEWER') =>
+    teams().updateOne(
+      { _id: new ObjectId(team), 'members.userId': new ObjectId(user) },
+      { $set: { 'members.$.role': value } },
+    )
+  const requested = async () => {
+    const doc = await write(owner, { scope: 'team', content: 'agreed' })
+    const { url, path } = await issue(doc.id)
+
+    // Not over HTTP, where one address may only send a few a minute.
+    await guest(ctx, path.split('/').at(-1)!, 'Trocar a data')
+    const { id: request } = (await documents().findOne({ _id: doc.id }))!.comments.at(-1)!
+    const act = (user: string, action: string, recover = true) =>
+      call(user, `${url}${recover ? '?recover=true' : ''}`, 'POST', { action, id: request })
+
+    return { doc: doc.id, request, act }
+  }
+
+  test('a request accepted by an older app can still be resumed', async () => {
+    const { request, act } = await requested()
+
+    await json(act(owner, 'accept', false))
+    expect((await pending(owner, false)).items).toHaveLength(0)
+    expect((await pending(owner)).items).toMatchObject([{ id: request, accepted: true }])
+    expect((await pending(editor)).items).toHaveLength(0)
+    expect(await json(act(owner, 'recover'))).toMatchObject({ content: 'agreed' })
+  })
+
+  test('a request waits for a new decision while whoever accepted it cannot manage the document', async () => {
+    const { request, act } = await requested()
+
+    try {
+      await json(act(editor, 'accept'))
+      expect((await act(owner, 'accept')).status).toBe(409)
+      await role(editor, 'VIEWER')
+      for (const recover of [true, false]) {
+        const { items } = await pending(owner, recover)
+
+        expect(items).toMatchObject([{ id: request, text: 'Trocar a data' }])
+        expect(items[0]).not.toHaveProperty('accepted')
+      }
+      // The acceptance is not handed over: only a decision of one's own opens the draft.
+      expect((await act(owner, 'recover')).status).toBe(404)
+      expect((await act(owner, 'prepared')).status).toBe(404)
+      expect((await act(editor, 'accept')).status).toBe(404)
+
+      // Back before anyone decided: the acceptance is still the latest decision.
+      await role(editor, 'EDITOR')
+      expect((await pending(owner)).items).toHaveLength(0)
+      expect((await act(owner, 'accept')).status).toBe(409)
+      expect((await act(owner, 'decline')).status).toBe(409)
+      expect((await pending(editor)).items).toMatchObject([{ id: request, accepted: true }])
+
+      // Back after someone decided: the new decision stands.
+      await role(editor, 'VIEWER')
+      const pair = await Promise.all([act(owner, 'accept'), act(owner, 'decline')])
+
+      expect(pair.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
+      await role(editor, 'EDITOR')
+      expect((await pending(editor)).items).toHaveLength(0)
+      expect((await act(editor, 'recover')).status).toBe(404)
+      expect((await act(editor, 'prepared')).status).toBe(404)
+      expect((await pending(owner)).items).toHaveLength(pair[0]!.ok ? 1 : 0)
+    } finally {
+      await role(editor, 'EDITOR')
+    }
+  })
+
+  test('a prepared request never comes back, and a declined one stays declined', async () => {
+    const done = await requested()
+    const refused = await requested()
+
+    try {
+      await json(done.act(editor, 'accept'))
+      await json(done.act(editor, 'prepared'))
+      await json(refused.act(editor, 'accept'))
+      await teams().updateOne(
+        { _id: new ObjectId(team) },
+        { $pull: { members: { userId: new ObjectId(editor) } } },
+      )
+      expect((await pending(owner)).items).toMatchObject([{ id: refused.request }])
+      expect((await done.act(owner, 'accept')).status).toBe(409)
+      await json(refused.act(owner, 'decline'))
+      expect((await pending(owner)).items).toHaveLength(0)
+    } finally {
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': { $ne: new ObjectId(editor) } },
+        {
+          $push: {
+            members: { userId: new ObjectId(editor), role: 'EDITOR', joinedAt: new Date() },
+          },
+        },
+      )
+    }
+    expect((await pending(editor)).items).toHaveLength(0)
+    expect((await refused.act(editor, 'recover')).status).toBe(404)
+  })
+
+  test('an accepted request out of reach shows as unavailable and can be finished', async () => {
+    const lost = await requested()
+    const old = await requested()
+
+    await json(lost.act(owner, 'accept'))
+    await json(old.act(owner, 'accept'))
+    const { comments } = (await documents().findOne({ _id: lost.doc }))!
+
+    await storageFiles().updateOne(
+      { _id: comments[0]!.fileId! },
+      { $set: { trashedAt: new Date() } },
+    )
+    await documents().updateOne({ _id: old.doc }, { $set: { 'head.version': 2 } })
+    const { items } = await pending(owner)
+
+    expect(items.map((item) => item.id).sort()).toEqual([lost.request, old.request].sort())
+    for (const item of items) expect(item).toMatchObject({ accepted: true, unavailable: true })
+    expect((await old.act(owner, 'recover')).status).toBe(409)
+    await json(lost.act(owner, 'prepared'))
+    await json(old.act(owner, 'prepared'))
+    expect((await pending(owner)).items).toHaveLength(0)
+  })
+
+  test('the list reads only the documents with a waiting request, among thousands', async () => {
+    const waiting = await requested()
+    const accepted = await requested()
+    const prepared = await requested()
+
+    await json(accepted.act(owner, 'accept'))
+    await json(prepared.act(owner, 'accept'))
+    await json(prepared.act(owner, 'prepared'))
+    const { review: _review, ...row } = (await documents().findOne({ _id: waiting.doc }))!
+
+    await documents().insertMany(
+      Array.from({ length: 5000 }, () => ({ ...row, _id: crypto.randomUUID(), comments: [] })),
+    )
+    const { executionStats } = (await documents()
+      .find(waitingRequests(team))
+      .explain('executionStats')) as { executionStats: Record<string, number> }
+
+    expect(executionStats).toMatchObject({ nReturned: 2, totalDocsExamined: 2 })
+    expect((await pending(owner)).items).toHaveLength(2)
+  }, 60_000)
 
   test('revoke, expire, decline and disable independently of ordinary reading', async () => {
     const doc = await write(owner, {})

@@ -1,7 +1,7 @@
 import { missing } from './access'
 import { sourceOf } from './approved-source'
 import { readComments } from './comments'
-import { fence, manager, revision } from './review-access'
+import { fence, manager, revision, waitsFor } from './review-access'
 import { conflict, documents, readContent } from './storage'
 
 import type { StoredComment } from './comments'
@@ -19,34 +19,35 @@ async function reviewDraft({ ctx, actor }: Access, row: DocumentRow, comment: St
   return { title: rev.title, version: comment.version, content, text, source }
 }
 
-export async function decide(
-  access: Access,
-  row: DocumentRow,
-  id: string,
-  accept: boolean,
-  recoverable: boolean,
-) {
+export async function decide(access: Access, row: DocumentRow, id: string, accept: boolean) {
   const { actor } = access
-  const comment = row.comments.find((c) => c.external === 'pending' && c.id === id)
+  const comment = row.comments.find((c) => c.id === id)
 
-  if (!comment) return conflict()
+  if (!comment || (await waitsFor(row.teamId)(row, comment)) !== 'anyone') return conflict()
   const draft = accept ? await reviewDraft(access, row, comment) : undefined
 
   await manager(actor, row)
   const saved = await documents().updateOne(
-    { ...fence(row), comments: { $elemMatch: { id, external: 'pending' } } },
+    { ...fence(row), 'comments.id': id },
     {
-      $set: {
-        'comments.$.external': accept ? 'accepted' : 'declined',
-        ...(accept && recoverable && { 'comments.$.adjustment': { ownerId: actor.userId } }),
-      },
+      ...(accept
+        ? {
+            $set: {
+              'comments.$.external': 'accepted',
+              'comments.$.adjustment': { ownerId: actor.userId, prepared: false },
+            },
+          }
+        : {
+            $set: { 'comments.$.external': 'declined' },
+            $unset: { 'comments.$.adjustment': '' },
+          }),
       $inc: { sequence: 1 },
     },
   )
 
   if (!saved.matchedCount) return conflict()
 
-  return draft ? { ...draft, ...(recoverable && { recoverable: true }) } : { ok: true }
+  return draft ? { ...draft, recoverable: true } : { ok: true }
 }
 
 export async function adjustment(access: Access, row: DocumentRow, id: string, prepared: boolean) {
