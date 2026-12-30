@@ -70,7 +70,7 @@ test('ambiguity or a changed alternative after the question yields no recommenda
   ).toBeNull()
 })
 
-test('both lookups reread the owned catalog and work as the offer is checked again', async () => {
+test('checks detect newly queued work and a once-available alternative becoming busy', async () => {
   const catalogBerga = async () => [chosen, valid, specialist('shared', { access: 'group' })]
   const dispatchBerga = () => {
     throw new Error('a queue lookup must never start work')
@@ -78,13 +78,15 @@ test('both lookups reread the owned catalog and work as the offer is checked aga
 
   using catalog = spyOn(hooks, 'berga').mockReturnValue({ catalogBerga, dispatchBerga } as never)
   using read = spyOn(queues, 'agentQueues')
+    .mockResolvedValueOnce([queue('ana'), clear])
     .mockResolvedValueOnce([loaded, clear])
     .mockResolvedValueOnce([loaded, queue('bia', 1)])
 
+  expect((await recheckQueue(scope, check)).queueChoice).toBeNull()
   expect((await recheckQueue(scope, check)).queueChoice?.alternative.botId).toBe('bia')
   expect((await recheckQueue(scope, { ...check, alternativeId: 'bia' })).queueChoice).toBeNull()
-  expect(catalog).toHaveBeenCalledTimes(2)
-  expect(read).toHaveBeenCalledTimes(2)
+  expect(catalog).toHaveBeenCalledTimes(3)
+  expect(read).toHaveBeenCalledTimes(3)
   expect(read).toHaveBeenCalledWith(scope, ['ana', 'bia'], undefined, 'unpaused')
 })
 
