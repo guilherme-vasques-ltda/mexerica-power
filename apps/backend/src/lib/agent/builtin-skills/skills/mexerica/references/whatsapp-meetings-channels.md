@@ -30,6 +30,12 @@ Configured by a team Admin under **Settings → General → Meeting bots** (BYOK
 - **Reading your meetings from another AI app:** an AI app connected to Mexerica with **your own key** can list your meeting bots, see a meeting's speakers and read its transcript page by page (read only). It sees only meetings you started in that team; keys of an Agent or of a job cannot read them. Transcripts are kept for **90 days**.
 - **Joining a meeting via Berga:** Berga checks the Agent's `meetingJoin` status and points you to the Agent's direct chat so you approve the meeting card yourself — Berga does not delegate joining directly.
 
+## Pausing an Agent in a Mexerica group
+
+In the Desktop group, the conversation owner can open **Members** and choose **Pause in this group** next to an Agent. Other group members see the pause by that Agent. If the Agent leads the group, the conversation header also shows the pause. New requests, calls and reminders for this Agent in this group stay in the conversation. A mention keeps the pause in place. Already started work can finish and other conversations keep running.
+
+To resume, choose **Review messages** for the paused Agent. Check the latest messages and replies directed to the Agent since the pause, then choose **Resume in this group**. The app may ask for a fresh review if the group changed. Resuming accepts new requests only. Ask again in a new message if you want the Agent to work on an older request. Administrators of self-hosted installations can turn off new group pauses. Existing pauses can still be reviewed and resumed.
+
 ## Other Channels
 - **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Agents in shared channels, and mention `@` participants.
 - **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.

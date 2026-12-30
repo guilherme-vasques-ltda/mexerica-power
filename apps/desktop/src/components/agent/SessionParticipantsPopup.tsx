@@ -2,8 +2,10 @@
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { X } from 'lucide-react'
+import { useState } from 'react'
 
 import { t } from '../../i18n'
+import { GroupBotPauseControls, GroupBotPauseReview } from '../../mexerica/group-bot-pause/GroupBotPause'
 
 import { InviteSection } from './InviteSection'
 import { memberPresenceNote } from './presenceReason'
@@ -65,7 +67,7 @@ export function SessionParticipantsPopup({
   sessionId: string
   generalAccess: GeneralAccess
   canManage: boolean
-  channel?: object
+  channel?: { onAgentsChange: () => void }
   changeGeneralAccess: (value: GeneralAccess) => void
   everyone: AgentConversationParticipant[]
   currentUserId: string
@@ -81,8 +83,16 @@ export function SessionParticipantsPopup({
   togglePicked: (member: Pickable) => void
   invite: () => void
 }) {
+  const [open, setOpen] = useState(false)
+  const [review, setReview] = useState<ChannelAgent>()
+  const show = (value: boolean) => {
+    setOpen(value)
+    onOpenChange(value)
+  }
+
   return (
-    <Popover.Root onOpenChange={onOpenChange}>
+    <>
+    <Popover.Root open={open} onOpenChange={show}>
       <Popover.Trigger
         className={clsx(
           'titlebar-no-drag flex h-7 flex-shrink-0 items-center gap-2 rounded-md px-1.5',
@@ -144,6 +154,21 @@ export function SessionParticipantsPopup({
                   onAllowReply={allowReply}
                   onRemove={remove}
                   presenceNote={memberPresenceNote(agents, currentUserId, participants)}
+                  extra={(participant) => {
+                    const agent = participant.agent && agents.find(({ sessionId }) => sessionId === participant.id)
+
+                    return channel && agent?.groupPause ? (
+                      <GroupBotPauseControls
+                        {...{ teamId, channelId: sessionId, agent }}
+                        manage={canManage}
+                        refresh={channel.onAgentsChange}
+                        openReview={(selected) => {
+                          show(false)
+                          setReview(selected)
+                        }}
+                      />
+                    ) : null
+                  }}
                 />
                 {canPick ? (
                   <InviteSection
@@ -168,5 +193,15 @@ export function SessionParticipantsPopup({
       </Popover.Portal>
       {sharingDialog}
     </Popover.Root>
+    {channel && canManage && review && (
+      <GroupBotPauseReview
+        teamId={teamId}
+        channelId={sessionId}
+        agent={review}
+        onClose={() => setReview(undefined)}
+        refresh={channel.onAgentsChange}
+      />
+    )}
+    </>
   )
 }

@@ -30,6 +30,8 @@ export type ChannelAgent = AgentFace & {
   ownerId: string
   ownerName?: string
   externalLinkId?: string
+  groupPause?: { paused: boolean; canPause: boolean }
+  groupLead?: true
 }
 
 /** Whether an agent can reply now, as the server works it out (#3308). */
