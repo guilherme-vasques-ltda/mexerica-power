@@ -14,7 +14,7 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { recordLateGoodRuns } from '../turn-late-end'
 
-import { drainRoutineNotices } from './delivery'
+import { DAILY_NOTICES, drainRoutineNotices } from './delivery'
 import { conversationLandingRoutes } from './landing'
 import { createRoutineNoticeRoutes } from './routes'
 import { queueRoutineNotice, routineNotices, setupRoutineNotices } from './store'
@@ -23,18 +23,17 @@ import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 type Mail = { to: string[]; subject: string; html: string; text: string; key: string | null }
 
-const user = new ObjectId()
+let user = new ObjectId()
 const team = new ObjectId()
 const trigger = new ObjectId()
 const otherTrigger = new ObjectId()
-const [userId, teamId, triggerId] = [user, team, trigger].map((id) => id.toHexString()) as [
-  string,
-  string,
-  string,
-]
+let userId = user.toHexString()
+const teamId = team.toHexString()
+const triggerId = trigger.toHexString()
 const sessionId = 'private-routine-mail'
 const mails: Mail[] = []
 let answer = 200
+let asked = 0
 let mailbox = ''
 const realFetch = globalThis.fetch
 const before = {
@@ -48,6 +47,7 @@ const provider = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
   fetch: async (request) => {
+    asked += 1
     if (answer !== 200) return Response.json({ message: 'refused' }, { status: answer })
     const body = (await request.json()) as Omit<Mail, 'key'>
 
@@ -130,6 +130,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('confirming and sending a routine
 
   beforeEach(async () => {
     await clear()
+    // The daily limit is counted per person, so each test has its own.
+    user = new ObjectId()
+    userId = user.toHexString()
     mails.length = 0
     answer = 200
     mailbox = `owner-${crypto.randomUUID()}@example.com`
@@ -273,6 +276,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('confirming and sending a routine
     await drainRoutineNotices()
     expect(mails).toHaveLength(1)
     expect(await view()).toMatchObject({ latest: 'sent' })
+  })
+
+  const queueMany = async (count: number) => {
+    const from = Date.now() + 5
+
+    for (let i = 0; i < count; i++)
+      await queueRoutineNotice(triggerId, sessionId, new Date(from + i), new Date())
+  }
+
+  test('a provider that asks to slow down ends the round', async () => {
+    await activate()
+    await queueMany(3)
+    answer = 429
+    asked = 0
+    await drainRoutineNotices()
+    expect(asked).toBe(1)
+    expect(await routineNotices().countDocuments({ triggerId, state: 'queued' })).toBe(3)
+  })
+
+  test('one person gets a limited number of notices a day, whoever sends them', async () => {
+    await activate()
+    await queueMany(DAILY_NOTICES + 4)
+    await Promise.all([drainRoutineNotices(), drainRoutineNotices(), drainRoutineNotices()])
+    await drainRoutineNotices()
+    expect(mails).toHaveLength(DAILY_NOTICES)
+    expect(await routineNotices().countDocuments({ triggerId, state: 'limited' })).toBe(4)
+    expect(await view()).toMatchObject({ active: true, latest: 'limited' })
+  })
+
+  test('a server can turn the notices off and keep sending codes', async () => {
+    await activate()
+    config.mexericaRoutineEmails = false
+    try {
+      await finish()
+      expect(mails).toEqual([])
+      expect((await view()).destination).toBeNull()
+    } finally {
+      config.mexericaRoutineEmails = true
+    }
   })
 
   test('a notice caught by a restart is shown as failed and never sent twice', async () => {

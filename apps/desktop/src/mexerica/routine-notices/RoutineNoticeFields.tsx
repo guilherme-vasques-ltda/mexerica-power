@@ -13,13 +13,14 @@ type RoutineNoticeView = {
   configured: boolean
   active: boolean
   destination: { label: string; key: string } | null
-  latest: 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled' | null
+  latest: 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled' | 'limited' | null
 }
 
 const status = (state: RoutineNoticeView['latest']) => {
   if (state === 'sent') return t('Email sent')
   if (state === 'failed') return t('Delivery failed')
   if (state === 'cancelled') return t('Cancelled')
+  if (state === 'limited') return t('Not sent: daily email limit reached')
   if (state === 'queued' || state === 'sending') return t('Waiting')
 
   return null

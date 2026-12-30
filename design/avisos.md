@@ -26,7 +26,7 @@ No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexeric
 
 ## E-mail de conclusão de rotina privada
 
-Em **Editar automação**, a seção **E-mail ao concluir** mostra o endereço da conta. Ativar pede o código por e-mail. A confirmação vale para aquela rotina e aquele endereço. **Desativar** revoga a escolha. O aviso externo contém só a confirmação de que o resultado está pronto e um link para o Mexerica. Durante **Não perturbe**, o envio espera por até um dia. A seção mostra o estado do último aviso.
+Em **Editar automação**, a seção **E-mail ao concluir** mostra o endereço da conta. Ativar pede o código por e-mail. A confirmação vale para aquela rotina e aquele endereço. **Desativar** revoga a escolha. O aviso externo contém só a confirmação de que o resultado está pronto e um link para o Mexerica. Durante **Não perturbe**, o envio espera por até um dia. Cada pessoa recebe até 20 por dia, somando todas as rotinas. A seção mostra o estado do último aviso, inclusive quando ele passou do limite do dia.
 
 ## Conferências de páginas
 

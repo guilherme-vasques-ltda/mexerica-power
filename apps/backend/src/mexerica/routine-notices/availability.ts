@@ -1,4 +1,5 @@
 import { config } from '@/config'
 import { isEmailConfigured } from '@/lib/email'
 
-export const routineEmailAvailable = () => isEmailConfigured() && !config.email.devLogOtp
+export const routineEmailAvailable = () =>
+  config.mexericaRoutineEmails && isEmailConfigured() && !config.email.devLogOtp

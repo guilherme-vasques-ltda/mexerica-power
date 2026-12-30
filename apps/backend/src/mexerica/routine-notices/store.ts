@@ -15,7 +15,9 @@ export type RoutineNotice = {
   triggerId: string
   sessionId: string
   revision: string
-  state: 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled'
+  state: 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled' | 'limited'
+  /** Already counted in the owner's daily limit, so a later try does not count again. */
+  counted?: true
   dueAt: Date
   createdAt: Date
   expiresAt: Date

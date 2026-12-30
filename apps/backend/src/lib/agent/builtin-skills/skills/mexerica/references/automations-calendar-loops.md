@@ -216,7 +216,7 @@ In **Edit**, choose **Insert field** to insert the automation name or start time
 
 On Desktop, open **Edit** on a private scheduled routine and find **Email when done**. **Enable** sends a one-time code to the address on your Mexerica account. Enter the code and **Confirm**. Use **Turn off** at any time. If the address changes, confirm it again. This choice is available on servers with email delivery configured.
 
-The email only says the result is ready. Its link opens a page of the Mexerica server that takes the person to the conversation in the app, on the computer or the phone. Customer names, routine titles and the result itself stay in the app. A **Do not disturb** period postpones delivery, for up to one day. The routine's editor shows whether the most recent notice is waiting, sent or failed. A failed email is not sent again, and the result stays available in the app. The notice covers runs that finish: one that fails is told in the app only.
+The email only says the result is ready. Its link opens a page of the Mexerica server that takes the person to the conversation in the app, on the computer or the phone. Customer names, routine titles and the result itself stay in the app. A **Do not disturb** period postpones delivery, for up to one day. Each person gets up to 20 of these emails a day, for all routines together. The routine's editor shows whether the most recent notice is waiting, sent, failed or over the daily limit. A failed email is not sent again, and the result stays available in the app. The notice covers runs that finish: one that fails is told in the app only.
 
 ### Notify only when there is news
 
