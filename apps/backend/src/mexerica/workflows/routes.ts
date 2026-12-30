@@ -18,7 +18,7 @@ import {
 } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
-import { mayGuide, previewHandoff, recover } from './recovery'
+import { previewHandoff, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
@@ -99,15 +99,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
-          presentLiveRun(
-            row,
-            now,
-            {
-              ...viewer,
-              canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
-            },
-            waits.get(row._id.toHexString()),
-          ),
+          presentLiveRun(row, now, viewer, waits.get(row._id.toHexString())),
         ),
       ),
     })

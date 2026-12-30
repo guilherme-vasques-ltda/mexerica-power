@@ -17,7 +17,7 @@ import {
 import { startCouncilWorker, stopCouncilWorker } from '@/mexerica/berga/council/worker'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
-import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
+import { retryBridgeStartup, startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
@@ -372,9 +372,9 @@ let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
+  stopBellSweep = retryBridgeStartup(() => startBridgeSweeps(config.botBridge))
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
-  stopBellSweep = startBridgeSweeps(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()

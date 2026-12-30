@@ -81,7 +81,6 @@ test('the sections come in plain words, in the agreed order', () => {
       'Computers',
       'Connections',
       'Privacy and security',
-      'Updates',
       'Help',
       'Server administration',
     ],
@@ -107,6 +106,7 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
   assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')
+  assert.equal(groupOf('device.updates'), undefined, 'Updates are not a Settings section')
   assert.equal(groupOf('workspace.webhooks'), 'Connections')
   assert.equal(groupOf('account.vault'), 'Privacy and security')
   assert.equal(groupOf(APPROVALS_SECTION), 'Privacy and security')

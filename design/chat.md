@@ -162,3 +162,7 @@ Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa 
 ## Voltar à última mensagem no Desktop
 
 Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.
+
+### Agendar uma pergunta em um grupo no Desktop
+
+No grupo interno, **Perguntas agendadas** abre um painel com o nome da conversa, a escolha do Agente, a mensagem e o horário com fuso. O histórico da pessoa mostra se enviou, cancelou ou se a pergunta ficou pendente de conferência. Antes de o envio começar, a pessoa pode cancelar na lista. Se o grupo ou o Agente mudar, conservar o motivo no histórico.

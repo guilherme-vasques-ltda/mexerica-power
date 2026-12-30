@@ -136,7 +136,7 @@ export function RunCard({
         {failure ? (
           <RunStatusChip
             status={run.status}
-            label={t('A step failed')}
+            label={failure.cause === 'interrupted' ? t('Paused') : t('A step failed')}
             tone="text-status-attention"
           />
         ) : (
@@ -225,6 +225,7 @@ export function RunCard({
       )}
       {!unavailable && failure && (
         <FailurePanel
+          key={`${run.id}:${failure.version}`}
           teamId={teamId}
           userId={userId}
           projectId={projectId}

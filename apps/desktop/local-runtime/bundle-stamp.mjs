@@ -169,6 +169,7 @@ export const ENGINE_SOURCES = [
   '../electron/main/mexerica/engine/inventory.ts',
   'mexerica/engine/archives.mjs',
   'mexerica/engine/agent.mjs',
+  'mexerica/engine/anthropic-actions.mjs',
   'mexerica/engine/mac.mjs',
   'mexerica/engine/prepare.mjs',
   'mexerica/engine/query.mjs',

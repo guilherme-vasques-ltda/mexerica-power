@@ -4,10 +4,12 @@
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { systemSender } from '@/lib/agent/message-system-sender'
-import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { threadReportNoticeId } from '@/lib/agent/thread-report-notice'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useTriggerDb } from '@/lib/test/doubles/trigger-db'
 
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 
@@ -34,7 +36,8 @@ useAgentDb({
   },
 })
 
-const { persistPreviewTurnContext } = await import('./chat-preview-prepare')
+const { persistPreviewTurnContext, preparePreviewTurn } = await import('./chat-preview-prepare')
+const { createAgentRun } = await import('./run-registry')
 
 const turn = (localToolsEnabled: boolean, humanTurn = false, decisionReplyTo?: string) =>
   ({
@@ -58,6 +61,37 @@ test('a scheduler stamp belongs to its trigger turn only', async () => {
     { activeTurnKey: 'a', activeTurnOrigin: 'trigger', activeScheduledTriggerId: 'schedule' },
     { activeTurnKey: 'b', activeTurnOrigin: 'user' },
   ])
+})
+
+test('a reconnect prompt cannot acquire package connections that appeared after admission', async () => {
+  const trigger = new ObjectId()
+
+  useTriggerDb({
+    agentTriggers: () =>
+      ({
+        findOne: async ({ _id }: { _id: ObjectId }) =>
+          _id.equals(trigger) ? { packageConnections: ['gmail'] } : null,
+      }) as never,
+  })
+  const args: PreviewChatTurnArgs = {
+    sessionId: 'session',
+    teamId: 'team',
+    userId: 'owner',
+    run: createAgentRun('owner', 'session', 'test-stream'),
+    origin: 'trigger',
+    automationId: trigger.toHexString(),
+    messages: [],
+    firstMessage: '',
+    locale: 'en',
+    endpoint: { provider: 'claude-code', url: 'https://runtime.example.test', authKey: '' },
+    routineRecovery: { runtimeId: 'test-runtime', accountKey: 'test-account' },
+  }
+
+  await expect(preparePreviewTurn(args, 'test-turn')).rejects.toMatchObject({
+    status: 409,
+    code: 'routine_reconnect_closed',
+  })
+  expect(written).toEqual([])
 })
 
 beforeEach(() => {
