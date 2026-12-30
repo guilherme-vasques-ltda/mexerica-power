@@ -52,6 +52,8 @@ export function sentStates(place: UnsentPlace | undefined) {
   return held?.of === place?.of ? held?.states : undefined
 }
 
+export const answerStillSending = (requestId: string) => unsent.get(requestId)?.failed === false
+
 /** The send was refused: its answer waits on the card, unless the Bot changed the question. */
 export function answerFailed(requestId: string, code: string | undefined) {
   const held = unsent.get(requestId)

@@ -1,4 +1,4 @@
-import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
+import { accountLeft, accountScoped, showsUser } from '../../app/accountStorage.ts'
 
 /**
  * The answers not sent yet, on disk, so they outlive the app as the message field's drafts do
@@ -83,6 +83,40 @@ export function keepAnswer(kind: Kind, key: string, value: unknown) {
 export function dropKeptAnswers(kind: Kind, matches: (place: Entries) => boolean) {
   for (const [key, value] of Object.entries(read()[kind]))
     if (matches(entries(entries(value).place))) keepAnswer(kind, key, undefined)
+}
+
+export function keptSnapshot() {
+  const scope = accountScoped('')
+  const store = read()
+
+  if (!scope || accountLeft() || !store.owner || !showsUser(store.owner)) return
+
+  return { scope, store }
+}
+
+export function removeClosedKept(
+  snapshot: NonNullable<ReturnType<typeof keptSnapshot>>,
+  closed: Record<Kind, ReadonlySet<string>>,
+) {
+  const current = keptSnapshot()
+
+  if (!current || current.scope !== snapshot.scope || current.store.owner !== snapshot.store.owner)
+    return
+  let changed = false
+
+  for (const kind of ['words', 'files'] as const)
+    for (const key of closed[kind]) {
+      const value = current.store[kind][key]
+
+      if (
+        value === undefined ||
+        JSON.stringify(value) !== JSON.stringify(snapshot.store[kind][key])
+      )
+        continue
+      delete current.store[kind][key]
+      changed = true
+    }
+  if (changed) write(current.store)
 }
 
 /**
