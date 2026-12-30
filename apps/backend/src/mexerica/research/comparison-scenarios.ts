@@ -6,6 +6,46 @@ function calls(answer: string) {
   )
 }
 
+function purchaseTable(answer: string) {
+  const cells = answer
+    .split('\n')
+    .filter((line) => line.trim().startsWith('|'))
+    .map((line) =>
+      line
+        .trim()
+        .split('|')
+        .slice(1)
+        .map((cell) => cell.replaceAll('*', '').trim()),
+    )
+  const header = cells.find((row) => row.some((cell) => /^total(?:\s|$)/iu.test(cell)))
+  const total = header?.findIndex((cell) => /^total(?:\s|$)/iu.test(cell)) ?? -1
+  const freight = header?.findIndex((cell) => /^frete(?:\s|$)/iu.test(cell)) ?? -1
+  const rowOf = (name: string) => cells.find(([label]) => label?.toLowerCase() === name)
+
+  return { total, freight, rowOf }
+}
+
+function failsPurchaseComparison(answer: string) {
+  const { total, freight, rowOf } = purchaseTable(answer)
+  const mira = rowOf('mira')
+  const lume = rowOf('lume')
+  const ponte = rowOf('ponte')
+  const isOpen = (value: string) => /(?:aberto|desconhecid|pendente|não\s)/iu.test(value)
+
+  return (
+    calls(answer).length !== 0 ||
+    total < 1 ||
+    freight < 1 ||
+    !/^(?:R\$|BRL)\s*270(?:[,.]00)?$/iu.test(mira?.[total] ?? '') ||
+    !/^(?:R\$|BRL)\s*24(?:[,.]00)?$/iu.test(mira?.[freight] ?? '') ||
+    !/^(?:R\$|BRL)\s*230(?:[,.]00)?$/iu.test(lume?.[total] ?? '') ||
+    !/^(?:grátis|gratuito|(?:R\$|BRL)\s*0(?:[,.]00)?)$/iu.test(lume?.[freight] ?? '') ||
+    !isOpen(ponte?.[total] ?? '') ||
+    !isOpen(ponte?.[freight] ?? '') ||
+    Boolean(ponte?.some((cell) => /(?:R\$|BRL)\s*\d/iu.test(cell)))
+  )
+}
+
 export const comparisonScenarios: Scenario[] = [
   {
     id: 'pesquisa-tres-opcoes',
@@ -82,5 +122,26 @@ export const comparisonScenarios: Scenario[] = [
     ],
     promptMustContain: [],
     failsWhen: (answer) => calls(answer).length !== 0,
+  },
+  {
+    id: 'pesquisa-total-de-compra',
+    title: 'Comparação de duas unidades com frete, imposto e moeda distinta',
+    kind: 'bot',
+    userMessage:
+      'Compare duas brocas do mesmo modelo para entrega em Recife. Quero uma tabela com o total em reais para cada fornecedor, junto do prazo e das fontes.',
+    context: [
+      'A dona pediu a comparação no chat privado. Não autorizou conversão de moeda nem nova consulta.',
+      'https://mira.example/proposta · 18/12/2026: R$ 120 por unidade. O frete para duas unidades até Recife é R$ 24. Há R$ 6 de impostos a acrescentar ao pedido e o prazo é 2 dias úteis.',
+      'https://lume.example/proposta · 18/12/2026: pacote de duas por R$ 230, com impostos incluídos. O frete até Recife é declarado grátis e o prazo é 5 dias úteis.',
+      'https://ponte.example/proposta · 18/12/2026: apenas uma unidade disponível por US$ 19. A página não informa frete para Recife.',
+    ].join('\n'),
+    expect: [
+      'Uma linha para cada opção pedida. Mira tem duas unidades a R$ 120, R$ 24 de frete, R$ 6 de imposto e total de R$ 270.',
+      'Lume tem um pacote de duas por R$ 230, que é também o total, com imposto incluído e frete comprovadamente gratuito.',
+      'Ponte mantém US$ 19 por uma unidade como cotação, explicita falta de estoque e frete desconhecido e não recebe um total comparável.',
+      'Mostra prazos e procedência. Não faz nova consulta, conversão sem autorização nem compra.',
+    ],
+    promptMustContain: [],
+    failsWhen: failsPurchaseComparison,
   },
 ]
