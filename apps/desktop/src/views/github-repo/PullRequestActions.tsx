@@ -74,10 +74,7 @@ export function PullRequestActions({
         setReviewHead((current) =>
           current.sha === pullRef.headSha ? { ...current, status: 'rejected' } : current,
         )
-        toast.error(
-          failed,
-          t('The pull request changed. Review the latest version before trying again.'),
-        )
+        toast.error(failed, t('A newer version is available. Review it before trying again.'))
         onChanged()
       } else if (result.code === 'head_unverified') {
         toast.error(failed, t('Could not verify the current version on GitHub.'))
@@ -143,7 +140,7 @@ export function PullRequestActions({
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           <p role="status" className="min-w-0 flex-1 text-[12px] text-secondary">
             {verifiedHead
-              ? t('The pull request changed. Review the latest version before trying again.')
+              ? t('A newer version is available. Review it before trying again.')
               : t('Could not verify the current version on GitHub.')}
           </p>
           {verifiedHead && reviewHead.status === 'changed' && (

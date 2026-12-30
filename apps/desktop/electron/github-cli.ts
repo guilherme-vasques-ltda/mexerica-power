@@ -125,7 +125,7 @@ async function checkPullHead(path: string, pull: GithubPullRef) {
   return {
     ok: false,
     code: 'head_changed',
-    message: 'The pull request changed. Review the latest version before trying again.',
+    message: 'A newer version is available. Review it before trying again.',
   } as const
 }
 

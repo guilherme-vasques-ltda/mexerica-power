@@ -168,7 +168,7 @@ test('a refreshed head requires confirmation before sending a review or merge', 
     expect(merges).toEqual([])
     expect(view.host.querySelector('textarea')?.value).toBe('Checked the import.')
     expect(view.host.querySelector('[role="status"]')?.textContent).toContain(
-      'pull request changed',
+      'A newer version is available.',
     )
 
     await view.click('Confirm current version')

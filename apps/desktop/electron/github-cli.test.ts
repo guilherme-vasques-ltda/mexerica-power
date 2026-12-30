@@ -135,7 +135,7 @@ test('a changed head stops approval, change requests and integration before any 
   const expected = {
     ok: false,
     code: 'head_changed',
-    message: 'The pull request changed. Review the latest version before trying again.',
+    message: 'A newer version is available. Review it before trying again.',
   }
 
   assert.deepEqual(await cli.githubCliReview(pull, 'APPROVE', ''), expected)
