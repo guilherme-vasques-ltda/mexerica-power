@@ -92,8 +92,9 @@ export function applyStageOutcome(
 
   if (outcome === 'retry') {
     const attempt = run.attempt + 1
+    const timedOutAfterClaim = reason === 'timeout' && run.pendingEffectKey !== undefined
 
-    if (attempt >= rules.maxAttemptsPerStage && stage.kind === 'agent_step')
+    if (stage.kind === 'agent_step' && (timedOutAfterClaim || attempt >= rules.maxAttemptsPerStage))
       return ok(
         pauseFailed(
           run,
