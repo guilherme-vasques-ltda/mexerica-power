@@ -166,6 +166,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who changes an official connecto
     expect((await person('DELETE', account)).status).toBe(200)
   })
 
+  test('saves exactly the reviewed list and rejects a stale screen after revocation', async () => {
+    const person = as(await createUserSession(userId))
+    const connected = await person('POST', '/helium10/complete', await connect(person))
+    const { id, updatedAt } = (await connected.json()) as { id: string; updatedAt: string }
+    const path = `/helium10/connections/${id}/bots`
+    const snapshot = { reviewedAt: updatedAt, before: [], after: [botId, botId] }
+
+    const granted = await person('PUT', path, snapshot)
+
+    expect(granted.status).toBe(200)
+    expect(await granted.json()).toMatchObject({ botIds: [botId] })
+    expect((await person('DELETE', `${path}/${botId}`)).status).toBe(200)
+    const stale = await person('PUT', path, snapshot)
+
+    expect(stale.status).toBe(409)
+    expect(await officialMcpConnections().findOne({ _id: new ObjectId(id) })).toMatchObject({
+      botIds: [],
+    })
+  })
+
+  test('a connection cannot atomically grant a Bot that belongs to someone else', async () => {
+    const person = as(await createUserSession(userId))
+    const connected = await person('POST', '/helium10/complete', await connect(person))
+    const { id, updatedAt } = (await connected.json()) as { id: string; updatedAt: string }
+    const result = await person('PUT', `/helium10/connections/${id}/bots`, {
+      reviewedAt: updatedAt,
+      before: [],
+      after: [botId, 'not-a-bot-of-mine'],
+    })
+
+    expect(result.status).toBe(400)
+    expect(await officialMcpConnections().findOne({ _id: new ObjectId(id) })).toMatchObject({
+      botIds: [],
+    })
+  })
+
   for (const [who, token] of Object.entries(tokens)) {
     test(`${who} neither sees nor changes an account the person connected`, async () => {
       const person = as(await createUserSession(userId))
@@ -178,6 +214,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who changes an official connecto
       for (const [method, path, body] of [
         ['GET', ''],
         ['POST', '/helium10/start', { initiator, acceptBroad: true, add: true }],
+        [
+          'PUT',
+          `${account}/bots`,
+          { reviewedAt: new Date(0).toISOString(), before: [], after: [botId] },
+        ],
         ['PUT', `${account}/bots/${botId}`],
         ['DELETE', `${account}/bots/${botId}`],
         ['PUT', '/helium10/bots', { botIds: [botId] }],

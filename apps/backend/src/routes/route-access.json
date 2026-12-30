@@ -1908,6 +1908,7 @@
   "DELETE /teams/:teamId/official-mcp/:provider": "member",
   "PATCH /teams/:teamId/official-mcp/:provider/connections/:connection": "member",
   "DELETE /teams/:teamId/official-mcp/:provider/connections/:connection": "member",
+  "PUT /teams/:teamId/official-mcp/:provider/connections/:connection/bots": "member",
   "PUT /teams/:teamId/official-mcp/:provider/connections/:connection/bots/:botId": "member",
   "DELETE /teams/:teamId/official-mcp/:provider/connections/:connection/bots/:botId": "member",
   "PUT /teams/:teamId/official-mcp/:provider/connections/:connection/new-bots": "member",
