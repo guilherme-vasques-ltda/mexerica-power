@@ -690,6 +690,7 @@
     "DELETE /teams/:teamId/mexerica-home/scheduled-checks/:checkId",
     "POST /teams/:teamId/mexerica-home/scheduled-checks/:checkId/approve",
     "GET /teams/:teamId/mexerica-home/status-summary",
+    "GET /teams/:teamId/mexerica-home/work-usage",
     "POST /teams/:teamId/mexerica-home/trigger-gate-reads/:triggerId/test",
     "GET /teams/:teamId/mexerica-home/automation-permissions/:triggerId",
     "GET /teams/:teamId/mexerica-home/personal-reads",

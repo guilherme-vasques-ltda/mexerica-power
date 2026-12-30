@@ -19,6 +19,7 @@ import { createAutomationPermissionRoutes } from '../automation-permissions/rout
 import { createHeldMessageRoutes } from '../held-messages/routes'
 import { createGoalRoutes } from '../goals/routes'
 import { createLoopRoutes } from '../loops/routes'
+import { createWorkUsageRoutes } from '../work-usage/routes'
 import { createPlaceAutomationRoutes } from '../place-automations/routes'
 import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
 import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
@@ -117,6 +118,9 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   app.get('/capabilities', async (c) =>
     c.json({
       ...homeCapabilities(loops, gateReads, scheduledChecks, places),
+      ...(config.mexericaWorkUsage && c.get('sessionId') && !c.get('agentRun') && !c.get('cliToken')
+        ? { workUsage: 1 }
+        : {}),
       ...(config.mexericaGateReads.personalRoutineReads ||
       (c.get('sessionId') &&
         c.get('teamId') &&
@@ -136,6 +140,8 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
         : {}),
     }),
   )
+  if (config.mexericaWorkUsage)
+    app.route('/work-usage', createWorkUsageRoutes({ now, stillMember }))
   app.route('/held-messages', createHeldMessageRoutes())
   app.route('/automation-permissions', createAutomationPermissionRoutes())
   app.route('/personal-reads', createPersonalReadRoutes())

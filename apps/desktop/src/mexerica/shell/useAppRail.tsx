@@ -29,6 +29,7 @@ import { RESOURCE_MONITOR_PAGE } from '../resource-monitor/contract'
 import { useMonitorOffer } from '../resource-monitor/useResourceMonitor'
 import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
 import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
+import { useWorkUsageOffered } from '../work-usage/queries'
 
 import { TeamFooter } from './TeamFooter'
 import { AppRail } from './AppRail'
@@ -103,6 +104,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const userId = useCurrentUser()?.id ?? ''
   const { available: driveAvailable } = useDriveBrowser(teamId ?? '', userId)
   const resourceMonitor = useMonitorOffer(teamId ? userId : '')
+  const workUsage = useWorkUsageOffered(teamId ?? undefined, userId)
   const mail = useMailEntry({ teamId: teamId ?? '', userId })
   const personalTasks = usePersonalTasksEnabled(teamId, userId)
   const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
@@ -193,7 +195,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           : undefined
       }
       resourceMonitor={
-        teamId && resourceMonitor.data
+        teamId && (resourceMonitor.data || workUsage)
           ? {
               active: active === RESOURCE_MONITOR_PAGE,
               onOpen: () => onSelect(RESOURCE_MONITOR_PAGE),

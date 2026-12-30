@@ -328,6 +328,10 @@ Open your profile (your initials at the bottom of the sidebar) and choose **Agen
 
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
+Under **Recorded work and usage**, choose a month and an Agent. The first count includes your work whose latest report is currently complete and dated in that month, including work created earlier. The second follows work with a report that was created in the selected month and can change later. A newer report that reopens a job takes it out of both completion counts until the job is reported complete again. The query date and the computer’s time zone show the cut used.
+
+The completion list uses one conversation per job. Its current report can change, so past monthly totals cannot be verified. Help recorded uses explicit late approvals or rejections still stored in the conversation before its latest completion. The cards can be removed after seven days and the signal identifies the conversation only. Insufficient evidence covers the other reports. Work without a clear Agent link appears under **Unknown authorship**. Known costs are tagged meter records in USD for your account and selected team. Some records have no price and other spending has no tag. Rates and savings are unavailable. The server administrator can turn off this diagnostic. Closing the page discards the filters.
+
 ## Send a .zip to an Agent
 
 Attach a `.zip` to a message and the Agent receives, with it, the list of the files inside and the text of the ones that can be read: plain text files (notes, CSV, code and similar) and PDFs that have text. The Agent also gets the file itself, so it can open the rest with its own tools when you ask.
