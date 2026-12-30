@@ -289,6 +289,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "When a message has already started as you reorder the queue, the app tells you and keeps later changes.",
+        "pt-BR": "Se uma mensagem já tiver começado ao mudar a ordem da fila, o app avisa e mantém as mudanças mais novas.",
+        "pt-PT": "Se uma mensagem já tiver começado ao alterar a ordem da fila, a app avisa e mantém as alterações mais recentes.",
+        "es": "Si un mensaje ya se empezó a procesar al cambiar el orden de la cola, la app avisa y conserva los cambios más nuevos.",
+        "es-AR": "Si un mensaje ya empezó a procesarse al cambiar el orden de la cola, la app te avisa y mantiene los cambios más nuevos.",
+        "fr": "Si un message a déjà commencé à être traité lorsque vous changez l’ordre de la file, l’application vous prévient et garde les modifications les plus récentes.",
+        "it": "Se un messaggio è già in elaborazione quando cambi l’ordine della coda, l’app ti avvisa e mantiene le modifiche più recenti.",
+        "de": "Wird eine Nachricht beim Umsortieren bereits bearbeitet, weist dich die App darauf hin und behält neuere Änderungen bei.",
+        "pl": "Jeśli podczas zmiany kolejności wiadomość jest już przetwarzana, aplikacja powiadomi Cię i zachowa nowsze zmiany.",
+        "ru": "Если при изменении порядка сообщение уже обрабатывается, приложение предупредит и сохранит более поздние изменения.",
+        "uk": "Якщо під час зміни порядку повідомлення вже обробляється, застосунок попередить і збереже новіші зміни.",
+        "id": "Jika pesan sudah mulai diproses saat Anda mengubah urutan antrean, aplikasi akan memberi tahu dan menyimpan perubahan terbaru.",
+        "ja": "キューの順番を変えるときに処理が始まっているメッセージがあれば、アプリが知らせ、それ以降の変更を保持します。",
+        "ko": "대기열 순서를 바꿀 때 이미 처리 중인 메시지가 있으면 앱이 알려 주고 이후 변경 사항을 유지합니다.",
+        "zh-CN": "调整队列顺序时，如果消息已开始处理，应用会提醒你，并保留较新的更改。",
+        "zh-TW": "調整佇列順序時，如果訊息已開始處理，應用程式會通知你，並保留較新的變更。",
+        "th": "หากข้อความเริ่มประมวลผลแล้วขณะจัดคิวใหม่ แอปจะแจ้งให้ทราบและเก็บการเปลี่ยนแปลงล่าสุดไว้",
+        "hi": "कतार का क्रम बदलते समय किसी संदेश पर काम शुरू हो चुका हो, तो ऐप बताता है और बाद के बदलाव बनाए रखता है।",
+        "bn": "সারির ক্রম বদলানোর সময় কোনো বার্তার কাজ শুরু হয়ে গেলে অ্যাপ জানায় এবং পরের পরিবর্তনগুলো রাখে।",
+        "ur": "قطار کی ترتیب بدلتے وقت کسی پیغام پر کام شروع ہو چکا ہو تو ایپ بتاتی ہے اور بعد کی تبدیلیاں برقرار رکھتی ہے۔",
+        "gn": "Emoambuévo pe fila, oñepyrũmaramo peteĩ marandu rehe tembiapo, app omomarandu ha oñongatu ñemoambue ipyahuvéva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "In narrow Desktop windows, draft recovery buttons no longer cover the expired-wait notice.",
         "pt-BR": "Em janelas estreitas do Desktop, os botões de recuperar o rascunho não cobrem mais o aviso de espera vencida.",
         "pt-PT": "Em janelas estreitas do Desktop, os botões para recuperar o rascunho já não tapam o aviso de espera expirada.",
