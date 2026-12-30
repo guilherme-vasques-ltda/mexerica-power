@@ -834,11 +834,14 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
     }
 
     await agentMessages().insertOne({
-      ...second,
+      sessionId: second.sessionId,
+      userId: second.userId,
       index: 0,
       messageId: 'summary',
       role: 'assistant',
       parts: [summary],
+      createdAt: at,
+      updatedAt: at,
     })
 
     try {
