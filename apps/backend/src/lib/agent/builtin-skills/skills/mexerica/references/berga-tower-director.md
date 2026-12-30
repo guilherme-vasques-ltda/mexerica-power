@@ -80,6 +80,14 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - **Advanced actions:** **Check all jobs again** (*Olhar todos os trabalhos de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
 
+## Require a reviewer in Berga
+
+On Desktop, open your private Berga chat, type **@** and choose a model under **Use only this model for one review step**. The menu shows the computer beside the model. Send the review separately from the work it checks. Choose a specialist whose rules allow that model and computer. If the computer, AI account or model cannot take the review, check the reason in the chat and send a new request when you are ready.
+
+Berga keeps the chosen model and computer if it tries the review again. In the **Control tower**, open the request and look at its review step. You can see the model you requested and the model the computer reported using for the finished turn. If the computer could not confirm the model, the step says **Reviewer not confirmed**. The choice applies to this request alone.
+
+This option requires an updated server and an agent on your own connected computer that can hold a turn to your selection. It starts on, and a self-hosted server can turn it off.
+
 ## Guide for Choosing an AI
 In **Settings → AI for Agents → Guide for choosing an AI** (a page, shown only when the server offers it), you tell Berga in plain words which AI to pick for each kind of work when it hands jobs to Agents — for example a lower-cost model for quick research and the strongest model for important reviews.
 - **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; when you write one, it applies instead of the team guide). The team guide starts from a translated default with **Restore default**; your guide starts empty, and **Use the team's** removes it.

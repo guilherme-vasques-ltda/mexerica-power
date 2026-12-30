@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { agentMessages, hasBeenAnswered } from '@/lib/agent/db'
+import { isBerga } from '@/mexerica/berga/marker'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import {
@@ -228,8 +229,14 @@ export async function launchQueuedChatTurn(
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
-  // Mexerica: said by its owner in a live call, now or while the Bot was busy: their own request.
-  const signedIn = voiceOriginOf(item.metadata) !== undefined && item.chat.signedIn === true
+  // An explicit review choice and a live call keep their server-recorded app provenance.
+  const ownerReview =
+    isBerga(conversation) &&
+    item.source === 'app' &&
+    item.actorUserId === conversation.userId &&
+    item.metadata?.modelHint?.required === true
+  const signedIn =
+    item.chat.signedIn === true && (ownerReview || voiceOriginOf(item.metadata) !== undefined)
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
   await assertNotBlocked(actorUserId, conversation.userId)
