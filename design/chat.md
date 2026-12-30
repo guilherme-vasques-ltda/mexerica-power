@@ -97,6 +97,8 @@ Na conversa editável, o número de um indicador tem a ação **Citar**. Clique 
 
 Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
 
+Na prévia de vídeo de uma conversa editável e no Estúdio de vídeo, **Revisão de vídeo** abre os comentários do corte em exibição. **Adicionar comentário** pausa a reprodução. O horário na lista volta ao trecho, e os botões da marca permitem editar ou remover o comentário. **Captura de tela** permite escolher o quadro inteiro ou **Selecionar região**. Quando a imagem está protegida ou ainda indisponível, é possível comentar pelo horário. **Juntar ao rascunho** acrescenta os comentários e as imagens escolhidas à caixa da mesma conversa, preservando o texto e os anexos existentes. A pessoa decide quando enviar. Desative **Revisão de vídeo** nas preferências de Aparência do Desktop.
+
 ### Conferir o pedido inicial e as imagens no resumo do Trabalho
 
 **Ver pedido inicial** abre o texto visível do primeiro pedido em um diálogo. Só aparece em Trabalhos próprios no Desktop. O pedido é lido sob demanda do início da conversa, mesmo que a janela do histórico mostre apenas o final. Quando o aplicativo não consegue confirmar o começo e a autoria, ele informa que o pedido está indisponível.

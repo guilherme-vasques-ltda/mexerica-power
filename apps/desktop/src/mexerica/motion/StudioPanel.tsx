@@ -54,6 +54,10 @@ export default function StudioPanel(
     edit(draft)
     store(draft)
   })
+  const insertAndClose = useStableCallback((text: string, paths?: string[]) => {
+    props.insert(text, paths)
+    close()
+  })
 
   function showCut(next: Draft) {
     remember(working)
@@ -246,10 +250,7 @@ export default function StudioPanel(
                 onBusy={recording}
                 change={change}
                 load={load}
-                insert={(text) => {
-                  props.insert(text)
-                  close()
-                }}
+                insert={insertAndClose}
                 back={() => {
                   if (pending) dismiss()
                   else clearSelection()

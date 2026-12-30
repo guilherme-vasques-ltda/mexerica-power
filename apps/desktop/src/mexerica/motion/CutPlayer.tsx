@@ -1,6 +1,6 @@
 import { Slider } from '@base-ui/react/slider'
 import { Pause, Play, StepBack, StepForward } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -16,6 +16,8 @@ import { frameAt } from './phrasing'
 
 import type { Cut } from './media/cut'
 import type { Production } from './production'
+import type { ReviewPlayback } from '../video-review/frames'
+import type { RefObject } from 'react'
 
 type Overlap = { other: Production; blending: boolean; blend: (value: boolean) => void }
 export function CutPlayer({
@@ -25,6 +27,7 @@ export function CutPlayer({
   onScene,
   range,
   compare,
+  playback,
 }: {
   cut: Cut
   plan: Production
@@ -32,6 +35,7 @@ export function CutPlayer({
   onScene?: (n: number) => void
   range?: { start: number; end: number }
   compare?: Overlap
+  playback?: RefObject<ReviewPlayback | null>
 }) {
   const wide = plan.formato === '16:9'
   const portrait =
@@ -39,6 +43,7 @@ export function CutPlayer({
       ? 'aspect-[9/16] w-[min(97%,28vh)] rounded-lg'
       : 'aspect-[9/16] w-[min(68%,28vh)] rounded-lg'
   const canvas = useRef<HTMLCanvasElement>(null)
+  const frameReady = useRef(false)
   const audio = useRef<HTMLAudioElement>(null)
   const elapsed = useRef(jump.at)
   const firstPlay = useRef(Boolean(range))
@@ -82,6 +87,7 @@ export function CutPlayer({
         const edit = still ?? livePlan()
         const loading = !overlay && cut.paint(screen, position, playing, edit)
 
+        frameReady.current = !overlay && !loading
         if (overlay)
           void drawOverlay(cut, screen, position, [edit, overlay], controller.signal).catch(fail)
 
@@ -113,6 +119,19 @@ export function CutPlayer({
     setPlaying(false)
     setSeek({ at: Math.min(max, Math.max(min, at)) })
   }
+
+  useImperativeHandle(playback, () => ({
+    mark: () => {
+      const time = elapsed.current
+
+      move(time)
+
+      return time
+    },
+    seek: move,
+    frame: () => (frameReady.current ? canvas.current : null),
+  }))
+
   function toggle() {
     if (playing) move(elapsed.current)
     else {

@@ -9,7 +9,7 @@ import { BrandFields } from './BrandFields'
 import { CutExport } from './CutExport'
 import { CutFiles, OpenCut } from './CutFiles'
 import { CutPlan } from './CutPlan'
-import { ComparePlayer } from './ComparePlayer'
+import { CutReviewPlayer } from './CutReviewPlayer'
 import { Timing } from './Timing'
 import { cleanTemplateText, copyLimits } from './launch'
 import { Aspect, EventFields } from './LaunchControls'
@@ -38,7 +38,7 @@ export function CutStudio({
   onBusy: (value: boolean) => void
   change: (p: Project) => void
   load: (p: Project) => void
-  insert: (text: string) => void
+  insert: (text: string, paths?: string[]) => void
   back: () => void
 }) {
   const panel = useRef<HTMLDivElement>(null)
@@ -109,14 +109,14 @@ export function CutStudio({
               </p>
             )}
             {active && !recording && step !== 3 && (
-              <ComparePlayer
+              <CutReviewPlayer
                 scene={scene}
                 before={step === 0 ? project.plan : undefined}
-                key={jump.key}
                 cut={cut}
                 plan={plan}
                 jump={jump}
                 onScene={select}
+                append={insert}
               />
             )}
           </>

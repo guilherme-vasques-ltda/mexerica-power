@@ -1,10 +1,11 @@
 import { ArrowRight, Clapperboard, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+import { VideoReview } from '../video-review/VideoReview'
 
 import { EditFields, ProjectFile } from './EditFields'
 import { ExportMotion } from './ExportMotion'
@@ -14,6 +15,7 @@ import { Preview, Storyboard } from './Preview'
 import { example, latestScript, motionRequest, scenes } from './script'
 
 import type { AgentPersistedMessage } from '../../api'
+import type { ReviewPlayback } from '../video-review/frames'
 import type { MotionPlan, RequestKind } from './script'
 
 type Props = {
@@ -24,7 +26,7 @@ type Props = {
   messages: AgentPersistedMessage[]
   active: boolean
   close: () => void
-  insert: (text: string) => void
+  insert: (text: string, paths?: string[]) => void
 }
 
 export default function MotionStudio(props: Props) {
@@ -40,6 +42,7 @@ export default function MotionStudio(props: Props) {
   const [photo, setPhoto] = useState<{ image: HTMLImageElement; name: string }>()
   const [audio, setAudio] = useState<File>()
   const [enabled, setEnabled] = useState(false)
+  const playback = useRef<ReviewPlayback>(null)
   const current = step === 2 && before && prior ? prior : plan
   const offered = proposal && (selected || proposal.id !== applied) ? proposal : null
   const sound = useMemo(
@@ -191,7 +194,14 @@ export default function MotionStudio(props: Props) {
                 </Button>
               </div>
             )}
-            <Preview key={scene} {...film} start={scene} />
+            <Preview key={scene} {...film} start={scene} playback={playback} />
+            <VideoReview
+              name={current.marca}
+              playback={playback}
+              append={insert}
+              onAdded={close}
+              canCapture
+            />
             <EditFields
               draft={before ? current : (draft ?? plan)}
               setDraft={setDraft}
