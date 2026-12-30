@@ -16,6 +16,7 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 
 import { newestFile, pageExpired } from '../../../shared/mexerica/pages'
 
+import { clearPageChecklist } from '../prototypes/checklist'
 import { useClock } from '../skyberga/useClock'
 import { MonthUsage } from './MonthUsage'
 import { PageOutcomes } from './outcomes/PageOutcomes'
@@ -145,6 +146,7 @@ function PageRow({
   erasesDrive: boolean
   onOpenConversation?: OpenConversation
 }) {
+  const userId = useCurrentUser()?.id
   const [renaming, setRenaming] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -155,6 +157,7 @@ function PageRow({
   const change = async (op: Parameters<typeof window.api.mexericaPages>[0]) => {
     try {
       await window.api.mexericaPages(op)
+      if (op.kind === 'delete' && op.purge && origin && userId) clearPageChecklist(userId, origin)
     } finally {
       await refreshPages()
     }

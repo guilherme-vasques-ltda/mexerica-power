@@ -48,7 +48,6 @@ export function BrowserView({
   const viewRef = useRef<WebviewTag | null>(null)
   const { isActive, tabId, conversationId, browserZoom } = useWorkspaceTab()
   const zoomRef = useRef(browserZoom)
-
   const activeRef = useRef(isActive)
 
   useEffect(() => {
@@ -270,6 +269,7 @@ export function BrowserView({
           <BrowserLoadingProgress loading={loading} failed={error !== null} />
         </form>
         {comments.toolbar}
+        {ready && !loading && !error && !bot && current?.kind !== 'temporary' && comments.checklist}
         {error && (
           <div
             role="alert"

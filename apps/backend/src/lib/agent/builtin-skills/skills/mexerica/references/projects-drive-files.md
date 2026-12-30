@@ -253,3 +253,16 @@ When the owner explicitly asks Berga to have both authors review a checked pair,
 ### When access changes in the Wiki
 
 If the audience changes during a selection, select the source again after checking access. Never redirect the excerpt to another destination. If publishing rights end during comparison, the comparison closes. Verify access to the original separately from access to its publication. If a search returns several pages, match the requested title and read the page before reporting a policy. If reading fails, say the policy could not be verified. Never infer its terms from a title.
+
+### Author a checklist for a private Page on Desktop
+
+Add one declaration per item in the page’s HTML head. Save the Page in the Agent’s Drive and keep the same Page identifier for its revisions.
+
+```html
+<meta name="mexerica-checklist-item" data-id="verify-dates" data-revision="1" content="Verify the dates">
+<meta name="mexerica-checklist-item" data-id="check-totals" data-revision="1" content="Check the totals">
+```
+
+Use up to 50 unique IDs. Each ID and revision is 1–64 characters, starts with a lowercase ASCII letter or digit, and uses only lowercase ASCII letters, digits, hyphens or underscores. Write a plain-text label of up to 160 characters in the person's language. Escape special characters in attributes. Duplicate IDs or invalid declarations suppress the checklist. Keep an item's ID, revision and label for the same task, even if you reorder the list. Change its revision when its meaning changes, including when the label stays the same. A new revision or label starts unchecked. Reopening an older Page revision uses the marks for the items in that revision.
+
+The person opens the saved Page from its card and chooses **Checklist** in the private preview. The preview requires access to the saved revision in Drive. Mexerica Desktop saves the person's marks on that computer. The Page HTML, downloads, Agent chat and published Page contain no saved marks. The Agent can describe the checklist but cannot report or change the person's progress. The person can hide checklists in **Settings → Appearance**.

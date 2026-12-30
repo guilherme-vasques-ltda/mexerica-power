@@ -89,3 +89,9 @@ Este recurso está disponível no Desktop com um servidor compatível. O adminis
 Quando seu Agente oferecer duas propostas privadas para a mesma Página, clique em **Comparar propostas** no cartão. Abra A e B e escolha a opção que quer aproveitar. Por exemplo, escolha B, volte a ver A e escreva “Use B com a foto de A”. Se nenhuma servir, deixe a escolha em branco e diga o que deve mudar.
 
 Clique em **Preparar resposta privada** para conferir o rascunho com as duas versões na conversa com o Agente. Você decide quando enviá-lo. Se o preparo falhar e surgir uma terceira versão, tente novamente no mesmo cartão para continuar com A e B e sua observação. Se uma versão ficar indisponível, peça um novo par ao Agente. Publicar continua sendo um passo separado. A comparação depende dos comentários privados de Páginas estarem ativos no servidor.
+
+### Checklist na prévia privada
+
+Peça ao Agente uma Página com checklist e abra a versão salva no Drive pelo cartão da conversa. No Desktop, escolha **Checklist** na prévia privada, acima da página. A contagem mostra quantos itens você marcou. Ao reabrir a página neste computador, as marcações aparecem na mesma conta e equipe, para a Página daquele Agente. Uma nova versão conserva os itens que continuam iguais. Itens novos ou alterados começam desmarcados. Se o aplicativo não conseguir salvar uma marca, ele avisa e mantém a última escolha salva.
+
+As marcações ficam no Desktop e podem voltar ao entrar de novo na mesma conta. O HTML baixado, a conversa e a página publicada ficam sem as marcações. Excluir a página e suas versões por **Minhas páginas** também limpa as marcações nesse Desktop quando o armazenamento local está disponível. Uma exclusão em outro dispositivo não limpa os dados desse computador. A checklist aparece quando o Desktop consegue consultar a revisão salva no Drive. Para ocultar a checklist, use **Configurações → Aparência**.
