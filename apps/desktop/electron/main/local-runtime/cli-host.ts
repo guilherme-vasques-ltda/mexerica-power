@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { setGlobalDispatcher } from 'undici'
+
 import { MEXERICA_ENGINE_VPS_ENABLED } from '../../../src/mexerica/availability.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
@@ -49,6 +51,7 @@ import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
+import { envProxy } from './env-proxy.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
@@ -64,6 +67,10 @@ import { brandText } from '../../../src/mexerica/brand.ts'
 import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
+
+const proxy = envProxy(process.env)
+
+if (proxy) setGlobalDispatcher(proxy)
 
 const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
 const cli = process.argv[2]
