@@ -23,6 +23,22 @@ export function paintUsageImage(canvas: HTMLCanvasElement, image: UsageImage) {
   const context = canvas.getContext('2d')
 
   if (!context) return false
+  const {
+    'surface.canvas': background,
+    'action.primary': accent,
+    'text.primary': primaryText,
+    'text.secondary': secondaryText,
+    'line.control': inactiveBar,
+  } = mexericaLight
+
+  if (
+    typeof background !== 'string' ||
+    typeof accent !== 'string' ||
+    typeof primaryText !== 'string' ||
+    typeof secondaryText !== 'string' ||
+    typeof inactiveBar !== 'string'
+  )
+    return false
   const labels = usageImageLabels(image)
   const rtl = isRtlLocale(locale)
   const textStart = rtl ? WIDTH - 62 : 62
@@ -31,7 +47,6 @@ export function paintUsageImage(canvas: HTMLCanvasElement, image: UsageImage) {
   const baseline = 366
   const step = chartWidth / image.distribution.length
   const labelStart = rtl ? chartStart + chartWidth : chartStart
-  const palette = mexericaLight
   const say = (
     text: string,
     x: number,
@@ -48,21 +63,21 @@ export function paintUsageImage(canvas: HTMLCanvasElement, image: UsageImage) {
 
   context.direction = rtl ? 'rtl' : 'ltr'
   context.textAlign = 'start'
-  context.fillStyle = String(palette['surface.canvas'])
+  context.fillStyle = background
   context.fillRect(0, 0, WIDTH, HEIGHT)
-  context.fillStyle = String(palette['action.primary'])
+  context.fillStyle = accent
   context.fillRect(rtl ? textStart - 32 : textStart, 62, 32, 5)
-  say(labels.title, textStart, 123, 42, String(palette['text.primary']), 459, true)
-  say(labels.range, textStart, 175, 27, String(palette['text.secondary']), 459)
-  say(labels.count, textStart, 341, 132, String(palette['text.primary']), 459, true)
-  say(labels.days, textStart, 411, 29, String(palette['text.secondary']), 459)
-  say(labels.distribution, labelStart, 411, 29, String(palette['text.secondary']), chartWidth)
+  say(labels.title, textStart, 123, 42, primaryText, 459, true)
+  say(labels.range, textStart, 175, 27, secondaryText, 459)
+  say(labels.count, textStart, 341, 132, primaryText, 459, true)
+  say(labels.days, textStart, 411, 29, secondaryText, 459)
+  say(labels.distribution, labelStart, 411, 29, secondaryText, chartWidth)
 
   for (const [index, activity] of image.distribution.entries()) {
     const column = rtl ? image.distribution.length - 1 - index : index
     const height = activity > 0 ? Math.max(11, Math.round(activity * 225)) : 6
 
-    context.fillStyle = String(activity > 0 ? palette['action.primary'] : palette['line.control'])
+    context.fillStyle = activity > 0 ? accent : inactiveBar
     context.beginPath()
     context.roundRect(chartStart + step * column + 2, baseline - height, step - 5, height, 3)
     context.fill()

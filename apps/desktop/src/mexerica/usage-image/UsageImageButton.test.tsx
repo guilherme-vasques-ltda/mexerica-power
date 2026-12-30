@@ -89,6 +89,7 @@ test('queries the active team without filters, discards a late old answer and ex
         </QueryClientProvider>,
       ),
     )
+
   try {
     await render('team-a')
     expect(queries).toEqual([])
