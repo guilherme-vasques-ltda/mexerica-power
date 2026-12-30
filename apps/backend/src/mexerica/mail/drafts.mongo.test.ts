@@ -297,12 +297,13 @@ test('discarding a draft cannot remove it once another request takes it for send
   const written = await write()
   const draft = await service.attach(scope, written.id, written.revision, file)
   const row = await getDraft(scope, draft.id)
-  const deleteOne = Collection.prototype.deleteOne
+  const draftRows = db().collection(mailDrafts().collectionName)
+  const deleteOne = draftRows.deleteOne.bind(draftRows)
   const discard = spyOn(Collection.prototype, 'deleteOne').mockImplementationOnce(
-    async function (this: Collection, ...args) {
+    async (...args) => {
       await claimForSending(row)
 
-      return deleteOne.apply(this, args)
+      return deleteOne(...args)
     },
   )
 
