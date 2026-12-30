@@ -93,6 +93,10 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+## Preservar um comentário na revisão
+
+Em **Gerenciar worktree → O que o Agente mudou**, clique em uma linha para comentar. **Atualizar** preserva o campo quando a comparação continua igual. Se o trecho ficar indisponível ou a comparação mudar, copie o texto em **Rascunhos** e escolha em qual linha quer colá-lo. O texto fica no painel aberto. Use **Adicionar comentário** para colocar o comentário no campo de mensagem antes de enviar.
+
 ## Pela CLI
 
 ```bash

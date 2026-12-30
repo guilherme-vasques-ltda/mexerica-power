@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
+import type { UserInfo } from '../../types/team.ts'
 import type { ChangedFileView, TaskChanges } from '../project-workspaces/contract.ts'
 import type { ReactNode } from 'react'
 
@@ -29,10 +30,11 @@ function ready(files: ChangedFileView[]): TaskChanges {
 }
 
 // React reads the DOM it runs in once, on import: its change events need the window first.
+let readChanges = () => Promise.resolve(ready([file]))
 const dom = new Window({ url: 'https://comments.test/' })
 const browser: Record<string, unknown> = {
   window: Object.assign(dom, {
-    api: { projectWorkspace: () => Promise.resolve(ready([file])) },
+    api: { projectWorkspace: () => readChanges() },
   }),
   navigator: dom.navigator,
   IS_REACT_ACT_ENVIRONMENT: true,
@@ -46,6 +48,7 @@ for (const [key, value] of Object.entries(browser))
 const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { composerDraftKey } = await import('../../components/agent/panel/composerDrafts.ts')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser.ts')
 const { WorkspaceTabContext } = await import('../../hooks/useWorkspaceTab.ts')
 const { composeMessageWithCitations } = await import('../citations/citationModel.ts')
 const { addCitation, clearCitations, getCitations } = await import('../citations/citationStore.ts')
@@ -53,17 +56,32 @@ const { TurnChangesPanel } = await import('./TurnChangesPanel.tsx')
 
 const draftKey = composerDraftKey('team', conversationId)
 
-function Panel({ conversationId: id }: { conversationId?: string | null }): ReactNode {
-  const panel = <TurnChangesPanel teamId="team" worktreeId={worktreeId} visible />
-
-  if (!id) return panel
+function Panel({
+  conversationId: id,
+  teamId = 'team',
+  worktree = worktreeId,
+  userId = 'reviewer',
+}: {
+  conversationId?: string | null
+  teamId?: string
+  worktree?: string
+  userId?: string
+}): ReactNode {
+  const user = {
+    id: userId,
+    name: 'Reviewer',
+    email: 'reviewer@example.test',
+    username: 'reviewer',
+  }
 
   return (
-    <WorkspaceTabContext.Provider
-      value={{ conversationId: id, tabId: 'tab', refreshKey: 0, pollTick: 0, isActive: true }}
-    >
-      {panel}
-    </WorkspaceTabContext.Provider>
+    <CurrentUserContext.Provider value={user as UserInfo}>
+      <WorkspaceTabContext.Provider
+        value={{ conversationId: id, tabId: 'tab', refreshKey: 0, pollTick: 0, isActive: true }}
+      >
+        <TurnChangesPanel teamId={teamId} worktreeId={worktree} visible />
+      </WorkspaceTabContext.Provider>
+    </CurrentUserContext.Provider>
   )
 }
 
@@ -72,6 +90,7 @@ async function render(
   run: (ui: {
     body: typeof dom.document.body
     click: (label: string) => Promise<void>
+    rerender: (node: ReactNode) => Promise<void>
   }) => Promise<void>,
   prepare?: () => void,
 ) {
@@ -80,16 +99,21 @@ async function render(
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  try {
-    dom.localStorage.clear()
-    prepare?.()
-    await act(async () => {
-      root.render(component)
+  const rerender = async (node: ReactNode) =>
+    act(async () => {
+      root.render(node)
       await Promise.resolve()
       await Promise.resolve()
     })
+
+  try {
+    readChanges = () => Promise.resolve(ready([file]))
+    dom.localStorage.clear()
+    prepare?.()
+    await rerender(component)
     await run({
       body: dom.document.body,
+      rerender,
       click: async (label) => {
         const button = [...dom.document.querySelectorAll('button')].find(
           (item) => item.textContent?.trim() === label || item.getAttribute('aria-label') === label,
@@ -350,6 +374,140 @@ test('without a conversation lines are not selectable and a hint explains why', 
       await clickRow(added)
       assert.equal(body.querySelector('[data-diff-comment-box]'), null)
       assert.equal(getCitations(draftKey).length, 0)
+    },
+    () => clearCitations(draftKey),
+  )
+})
+
+function addedLine(body: Element) {
+  const line = body.querySelector('[data-line-new="2"][data-side="unified"]')
+
+  assert.ok(line)
+
+  return line
+}
+
+function commentBox(body: Element) {
+  return body.querySelector('[data-diff-comment-box] textarea') as HTMLTextAreaElement | null
+}
+
+test('refresh restores unsaved text on the same comparison without adding it to the message', async () => {
+  await render(
+    <Panel conversationId={conversationId} />,
+    async ({ body, click }) => {
+      await clickRow(addedLine(body))
+      await typeComment(body, 'Confirmar o prazo com a transportadora.')
+      await click('Refresh')
+      assert.equal(commentBox(body)?.value, 'Confirmar o prazo com a transportadora.')
+      assert.equal(getCitations(draftKey).length, 0)
+
+      await click('Add comment')
+      assert.equal(getCitations(draftKey)[0].comment, 'Confirmar o prazo com a transportadora.')
+      await click('Refresh')
+      assert.equal(commentBox(body), null)
+    },
+    () => clearCitations(draftKey),
+  )
+})
+
+test('same line number with new text keeps a draft separate and lets the reviewer copy it', async () => {
+  await render(
+    <Panel conversationId={conversationId} />,
+    async ({ body, click }) => {
+      await clickRow(addedLine(body))
+      await typeComment(body, 'Para a linha anterior.')
+      readChanges = () => Promise.resolve(ready([{ ...file, patch: patch.replace('= 3', '= 4') }]))
+      await click('Refresh')
+      const recovery = body.querySelector('[aria-label="Drafts"]')
+
+      assert.match(recovery?.textContent ?? '', /src\/app\.ts.*Para a linha anterior\./)
+      assert.equal(commentBox(body), null)
+      assert.equal(getCitations(draftKey).length, 0)
+      await click('Copy text')
+      assert.equal(await dom.navigator.clipboard.readText(), 'Para a linha anterior.')
+
+      await clickRow(addedLine(body))
+      assert.equal(commentBox(body)?.value, '')
+      await click('Discard draft')
+      assert.equal(body.querySelector('[aria-label="Drafts"]'), null)
+      assert.equal(getCitations(draftKey).length, 0)
+    },
+    () => clearCitations(draftKey),
+  )
+})
+
+test('keeps the text available if refresh fails and restores it after a successful retry', async () => {
+  await render(
+    <Panel conversationId={conversationId} />,
+    async ({ body, click }) => {
+      await clickRow(addedLine(body))
+      await typeComment(body, 'Estou conferindo este trecho.')
+      readChanges = () => Promise.reject(new Error('read failure'))
+      await click('Refresh')
+      assert.match(
+        body.querySelector('[aria-label="Drafts"]')?.textContent ?? '',
+        /Estou conferindo este trecho\./,
+      )
+      assert.equal(commentBox(body), null)
+
+      readChanges = () => Promise.resolve(ready([file]))
+      await click('Retry')
+      assert.equal(commentBox(body)?.value, 'Estou conferindo este trecho.')
+      assert.equal(body.querySelector('[aria-label="Drafts"]'), null)
+      await click('Cancel')
+      await click('Refresh')
+      await clickRow(addedLine(body))
+      assert.equal(commentBox(body)?.value, '')
+    },
+    () => clearCitations(draftKey),
+  )
+})
+
+test('does not carry an unfinished comment to another user, team, job folder or conversation', async () => {
+  const original = <Panel conversationId={conversationId} />
+
+  await render(
+    original,
+    async ({ body, rerender }) => {
+      for (const panel of [
+        <Panel conversationId={conversationId} userId="other-reviewer" />,
+        <Panel conversationId={conversationId} teamId="other-team" />,
+        <Panel conversationId={conversationId} worktree="other-folder" />,
+        <Panel conversationId="other-conversation" />,
+      ]) {
+        await rerender(original)
+        await clickRow(addedLine(body))
+        await typeComment(body, 'Somente neste trabalho.')
+        await rerender(panel)
+
+        assert.equal(body.querySelector('[aria-label="Drafts"]'), null)
+        assert.equal(commentBox(body), null)
+        await clickRow(addedLine(body))
+        assert.equal(commentBox(body)?.value, '')
+      }
+    },
+    () => clearCitations(draftKey),
+  )
+})
+
+test('offers a draft for an old-side context line when the stacked view hides that side', async () => {
+  await render(
+    <Panel conversationId={conversationId} />,
+    async ({ body, click }) => {
+      await click('Side by side')
+      const oldContext = body.querySelector('[data-line-old="1"][data-side="left"]')
+
+      assert.ok(oldContext)
+      await clickRow(oldContext)
+      await typeComment(body, 'Conferir a versão original.')
+      await click('Stacked')
+      assert.equal(commentBox(body), null)
+      assert.match(
+        body.querySelector('[aria-label="Drafts"]')?.textContent ?? '',
+        /Conferir a versão original\./,
+      )
+      await click('Side by side')
+      assert.equal(commentBox(body)?.value, 'Conferir a versão original.')
     },
     () => clearCitations(draftKey),
   )
