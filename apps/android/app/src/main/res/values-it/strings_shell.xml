@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">Riattiva</string>
     <string name="desktop_fit_window">Adatta la finestra in primo piano</string>
     <string name="desktop_show_whole">Mostra tutto il Desktop</string>
+    <string name="shell_desktop_sharing_stopped">La condivisione dello schermo è stata interrotta su questo Mac. Attendi due minuti prima di riaprire lo schermo.</string>
     <string name="shell_desktop_permission_screen">Sul Mac: Impostazioni di Sistema &gt; Privacy e sicurezza &gt; Registrazione schermo. Consenti %1$s e riapri.</string>
     <string name="shell_desktop_permission_accessibility">Sul Mac che ospita il desktop: Impostazioni di sistema &gt; Privacy e sicurezza &gt; Accessibilità. Consenti %1$s e riprova.</string>
     <string name="shell_use_passkey">Utilizzare una chiave di accesso</string>

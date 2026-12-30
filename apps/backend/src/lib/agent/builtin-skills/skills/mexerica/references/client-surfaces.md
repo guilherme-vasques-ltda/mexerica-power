@@ -16,6 +16,10 @@ If Messages fails to load, you can still open results from other sources. From t
 
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
 
+## CLI behind a proxy
+
+Before installing the service with `agent`, set `HTTPS_PROXY` or `ALL_PROXY` to an HTTP or HTTPS URL. Use `NO_PROXY` for exceptions. For an internal certificate, set `NODE_EXTRA_CA_CERTS` to the trusted PEM file. Keep proxy passwords private.
+
 ## Desktop behind a proxy
 
 When Desktop reaches Mexerica through the system's HTTP or HTTPS proxy, built-in Agent tools use that route in new sessions. A proxy set in the shell takes priority. Use HTTP or HTTPS instead of SOCKS for these tools. After a VPN change, let Desktop reconnect and start a new session.

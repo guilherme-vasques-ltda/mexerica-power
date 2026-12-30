@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">স্নুজ আনুন</string>
     <string name="desktop_fit_window">সামনের উইন্ডো ফিট করুন</string>
     <string name="desktop_show_whole">পুরো ডেস্কটপ দেখান</string>
+    <string name="shell_desktop_sharing_stopped">এই Mac-এ স্ক্রিন শেয়ার করা বন্ধ হয়েছে। আবার স্ক্রিন খোলার আগে দুই মিনিট অপেক্ষা করুন।</string>
     <string name="shell_desktop_permission_screen">Mac-এ: সিস্টেম সেটিংস &gt; গোপনীয়তা &gt; স্ক্রিন রেকর্ডিং-এ %1$s অনুমোদন করুন।</string>
     <string name="shell_desktop_permission_accessibility">ডেস্কটপ হোস্ট করা Mac-এ: সিস্টেম সেটিংস &gt; গোপনীয়তা ও নিরাপত্তা &gt; অ্যাক্সেসিবিলিটি। %1$s অনুমতি দিন এবং আবার চেষ্টা করুন।</string>
     <string name="shell_use_passkey">একটি পাসকি ব্যবহার করুন</string>

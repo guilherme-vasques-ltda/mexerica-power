@@ -102,7 +102,7 @@
     <string name="chat_share_deactivated">Deaktiviert</string>
     <string name="chat_share_owner">Besitzer</string>
     <string name="chat_share_role_for">Rolle für %1$s: %2$s</string>
-    <string name="chat_share_let_reply">Lässt du sie antworten</string>
+    <string name="chat_share_let_reply">Antworten erlauben</string>
     <string name="chat_share_remove">Entfernen</string>
     <string name="chat_share_owner_only">Nur der Eigentümer kann ändern, wer Zugriff hat.</string>
     <string name="chat_share_added">%1$s hinzugefügt</string>
@@ -197,7 +197,7 @@
     <string name="chat_summary_question">Frage</string>
     <string name="chat_summary_close_question">Frage schließen</string>
     <string name="chat_summary_needs_input">Benötigt deinen Input</string>
-    <string name="chat_summary_no_questions">Keine Fragen warten auf du.</string>
+    <string name="chat_summary_no_questions">Keine Fragen warten auf dich.</string>
     <string name="chat_summary_background">Hintergrundaufträge</string>
     <string name="chat_summary_empty_title">Hier ist noch nichts</string>
     <string name="chat_summary_empty_body">Fragen, Änderungen, Hilfsaufträge und Dateien dieses Auftrags erscheinen hier im Verlauf der Arbeit.</string>

@@ -571,6 +571,32 @@
         "ur": "ایپ زیادہ تیزی سے کھلتی ہے: گفتگوئیں دکھانے سے پہلے اب وہ سرور سے شرائط اور آپ کی ٹیموں کی تصدیق کا انتظار نہیں کرتی، اور اس کمپیوٹر کے ایجنٹ اس کے فوراً بعد شروع ہوتے ہیں۔",
         "gn": "Pe aplicación ojepe’a pya’eve: noha’arõvéima pe servidor omoneĩ umi Término ha ne equipo-kuéra ohechauka hag̃ua ñemongeta, ha umi Agente ko computadora-pegua oñepyrũ upe rire voi."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On the Mac, in Safari and Chrome, the crop you pointed at with Skyberga stays when the page only changes its title, such as a counter of messages. Changing tabs still erases it.",
+        "pt-BR": "No Mac, no Safari e no Chrome, o recorte do que você apontou com a Skyberga continua ali quando a página só muda de título, como num contador de mensagens. Trocar de aba ainda apaga o recorte.",
+        "pt-PT": "No Mac, no Safari e no Chrome, o recorte do que apontou com a Skyberga mantém-se quando a página só muda de título, como num contador de mensagens. Mudar de separador continua a apagar o recorte.",
+        "es": "En el Mac, en Safari y Chrome, el recorte de lo que señalaste con Skyberga se conserva cuando la página solo cambia de título, como con un contador de mensajes. Cambiar de pestaña lo sigue borrando.",
+        "es-AR": "En la Mac, en Safari y Chrome, el recorte de lo que señalaste con Skyberga se conserva cuando la página solo cambia de título, como con un contador de mensajes. Cambiar de pestaña lo sigue borrando.",
+        "fr": "Sur Mac, dans Safari et Chrome, l’extrait de ce que vous avez montré avec Skyberga reste en place quand seul le titre de la page change, par exemple avec un compteur de messages. Changer d’onglet l’efface toujours.",
+        "it": "Sul Mac, in Safari e Chrome, il ritaglio di ciò che hai indicato con Skyberga resta quando la pagina cambia solo titolo, per esempio con un contatore di messaggi. Cambiare scheda lo elimina ancora.",
+        "de": "Auf dem Mac bleibt in Safari und Chrome der Ausschnitt, auf den du mit Skyberga gezeigt hast, erhalten, wenn sich nur der Titel der Seite ändert, etwa durch einen Nachrichtenzähler. Ein Tabwechsel löscht ihn weiterhin.",
+        "pl": "Na Macu, w Safari i Chrome, wycinek wskazany w Skyberdze pozostaje, gdy zmienia się tylko tytuł strony, na przykład licznik wiadomości. Zmiana karty nadal go usuwa.",
+        "ru": "На Mac в Safari и Chrome фрагмент, на который вы указали в Skyberga, сохраняется, если у страницы меняется только заголовок, например счётчик сообщений. При переходе на другую вкладку он по-прежнему удаляется.",
+        "uk": "На Mac у Safari та Chrome фрагмент, на який ви вказали в Skyberga, зберігається, якщо у сторінки змінюється лише заголовок, наприклад лічильник повідомлень. Після переходу на іншу вкладку він і далі видаляється.",
+        "id": "Di Mac, di Safari dan Chrome, potongan gambar yang Anda tunjuk dengan Skyberga tetap ada saat hanya judul halaman yang berubah, misalnya penghitung pesan. Berpindah tab tetap menghapusnya.",
+        "ja": "Mac の Safari と Chrome で、メッセージ数の表示などでページのタイトルだけが変わった場合、Skyberga で指した切り抜きがそのまま残るようになりました。タブを切り替えると、これまでどおり消去されます。",
+        "ko": "Mac의 Safari와 Chrome에서 메시지 수 표시처럼 페이지 제목만 바뀔 때는 Skyberga로 가리켜 잘라낸 이미지가 그대로 남습니다. 탭을 바꾸면 여전히 삭제됩니다.",
+        "zh-CN": "在 Mac 的 Safari 和 Chrome 中，如果页面只是标题发生变化，例如消息计数，你用 Skyberga 指向的截图会保留。切换标签页仍会删除截图。",
+        "zh-TW": "在 Mac 的 Safari 和 Chrome 中，如果頁面只是標題改變，例如訊息計數，你用 Skyberga 指向的截圖會保留。切換分頁仍會刪除截圖。",
+        "th": "บน Mac ใน Safari และ Chrome ภาพที่ตัดจากสิ่งที่คุณชี้ด้วย Skyberga จะยังอยู่เมื่อหน้าเว็บเปลี่ยนแค่ชื่อ เช่น ตัวนับข้อความ การเปลี่ยนแท็บยังคงลบภาพนั้น",
+        "hi": "Mac पर Safari और Chrome में, जब पेज का सिर्फ़ शीर्षक बदलता है, जैसे संदेशों की गिनती, तो Skyberga से दिखाया गया कटा हुआ चित्र बना रहता है। टैब बदलने पर वह अब भी मिट जाता है।",
+        "bn": "Mac-এ Safari ও Chrome-এ পাতার শুধু শিরোনাম বদলালে, যেমন বার্তার সংখ্যা, Skyberga দিয়ে দেখানো কাটা ছবিটি থেকে যায়। ট্যাব বদলালে সেটি আগের মতোই মুছে যায়।",
+        "ur": "Mac پر Safari اور Chrome میں، جب صفحے کا صرف عنوان بدلے، جیسے پیغامات کی گنتی، تو Skyberga سے دکھائی گئی کٹی ہوئی تصویر برقرار رہتی ہے۔ ٹیب بدلنے پر وہ اب بھی مٹ جاتی ہے۔",
+        "gn": "Mac-pe, Safari ha Chrome-pe, pe ta’anga vore rehechaukava’ekue Skyberga ndive opyta pe página omoambuéramo héra añoite, umi marandu papapyrãicha. Remoambuéramo pestaña oñembogue gueteri."
+      }
     }
   ]
 }

@@ -265,6 +265,7 @@ export function createDesktopSession(state: PanelState) {
       capture: pointCapture,
     }),
     confirmCrop: crops.send,
+    look: surfaces.sight,
     pointReplyActions: {
       copy: (text) => void clipboard.writeText(text),
       openConversation: (context) => {
@@ -282,6 +283,8 @@ export function createDesktopSession(state: PanelState) {
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
+
+  controller.subscribe(({ state }) => driver.holdProbe(state === 'confirming_crop'))
   const changed = () => state.barMoved?.()
   const pointing = desktopPointing({
     ...{ runtime, driver, live: () => live, dir, root, changed },
