@@ -599,6 +599,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the Director’s **Activity**, each check now says why it was skipped or stopped short: quiet hours, Focus mode, an AI limit or an error. Jobs it did list stay there to open.",
+        "pt-BR": "Na **Atividade** do Diretor, cada verificação agora diz por que foi pulada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "pt-PT": "Na **Atividade** do Diretor, cada verificação diz agora por que foi ignorada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "es": "En la **Actividad** del Director, cada comprobación ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "es-AR": "En la **Actividad** del Director, cada revisión ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "fr": "Dans l’**Activité** du Directeur, chaque vérification indique maintenant pourquoi elle a été ignorée ou est restée incomplète : heures calmes, mode Concentration, limite d’IA ou erreur. Les travaux listés restent là, prêts à ouvrir.",
+        "it": "In **Attività** del regista, ogni verifica ora dice perché è stata saltata o è rimasta incompleta: ore tranquille, modalità Focus, limite di IA o errore. I lavori elencati restano lì da aprire.",
+        "de": "Unter **Aktivität** des Regisseurs steht jetzt bei jeder Prüfung, warum sie übersprungen wurde oder unvollständig blieb: Ruhezeit, Fokusmodus, KI-Limit oder Fehler. Die gefundenen Aufträge kannst du dort weiter öffnen.",
+        "pl": "W sekcji **Aktywność** reżysera każde sprawdzenie mówi teraz, dlaczego zostało pominięte lub jest niepełne: ciche godziny, tryb skupienia, limit AI albo błąd. Znalezione zlecenia nadal można tam otworzyć.",
+        "ru": "В разделе **Деятельность** Директора у каждой проверки теперь указано, почему она пропущена или не завершена: тихие часы, режим фокусировки, лимит ИИ или ошибка. Найденные работы по-прежнему можно открыть там же.",
+        "uk": "У розділі **діяльність** Директора біля кожної перевірки тепер сказано, чому її пропущено або не завершено: тихі години, режим фокусування, ліміт ШІ чи помилка. Знайдені доручення, як і раніше, можна відкрити там.",
+        "id": "Di **Aktivitas** Direktur, setiap pemeriksaan kini menjelaskan mengapa dilewati atau tidak selesai: jam tenang, mode Fokus, batas AI, atau kesalahan. Pekerjaan yang didaftarnya tetap bisa dibuka di sana.",
+        "ja": "ディレクターの**アクティビティ**で、確認が見送られた理由や途中で終わった理由がわかるようになりました。おやすみ時間、集中モード、AIの上限、エラーのどれかが表示されます。見つかったジョブはそのまま開けます。",
+        "ko": "디렉터의 **활동**에서 각 확인을 건너뛰었거나 끝내지 못한 이유를 이제 알려 줍니다. 방해 금지 시간, 집중 모드, AI 한도, 오류 중 하나입니다. 찾은 작업은 그 자리에서 열 수 있습니다.",
+        "zh-CN": "在导演的**活动**中，每次检查现在都会说明被跳过或未完成的原因：免打扰时段、专注模式、AI 上限或错误。已列出的工作仍可在那里打开。",
+        "zh-TW": "在導演的**活動**中，每次檢查現在都會說明被略過或未完成的原因：勿擾時段、專注模式、AI 上限或錯誤。已列出的工作仍可在那裡開啟。",
+        "th": "ใน**กิจกรรม**ของผู้กำกับ การตรวจแต่ละครั้งจะบอกแล้วว่าทำไมจึงถูกข้ามหรือไม่เสร็จ เช่น ช่วงเวลาเงียบ โหมดโฟกัส ขีดจำกัด AI หรือข้อผิดพลาด ภารกิจที่พบยังเปิดได้จากที่นั่น",
+        "hi": "निदेशक की **गतिविधि** में अब हर जाँच बताती है कि वह क्यों छोड़ी गई या अधूरी रही: शांत घंटे, फोकस मोड, एआई सीमा या त्रुटि। मिले हुए काम वहीं से खोले जा सकते हैं।",
+        "bn": "পরিচালকের **কার্যকলাপ**-এ প্রতিটি যাচাই এখন জানায় কেন তা বাদ পড়েছে বা অসম্পূর্ণ থেকেছে: শান্ত সময়, ফোকাস মোড, এআই সীমা বা ত্রুটি। পাওয়া জবগুলো সেখান থেকেই খোলা যায়।",
+        "ur": "ڈائریکٹر کی **سرگرمی** میں ہر جانچ اب بتاتی ہے کہ وہ کیوں چھوڑی گئی یا ادھوری رہی: خاموشی کے اوقات، فوکس موڈ، اے آئی کی حد یا خرابی۔ ملے ہوئے جابز وہیں سے کھولے جا سکتے ہیں۔",
+        "gn": "Director **Tembiaporã**-pe, káda jehechajey he’i ko’ág̃a mba’érepa ojehejarei térã noñemohu’ãi: aravo kirirĩháme, modo Enfoque, IA límite térã jejavy. Umi tembiapo ojuhúva ikatu gueteri ojepe’a upépe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a private automation that only notifies you when there is news, **Test automation savings** shows how many runs could be skipped if the Agent waited for a task to be done. Nothing changes until you review and save.",
