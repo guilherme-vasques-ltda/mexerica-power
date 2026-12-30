@@ -28,11 +28,10 @@ async function ownersDashboard(stack: Stack, name: string) {
 }
 
 async function expectVisibility(stack: Stack, name: string, visibility: string) {
-  await until(`"${name}" to be ${visibility} on the backend`, async () => {
-    const dashboard = await ownersDashboard(stack, name)
-
-    return (dashboard?.visibility ?? 'team') === visibility
-  })
+  await until(
+    `"${name}" to be ${visibility} on the backend`,
+    async () => ((await ownersDashboard(stack, name))?.visibility ?? 'team') === visibility,
+  )
 }
 
 /** Opens the Dashboards page the way a link in a chat does. */
@@ -115,11 +114,8 @@ export const dashboardUiScenarios: Scenario[] = [
       await formerSection.waitFor()
       await shot(page, '1-list')
 
-      // The new dashboard opens, and the backend has it as Personal. Only a team's first one is
-      // Overview; the scenarios before this one can leave others behind.
-      const name = (await listed(stack, stack.token)).dashboards?.length
-        ? 'New dashboard'
-        : 'Overview'
+      const others = (await listed(stack, stack.token)).dashboards?.length
+      const name = others ? 'New dashboard' : 'Overview' // only the first one is Overview
 
       await page.getByRole('button', { name: 'New dashboard', exact: true }).click()
       await page.getByText('This dashboard is empty.').waitFor()
@@ -129,11 +125,10 @@ export const dashboardUiScenarios: Scenario[] = [
       await page.getByRole('button', { name: 'Refresh', exact: true }).waitFor()
       await page.getByTitle('Auto-refresh is off').click()
       await page.getByRole('menuitem', { name: /^Daily at/ }).click()
-      await until(`"${name}" to refresh daily on the backend`, async () => {
-        const dashboard = await ownersDashboard(stack, name)
-
-        return dashboard?.cadence === 'daily'
-      })
+      await until(
+        `"${name}" to refresh daily on the backend`,
+        async () => (await ownersDashboard(stack, name))?.cadence === 'daily',
+      )
       await page.getByRole('button', { name: 'Auto-refresh: Daily', exact: true }).waitFor()
       await page.getByTitle(/^Auto-refresh: Daily at/).waitFor()
       await page.getByRole('menu').waitFor({ state: 'hidden' })
