@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
 import { lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -26,6 +27,9 @@ const CREDENTIAL_FILES: Partial<Record<LocalAgentProvider, readonly string[]>> =
   opencode: ['.local/share/opencode/auth.json'],
 }
 
+const credentialFiles = (provider: LocalAgentProvider) =>
+  [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
+
 /** What opencode-login.mjs saves in OpenCode's config for Bedrock; its region stays. */
 const BEDROCK_SECRETS = ['accessKeyId', 'secretAccessKey', 'sessionToken', 'apiKey']
 
@@ -40,6 +44,31 @@ const homesIn = (dir: string): string[] => {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw error
   }
+}
+
+// Walk from the home down, stopping at the first symlink or Windows junction.
+// A terminal login linked as a single file can be unlinked without touching its target.
+function linked(home: string, relative = '.') {
+  let at = home
+
+  if (lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) return true
+  for (const part of relative.split(/[\\/]/u)) {
+    if (part === '.') continue
+    at = path.join(at, part)
+    if (lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) return true
+  }
+
+  return false
+}
+
+const OPEN_CONFIG = '.config/opencode/opencode.json'
+const OPEN_DATA = '.local/share/opencode'
+const COMPANION = '.minimax/auth/prod/en/mcode-public/auth.json'
+
+function linkedOpenCode(home: string) {
+  return [OPEN_CONFIG, OPEN_DATA + '/auth.json', OPEN_DATA + '/opencode.db'].some((file) =>
+    linked(home, file),
+  )
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -62,9 +91,9 @@ function dropJsonKeys(file: string, at: readonly string[], keys: readonly string
 
   if (!isRecord(parent) || !keys.some((key) => key in parent)) return
   for (const key of keys) Reflect.deleteProperty(parent, key)
-  const next = `${file}.${String(process.pid)}.tmp`
+  const next = `${file}.${randomUUID()}.tmp`
 
-  writeFileSync(next, `${JSON.stringify(json, null, 2)}\n`, { mode: 0o600 })
+  writeFileSync(next, `${JSON.stringify(json, null, 2)}\n`, { mode: 0o600, flag: 'wx' })
   renameSync(next, file)
 }
 
@@ -74,21 +103,25 @@ function dropJsonKeys(file: string, at: readonly string[], keys: readonly string
  * file here: the caller deletes it.
  */
 export function deleteAgentCredentials(provider: LocalAgentProvider, home: string): void {
-  if (provider === 'minimax') {
-    const companion = path.join(home, '.minimax/auth/prod/en/mcode-public/auth.json')
+  if (linked(home)) return
+  if (provider === 'minimax' && !linked(home, path.dirname(COMPANION))) {
+    const companion = path.join(home, COMPANION)
 
     if (lstatSync(companion, { throwIfNoEntry: false })?.isSymbolicLink())
       rmSync(companion, { force: true })
   }
-  const files = [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
+  const files = credentialFiles(provider)
   // Each conversation's home mirrors this one, and Pi copies its login into it.
-  const homes = [home, ...homesIn(sessionHomesRoot(home))]
+  const root = sessionHomesRoot(home)
+  const homes = linked(home, path.relative(home, root)) ? [home] : [home, ...homesIn(root)]
 
-  for (const at of homes) for (const file of files) rmSync(path.join(at, file), { force: true })
-  if (provider === 'claude-code')
+  for (const at of homes)
+    for (const file of files)
+      if (!linked(at, path.dirname(file))) rmSync(path.join(at, file), { force: true })
+  if (provider === 'claude-code' && !linked(home, 'settings.json'))
     dropJsonKeys(path.join(home, 'settings.json'), ['env'], ['ANTHROPIC_API_KEY'])
-  if (provider === 'opencode') {
-    const config = path.join(home, '.config', 'opencode', 'opencode.json')
+  if (provider === 'opencode' && !linked(home, OPEN_CONFIG)) {
+    const config = path.join(home, OPEN_CONFIG)
 
     dropJsonKeys(config, ['provider', 'amazon-bedrock', 'options'], BEDROCK_SECRETS)
     // The OpenRouter key a new account's free Box comes with (box-openrouter.ts in the backend),
@@ -118,6 +151,8 @@ export async function logoutOpenCode(
 ): Promise<boolean | undefined> {
   const file = await locateAgentCli('opencode', env)
 
+  if (linkedOpenCode(agentHome)) return undefined
+
   if (!file) return false
   const runtimeEnv = agentCliEnv({ provider: 'opencode', env, agentHome, cliPath: file })
   const list = () => run(file, OPENCODE_AUTH_LIST, runtimeEnv).catch(() => '')
@@ -143,6 +178,17 @@ export async function credentialsLeft(
     logout?: typeof logoutOpenCode
   },
 ): Promise<Error | undefined> {
+  // Even listing accounts can open the provider database for writing.
+  if (provider === 'opencode' && linkedOpenCode(home)) return new Error(OPENCODE_UNREAD)
+  const files = credentialFiles(provider)
+
+  if (
+    linked(home) ||
+    files.some((file) => linked(home, path.dirname(file))) ||
+    (provider === 'claude-code' && linked(home, 'settings.json')) ||
+    linked(home, path.relative(home, sessionHomesRoot(home)))
+  )
+    return new Error(STILL_SIGNED_IN)
   const env = await deps.userEnv()
 
   if (provider !== 'opencode') {
