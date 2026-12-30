@@ -15,6 +15,7 @@ export function canCopyAutomation(trigger: AgentTrigger, now = new Date()): bool
     !trigger.scheduledGate &&
     !trigger.precheck &&
     !trigger.personalReads &&
+    trigger.packageConnections === undefined &&
     !trigger.executionCredentialAccess &&
     trigger.credentialMode !== 'selected' &&
     !trigger.payloadFilters?.length &&

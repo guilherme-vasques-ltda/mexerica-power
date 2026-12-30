@@ -15,7 +15,7 @@ export type Exclusion = {
 }
 
 /** An email or calendar Trigger: it watches a connection that is not migrated. */
-export function accountEventTriggerExclusion(trigger: { _id?: unknown }): Exclusion {
+function accountEventTriggerExclusion(trigger: { _id?: unknown }): Exclusion {
   return {
     category: 'account-event-trigger',
     sourceId: String(trigger._id),
@@ -25,13 +25,29 @@ export function accountEventTriggerExclusion(trigger: { _id?: unknown }): Exclus
 }
 
 /** Mexerica (MEP-1912): its place is known only to its owner's iPhone, linked by the Trigger's id. */
-export function placeTriggerExclusion(trigger: { _id?: unknown }): Exclusion {
+function placeTriggerExclusion(trigger: { _id?: unknown }): Exclusion {
   return {
     category: 'place-trigger',
     sourceId: String(trigger._id),
     reason: 'The place of this automation is only on its owner’s iPhone',
     nextAction: 'Create it again on the iPhone, on the destination',
   }
+}
+
+export function triggerExclusion(trigger: {
+  _id?: unknown
+  triggerType: string
+  packageConnections?: string[]
+}): Exclusion | undefined {
+  if (trigger.triggerType === 'composio') return accountEventTriggerExclusion(trigger)
+  if (trigger.triggerType === 'place') return placeTriggerExclusion(trigger)
+  if (trigger.packageConnections !== undefined)
+    return {
+      category: 'package-routine',
+      sourceId: String(trigger._id),
+      reason: 'The transfer does not carry the package routine’s connection limits',
+      nextAction: 'Install the Agent package on the destination to add its routines',
+    }
 }
 
 export function baseExclusions(): Exclusion[] {

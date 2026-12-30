@@ -20,7 +20,7 @@ import { botTurnRuntime } from '../whatsapp/turn-runtime'
 import { onlyTools, runRestrictedTurn, turnMcpUrlOk } from '../whatsapp/wake-turn'
 
 import { guestScene } from './live'
-import { GUEST_TOOLS, GUEST_TURN_SERVER } from './names'
+import { GUEST_TOOLS, GUEST_TURN_ENV, GUEST_TURN_MARK, GUEST_TURN_SERVER } from './names'
 import { guestChatHooks } from './post'
 import {
   claimGuestTurn,
@@ -38,13 +38,7 @@ import type { GuestJob } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { RestrictedTurn } from '../whatsapp/wake-turn'
 
-/**
- * The mark the Claude Code image adds to the adapter version openab reports (Dockerfile). An
- * app or image that predates the current guest profile reports only `.1` and is asked to update.
- */
-export const GUEST_TURN_MARK = 'mexerica-guest-turn.2'
-/** The session env that asks the runtime for its guest turn profile. */
-export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
+export { GUEST_TURN_ENV, GUEST_TURN_MARK } from './names'
 
 type Settings = typeof config.mexericaPublicBots
 
