@@ -417,6 +417,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
+        "pt-BR": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Agenda. Confira o dia e o horário sugeridos e escolha **Aplicar**. Nada é salvo antes de você salvar.",
+        "pt-PT": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Calendar. Confira o dia e as horas sugeridos e escolha **Aplicar**. Nada é guardado antes de o guardar.",
+        "es": "Con la app en portugués, escribe “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisa el día y las horas sugeridos y elige **Aplicar**. No se guarda nada hasta que tú guardes.",
+        "es-AR": "Con la app en portugués, escribí “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisá el día y las horas sugeridos y elegí **Aplicar**. No se guarda nada hasta que vos guardes.",
+        "fr": "Avec l’app en portugais, écrivez « Revisão sexta das 14h às 15h » comme titre d’un nouvel événement Google Agenda. Vérifiez le jour et les heures proposés, puis choisissez **Appliquer**. Rien n’est enregistré avant que vous enregistriez.",
+        "it": "Con l’app in portoghese, scrivi “Revisão sexta das 14h às 15h” come titolo di un nuovo evento di Google Calendar. Controlla il giorno e gli orari suggeriti, poi scegli **Applicare**. Nulla viene salvato finché non salvi tu.",
+        "de": "Ist die App auf Portugiesisch, schreibe „Revisão sexta das 14h às 15h“ als Titel eines neuen Google-Kalender-Termins. Prüfe den vorgeschlagenen Tag und die Uhrzeiten und wähle **Anwenden**. Gespeichert wird erst, wenn du speicherst.",
+        "pl": "Gdy aplikacja jest po portugalsku, wpisz „Revisão sexta das 14h às 15h” jako tytuł nowego wydarzenia w Kalendarzu Google. Sprawdź proponowany dzień i godziny, a potem wybierz **Zastosuj**. Nic nie zostanie zapisane, dopóki sam nie zapiszesz.",
+        "ru": "Если приложение на португальском, напишите «Revisão sexta das 14h às 15h» в названии нового события Google Календаря. Проверьте предложенные день и время и нажмите **Применить**. Ничего не сохранится, пока вы не сохраните сами.",
+        "uk": "Якщо застосунок португальською, напишіть «Revisão sexta das 14h às 15h» у назві нової події Google Календаря. Перевірте запропоновані день і час та натисніть **Застосувати**. Нічого не збережеться, доки ви не збережете самі.",
+        "id": "Jika aplikasi berbahasa Portugis, tulis “Revisão sexta das 14h às 15h” sebagai judul acara Google Kalender baru. Periksa hari dan jam yang disarankan, lalu pilih **Terapkan**. Tidak ada yang disimpan sebelum Anda menyimpannya.",
+        "ja": "アプリがポルトガル語のとき、新しいGoogleカレンダーの予定のタイトルに「Revisão sexta das 14h às 15h」と書くと、日付と時刻が提案されます。確認して**適用**を選びます。保存するまで何も保存されません。",
+        "ko": "앱이 포르투갈어일 때 새 Google 캘린더 일정 제목에 “Revisão sexta das 14h às 15h”라고 쓰면 날짜와 시간이 제안됩니다. 확인한 뒤 **적용**를 선택하세요. 직접 저장하기 전에는 아무것도 저장되지 않습니다.",
+        "zh-CN": "应用使用葡萄牙语时，在新的 Google 日历活动标题中写“Revisão sexta das 14h às 15h”，即可看到建议的日期和时间。核对后选择**应用**。在您保存之前，不会保存任何内容。",
+        "zh-TW": "應用程式使用葡萄牙語時，在新的 Google 日曆活動標題中寫「Revisão sexta das 14h às 15h」，即可看到建議的日期和時間。核對後選擇**套用**。在您儲存之前，不會儲存任何內容。",
+        "th": "เมื่อแอปเป็นภาษาโปรตุเกส ให้เขียน “Revisão sexta das 14h às 15h” เป็นชื่อกิจกรรมใหม่ใน Google ปฏิทิน ตรวจวันและเวลาที่แนะนำ แล้วเลือก **นำไปใช้** จะไม่มีการบันทึกจนกว่าคุณจะบันทึกเอง",
+        "hi": "ऐप पुर्तगाली में हो, तो नए Google Calendar इवेंट के शीर्षक में “Revisão sexta das 14h às 15h” लिखें। सुझाया गया दिन और समय जाँचें, फिर **लागू करें** चुनें। जब तक आप सेव नहीं करते, कुछ भी सेव नहीं होता।",
+        "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
+        "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
+        "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "If you send a new message while an Agent waits for your approval to change a file, the old request is cancelled. Before, it could still be approved.",
@@ -599,6 +625,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "Before updating a skill from GitHub, **Review skill update** shows your instructions and the new ones side by side, and lists the files changed here. Choose **Keep my version** to leave everything as it is. Your edits are replaced only if you confirm.",
+        "pt-BR": "Antes de atualizar uma Skill do GitHub, **Revisar atualização** mostra lado a lado as suas instruções e as novas, e lista os arquivos alterados aqui. Escolha **Manter minha versão** para deixar tudo como está. Suas edições só são substituídas se você confirmar.",
+        "pt-PT": "Antes de atualizar uma Skill do GitHub, **Rever atualização** mostra lado a lado as suas instruções e as novas, e lista os ficheiros alterados aqui. Escolha **Manter a minha versão** para deixar tudo como está. As suas edições só são substituídas se o confirmar.",
+        "es": "Antes de actualizar una Skill de GitHub, **Revisar actualización** muestra tus instrucciones y las nuevas lado a lado, y enumera los archivos cambiados aquí. Elige **Conservar mi versión** para dejar todo como está. Tus ediciones solo se reemplazan si lo confirmas.",
+        "es-AR": "Antes de actualizar una Skill de GitHub, **Revisar actualización** muestra tus instrucciones y las nuevas lado a lado, y enumera los archivos cambiados acá. Elegí **Conservar mi versión** para dejar todo como está. Tus ediciones solo se reemplazan si lo confirmás.",
+        "fr": "Avant de mettre à jour une Skill venue de GitHub, **Examiner la mise à jour** affiche vos instructions et les nouvelles côte à côte, et liste les fichiers modifiés ici. Choisissez **Conserver ma version** pour tout laisser en l’état. Vos modifications ne sont remplacées que si vous le confirmez.",
+        "it": "Prima di aggiornare una Skill da GitHub, **Esamina l’aggiornamento** mostra le tue istruzioni e quelle nuove fianco a fianco ed elenca i file modificati qui. Scegli **Mantieni la mia versione** per lasciare tutto com’è. Le tue modifiche vengono sostituite solo se lo confermi.",
+        "de": "Bevor du eine Skill von GitHub aktualisierst, zeigt **Update prüfen** deine Anweisungen und die neuen nebeneinander und listet die hier geänderten Dateien auf. Mit **Meine Version behalten** bleibt alles, wie es ist. Deine Änderungen werden nur ersetzt, wenn du es bestätigst.",
+        "pl": "Zanim zaktualizujesz Skill z GitHuba, **Sprawdź aktualizację** pokaże obok siebie Twoje instrukcje i nowe oraz listę plików zmienionych tutaj. Wybierz **Zachowaj moją wersję**, aby zostawić wszystko bez zmian. Twoje zmiany zostaną zastąpione tylko wtedy, gdy to potwierdzisz.",
+        "ru": "Перед обновлением Skill из GitHub **Проверить обновление** показывает рядом ваши инструкции и новые, а также список файлов, изменённых здесь. Выберите **Оставить мою версию**, чтобы оставить всё как есть. Ваши правки заменяются, только если вы это подтвердите.",
+        "uk": "Перед оновленням Skill із GitHub **Переглянути оновлення** показує поруч ваші інструкції та нові, а також список файлів, змінених тут. Виберіть **Зберегти мою версію**, щоб залишити все як є. Ваші зміни буде замінено, лише якщо ви це підтвердите.",
+        "id": "Sebelum memperbarui Skill dari GitHub, **Tinjau pembaruan** menampilkan instruksi Anda dan yang baru secara berdampingan, serta mencantumkan berkas yang diubah di sini. Pilih **Pertahankan versi saya** agar semuanya tetap sama. Suntingan Anda hanya diganti jika Anda mengonfirmasi.",
+        "ja": "GitHubのSkillを更新する前に、**更新を確認**であなたの指示と新しい指示を並べて確認でき、ここで変更したファイルも一覧で表示されます。そのまま残すには**自分の版を維持**を選びます。あなたの編集が置き換えられるのは、確認した場合だけです。",
+        "ko": "GitHub에서 가져온 Skill을 업데이트하기 전에 **업데이트 검토**에서 내 지침과 새 지침을 나란히 보고, 여기서 변경한 파일 목록도 확인할 수 있습니다. 그대로 두려면 **내 버전 유지**를 선택하세요. 수정한 내용은 직접 확인한 경우에만 바뀝니다.",
+        "zh-CN": "更新来自 GitHub 的 Skill 之前，**查看更新**会并排显示你的指令和新的指令，并列出在此处修改过的文件。选择**保留我的版本**可保持一切不变。只有在你确认后，你的修改才会被替换。",
+        "zh-TW": "更新來自 GitHub 的 Skill 之前，**查看更新**會並排顯示你的指令和新的指令，並列出在此處修改過的檔案。選擇**保留我的版本**可讓一切維持不變。只有在你確認後，你的修改才會被取代。",
+        "th": "ก่อนอัปเดต Skill จาก GitHub ปุ่ม **ตรวจสอบการอัปเดต** จะแสดงคำสั่งของคุณกับคำสั่งใหม่เทียบกัน พร้อมรายชื่อไฟล์ที่ถูกแก้ไขที่นี่ เลือก **เก็บเวอร์ชันของฉัน** เพื่อคงทุกอย่างไว้ตามเดิม สิ่งที่คุณแก้ไขจะถูกแทนที่ก็ต่อเมื่อคุณยืนยันเท่านั้น",
+        "hi": "GitHub से आई किसी Skill को अपडेट करने से पहले **अपडेट की समीक्षा करें** आपके निर्देश और नए निर्देश साथ-साथ दिखाता है, और यहाँ बदली गई फ़ाइलों की सूची देता है। सब कुछ वैसा ही रखने के लिए **मेरा संस्करण रखें** चुनें। आपके बदलाव तभी बदले जाते हैं जब आप पुष्टि करते हैं।",
+        "bn": "GitHub থেকে নেওয়া কোনো Skill আপডেট করার আগে **আপডেট পর্যালোচনা করুন** আপনার নির্দেশনা আর নতুনটি পাশাপাশি দেখায়, আর এখানে বদলানো ফাইলগুলোর তালিকা দেয়। কিছু না বদলাতে **আমার সংস্করণ রাখুন** বেছে নিন। আপনার সম্পাদনা কেবল আপনি নিশ্চিত করলেই প্রতিস্থাপিত হয়।",
+        "ur": "GitHub کی کسی Skill کو اپ ڈیٹ کرنے سے پہلے **اپ ڈیٹ کا جائزہ لیں** آپ کی ہدایات اور نئی ہدایات ساتھ ساتھ دکھاتا ہے، اور یہاں تبدیل کی گئی فائلوں کی فہرست دیتا ہے۔ سب کچھ ویسا ہی رکھنے کے لیے **میرا ورژن برقرار رکھیں** منتخب کریں۔ آپ کی ترامیم صرف آپ کی تصدیق پر بدلی جاتی ہیں۔",
+        "gn": "Embopyahu mboyve peteĩ Skill oúva GitHub-gui, **Ehecha ñembopyahu** ohechauka nde instruccionkuéra ha umi ipyahúva ojoykére, ha omoĩ lista umi archivo oñemoambuéva ko’ápe. Eiporavo **Eheja che versión** eheja hag̃ua opa mba’e oĩháicha. Umi remoambuéva oñemyengovia remoneĩ ramo añoite."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "With your own server, **Settings** → **Updates** now says that the app does not look for updates and takes you to the download. Before, the button there did nothing.",
@@ -755,6 +807,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In a private automation that only notifies you when there is news, **Test automation savings** shows how many runs could be skipped if the Agent waited for a task to be done. Nothing changes until you review and save.",
+        "pt-BR": "Em uma automação privada que só avisa quando há novidade, **Testar economia da automação** mostra quantas execuções poderiam ser poupadas se o Agente esperasse uma tarefa ser concluída. Nada muda até você revisar e salvar.",
+        "pt-PT": "Numa automação privada que só avisa quando há novidades, **Testar poupança da automação** mostra quantas execuções poderiam ser poupadas se o Agente esperasse pela conclusão de uma tarefa. Nada muda até rever e guardar.",
+        "es": "En una automatización privada que solo avisa cuando hay novedades, **Probar el ahorro de la automatización** muestra cuántas ejecuciones podrían ahorrarse si el Agente esperara a que se complete una tarea. Nada cambia hasta que revises y guardes.",
+        "es-AR": "En una automatización privada que solo avisa cuando hay novedades, **Probar el ahorro de la automatización** muestra cuántas ejecuciones podrían ahorrarse si el Agente esperara a que se complete una tarea. Nada cambia hasta que revises y guardes.",
+        "fr": "Dans une automatisation privée qui ne vous prévient qu’en cas de nouveauté, **Tester les économies de l’automatisation** montre combien d’exécutions pourraient être évitées si l’Agent attendait la fin d’une tâche. Rien ne change tant que vous n’avez pas vérifié et enregistré.",
+        "it": "In un’automazione privata che avvisa solo quando ci sono novità, **Valuta il risparmio dell’automazione** mostra quante esecuzioni si potrebbero evitare se l’Agente aspettasse il completamento di un compito. Nulla cambia finché non controlli e salvi.",
+        "de": "In einer privaten Automatisierung, die nur bei Neuigkeiten benachrichtigt, zeigt **Einsparungen der Automatisierung testen**, wie viele Ausführungen entfallen könnten, wenn der Agent auf eine erledigte Aufgabe wartet. Es ändert sich nichts, bis Sie es prüfen und speichern.",
+        "pl": "W prywatnej automatyzacji, która powiadamia tylko o nowościach, **Sprawdź oszczędności automatyzacji** pokazuje, ile uruchomień można by pominąć, gdyby Agent czekał na ukończenie zadania. Nic się nie zmieni, dopóki tego nie sprawdzisz i nie zapiszesz.",
+        "ru": "В личной автоматизации, которая уведомляет только о новостях, **Проверить экономию автоматизации** показывает, сколько запусков можно было бы пропустить, если бы Агент ждал завершения задачи. Ничего не изменится, пока вы не проверите и не сохраните.",
+        "uk": "В особистій автоматизації, яка сповіщає лише про новини, **Перевірити економію автоматизації** показує, скільки запусків можна було б пропустити, якби Агент чекав на завершення завдання. Нічого не зміниться, доки ви не перевірите й не збережете.",
+        "id": "Pada otomatisasi pribadi yang hanya memberi tahu saat ada kabar baru, **Uji penghematan otomatisasi** menunjukkan berapa kali proses bisa dilewati jika Agen menunggu sebuah tugas selesai. Tidak ada yang berubah sampai Anda meninjau dan menyimpan.",
+        "ja": "新しい情報があるときだけ通知する非公開の自動化で、**自動化の節約効果を試す** を使うと、タスクの完了を待ってからエージェントを動かした場合に省ける実行回数がわかります。確認して保存するまで何も変わりません。",
+        "ko": "새 소식이 있을 때만 알리는 비공개 자동화에서 **자동화 절약 효과 테스트** 기능은 에이전트가 할 일 완료를 기다릴 경우 건너뛸 수 있는 실행 횟수를 보여 줍니다. 검토하고 저장하기 전까지는 아무것도 바뀌지 않습니다.",
+        "zh-CN": "在仅有新情况时才通知的私密自动化中，**测试自动化的节省效果**会显示如果智能体等到任务完成再运行，可以省去多少次运行。在您审核并保存之前，不会有任何更改。",
+        "zh-TW": "在僅有新情況時才通知的私人自動化中，**測試自動化的節省效果**會顯示如果代理程式等到任務完成再執行，可以省去多少次執行。在您檢閱並儲存之前，不會有任何變更。",
+        "th": "ในระบบอัตโนมัติส่วนตัวที่แจ้งเตือนเฉพาะเมื่อมีเรื่องใหม่ **ทดสอบการประหยัดของระบบอัตโนมัติ** จะแสดงว่าลดการทำงานได้กี่ครั้งหากเอเจนต์รอให้งานเสร็จก่อน ไม่มีอะไรเปลี่ยนจนกว่าคุณจะตรวจทานและบันทึก",
+        "hi": "जो निजी स्वचालन केवल नई बात होने पर सूचित करता है, उसमें **स्वचालन में बचत का परीक्षण करें** दिखाता है कि एजेंट किसी कार्य के पूरा होने का इंतज़ार करे तो कितने रन बच सकते हैं। आपके जाँचने और सहेजने तक कुछ नहीं बदलता।",
+        "bn": "যে ব্যক্তিগত অটোমেশন শুধু নতুন কিছু থাকলে জানায়, সেখানে **অটোমেশনের সাশ্রয় পরীক্ষা করুন** দেখায় এজেন্ট কোনো টাস্ক শেষ হওয়ার অপেক্ষা করলে কতগুলো রান বাদ দেওয়া যেত। আপনি দেখে সংরক্ষণ না করা পর্যন্ত কিছুই বদলায় না।",
+        "ur": "جو نجی خودکاری صرف نئی بات ہونے پر اطلاع دیتی ہے، اس میں **خودکاری کی بچت آزمائیں** دکھاتا ہے کہ اگر ایجنٹ کسی کام کے مکمل ہونے کا انتظار کرے تو کتنی بار چلنا بچ سکتا ہے۔ جب تک آپ جائزہ لے کر محفوظ نہ کریں، کچھ نہیں بدلتا۔",
+        "gn": "Peteĩ automasión ñemiguápe oikuaaukáva oĩ jave mba’e pyahu añoite, **Eha’ã mba’éichapa oñeñongatu automasiónpe** ohechauka mboy jey ikatu noñemomba’apói pe Agénte oha’arõramo oñemohu’ã peteĩ tembiaporã. Mba’eve noñemoambuéi ehecha ha eñongatu peve."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When a website form needs your personal details, the Agent now hands you the page so you can type them there. Before, it could ask for them in a card and then be unable to fill in the form.",
@@ -804,6 +882,32 @@
         "bn": "পুরোনো রেকর্ড মুছে ফেলা হলে, **অডিট লগ** এখন জানায় সার্ভার কত দিনের এজেন্ট কার্যকলাপ রাখে।",
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In a private scheduled automation, turn on **Email when done** to get an email when it finishes. The email only says the result is ready and opens the conversation. You confirm your address with a code first.",
+        "pt-BR": "Em uma automação agendada e privada, ative **E-mail ao concluir** para receber um e-mail quando ela terminar. O e-mail só avisa que o resultado está pronto e abre a conversa. Antes, você confirma o seu endereço com um código.",
+        "pt-PT": "Numa automação agendada e privada, ative **E-mail ao concluir** para receber um e-mail quando terminar. O e-mail só avisa que o resultado está pronto e abre a conversa. Antes, confirma o seu endereço com um código.",
+        "es": "En una automatización programada y privada, activa **Correo al terminar** para recibir un correo cuando termine. El correo solo avisa de que el resultado está listo y abre la conversación. Antes, confirmas tu dirección con un código.",
+        "es-AR": "En una automatización programada y privada, activá **Correo al terminar** para recibir un correo cuando termine. El correo solo avisa que el resultado está listo y abre la conversación. Antes, confirmás tu dirección con un código.",
+        "fr": "Dans une automatisation planifiée et privée, activez **Un e-mail à la fin** pour recevoir un e-mail lorsqu’elle se termine. L’e-mail indique seulement que le résultat est prêt et ouvre la conversation. Vous confirmez d’abord votre adresse avec un code.",
+        "it": "In un’automazione pianificata e privata, attiva **Email al termine** per ricevere un’email quando finisce. L’email avvisa soltanto che il risultato è pronto e apre la conversazione. Prima confermi il tuo indirizzo con un codice.",
+        "de": "Aktiviere in einer privaten geplanten Automatisierung **E-Mail nach Abschluss**, um eine E-Mail zu erhalten, wenn sie fertig ist. Die E-Mail meldet nur, dass das Ergebnis bereit ist, und öffnet die Unterhaltung. Vorher bestätigst du deine Adresse mit einem Code.",
+        "pl": "W prywatnej zaplanowanej automatyzacji włącz **E-mail po zakończeniu**, aby dostać e-mail po jej zakończeniu. E-mail informuje tylko, że wynik jest gotowy, i otwiera rozmowę. Najpierw potwierdzasz swój adres kodem.",
+        "ru": "В личной автоматизации по расписанию включите **Письмо по завершении**, чтобы получать письмо, когда она завершится. В письме говорится только, что результат готов, и оно открывает разговор. Сначала вы подтверждаете адрес кодом.",
+        "uk": "У приватній автоматизації за розкладом увімкніть **Лист після завершення**, щоб отримувати лист, коли вона завершиться. Лист лише повідомляє, що результат готовий, і відкриває розмову. Спершу ви підтверджуєте адресу кодом.",
+        "id": "Di otomatisasi terjadwal yang bersifat pribadi, aktifkan **Email setelah selesai** untuk menerima email saat selesai. Email hanya memberi tahu bahwa hasil sudah siap dan membuka percakapan. Sebelumnya, Anda mengonfirmasi alamat dengan kode.",
+        "ja": "非公開の定期実行の自動化で**完了時にメールで通知**を有効にすると、終わったときにメールが届きます。メールは結果が出たことだけを知らせ、会話を開きます。先にコードでアドレスを確認します。",
+        "ko": "비공개 예약 자동화에서 **완료 시 이메일 알림**을 켜면 끝났을 때 이메일을 받습니다. 이메일은 결과가 준비됐다는 사실만 알리고 대화를 엽니다. 먼저 코드로 주소를 확인합니다.",
+        "zh-CN": "在私密的定时自动化中开启**完成时发送邮件**，它完成后你会收到邮件。邮件只告知结果已就绪，并可打开对话。需要先用验证码确认你的邮箱地址。",
+        "zh-TW": "在私人的排程自動化中開啟**完成時傳送郵件**，它完成後你會收到郵件。郵件只告知結果已就緒，並可開啟對話。需要先用驗證碼確認你的電子郵件地址。",
+        "th": "ในระบบอัตโนมัติส่วนตัวที่ตั้งเวลาไว้ เปิด **ส่งอีเมลเมื่อเสร็จ** เพื่อรับอีเมลเมื่อทำงานเสร็จ อีเมลแจ้งเพียงว่าผลลัพธ์พร้อมแล้วและเปิดการสนทนา คุณต้องยืนยันที่อยู่อีเมลด้วยรหัสก่อน",
+        "hi": "निजी शेड्यूल वाले ऑटोमेशन में **पूरा होने पर ईमेल** चालू करें, ताकि उसके पूरा होने पर ईमेल मिले। ईमेल सिर्फ़ बताता है कि नतीजा तैयार है और बातचीत खोलता है। पहले आप कोड से अपना पता पक्का करते हैं।",
+        "bn": "ব্যক্তিগত নির্ধারিত অটোমেশনে **শেষ হলে ইমেইল** চালু করুন, শেষ হলে ইমেইল পাবেন। ইমেইল শুধু জানায় যে ফলাফল তৈরি এবং কথোপকথনটি খোলে। আগে আপনি একটি কোড দিয়ে আপনার ঠিকানা নিশ্চিত করবেন।",
+        "ur": "نجی طے شدہ آٹومیشن میں **مکمل ہونے پر ای میل** آن کریں تاکہ اس کے مکمل ہونے پر ای میل ملے۔ ای میل صرف بتاتی ہے کہ نتیجہ تیار ہے اور گفتگو کھولتی ہے۔ پہلے آپ کوڈ سے اپنے پتے کی تصدیق کرتے ہیں۔",
+        "gn": "Peteĩ automatización programada ha privada-pe, emboguata **Marandu email-pe opávo** og̃uahẽ hag̃ua ndéve email opa vove. Pe email he’i oĩmaha ne rembiapo ha oipe’a pe ñomongeta. Ñepyrũrã, remoañete ne email peteĩ código rupive."
       }
     },
     {

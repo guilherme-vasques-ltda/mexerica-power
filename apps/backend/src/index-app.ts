@@ -135,6 +135,7 @@ import { gitlabAppRoutes } from '@/routes/gitlab-app'
 import { health } from '@/routes/health'
 import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
+import { conversationLandingRoutes } from '@/mexerica/routine-notices/landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
@@ -328,6 +329,7 @@ app.route('/oauth', oauthRoutes)
 // Team-invitation email landing page (deep-links into the app, download
 // fallback). Unauthenticated by design — reached from an email click.
 app.route('/invite', inviteLandingRoutes)
+app.route('/open', conversationLandingRoutes)
 app.route('/github-app', githubAppRoutes)
 app.route('/gitlab-app', gitlabAppRoutes)
 app.route('/cloudflare-app', cloudflareAppRoutes)
@@ -365,6 +367,7 @@ let stopIdleBoxSweep: (() => void) | undefined
 let stopPlanBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
+let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
@@ -376,6 +379,9 @@ export async function startMexericaJobs(): Promise<void> {
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
+  const { startRoutineNoticeSweep } = await import('@/mexerica/routine-notices/sweep')
+
+  stopCompletionNoticeSweep ??= startRoutineNoticeSweep()
   startGmailReviewSweep()
   startGoogleRevocationSweep()
   startAutopilotScheduler()
@@ -424,6 +430,7 @@ export async function stopMexericaJobs(): Promise<void> {
     stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
+    stopCompletionNoticeSweep?.(),
     stopCouncilWorker(),
   ])
 }

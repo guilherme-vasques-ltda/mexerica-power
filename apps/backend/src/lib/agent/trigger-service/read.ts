@@ -4,8 +4,9 @@ import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { canCopyAutomation } from '@/mexerica/automation-copy/policy'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
-import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
+import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
+import { routineEmailAvailable } from '@/mexerica/routine-notices/availability'
 
 import { getConversationBySessionId } from '../db'
 import { readsConversation } from '../db/access'
@@ -83,6 +84,7 @@ export async function getTrigger(
     canRunNow?: true
     timeoutEditable?: false
     quoteEditable?: true
+    completionNoticeOffered?: true
   }
 > {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
@@ -103,6 +105,13 @@ export async function getTrigger(
     canManage,
     ...(canManage && canCopyAutomation(trigger) ? { canCopy: true as const } : {}),
     ...(await quoteCapability(trigger, actor)),
+    ...(canManage &&
+    trigger.triggerType === 'cron' &&
+    (routineEmailAvailable() || trigger.completionEmail) &&
+    typeof actor !== 'string' &&
+    !actor.agentCaller
+      ? { completionNoticeOffered: true as const }
+      : {}),
     // Mexerica (MEP-1780): tells the apps this server runs one press once, paused or not.
     ...(canManage ? { canRunNow: true as const } : {}),
     ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),
