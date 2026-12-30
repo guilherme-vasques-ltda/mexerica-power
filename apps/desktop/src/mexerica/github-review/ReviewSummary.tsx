@@ -63,6 +63,7 @@ export function ReviewSummaryNotice({
 
 export function ReviewSummary({ review, paused }: { review: Review; paused: boolean }) {
   const { snapshot, freshness, capture, refresh } = review
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <section className="mx-auto max-w-6xl space-y-4 px-3 py-4 text-[13px] @sm:px-4 @xl:px-5">
