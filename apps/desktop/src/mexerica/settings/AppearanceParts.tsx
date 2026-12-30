@@ -19,6 +19,7 @@ import { BotFixPreference } from './BotFixPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
+import { PageChecklistPreference } from './PageChecklistPreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
 import { TimeFormatPreference } from './TimeFormatPreference'
 import { WaitingTipsPreference } from './WaitingTipsPreference'
@@ -77,6 +78,7 @@ export function AppearanceWithParts({
         {appearance}
         <TimeFormatPreference />
         <ContentMinimapPreference />
+        <PageChecklistPreference />
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />

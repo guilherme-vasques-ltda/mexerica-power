@@ -126,6 +126,8 @@ test('a tab keeps the original reference without a ticket and another team canno
 
     assert.deepEqual(opened, ref)
     assert.equal(previewFor('elsewhere', url), null)
+    await previewLink(ref, { ...first, canComment: false })
+    assert.deepEqual(previewFor('team', url), { ...ref, canComment: false })
     context.mock.timers.tick(600_001)
     assert.equal(previewFor('team', url), null)
     assert.equal(choices(opened!, [first, second], 1)?.online?.fileId, opened!.fileId)

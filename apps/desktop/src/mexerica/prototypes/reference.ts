@@ -41,7 +41,7 @@ export async function previewLink(origin: PageOrigin & { title: string }, revisi
   const { teamId, botId, artifactId, title } = origin
   const url = await window.api.mexericaBotPageLink(teamId, botId, artifactId, revision.version)
 
-  if (revision.fileId && revision.canComment) {
+  if (revision.fileId) {
     opening.set(url, { teamId, botId, artifactId, title, ...revision, fileId: revision.fileId })
     setTimeout(() => opening.delete(url), 60_000)
   }

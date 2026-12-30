@@ -13,6 +13,7 @@ import { useBrowserComments } from '../../views/browser/useBrowserComments'
 import { preparePageChat } from '../pages/preparePageChat'
 import { PAGES_KEY } from '../pages/refreshPages'
 
+import { PageChecklist } from './PageChecklist'
 import { ReviewNotes } from './ReviewNotes'
 import { RevisionButtons } from './RevisionButtons'
 import { choices, mark, previewFor, previewLink, readPreviewFile } from './reference'
@@ -48,7 +49,8 @@ export function usePageComments(
   userId: string | undefined,
   active: RefObject<boolean>,
 ) {
-  const ref = useMemo(() => previewFor(teamId, url), [teamId, url])
+  const page = useMemo(() => previewFor(teamId, url), [teamId, url])
+  const ref = page?.canComment ? page : null
   const query = useQuery(
     {
       queryKey: [
@@ -70,7 +72,7 @@ export function usePageComments(
   const options = query.data
   const [notes, setNotes] = useState<PageMark[] | null>(null)
   const [sending, setSending] = useState(false)
-  const scope = useMemo(() => ({ userId, ref, url }), [userId, ref, url])
+  const scope = useMemo(() => ({ userId, page, url }), [userId, page, url])
   const [prior, setPrior] = useState(scope)
   const showing = useRef<typeof scope | null>(null)
 
@@ -226,8 +228,16 @@ export function usePageComments(
     box: { version: ref?.version, collecting: notes !== null },
     saving: comments.saving || sending,
     toolbar,
+    checklist: page && userId && (
+      <PageChecklist
+        key={JSON.stringify([userId, url])}
+        reference={page}
+        userId={userId}
+        current={valid}
+      />
+    ),
     available: ref
       ? !!userId && !!options && !query.isError && (!notes || notes.length < MAX_PAGE_MARKS)
-      : !!onComment && !url.includes('/mexerica-storage/objects/'),
+      : !page && !!onComment && !url.includes('/mexerica-storage/objects/'),
   }
 }
