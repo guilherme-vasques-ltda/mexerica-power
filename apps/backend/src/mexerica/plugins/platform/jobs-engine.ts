@@ -206,18 +206,18 @@ export function createJobs(deps: JobsDeps) {
     const now = clock()
     const next = new Date(now + claimed.everySeconds * 1000)
 
-    if (result.ok) {
+    if (result.ok || attempt >= JOB_LIMITS.attempts) {
       const settled = await settle(claimed, epoch, { state: 'idle', attempts: 0, nextRunAt: next })
-      if (settled.matchedCount) await audit(claimed, 'ok', 'ok')
-    } else if (attempt >= JOB_LIMITS.attempts) {
-      const settled = await settle(claimed, epoch, { state: 'idle', attempts: 0, nextRunAt: next })
-      if (settled.matchedCount) await audit(claimed, 'failed', 'error')
+
+      if (settled.matchedCount)
+        await audit(claimed, result.ok ? 'ok' : 'failed', result.ok ? 'ok' : 'error')
     } else {
       const settled = await settle(claimed, epoch, {
         state: 'idle',
         attempts: attempt,
         nextRunAt: new Date(now + backoff(attempt)),
       })
+
       if (settled.matchedCount) await audit(claimed, 'failed', 'retry_later')
     }
   }
