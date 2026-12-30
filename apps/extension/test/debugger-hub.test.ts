@@ -79,6 +79,27 @@ test('does not claim a target when Chromium refuses to attach', async () => {
   expect(calls).toEqual(['attach'])
 })
 
+test('an ordinary detach failure does not satisfy a simultaneous confirmed detach', async () => {
+  const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger
+  const native = Promise.withResolvers<void>()
+
+  await attachDebugger(907)
+  debug.detach = () => {
+    calls.push('detach')
+
+    return native.promise
+  }
+  debug.getTargets = async () => [{ tabId: 907, attached: true }]
+  const ordinary = detachDebugger(907)
+  const verified = detachDebugger(907, true).catch((error: unknown) => error)
+
+  native.reject(new Error('Injected detach failure.'))
+  await ordinary
+  expect(await verified).toMatchObject({ message: 'Injected detach failure.' })
+  expect(isAttached(907)).toBe(true)
+  expect(calls).toEqual(['attach', 'detach'])
+})
+
 test('the developer tools of the person do not keep a tab from being let go', async () => {
   const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger
 

@@ -2,10 +2,11 @@
 import { recordDiag } from './diagnostics'
 
 type DetachListener = (tabId: number, reason: string) => void
+type Detachment = { attachment: symbol | undefined; operation: Promise<void> }
 
 const attached = new Map<number, symbol>()
 const attaching = new Map<number, Promise<void>>()
-const detaching = new Map<number, Promise<void>>()
+const detaching = new Map<number, Detachment>()
 const listeners = new Set<DetachListener>()
 let installed = false
 let mayAttach: (tabId: number) => Promise<boolean> = async () => true
@@ -50,7 +51,7 @@ export async function attachDebugger(tabId: number, check?: AttachmentCheck): Pr
   installDebuggerListeners()
   for (;;) {
     check?.signal.throwIfAborted()
-    const pending = attaching.get(tabId) ?? detaching.get(tabId)
+    const pending = attaching.get(tabId) ?? detaching.get(tabId)?.operation
 
     if (!pending) break
     await pending.catch(() => {})
@@ -87,35 +88,38 @@ async function attach(tabId: number, check?: AttachmentCheck) {
   throw new Error('This tab is not available.')
 }
 
-export function detachDebugger(tabId: number, confirm = false): Promise<void> {
-  const pending = detaching.get(tabId)
+export async function detachDebugger(tabId: number, confirm = false): Promise<void> {
+  let pending = detaching.get(tabId)
 
-  if (pending) return pending
-  const operation = detach(tabId, confirm).finally(() => detaching.delete(tabId))
+  if (!pending) {
+    const attachment = attached.get(tabId)
 
-  detaching.set(tabId, operation)
+    if (!attachment && !confirm) return
+    const operation = detach(tabId, attachment).finally(() => detaching.delete(tabId))
 
-  return operation
+    pending = { attachment, operation }
+    detaching.set(tabId, pending)
+  }
+  try {
+    await pending.operation
+  } catch (error) {
+    if (!confirm) return
+    if ((await chrome.debugger.getTargets()).some((tab) => tab.tabId === tabId && tab.attached))
+      throw error
+    forgetAttachment(tabId, pending.attachment)
+  }
 }
 
-async function detach(tabId: number, confirm: boolean) {
-  const attachment = attached.get(tabId)
-
-  if (!attachment && !confirm) return
+async function detach(tabId: number, attachment: symbol | undefined) {
   try {
     await chrome.debugger.detach({ tabId })
   } catch (error) {
-    // The developer tools of the person also count as attached, and they stay.
-    const free = /not attached|no tab with/i.test(error instanceof Error ? error.message : '')
-
-    if (
-      confirm &&
-      !free &&
-      (await chrome.debugger.getTargets()).some((tab) => tab.tabId === tabId && tab.attached)
-    ) {
-      throw error
-    }
+    if (!(error instanceof Error) || !/not attached|no tab with/i.test(error.message)) throw error
   }
+  forgetAttachment(tabId, attachment)
+}
+
+function forgetAttachment(tabId: number, attachment: symbol | undefined) {
   if (attached.get(tabId) === attachment) attached.delete(tabId)
   recordDiag('info', `Debugger detached from tab ${tabId}`)
 }
