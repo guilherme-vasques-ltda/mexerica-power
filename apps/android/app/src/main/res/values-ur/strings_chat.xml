@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">AI ابھی یہ منصوبہ بنا رہی ہے۔ مراحل، لاگت اور خطرات مکمل ہونے پر منظوری دستیاب ہوگی۔</string>
     <string name="chat_plan_change_prompt">کیا تبدیل ہونا چاہیے؟</string>
     <string name="chat_memory_recalled">میموری یاد آئی · %1$d</string>
+    <string name="chat_personal_recall_unavailable">اس بار میں آپ کی ذاتی یادیں نہیں دیکھ سکا۔</string>
     <string name="chat_memory_details_unavailable">تفصیلات دستیاب نہیں</string>
     <string name="chat_memory_hide_details">میموری کی تفصیلات چھپائیں</string>
     <string name="chat_memory_show_details">میموری کی تفصیلات دکھائیں</string>

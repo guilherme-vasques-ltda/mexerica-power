@@ -67,6 +67,7 @@
     <string name="chat_plan_still_drafting">The agent is still drafting this plan. Approval is available once the steps, cost and risks are complete.</string>
     <string name="chat_plan_change_prompt">What should change?</string>
     <string name="chat_memory_recalled">Memory recalled · %1$d</string>
+    <string name="chat_personal_recall_unavailable">I couldn’t look up your personal memories this time.</string>
     <string name="chat_memory_details_unavailable">Details unavailable</string>
     <string name="chat_memory_hide_details">Hide memory details</string>
     <string name="chat_memory_show_details">Show memory details</string>

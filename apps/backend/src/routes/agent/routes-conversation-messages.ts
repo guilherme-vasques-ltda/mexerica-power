@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { getConversationMessages, getReadableConversation } from '@/lib/agent/db'
 import { withCurrentAgentNames } from '@/lib/agent/sender-names'
 import { AppError } from '@/lib/errors'
+import { withoutPersonalRecallNotice } from '@/mexerica/memory-control/recall-notice'
 import { personOnly } from '@/mexerica/bot-storage/http'
 import { workImageAlbum } from '@/mexerica/work-images/album'
 
@@ -38,8 +39,11 @@ agent.get('/conversations/:sessionId/messages', async (c) => {
     tail: limit,
   })
 
+  const visible =
+    userId === conversation.userId ? messages : messages.map(withoutPersonalRecallNotice)
+
   return c.json({
-    messages: (await withCurrentAgentNames(messages, teamId)).map(serializeMessageDoc),
+    messages: (await withCurrentAgentNames(visible, teamId)).map(serializeMessageDoc),
     firstIndex: messages[0]?.index ?? 0,
   })
 })

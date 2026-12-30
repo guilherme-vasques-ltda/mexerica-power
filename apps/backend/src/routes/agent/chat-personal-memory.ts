@@ -7,6 +7,7 @@ import {
   privateTaskForTurn,
   typedTaskText,
 } from '@/lib/claude-code-preview/private-task'
+import { PERSONAL_RECALL_UNAVAILABLE } from '@/mexerica/memory-control/recall-notice'
 import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'
@@ -66,25 +67,24 @@ export function personalMemoryForTurn(
     session.endpoint.local?.deviceId === endpoint.local?.deviceId &&
     (session.endpoint.local ? session.endpoint.local.userId === userId : !session.endpoint.external)
 
-  return async (session: TeamSession): Promise<string | undefined> => {
+  let failedSession: TeamSession | undefined
+  const load = async (session: TeamSession): Promise<string | undefined> => {
+    failedSession = undefined
     if (!matches(session)) return
-    const allowed = async () => {
-      const current = await check(turn)
-
-      return (
-        current?.claudeCodePreview?.openabSessionId === session.openabSessionId &&
-        !current.claudeCodePreview?.forceNew &&
-        // Mexerica (MEP-1974): the person's own memories do not reach a project's Bot or its work.
-        !projectBotAbove(current) &&
-        (!current.memoryProvider || current.memoryProvider === resolution.providerId)
-      )
-    }
-
     try {
-      if (!(await records.hasPersonalRecall?.({ userId, teamId })) || !(await allowed())) return
-      const items = await records.personalRecall?.({ userId, teamId, query })
+      if (!(await allowed(session)) || !(await records.hasPersonalRecall?.({ userId, teamId })))
+        return
+      let items: PersonalRecallItem[] | undefined
 
-      if (!items?.length || !(await allowed())) return
+      try {
+        items = await records.personalRecall?.({ userId, teamId, query })
+      } catch {
+        failedSession = session
+
+        return
+      }
+
+      if (!items?.length || !(await allowed(session))) return
       if (!(await records.hasPersonalRecall?.({ userId, teamId }, items)) || !matches(session))
         return
 
@@ -94,4 +94,37 @@ export function personalMemoryForTurn(
       return
     }
   }
+
+  async function allowed(session: TeamSession) {
+    const current = await check(turn)
+
+    return (
+      current?.claudeCodePreview?.openabSessionId === session.openabSessionId &&
+      !current.claudeCodePreview?.forceNew &&
+      // Mexerica (MEP-1974): personal memories do not reach a project's Bot or its work.
+      !projectBotAbove(current) &&
+      (!current.memoryProvider || current.memoryProvider === resolution?.providerId)
+    )
+  }
+
+  // Only the specific lookup above can fail this way. Revalidate at the time
+  // of writing the reply because membership, audience or consent may have changed.
+  async function failureNotice() {
+    const session = failedSession
+
+    if (!session || !matches(session)) return
+    try {
+      if (
+        (await records.hasPersonalRecall?.({ userId, teamId })) &&
+        (await allowed(session)) &&
+        matches(session) &&
+        failedSession === session
+      )
+        return PERSONAL_RECALL_UNAVAILABLE
+    } catch {
+      // An unknown audience or consent suppresses the notice.
+    }
+  }
+
+  return { load, failureNotice }
 }

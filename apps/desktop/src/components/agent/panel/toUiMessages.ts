@@ -55,7 +55,7 @@ export function toUiMessages(messages: Message[]): unknown[] {
         }
         // UI-only artifacts; persist locally, but don't send back to the LLM.
         if (p.type === 'memory-ingest') return []
-        if (p.type === 'memory-provenance') return []
+        if (p.type === 'memory-provenance' || p.type === 'data-personal-memory-recall') return []
         if (p.type === 'turn-interrupted') return []
         if (p.type === 'data-mexerica-turn' || p.type === 'data-mexerica-proof') return []
         // Runtime-acknowledged user input must survive subsequent transcript syncs.

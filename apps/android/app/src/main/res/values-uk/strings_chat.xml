@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">ШІ ще складає цей план. Схвалення стане доступним, коли кроки, вартість і ризики будуть готові.</string>
     <string name="chat_plan_change_prompt">Що потрібно змінити?</string>
     <string name="chat_memory_recalled">Згадано пам’ять · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Цього разу мені не вдалося звернутися до ваших особистих спогадів.</string>
     <string name="chat_memory_details_unavailable">Деталі недоступні</string>
     <string name="chat_memory_hide_details">Сховати деталі пам’яті</string>
     <string name="chat_memory_show_details">Показати деталі пам’яті</string>

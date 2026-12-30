@@ -58,6 +58,7 @@
     <string name="chat_plan_still_drafting">O agente ainda está redigindo este plano. A aprovação fica disponível quando as etapas, o custo e os riscos estiverem completos.</string>
     <string name="chat_plan_change_prompt">O que deve mudar?</string>
     <string name="chat_memory_recalled">Memória recuperada · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Não consegui consultar suas lembranças pessoais desta vez.</string>
     <string name="chat_memory_details_unavailable">Detalhes indisponíveis</string>
     <string name="chat_memory_hide_details">Ocultar detalhes da memória</string>
     <string name="chat_memory_show_details">Mostrar detalhes da memória</string>

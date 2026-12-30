@@ -38,6 +38,11 @@ internal fun ChatRow.MemoryRecall.visibleTeamLabels(access: MemoryRecallAccess):
 
 @Composable
 internal fun MemoryRecallRow(row: ChatRow.MemoryRecall, access: MemoryRecallAccess) {
+    if (row.unavailable) {
+        Text(stringResource(R.string.chat_personal_recall_unavailable), style = MaterialTheme.typography.bodySmall)
+        return
+    }
+
     val labels = row.visibleTeamLabels(access)
     var expanded by remember(row.id, access, labels) { mutableStateOf(false) }
     val count = maxOf(row.entries.size, row.fetched)

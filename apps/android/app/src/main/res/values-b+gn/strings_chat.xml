@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">IA ojapo hína ko plan. Moneĩ oĩta oñemohu’ã vove pasos, costo ha riesgos.</string>
     <string name="chat_plan_change_prompt">¿Mba’épa oñemoambueva’erã?</string>
     <string name="chat_memory_recalled">Oñemomandu’a · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Ko jey ndaikatúi aheka ne manduʼakuéra tee.</string>
     <string name="chat_memory_details_unavailable">Marandu ndaipóri</string>
     <string name="chat_memory_hide_details">Emoñemi mandu’a marandu</string>
     <string name="chat_memory_show_details">Ehechauka mandu’a marandu</string>

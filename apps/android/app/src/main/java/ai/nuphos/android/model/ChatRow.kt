@@ -36,7 +36,7 @@ sealed class ChatRow {
     data class Rewound(override val id: String, val messageId: String) : ChatRow()
     data class Downloads(override val id: String, val group: ai.nuphos.android.data.TransferDownloadGroup) : ChatRow()
     data class Memory(override val id: String, val created: Int, val updated: Int) : ChatRow()
-    data class MemoryRecall(override val id: String, val entries: List<MemoryEntry>, val fetched: Int) : ChatRow()
+    data class MemoryRecall(override val id: String, val entries: List<MemoryEntry>, val fetched: Int, val unavailable: Boolean = false) : ChatRow()
     /** Mexerica: calls of this reply that read something that may carry an order (mexerica/outsidesignals). */
     data class OutsideSignals(override val id: String, val parts: List<ChatPart.Tool>) : ChatRow()
     data class Activity(val text: String?, val live: Boolean = true) : ChatRow() {
@@ -285,6 +285,9 @@ sealed class ChatRow {
                             val user = User("steering.$id", message.id, text, emptyList(), sender = sender)
                             body += if (sender?.isEvent == true) Event("steering.$id", user) else user
                         }
+                    }
+                    is ChatPart.Data if part.name == "personal-memory-recall" && part.data["reason"]?.stringValue == "unavailable" -> {
+                        body += MemoryRecall("recall-unavailable.${message.id}", emptyList(), 0, unavailable = true)
                     }
                     is ChatPart.Other if part.value["type"]?.stringValue == "memory-provenance" -> {
                         val v = part.value
