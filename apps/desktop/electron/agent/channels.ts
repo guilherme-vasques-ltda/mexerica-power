@@ -5,7 +5,10 @@ import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
 import { botFaceCapabilities } from '../mexerica/bot-faces.ts'
 import { agentAccount, callJson, teamQuery } from './http.ts'
 
-import type { GroupBotPauseReceipt, GroupBotPauseReview } from '../../shared/mexerica/group-bot-pause'
+import type {
+  GroupBotPauseReceipt,
+  GroupBotPauseReview,
+} from '../../shared/mexerica/group-bot-pause'
 import type { ChannelAgent, ChannelMention } from '../../src/api/agent-types'
 import type {
   BotGuestChat,

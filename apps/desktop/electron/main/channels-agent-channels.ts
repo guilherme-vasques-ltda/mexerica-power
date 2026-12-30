@@ -103,7 +103,11 @@ export const agentChannelChannels = {
   'agent:reviewGroupBotPause': (_e: unknown, channelId: string, teamId: string, botId: string) =>
     agent.reviewGroupBotPause(channelId, teamId, botId),
   'agent:changeGroupBotPause': (
-    _e: unknown, channelId: string, teamId: string, botId: string, receipt?: GroupBotPauseReceipt,
+    _e: unknown,
+    channelId: string,
+    teamId: string,
+    botId: string,
+    receipt?: GroupBotPauseReceipt,
   ) => agent.changeGroupBotPause(channelId, teamId, botId, receipt),
   'agent:getBotChatPlan': (_e: unknown, channelId: string, teamId: string) =>
     agent.getBotChatPlan(channelId, teamId),

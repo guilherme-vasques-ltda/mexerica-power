@@ -57,7 +57,10 @@ import type { Context } from 'hono'
 // A channel is a conversation that runs no agent: a channel where people and
 // agents talk. Its people are the conversation's participants, managed by the
 // participants routes; this router adds the agents and the messages.
-export const channelRoutes = new Hono<{ Variables: AuthVariables }>().route('/', groupBotPauseRoutes)
+export const channelRoutes = new Hono<{ Variables: AuthVariables }>().route(
+  '/',
+  groupBotPauseRoutes,
+)
 
 const MAX_TITLE_LENGTH = 200
 // A chat message, not a document.

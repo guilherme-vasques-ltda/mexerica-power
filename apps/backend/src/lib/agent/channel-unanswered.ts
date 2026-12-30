@@ -4,7 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { logError } from '@/lib/observability'
 import { botContextOnly } from '@/mexerica/channel-mentions'
 import { REMINDER_SENDER_PREFIX, wokenBy } from '@/mexerica/own-request/woken-by'
-import { groupBotMembershipField, groupBotPause, groupBotPauseField, groupBotWakeVersion } from '@/mexerica/group-bot-pause/state'
+import {
+  groupBotMembershipField,
+  groupBotPause,
+  groupBotPauseField,
+  groupBotWakeVersion,
+} from '@/mexerica/group-bot-pause/state'
 import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
 import { ownRead } from './db/bot-guests'
@@ -83,7 +88,12 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
   const { sessionId } = agent
   const channel = await agentConversations().findOne({ sessionId: channelId })
 
-  if (!channel?.teamId || channel.archivedAt || !isChannel(channel) || !channel.agentSessionIds?.includes(sessionId))
+  if (
+    !channel?.teamId ||
+    channel.archivedAt ||
+    !isChannel(channel) ||
+    !channel.agentSessionIds?.includes(sessionId)
+  )
     return
   const pause = groupBotPause(channel, sessionId)
   const wakeVersion = groupBotWakeVersion(channel, sessionId)
@@ -117,8 +127,9 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
       kind: 'channel',
       agentSessionIds: sessionId,
       archivedAt: { $exists: false },
-      [groupBotMembershipField(sessionId)]:
-        channel.notebookEpochs?.[notebookMemberKey('bot', sessionId)] ?? { $exists: false },
+      [groupBotMembershipField(sessionId)]: channel.notebookEpochs?.[
+        notebookMemberKey('bot', sessionId)
+      ] ?? { $exists: false },
       [`${groupBotPauseField(sessionId)}.version`]: pause?.version ?? { $exists: false },
       ...(last
         ? { [`${reminded}.index`]: last.index, [`${reminded}.count`]: last.count }

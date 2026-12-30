@@ -117,7 +117,14 @@ export async function readChannelMessages(
   }
   const found = history
     ? await agentMessages()
-        .find({ ...base, index: { $lt: pause?.paused ? Math.min(history.before ?? before, before) : history.before ?? before } })
+        .find({
+          ...base,
+          index: {
+            $lt: pause?.paused
+              ? Math.min(history.before ?? before, before)
+              : (history.before ?? before),
+          },
+        })
         .sort({ index: -1 })
         .limit(size + 1)
         .toArray()

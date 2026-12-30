@@ -150,7 +150,14 @@ async function guestTurn(
 
   if (pause?.paused) return false
   if (wakeVersion) {
-    const page = await readChannelMessages(scene.channel, job.botId, job.ownerId, true, undefined, true)
+    const page = await readChannelMessages(
+      scene.channel,
+      job.botId,
+      job.ownerId,
+      true,
+      undefined,
+      true,
+    )
 
     if (!page.messages.some((post) => post.sender?.type === 'user' && !post.contextOnly))
       return false

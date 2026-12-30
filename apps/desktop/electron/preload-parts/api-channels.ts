@@ -72,8 +72,12 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:listChannelAgents', channelId, teamId),
   agentReviewGroupBotPause: (channelId: string, teamId: string, botId: string) =>
     ipcRenderer.invoke('agent:reviewGroupBotPause', channelId, teamId, botId),
-  agentChangeGroupBotPause: (channelId: string, teamId: string, botId: string, receipt?: GroupBotPauseReceipt) =>
-    ipcRenderer.invoke('agent:changeGroupBotPause', channelId, teamId, botId, receipt),
+  agentChangeGroupBotPause: (
+    channelId: string,
+    teamId: string,
+    botId: string,
+    receipt?: GroupBotPauseReceipt,
+  ) => ipcRenderer.invoke('agent:changeGroupBotPause', channelId, teamId, botId, receipt),
   agentGetBotChatPlan: (channelId: string, teamId: string) =>
     ipcRenderer.invoke('agent:getBotChatPlan', channelId, teamId),
   agentGetWorkPlan: (sessionId: string, teamId: string) =>

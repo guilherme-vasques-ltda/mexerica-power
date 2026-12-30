@@ -41,7 +41,11 @@ export async function withLegacyRecipients(
   const ids = channel.agentSessionIds ?? []
   const { metadata } = post
 
-  if (metadata.sender.type !== 'user' || metadata.botMentions || (!metadata.replyTo && ids.length < 2))
+  if (
+    metadata.sender.type !== 'user' ||
+    metadata.botMentions ||
+    (!metadata.replyTo && ids.length < 2)
+  )
     return metadata
   const explicit = await legacyRecipients(channel, ids, post)
 
@@ -64,7 +68,8 @@ async function legacyRecipients(
 }
 
 export async function addressedAgents(
-  channel: Parameters<typeof canPauseGroupBotIn>[0] & Pick<AgentConversation, 'sessionId' | 'teamId'>,
+  channel: Parameters<typeof canPauseGroupBotIn>[0] &
+    Pick<AgentConversation, 'sessionId' | 'teamId'>,
   recipients: string[],
   post: Addressing | undefined,
 ): Promise<string[]> {
