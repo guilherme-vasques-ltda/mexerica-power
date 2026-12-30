@@ -161,6 +161,7 @@ export type Tab = {
   canArchive?: boolean
   /** Mexerica (MEP-1551): the viewer may rewind it, as the server announces. */
   canRewind?: true
+  canStartSelectedProject?: boolean
   /** What was set aside from the messages shown; it changes only together with them. */
   rewinds?: import('../../../../shared/mexerica/rewind').ConversationRewind[]
   berga?: boolean

@@ -249,6 +249,13 @@ Object.assign(dom, {
 
         return { ok: true, value: found }
       }
+      if (op.kind === 'saveWorkflowDraft') {
+        const found = workflows.find((item) => item.id === op.workflowId)
+
+        assert.ok(found)
+
+        return { ok: true, value: { ...found, ...op.draft, revision: found.revision + 1 } }
+      }
       if (op.kind === 'startWorkflowRun') {
         const started = makeRun('555555555555555555555555', op.workflowId)
 
@@ -463,6 +470,75 @@ test('library edits and undoes steps without starting a run', async () => {
     )
     assert.equal(
       ops.some((op) => op.kind === 'saveWorkflowDraft'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('checks the actual draft order only when asked, with shortcuts to edit and add an approval', async () => {
+  library = true
+  const finish = { ...stageAgent, key: 'finish', title: 'Ajustar entrega' }
+  const note = { ...stageAgent, key: 'note', title: 'Registrar conclusão' }
+
+  workflows = [
+    makeWorkflow(w1, 'Entrega mensal', { stages: [stageAgent, stageApproval, finish, note] }),
+  ]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Editar') !== undefined, 'the edit action')
+    await click(button(view.container, 'Editar'))
+    const dialog = view.container.querySelector('[data-modal]')!
+    const board = dialog.querySelector('[role="region"]')!
+    const path = () => dialog.querySelector('[role="status"] ol')
+    // Click the native inputs so Happy DOM runs the checkbox change handlers.
+    const checkboxes = () => [...dialog.querySelectorAll('input[type="checkbox"]')]
+    const check = button(dialog, 'Conferir ordem das aprovações')
+
+    assert.equal(checkboxes().length, 0)
+    await click(check)
+    assert.equal(checkboxes().length, 3)
+    assert.equal(path(), null)
+    assert.match(dialog.textContent ?? '', /Uma etapa pulada pode já ter feito alterações/u)
+
+    await click(checkboxes()[0])
+    assert.match(dialog.textContent ?? '', /Há uma aprovação depois da última etapa marcada/u)
+    await click(checkboxes()[1])
+    assert.deepEqual(
+      [...path()!.children].map((row) => row.textContent),
+      [
+        'Aprovar · Aprovação',
+        'Ajustar entrega · Pode alterar a entrega',
+        'Registrar conclusão · Agente',
+      ],
+    )
+    assert.equal(path()?.getAttribute('start'), '2')
+    assert.equal(button(dialog, 'Salvar rascunho')?.hasAttribute('disabled'), false)
+
+    await click(button(dialog, 'Ir para etapas'))
+    assert.equal(dom.document.activeElement, board)
+    await click(board.querySelectorAll('li > div > button[aria-label="Mover para cima"]')[2])
+    assert.equal(path(), null)
+    await click(button(board, 'Desfazer'))
+    assert.ok(path())
+
+    const checkPanel = dialog.querySelector(`[id="${check?.getAttribute('aria-controls')}"]`)!
+
+    await click(button(checkPanel, 'Adicionar aprovação'))
+    assert.equal(path(), null)
+    assert.equal(board.querySelectorAll('textarea').length, 5)
+    await click(button(board, 'Desfazer'))
+    await click(button(dialog, 'Salvar rascunho'))
+    await settle(() => ops.some((op) => op.kind === 'saveWorkflowDraft'), 'the saved draft')
+
+    const save = ops.find((op) => op.kind === 'saveWorkflowDraft')!
+
+    assert.deepEqual(save.draft.stages, [stageAgent, stageApproval, finish, note])
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
       false,
     )
   } finally {

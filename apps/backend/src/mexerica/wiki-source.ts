@@ -59,8 +59,9 @@ type Resolved = {
   links: Set<string>
   prefs: { temporaryTasks: string[]; ignoredSources: string[] }
 }
-async function inspect(who: Owner, post: Post, resolved?: Resolved) {
-  if (
+
+export function canSelectMessage(post: AgentMessage): boolean {
+  return !(
     post.metadata?.guest ||
     carriesOutsideSpans(post.metadata) ||
     (post.metadata?.source && post.metadata.source !== 'nuphos') ||
@@ -68,7 +69,10 @@ async function inspect(who: Owner, post: Post, resolved?: Resolved) {
     post.signedInPostId ||
     post.turnKind
   )
-    return unavailable()
+}
+
+async function inspect(who: Owner, post: Post, resolved?: Resolved) {
+  if (!canSelectMessage(post)) return unavailable()
   const { teamId, userId } = who
   const sessionId = post.sessionId
   const room = resolved?.room ?? (await agentConversations().findOne({ teamId, sessionId }))

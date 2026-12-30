@@ -20,6 +20,10 @@ Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma autom
 
 **Resultados privados.** No detalhe de uma ocorrência no Calendário do Desktop, o dono de uma automação com **Um trabalho por item** encontra **Ver resultados** junto às ações da rotina. O diálogo mostra a data e os números da última execução que registrou itens. O seletor **Filtrar resultados** separa **Todos**, **Itens pendentes** e **Trabalhos concluídos** entre os até 100 itens mais recentes. A lista usa os mesmos estados, ações de trabalho e revisão de orçamento do editor e some se a consulta de acesso for recusada.
 
+### Sugestão ao criar no Calendário
+
+Em uma automação nova, escolha a conversa, descreva o que quer acompanhar e use **Pedir ao Agente**. Nome e instruções preenchidos pela sugestão ficam marcados. O horário selecionado no Calendário vale até você escolher **Aplicar** na proposta de agenda. Por exemplo, “me avise na sexta se houver atrasos” mantém a condição nas instruções e propõe sexta-feira na agenda. Se você editou a hora, o Agente pode propor o dia sem alterar a hora. Trocar a conversa ou o fuso descarta uma resposta que ainda esteja a caminho. Confira o destino e a próxima execução antes de escolher **Criar automação**. A sugestão usa a IA da conversa e está disponível quando o servidor anuncia o recurso.
+
 ## 5.21 Editor de automações
 
 **Duplicar no Desktop.** Em **Editar**, uma automação com horário que pode ser copiada tem a ação secundária **Duplicar**. O diálogo mostra o agendamento e o fuso originais, pede revisão das instruções e exige que a pessoa escolha uma conversa privada. **Salvar rascunho** abre a cópia nova e pausada no editor. O histórico e as permissões da original ficam de fora. O diálogo avisa que valem as conexões do novo destino.

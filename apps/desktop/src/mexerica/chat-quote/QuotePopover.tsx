@@ -25,6 +25,7 @@ export function QuotePopover({
   onAskExcerpt,
   canAskExcerpt,
   onSave,
+  onSelectProject,
 }: {
   rootRef: RefObject<HTMLElement | null>
   active: boolean
@@ -32,13 +33,15 @@ export function QuotePopover({
   onQuote?: (quote: QuoteSelectionTarget) => void
   onAskExcerpt?: (quote: QuoteSelectionTarget) => void
   canAskExcerpt?: (quote: QuoteSelectionTarget) => boolean
+  onSelectProject?: (quote: QuoteSelectionTarget) => void
 }) {
   const [candidate, setCandidate] = useState<ReadSelectionResult | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const settleTimerRef = useRef<number | null>(null)
-  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave)
+  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave || onSelectProject)
   const shown = enabled ? candidate : null
+  const ask = shown && onAskExcerpt && (canAskExcerpt?.(shown) ?? true) ? onAskExcerpt : undefined
 
   const clearSettleTimer = useCallback(() => {
     if (settleTimerRef.current !== null) {
@@ -177,13 +180,11 @@ export function QuotePopover({
     el.style.top = `${String(nextPos.top)}px`
     el.style.left = `${String(nextPos.left)}px`
     el.dataset.placement = nextPos.placement
-  }, [shown])
+  }, [shown, ask, onQuote, onSave, onSelectProject])
 
   if (!shown || typeof document === 'undefined') return null
 
-  const ask = onAskExcerpt && (canAskExcerpt?.(shown) ?? true) ? onAskExcerpt : undefined
-
-  if (!ask && !onQuote && !onSave) return null
+  if (!ask && !onQuote && !onSave && !onSelectProject) return null
   const fallbackPosition = computePopoverPosition(shown.rect, FALLBACK_POPOVER_SIZE, {
     width: window.innerWidth,
     height: window.innerHeight,
@@ -242,6 +243,17 @@ export function QuotePopover({
           onClick={() => choose(() => onSave({ messageId: shown.messageId, text: shown.fullText }))}
         >
           {t('Wiki')}
+        </button>
+      )}
+      {onSelectProject && (
+        <button
+          type="button"
+          ref={onQuote || ask || onSave ? undefined : buttonRef}
+          className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(onSelectProject)}
+        >
+          {t('Create project')}
         </button>
       )}
     </div>,

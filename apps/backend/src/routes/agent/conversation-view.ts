@@ -14,6 +14,7 @@ import { slackApiGet } from '@/lib/slack/api'
 import { isBerga } from '@/mexerica/berga/marker'
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 import { lifecycleOf } from '@/mexerica/conversation-lifecycle/lifecycle'
+import { privateAppTask } from '@/mexerica/internal-audience'
 import { rewindFields } from '@/mexerica/rewind/view'
 
 import { serializeConversationDoc } from './transcript'
@@ -216,6 +217,22 @@ export function serializeConversationForViewer(
     ),
     ...(triggerRun ? { triggerRun } : {}),
     ...rewindFields(grants, isOwner, Boolean(slackThread)),
+    ...(config.projectNotes &&
+    config.projectsArea &&
+    config.projectDecisionWrites &&
+    !slackThread &&
+    grants.teamId &&
+    privateAppTask(
+      grants,
+      {
+        sessionId: grants.sessionId,
+        teamId: grants.teamId,
+        userId: viewer.id,
+      },
+      new Set(),
+    )
+      ? { canStartSelectedProject: true }
+      : {}),
     owner,
     isOwner,
     watching: grants.watcherIds?.includes(viewer.id) ?? false,
