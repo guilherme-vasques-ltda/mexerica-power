@@ -11615,6 +11615,7 @@
   "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "แอปนี้ใช้เซิร์ฟเวอร์ของตัวเอง จึงไม่ค้นหาอัปเดต ดาวน์โหลดเวอร์ชันใหม่ได้จากเว็บไซต์ Mexerica",
   "This approval was already answered or has expired.": "การอนุมัตินี้ถูกตอบไปแล้วหรือหมดอายุแล้ว",
   "This attachment can only be opened in Outlook.": "ไฟล์แนบนี้เปิดได้ใน Outlook เท่านั้น",
+  "This audio is too large to play. You can still read the reply in the chat.": "ไฟล์เสียงมีขนาดใหญ่เกินกว่าจะเล่นได้ คุณยังอ่านคำตอบในบทสนทนาได้",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "ระบบอัตโนมัตินี้เปลี่ยนไปหลังจากเริ่มซ้อม อนุญาตขั้นตอนนี้เพียงครั้งเดียว หรือซ้อมใหม่",
   "This automation is no longer stopped.": "ระบบอัตโนมัตินี้ไม่ได้หยุดอยู่แล้ว",
   "This automation is off. Turn it on, then run the message.": "ระบบอัตโนมัตินี้ปิดอยู่ เปิดก่อนแล้วจึงเรียกใช้ข้อความ",
