@@ -136,3 +136,7 @@ Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa 
 ## Voltar à última mensagem no Desktop
 
 Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.
+
+## Preparar uma imagem da resposta
+
+Ao selecionar texto comum de uma resposta concluída no Desktop, o menu de seleção oferece **Preparar imagem**. A janela permite editar o trecho, revisar a imagem e só então copiar. A faixa cítrica da prévia marca o começo do cartão. A imagem leva somente o texto revisado. Anexos, autoria, endereço da conversa e controles ficam de fora. Um trecho grande demais pede redução. Links, e-mails e chaves reconhecidos precisam sair do texto antes da cópia. Se a pessoa mudar de conversa, equipe ou conta, a prévia se encerra. **Aparência → Preparar imagens de respostas** desliga a ação.

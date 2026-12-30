@@ -156,6 +156,7 @@ export const AssistantMessage = memo(
         return (
           <MessageResponse
             key={partKey}
+            conclusionText={!streaming}
             streaming={isStreamingTail}
             visualize
             teamId={teamId}
