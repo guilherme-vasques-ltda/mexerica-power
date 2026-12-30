@@ -10,6 +10,7 @@ import { createStepPlace, opens } from './step-place.ts'
 import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
+import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import { readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
@@ -421,18 +422,7 @@ export function createStepWork(deps: Deps) {
       if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at))
         job.abort.abort()
     },
-    /** The report once the work ends, or how far it got when `ms` is up. */
-    async wait(id: string, ms: number, sessionId?: string): Promise<WorkReport | null> {
-      const current = job
-
-      if (current?.id !== id || (sessionId && current.grant.sessionId !== sessionId)) return null
-      const timer = new AbortController()
-
-      await Promise.race([current.finished, pauseFor(ms, timer.signal)])
-      timer.abort()
-
-      return reported(current)
-    },
+    ...workLookup(() => job, reported),
   }
 }
 

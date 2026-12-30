@@ -259,7 +259,7 @@ export async function handleSkybergaSteps(params: Params) {
       if (!lost && !reportOf(started)) return toolError('invalid_command')
     }
     for (;;) {
-      const report = reportOf(await again(() => link.request('steps-wait', { work: id })))
+      const report = reportOf(await again(() => link.request('steps-wait', { work: id, turnId })))
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')
