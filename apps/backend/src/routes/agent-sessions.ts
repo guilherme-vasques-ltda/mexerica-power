@@ -32,6 +32,7 @@ import {
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { countPluginExecute } from '@/mexerica/connector-usage/count'
 import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
+import { routineCatalogHandler } from '@/mexerica/bot-packages/routine-catalog'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -233,7 +234,19 @@ teamScoped.post('/mcp-tools', (c) =>
       if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
         throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
-      const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+      const current = {
+        ...ctx,
+        blockCodingPlugins: !c.get('previewConversationOwnerUserId'),
+        ...(ctx.packageRoutine && agent.activePackageScope?.connections.length
+          ? {
+              routineCatalog: routineCatalogHandler(
+                c.req.header('Authorization') ?? '',
+                ctx.teamId,
+                ctx.locale,
+              ),
+            }
+          : {}),
+      }
       const tools = await chatTools(current, payload, c.get('engineGrant'))
 
       return withPlanStatus(tools, current, payload)

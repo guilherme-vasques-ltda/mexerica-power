@@ -169,6 +169,8 @@ export type RestrictedTurn = {
   /** Sent only once the runtime reported the profile; it stops working at `expiresAt`. */
   credential: (runtime: TurnRuntime, expiresAt: number) => Promise<string> | string
   prompt: () => Promise<string>
+  onText?: (delta: string) => void
+  signal?: AbortSignal
   permission: (request: OpenAbPermissionRequest) => Promise<OpenAbPermissionOutcome>
   connect?: (url: string, authKey: string) => Promise<TurnClient>
   holdEveryMs?: number
@@ -212,7 +214,9 @@ export async function runRestrictedTurn(
   }, turn.holdEveryMs ?? TURN_HOLD_EVERY_MS)
 
   timer.unref?.()
+  turn.signal?.addEventListener('abort', stop, { once: true })
   try {
+    if (turn.signal?.aborted) return 'lost'
     if (!(await turn.hold(clock()))) return 'lost'
     const runtime = await turn.runtime()
 
@@ -223,6 +227,7 @@ export async function runRestrictedTurn(
       return await refuse('runtime_outdated')
     const credential = await turn.credential(runtime, started + TURN_MAX_MS)
 
+    if (lost) return 'lost'
     ;({ sessionId } = await client.createSession(
       '/workspace',
       [
@@ -239,7 +244,16 @@ export async function runRestrictedTurn(
     if (lost) return 'lost'
     const prompt = withContentRule(await turn.prompt())
 
-    await client.prompt(sessionId, prompt, () => {}, undefined, turn.permission)
+    if (lost) return 'lost'
+    await client.prompt(
+      sessionId,
+      prompt,
+      (delta) => {
+        if (!lost) turn.onText?.(delta)
+      },
+      undefined,
+      turn.permission,
+    )
     turn.log?.(`${turn.event}.turn_done`)
     if (!lost) await turn.note?.(null).catch(() => {})
 
@@ -251,6 +265,7 @@ export async function runRestrictedTurn(
     return lost ? 'lost' : 'failed'
   } finally {
     clearInterval(timer)
+    turn.signal?.removeEventListener('abort', stop)
     if (client && sessionId) await client.closeSession(sessionId).catch(() => {})
     client?.close()
   }

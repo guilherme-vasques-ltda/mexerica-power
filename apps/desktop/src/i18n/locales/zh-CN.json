@@ -11868,6 +11868,7 @@
   "These pages and excerpts come from Meta and were not checked against the PDF.": "这些页面和摘录来自 Meta，未与 PDF 核对。",
   "These permissions changed on another screen. Check the current choice and try again.": "这些权限已在其他屏幕上更改。请查看当前选择后重试。",
   "These project rules reached the Agent with the first request.": "这些项目规则随首条请求发送给了智能体。",
+  "These routines run only with Claude Code on a compatible server.": "这些例程只能在兼容服务器上使用 Claude Code 运行。",
   "These rules changed in the meantime. Try again.": "这些规则在此期间已更改。请重试。",
   "These settings apply to the whole team. Previews and maps can contact external services. Visuals can change what Bots produce.": "这些设置适用于整个团队。预览和地图可能会访问外部服务。视觉内容设置可能会改变智能体生成的内容。",
   "These settings changed. Review the current settings before saving again.": "设置已更改，请查看当前设置后再保存。",

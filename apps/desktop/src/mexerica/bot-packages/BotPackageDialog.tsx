@@ -255,6 +255,11 @@ export function BotPackageDialog({
               open={card.routines.some((routine) => routine.connections !== undefined) || undefined}
             >
               <p className="text-xs">{packageText.routinesOff()}</p>
+              {card.routines.some((routine) => routine.connections !== undefined) && (
+                <p className="text-xs">
+                  {t('These routines run only with Claude Code on a compatible server.')}
+                </p>
+              )}
               <RoutineLines routines={card.routines} />
             </Part>
           )}
