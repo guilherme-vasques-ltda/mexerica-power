@@ -691,7 +691,8 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         request: randomUUID(),
         text: 'Does my request survive a scheduling failure?',
       }
-      const update = Collection.prototype.updateOne
+      const update = Object.getOwnPropertyDescriptor(Collection.prototype, 'updateOne')!
+        .value as Collection['updateOne']
       const failing = spyOn(Collection.prototype, 'updateOne').mockImplementation(function (
         this: Collection,
         ...args: Parameters<typeof update>
