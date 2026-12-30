@@ -46,6 +46,13 @@ export function normalizePersistedPart(part: unknown): Part | null {
       ? { type: 'data-model-context', data: { text: data.text } }
       : null
   }
+  if (value.type === 'data-personal-memory-recall') {
+    const data = value.data as { reason?: unknown } | undefined
+
+    return data?.reason === 'unavailable'
+      ? { type: value.type, data: { reason: 'unavailable' } }
+      : null
+  }
   if (value.type === 'data-sticker') return readStickerPart(value)
   if (value.type === 'data-mexerica-turn') return readTurnPart(value)
   if (value.type === 'data-mexerica-proof') return readProofPart(value)

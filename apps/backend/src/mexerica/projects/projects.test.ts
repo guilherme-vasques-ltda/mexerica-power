@@ -163,6 +163,27 @@ const categoryProject = async (response: Response | Promise<Response>) =>
 const categoryProjects = async (response: Response | Promise<Response>) =>
   ((await (await response).json()) as { projects: ProjectReply[] }).projects
 
+test('eight long excerpts fit in one request, and other project requests keep their limit', async () => {
+  const { call } = harness()
+  const excerpt = 'ก'.repeat(4_000)
+  const selection = {
+    attemptId: crypto.randomUUID(),
+    sessionId: 's1',
+    name: 'Demo',
+    objective: 'Demo',
+    selections: Array.from({ length: 8 }, (_, i) => ({
+      messageId: `m${i}`,
+      excerpt,
+      decision: 'Go',
+    })),
+  }
+
+  // Past the limit and the schema: this app has no signed-in session to create it.
+  expect((await call('POST', '/from-selection', selection)).status).toBe(404)
+  expect((await call('POST', '/from-selection', { text: 'a'.repeat(256_001) })).status).toBe(413)
+  expect((await call('POST', '/', selection)).status).toBe(413)
+})
+
 describe('project categories', () => {
   test('legacy records stay unclassified; create, edit and clear use the existing project', async () => {
     const { call, store } = harness()

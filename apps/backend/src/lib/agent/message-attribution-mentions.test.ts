@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
+import { usePushNotify } from '@/lib/test/doubles/push-notify'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
@@ -9,7 +10,7 @@ import { agentConversations, agentMessages } from './db'
 import { listChannelMentions } from './db/channels'
 import { localRuntimeId } from './devices/local-runtime/address'
 import { attributeAppMessages } from './message-attribution'
-import { resolveMentions, noteMentions } from './mentions'
+import { resolveMentions, noteMentions, notePost } from './mentions'
 
 import type * as dbActual from '@/lib/db'
 import type { UIMessage } from 'ai'
@@ -18,7 +19,15 @@ const TEAM = 'team'
 let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+const notices: { users: string[]; kind: string }[] = []
+
+usePushNotify({
+  notifyNudge: (users, { kind }) => {
+    notices.push({ users, kind })
+  },
+})
 useIdentity({
+  getTeamMembership: async (id) => (id === 'outsider' ? null : ({ role: 'MEMBER' } as never)),
   getTeamMembers: async () =>
     [
       { id: 'owner', name: 'Owner' },
@@ -285,4 +294,29 @@ test('text-only mentions prefer full names and unambiguous words; explicit ids r
   expect(await mentioned('@Anabel pessoa@Ana')).toEqual([])
   expect(await mentioned('@João')).toEqual([])
   expect(await mentioned('@João', 'd')).toEqual(['d'])
+})
+
+test('an Agent mentioning a watcher sends one mention and a regular alert to the other reader', async () => {
+  notices.length = 0
+  const channel = await agentConversations().findOne({ sessionId: 'session' })
+
+  await notePost(
+    { ...channel!, teamId: TEAM, kind: 'channel', watcherIds: ['owner', 'daniel', 'outsider'] },
+    {
+      id: 'm2',
+      text: '@Owner',
+      metadata: {
+        version: 1,
+        source: 'agent.thread',
+        sender: { type: 'agent', id: 'bot', displayName: 'Bot' },
+        sentAt: new Date().toISOString(),
+        mentions: [{ id: 'owner', displayName: 'Owner' }],
+      },
+    },
+    true,
+  )
+  expect(notices).toEqual([
+    { users: ['owner'], kind: 'mention' },
+    { users: ['daniel'], kind: 'other' },
+  ])
 })

@@ -11,9 +11,15 @@ struct ComposerAttachment: Identifiable, Equatable, Sendable {
         case file(URL)
     }
 
-    let id = UUID()
+    let id: UUID
     let name: String
     var kind: Kind
+
+    init(id: UUID = UUID(), name: String, kind: Kind) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+    }
 
     #if canImport(UIKit)
     var thumbnail: UIImage? {
@@ -42,14 +48,22 @@ struct ComposerAttachment: Identifiable, Equatable, Sendable {
     /// later from the whole message budget, not an arbitrary per-photo cap.
     static func load(_ item: PhotosPickerItem) async -> ComposerAttachment? {
         // Videos go up as files through the transfer store, like Files picks.
-        if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+        if isMovie(item) {
             guard let movie = try? await item.loadTransferable(type: PickedMovie.self) else { return nil }
             let name = "Video." + movie.url.pathExtension.lowercased()
             return ComposerAttachment(name: name, kind: .file(movie.url))
         }
-        guard let data = try? await item.loadTransferable(type: Data.self) else { return nil }
-        guard let jpeg = ImageAttachment.jpeg(from: data) else { return nil }
+        guard let jpeg = await loadPhoto(item) else { return nil }
         return ComposerAttachment(name: "Photo", kind: .image(jpeg))
+    }
+
+    static func isMovie(_ item: PhotosPickerItem) -> Bool {
+        item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) })
+    }
+
+    static func loadPhoto(_ item: PhotosPickerItem) async -> Data? {
+        guard let data = try? await item.loadTransferable(type: Data.self), !Task.isCancelled else { return nil }
+        return ImageAttachment.jpeg(from: data)
     }
 
     static func load(pasted provider: NSItemProvider) async -> ComposerAttachment? {
@@ -87,6 +101,12 @@ struct ComposerSubmission: Sendable {
     var attachments: [ComposerAttachment]
     var queueOnly = false
     var botMentions: [String: ChannelAgent.Mention] = [:]
+    var mentions: [ComposerMention] = []
+}
+
+struct ComposerMention: Sendable, Equatable {
+    let id: String
+    let name: String
 }
 
 /// A photo's thumbnail, or a file's extension on a plain card.

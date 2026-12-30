@@ -46,7 +46,7 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
       'Esta ventana perdió el contacto con la app. Reinicia Mexerica para usar Skyberga.',
     Reconnect: 'Volver a conectar',
     'Restart Mexerica': 'Reiniciar Mexerica',
-    'Open Settings': 'Abrir Ajustes',
+    'Open Settings': 'Abrir Configuración',
     'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
       'Por ahora, Skyberga funciona en Mac y Windows. Llegará a Linux en una próxima versión.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':

@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.6 Aprovação
 
+Na Caixa de entrada do Desktop, **Resultado retido** aparece na linha de uma aprovação de fluxo quando o registro da etapa do Agente que alimenta aquela revisão indica retenção. A linha mantém o pedido de aprovação. Quem navega pelo teclado ouve o aviso ao focar **Aprovar**.
+
 No Desktop, a conversa privada de WhatsApp mostra ao dono do Agente a conta, o destinatário fixo, a mensagem de referência e o rascunho editável. **Enviar** e **Descartar** exigem clique ou foco intencional. Se a conversa ou a política mudar, **Revisar de novo** atualiza a referência sem enviar. Só um novo aceite libera o envio. Uma entrega sem confirmação nunca dispara outra tentativa.
 
 Em grupos, a lista, a conversa e a revisão mostram o mesmo código do grupo, não o nome do participante. Um código ausente ou divergente bloqueia o envio. Uma citação fica fixa: se houver mensagem mais recente, o cartão mostra as duas antes de permitir o envio. A edição fica no cartão durante uma falha temporária de leitura.
@@ -48,7 +50,7 @@ Em grupos, a lista, a conversa e a revisão mostram o mesmo código do grupo, n�
 
 ### Rascunho de resposta no Desktop
 
-Quando a pessoa volta a uma pergunta comum na conversa ou na Caixa de entrada, o formulário pode recuperar o texto e as opções da mesma versão. A linha “Rascunho de resposta recuperado” oferece “Descartar rascunho” e mantém o foco onde já estava. Uma nova versão não recupera a cópia anterior. Se a pergunta mudar enquanto a pessoa digita, avise sobre a alteração, preserve o texto no campo para revisão e limpe as escolhas. O envio exige uma nova ação. A cópia fica na memória da janela e se perde ao fechá-la. Aprovações, riscos, planos e segredos ficam fora dessa recuperação.
+Quando a pessoa volta a uma pergunta comum na conversa ou na Caixa de entrada, o formulário pode recuperar o texto e as opções da mesma versão. A linha “Rascunho de resposta recuperado” oferece “Descartar rascunho” e mantém o foco onde já estava. Uma nova versão não recupera a cópia anterior. Se a pergunta mudar enquanto a pessoa digita, avise sobre a alteração, preserve o texto no campo para revisão e limpe as escolhas. O envio exige uma nova ação. Se o envio falhar e a pessoa corrigir a resposta, a correção substitui a cópia que falhou. A cópia fica na memória da janela e se perde ao fechá-la. Aprovações, riscos, planos e segredos ficam fora dessa recuperação.
 
 ### Arquivos na resposta
 

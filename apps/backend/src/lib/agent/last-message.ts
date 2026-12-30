@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { plainText } from '@/lib/push/turn-outcome'
+import { perTranscript } from '@/mexerica/chat-list/per-transcript'
 import { newestMessagesOf } from '@/mexerica/chat-list/newest-messages'
 
 import { agentMessages } from './db/shared'
@@ -64,7 +65,7 @@ export async function lastMessage(
     .project<StoredMessage>(PREVIEW_FIELDS)
     .toArray()
 
-  return (await previews([{ conversation, message }], viewerId))[0]
+  return (await previews([{ conversation, ...summary(message) }], viewerId))[0]
 }
 
 /**
@@ -76,16 +77,12 @@ export async function lastMessagesOf(
   viewerId: string,
 ): Promise<(LastMessage | null | undefined)[]> {
   try {
-    const newest = await newestMessagesOf<StoredMessage>(conversations, {
-      shown: SHOWN,
-      limit: 1,
-      fields: PREVIEW_FIELDS,
-    })
+    const newest = await recentPreviews(conversations)
 
     return await previews(
       conversations.map((conversation) => ({
         conversation,
-        message: newest.get(conversation.sessionId)?.[0],
+        ...newest.get(conversation.sessionId),
       })),
       viewerId,
     )
@@ -97,28 +94,31 @@ export async function lastMessagesOf(
   }
 }
 
-type Newest = { conversation: Chat; message?: StoredMessage }
+const recentPreviews = perTranscript(async (rows) => {
+  const messages = await newestMessagesOf<StoredMessage>(rows, {
+    shown: SHOWN,
+    limit: 1,
+    fields: PREVIEW_FIELDS,
+  })
 
-async function previews(rows: Newest[], viewerId: string): Promise<(LastMessage | undefined)[]> {
-  const parsed = rows.map((row) => ({
-    ...row,
-    metadata: parseMessageMetadata(row.message?.metadata),
-  }))
+  return new Map(Array.from(messages, ([id, page]) => [id, summary(page[0])]))
+})
+
+type Newest = { conversation: Chat; text?: string; metadata?: MessageMetadata }
+
+async function previews(parsed: Newest[], viewerId: string): Promise<(LastMessage | undefined)[]> {
   // Only a group chat's row names its sender, so only those names are looked up.
   const named = await withCurrentAgentNames(
     parsed.filter(({ conversation }) => conversation.kind === 'channel'),
-    rows[0]?.conversation.teamId,
+    parsed[0]?.conversation.teamId,
   )
   const bySession = new Map(named.map((row) => [row.conversation.sessionId, row]))
 
   return parsed.map((row) => preview(bySession.get(row.conversation.sessionId) ?? row, viewerId))
 }
 
-function preview(
-  { conversation, message, metadata }: Newest & { metadata?: MessageMetadata },
-  viewerId: string,
-): LastMessage | undefined {
-  if (!message) return undefined
+function summary(message?: StoredMessage): Omit<Newest, 'conversation'> {
+  if (!message) return {}
   const parts = message.parts ?? []
   // An agent's reply ends with its answer, so the last text says the most.
   const text = parts
@@ -128,13 +128,33 @@ function preview(
     .at(-1)
   const files = parts.some((part) => FILE_PARTS.has(part.type as string))
 
-  if (!text && !files) return undefined
+  if (!text && !files) return {}
+  const meta = parseMessageMetadata(message.metadata)
+
+  return {
+    text: plainText(text?.slice(0, PREVIEW_CHARS) ?? ''),
+    ...(meta && {
+      metadata: {
+        version: meta.version,
+        sender: meta.sender,
+        source: meta.source,
+        sentAt: meta.sentAt,
+      },
+    }),
+  }
+}
+
+function preview(
+  { conversation, text, metadata }: Newest,
+  viewerId: string,
+): LastMessage | undefined {
+  if (text === undefined) return undefined
   const mine = metadata?.sender.id === viewerId
   const sender = conversation.kind === 'channel' && !mine ? metadata?.sender : undefined
   const from = sender && shortName(sender.type, sender.displayName)
 
   return {
-    text: plainText(text?.slice(0, PREVIEW_CHARS) ?? ''),
+    text,
     ...(from ? { from } : {}),
     ...(mine ? { mine: true as const } : {}),
   }

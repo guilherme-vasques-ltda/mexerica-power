@@ -36,6 +36,33 @@ class VoiceInputTest {
     @Test fun defaultPromptListsTheNamesToSpell() =
         assertEquals("Mexerica, Claude Code, Codex, GitHub, Linear, Slack, Discord.", DEFAULT_WHISPER_PROMPT)
 
+    @Test fun inboxRetryOnlyUpdatesTheOriginalFieldOnce() = runTest {
+        val take = Take()
+        val transport = Transport()
+        val fields = mutableListOf("First", "Second")
+        val target = ai.nuphos.android.mexerica.voice.AnswerTarget()
+        target.select(1) { fields[1] = appendDictation(fields[1], it) }
+        val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+            VoiceAccess("fixture-token", "A", { true }), target::write)
+        input.awaitingPermission()
+        input.permissionResult(true)
+        input.finish()
+        transport.result.completeExceptionally(VoiceFailure(503))
+        runCurrent()
+        assertTrue(input.canRetryAudio)
+        assertEquals(listOf("First", "Second"), fields)
+        transport.result = CompletableDeferred()
+        input.retryAudio()
+        input.retryAudio()
+        fields[0] = "Edited while waiting"
+        transport.result.complete(Transcript("words", "english"))
+        runCurrent()
+        assertEquals(listOf("Edited while waiting", "Second words"), fields)
+        assertEquals(2, transport.uploads)
+        assertNull(target.index)
+        assertFalse(take.file.exists())
+    }
+
     @Test fun duplicateFinishUploadsOnceAndOnlyAppendsText() = runTest {
         val take = Take(); val transport = Transport(); var draft = "Existing"
         val input = VoiceInput(VoiceServices(Settings(), transport, { take }, { "繁體" }), backgroundScope, VoiceAccess("fixture-token", "A", { true })) { draft = appendDictation(draft, it); true }

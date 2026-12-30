@@ -199,7 +199,7 @@ function mergeRanges(ranges: BroadcastRange[]): BroadcastRange[] {
  * API keys/tokens/JWTs/auth headers/secret assignments, and monetary values).
  * Returned ranges are sorted by `start` and strictly non-overlapping.
  */
-export function findBroadcastRanges(text: string): BroadcastRange[] {
+export function findBroadcastRanges(text: string, customTerms?: RegExp | null): BroadcastRange[] {
   if (!text) return []
   const ranges: BroadcastRange[] = []
 
@@ -236,6 +236,14 @@ export function findBroadcastRanges(text: string): BroadcastRange[] {
   for (const m of text.matchAll(CURRENCY_SUFFIX_RE)) {
     pushRange(ranges, m.index, m.index + m[0].length)
   }
+  if (customTerms) {
+    customTerms.lastIndex = 0
+    for (let m = customTerms.exec(text); m; m = customTerms.exec(text)) {
+      pushRange(ranges, m.index, customTerms.lastIndex)
+      // Two terms may overlap. Continue at the following code point, even in an astral script.
+      customTerms.lastIndex = m.index + (text.codePointAt(m.index)! > 0xffff ? 2 : 1)
+    }
+  }
 
   return mergeRanges(ranges)
 }
@@ -254,6 +262,7 @@ const WINDOW_CONTEXT = 1024
 export function scanBroadcastWindow(
   text: string,
   from: number,
+  customTerms?: RegExp | null,
 ): { ranges: BroadcastRange[]; next: number } {
   const to = Math.min(from + WINDOW_LENGTH, text.length)
   const last = to === text.length
@@ -262,7 +271,7 @@ export function scanBroadcastWindow(
   const ownTo = last ? to : next + WINDOW_CONTEXT
   const ranges: BroadcastRange[] = []
 
-  for (const range of findBroadcastRanges(text.slice(from, to))) {
+  for (const range of findBroadcastRanges(text.slice(from, to), customTerms)) {
     const start = Math.max(range.start + from, ownFrom)
     let end = range.end + from
 
@@ -279,6 +288,11 @@ export function scanBroadcastWindow(
 }
 
 /** Returns true if `text` contains at least one sensitive range. */
-export function hasBroadcastMatch(text: string): boolean {
+export function hasBroadcastMatch(text: string, customTerms?: RegExp | null): boolean {
+  if (customTerms) {
+    customTerms.lastIndex = 0
+    if (customTerms.test(text)) return true
+  }
+
   return findBroadcastRanges(text).length > 0
 }

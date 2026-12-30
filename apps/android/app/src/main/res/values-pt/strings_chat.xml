@@ -229,4 +229,6 @@
     <string name="chat_image_file_options">Opções do arquivo</string>
     <string name="chat_image_copy_name">Copiar nome do arquivo</string>
     <string name="chat_share_in_this_task">Neste trabalho</string>
+    <string name="attachment_ref_image">Imagem %1$d</string>
+    <string name="attachment_ref_video">Vídeo %1$d</string>
 </resources>

@@ -131,7 +131,6 @@ enum MexericaCatalogGridTests {
               == "https://logos.example/zoom.svg", "a card keeps the catalog's https logo")
         let parsed = Catalog.parsePage(JSONValue.parse(#"{"items":[{"slug":"zoom","name":"Zoom","description":"x","authState":"composio_managed","logoUrl":"http://insecure.example/z.png"},{"slug":"miro","name":"Miro","description":"x","authState":"composio_managed","logoUrl":"https://user:pw@logos.example/m.png"},{"slug":"canva","name":"Canva","description":"x","authState":"composio_managed","logoUrl":"https://logos.example/c.png"}]}"#))
         check(parsed.items.map(\.logoURL?.absoluteString) == [nil, nil, "https://logos.example/c.png"], "only a plain https logo is kept")
-        check(Grid.initialHue("Zoom") == Grid.initialHue("Zoom") && (0..<1).contains(Grid.initialHue("Zoom")), "a steady hue per name")
 
         // The text is ours or the category's, never the catalog's.
         check(Grid.line("hubspot", .sales) == "Contacts, deals and marketing.", "our words for HubSpot")

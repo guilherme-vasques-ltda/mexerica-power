@@ -4,6 +4,7 @@ import { ObjectId as MongoObjectId } from 'mongodb'
 import { mapTeam, mapUser, teams, users } from '@/lib/identity/shared'
 import { inTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { guardTeamJoin } from '@/mexerica/plugins/private-bots'
+import { readOnce } from '@/mexerica/request-reads/reads'
 
 import type { NuphosTeamDoc } from '@/lib/identity/shared'
 import type {
@@ -263,16 +264,18 @@ async function getNuphosTeamMembership(
 ): Promise<TeamMembership | null> {
   if (!MongoObjectId.isValid(userId) || !MongoObjectId.isValid(teamId)) return null
   const userObjectId = new MongoObjectId(userId)
-  const team = await teams().findOne({
-    _id: new MongoObjectId(teamId),
-    deletedAt: { $exists: false },
-    members: {
-      $elemMatch: {
-        userId: userObjectId,
-        deletedAt: { $exists: false },
+  const team = await readOnce(`membership:${teamId}:${userId}`, () =>
+    teams().findOne({
+      _id: new MongoObjectId(teamId),
+      deletedAt: { $exists: false },
+      members: {
+        $elemMatch: {
+          userId: userObjectId,
+          deletedAt: { $exists: false },
+        },
       },
-    },
-  })
+    }),
+  )
 
   if (!team) return null
   const member = team.members.find((m) => m.userId.equals(userObjectId) && !m.deletedAt)

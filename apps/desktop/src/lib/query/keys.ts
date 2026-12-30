@@ -25,6 +25,14 @@ export const queryKeys = {
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
+  githubPull: (teamId: string, installationId: number, repo: string, pullNumber: number) =>
+    [
+      ...queryKeys.team(teamId),
+      accountScoped('github-pull'),
+      installationId,
+      repo,
+      pullNumber,
+    ] as const,
   gitlabNamespaces: (teamId: string) =>
     [...queryKeys.teamResources(teamId), 'gitlab-namespaces'] as const,
   databaseConnections: (teamId: string) =>

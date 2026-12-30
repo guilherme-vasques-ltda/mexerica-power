@@ -3,7 +3,7 @@
     <string name="mx_tool_rename_conversation">เปลี่ยนชื่อการสนทนา</string>
     <string name="mx_tool_list_recent_conversations">แสดงรายการการสนทนาล่าสุด</string>
     <string name="mx_tool_read_conversation">อ่านการสนทนา</string>
-    <string name="mx_tool_update_self">อัปเดต เอเจนต์ นี้</string>
+    <string name="mx_tool_update_self">อัปเดตเอเจนต์นี้</string>
     <string name="mx_tool_create_bot">สร้างเอเจนต์</string>
     <string name="mx_tool_transcribe_media">ถอดความเสียงหรือวิดีโอ</string>
     <string name="mx_tool_translate_text">แปลข้อความ</string>

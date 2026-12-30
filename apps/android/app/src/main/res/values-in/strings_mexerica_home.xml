@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Ganti nama sesi</string>
     <string name="mexerica_home_delete">Hapus</string>
     <string name="mexerica_home_delete_title">Hapus sesi %1$s?</string>
-    <string name="mexerica_home_delete_body">Agen-botnya kembali ke Agen saya. Tidak ada Agen yang dihapus</string>
+    <string name="mexerica_home_delete_body">Agennya kembali ke Agen saya. Tidak ada Agen yang dihapus</string>
     <string name="mexerica_home_section_name">Nama</string>
     <string name="mexerica_home_section_placeholder">Mis.: Toko, Klien, Pribadi</string>
     <string name="mexerica_home_create">Buat</string>

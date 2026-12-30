@@ -172,7 +172,7 @@ export const AssistantMessage = memo(
 
         return <MemoryIngestPartView key={partKey} part={p} teamId={teamId} />
       }
-      if (p.type === 'memory-provenance') {
+      if (p.type === 'memory-provenance' || p.type === 'data-personal-memory-recall') {
         return <MemoryProvenancePartView key={partKey} part={p} teamId={teamId} />
       }
       if (p.type === 'data-steering') {

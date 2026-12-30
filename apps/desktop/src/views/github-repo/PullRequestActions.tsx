@@ -31,10 +31,12 @@ type ReviewHead = { sha: string; status: 'confirmed' | 'changed' | 'rejected' }
 export function PullRequestActions({
   pull,
   pullRef,
+  canUseCurrentVersion,
   onChanged,
 }: {
   pull: GithubPRDetail
   pullRef: GithubPullRef
+  canUseCurrentVersion: boolean
   onChanged: () => void
 }) {
   // undefined while checking, null when gh is missing or signed out.
@@ -89,10 +91,11 @@ export function PullRequestActions({
   }
 
   const disabled = !viewer || busy
+  const actionsDisabled = disabled || !canUseCurrentVersion
   const verifiedHead = isGithubCommitSha(pullRef.headSha)
   const versionNeedsConfirmation =
     reviewHead.sha !== pullRef.headSha || reviewHead.status !== 'confirmed'
-  const decisionsDisabled = disabled || !verifiedHead || versionNeedsConfirmation
+  const decisionsDisabled = actionsDisabled || !verifiedHead || versionNeedsConfirmation
   const isAuthor = viewer?.login === pull.author
   const open = pull.state === 'open' && !pull.merged
   const [actingBefore, actingAfter] = t('Acting as {login} through your GitHub CLI').split(
@@ -147,7 +150,7 @@ export function PullRequestActions({
             <Button
               variant="secondary"
               size="sm"
-              disabled={disabled}
+              disabled={actionsDisabled}
               onClick={() => setReviewHead({ sha: pullRef.headSha, status: 'confirmed' })}
             >
               {t('Confirm current version')}
@@ -209,7 +212,7 @@ export function PullRequestActions({
           <Button
             variant="primary"
             size="sm"
-            disabled={disabled || !body.trim()}
+            disabled={actionsDisabled || !body.trim()}
             onClick={() =>
               void run(t('Comment posted'), t('Comment not posted'), () =>
                 api.githubCliComment(pullRef, body),
@@ -227,7 +230,7 @@ export function PullRequestActions({
             value={method}
             onValueChange={(value) => setMethod(value as GithubMergeMethod)}
             options={MERGE_METHODS}
-            disabled={disabled}
+            disabled={actionsDisabled}
             ariaLabel={t('Merge method')}
             className="w-48"
             triggerClassName="h-8"

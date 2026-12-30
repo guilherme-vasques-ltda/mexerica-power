@@ -192,6 +192,38 @@ test('a guide is navigable by section without sending the whole manual', async (
   expect(await read('999')).toBe(list)
 })
 
+test('a guide section brings the names on the person’s own screen, without a remote lookup', async () => {
+  const ask = (locale: string) =>
+    MEXERICA_DOCS_TOOL.read(
+      { actor: { locale } },
+      { doc: 'client-surfaces', section: 'Find an Appearance setting on Desktop' },
+      () => {
+        throw new Error('offline')
+      },
+    )
+
+  expect(await ask('pt-BR')).toMatchObject({
+    source: 'bundled',
+    labels: {
+      Settings: 'Configurações',
+      Appearance: 'Aparência',
+      'Time format': 'Formato da hora',
+      '24-hour': '24 horas',
+      'Tips while you wait': 'Dicas durante a espera',
+    },
+    labelsNote: expect.stringContaining('current choices are unknown'),
+  })
+  expect(await ask('es_MX')).toMatchObject({ labels: { Appearance: 'Apariencia' } })
+  expect((await ask('en')).labels).toBeUndefined()
+  expect((await ask('xx')).labels).toBeUndefined()
+  const index = await MEXERICA_DOCS_TOOL.read(
+    { actor },
+    { doc: 'client-surfaces', section: 'list' },
+  )
+
+  expect(index.labels).toBeUndefined()
+})
+
 test('the Wiki guide distinguishes a live lookup from changing a publication', async () => {
   const guide = await MEXERICA_DOCS_TOOL.read(
     { actor },

@@ -212,9 +212,9 @@ export function useAnswerFailure(requestId: string): string | undefined {
  * The team's waiting conversations: the one listing the badge counts and the Inbox lists,
  * polled also in the background. A new `reloadKey` reloads it at once.
  */
-export function useInboxListing(teamId: string, reloadKey?: unknown, includeOnboarding = false) {
+export function useInboxListing(teamId: string, reloadKey?: unknown) {
   const listing = useQuery({
-    ...inboxListingQuery(teamId, includeOnboarding),
+    ...inboxListingQuery(teamId),
     refetchInterval: INBOX_POLL_MS,
     // A retry would pause until the window is focused; the next poll is the retry.
     retry: false,
@@ -237,7 +237,7 @@ export function useInboxCount(
   teamId: string,
   chats: readonly AgentConversation[] | undefined,
 ): number {
-  const { data: listing, dataUpdatedAt } = useInboxListing(teamId, undefined, true)
+  const { data: listing, dataUpdatedAt } = useInboxListing(teamId)
   const onDevice = useAnsweredOnDevice()
   const picks = useAgentAvatarPicks()
   const states = useAgentRuntimeStates()

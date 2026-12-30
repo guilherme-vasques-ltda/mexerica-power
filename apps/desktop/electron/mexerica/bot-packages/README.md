@@ -31,7 +31,7 @@ catalog.ts           Os pacotes oferecidos
 3. Num pacote novo, inclua em `catalog.ts`.
 4. Rode `pnpm test`.
 
-No pacote `mexerica-motion`, os arquivos de `skills/estudio/motor/` têm um sufixo `.txt` para que as ferramentas do Desktop os tratem como texto. O `pack.ts` retira esse sufixo dos arquivos `.mjs`, `.js`, `.py` e `.html` ao montar `files.json`. O Bot os lê pelos nomes originais. A versão 2.0.0 permite preparar e revisar uma ficha por cena na conversa direta do Desktop.
+No pacote `mexerica-motion`, os arquivos de `skills/estudio/motor/` têm um sufixo `.txt` para que as ferramentas do Desktop os tratem como texto. O `pack.ts` retira esse sufixo dos arquivos `.mjs`, `.js`, `.py` e `.html` ao montar `files.json`. O Bot os lê pelos nomes originais. A versão 2.0.0 permite preparar e revisar uma ficha por cena na conversa direta do Desktop. A 2.1.0 envia os pedidos à fal.ai pelo servidor, com a chave salva em Configurações e um passe curto (`fal_key_use`), sem pedir `FAL_KEY`. O servidor só envia depois que a pessoa aprova o cartão do lote.
 
 - `/demo ficha` abre a demonstração de quatro segundos descrita em `skills/storyboard/SKILL.md`. Em roteiros gerais, use `cenas[].ficha`. No SAMBA, use `fichas` com o ID de cada plano. A função de câmera é descritiva. Apenas os projetos gerais aceitam a máscara de texto.
 - `/volume` orienta o estudo em Blender. O Desktop não executa o arquivo Python. A importação do projeto aceita apenas os tipos de mídia do Estúdio.
