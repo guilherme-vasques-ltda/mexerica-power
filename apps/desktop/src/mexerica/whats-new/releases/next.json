@@ -885,6 +885,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "The Director no longer repeats a completed check on the same private request just because new automatic activity appeared.",
+        "pt-BR": "O Diretor não repete uma conferência concluída no mesmo pedido privado só porque apareceu uma atividade automática.",
+        "pt-PT": "O Diretor não repete uma verificação concluída no mesmo pedido privado só porque surgiu atividade automática.",
+        "es": "El Director ya no repite una revisión terminada de la misma solicitud privada solo porque apareció actividad automática.",
+        "es-AR": "El Director ya no repite una revisión terminada del mismo pedido privado solo porque apareció actividad automática.",
+        "fr": "Le Directeur ne répète plus une vérification terminée sur la même demande privée après une simple activité automatique.",
+        "it": "Il Direttore non ripete più un controllo concluso sulla stessa richiesta privata per il solo fatto che è comparsa un’attività automatica.",
+        "de": "Der Direktor wiederholt eine abgeschlossene Prüfung derselben privaten Anfrage nicht mehr nur wegen einer neuen automatischen Aktivität.",
+        "pl": "Dyrektor nie powtarza już zakończonej kontroli tego samego prywatnego zgłoszenia tylko dlatego, że pojawiła się automatyczna aktywność.",
+        "ru": "Директор больше не повторяет завершённую проверку той же личной просьбы только из-за новой автоматической активности.",
+        "uk": "Директор більше не повторює завершену перевірку того самого приватного запиту лише через нову автоматичну активність.",
+        "id": "Direktur tidak lagi mengulang pemeriksaan yang sudah selesai untuk permintaan pribadi yang sama hanya karena ada aktivitas otomatis baru.",
+        "ja": "自動の動きがあっただけでは、ディレクターが同じ非公開の依頼をもう一度確認することはありません。",
+        "ko": "자동 활동이 새로 생겼다는 이유만으로 디렉터가 확인을 마친 같은 비공개 요청을 다시 확인하지 않습니다.",
+        "zh-CN": "仅有新的自动活动时，主管不会重复检查同一个已检查的私人请求。",
+        "zh-TW": "只有新的自動活動時，主管不會重複檢查同一個已檢查的私人請求。",
+        "th": "ผู้อำนวยการจะไม่ตรวจคำขอส่วนตัวเดิมซ้ำเมื่อการตรวจเสร็จแล้ว เพียงเพราะมีกิจกรรมอัตโนมัติใหม่",
+        "hi": "केवल नई स्वचालित गतिविधि होने पर डायरेक्टर उसी निजी अनुरोध की पूरी हो चुकी जाँच नहीं दोहराता।",
+        "bn": "শুধু নতুন স্বয়ংক্রিয় কার্যকলাপ দেখা দিলে ডিরেক্টর একই ব্যক্তিগত অনুরোধের শেষ হওয়া যাচাই আবার করে না।",
+        "ur": "صرف نئی خودکار سرگرمی کی وجہ سے ڈائریکٹر اسی نجی درخواست کی مکمل شدہ جانچ نہیں دہراتا۔",
+        "gn": "Pe Mohendaha ndohechajeýi peteĩ jerure ñemigua ohechámava oiko haguére peteĩ tembiapo ijeheguíva añoite."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Find a setting by typing just the start of each word, in any order.",

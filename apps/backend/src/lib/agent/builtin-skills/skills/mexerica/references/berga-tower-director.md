@@ -90,6 +90,10 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - On Desktop, **Activity** explains the reason recorded for each check, such as quiet hours, Focus mode, the daily model-check limit, the AI usage limit, no available model, or an error. Any partial summary stays with that check alongside the links to jobs it found.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
 
+### What makes a stalled job eligible again
+
+The Director may evaluate a private stalled job when its owner writes a new message. A completed check still counts when it leaves no suggestion. Automatic activity can appear in the summary without reopening a check. A temporary failure allows up to two later retries within the Director's limits.
+
 ## Ask for advice in private Berga
 
 On Desktop, choose **Ask for advice** to compare alternatives without leaving Berga. For one specialist’s opinion, use a single consultation. To work with that specialist directly, choose to continue privately. Keep any existing draft. The Council is a private background review, with no new contact or group.
