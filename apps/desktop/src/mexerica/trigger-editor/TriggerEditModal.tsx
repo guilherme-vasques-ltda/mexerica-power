@@ -190,11 +190,13 @@ function TriggerEditForm({
 
       return false
     }
-    const precheck = pageWatch.precheck()
+    const watch = pageWatch.preparePrecheck()
+
+    if (!watch.ok) return false
     const patch = gate.save(result.patch)
 
-    if (!patch || precheck === false) return false
-    if (precheck !== undefined) patch.precheck = precheck
+    if (!patch) return false
+    if (watch.precheck !== undefined) patch.precheck = watch.precheck
     if (!Object.keys(patch).length) return false
     saving.current = true
     try {

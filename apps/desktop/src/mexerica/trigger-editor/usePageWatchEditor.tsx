@@ -51,22 +51,21 @@ export function usePageWatchEditor(teamId: string, disabled: boolean, trigger?: 
   return {
     changed,
     active: visible && isWatching,
-    /** False stops the save. Undefined leaves the saved setting alone. */
-    precheck(): AgentTriggerPageWatch | null | false | undefined {
-      if (!changed) return undefined
+    preparePrecheck(): { ok: true; precheck?: AgentTriggerPageWatch | null } | { ok: false } {
+      if (!changed) return { ok: true }
       if (!shown) {
         toast.error(t('Could not change the check'), t('Check your connection and try again.'))
 
-        return false
+        return { ok: false }
       }
-      if (value === null) return null
+      if (value === null) return { ok: true, precheck: null }
       const input = pageWatchInput(value)
 
-      if (input) return input
+      if (input) return { ok: true, precheck: input }
       toast.error(t('Use an https:// address, without a user or password in it.'))
       address.current?.focus()
 
-      return false
+      return { ok: false }
     },
     field: visible ? (
       <div className="space-y-2 border-t border-line-control pt-4">

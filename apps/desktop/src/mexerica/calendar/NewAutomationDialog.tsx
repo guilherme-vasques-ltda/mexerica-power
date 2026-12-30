@@ -127,10 +127,12 @@ export function NewAutomationDialog({
 
       return
     }
-    const precheck = !copy && !suggested ? pageWatch.precheck() : undefined
+    if (!copy && !suggested) {
+      const watch = pageWatch.preparePrecheck()
 
-    if (precheck === false) return
-    if (precheck) result.input.precheck = precheck
+      if (!watch.ok) return
+      if (watch.precheck) result.input.precheck = watch.precheck
+    }
     saving.current = true
 
     try {
