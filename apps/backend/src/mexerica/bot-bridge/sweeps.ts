@@ -2,6 +2,7 @@ import { logError } from '@/lib/observability'
 
 import { serveDueAgents } from './agent-sweep'
 import { ringDueBells } from './bell'
+import { revokeBlockedTeamLinks } from './team-block'
 
 const TICK_MS = 5_000
 
@@ -33,7 +34,8 @@ function startSweep(
 }
 
 /** The external Bots' background work: Grok's notices and the Capy and Devin chats. */
-export function startBridgeSweeps(options: SweepOptions): () => void {
+export async function startBridgeSweeps(options: SweepOptions): Promise<() => void> {
+  await revokeBlockedTeamLinks(options.disabledTeams)
   const stops = [
     startSweep(options, ringDueBells, 'Bot bridge bell sweep failed'),
     startSweep(options, serveDueAgents, 'External agent sweep failed'),

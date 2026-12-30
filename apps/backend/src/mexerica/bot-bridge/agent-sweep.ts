@@ -5,7 +5,7 @@ import { logError } from '@/lib/observability'
 
 import { AgentApiError, agentClients } from './agent-clients'
 import { account, agentProviders } from './agents'
-import { bridgeLinks, channelGuard, channelText, hash, member } from './store'
+import { bridgeLinks, channelGuard, channelText, hash, member, unavailable } from './store'
 import { append } from './turns'
 
 import type { AgentProvider } from './agent-clients'
@@ -42,7 +42,8 @@ async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
 /** One pass for one chat: send what waits, then bring back what the agent answered. */
 export async function serveAgent(link: Due) {
   const scope = { teamId: link.teamId, userId: link.userId }
-  const mine = { _id: link._id, 'agent.claim': link.agent.claim }
+  const mine = { _id: link._id, 'agent.claim': link.agent.claim, revoked: { $ne: true as const } }
+  const stillClaimed = () => bridgeLinks().findOne(mine, { projection: { _id: 1 } })
   const release = { 'agent.claim': '', 'agent.claimUntil': '' } as const
   const grant = link.grants.find((item) => item.kind === 'direct' && !item.paused)
   const now = new Date()
@@ -63,6 +64,7 @@ export async function serveAgent(link: Due) {
 
     for (const turn of link.turns) {
       if (turn.state !== 'pending' || turn.epoch !== grant.epoch || turn.expiresAt <= now) continue
+      if (!(await stillClaimed())) return
       const sent = await client.send(saved, { remoteId, cursor: start }, turn.text, turn.id)
 
       remoteId = sent.remoteId
@@ -79,6 +81,7 @@ export async function serveAgent(link: Due) {
         },
       )
     }
+    if (!(await stillClaimed())) return
     const { items, cursor, stopped } = await client.read(saved, { remoteId, cursor: start })
 
     if (items.length) {
@@ -99,6 +102,13 @@ export async function serveAgent(link: Due) {
           guard,
           async (session) => {
             await member(scope, session)
+            const claimed = await bridgeLinks().updateOne(
+              mine,
+              { $currentDate: { seenAt: true } },
+              { session },
+            )
+
+            if (!claimed.matchedCount) throw unavailable()
           },
         )
     }

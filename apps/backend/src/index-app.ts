@@ -364,9 +364,9 @@ let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
+  stopBellSweep = await startBridgeSweeps(config.botBridge)
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
-  stopBellSweep = startBridgeSweeps(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()

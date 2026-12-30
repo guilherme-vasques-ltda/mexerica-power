@@ -190,7 +190,7 @@ async function handle(link: Due) {
   const waiting = active.filter((turn) => canFetch(turn, now))
   const ids = waiting.map((turn) => turn.id)
   const step = nextStep(bell, ids, now)
-  const mine = { _id: link._id, 'bell.claim': bell.claim }
+  const mine = { _id: link._id, 'bell.claim': bell.claim, revoked: { $ne: true as const } }
   const release = { 'bell.claim': '', 'bell.claimUntil': '', 'bell.test': '' } as const
 
   if (step === 'settle') {
@@ -224,6 +224,7 @@ async function handle(link: Due) {
 
     return
   }
+  if (!(await bridgeLinks().findOne(mine, { projection: { _id: 1 } }))) return
   const sent = await ring(bell, Math.max(waiting.length, 1))
   const acceptedAt = new Date()
   const track = sent.ok && ids.length > 0
