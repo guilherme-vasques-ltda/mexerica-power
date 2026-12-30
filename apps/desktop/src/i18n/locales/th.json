@@ -8706,6 +8706,7 @@
   "Publish {name} to GitHub": "เผยแพร่ {name} ไปยัง GitHub",
   "Published": "เผยแพร่แล้ว",
   "Published Wiki page": "หน้า Wiki ที่เผยแพร่แล้ว",
+  "Published in {conversation}": "โพสต์ใน {conversation} แล้ว",
   "Published on the web": "เผยแพร่บนเว็บแล้ว",
   "Published pages": "หน้าที่เผยแพร่แล้ว",
   "Published pages are not available right now. Try again.": "หน้าที่เผยแพร่ใช้งานไม่ได้ในขณะนี้ ลองอีกครั้ง",

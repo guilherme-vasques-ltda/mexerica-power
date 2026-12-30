@@ -8706,6 +8706,7 @@
   "Publish {name} to GitHub": "{name} を GitHub に公開",
   "Published": "公開済み",
   "Published Wiki page": "公開済みの Wiki ページ",
+  "Published in {conversation}": "{conversation} に投稿済み",
   "Published on the web": "Webで公開中",
   "Published pages": "公開済みのページ",
   "Published pages are not available right now. Try again.": "公開ページは現在利用できません。もう一度お試しください。",

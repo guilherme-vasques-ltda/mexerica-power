@@ -26,6 +26,8 @@ export type NewsRun = {
   result?: NewsRunResult
   /** Why there was no news, in the agent's words. The owner's alone to read. */
   reason?: string
+  /** First confirmed in-app post from this run. Never serialized directly. */
+  receiptChannelId?: string
 }
 
 /** Runs kept per automation, the latest ones. */
