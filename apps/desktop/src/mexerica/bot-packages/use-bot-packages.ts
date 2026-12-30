@@ -5,6 +5,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { useBotTopicOf } from '../bot-topics/topicOf'
+import { cachedSwitch } from '../cached-switch'
 import { catalogStartRoute } from '../composio/contract'
 import {
   useCatalogCapabilities,
@@ -24,6 +25,8 @@ import type { PackageAnswer, PackageItem, PackageNote } from './contract'
 
 const PATH = '/agent/mexerica-bot-packages'
 const OFFER_MS = 5 * 60 * 1000
+
+export const packageRoutineReview = cachedSwitch('mexerica.bot-packages.routine-review')
 
 function bodyOf(answer: PackageAnswer): unknown {
   if (!answer.ok)

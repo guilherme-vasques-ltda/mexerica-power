@@ -11,10 +11,10 @@ import { ReadFailed } from '../whatsapp/ReadFailed'
 import { isNewer } from './contract'
 import { InstalledRoutineChecks } from './InstalledRoutineChecks'
 import { Requirements } from './Requirements'
-import { packageRoutineReview, routineHint } from './RoutineChecks'
 import { packageText } from './texts'
 import { useAddPackage } from './use-add-package'
 import {
+  packageRoutineReview,
   useInstalledPackages,
   useRoutineReviewOffer,
   useUpdateBotPackage,
@@ -162,7 +162,7 @@ export function BotPackageDialog({
         {installed.length > 0 && (
           <section className="space-y-2" aria-label={packageText.have()}>
             <h4 className="font-medium">{packageText.have()}</h4>
-            {review && <p className="text-xs text-tertiary">{routineHint()}</p>}
+            {review && <p className="text-xs text-tertiary">{packageText.routineHint()}</p>}
             <ul className="space-y-2">
               {installed.map((bot) => (
                 <li

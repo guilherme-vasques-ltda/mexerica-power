@@ -77,8 +77,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
       ...fields,
       _id: new ObjectId(),
     })
+    const draftsTrigger = makeRoutine(drafts)
     const triggers = [
-      makeRoutine(drafts),
+      draftsTrigger,
       makeRoutine(voice, { teamId: 'another-team' }),
       makeRoutine(voice, { userId: 'another-owner' }),
       makeRoutine(voice, { targetSessionId: 'another-agent' }),
@@ -108,7 +109,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
           routines: [...HUMANANA_ROUTINE_KEYS],
         }),
       ).toEqual([
-        { key: drafts, state: 'off', id: ids[0], name: 'My renamed routine' },
+        {
+          key: drafts,
+          state: 'off',
+          id: draftsTrigger._id.toHexString(),
+          name: 'My renamed routine',
+        },
         { key: voice, state: 'unverified' },
       ])
     } finally {

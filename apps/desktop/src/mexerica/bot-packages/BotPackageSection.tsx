@@ -11,9 +11,10 @@ import { ReadFailed } from '../whatsapp/ReadFailed'
 
 import { isNewer, mergeNotes } from './contract'
 import { Requirements } from './Requirements'
-import { RoutineChecks, packageRoutineReview, routineHint } from './RoutineChecks'
+import { RoutineChecks } from './RoutineChecks'
 import { packageText } from './texts'
 import {
+  packageRoutineReview,
   useBotPackage,
   useBotPackages,
   useSaveNotes,
@@ -96,7 +97,7 @@ export function BotPackageSection({
         {showRoutines && own.routineChecks.length > 0 && (
           <section className="space-y-2" aria-label={packageText.routines()}>
             <h4 className="text-xs font-medium text-secondary">{packageText.routines()}</h4>
-            <p className="text-xs text-tertiary">{routineHint()}</p>
+            <p className="text-xs text-tertiary">{packageText.routineHint()}</p>
             <RoutineChecks
               key={bot}
               bot={bot}

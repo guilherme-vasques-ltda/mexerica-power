@@ -3,15 +3,10 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { openBotEditor } from '../bot-settings/openBotEditor'
-import { cachedSwitch } from '../cached-switch'
 import { TriggerEditModal } from '../trigger-editor/TriggerEditModal'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 
 import type { RoutineCheck } from './contract'
-
-export const packageRoutineReview = cachedSwitch('mexerica.bot-packages.routine-review')
-export const routineHint = () =>
-  t('Both routines need Gmail. Check the account before turning them on.')
 
 const titles: Readonly<Record<string, () => string>> = {
   'rascunhos-do-dia': () => t('Daily drafts'),
