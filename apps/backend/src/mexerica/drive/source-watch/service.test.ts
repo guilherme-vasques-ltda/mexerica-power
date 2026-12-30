@@ -82,6 +82,7 @@ function inMemory(): SourceWatchStore {
 
 async function fixture() {
   const base = researchDeps()
+
   await base.choices.setActive(MAKER, 'exa')
   await base.choices.allowBot(MAKER, 'exa', BOT.sessionId, true)
   base.state.answer = () => render(original)

@@ -101,7 +101,7 @@ export async function showWatch(deps: WatchDeps, owner: WatchOwner, id: string) 
 }
 
 export async function createWatch(deps: WatchDeps, owner: WatchOwner, input: CreateWatch) {
-  const documentIds = [...new Set(input.documentIds)].sort()
+  const documentIds = [...new Set(input.documentIds)].sort((a, b) => a.localeCompare(b))
   const context = fingerprint(input.statement)
 
   if (!context)

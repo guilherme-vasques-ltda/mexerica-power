@@ -75,7 +75,7 @@ export function findProposal(text: string, context: string, previous: string[], 
   const found = quantity(match.excerpt)
   const position = found?.index
 
-  if (start < 0 || text.indexOf(match.excerpt, start + 1) >= 0 || !found || position === undefined)
+  if (start < 0 || text.includes(match.excerpt, start + 1) || !found || position === undefined)
     return null
   const replacement =
     match.excerpt.slice(0, position) +

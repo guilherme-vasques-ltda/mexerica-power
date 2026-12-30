@@ -27,6 +27,7 @@ export type SourceWatch = WatchOwner & {
 export const sourceWatches = () => db().collection<SourceWatch>('mexerica_drive_source_watches')
 
 let indexes: Promise<unknown> | undefined
+
 function ready() {
   indexes ??= Promise.all([
     sourceWatches().createIndex({ userId: 1, teamId: 1, createdAt: -1 }),
@@ -52,6 +53,7 @@ export const mongoSourceWatches = {
   async create(watch: SourceWatch) {
     await ready()
     let created = false
+
     await countedUpsert(async () => {
       const result = await sourceWatches().updateOne(
         { _id: watch._id },

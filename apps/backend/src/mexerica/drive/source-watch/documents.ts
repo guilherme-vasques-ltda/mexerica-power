@@ -87,6 +87,7 @@ export function watchDocuments(ctx: BotStorageContext) {
         .toArray()
 
       if (rows.length !== ids.length) return null
+
       return (await hasPublicDraftLinks(owner.teamId, owner.userId, rows)) ? null : rows
     },
     read: (row: DocumentRow) => readContent(ctx, row.teamId, row.head),

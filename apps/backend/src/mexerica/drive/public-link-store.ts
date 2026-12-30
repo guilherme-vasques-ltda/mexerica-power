@@ -70,6 +70,7 @@ export async function insertLink(
       },
       { upsert: true, returnDocument: 'after', session },
     )
+
   if (!protectPersonalDrafts) return (await write()) as PublicLink
   const saved: { link?: PublicLink } = {}
 
