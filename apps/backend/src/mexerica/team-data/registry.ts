@@ -131,6 +131,14 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) =>
       memberBlocks().deleteMany({ $or: [{ userId }, { memberId: userId }] }),
   },
+  {
+    collection: 'mexerica_group_subjects',
+    holds: 'Topics and messages shared with the members of a group conversation',
+    exported: false,
+    why: 'The compatible team ZIP does not carry group subject messages',
+    eraseTeam: (teamId) => collection('mexerica_group_subjects').deleteMany({ teamId }),
+    eraseAccount: (senderId) => collection('mexerica_group_subjects').deleteMany({ senderId }),
+  },
   ...PERSONAL_WORK_TEAM_DATA,
   PROTOTYPES_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,

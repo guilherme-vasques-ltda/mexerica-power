@@ -34,3 +34,10 @@ Configured by a team Admin under **Settings → General → Meeting bots** (BYOK
 - **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Agents in shared channels, and mention `@` participants.
 - **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.
 - **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Agents draft replies and **you always publish them manually**.
+
+
+## Group topics on Desktop
+
+Members can open **Topics** in a group's title bar, name a subject and choose **Create**. A new topic starts with an empty conversation. Choose **General** to return to the main group conversation. Only current group members can open the topic history. A removed member regains access if invited back to the group.
+
+This pilot supports text between people on Desktop. Agents do not receive or respond to messages sent to a topic. Use **General** to talk to an agent. Topics do not appear on mobile, external channels, global search or the team ZIP. If the server has turned off group topics, the **Topics** button is hidden.

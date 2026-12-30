@@ -4,6 +4,10 @@ import { accountScoped } from '../../app/accountStorage.ts'
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
+  groupSubjects: (teamId: string, userId: string, channelId: string) =>
+    [...queryKeys.team(teamId), 'group-subjects', userId, channelId] as const,
+  subjectMessages: (teamId: string, userId: string, channelId: string, subjectId: string) =>
+    [...queryKeys.groupSubjects(teamId, userId, channelId), subjectId, 'messages'] as const,
   topicResults: (
     teamId: string,
     userId: string,

@@ -136,3 +136,7 @@ Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa 
 ## Voltar à última mensagem no Desktop
 
 Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.
+
+### Assuntos em grupos no Desktop
+
+No cabeçalho do grupo, **Assuntos** abre uma lista com botão **Geral** para voltar à conversa principal. Para abrir um assunto vazio, dê um nome e escolha **Criar**. Cada assunto mostra suas próprias mensagens em ordem e permite carregar as anteriores. Os membros atuais do grupo têm acesso ao conteúdo, inclusive depois de serem convidados novamente. Neste piloto, só pessoas participam e só no Desktop. Use o mesmo diálogo e os mesmos botões das demais conversas e mantenha a digitação com a direção do idioma.

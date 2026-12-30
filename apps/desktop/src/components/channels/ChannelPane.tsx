@@ -27,6 +27,7 @@ import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpT
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { SpecialistChoice } from '../../mexerica/specialist-choice/SpecialistChoice'
 import { WikiQuotePopover } from '../../mexerica/wiki/WikiQuotePopover'
+import { GroupSubjectsButton } from '../../mexerica/group-subjects/GroupSubjectsButton'
 import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
@@ -575,6 +576,15 @@ export function ChannelPane({
           <>
             {games.trigger}
             {motion.trigger}
+            {detail?.group === true && (
+              <GroupSubjectsButton
+                key={`${teamId}:${channelId}:${user.id}`}
+                teamId={teamId}
+                channelId={channelId}
+                userId={user.id}
+                visible={visible}
+              />
+            )}
             <ChatSummaryButton
               teamId={teamId}
               sessionId={channelId}

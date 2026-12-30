@@ -41,6 +41,7 @@ import { instrumentApi } from './lib/instrumentApi.ts'
 import { withStepUp } from './lib/stepUp.ts'
 
 import type { WindowBotBridgeApi } from '../shared/mexerica/bot-bridge.ts'
+import type { WindowGroupSubjectsApi } from '../shared/mexerica/group-subjects'
 import type { WindowMobileSimulatorApi } from '../shared/mexerica/mobile-simulator.ts'
 import type { AgentTriggerActionsApi } from './api/agent-trigger-types.ts'
 import type { WindowBootApi } from './api/boot-api.ts'
@@ -91,6 +92,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface Window {
     api: WindowBotBridgeApi &
+      WindowGroupSubjectsApi &
       WindowK8sApi &
       WindowAppApi &
       WindowTeamApi &

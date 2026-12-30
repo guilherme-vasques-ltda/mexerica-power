@@ -66,6 +66,7 @@ import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
 import { agent } from './agent/router'
 import { createBotChatPlanRoutes } from './agent/routes-bot-chat-plan'
 import { createBotTopicRoutes } from './agent/routes-bot-topics'
+import { createGroupSubjectRoutes } from './agent/routes-group-subjects'
 import { channelRoutes } from './agent/routes-channels'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
@@ -85,6 +86,7 @@ agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
+agent.route('/', createGroupSubjectRoutes())
 agent.route('/', createBotChatPlanRoutes())
 agent.route('/', createWorkPlanRoutes())
 agent.route('/', publicSearchRoutes)
