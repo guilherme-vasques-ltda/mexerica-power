@@ -30,7 +30,7 @@ struct AIConsentView: View {
                 Text("Who receives this data", comment: "Legal text").font(.footnote.weight(.semibold)).foregroundStyle(Theme.heading)
                     .padding(.top, 4)
                 Text("Depending on the AI you choose, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services or another provider you connect. The built-in AI uses OpenCode Zen when it is not connected to another one. OpenRouter passes your request on to the company behind the chosen model.", comment: "Legal text")
-                Text("If you turn on voice with your own key, the audio and the spoken text pass through Mexerica’s server and go to that key’s provider: OpenAI, Google, xAI, ElevenLabs or Meta. Recordings you ask to transcribe go to Mamute Cloud or Deepgram.", comment: "Legal text")
+                Text("When you use a voice provider, the audio and the spoken text pass through Mexerica’s server and go to it: OpenAI, Google, xAI, Deepgram, ElevenLabs or Meta. Recordings you ask to transcribe go to Mamute Cloud or Deepgram.", comment: "Legal text")
                 MexericaPluginsNotice()
                 Text("When tracing is on, Mexerica stores records of the AI’s work, which can include conversations and tool results, for support and fixing failures.", comment: "Legal text")
                 Text("Your choice", comment: "Legal text").font(.footnote.weight(.semibold)).foregroundStyle(Theme.heading)
