@@ -38,7 +38,8 @@ async function insert(teamId: ObjectId, box: Partial<AgentDeviceBox> = {}): Prom
     box: { provider: 'instabox', teamId: teamId.toHexString(), sandboxId: deviceId, ...box },
   }
 
-  await agentDevices().insertOne({ ...device })
+  // A row still being ordered has no `sandboxId` at all.
+  await agentDevices().insertOne({ ...device }, { ignoreUndefined: true })
 
   return device
 }
