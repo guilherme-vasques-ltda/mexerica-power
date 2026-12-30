@@ -102,7 +102,7 @@ Antes de executar, mostre à pessoa os modelos, textos, imagens que sairão do c
 
 ## Execução e retomada
 
-Somente após aprovação, substitua `ID_APROVADO` abaixo pelo ID de 64 caracteres da prévia. O ambiente privado do processo precisa de `FAL_KEY` para a fal e `ELEVENLABS_API_KEY` para a ElevenLabs, apenas para os serviços que serão chamados. O comando pode gastar créditos.
+Somente após aprovação, substitua `ID_APROVADO` abaixo pelo ID de 64 caracteres da prévia. Para a fal, peça um passe com `fal_key_use`, com o `envio` de cada pedido novo da prévia, e informe em `MEXERICA_FAL_PASSE` só no ambiente do comando, como explica a skill filmagem. `FAL_KEY` no ambiente também serve. A ElevenLabs precisa de `ELEVENLABS_API_KEY` no ambiente privado do processo. Informe só o que os serviços chamados pedem. O comando pode gastar créditos.
 
 ```sh
 node motor/motion.mjs lote briefing.json --aprovar ID_APROVADO
