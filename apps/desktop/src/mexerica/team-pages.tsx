@@ -81,7 +81,10 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   if (active === PERSONAL_NOTES_PAGE)
     return (
       <AreaGate userId={currentUserId} area="notes" name={t('Notes')}>
-        <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
+        <PersonalNotesPage
+          scope={notesScope(scope.teamId, currentUserId)}
+          openSummaryDraft={ctx.onOpenConversationWithDraft}
+        />
       </AreaGate>
     )
   if (active === MAIL_PAGE)

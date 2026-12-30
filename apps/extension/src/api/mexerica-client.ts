@@ -9,6 +9,7 @@ import type {
 } from '../shared/protocol'
 import type { StoredAuth } from '../shared/storage'
 import type { XBotAckRequest } from '../shared/x-mentions'
+import type { NotesOperation } from '../../../../packages/personal-areas/src/notes'
 
 export type SocialProviderId = 'google' | 'apple' | 'oidc'
 
@@ -348,6 +349,34 @@ export class MexericaClient {
     const data = await this.requestJson<{ teams: TeamSummary[] }>('/teams')
 
     return data.teams ?? []
+  }
+
+  async personalNotesAvailable(teamId: string, userId: string): Promise<boolean> {
+    const value = await this.requestJson<{ personalNotes?: boolean; version?: number }>(
+      `/teams/${encodeURIComponent(teamId)}/personal-notes/v1/capability`,
+      { headers: { 'X-Mexerica-Expected-User': userId }, cache: 'no-store' },
+    )
+
+    return value.personalNotes === true && value.version === 1
+  }
+
+  async applyPersonalNote(
+    teamId: string,
+    userId: string,
+    operation: NotesOperation,
+  ): Promise<void> {
+    await this.requestJson(`/teams/${encodeURIComponent(teamId)}/personal-notes/v1/apply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Mexerica-Expected-User': userId },
+      body: JSON.stringify(operation),
+    })
+  }
+
+  async readPersonalNote(teamId: string, userId: string, id: string): Promise<{ body: string }> {
+    return this.requestJson(
+      `/teams/${encodeURIComponent(teamId)}/personal-notes/v1/notes/${encodeURIComponent(id)}`,
+      { headers: { 'X-Mexerica-Expected-User': userId }, cache: 'no-store' },
+    )
   }
 
   /** Whether this server answers on X for a saved post; an older server has no such route. */

@@ -285,10 +285,23 @@ async function render(): Promise<void> {
     await saveSettings({ notifications: enabled })
     flashSaved()
   })
+  const savePageLabel = t('savePage')
+  const { row: savePageRow, input: savePageToggle } = createSwitchRow(
+    savePageLabel,
+    '',
+    settings.savePagesToNotes,
+  )
+
+  savePageToggle.setAttribute('aria-label', savePageLabel)
+  savePageToggle.addEventListener('change', async () => {
+    await saveSettings({ savePagesToNotes: savePageToggle.checked })
+    flashSaved()
+  })
 
   prefsSection.append(
     row2,
     switchRow,
+    savePageRow,
     composerSendKeyRow(
       settings.composerSendKeyMode,
       navigator.userAgent.includes('Macintosh'),

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 
 import type { ChildProcess } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
+import type { NotesOperation } from '../../../packages/personal-areas/src/notes'
 
 const extRoot = resolve(import.meta.dir, '..')
 const chromePath = ['chromium', 'google-chrome', 'google-chrome-stable']
@@ -43,6 +44,8 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
   let teamsStatus = 200
   let heldPath = ''
   let held = Promise.withResolvers<void>()
+  let notesEnabled = false
+  const savedNotes = new Map<string, NotesOperation>()
 
   const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
     new Promise((done, fail) => {
@@ -94,8 +97,8 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
     )
 
   /** Opens the panel and returns it once it shows the chat or the sign-in screen. */
-  const openPanel = async (): Promise<PanelState> => {
-    panel = await openTab('panel.html')
+  const openPanel = async (file = 'panel.html'): Promise<PanelState> => {
+    panel = await openTab(file)
     const end = Date.now() + 8000
 
     while (Date.now() < end) {
@@ -126,6 +129,21 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
       return json({ conversations: bots })
     }
     if (pathname === '/agent/conversations/A') return json({ messages: [], activeRun: null })
+    if (notesEnabled && pathname.startsWith('/teams/t1/personal-notes/v1/')) {
+      if (request.headers.get('x-mexerica-expected-user') !== 'u1') return json({}, 404)
+      if (pathname.endsWith('/capability')) return json({ personalNotes: true, version: 1 })
+      if (pathname.endsWith('/apply')) {
+        const op = (await request.json()) as NotesOperation
+
+        if (savedNotes.has(op.id)) return json({ error: { code: 'personal_notes_conflict' } }, 409)
+        savedNotes.set(op.id, op)
+
+        return json({ id: op.id, rev: 1 })
+      }
+      const previous = savedNotes.get(pathname.split('/').at(-1) ?? '')
+
+      return previous && previous.kind === 'note.create' ? json(previous.fields) : json({}, 404)
+    }
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) {
       const stream = new ReadableStream<string>({
@@ -208,6 +226,8 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
   beforeEach(async () => {
     teams = [{ id: 't1', name: 'Team' }]
     teamsStatus = 200
+    notesEnabled = false
+    savedNotes.clear()
     heldPath = ''
     held = Promise.withResolvers<void>()
     await evaluate(
@@ -243,6 +263,94 @@ describe.skipIf(!chromePath)('the session check when the side panel opens', () =
     teams = []
     expect(await openPanel()).toMatchObject({ shell: true, error: '', savedSession: true })
     expect(asked).toEqual(['/teams'])
+  }, 20_000)
+
+  test('an older server keeps the save page control hidden', async () => {
+    await openPanel()
+    expect(
+      await evaluate(panel.sessionId, 'return document.getElementById("btn-save-page").hidden'),
+    ).toBe(true)
+  }, 20_000)
+
+  test('save the bound page only and leave the chat draft intact', async () => {
+    notesEnabled = true
+    await openPanel('panel.html?tab=1234')
+    const result = await evaluate<Record<string, unknown>>(
+      panel.sessionId,
+      `const clicked = [];
+      chrome.tabs.get = async (id) => {
+        clicked.push(id);
+        return { id, url: 'https://public.example.org/r?lang=pt', title: 'Guia de pesquisa' };
+      };
+      chrome.tabs.query = async () => [{ id: 1235, url: 'https://other.example.org/' }];
+      const btn = document.getElementById('btn-save-page');
+      const input = document.getElementById('composer-input');
+      const status = () => document.querySelector('#save-page-feedback [role=status]').textContent;
+      const poll = async (ready) => {
+        for (let i = 0; i < 100; i++) {
+          if (ready()) return;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        throw new Error('save page state did not settle');
+      };
+      await poll(() => !btn.hidden);
+      btn.click();
+      await poll(() => !btn.disabled);
+      const once = status();
+      btn.click();
+      await poll(() => !btn.disabled);
+      const twice = status();
+      input.value = 'Continuar minha pesquisa';
+      chrome.tabs.get = async () => { throw new Error('tab closed') };
+      btn.click();
+      await poll(() => !btn.disabled);
+      return { once, twice, draft: input.value, lost: status(), clicked };`,
+    )
+
+    expect(result).toMatchObject({
+      once: 'Link guardado nas Notas.',
+      twice: 'Este link já está nas Notas.',
+      draft: 'Continuar minha pesquisa',
+      lost: 'Este endereço não pode ser guardado.',
+      clicked: [1234, 1234],
+    })
+    expect([...savedNotes.values()]).toMatchObject([
+      {
+        kind: 'note.create',
+        fields: {
+          category: 'Links',
+          title: 'Guia de pesquisa',
+          body: 'https://public.example.org/r?lang=pt',
+        },
+      },
+    ])
+    expect(asked).not.toContain('/agent/chat')
+  }, 20_000)
+
+  test('a late answer from the tab cannot save to the account that signed out', async () => {
+    notesEnabled = true
+    await openPanel('panel.html?tab=1234')
+    await evaluate(
+      panel.sessionId,
+      `const btn = document.getElementById('btn-save-page');
+      for (let i = 0; btn.hidden && i < 100; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      if (btn.hidden) throw new Error('Notes was not enabled');
+      let releaseTab;
+      chrome.tabs.get = () => new Promise((resolve) => { releaseTab = resolve; });
+      btn.click();
+      if (!btn.disabled) throw new Error('Tab lookup did not start');
+      await chrome.storage.local.remove('mexerica.auth');
+      for (let i = 0; !document.querySelector('.panel-auth-wrap') && i < 100; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      if (!document.querySelector('.panel-auth-wrap')) throw new Error('Sign-out did not finish');
+      releaseTab({ url: 'https://public.example.org/', title: 'Pesquisa' });`,
+    )
+
+    expect(await state()).toMatchObject({ signIn: true, savedSession: false })
+    expect(asked).not.toContain('/teams/t1/personal-notes/v1/apply')
   }, 20_000)
 
   test('a server error shows its text and keeps the session', async () => {
