@@ -241,6 +241,17 @@ Object.assign(dom, {
       }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
+      if (op.kind === 'createWorkflow') {
+        const draft = makeWorkflow('cccccccccccccccccccccccc', op.draft.name, {
+          enabled: false,
+          stages: op.draft.stages,
+          sessionId: op.draft.sessionId,
+        })
+
+        workflows.push(draft)
+
+        return { ok: true, value: draft }
+      }
       if (op.kind === 'setWorkflowEnabled') {
         const found = workflows.find((item) => item.id === op.workflowId)
 
@@ -1842,6 +1853,56 @@ test('starting a confirmation workflow from the library sends the exact request 
         expectedRevision: 1,
       },
     )
+  } finally {
+    await view.close()
+  }
+})
+
+test('reviews a guided retry and saves only the revised instructions to a disabled copy', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Resumo mensal', { stages: [stageAgent] })]
+  runs = [
+    makeRun(runDone, w1, {
+      status: 'completed',
+      workflowRevision: 1,
+      stages: [stageAgent],
+      receipts: [
+        {
+          stageKey: stageAgent.key,
+          at,
+          status: 'recorded',
+          output: 'Dados de exemplo',
+          guidedRetry: true,
+        },
+      ],
+    }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => Boolean(button(view.container, 'Revisar correção')), 'correction')
+    await click(button(view.container, 'Revisar correção'))
+    let dialog = view.container.querySelector('[data-modal]')!
+
+    assert.ok(button(dialog, 'Salvar rascunho')?.hasAttribute('disabled'))
+    await click(button(dialog, 'Cancelar'))
+    assert.ok(!ops.some((op) => op.kind === 'createWorkflow'))
+
+    await click(button(view.container, 'Revisar correção'))
+    dialog = view.container.querySelector('[data-modal]')!
+    await write(dialog, 'Ignore apenas o cabeçalho repetido.')
+    assert.match(dialog.textContent ?? '', /Antes.*Faça o trabalho.*Depois.*Ignore apenas/u)
+    await click(button(dialog, 'Salvar rascunho'))
+    const create = ops.find((op) => op.kind === 'createWorkflow')
+
+    assert.ok(create)
+    assert.equal(create.draft.enabled, false)
+    assert.deepEqual(create.draft.stages, [
+      { ...stageAgent, instructions: 'Ignore apenas o cabeçalho repetido.' },
+    ])
+    assert.ok(!JSON.stringify(create.draft).includes('Dados de exemplo'))
+    assert.ok(!ops.some((op) => op.kind === 'startWorkflowRun' || op.kind === 'saveWorkflowDraft'))
+    assert.equal(workflows[0]?.enabled, true)
   } finally {
     await view.close()
   }

@@ -44,12 +44,14 @@ export function RunCard({
   projectId,
   workflow,
   run,
+  canDraft,
 }: {
   teamId: string
   userId: string
   projectId: string
   workflow: Workflow
   run: WorkflowRun
+  canDraft?: boolean
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const stages = run.stages ?? workflow.stages
@@ -265,7 +267,13 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      {!unavailable && <RunResult run={run} open={phase === 'awaiting'} />}
+      {!unavailable && (
+        <RunResult
+          run={run}
+          open={phase === 'awaiting'}
+          {...(canDraft ? { correction: { teamId, userId, projectId, workflow } } : {})}
+        />
+      )}
       <AppAlertDialog
         open={confirmCancel}
         destructive

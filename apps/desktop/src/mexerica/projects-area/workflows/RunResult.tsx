@@ -1,12 +1,23 @@
 import { t } from '../../../i18n'
 
+import { CorrectionReview, type CorrectionContext } from './CorrectionReview'
+
 import type { WorkflowRun } from './model'
 
-export function RunResult({ run, open }: { run: WorkflowRun; open: boolean }) {
+export function RunResult({
+  run,
+  open,
+  correction,
+}: {
+  run: WorkflowRun
+  open: boolean
+  correction?: CorrectionContext
+}) {
   const verdict = run.lastVerdict?.items ?? []
 
   return (
     <>
+      {correction && <CorrectionReview run={run} context={correction} />}
       {run.lastOutput && (
         <details className="text-[12.5px]" open={open || undefined}>
           <summary className="w-fit cursor-pointer select-none rounded text-[12px] font-medium text-secondary outline-none hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus">

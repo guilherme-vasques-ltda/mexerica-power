@@ -133,6 +133,7 @@ export type RunHistoryEntry = {
   outcome?: StageOutcome
   decision?: Decision | RepairDecision | RecoverChoice
   by?: string
+  guidedRetry?: true
 }
 
 /** The agent step a cancel met: until `settled` its Bot may still finish, or stay silent past `until`. */

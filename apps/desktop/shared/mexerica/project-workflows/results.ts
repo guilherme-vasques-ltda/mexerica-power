@@ -18,5 +18,6 @@ export type WorkflowVerdict = WorkflowVerdictSnapshot & {
 }
 
 export type WorkflowReceipt = { stageKey: string; at: string } & (
-  { status: 'recorded'; output: string } | { status: 'withheld' | 'empty'; output: null }
+  | { status: 'recorded'; output: string; guidedRetry?: true }
+  | { status: 'withheld' | 'empty'; output: null }
 )

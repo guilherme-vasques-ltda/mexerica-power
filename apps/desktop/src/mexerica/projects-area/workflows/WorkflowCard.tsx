@@ -217,6 +217,7 @@ export function WorkflowCard({
                     projectId={projectId}
                     workflow={workflow}
                     run={run}
+                    canDraft={Boolean(canDraft && workflow.createdBy === userId)}
                   />
                 </li>
               ))}

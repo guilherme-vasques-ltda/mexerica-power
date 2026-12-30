@@ -27,6 +27,7 @@ type Props = {
   userId: string
   source?: Workflow
   copying?: boolean
+  correctionStageKey?: string
   initialSteps?: DraftStep[]
   onClose: () => void
 }
@@ -49,16 +50,19 @@ export function WorkflowDraftModal({
   projectId,
   userId,
   copying,
+  correctionStageKey,
   source,
   initialSteps,
   onClose,
 }: Props) {
   const [base] = useState(source)
   const [name, setName] = useState(base?.name ?? '')
-  const [sessionId, setSessionId] = useState('')
+  const [sessionId, setSessionId] = useState(() =>
+    correctionStageKey ? (source?.sessionId ?? '') : '',
+  )
   const [steps, setSteps] = useState<DraftStep[]>(() => initialSteps ?? [newAgentStep()])
   const [undo, setUndo] = useState<DraftStep[][]>([])
-  const [review, setReview] = useState(false)
+  const [review, setReview] = useState(Boolean(correctionStageKey))
   const [conflict, setConflict] = useState(false)
   const [example, setExample] = useState('')
   const editing = Boolean(base && !copying)
@@ -68,10 +72,18 @@ export function WorkflowDraftModal({
     userId,
   )
   const selectedSession = editing ? base?.sessionId : sessionId
+  const corrected = steps.find((step) => step.key === correctionStageKey)
+  const original = base?.stages.find((step) => step.key === correctionStageKey)
+  const needsCorrection =
+    Boolean(correctionStageKey) &&
+    (original?.kind !== 'agent_step' ||
+      corrected?.kind !== 'agent_step' ||
+      original.instructions.trim() === corrected.instructions.trim())
   const save = useMutation(
     {
       mutationFn: async () => {
-        if (!selectedSession || !validDraft(name, steps)) throw new Error('Incomplete workflow')
+        if (!selectedSession || !validDraft(name, steps) || needsCorrection)
+          throw new Error('Incomplete workflow')
         const draft = { name, sessionId: selectedSession, stages: steps, enabled: false }
 
         return editing && base
@@ -97,7 +109,13 @@ export function WorkflowDraftModal({
   return (
     <Modal
       open
-      title={editing ? t('Edit workflow') : t('New workflow')}
+      title={
+        correctionStageKey
+          ? t('Review correction')
+          : editing
+            ? t('Edit workflow')
+            : t('New workflow')
+      }
       description={t('Saving keeps this workflow off.')}
       width={640}
       closeOnBackdrop={false}
@@ -109,7 +127,13 @@ export function WorkflowDraftModal({
           </Button>
           <Button
             size="sm"
-            disabled={!selectedSession || !validDraft(name, steps) || conflict || save.isPending}
+            disabled={
+              !selectedSession ||
+              !validDraft(name, steps) ||
+              needsCorrection ||
+              conflict ||
+              save.isPending
+            }
             onClick={() => save.mutate()}
           >
             {save.isPending ? t('Saving…') : t('Save draft')}
@@ -139,6 +163,11 @@ export function WorkflowDraftModal({
             }))}
           />
         )}
+        {correctionStageKey && original?.kind === 'agent_step' && (
+          <p>
+            {t('Update the instructions for {step} to save a draft.', { step: original.title })}
+          </p>
+        )}
         <DraftBoard
           steps={steps}
           onChange={(next) => {
@@ -166,7 +195,7 @@ export function WorkflowDraftModal({
         </Button>
         {review && (
           <>
-            {editing && base && canEditStages(base.stages) && (
+            {(editing || correctionStageKey) && base && canEditStages(base.stages) && (
               <>
                 <p className="font-medium">
                   {t('Before')} · {base.name}

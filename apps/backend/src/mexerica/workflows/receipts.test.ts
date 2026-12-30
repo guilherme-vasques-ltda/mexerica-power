@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { applyStageOutcome } from './machine'
 import { presentRun } from './present'
 import { recordStep } from './receipts'
+import { recoverRun } from './recover'
 
 import type { StageDef, StageOutcome } from './policy'
 import type { WorkflowRun } from './store'
@@ -156,4 +157,43 @@ describe('workflow receipts', () => {
 
     expect(owner.receipts[0]?.output).toBe('Repair details')
   })
+})
+
+test('only the owner sees a recorded result after their explicit guided retry', () => {
+  const run = running([agent])
+  const failed = applyStageOutcome(run, run.definitionSnapshot, 'fail', at)
+
+  if (!failed.ok) throw new Error('The step should fail before retry')
+  const retry = recoverRun(
+    { ...run, status: 'paused', failure: failed.state.failure, history: failed.state.history },
+    run.definitionSnapshot,
+    { choice: 'retry', by: 'owner', guidance: 'Private example that should not be returned' },
+    at,
+  )
+
+  if (!retry.ok) throw new Error('The owner should be able to retry')
+  const retried = { ...run, history: retry.state.history }
+  const advanced = applyStageOutcome(retried, retried.definitionSnapshot, 'advance', at)
+
+  if (!advanced.ok) throw new Error('The retried step should advance')
+  const completed: WorkflowRun = {
+    ...run,
+    status: 'completed',
+    history: advanced.state.history,
+    receipts: recordStep(retried, advanced.state, 'advance', '42 entries', at),
+  }
+  const owner = { userId: 'owner', canDecide: true }
+
+  expect(presentRun(completed, at, owner).receipts[0]).toHaveProperty('guidedRetry', true)
+  expect(presentRun(completed, at, viewer).receipts[0]).not.toHaveProperty('guidedRetry')
+  expect(JSON.stringify(presentRun(completed, at, owner))).not.toContain('Private example')
+
+  for (const unsafe of [
+    { ...completed, askedByOthers: true as const },
+    { ...completed, status: 'cancelled' as const },
+    { ...completed, startedBy: 'someone-else' },
+    { ...completed, history: completed.history.slice(-1) },
+    { ...completed, receipts: recordStep(retried, advanced.state, 'advance', null, at) },
+  ])
+    expect(presentRun(unsafe, at, owner).receipts[0]).not.toHaveProperty('guidedRetry')
 })

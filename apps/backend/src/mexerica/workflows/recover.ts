@@ -51,6 +51,15 @@ export function recoverRun(
     if (!again.ok) return again
     const state = { ...again.state, guidance: guidance ?? null }
 
+    if (choice === 'retry' && guidance) {
+      const item = state.history.at(-1)
+
+      if (item)
+        return ok({
+          ...state,
+          history: [...state.history.slice(0, -1), { ...item, guidedRetry: true }],
+        })
+    }
     if (choice === 'retry') return ok(state)
     if (!sessionId) return fail('illegal_transition')
     const others = (run.stepBots ?? []).filter((row) => row.stageKey !== stage.key)

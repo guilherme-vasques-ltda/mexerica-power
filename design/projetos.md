@@ -83,3 +83,5 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - No computador, **Wiki** também fica nos projetos compartilhados. Filtre só notas e decisões ativas. **Citada por** conta o conjunto visível inteiro e mostra quatro itens antes de **Mostrar tudo**. **Para conferir** aponta versões alteradas. A confirmação preserva o autor, o texto e a ordem da nota.
 - Antes de esquecer ou apagar uma nota compartilhada, mostrar o texto e pedir confirmação. Cancelar não altera a nota. Se o servidor entregar notas sem dados de citação, manter a edição de texto e ocultar as ações de citação.
 - As decisões com condições são editadas no histórico de decisões. Na lista de notas, podem ser citadas e consultadas, sem receber acréscimos de texto livre.
+
+Em **Fluxos de trabalho**, a execução concluída pode oferecer **Revisar correção** ao dono que orientou a tentativa bem-sucedida. A ação secundária abre o editor existente com a etapa a alterar e a comparação aberta, desde que a versão original ainda corresponda. Salvar cria um rascunho separado e desligado. O texto da orientação e o resultado ficam fora do rascunho.

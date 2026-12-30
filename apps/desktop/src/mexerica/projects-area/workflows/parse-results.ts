@@ -107,7 +107,16 @@ export function parseReceipts(value: unknown, stages: WorkflowStage[]): Workflow
     if (!row || !text(row.at) || !Number.isFinite(Date.parse(row.at))) return []
     const { at, status, output } = row
 
-    if (status === 'recorded' && nonEmpty(output)) return [{ stageKey, at, status, output }]
+    if (status === 'recorded' && nonEmpty(output))
+      return [
+        {
+          stageKey,
+          at,
+          status,
+          output,
+          ...(row.guidedRetry === true ? { guidedRetry: true } : {}),
+        },
+      ]
     if (status === 'withheld' || status === 'empty') return [{ stageKey, at, status, output: null }]
 
     return []

@@ -5,6 +5,7 @@ import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
 import { failureView } from './recovery'
+import { mayReviewCorrection } from './review-correction'
 import { isRepairPrivate, repairView } from './repair/view'
 
 import type { StageDef, WorkflowDefinition } from './policy'
@@ -84,6 +85,9 @@ export function presentRun(
           at: at.toISOString(),
           status,
           output: status === 'recorded' ? output : null,
+          ...(status === 'recorded' && mayReviewCorrection(workflowRun, viewer, stageKey, at)
+            ? { guidedRetry: true as const }
+            : {}),
         })),
     status: workflowRun.status,
     ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
