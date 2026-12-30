@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import path from 'node:path'
-
+import { removalFolderName } from '../../shared/mexerica/workspace-set-removal.ts'
 import { worktreeAction } from './worktree-actions.ts'
 import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
@@ -200,9 +199,9 @@ async function runSetAction(
       } catch (error) {
         if (!removedFolders.length) throw error
 
-        return { removedFolders, stoppedAt: path.basename(record.sourceRoot) }
+        return { removedFolders, stoppedAt: removalFolderName(record) }
       }
-      removedFolders.push(path.basename(record.sourceRoot))
+      removedFolders.push(removalFolderName(record))
     }
   })
 

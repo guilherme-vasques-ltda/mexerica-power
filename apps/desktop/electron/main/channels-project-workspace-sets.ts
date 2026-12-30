@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import path from 'node:path'
-
+import { removalFolderName } from '../../shared/mexerica/workspace-set-removal.ts'
 import { requireUuid, setRootPath } from '../project-workspaces/paths.ts'
 import {
   maintainWorktree,
@@ -60,7 +59,7 @@ export const projectWorkspaceSetChannels = {
         async (statuses) => {
           const summary = statuses
             .map(({ record, status }) => {
-              const name = path.basename(record.sourceRoot)
+              const name = removalFolderName(record)
               const changed = changedSummary(status.staged + status.modified + status.untracked)
 
               return `${name}: ${changed} · ${aheadSummary(status.ahead)}`

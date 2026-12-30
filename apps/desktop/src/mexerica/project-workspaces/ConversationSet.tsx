@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react'
 
+import { removalFolderName } from '../../../shared/mexerica/workspace-set-removal.ts'
 import { toast } from '../../components/ui/toast.ts'
 import { locale, t } from '../../i18n/index.ts'
 
 import { refreshWorktrees, workspaceRequest } from './projectWorkspaceClient.ts'
-import { folderName } from './plain-status.ts'
 import { SetActions } from './SetActions.tsx'
 import { useWorkspacePolling } from './useProjectWorkspaces.ts'
 import { WorktreeBadge } from './WorktreeBadge.tsx'
@@ -83,7 +83,7 @@ export function ConversationSet({
           <WorktreeBadge
             key={record.id}
             record={record}
-            label={folderName(record)}
+            label={removalFolderName(record)}
             status={status?.members.find((member) => member.id === record.id)?.status}
             onOpen={() => onManage(true)}
           />

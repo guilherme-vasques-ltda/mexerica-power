@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import path from 'node:path'
-
 import { BrowserWindow, shell } from 'electron'
 
+import { removalFolderName } from '../../../shared/mexerica/workspace-set-removal.ts'
 import { showAppChoice } from '../../app-dialog.ts'
 import { owner } from '../local-ipc-owner.ts'
 import { t } from '../i18n.ts'
@@ -41,7 +40,7 @@ export async function confirmWorktreeRemoval(
       detail,
       review: {
         filesLabel: t('Local files in these folders will be deleted.'),
-        files: affected.map(({ record }) => ({ name: path.basename(record.sourceRoot) })),
+        files: affected.map(({ record }) => ({ name: removalFolderName(record) })),
       },
       alternateLabel: t('Open folder'),
       confirmLabel: t('Confirm'),

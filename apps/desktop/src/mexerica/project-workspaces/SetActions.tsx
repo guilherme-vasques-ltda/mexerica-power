@@ -1,12 +1,13 @@
 import { useState } from 'react'
 
+import { removalFolderName } from '../../../shared/mexerica/workspace-set-removal.ts'
 import { Modal } from '../../components/Modal.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { t } from '../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
 
 import { CopySyncButtons } from './CopySyncButtons.tsx'
-import { disabledReason, folderName, plainActionError, statusSummary } from './plain-status.ts'
+import { disabledReason, plainActionError, statusSummary } from './plain-status.ts'
 import { PublishButton } from './publish/PublishButton.tsx'
 
 import type { WorkspaceSetStatus, WorktreeAction, WorktreeRecord } from './contract.ts'
@@ -82,7 +83,7 @@ export function SetActions({
           {rows.map(({ record, current, reason }) => (
             <li key={record.id} className="grid gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-main">{folderName(record)}</span>
+                <span className="font-medium text-main">{removalFolderName(record)}</span>
                 <code className="text-primary">{record.branch}</code>
               </div>
               {current && statusSummary(current).map((line) => <span key={line}>{line}</span>)}
@@ -97,7 +98,7 @@ export function SetActions({
               {onMemberAction && record.state !== 'closed' && (
                 <div
                   role="group"
-                  aria-label={folderName(record)}
+                  aria-label={removalFolderName(record)}
                   className="flex flex-wrap gap-2 pt-1"
                 >
                   <Button

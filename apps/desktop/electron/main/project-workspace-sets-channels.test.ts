@@ -7,7 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test, mock } from 'node:test'
 
-import { fixture, git } from '../project-workspaces/worktree-set-fixture.ts'
+import { fixture, git, guard, makeRepo } from '../project-workspaces/worktree-set-fixture.ts'
 
 import type { AppDialogOptions } from '../app-dialog-html.ts'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -368,4 +368,30 @@ test('opens only the affected member and shows no private file details', async (
   assert.deepEqual(openedFolders, [affected])
   assert.equal(await readFile(filename, 'utf8'), 'private sample')
   assert.equal(store.getSet(set.id).closedAt, undefined)
+})
+
+test('distinguishes affected folders when the original repositories share a name', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { temp, store, projects, createSet } = await fixture(t)
+  const sameName = await store.authorize(await makeRepo(temp, 'another/one'), guard)
+  const set = await createSet([projects[0].id, sameName.id])
+  const roots = set.members.map(({ worktreeRoot }) => worktreeRoot)
+
+  currentStore = store
+  await Promise.all(roots.map((root) => writeFile(path.join(root, 'local.txt'), 'keep me')))
+  assert.equal(
+    await channels['project-workspaces:set-action'](ipc, 'team', { id: set.id, action: 'discard' }),
+    false,
+  )
+  assert.equal(new Set(roots.map((root) => path.basename(root))).size, 2)
+  assert.deepEqual(
+    removalChoices[0].review?.files,
+    roots.map((root) => ({ name: path.basename(root) })),
+  )
+  assert.deepEqual(openedFolders, [set.root])
+  assert.deepEqual(
+    await Promise.all(roots.map((root) => readFile(path.join(root, 'local.txt'), 'utf8'))),
+    ['keep me', 'keep me'],
+  )
 })
