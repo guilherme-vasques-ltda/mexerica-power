@@ -621,7 +621,7 @@ struct ChatComposerBar<Controls: View>: View {
     /// iOS only: the macOS build has no microphone entitlement.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
-        if voiceTeamId != nil || VoiceToText.personalShown(auth) {
+        if !VoiceOffer.shared.cannotDictate(for: auth.token), voiceTeamId != nil || VoiceToText.personalShown(auth) {
             Button(action: startDictation) {
                 LucideIcon("mic")
                     .font(.system(size: 17, weight: .medium))
@@ -668,16 +668,19 @@ struct ChatComposerBar<Controls: View>: View {
                 .disabled(dictation.phase != .recording)
                 .accessibilityLabel("Finish voice input")
 
-                Button { finishDictation(thenSend: true) } label: {
-                    LucideIcon("arrow-up", size: 18)
-                        .foregroundStyle(Theme.textInverse)
-                        .frame(width: 34, height: 34)
-                        .background(Theme.actionPrimary, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                // This iPhone's words join the draft first, to be read before they are sent.
+                if !VoiceOffer.shared.onlyDevice(for: auth.token) {
+                    Button { finishDictation(thenSend: true) } label: {
+                        LucideIcon("arrow-up", size: 18)
+                            .foregroundStyle(Theme.textInverse)
+                            .frame(width: 34, height: 34)
+                            .background(Theme.actionPrimary, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(dictation.phase != .recording || !canSend)
+                    .accessibilityLabel("Send voice input")
                 }
-                .disabled(dictation.phase != .recording || !canSend)
-                .accessibilityLabel("Send voice input")
             }
         }
         .buttonStyle(.plain)

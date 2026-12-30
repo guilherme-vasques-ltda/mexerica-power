@@ -51,6 +51,7 @@ enum VoiceToText {
     /// In a chat without a team: whether the microphone shows.
     @MainActor static func personalShown(_ auth: AuthSession) -> Bool {
         VoiceToTextChoice.personalShown(offered: VoiceOffer.shared.capabilities(for: auth.token, consent: auth.aiConsentAccepted))
+            || VoiceOffer.shared.onlyDevice(for: auth.token)
     }
 
     /// In a chat without a team: the one sentence that says why the microphone does not open, nil to open it.

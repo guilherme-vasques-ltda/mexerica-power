@@ -83,12 +83,30 @@ enum VoiceToTextChoice {
 
     /// Where one take goes. `confirmed`: the sign-in's account is known; `read`: this sign-in's offer
     /// was read. Without an account nothing is sent, since the pick that applies is unknown.
-    static func route(confirmed: Bool, read: Bool, chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Route {
+    /// `onlyDevice`: the server takes no recording, so this iPhone stands in for its dictation.
+    static func route(confirmed: Bool, read: Bool, chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey],
+                      onlyDevice: Bool = false) -> Route {
         guard confirmed else { return .unconfirmed }
         if chosen == device { return .device }
         if !read { return chosen != nil && chosen != server ? .unconfirmed : .server }
         if lost(chosen: chosen, offered: offered, keys: keys) { return .lost }
-        return provider(chosen: chosen, offered: offered, keys: keys).map(Route.provider) ?? .server
+        return provider(chosen: chosen, offered: offered, keys: keys).map(Route.provider) ?? (onlyDevice ? .device : .server)
+    }
+
+    static let standardHeader = "x-mexerica-standard-dictation"
+
+    static func standard(header: String?) -> Bool? {
+        switch header {
+        case "1": true
+        case "0": false
+        default: nil
+        }
+    }
+
+    /// A server with voice off that says it has no dictation of its own: only this iPhone can take a recording.
+    /// A server that does not say keeps the standard dictation, as before.
+    static func onlyDevice(read: Bool, offered: VoiceCapabilities?, standard: Bool?) -> Bool {
+        read && offered == nil && standard == false
     }
 
     /// Whether this iPhone's recognizer hears the language asked for, by language and script. Without a
