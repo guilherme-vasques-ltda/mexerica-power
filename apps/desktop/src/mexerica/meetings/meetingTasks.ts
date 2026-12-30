@@ -35,21 +35,22 @@ export function useMeetingTasks(scope: TaskScope, noteId: string, linked: boolea
     {
       mutationFn: async ({
         stepId,
-        title,
-        notes,
+        prepare,
         replaceTaskId,
       }: {
         stepId: string
-        title: string
-        notes: string
+        prepare: () => Promise<{ title: string; notes: string } | undefined>
         replaceTaskId?: string
       }) => {
+        const fields = await prepare()
+
+        if (!fields) return
         const reply = await request(scope, {
           kind: 'apply',
           operation: newOperation({
             kind: 'item.create',
             id: crypto.randomUUID(),
-            fields: { title, notes, listId: INBOX, priority: 'none', due: null },
+            fields: { ...fields, listId: INBOX, priority: 'none', due: null },
             ...(linked ? { meetingStep: { noteId, stepId, replaceTaskId } } : {}),
           }),
         })
@@ -57,7 +58,7 @@ export function useMeetingTasks(scope: TaskScope, noteId: string, linked: boolea
         if (linked) {
           // A reply can get lost after the server committed. Ask for the link before retrying.
           await queryClient.cancelQueries({ queryKey: options.queryKey })
-          const fresh = await queryClient.fetchQuery(options).catch(() => undefined)
+          const fresh = await queryClient.query(options).catch(() => null)
 
           if (!fresh) {
             toast.error(t('Could not check meeting tasks'))

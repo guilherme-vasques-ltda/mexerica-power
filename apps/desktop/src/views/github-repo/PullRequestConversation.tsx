@@ -249,12 +249,14 @@ export function PullRequestConversation({
   pull,
   status,
   pullRef,
+  canUseCurrentVersion,
   onChanged,
 }: {
   hidden: boolean
   pull: GithubPRDetail
   status: PullRequestStatus
   pullRef: GithubPullRef
+  canUseCurrentVersion: boolean
   onChanged: () => void
 }) {
   return (
@@ -283,7 +285,12 @@ export function PullRequestConversation({
             )
           })}
           <PullRequestMergeBox pull={pull} status={status} />
-          <PullRequestActions pull={pull} pullRef={pullRef} onChanged={onChanged} />
+          <PullRequestActions
+            pull={pull}
+            pullRef={pullRef}
+            canUseCurrentVersion={canUseCurrentVersion}
+            onChanged={onChanged}
+          />
         </main>
       </div>
     </div>

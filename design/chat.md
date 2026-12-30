@@ -73,6 +73,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - No estúdio, só o pedido com prévia reserva o espaço dela. A imagem anterior permanece até a seguinte aparecer. O andamento vem do serviço e nunca avança por conta própria.
 - Sem visual nem texto alternativo, o bloco do Agente diz **Pré-visualização indisponível**. O conteúdo interno do bloco ou um erro da página interativa fica fora da conversa. A mensagem da pessoa continua intacta.
 
+### Lembranças pessoais na resposta privada
+
+No Desktop, iOS e Android, uma linha de texto acima da resposta diz **Não consegui consultar suas lembranças pessoais desta vez.** quando a leitura automática autorizada falha. A linha usa a área das lembranças, acompanha o tema, fica fora das etapas recolhidas e aparece no histórico da resposta correspondente. O aviso não recebe foco nem abre detalhes. Quando a consulta volta a funcionar, as novas respostas seguem normalmente. Busca vazia, memória pausada ou desligada e autorização ausente ou incerta seguem sem aviso.
+
 ### Listas longas de etapas no Desktop
 
 A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Agente para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.

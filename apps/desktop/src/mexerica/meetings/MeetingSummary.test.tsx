@@ -56,6 +56,9 @@ const links = new Map<string, MeetingLink>()
 let linkTasks = false
 let loseReply = false
 let waitForLinks: Promise<void> | undefined
+let waitForNoteSave: Promise<void> | undefined
+let noteSaveError: NotesReply | undefined
+let taskAccess: Reply | undefined
 const ok = (value: unknown): NotesReply => ({ ok: true, value })
 
 async function server(_: NotesScope, request: NotesRequest): Promise<NotesReply> {
@@ -72,6 +75,8 @@ async function server(_: NotesScope, request: NotesRequest): Promise<NotesReply>
   if (request.kind !== 'apply') return ok({ notes: [{ ...note, preview: '' }] })
   const op = request.operation
 
+  await waitForNoteSave
+  if (noteSaveError) return noteSaveError
   if (op.kind !== 'note.edit' || op.baseRev !== note.rev)
     return { ok: false, status: 409, code: 'personal_notes_conflict' }
   writes += 1
@@ -86,7 +91,10 @@ Object.assign(dom, {
     mexericaPersonalNotes: server,
     mexericaPersonalTasks: async (_: unknown, request: Request): Promise<Reply> => {
       if (request.kind === 'capability')
-        return ok({ personalTasks: true, version: 1, features: linkTasks ? ['meetingTasks'] : [] })
+        return (
+          taskAccess ??
+          ok({ personalTasks: true, version: 1, features: linkTasks ? ['meetingTasks'] : [] })
+        )
       if (request.kind === 'meeting-links') {
         assert.equal(request.noteId, note.id)
         await waitForLinks
@@ -209,6 +217,9 @@ beforeEach(async () => {
   linkTasks = false
   loseReply = false
   waitForLinks = undefined
+  waitForNoteSave = undefined
+  noteSaveError = undefined
+  taskAccess = undefined
   answer = () => Promise.resolve(ok({ summary }))
 })
 
@@ -394,4 +405,117 @@ test('a deleted task is recreated only after explicit confirmation', async () =>
   assert.ok(recreated?.kind === 'apply' && recreated.operation.kind === 'item.create')
   assert.equal(recreated.operation.meetingStep?.replaceTaskId, old.taskId)
   assert.notEqual(recreated.operation.id, old.taskId)
+})
+
+test('waits for the note to save the selected step before creating its task', async () => {
+  linkTasks = true
+  note.body = 'Next steps\n- Call Jo'
+  await open()
+  const saved = Promise.withResolvers<undefined>()
+
+  waitForNoteSave = saved.promise
+  await write('Next steps\n- Send Jo the proposal')
+  await press('Create task: Send Jo the proposal')
+  assert.equal(button('Checking task creation…')?.disabled, true)
+  assert.equal(tasks.length, 0)
+  assert.match(note.body, /Call Jo/)
+  await act(() => saved.resolve(undefined))
+  await settle()
+  assert.match(note.body, /Send Jo the proposal/)
+  const [request] = tasks
+
+  assert.ok(request?.kind === 'apply' && request.operation.kind === 'item.create')
+  assert.equal(request.operation.fields.title, 'Send Jo the proposal')
+  assert.ok(button('Open task: Send Jo the proposal'))
+})
+
+test('a save conflict blocks creation until the person chooses which note to keep', async () => {
+  linkTasks = true
+  note.body = 'Next steps\n- Call Jo'
+  await open()
+  await write('Next steps\n- Draft proposal')
+  note = { ...note, rev: note.rev + 1, body: 'Next steps\n- Send the confirmed proposal' }
+  await press('Create task: Draft proposal')
+  assert.match(page.textContent ?? '', /Changed elsewhere/)
+  assert.equal(button('Create task: Draft proposal')?.disabled, true)
+  assert.equal(tasks.length, 0)
+  await press('Use the saved version')
+  assert.equal(button('Create task: Draft proposal'), undefined)
+  await press('Create task: Send the confirmed proposal')
+  const [request] = tasks
+
+  assert.ok(request?.kind === 'apply' && request.operation.kind === 'item.create')
+  assert.equal(request.operation.fields.title, 'Send the confirmed proposal')
+})
+
+test('does not create the old step if it is edited while the note saves', async () => {
+  note.body = 'Next steps\n- Call Jo'
+  await open()
+  const saved = Promise.withResolvers<undefined>()
+
+  waitForNoteSave = saved.promise
+  await write('Next steps\n- Send Jo the proposal')
+  await press('Create task: Send Jo the proposal')
+  await write('Next steps\n- Send Jo the new proposal')
+  await act(() => saved.resolve(undefined))
+  await settle()
+  assert.match(note.body, /Send Jo the new proposal/)
+  assert.equal(tasks.length, 0)
+  await press('Create task: Send Jo the new proposal')
+  const [request] = tasks
+
+  assert.ok(request?.kind === 'apply' && request.operation.kind === 'item.create')
+  assert.equal(request.operation.fields.title, 'Send Jo the new proposal')
+})
+
+test('an unavailable save leaves the draft and creates no task', async () => {
+  note.body = 'Next steps\n- Call Jo'
+  await open()
+  await write('Next steps\n- Send Jo the proposal')
+  noteSaveError = { ok: false, status: 503 }
+  await press('Create task: Send Jo the proposal')
+  assert.match(text(), /Send Jo the proposal/)
+  assert.match(page.textContent ?? '', /Not saved/)
+  assert.equal(tasks.length, 0)
+  noteSaveError = undefined
+  await press('Try again')
+  await press('Create task: Send Jo the proposal')
+  assert.equal(tasks.length, 1)
+})
+
+test('rechecks the saved step when a clean note changed on the server', async () => {
+  note.body = 'Next steps\n- Send a proposal\n  “Cliente A”'
+  await open()
+  note = { ...note, rev: note.rev + 1, body: 'Next steps\n- Send a proposal\n  “Cliente B”' }
+  await press('Create task: Send a proposal “Cliente A”')
+  assert.equal(tasks.length, 0)
+  assert.equal(button('Create task: Send a proposal “Cliente A”'), undefined)
+  await press('Create task: Send a proposal “Cliente B”')
+  const [request] = tasks
+
+  assert.ok(request?.kind === 'apply' && request.operation.kind === 'item.create')
+  assert.match(request.operation.fields.notes ?? '', /Cliente B/)
+})
+
+test('keeps meeting steps visible on a capability error and retries without offering writes', async () => {
+  linkTasks = true
+  taskAccess = { ok: false, status: 503 }
+  note.body = 'Next steps\n- Call Jo'
+  await open()
+  assert.match(page.textContent ?? '', /Could not check meeting tasks/)
+  assert.equal(button('Create task: Call Jo')?.disabled, true)
+  assert.equal(tasks.length, 0)
+  taskAccess = undefined
+  await press('Try again')
+  assert.equal(button('Create task: Call Jo')?.disabled, false)
+  await press('Create task: Call Jo')
+  assert.ok(button('Open task: Call Jo'))
+})
+
+test('leaves the task panel out when the server disables tasks', async () => {
+  taskAccess = ok({ personalTasks: false, version: 1 })
+  note.body = 'Next steps\n- Call Jo'
+  await open()
+  assert.equal(page.querySelector('section[aria-label="Next steps"]'), null)
+  assert.equal(button('Try again'), undefined)
 })
