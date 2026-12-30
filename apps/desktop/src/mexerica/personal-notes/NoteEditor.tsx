@@ -16,13 +16,13 @@ import { notesCall, NotesError } from './client'
 import { MAX_BODY } from './contract'
 import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
 import { NoteBody } from './NoteBody'
+import { NoteConflict } from './NoteConflict'
 import { NoteStyle } from './NoteStyle'
 import { createSaver } from './saver'
 
 import type { Category } from '../personal-areas/categories'
 import type { Note, NoteFields, NotesScope } from './contract'
 
-type Props = { scope: NotesScope }
 /** What the page may ask of the note open beside it. */
 export type OpenNote = { flush: () => Promise<boolean>; discard: () => void }
 type Saver = ReturnType<typeof createSaver>
@@ -37,7 +37,8 @@ export function NoteEditor({
   onGone,
   onBack,
   onOpenTask,
-}: Props & {
+}: {
+  scope: NotesScope
   note: Note
   categories: readonly Category[]
   register: (note: OpenNote | null) => void
@@ -201,46 +202,15 @@ export function NoteEditor({
         />
       )}
       {status === 'conflict' && server && (
-        <section
-          aria-label={t('Compare versions')}
-          className="flex flex-col gap-2 rounded-md border border-main p-3 text-[12.5px]"
-        >
-          <p>
-            {t('This note changed elsewhere while you were writing. Choose which version stays.')}
-          </p>
-          <div className="grid gap-2 md:grid-cols-2">
-            <div>
-              <h3 className="mb-1 font-semibold">{t('Your version')}</h3>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-surface-sunken p-2 font-sans">
-                {[draft.title, draft.body].filter(Boolean).join('\n\n')}
-              </pre>
-            </div>
-            <div>
-              <h3 className="mb-1 font-semibold">{t('Saved version')}</h3>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-surface-sunken p-2 font-sans">
-                {[server.title, server.body].filter(Boolean).join('\n\n')}
-              </pre>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              onClick={() => {
-                saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, true)
-                void saver.flush()
-              }}
-            >
-              {t('Keep mine')}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, false)}
-            >
-              {t('Use the saved version')}
-            </Button>
-          </div>
-        </section>
+        <NoteConflict
+          draft={draft}
+          saved={server}
+          keepDraft={() => {
+            saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, true)
+            void saver.flush()
+          }}
+          loadSaved={() => saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, false)}
+        />
       )}
       <MeetingSummaryLine
         scope={scope}

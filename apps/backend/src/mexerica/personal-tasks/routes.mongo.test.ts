@@ -237,6 +237,20 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
     expect((await admin('apply', create(id))).status).toBe(404)
     expect((await owner(path, undefined, otherTeam)).status).toBe(404)
     expect((await owner('apply', create(id), otherTeam)).status).toBe(404)
+    const notesPilot = config.mexericaPersonalNotes.pilot
+    const foreignPair = enroll(team, outsider)
+    const hadForeignPair = notesPilot.has(foreignPair)
+
+    notesPilot.add(foreignPair)
+    try {
+      const flag = await (await owner('capability')).json()
+
+      expect(flag.features).not.toContain('meetingTasks')
+      expect((await owner(path)).status).toBe(404)
+      expect((await owner('apply', create(id))).status).toBe(404)
+    } finally {
+      if (!hadForeignPair) notesPilot.delete(foreignPair)
+    }
     const attempts = [create(id), create(crypto.randomUUID())]
     const raced = await Promise.all(attempts.map((command) => owner('apply', command)))
 
