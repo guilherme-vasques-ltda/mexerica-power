@@ -21,7 +21,7 @@ import {
   Webhook,
 } from 'lucide-react'
 
-import { t } from '../../i18n/index.ts'
+import { locale, t } from '../../i18n/index.ts'
 import {
   MEMORY_SETTINGS_SECTION,
   memorySettingsSearchTargets,
@@ -155,16 +155,38 @@ function normalizeSearch(text: string): string {
     .replace(/\s+/g, ' ')
 }
 
-function matchRank(words: string[], needle: string, terms: string[]): number {
+const wordSegments = new Intl.Segmenter(locale, { granularity: 'word' })
+
+function searchWords(text: string): string[] {
+  return Array.from(wordSegments.segment(text))
+    .filter(({ isWordLike }) => isWordLike)
+    .map(({ segment }) => segment)
+}
+
+function matchesWordStarts(text: string, terms: string[]): boolean {
+  if (terms.length < 2) return false
+  const words = searchWords(text)
+
+  return terms.every((term) => {
+    const index = words.findIndex((word) => word.startsWith(term))
+
+    if (index < 0) return false
+    words.splice(index, 1)
+
+    return true
+  })
+}
+
+function matchRank(phrases: string[], needle: string, terms: string[]): number {
   let rank = Infinity
 
-  for (const word of words) {
-    const text = normalizeSearch(word)
+  for (const phrase of phrases) {
+    const text = normalizeSearch(phrase)
 
     if (text === needle) return 0
     if (text.startsWith(needle)) rank = Math.min(rank, 1)
     else if (text.includes(needle)) rank = Math.min(rank, 2)
-    else if (terms.every((term) => text.includes(term))) rank = Math.min(rank, 3)
+    else if (matchesWordStarts(text, terms)) rank = Math.min(rank, 3)
   }
 
   return rank
@@ -177,7 +199,7 @@ export function filterSettingsNavGroups(
   const needle = normalizeSearch(query.trim())
 
   if (!needle) return groups
-  const terms = needle.split(' ')
+  const terms = searchWords(needle).sort((a, b) => b.length - a.length)
 
   return groups
     .flatMap((group) => {

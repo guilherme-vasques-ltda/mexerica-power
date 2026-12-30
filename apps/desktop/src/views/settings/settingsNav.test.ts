@@ -80,6 +80,23 @@ test('finds Signed-in devices by incomplete keywords in reverse order', () => {
   assert.equal(found[0]?.items[0]?.key, 'account.devices')
 })
 
+test('unordered fragments must start separate words in the same search phrase', () => {
+  const groups = settingsNavGroups('user')
+  const keys = (query: string) =>
+    filterSettingsNavGroups(groups, query).flatMap((group) => group.items.map((item) => item.key))
+
+  assert.deepEqual(keys('dev vice'), [])
+  assert.deepEqual(keys('dev devi'), [])
+  assert.deepEqual(keys('factor two'), ['account.authentication'])
+})
+
+test('finds separate words in a label written without spaces', () => {
+  const icon = settingsNavGroups('user')[0].items[0].icon
+  const groups = [{ title: '帐户', items: [{ key: 'devices', label: '已登录的设备', icon }] }]
+
+  assert.equal(filterSettingsNavGroups(groups, '设 登录')[0]?.items[0]?.key, 'devices')
+})
+
 test('finds incomplete words in any order while tolerating missing accents and extra spaces', () => {
   const icon = settingsNavGroups('user')[0].items[0].icon
   const groups = [

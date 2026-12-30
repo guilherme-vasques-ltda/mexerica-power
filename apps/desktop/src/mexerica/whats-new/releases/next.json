@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "Find a setting by typing just the start of each word, in any order.",
+        "pt-BR": "Encontre um ajuste digitando só o começo de cada palavra, em qualquer ordem.",
+        "pt-PT": "Encontre uma definição escrevendo só o início de cada palavra, em qualquer ordem.",
+        "es": "Encuentra un ajuste escribiendo solo el principio de cada palabra, en cualquier orden.",
+        "es-AR": "Encontrá un ajuste escribiendo solo el comienzo de cada palabra, en cualquier orden.",
+        "fr": "Retrouvez un réglage en tapant seulement le début de chaque mot, dans n’importe quel ordre.",
+        "it": "Trova un’impostazione digitando solo l’inizio di ogni parola, in qualsiasi ordine.",
+        "de": "Finde eine Einstellung, indem du nur den Anfang jedes Worts eingibst, in beliebiger Reihenfolge.",
+        "pl": "Znajdź ustawienie, wpisując tylko początek każdego słowa w dowolnej kolejności.",
+        "ru": "Чтобы найти настройку, введите только начало каждого слова в любом порядке.",
+        "uk": "Щоб знайти налаштування, введіть лише початок кожного слова в будь-якому порядку.",
+        "id": "Temukan pengaturan dengan mengetik awal setiap kata, dalam urutan apa pun.",
+        "ja": "設定を検索するときは、各単語の先頭だけを好きな順番で入力できます。",
+        "ko": "각 단어의 앞부분만 순서에 상관없이 입력해 설정을 찾을 수 있습니다.",
+        "zh-CN": "查找设置时，只需输入每个词的开头，顺序不限。",
+        "zh-TW": "搜尋設定時，只需輸入每個詞的開頭，順序不限。",
+        "th": "ค้นหาการตั้งค่าโดยพิมพ์แค่ส่วนต้นของแต่ละคำ เรียงลำดับอย่างไรก็ได้",
+        "hi": "सेटिंग ढूँढने के लिए हर शब्द की शुरुआत किसी भी क्रम में लिखें।",
+        "bn": "কোনো সেটিং খুঁজতে প্রতিটি শব্দের শুরুর অংশ যেকোনো ক্রমে লিখুন।",
+        "ur": "کوئی ترتیب ڈھونڈنے کے لیے ہر لفظ کا صرف شروع کا حصہ کسی بھی ترتیب میں لکھیں۔",
+        "gn": "Eheka peteĩ ñemboheko ehaívo peteĩteĩ ñe’ẽ ñepyrũnte, oimeraẽ orden-pe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "After an update, a window shows what changed in each version. Open it again in **Settings** → **Help** → **What's new**.",
