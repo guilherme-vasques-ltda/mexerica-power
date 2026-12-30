@@ -295,6 +295,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       expect(await inventory(editor, groupDrive)).toMatchObject([
         { kind: 'document', name: 'Group document', direct: true },
       ])
+      expect(await inventory(viewer, groupDrive)).toEqual([
+        {
+          kind: 'document',
+          name: 'Group document',
+          item: groupDoc.id,
+          folder: '',
+          direct: true,
+          via: [],
+        },
+      ])
+      await agentConversations().updateOne(
+        { teamId: team, sessionId: group },
+        { $set: { generalAccess: 'none' } },
+      )
       expect((await call(viewer, `${groupDrive}/links?inventory=true`)).status).toBe(404)
       expect(
         await inventory(editor, `/teams/${secondTeam.toHexString()}/mexerica-storage`),
