@@ -1,5 +1,8 @@
 import { getReadableConversation } from '@/lib/agent/db'
+import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { loadLinks } from '@/lib/agent/db/resource-links'
+import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
+import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { AppError } from '@/lib/errors'
 import {
   parseTaskCompletionAction,
@@ -40,20 +43,33 @@ async function lifecycleConversation(
   return { conversation, userId }
 }
 
+/** Only the owner sees their open questions or a positive live-run signal. */
+async function hasWorkInProgress(conversation: AgentConversation, userId: string) {
+  if (conversation.userId !== userId || conversation.archivedAt) return false
+  const { sessionId } = conversation
+
+  return Boolean(
+    attentionInputRequests(conversation).length ||
+    getLocalActiveAgentRun(userId, sessionId) ||
+    (await getActiveAgentRunsForSessions([conversation]).catch(() => []))[0],
+  )
+}
+
 export function createConversationLifecycleRoutes(resolveTeam: ResolveLifecycleTeam) {
   const routes = new Hono()
 
   routes.get('/conversations/:sessionId/lifecycle', async (c) => {
     const { conversation, userId } = await lifecycleConversation(c, resolveTeam, undefined)
-    const activeAutomations = await activeAutomationsForConversation(conversation.sessionId)
+    const detail = c.req.query('taskCompletion') === 'true'
+    const [activeAutomations, workInProgress] = await Promise.all([
+      activeAutomationsForConversation(conversation.sessionId),
+      detail ? false : hasWorkInProgress(conversation, userId),
+    ])
 
     return c.json({
-      lifecycle: await viewerLifecycle(
-        conversation,
-        userId,
-        c.req.query('taskCompletion') === 'true',
-      ),
+      lifecycle: await viewerLifecycle(conversation, userId, detail),
       activeAutomations,
+      ...(workInProgress ? { workInProgress: true } : {}),
     })
   })
 

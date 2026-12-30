@@ -199,6 +199,8 @@ function Body() {
         <SidebarPanel menu={false} />
         <ArchiveLifecycleDialog
           count={2}
+          workInProgress={false}
+          onOpenWork={() => {}}
           onClose={() => {}}
           onArchive={() => {}}
           onDoneForNow={() => {}}

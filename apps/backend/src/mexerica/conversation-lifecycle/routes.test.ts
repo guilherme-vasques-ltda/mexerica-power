@@ -174,3 +174,35 @@ test('a missing conversation answers 404', async () => {
   expect((await put({ state: 'settled' })).status).toBe(404)
   expect((await get()).status).toBe(404)
 })
+
+test('a private open question yields a generic warning only for its owner', async () => {
+  Object.assign(conversations.docs[0]!, {
+    inputRequests: [
+      {
+        id: 'question',
+        category: 'preference',
+        question: 'Internal question text',
+        status: 'open',
+        askedAt: '2026-12-28T11:00:00Z',
+      },
+    ],
+  })
+  const own = await (await get()).json()
+
+  expect(own).toHaveProperty('workInProgress', true)
+  expect(JSON.stringify(own)).not.toContain('Internal question text')
+
+  owner = 'cccccccccccccccccccccccc'
+  const shared = await (await get()).json()
+
+  expect(shared).not.toHaveProperty('workInProgress')
+  expect(JSON.stringify(shared)).not.toContain('Internal question text')
+})
+
+test('a resolved question does not warn', async () => {
+  Object.assign(conversations.docs[0]!, {
+    inputRequests: [{ id: 'question', category: 'preference', status: 'answered' }],
+  })
+
+  expect(await (await get()).json()).not.toHaveProperty('workInProgress')
+})
