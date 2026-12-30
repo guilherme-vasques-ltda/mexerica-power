@@ -74,7 +74,7 @@ function KeptMessageView({ message }: { message: KeptMessage }) {
         <div
           className={clsx(
             'min-w-0 max-w-full text-main',
-            own && 'max-w-[85%] rounded-2xl bg-surface-sunken px-3.5 py-2',
+            own && 'user-message-bubble max-w-[85%] rounded-2xl rounded-tr-md px-3.5 py-2 break-words',
           )}
         >
           <MessageResponse>{message.text}</MessageResponse>
