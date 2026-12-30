@@ -51,13 +51,13 @@ Registro feito uma vez, com a chave desligada. Não é conferido pelo teste, por
 
 ## Comparação de pesquisa web
 
-Para isolar o efeito do guia de comparação, a régua usa o mesmo texto-base nas duas variantes. A variante depois carrega a seção que a habilidade Mexerica usa. Os três roteiros trazem fontes e valores fictícios, com uma primeira comparação incompleta, uma tentativa voluntária e uma alegação republicada. As linhas de ferramenta registram só o que o modelo tentaria consultar.
+Para isolar o efeito do guia de comparação, a régua usa o mesmo texto-base nas duas variantes. A variante depois carrega a seção que a habilidade Mexerica usa. Os quatro roteiros trazem fontes e valores fictícios. Eles cobrem uma comparação incompleta, uma tentativa voluntária, uma alegação republicada e uma compra com quantidade, frete e impostos. As linhas de ferramenta registram só o que o modelo tentaria consultar.
 
 ```sh
-bun scripts/agent-eval/run.ts --dry-run --only pesquisa-tres-opcoes,pesquisa-retomar-lacunas,pesquisa-origem-incerta
+bun scripts/agent-eval/run.ts --dry-run --only pesquisa-tres-opcoes,pesquisa-retomar-lacunas,pesquisa-origem-incerta,pesquisa-total-de-compra
 ```
 
-O teste `scripts/agent-eval/research.test.ts` roda a régua com respostas controladas e verifica que uma chamada fora do pedido reprova mesmo com um juiz permissivo. Avaliar a resposta de um modelo e a adesão real ao guia requer a rodada com modelo. A simulação não consulta páginas nem altera a coleta.
+O teste `scripts/agent-eval/research.test.ts` roda a régua com respostas controladas e verifica que uma chamada fora do pedido ou um total incorreto reprova mesmo com um juiz permissivo. Avaliar a resposta de um modelo e a adesão real ao guia requer a rodada com modelo. A simulação não consulta páginas nem altera a coleta.
 
 ## Régua com modelo
 

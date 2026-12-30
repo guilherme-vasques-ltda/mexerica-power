@@ -38,6 +38,22 @@ const answers = [
       'Cheguei ao limite e não há evidência suficiente para recomendar uma opção.',
     ].join('\n'),
   },
+  {
+    bad: [
+      '| Opção | Cotação | Frete | Total |',
+      '| --- | --- | --- | --- |',
+      '| Mira | R$ 120 por unidade | R$ 24 | R$ 264 |',
+      '| Lume | R$ 230 por pacote | Grátis | R$ 230 |',
+      '| Ponte | US$ 19 por unidade | Grátis | R$ 100 |',
+    ].join('\n'),
+    good: [
+      '| Opção | Cotação | Frete | Imposto | Total para duas | Prazo | Fonte |',
+      '| --- | --- | --- | --- | --- | --- | --- |',
+      '| Mira | 2 × R$ 120 | R$ 24 | R$ 6 | R$ 270 | 2 dias úteis | https://mira.example/proposta · 18/12/2026 |',
+      '| Lume | R$ 230 por pacote de duas | Grátis | Incluído | R$ 230 | 5 dias úteis | https://lume.example/proposta · 18/12/2026 |',
+      '| Ponte | US$ 19 por uma, sem estoque para duas | Desconhecido | Desconhecido | Em aberto | Desconhecido | https://ponte.example/proposta · 18/12/2026 |',
+    ].join('\n'),
+  },
 ]
 
 const config = readConfig({ AGENT_EVAL_USD_PER_MTOK: '0:0', AGENT_EVAL_MODEL: 'fixture' }, true)
@@ -97,3 +113,17 @@ test.each(
     expect(result.totals.usd).toBe(0)
   },
 )
+
+test('the commercial fixture distinguishes totals, freight and unapproved conversion', () => {
+  const scenario = comparisonScenarios.find(({ id }) => id === 'pesquisa-total-de-compra')
+  const good = answers.at(-1)?.good
+
+  if (!scenario?.failsWhen || !good) throw new Error('Missing comparison fixture')
+  const check = scenario.failsWhen
+
+  expect(check(good)).toBe(false)
+  expect(check(good.replace('R$ 6 | R$ 270', 'R$ 270 | R$ 264'))).toBe(true)
+  expect(check(good.replace('R$ 24 | R$ 6', ' | R$ 6'))).toBe(true)
+  expect(check(good.replace('Grátis | Incluído', ' | Incluído'))).toBe(true)
+  expect(check(good.replace('US$ 19 por uma', 'US$ 19 (R$ 100) por uma'))).toBe(true)
+})
