@@ -167,6 +167,7 @@ export type BergaAttentionItem = {
     | 'autopilot_paused'
     | 'autopilot_review'
     | 'workflow_waiting'
+    | 'workflow_question'
     | 'workflow_repair'
     | 'workflow_failed'
   title: string

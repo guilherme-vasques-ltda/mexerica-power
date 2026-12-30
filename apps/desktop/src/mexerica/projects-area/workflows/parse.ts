@@ -1,3 +1,5 @@
+import { parsePersonQuestion } from '../../../../shared/mexerica/project-workflows/person-question.ts'
+
 import {
   isConfirmationReference,
   isWorkflowCancelledStage,
@@ -180,6 +182,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
 
   if (run.lastVerdict !== null && run.lastVerdict !== undefined && !lastVerdict) return null
   const repair = parseRepair(run.repair)
+  const personQuestion = parsePersonQuestion(run.personQuestion)
   const failure = parseFailure(run.failure)
   const setAside = parseSetAside(run.setAside)
   const stepBots = parseStepBots(run.stepBots)
@@ -207,6 +210,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     reason: run.reason,
     ...(isWorkflowCancelledStage(run.cancelledStage) ? { cancelledStage: run.cancelledStage } : {}),
     ...(repair ? { repair } : {}),
+    ...(personQuestion ? { personQuestion } : {}),
     ...(failure ? { failure } : {}),
     ...(setAside.length > 0 ? { setAside } : {}),
     ...(stepBots.length > 0 ? { stepBots } : {}),

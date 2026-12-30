@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 
+import type { PersonQuestion } from './person-question'
 import type { TaskAction, TaskStatus } from './rules'
 import type { Filter, ObjectId } from 'mongodb'
 
@@ -29,6 +30,7 @@ export type SharedTask = {
   closedAt?: Date
   history: Event[]
   receipts: Receipt[]
+  question?: PersonQuestion
 }
 
 export const sharedTasks = () => db().collection<SharedTask>('mexerica_shared_human_tasks')

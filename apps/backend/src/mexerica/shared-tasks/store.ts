@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { fenceQuestionRun } from '@/mexerica/workflows/person-question-access'
 
 import {
   absent,
@@ -19,6 +20,7 @@ import {
   visible,
 } from './access'
 import { ensureSharedTaskIndexes, retainedSharedTasks, sharedTasks } from './collection'
+import { fenceQuestionBindings, invalidAnswer } from './person-question'
 import { nextStatus } from './rules'
 
 import type { Actor, WritingActor } from './access'
@@ -28,7 +30,7 @@ import type { ClientSession } from 'mongodb'
 
 type Text = { title: string; description: string }
 type Create = Text & { assigneeId: string; joinedAt: string; key: string }
-type Change = { action: TaskAction; revision: number; key: string; text?: Text }
+type Change = { action: TaskAction; revision: number; key: string; text?: Text; answer?: number }
 
 const editLimit = 20
 const conflict = () => new AppError(409, 'shared_task_conflict', 'The task has changed')
@@ -66,7 +68,7 @@ async function replay(
   return { id: row._id, revision: receipt.revision }
 }
 
-async function checkTaskCapacity(
+export async function checkTaskCapacity(
   actor: Actor,
   binding: Binding,
   target: Binding,
@@ -144,15 +146,17 @@ export async function createSharedTask(actor: WritingActor, input: Create) {
 }
 
 export async function changeSharedTask(actor: WritingActor, id: ObjectId, input: Change) {
-  const { action, revision, key, text } = input
-  const hash = digest({ task: id.toHexString(), action, revision, text })
+  const { action, revision, key, text, answer } = input
+  const hash = digest({ task: id.toHexString(), action, revision, text, answer })
   let result = { id, revision: revision + 1 }
 
   await withTransaction(async (session) => {
     const { team, binding } = await fenceTeam(actor, session)
     const row = await readTask(actor, binding, id, session)
 
-    const checkDeadline = await fenceAccounts(session, [row.sender.userId, row.assignee.userId])
+    const checkDeadline = row.question
+      ? await fenceQuestionBindings(row, team, session)
+      : await fenceAccounts(session, [row.sender.userId, row.assignee.userId])
     const saved = await replay(actor, binding, key, hash, session)
 
     if (saved) {
@@ -170,7 +174,19 @@ export async function changeSharedTask(actor: WritingActor, id: ObjectId, input:
       current?.joinedAt.getTime() !== other.joinedAt.getTime()
     )
       throw conflict()
-    const status = nextStatus(row.status, relation(side), action)
+    const answering = row.question && action === 'answer'
+
+    if (row.question) {
+      if (
+        row.status !== 'todo' ||
+        !(answering ? side === 'assignee' : action === 'cancel' && side === 'sender')
+      )
+        throw conflict()
+      if (answering && invalidAnswer(answer, row.question.field))
+        throw new AppError(400, 'invalid_question_answer', 'Provide a permitted answer')
+      await fenceQuestionRun(row, team, session)
+    }
+    const status = answering ? 'done' : nextStatus(row.status, relation(side), action)
 
     if (!status) throw conflict()
     if (
@@ -185,7 +201,13 @@ export async function changeSharedTask(actor: WritingActor, id: ObjectId, input:
     await sharedTasks().updateOne(
       { ...visible(actor, binding), _id: id, revision },
       {
-        $set: { ...text, status, updatedAt: at, [`${side}.seenVersion`]: after },
+        $set: {
+          ...text,
+          status,
+          updatedAt: at,
+          [`${side}.seenVersion`]: after,
+          ...(answering ? { 'question.answer': answer } : {}),
+        },
         ...(status === 'done' || status === 'cancelled'
           ? { $currentDate: { closedAt: true } }
           : {}),
@@ -203,10 +225,12 @@ export async function changeSharedTask(actor: WritingActor, id: ObjectId, input:
 
 export async function seeSharedTask(actor: WritingActor, id: ObjectId, version: number) {
   await withTransaction(async (session) => {
-    const { binding } = await fenceTeam(actor, session)
+    const { binding, team } = await fenceTeam(actor, session)
     const row = await readTask(actor, binding, id, session)
 
-    const checkDeadline = await fenceAccounts(session, [row.sender.userId, row.assignee.userId])
+    const checkDeadline = row.question
+      ? await fenceQuestionBindings(row, team, session)
+      : await fenceAccounts(session, [row.sender.userId, row.assignee.userId])
 
     if (version > row.revision) throw conflict()
     await sharedTasks().updateOne(

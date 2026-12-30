@@ -43,6 +43,8 @@ export function attentionHeadline(item: Pick<BergaAttentionItem, 'kind' | 'title
   if (item.kind === 'workflow_waiting' || item.kind === 'workflow_repair')
     return t('Waiting for your approval: {title}', { title: item.title })
 
+  if (item.kind === 'workflow_question')
+    return t('Workflow question: {title}', { title: item.title })
   if (item.kind === 'workflow_failed')
     return t('A step failed, choose how to go on: {title}', { title: item.title })
   if (item.kind === 'autopilot_paused') return t('Automatic checks are paused.')
@@ -62,8 +64,16 @@ export const attentionOpenLabel = (kind: BergaAttentionItem['kind']) => {
 
 /** Why it stopped, as the app says it when it knows the reason, else as the server wrote it. */
 export function attentionDetail(
-  item: Pick<BergaAttentionItem, 'detail' | 'reasonCode' | 'unread' | 'scans' | 'opened'>,
+  item: Pick<BergaAttentionItem, 'detail' | 'reasonCode' | 'unread' | 'scans' | 'opened'> & {
+    kind?: BergaAttentionItem['kind']
+  },
 ) {
+  if (item.kind === 'workflow_question') {
+    if (item.detail === 'answered') return t('Answered')
+    if (item.detail === 'unavailable') return t('Answer unavailable. The run is still waiting.')
+
+    return t('Waiting for a response')
+  }
   if (item.scans !== undefined)
     return t('After 30 days on. Checks: {checks}. Notices opened: {opened}.', {
       checks: item.scans,

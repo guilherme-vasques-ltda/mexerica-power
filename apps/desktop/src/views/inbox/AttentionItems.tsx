@@ -25,7 +25,7 @@ function iconFor(kind: BergaAttentionItem['kind']) {
   if (kind === 'task_failed' || kind === 'workflow_failed') return CircleX
   if (kind === 'step_blocked') return CircleMinus
   if (kind === 'workflow_waiting' || kind === 'workflow_repair') return UserCheck
-  if (kind === 'autopilot_review') return CircleQuestionMark
+  if (kind === 'autopilot_review' || kind === 'workflow_question') return CircleQuestionMark
 
   return CirclePause
 }
@@ -87,9 +87,7 @@ export function AttentionItems({
           const detail = attentionDetail(item)
           const since = item.kind === 'workflow_waiting' && approvalWaitLabel(item.at)
           const { projectId, runId, sessionId } = item
-          const repair = item.kind === 'workflow_repair'
-          const stepFailed = item.kind === 'workflow_failed'
-          const workflowWaiting = repair || stepFailed || item.kind === 'workflow_waiting'
+          const workflowWaiting = item.kind.startsWith('workflow_')
           const autopilotPaused = item.kind === 'autopilot_paused'
           const review = item.kind === 'autopilot_review'
           const Icon = iconFor(item.kind)
@@ -119,7 +117,7 @@ export function AttentionItems({
               </span>
               {workflowWaiting ? (
                 <>
-                  {projectId && runId && !repair && !stepFailed && (
+                  {projectId && runId && item.kind === 'workflow_waiting' && (
                     <Button
                       size="xs"
                       variant="primary"

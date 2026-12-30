@@ -16,6 +16,8 @@ import {
   listProjectWorkflows,
   setWorkflowEnabled,
 } from './management'
+import { personQuestionRoutes, personQuestionSession } from './person-question-routes'
+import { pilotQuestionRecipient } from './person-question-view'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
 import { mayGuide, recover } from './recovery'
@@ -81,13 +83,21 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     return workflowRun
   }
   const present = (c: Context<Env>, workflowRun: WorkflowRun) =>
-    presentLiveRun(workflowRun, live.now(), { userId: c.get('userId'), canDecide: true })
+    presentLiveRun(workflowRun, live.now(), {
+      userId: c.get('userId'),
+      canDecide: true,
+      personQuestionHuman: Boolean(personQuestionSession(c)),
+    })
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
     const { who, doc } = await visible(c, projectId)
-    const viewer = { userId: who.userId, canDecide: canDecideOnRun(doc, who.userId, who.role) }
+    const viewer = {
+      userId: who.userId,
+      canDecide: canDecideOnRun(doc, who.userId, who.role),
+      personQuestionHuman: Boolean(personQuestionSession(c)),
+    }
     const now = live.now()
     const list = await listProjectWorkflows(who.teamId, projectId, now)
     const waits = await queueWaits(who.teamId, list)
@@ -123,7 +133,12 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     )
   })
   app.get('/:projectId/workflows/workflow-templates', workflowOnly, project, async (c) => {
-    await visible(c, c.req.valid('param').projectId)
+    const { who, doc } = await visible(c, c.req.valid('param').projectId)
+    const mayAskPerson = Boolean(
+      personQuestionSession(c) &&
+      canDecideOnRun(doc, who.userId, who.role) &&
+      (await pilotQuestionRecipient(who.teamId, who.userId)),
+    )
 
     const confirmationWait = config.mexericaWorkflowConfirmations
 
@@ -132,6 +147,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
         config.mexericaWorkflowRepairs,
         confirmationWait,
         config.mexericaWorkflowReviewReturn,
+        mayAskPerson,
       ),
       ...(confirmationWait ? { confirmationWait } : {}),
     })
@@ -273,6 +289,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return c.json(await present(c, await cancelRun(who.teamId, runId, live.now(), who.userId)))
   })
+
+  app.route('/', personQuestionRoutes(on, live.now))
 
   return app
 }

@@ -51,3 +51,5 @@ Em grupos, a lista, a conversa e a revisão mostram o mesmo código do grupo, n�
 ### Rascunho de resposta no Desktop
 
 Quando a pessoa volta a uma pergunta comum na conversa ou na Caixa de entrada, o formulário pode recuperar o texto e as opções da mesma versão. A linha “Rascunho de resposta recuperado” oferece “Descartar rascunho” e mantém o foco onde já estava. Uma nova versão não recupera a cópia anterior. Se a pergunta mudar enquanto a pessoa digita, avise sobre a alteração, preserve o texto no campo para revisão e limpe as escolhas. O envio exige uma nova ação. A cópia fica na memória da janela e se perde ao fechá-la. Aprovações, riscos, planos e segredos ficam fora dessa recuperação.
+
+- No ensaio privado de Fluxos de trabalho no Desktop, o cartão de aprovação oferece **Perguntar a {nome}** para o par de teste habilitado. O formulário mostra a pergunta e o formato da resposta. Depois do envio, o cartão mostra a espera, a indisponibilidade ou a resposta registrada. A pessoa que perguntou usa **Continuar com esta resposta** depois de conferir o dado. Na Caixa de entrada a pergunta tem ação de abrir o fluxo.

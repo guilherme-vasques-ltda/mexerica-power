@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
@@ -6,6 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { app } from '@/index-app'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { authenticateSession, signNuphosToken } from '@/lib/identity/auth'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
@@ -14,6 +16,12 @@ import { deleteTeam, leaveTeam, removeUserFromTeam } from '@/lib/identity/team-r
 import { updateTeamMemberRole } from '@/lib/identity/team-roles'
 import { addUserToTeam } from '@/lib/identity/teams'
 import { exportTeam } from '@/lib/team-migration/export'
+import { projects } from '@/mexerica/projects/store'
+import { waitingWorkflowRuns } from '@/mexerica/berga/workflow-attention'
+import { sweepWorkflows } from '@/mexerica/workflows/sweeper'
+import { workflowRuns, workflows } from '@/mexerica/workflows/store'
+import { mayDeliverReviewedAnswer } from '@/mexerica/workflows/person-question-access'
+import { stagePrompt } from '@/mexerica/workflows/stage-prompt'
 import { eraseDueMexericaData, TEAM_RETENTION_MS } from '@/mexerica/team-data/erasure'
 import { metricsRegistry } from '@/otel/metrics'
 
@@ -26,6 +34,7 @@ import type { NuphosTeamRole } from '@/lib/identity'
 
 const savedDatabase = config.mongoDb
 const savedFlags = { ...config.mexericaSharedTasks }
+const savedWorkflows = config.mexericaWorkflows
 const selectPair = (teamId: string, one: string, two: string) =>
   config.mexericaSharedTasks.pairs.set(teamId, [one, two])
 
@@ -115,7 +124,402 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
     await db().dropDatabase()
     await closeDb()
     config.mongoDb = savedDatabase
+    config.mexericaWorkflows = savedWorkflows
     Object.assign(config.mexericaSharedTasks, savedFlags)
+  })
+
+  test('a private workflow question accepts one validated answer and the requester continues once', async () => {
+    const [ana, bia, third] = await Promise.all([person('Ana'), person('Bia'), person('Caio')])
+    const one = await team(ana, [
+      { userId: bia.userId, role: 'EDITOR' },
+      { userId: third.userId, role: 'EDITOR' },
+    ])
+    const projectId = randomUUID()
+    const now = new Date()
+    const workflowId = new ObjectId()
+    const definitionSnapshot = {
+      createdBy: ana.id,
+      sessionId: 'private-agent-conversation',
+      maxAttemptsPerStage: 3,
+      stages: [
+        {
+          key: 'collect-answer',
+          kind: 'human_approval',
+          title: 'Private stage',
+          prompt: 'Private approval',
+          timeoutMinutes: 10,
+        },
+        {
+          key: 'draft-plan',
+          kind: 'agent_step',
+          title: 'Use the value',
+          instructions: 'Prepare a plan with the answer.',
+          timeoutMinutes: 10,
+        },
+      ] as const,
+    }
+    const stages = [...definitionSnapshot.stages]
+    const teamId = one.id
+    await projects().insertOne({
+      _id: projectId,
+      teamId,
+      name: 'Private project',
+      folder: 'private-project',
+      visibility: 'private',
+      memberIds: [],
+      createdBy: ana.id,
+      repos: [],
+      instructions: '',
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+    await workflows().insertOne({
+      ...definitionSnapshot,
+      stages,
+      teamId,
+      projectId,
+      _id: workflowId,
+      name: 'Private workflow',
+      maxConcurrentRuns: 1,
+      enabled: true,
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+    const seedRun = async () => {
+      const _id = new ObjectId()
+      await workflowRuns().insertOne({
+        _id,
+        teamId,
+        projectId,
+        workflowId,
+        workflowRevision: 1,
+        definitionSnapshot: { ...definitionSnapshot, stages },
+        status: 'waiting_approval',
+        stageIndex: 0,
+        version: 1,
+        attempt: 0,
+        history: [],
+        completedEffects: [],
+        tokens: 0,
+        startedBy: ana.id,
+        queuedAt: now,
+        createdAt: now,
+        updatedAt: now,
+        stageStartedAt: now,
+        stageDeadlineAt: new Date('2024-01-01T00:00:00Z'),
+        idempotencyKey: `${_id.toHexString()}:collect-answer:0`,
+        input: 'Private input',
+      })
+      return _id
+    }
+    const route = `/teams/${teamId}/mexerica-projects/${projectId}/workflows`
+    const workflowsCall = (token: string, suffix = '', value?: object) =>
+      app.request(route + suffix, {
+        method: value ? 'POST' : 'GET',
+        headers: {
+          authorization: `Bearer ${token}`,
+          ...(value ? { 'content-type': 'application/json' } : {}),
+        },
+        ...(value ? { body: JSON.stringify(value) } : {}),
+      })
+    const question = {
+      action: 'ask',
+      version: 1,
+      assigneeId: bia.id,
+      joinedAt: one.joinedAt,
+      question: 'What budget was released?',
+      field: { kind: 'number', unit: 'BRL' },
+    }
+    const commandFor = (run: ObjectId, action: string) => `/runs/${run.toHexString()}/${action}`
+    const list = async (token: string) =>
+      (await invoke(teamId, token)).json() as Promise<{
+        items: Awaited<ReturnType<typeof taskDetail>>[]
+      }>
+    const runId = await seedRun()
+    const runQuestion = commandFor(runId, 'person-question')
+
+    config.mexericaWorkflows = true
+    selectPair(teamId, ana.id, bia.id)
+    expect((await workflowsCall(ana.token, runQuestion, question)).status).toBe(404)
+    config.mexericaSharedTasks.questionPilotTeam = teamId
+    try {
+      const templates = (await (await workflowsCall(ana.token, '/workflow-templates')).json()) as {
+        templates: { id: string; stages: typeof stages }[]
+      }
+      const template = templates.templates.find(({ id }) => id === 'person-question-pilot')
+
+      expect(template?.stages.map(({ kind }) => kind)).toEqual(['human_approval', 'agent_step'])
+      const roomFilter = { sessionId: definitionSnapshot.sessionId, teamId }
+      expect((await workflowsCall(ana.token, runQuestion, question)).status).toBe(409)
+      await agentConversations().insertOne({
+        sessionId: definitionSnapshot.sessionId,
+        teamId,
+        userId: ana.id,
+        mexericaProjectId: projectId,
+        generalAccess: 'none',
+        title: 'Private agent',
+        firstMessage: 'Private conversation',
+        messageCount: 0,
+        createdAt: now,
+        lastActiveAt: now,
+      })
+      const created = await workflowsCall(ana.token, '', {
+        name: 'Private question rehearsal',
+        sessionId: definitionSnapshot.sessionId,
+        stages,
+      })
+      expect(created.status).toBe(201)
+      const createdId = ((await created.json()) as { id: string }).id
+      const started = await workflowsCall(ana.token, `/${createdId}/runs`, {})
+      expect(started.status).toBe(201)
+      const startedId = ((await started.json()) as { id: string }).id
+      await sweepWorkflows(new Date(now.getTime() + 60_000))
+      expect((await workflowRuns().findOne({ _id: new ObjectId(startedId) }))?.status).toBe(
+        'waiting_approval',
+      )
+      expect((await workflowsCall(ana.token, `/runs/${startedId}/cancel`, {})).status).toBe(200)
+      expect(
+        (await workflowsCall(third.token, runQuestion, { ...question, assigneeId: bia.id })).status,
+      ).toBe(404)
+      expect((await workflowsCall(bia.token)).status).toBe(404)
+      expect(
+        (await workflowsCall(ana.token, runQuestion, { ...question, assigneeId: third.id })).status,
+      ).toBe(404)
+      expect(
+        (await workflowsCall(ana.token, runQuestion, { ...question, leakedProject: projectId }))
+          .status,
+      ).toBe(400)
+      await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'team' } })
+      expect(
+        (
+          await workflowsCall(bia.token, runQuestion, {
+            ...question,
+            assigneeId: ana.id,
+          })
+        ).status,
+      ).toBe(409)
+      const incompatible = await seedRun()
+      await workflowRuns().updateOne(
+        { _id: incompatible },
+        { $set: { 'definitionSnapshot.stages.1.key': 'another-agent-step' } },
+      )
+      expect(
+        (await workflowsCall(ana.token, commandFor(incompatible, 'person-question'), question))
+          .status,
+      ).toBe(409)
+      expect((await workflowsCall(ana.token, commandFor(incompatible, 'cancel'), {})).status).toBe(
+        200,
+      )
+      await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'private' } })
+      await agentConversations().updateOne(roomFilter, { $set: { generalAccess: 'view' } })
+      expect((await workflowsCall(ana.token, runQuestion, question)).status).toBe(409)
+      await agentConversations().updateOne(roomFilter, { $set: { generalAccess: 'none' } })
+      const requests = await Promise.all([
+        workflowsCall(ana.token, runQuestion, question),
+        workflowsCall(ana.token, runQuestion, question),
+      ])
+      expect(requests.map((response) => response.status).sort((a, b) => a - b)).toEqual([204, 409])
+      const waiting = await workflowsCall(ana.token)
+      expect(waiting.status).toBe(200)
+      expect(await waiting.json()).toMatchObject({
+        runs: expect.arrayContaining([
+          expect.objectContaining({
+            personQuestion: { status: 'waiting', question: question.question },
+          }),
+        ]),
+      })
+      const waitingItems = await waitingWorkflowRuns({ teamId, userId: ana.id }, 'ADMINISTRATOR')
+      expect(waitingItems).toEqual([
+        expect.objectContaining({ kind: 'workflow_question', detail: 'waiting' }),
+      ])
+      expect(
+        (await workflowsCall(ana.token, commandFor(runId, 'decide'), { decision: 'approve' }))
+          .status,
+      ).toBe(409)
+      expect(
+        (await workflowsCall(ana.token, runQuestion, { action: 'continue', version: 2 })).status,
+      ).toBe(409)
+
+      const { items } = await list(bia.token)
+      expect(items).toHaveLength(1)
+      const task = items[0]!
+      expect(task).toMatchObject({
+        side: 'received',
+        title: question.question,
+        description: '',
+        question: { field: question.field, answer: null },
+      })
+      expect((await list(ana.token)).items[0]?.side).toBe('sent')
+      const rendered = JSON.stringify(task)
+      for (const privatePart of [
+        projectId,
+        runId.toHexString(),
+        'Private',
+        definitionSnapshot.sessionId,
+      ])
+        expect(rendered).not.toContain(privatePart)
+      expect((await invoke(teamId, third.token, '/' + task.id)).status).toBe(404)
+
+      const change = '/' + task.id + '/change'
+      expect((await invoke(teamId, bia.token, change, command('complete', 1))).status).toBe(409)
+      expect(
+        (await invoke(teamId, bia.token, change, { ...command('answer', 1), answer: -1 })).status,
+      ).toBe(400)
+      expect(
+        (await invoke(teamId, ana.token, change, { ...command('answer', 1), answer: 123 })).status,
+      ).toBe(409)
+      const ordinary = await assignment(teamId, ana.token, input(bia.id, one.joinedAt))
+      expect(
+        (
+          await invoke(
+            teamId,
+            bia.token,
+            '/' + ordinary.task.id + '/change',
+            command('complete', 1),
+          )
+        ).status,
+      ).toBe(200)
+      expect((await workflowRuns().findOne({ _id: runId }))?.status).toBe('waiting_approval')
+
+      const answer = { ...command('answer', 1), answer: 123.45 }
+      const duplicate = { ...command('answer', 1), answer: 987 }
+      const bAgain = await createUserSession(bia.id)
+      const response = await invoke(teamId, bAgain, change, answer)
+
+      expect(response.status).toBe(200)
+      expect((await invoke(teamId, bAgain, change, duplicate)).status).toBe(409)
+      expect((await invoke(teamId, bAgain, change, answer)).status).toBe(200)
+      expect((await workflowRuns().findOne({ _id: runId }))?.status).toBe('waiting_approval')
+      const review = (await (await workflowsCall(ana.token)).json()) as {
+        runs: { personQuestion: { status: string; answer: string; version: number } }[]
+      }
+      const ready = review.runs.find(
+        (run) => run.personQuestion?.status === 'answered',
+      )!.personQuestion
+
+      expect(ready).toMatchObject({ status: 'answered', answer: '123.45 BRL' })
+      const answeredItems = await waitingWorkflowRuns({ teamId, userId: ana.id }, 'ADMINISTRATOR')
+      expect(answeredItems[0]).toMatchObject({ kind: 'workflow_question', detail: 'answered' })
+      expect(answeredItems[0]?.key).not.toEqual(waitingItems[0]?.key)
+      expect(
+        (
+          await workflowsCall(ana.token, runQuestion, {
+            action: 'continue',
+            version: ready.version - 1,
+          })
+        ).status,
+      ).toBe(409)
+      const continueRun = () =>
+        workflowsCall(ana.token, runQuestion, { action: 'continue', version: ready.version })
+      await agentConversations().updateOne(roomFilter, { $set: { participantIds: [third.id] } })
+      expect((await continueRun()).status).toBe(409)
+      expect((await workflowRuns().findOne({ _id: runId }))?.status).toBe('waiting_approval')
+      await agentConversations().updateOne(roomFilter, { $unset: { participantIds: '' } })
+      const continuations = await Promise.all([continueRun(), continueRun()])
+
+      expect(continuations.map((result) => result.status).sort((a, b) => a - b)).toEqual([204, 409])
+      const advanced = await workflowRuns().findOne({ _id: runId })
+
+      expect(advanced).toMatchObject({
+        stageIndex: 1,
+        askedByOthers: true,
+        reviewedAnswer: { stageIndex: 1, text: 'What budget was released?\n123.45 BRL' },
+      })
+      expect(advanced?.personQuestionId).toBeUndefined()
+      expect(advanced?.personQuestionBy).toBeUndefined()
+      expect(advanced && (await mayDeliverReviewedAnswer(advanced))).toBe(true)
+      await agentConversations().updateOne(roomFilter, { $set: { generalAccess: 'view' } })
+      expect(advanced && (await mayDeliverReviewedAnswer(advanced))).toBe(false)
+      await agentConversations().updateOne(roomFilter, { $set: { generalAccess: 'none' } })
+      expect(advanced?.history.filter((row) => row.decision === 'approve')).toHaveLength(1)
+      expect(
+        stagePrompt({
+          runId: 'run',
+          effectKey: 'step',
+          title: 'Use the value',
+          instructions: '',
+          reviewedAnswer: advanced?.reviewedAnswer?.text,
+        }),
+      ).toContain('<reviewed-answer>')
+
+      const cancelled = await seedRun()
+      const cancelPath = commandFor(cancelled, 'person-question')
+      const choices = { ...question, field: { kind: 'choice', options: ['A', 'B'] } }
+
+      expect((await workflowsCall(ana.token, cancelPath, choices)).status).toBe(204)
+      const cancelTask = (await list(bia.token)).items.find((item) => item.status === 'todo')!
+      const cancelChange = '/' + cancelTask.id + '/change'
+      expect(
+        (await invoke(teamId, bia.token, cancelChange, { ...command('answer', 1), answer: 2 }))
+          .status,
+      ).toBe(400)
+      // A legacy linked round rejects back to an ordinary approval. It must notify any reviewer.
+      const earlier = {
+        key: 'earlier',
+        kind: 'human_approval',
+        title: 'Earlier approval',
+        prompt: 'Earlier?',
+        timeoutMinutes: 10,
+      } as const
+      await workflowRuns().updateOne(
+        { _id: cancelled },
+        {
+          $set: {
+            stageIndex: 1,
+            'definitionSnapshot.stages': [
+              earlier,
+              { ...stages[0]!, onReject: earlier.key },
+              stages[1]!,
+            ],
+          },
+        },
+      )
+      expect(
+        (await workflowsCall(ana.token, commandFor(cancelled, 'decide'), { decision: 'reject' }))
+          .status,
+      ).toBe(200)
+      const returned = await workflowRuns().findOne({ _id: cancelled })
+      expect(returned).toMatchObject({ stageIndex: 0, status: 'waiting_approval' })
+      expect(returned?.personQuestionBy).toBeUndefined()
+      expect(returned?.personQuestionId).toBeUndefined()
+      await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'team' } })
+      expect(await waitingWorkflowRuns({ teamId, userId: third.id }, 'EDITOR')).toEqual([
+        expect.objectContaining({ kind: 'workflow_waiting', runId: cancelled.toHexString() }),
+      ])
+      await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'private' } })
+      expect((await workflowsCall(ana.token, commandFor(cancelled, 'cancel'), {})).status).toBe(200)
+      expect((await list(bia.token)).items.find((item) => item.id === cancelTask.id)?.status).toBe(
+        'cancelled',
+      )
+      expect(
+        (await invoke(teamId, bia.token, cancelChange, { ...command('answer', 1), answer: 0 }))
+          .status,
+      ).toBe(409)
+
+      const removed = await seedRun()
+      const removePath = commandFor(removed, 'person-question')
+      expect((await workflowsCall(ana.token, removePath, choices)).status).toBe(204)
+      const removedTask = (await list(bia.token)).items.find((item) => item.status === 'todo')!
+
+      expect(await removeUserFromTeam(teamId, bia.id, ana.id)).toBe('removed')
+      expect((await invoke(teamId, bia.token, '/' + removedTask.id)).status).toBe(403)
+      await addUserToTeam(teamId, bia.id, 'EDITOR')
+      expect((await invoke(teamId, bia.token, '/' + removedTask.id)).status).toBe(404)
+      expect(
+        (await workflowsCall(ana.token, commandFor(removed, 'decide'), { decision: 'approve' }))
+          .status,
+      ).toBe(409)
+      expect((await workflowRuns().findOne({ _id: removed }))?.status).toBe('waiting_approval')
+      expect((await sharedTasks().findOne({ _id: new ObjectId(removedTask.id) }))?.status).toBe(
+        'cancelled',
+      )
+    } finally {
+      delete config.mexericaSharedTasks.questionPilotTeam
+      config.mexericaWorkflows = savedWorkflows
+      await agentConversations().deleteOne({ teamId, sessionId: definitionSnapshot.sessionId })
+    }
   })
 
   test('two views share one durable item; others cannot see, edit, cancel, or obtain its receipt', async () => {

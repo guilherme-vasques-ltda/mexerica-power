@@ -10,6 +10,7 @@ import { zv } from '@/lib/validate'
 import { metricsRegistry } from '@/otel/metrics'
 
 import { absent, taskAccess, taskAudience } from './access'
+import { questionValue } from './person-question'
 import { taskDetail, taskList, taskRecipients } from './reads'
 import { changeSharedTask, createSharedTask, seeSharedTask } from './store'
 
@@ -29,6 +30,7 @@ const text = z.strictObject({
 })
 const create = text.extend({ assigneeId: objectId, joinedAt: z.string().datetime(), key })
 const change = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('answer'), revision, key, answer: questionValue }),
   z.strictObject({ action: z.literal('edit'), revision, key, text }),
   z.strictObject({ action: z.enum(['start', 'complete', 'cancel']), revision, key }),
 ])

@@ -27,12 +27,14 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
         entry.kind !== 'autopilot_paused' &&
         entry.kind !== 'autopilot_review' &&
         entry.kind !== 'workflow_waiting' &&
+        entry.kind !== 'workflow_question' &&
         entry.kind !== 'workflow_repair' &&
         entry.kind !== 'workflow_failed')
     )
       return []
     if (
       entry.kind === 'workflow_waiting' ||
+      entry.kind === 'workflow_question' ||
       entry.kind === 'workflow_repair' ||
       entry.kind === 'workflow_failed'
     ) {

@@ -231,3 +231,59 @@ test('late task lists cannot repopulate after account, server epoch, team or off
   await render('team-b')
   assert.doesNotMatch(container.textContent ?? '', /Assigned to me/)
 })
+
+test('the assignee answers in Assigned to me and cannot complete the question as a task', async () => {
+  let current: SharedTask = {
+    ...task,
+    unseen: false,
+    title: 'What budget was released?',
+    description: '',
+    question: { field: { kind: 'number', unit: 'BRL' }, answer: null },
+  }
+  handler = (scope, op) => {
+    if (op.kind === 'capability')
+      return ok({ version: 1, read: true, write: true, teamName: 'Synthetic team' })
+    if (op.kind === 'list') return ok({ items: [current] })
+    if (op.kind === 'change' && op.body.action === 'answer') {
+      current = {
+        ...current,
+        status: 'done',
+        revision: 2,
+        question: { ...current.question!, answer: op.body.answer! },
+      }
+      return ok({ task: current })
+    }
+    return basic(scope, op)
+  }
+
+  await mount('synthetic')
+  await act(() => button(current.title).click())
+  const send = button('Send answer')
+  const number = container.querySelector('input[type="number"]')
+
+  assert.ok(number)
+  assert.equal(send.disabled, true)
+  assert.doesNotMatch(container.textContent ?? '', /Complete task|Start task|Synthetic detail/)
+  await act(() => {
+    const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+    assert.ok(setter)
+    setter.call(number, '42.50')
+    number.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  assert.equal(send.disabled, false)
+  await act(() => {
+    send.click()
+    send.click()
+  })
+  await flush()
+  assert.deepEqual(
+    calls.flatMap(({ op }) =>
+      op.kind === 'change'
+        ? [{ action: op.body.action, answer: op.body.answer, revision: op.body.revision }]
+        : [],
+    ),
+    [{ action: 'answer', answer: 42.5, revision: 1 }],
+  )
+  assert.match(container.textContent ?? '', /Answered: 42.5 BRL/)
+})

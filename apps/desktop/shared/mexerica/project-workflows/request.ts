@@ -127,6 +127,12 @@ export function workflowsRequest(
       },
     }
   }
+  if (unchecked.kind === 'changeWorkflowQuestion')
+    return {
+      method: 'POST',
+      path: `${runPath(base, unchecked.runId)}/person-question`,
+      body: unchecked.command,
+    }
   if (unchecked.kind === 'recoverWorkflowRun') {
     const choice: unknown = unchecked.choice
     const version: unknown = unchecked.version

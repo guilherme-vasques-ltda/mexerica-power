@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { QuestionAnswer } from './QuestionAnswer'
 import { TextFields } from './TaskEditor'
 import { closed, date, status } from './presentation'
 
@@ -45,11 +47,16 @@ export function TaskDetail({
   const identifier = (side: 'sender' | 'assignee' | 'system') =>
     side === 'system' ? t('System') : (item[side] ?? t('Team member'))
 
-  async function change(action: TaskAction) {
+  async function change(action: TaskAction, answer?: number) {
     if (pending.current) return
     setSaving(true)
     pending.current = true
-    const input = { action, revision, ...(action === 'edit' ? { text } : {}) }
+    const input = {
+      action,
+      revision,
+      ...(action === 'edit' ? { text } : {}),
+      ...(answer === undefined ? {} : { answer }),
+    }
     const body = JSON.stringify(input)
     const key = operation.current?.body === body ? operation.current.key : crypto.randomUUID()
 
@@ -61,6 +68,8 @@ export function TaskDetail({
     if (response?.ok) {
       setEditing(false)
       setConfirming(false)
+    } else if (action === 'answer' && response) {
+      toast.error(t('Could not send your answer'))
     } else if (response && response.status !== 404) {
       report(t('The task changed or is no longer available. Review its current state.'))
     }
@@ -78,11 +87,28 @@ export function TaskDetail({
       <p>{t('Assigned by {name}', { name: identifier('sender') })}</p>
       <p>{t('Assigned to {name}', { name: identifier('assignee') })}</p>
       {item.description && <p className="whitespace-pre-wrap break-words">{item.description}</p>}
-      {write && open && (
+      {item.question?.answer != null && (
+        <p>
+          {t('Answered: {answer}', {
+            answer:
+              item.question.field.kind === 'number'
+                ? `${item.question.answer} ${item.question.field.unit}`
+                : item.question.field.options[item.question.answer],
+          })}
+        </p>
+      )}
+      {write && open && item.question && !sender && (
+        <QuestionAnswer
+          field={item.question.field}
+          disabled={saving}
+          send={(value) => void change('answer', value)}
+        />
+      )}
+      {write && open && (!item.question || sender) && (
         <div className="flex flex-wrap gap-2">
           {sender ? (
             <>
-              {item.status === 'todo' && (
+              {item.status === 'todo' && !item.question && (
                 <Button variant="secondary" disabled={saving} onClick={() => setEditing(true)}>
                   {t('Edit')}
                 </Button>
@@ -112,6 +138,7 @@ export function TaskDetail({
             {
               {
                 create: t('Task assigned'),
+                answer: t('Answer sent'),
                 edit: t('Details updated'),
                 start: t('Task started'),
                 complete: t('Task completed'),

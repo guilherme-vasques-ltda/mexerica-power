@@ -1,5 +1,6 @@
 import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
 import type { LibraryEdit } from './library.ts'
+import type { PersonQuestionOperation, WorkflowQuestion } from './person-question.ts'
 import type {
   RecoverAnswer,
   WorkflowFailure,
@@ -168,6 +169,7 @@ export type WorkflowRun = {
   input: string | null
   lastOutput: string | null
   lastVerdict: WorkflowVerdict | null
+  personQuestion?: WorkflowQuestion
   tokens: number
   reason: string | null
   /** What became of the agent step a cancel met; absent from older servers and other runs. */
@@ -215,6 +217,7 @@ export type RunDecision = (typeof RUN_DECISIONS)[number]
 export type RepairDecision = Exclude<RunDecision, 'return'>
 
 export type WorkflowsOperation =
+  | PersonQuestionOperation
   | { kind: 'workflows'; projectId: string }
   | { kind: 'workflowTemplates'; projectId: string }
   | { kind: 'createWorkflow'; projectId: string; draft: WorkflowDraft }
@@ -252,6 +255,7 @@ export type WorkflowsOperation =
 
 const OPERATION_KINDS = new Set<string>([
   'workflows',
+  'changeWorkflowQuestion',
   'workflowTemplates',
   'createWorkflow',
   'setWorkflowEnabled',

@@ -133,3 +133,9 @@ Por exemplo, o pedido fictício 482 começa a esperar às 9h. Você pausa e reto
 O histórico mostra quando o aviso chegou e, se foi usado, quando liberou a etapa. Um aviso antecipado pode ser guardado para a espera correspondente desde que ainda seja válido quando a etapa começa. Se faltar a identificação de uma tentativa, a etapa pausa para conferência. Use **Retomar** para iniciar outra espera. Para continuar por decisão sua, pause a etapa e selecione **Pular etapa**. **Cancelar execução** encerra a espera. Um aviso tardio ainda pode aparecer no histórico, mas a decisão permanece. Se houver outra etapa de aprovação humana, uma pessoa ainda precisa respondê-la.
 
 A entrega usa a autenticação do webhook assinado já configurado. O corpo da confirmação identifica o tipo `mexerica.workflow.confirmation.v1` e contém `deliveryId`, `event`, `request`, `runId`, `stageKey`, `attempt`, `round` e `expiresAt` em formato ISO com fuso UTC. Use o mesmo `deliveryId` ao reenviar. A primeira tentativa e a primeira rodada usam zero nesse contrato. Nenhuma parte do conteúdo bruto de um aviso aparece no histórico.
+
+### Perguntar a alguém durante uma etapa
+
+No ensaio privado do Desktop, **Novo fluxo de trabalho** oferece **Perguntar a alguém da equipe** quando o servidor autoriza o par de contas de teste. Escolha uma conversa privada da sua própria conta. No cartão da etapa, use **Perguntar a** para enviar a pergunta e o formato da resposta. A pessoa recebe só a pergunta e a unidade ou as opções em **Tarefas compartilhadas**, em **Para mim**. Você acompanha por **Que atribuí**, pela Caixa de entrada e pelo cartão da etapa.
+
+A execução fica em espera até você conferir a resposta e escolher **Continuar com esta resposta**. O valor ou a escolha vai para o próximo passo do Agente. Informar uma verba não autoriza uma compra.

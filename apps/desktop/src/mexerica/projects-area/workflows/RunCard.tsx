@@ -21,6 +21,7 @@ import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
 import { confirmationStatusLabel, queueWaitLabel, runDateLabel, runDurationLabel } from './labels'
 import { isOpenRun } from './model'
+import { PersonQuestionPanel } from './PersonQuestionPanel'
 import { refreshWorkflows } from './queries'
 import { repairStepOf } from './repair'
 import { RepairPanel } from './RepairPanel'
@@ -139,8 +140,11 @@ export function RunCard({
   const controlsAllowed = current?.kind !== 'confirmation_wait' || wait?.version !== undefined
   const phase = repairStepOf(run, current?.key)?.phase
   const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
+  const questionActive = run.personQuestion && run.personQuestion.status !== 'available'
   const approval =
-    current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current : null
+    !questionActive && current?.kind === 'human_approval' && run.status === 'waiting_approval'
+      ? current
+      : null
   const waitingSince = approval && approvalWaitLabel(run.stageStartedAt)
   const rejectTarget = run.stages?.find((stage) => stage.key === approval?.onReject)
   const reviewTarget =
@@ -258,6 +262,9 @@ export function RunCard({
             await decide.mutateAsync({ ...answer, version: run.approvalVersion }).catch(() => null)
           }}
         />
+      )}
+      {!unavailable && run.personQuestion && (
+        <PersonQuestionPanel teamId={teamId} userId={userId} run={run} busy={busy} />
       )}
       {!unavailable && run.repair && (
         <RepairPanel

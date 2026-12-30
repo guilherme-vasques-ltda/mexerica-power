@@ -12,6 +12,7 @@ import {
   visible,
 } from './access'
 import { sharedTasks } from './collection'
+import { questionBindingsCurrent } from './person-question'
 
 import type { Actor } from './access'
 import type { SharedTask } from './collection'
@@ -115,12 +116,14 @@ async function present(rows: SharedTask[], actor: Actor, confirmSession: () => P
     .toArray()
   const ids = current.flatMap((row) => [row.sender.userId, row.assignee.userId])
   const due = await sharedTasksDueAccounts(ids)
-  const accessible = current.filter((row) =>
-    [row.sender.userId, row.assignee.userId].every((id) => {
-      const hex = id.toHexString()
+  const accessible = current.filter(
+    (row) =>
+      (!row.question || questionBindingsCurrent(row, team)) &&
+      [row.sender.userId, row.assignee.userId].every((id) => {
+        const hex = id.toHexString()
 
-      return people.has(hex) && !due.has(hex)
-    }),
+        return people.has(hex) && !due.has(hex)
+      }),
   )
   const labelIds = new Set(
     accessible
@@ -153,6 +156,11 @@ async function present(rows: SharedTask[], actor: Actor, confirmSession: () => P
       updatedAt: row.updatedAt.toISOString(),
       unseen: row[side].seenVersion < row.revision,
       history: row.history,
+      ...(row.question
+        ? {
+            question: { field: row.question.field, answer: row.question.answer ?? null },
+          }
+        : {}),
     }
   })
 }

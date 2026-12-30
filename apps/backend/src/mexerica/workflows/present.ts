@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
+import { presentPersonQuestion } from './person-question-view'
 import { failureView, mayGuide } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 import { reviewReturnTarget } from './review-return'
@@ -173,11 +174,14 @@ export async function presentLiveRun(
     ? { ...viewer, canGuide: await mayGuide({ ...run, stageIndex: 0 }, viewer.userId) }
     : viewer
 
-  return presentRun(
-    run,
-    now,
-    permissions,
-    queueWait,
-    source ? (source.configRevision ?? 0) : undefined,
-  )
+  return {
+    ...presentRun(
+      run,
+      now,
+      permissions,
+      queueWait,
+      source ? (source.configRevision ?? 0) : undefined,
+    ),
+    ...(await presentPersonQuestion(run, viewer)),
+  }
 }

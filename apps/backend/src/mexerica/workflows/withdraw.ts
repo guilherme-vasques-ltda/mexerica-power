@@ -8,6 +8,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { alarmId } from '@/mexerica/todo-policy/continuation'
 
 import { applyStageOutcome } from './machine'
+import { mayDeliverReviewedAnswer } from './person-question-access'
 import { BOT_MISSING } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { mayRunIn, stepRoom } from './step-bot'
@@ -79,9 +80,13 @@ export async function settleNotStarted(
   )
 }
 
-/** A repair's Bot starts only where the owner alone reads; shared since, its run pauses instead. */
+/** Repairs and reviewed answers stay in a conversation only the intended owner reads. */
 async function pausedForReaders(run: WorkflowRun, now: Date): Promise<boolean> {
-  if (!run.repair || (await onlyOwnerReads(stepRoom(run)))) return false
+  if (
+    (!run.repair || (await onlyOwnerReads(stepRoom(run)))) &&
+    (await mayDeliverReviewedAnswer(run))
+  )
+    return false
   const paused = applyStageOutcome(run, run.definitionSnapshot, 'block', now, 'conversation_shared')
 
   if (paused.ok) await applyTransition(run, paused.state, now)

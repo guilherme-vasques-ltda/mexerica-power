@@ -257,6 +257,15 @@ Object.assign(dom, {
 
         return { ok: true, value: started }
       }
+      if (op.kind === 'changeWorkflowQuestion') {
+        const found = runs.find((item) => item.id === op.runId)
+
+        assert.ok(found)
+        found.status = 'running'
+        found.personQuestion = undefined
+
+        return { ok: true, value: {} }
+      }
       if (op.kind === 'decideWorkflowRun') {
         const found = runs.find((item) => item.id === op.runId)
 
@@ -2024,6 +2033,46 @@ test('starting a confirmation workflow from the library sends the exact request 
         confirmationRequest: '482',
         expectedRevision: 1,
       },
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('continuing a workflow question uses the version of the answer the requester saw', async () => {
+  const waiting = runs.find((run) => run.id === runWaiting)!
+
+  waiting.personQuestion = {
+    status: 'answered',
+    question: 'Qual verba foi liberada?',
+    answer: '41 BRL',
+    version: 4,
+  }
+  const view = await mount()
+
+  try {
+    await settle(
+      () => button(view.container, 'Continuar com esta resposta') !== undefined,
+      'reviewed answer',
+    )
+    assert.match(view.container.textContent ?? '', /Qual verba foi liberada\?.*41 BRL/u)
+    assert.equal(button(view.container, 'Aprovar'), undefined)
+    await click(button(view.container, 'Continuar com esta resposta'))
+
+    assert.deepEqual(
+      ops.filter((op) => op.kind === 'changeWorkflowQuestion'),
+      [
+        {
+          kind: 'changeWorkflowQuestion',
+          projectId,
+          runId: runWaiting,
+          command: { action: 'continue', version: 4 },
+        },
+      ],
+    )
+    assert.equal(
+      ops.some((op) => op.kind === 'decideWorkflowRun'),
+      false,
     )
   } finally {
     await view.close()

@@ -21,7 +21,7 @@ import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
 import { mayRunIn, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns } from './store'
-import { movedBy, saveTransition, transitionUpdate } from './transition-write'
+import { clearReviewedAnswer, movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
 import type { StageOutcome } from './policy'
@@ -223,13 +223,17 @@ export async function reportAgentResult(
       status: 'running',
       pendingEffectKey: effectKey,
     },
-    transitionUpdate(state, now, {
-      tokens: nextTokens,
-      ...written,
-      ...mark,
-      receipts,
-      lastVerdict: report.lastVerdict,
-    }),
+    clearReviewedAnswer(
+      run,
+      state,
+      transitionUpdate(state, now, {
+        tokens: nextTokens,
+        ...written,
+        ...mark,
+        receipts,
+        lastVerdict: report.lastVerdict,
+      }),
+    ),
     { returnDocument: 'after' },
   )
 

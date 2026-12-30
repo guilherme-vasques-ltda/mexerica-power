@@ -51,11 +51,26 @@ const CONFIRMATION_TEMPLATES: readonly WorkflowTemplate[] = [
   },
 ]
 
+export const PERSON_QUESTION_TEMPLATE: WorkflowTemplate = {
+  id: 'person-question-pilot',
+  title: 'Ask a team member',
+  stages: [
+    {
+      key: 'collect-answer',
+      title: 'Ask a team member',
+      kind: 'human_approval',
+      timeoutMinutes: 1440,
+    },
+    { key: 'draft-plan', title: 'Draft a plan', kind: 'agent_step', timeoutMinutes: 60 },
+  ],
+}
+
 /** An app that does not know a kind of stage leaves out the whole template. */
 export const workflowTemplates = (
   repairs: boolean,
   confirmations = false,
   guidedReturns = false,
+  personQuestion = false,
 ): readonly WorkflowTemplate[] => [
   ...WORKFLOW_TEMPLATES.map((template) =>
     guidedReturns && template.id === 'review-and-publish'
@@ -69,6 +84,7 @@ export const workflowTemplates = (
   ),
   ...(repairs ? REPAIR_TEMPLATES : []),
   ...(confirmations ? CONFIRMATION_TEMPLATES : []),
+  ...(personQuestion ? [PERSON_QUESTION_TEMPLATE] : []),
 ]
 
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [

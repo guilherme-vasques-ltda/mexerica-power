@@ -1,5 +1,8 @@
 // The workflow runs that wait on the person: an approval, or a choice after a step failed.
+import { ObjectId } from 'mongodb'
+
 import { config } from '@/config'
+import { sharedTasks } from '@/mexerica/shared-tasks/collection'
 import { projects } from '@/mexerica/projects/store'
 import { canDecideOnRun } from '@/mexerica/workflows/management'
 import { STAGE_FAILED } from '@/mexerica/workflows/recover'
@@ -50,6 +53,7 @@ export async function waitingWorkflowRuns(
       $and: [
         WAITS_FOR_PERSON,
         { $or: [{ repair: { $exists: false } }, { 'repair.ownerUserId': scope.userId }] },
+        { $or: [{ personQuestionId: { $exists: false } }, { personQuestionBy: scope.userId }] },
       ],
     })
     .sort({ stageStartedAt: -1, _id: -1 })
@@ -64,6 +68,31 @@ export async function waitingWorkflowRuns(
     })
     .toArray()
   const byId = new Map(definitions.map((definition) => [String(definition._id), definition]))
+
+  const questionIds = relevant.flatMap((run) =>
+    run.personQuestionId ? [run.personQuestionId] : [],
+  )
+  const questions =
+    questionIds.length && ObjectId.isValid(scope.teamId)
+      ? await sharedTasks()
+          .find(
+            {
+              _id: { $in: questionIds },
+              teamId: new ObjectId(scope.teamId),
+              'question.runId': { $exists: true },
+            },
+            {
+              projection: {
+                status: 1,
+                revision: 1,
+                'sender.revokedAt': 1,
+                'assignee.revokedAt': 1,
+              },
+            },
+          )
+          .toArray()
+      : []
+  const taskById = new Map(questions.map((task) => [task._id.toHexString(), task]))
 
   return relevant.flatMap((run): BergaAttentionItem[] => {
     const definition = byId.get(String(run.workflowId))
@@ -85,6 +114,30 @@ export async function waitingWorkflowRuns(
           at: failure.at.toISOString(),
         },
       ]
+    if (run.personQuestionId) {
+      const question = taskById.get(run.personQuestionId.toHexString())
+      const state =
+        !question ||
+        question.sender?.revokedAt ||
+        question.assignee?.revokedAt ||
+        question.status === 'cancelled'
+          ? 'unavailable'
+          : question.status === 'done'
+            ? 'answered'
+            : 'waiting'
+
+      return [
+        {
+          key: `workflow-question:${run._id.toHexString()}:${String(question?.revision ?? 0)}`,
+          kind: 'workflow_question',
+          title: definition.name,
+          detail: state,
+          projectId: run.projectId,
+          runId: run._id.toHexString(),
+          at: run.stageStartedAt.toISOString(),
+        },
+      ]
+    }
     const step = run.repair && currentStep(run)
     const prompt = stage?.kind === 'human_approval' ? stage.prompt : step?.preview?.name
     const round = step

@@ -1,5 +1,8 @@
 // Workflows (MEP-1389): the conditional update shared by every run transition.
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sharedTasks } from '@/mexerica/shared-tasks/collection'
+import { openStatuses } from '@/mexerica/shared-tasks/rules'
 
 import { workflowRuns } from './store'
 
@@ -9,7 +12,7 @@ import type { StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
 import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
-import type { UpdateFilter } from 'mongodb'
+import type { ClientSession, UpdateFilter } from 'mongodb'
 
 type TransitionExtra = {
   tokens?: number
@@ -83,17 +86,49 @@ export function transitionUpdate(
   return { $set: set, $unset: unset, $inc: { version: 1 } }
 }
 
+export function clearReviewedAnswer(
+  run: WorkflowRun,
+  state: RunState,
+  update: UpdateFilter<WorkflowRun>,
+) {
+  return run.reviewedAnswer && (run.stageIndex !== state.stageIndex || state.endedAt)
+    ? { ...update, $unset: { ...update.$unset, reviewedAnswer: '' as const } }
+    : update
+}
+
 export async function applyTransition(
   run: WorkflowRun,
   state: RunState,
   now: Date,
   extra: TransitionExtra = {},
 ): Promise<WorkflowRun | null> {
-  return workflowRuns().findOneAndUpdate(
-    { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
-    transitionUpdate(state, now, extra),
-    { returnDocument: 'after' },
-  )
+  const update = clearReviewedAnswer(run, state, transitionUpdate(state, now, extra))
+  const filter = { _id: run._id, teamId: run.teamId, version: run.version, status: run.status }
+  const taskId = run.personQuestionId
+
+  if (!taskId || (run.stageIndex === state.stageIndex && !state.endedAt))
+    return workflowRuns().findOneAndUpdate(filter, update, { returnDocument: 'after' })
+
+  let updated: WorkflowRun | null = null
+  await withTransaction(async (session: ClientSession) => {
+    updated = await workflowRuns().findOneAndUpdate(
+      filter,
+      { ...update, $unset: { ...update.$unset, personQuestionId: '', personQuestionBy: '' } },
+      { session, returnDocument: 'after' },
+    )
+    if (!updated) return
+    await sharedTasks().updateOne(
+      { _id: taskId, 'question.runId': run._id, status: { $in: [...openStatuses] } },
+      {
+        $set: { status: 'cancelled', updatedAt: now, closedAt: now },
+        $inc: { revision: 1 },
+        $push: { history: { type: 'cancel', by: 'system', at: now } },
+      },
+      { session },
+    )
+  })
+
+  return updated
 }
 
 export async function saveTransition(

@@ -31,3 +31,5 @@ Em **Minhas tarefas**, os detalhes de uma tarefa aberta oferecem **Avisar quando
 ## Leitura em uma rotina com horário
 
 A escolha de escopo fica no editor de automações do Desktop. **Notas** permite todas as categorias ou uma categoria exata, com título, categoria e texto completo. **Minhas tarefas** permite todas as listas ou uma lista, com título, prazo, prioridade e lista de tarefas abertas. **Pessoas** permite todos os contatos ou um contato identificado no seletor. A pessoa escolhe nome, uma data pelo nome exato ou ambos. A rotina recebe apenas dia e mês da data. Nas opções de contatos homônimos, a distinção fica visível somente para a pessoa.
+
+- No ensaio privado de **Tarefas compartilhadas**, a pergunta aparece em **Para mim** e **Que atribuí** com seu texto como título. A pessoa indicada preenche o número com unidade ou escolhe uma das opções em `AppSelect` e usa **Enviar resposta**. O histórico mostra a resposta enviada. O cartão não inclui título do projeto, etapas ou links.

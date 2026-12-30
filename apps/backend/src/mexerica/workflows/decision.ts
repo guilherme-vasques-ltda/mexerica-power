@@ -71,6 +71,8 @@ export async function decide(
     run.version !== answer.version
   )
     throw new AppError(409, 'conflict', 'The run changed; try again')
+  if (decision === 'approve' && run.personQuestionId)
+    throw new AppError(409, 'workflow_question_pending', 'Review the answer before continuing')
   const guidance = decision === 'return' ? await checkReturn(run, userId, answer) : undefined
   const result = applyDecision(run, run.definitionSnapshot, decision, now, userId, guidance)
 

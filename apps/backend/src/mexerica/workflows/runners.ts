@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 
 import { workflowHasConfirmation } from './confirmation/source'
+import { mayDeliverReviewedAnswer } from './person-question-access'
 import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
 import { BOT_MISSING, HANDED_OVER_NOTE, previousOutputOf, setAsideNotes } from './recover'
@@ -45,7 +46,7 @@ export function workflowStageRunners(): StageRunners {
       const dueAt = new Date(Date.now() + REMINDER_DELAY_MS).toISOString()
 
       // It may have been shared since the start, while the run waited for its turn.
-      if (run.repair && !(await onlyOwnerReads(room)))
+      if ((run.repair && !(await onlyOwnerReads(room))) || !(await mayDeliverReviewedAnswer(run)))
         return { outcome: 'block', reason: 'conversation_shared' }
       // Moved out of the project since, or its owner lost their access to it.
       if (!(await mayRunIn(run.projectId, room))) return { outcome: 'fail', reason: BOT_MISSING }
@@ -67,6 +68,9 @@ export function workflowStageRunners(): StageRunners {
             instructions: stage.instructions,
             ...(run.input === undefined ? {} : { input: run.input }),
             ...(previousOutput === undefined ? {} : { previousOutput }),
+            ...(run.reviewedAnswer?.stageIndex === run.stageIndex
+              ? { reviewedAnswer: run.reviewedAnswer.text }
+              : {}),
             ...(run.guidance === undefined ? {} : { guidance: run.guidance }),
             ...(notes ? { notes } : {}),
           }),

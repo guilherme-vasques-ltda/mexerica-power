@@ -29,11 +29,13 @@ export function mexericaSharedTasksConfig() {
   const read = bool('MEXERICA_SHARED_TASKS_READ', false)
   const allowTeamMembers = bool('MEXERICA_SHARED_TASKS_TEAM_MEMBERS', false)
   const pairs = optional('MEXERICA_SHARED_TASKS_PAIRS')
+  const pilot = optional('MEXERICA_WORKFLOW_QUESTION_PILOT_TEAM')
 
   return {
     read,
     write: read && bool('MEXERICA_SHARED_TASKS_WRITE', false),
     teamMembers: read && allowTeamMembers && !pairs,
     pairs: parseSharedTaskPairs(pairs),
+    ...(pilot && id.test(pilot) ? { questionPilotTeam: pilot } : {}),
   }
 }

@@ -103,7 +103,12 @@ export async function recover(
   })
 }
 
-export type RunViewer = { userId: string; canDecide: boolean; canGuide?: boolean }
+export type RunViewer = {
+  userId: string
+  canDecide: boolean
+  canGuide?: boolean
+  personQuestionHuman?: boolean
+}
 
 /** What a viewer reads of a failed step, and which answers are theirs to give. */
 export function failureView(run: WorkflowRun, viewer: RunViewer) {

@@ -53,6 +53,9 @@ export type WorkflowRun = {
   input?: string
   confirmationRequest?: string
   confirmationReceipts?: ConfirmationReceipt[]
+  personQuestionId?: ObjectId
+  personQuestionBy?: string
+  reviewedAnswer?: { stageIndex: number; text: string; room: { sessionId: string; userId: string } }
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
   /** The failed steps a person skipped or marked as done. */

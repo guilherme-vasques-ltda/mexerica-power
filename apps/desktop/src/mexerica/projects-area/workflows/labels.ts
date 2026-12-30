@@ -21,6 +21,7 @@ const KNOWN_TEMPLATES = new Set([
   'review-and-publish',
   'stopped-automation',
   'confirmation-wait',
+  'person-question-pilot',
 ])
 
 export function templateTitle(template: WorkflowTemplate): string {
@@ -35,6 +36,8 @@ export function templateTitle(template: WorkflowTemplate): string {
       return t('Wait for confirmation')
     case 'stopped-automation':
       return t('Stopped automation')
+    case 'person-question-pilot':
+      return t('Ask a team member')
     default:
       return template.title
   }
@@ -79,6 +82,10 @@ function knownStageTitle(key: string): string | null {
       return t('Review')
     case 'publish':
       return t('Publish')
+    case 'collect-answer':
+      return t('Ask a team member')
+    case 'draft-plan':
+      return t('Draft a plan')
     case 'diagnose':
       return t('Find the cause')
     case 'resume':
@@ -117,14 +124,18 @@ export function workflowStagesFromTemplate(
           ...base,
           kind: 'agent_step',
           instructions:
-            stage.key === 'diagnose'
+            template.id === 'person-question-pilot'
               ? t(
-                  'Find out why the automation in the run input stopped: read its settings and its latest runs. Only read, change nothing. Report the likely cause and what to correct, in plain words.',
+                  'Draft a plan here with the reviewed answer. If the answer is missing, say so. Take no external action.',
                 )
-              : t(
-                  'Do the “{stage}” step in this workflow. Use the project and conversation context, then report the result.',
-                  { stage: title },
-                ),
+              : stage.key === 'diagnose'
+                ? t(
+                    'Find out why the automation in the run input stopped: read its settings and its latest runs. Only read, change nothing. Report the likely cause and what to correct, in plain words.',
+                  )
+                : t(
+                    'Do the “{stage}” step in this workflow. Use the project and conversation context, then report the result.',
+                    { stage: title },
+                  ),
         },
       ]
     if (stage.kind === 'human_approval')
@@ -132,7 +143,10 @@ export function workflowStagesFromTemplate(
         {
           ...base,
           kind: 'human_approval',
-          prompt: t('Approve “{stage}” to continue this workflow?', { stage: title }),
+          prompt:
+            template.id === 'person-question-pilot'
+              ? t('Ask a team member')
+              : t('Approve “{stage}” to continue this workflow?', { stage: title }),
           ...(template.id === 'review-and-publish' && stage.onReturn === 'review'
             ? { onReturn: stage.onReturn }
             : {}),

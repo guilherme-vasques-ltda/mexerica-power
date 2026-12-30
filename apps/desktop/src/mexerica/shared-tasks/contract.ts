@@ -1,8 +1,12 @@
+import type { QuestionField } from '../../../shared/mexerica/project-workflows/person-question'
+
+export type { QuestionField }
+
 export const SHARED_TASKS_PAGE = 'team.shared-tasks'
 
 export type TaskSide = 'sent' | 'received'
 export type TaskStatus = 'todo' | 'doing' | 'done' | 'cancelled'
-export type TaskAction = 'edit' | 'start' | 'complete' | 'cancel'
+export type TaskAction = 'edit' | 'start' | 'complete' | 'cancel' | 'answer'
 export type TaskText = { title: string; description: string }
 export type Recipient = { id: string; name: string; joinedAt: string }
 export type SharedTask = TaskText & {
@@ -14,6 +18,7 @@ export type SharedTask = TaskText & {
   revision: number
   updatedAt: string
   unseen: boolean
+  question?: { field: QuestionField; answer: number | null }
   history: {
     type: TaskAction | 'create' | 'participant_unavailable'
     by: 'sender' | 'assignee' | 'system'
@@ -29,7 +34,7 @@ export type TaskOperation =
   | {
       kind: 'change'
       id: string
-      body: { action: TaskAction; revision: number; key: string; text?: TaskText }
+      body: { action: TaskAction; revision: number; key: string; text?: TaskText; answer?: number }
     }
   | { kind: 'seen'; id: string; body: { version: number } }
 export type TaskResult = { ok: true; value: unknown } | { ok: false; status: number }
