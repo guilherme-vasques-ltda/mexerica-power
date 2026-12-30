@@ -56,7 +56,7 @@ Use `/demo` para conferir os três exemplos de `skills/conferir/demo.md`. O serv
 
 Com `MEXERICA_FISCAL_BR_ENABLED`, procure **Fiscal Brasil** nos Agentes completos. Instale sem conectar contas e teste `/inicio` e `/guia`. O roteiro da primeira conversa e o guia ficam em `skills/empresa-br/`. O guia lista os comandos. Mantenha a lista alinhada com o manifesto ao atualizar o pacote.
 
-As referências têm data de pesquisa. Revise a vigência por competência e marque a data de cada revisão. Os exemplos de cálculo são fictícios. Os scripts são texto para uso opcional em ambiente privado e não rodam na instalação. As rotinas ficam desligadas até a pessoa escolher quais usar.
+As referências têm data de pesquisa. Revise a vigência por competência e marque a data de cada revisão. Os exemplos de cálculo são fictícios. Os scripts são texto para uso opcional em ambiente privado e não rodam na instalação. As seis rotinas chegam desligadas e pedem apenas resumos. A instrução não limita as ferramentas da automação. Use um Agente privado por empresa; não grave fichas nas memórias pessoais ou da equipe.
 
 ## Atualização
 

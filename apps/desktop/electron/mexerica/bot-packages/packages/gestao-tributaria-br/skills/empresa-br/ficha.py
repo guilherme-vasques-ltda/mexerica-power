@@ -10,6 +10,11 @@ from pathlib import Path
 ID = re.compile(r"[A-Z][A-Z0-9-]{1,45}")
 CAMPOS = {"campo", "valor", "desde", "revisar", "fonte", "estado", "versao_anterior"}
 ESTADOS = {"informado", "comprovado", "divergente", "encerrado"}
+CPF = re.compile(r"(?<![0-9])(?:[0-9]{11}|[0-9]{3}(?:\.[0-9]{3}){2}-[0-9]{2})(?![0-9])")
+CREDENCIAL = re.compile(
+    r"\b(?:senha|password|token|segredo|chave[-_ ](?:privada|de[-_ ]acesso)|private[-_ ]key)\b",
+    re.IGNORECASE,
+)
 
 
 def validar(lote):
@@ -22,6 +27,8 @@ def validar(lote):
         for k in CAMPOS - {"versao_anterior"}:
             if not isinstance(r[k], str) or not 1 <= len(r[k].strip()) <= 300:
                 raise ValueError("Use textos curtos e sem dados pessoais.")
+            if CPF.search(r[k]) or CREDENCIAL.search(r[k]):
+                raise ValueError("Remova o CPF completo ou a credencial antes de guardar.")
         if r["estado"] not in ESTADOS or not ID.fullmatch(r["campo"]) or r["campo"] in unicos:
             raise ValueError("Estado, identificador de fato inválido ou duplicado.")
         unicos.add(r["campo"])

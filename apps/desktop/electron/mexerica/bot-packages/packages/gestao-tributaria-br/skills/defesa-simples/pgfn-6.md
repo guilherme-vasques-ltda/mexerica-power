@@ -8,7 +8,7 @@
 
 ### O que comprova regularidade
 
-Revisar os arts. 151, 155-A, 156, 202 a 206 do [Código Tributário Nacional](https://www.planalto.gov.br/ccivil_03/leis/l5172compilado.htm), inclusive a redação da [LC 236/2026](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp236.htm). Obter documento que identifique exatamente os créditos alcançados e a duração da medida.
+Revisar os arts. 151, 155-A, 156, 202 a 206 do [Código Tributário Nacional](https://www.planalto.gov.br/ccivil_03/leis/l5172compilado.htm) **(acesso não confirmado)**, inclusive a redação da [LC 236/2026](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp236.htm). Obter documento que identifique exatamente os créditos alcançados e a duração da medida.
 
 - **Extinção** pode decorrer, entre outras hipóteses, de pagamento, compensação válida ou remissão. Confirmar a parcela efetivamente extinta e possíveis condições.
 - **Suspensão** pode decorrer de parcelamento efetivo, depósito integral, impugnação ou recurso próprio contra o crédito, decisão judicial concedida, moratória ou outras hipóteses legais. Verificar também proposta de transação **aceita** pela administração conforme legislação específica, arbitragem especial e mediação nas hipóteses regulamentadas. A oferta unilateral ou a mera propositura de ação não bastam.

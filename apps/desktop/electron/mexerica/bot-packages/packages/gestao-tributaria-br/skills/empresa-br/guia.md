@@ -6,7 +6,7 @@ No Mexerica Desktop, abra **Novo Agente → Começar com um modelo → Agentes c
 
 1. Na conversa privada, escreva `/inicio` e diga o que precisa resolver. Se houver aviso, cobrança ou prazo próximo, informe o órgão, o tipo de documento e a data de ciência registrada, se souber. Abrir uma comunicação pode iniciar um prazo. Peça ao responsável que consulte o portal hoje.
 2. Use um apelido por empresa. Informe município, estado, atividade real, período e regime, se conhecido. Para uma dúvida geral, basta perguntar. Use `/socios` se a participação em outras empresas importar. Inclua apenas percentuais, funções e datas pertinentes.
-3. Envie só os campos necessários ou um recorte com dados ocultos. Nunca envie senhas, certificados, CPF completo ou códigos de acesso. Com `/memoria`, confira a ficha e confirme as alterações antes de guardar. Sem armazenamento autorizado, conserve uma cópia privada da ficha.
+3. Envie só os campos necessários ou um recorte com dados ocultos. Nunca envie senhas, certificados, CPF completo ou códigos de acesso. `/memoria` prepara uma ficha para você conferir e guardar. O comando não grava nas memórias pessoais ou da equipe.
 
 ## Onde consultar
 
@@ -16,7 +16,7 @@ No Mexerica Desktop, abra **Novo Agente → Começar com um modelo → Agentes c
 
 > `/exclusao` Minha loja em Recife tem três guias atrasadas. Uma aparece na PGFN e outra já foi paga. Onde verifico se há um termo e quais comprovantes devo guardar?
 
-O Agente prepara a análise. Confirme prazos e decisões com seu contador ou advogado. As rotinas chegam desligadas. Teste `/radar` para verificar quais fontes públicas estão acessíveis. O acompanhamento automático não substitui a leitura das caixas oficiais pelo responsável.
+O Agente prepara a análise. Confirme prazos e decisões com seu contador ou advogado. As rotinas chegam desligadas e só pedem resumos; não substituem a conferência humana. Deixe-as desligadas se o Agente tiver Acesso total ou conexões, navegador ou computador autorizados. Use `/radar` no chat para verificar quais fontes públicas estão acessíveis.
 
 ## Uma ficha por empresa
 
@@ -24,14 +24,14 @@ Copie só os campos importantes. Deixe como “a confirmar” o que você ainda 
 
 > `/inicio` Quero decidir [assunto] até [data]. A empresa [apelido] atua em [município/UF], trabalha com [atividade] e apura por [regime] em [período]. Recebi [tipo de aviso] de [órgão] e a ciência registrada foi em [data]. Já conferi [documento] e preciso verificar [dúvida].
 
-Se houver duas empresas, identifique a qual delas pertence cada guia. Antes de usar documentos privados, combine com o responsável quem pode ver, por qual motivo e até quando. Para guardar uma ficha, escolha uma pasta privada autorizada por empresa e confirme o conteúdo e o destino. As notas iniciais do Agente servem de orientação para você. O Agente não lê essas notas.
+Use um Agente e uma conversa privada por empresa. Neste pacote, duas fichas na mesma conversa não têm históricos separados. Guarde a ficha em local privado e não use uma caixa de e-mail ou pasta comum às empresas como se fosse uma barreira de acesso. As notas iniciais servem de orientação para você. O Agente não lê essas notas.
 
 ## Quando voltar
 
 - Ao receber aviso ou cobrança, procure o responsável no mesmo dia. Confirme o prazo no próprio documento e registre a próxima verificação.
 - Depois de pagar ou negociar, confira se houve baixa, se o acordo está ativo e quais competências ficaram de fora. Guarde extratos e recibos.
 - Antes de mudar atividade, sócios ou regime, atualize a ficha e confira o efeito nas empresas envolvidas.
-- Para acompanhar alterações, teste `/radar` e confira as fontes e a data que ele conseguiu verificar. Ative só as rotinas desejadas. Sem acesso a uma fonte, peça a rota de consulta manual.
+- Para acompanhar alterações, use `/radar` e confira as fontes e a data que ele conseguiu verificar. Sem acesso a uma fonte, peça a rota de consulta manual.
 
 ## Exemplos para a próxima conversa
 
@@ -71,4 +71,4 @@ Se houver duas empresas, identifique a qual delas pertence cada guia. Antes de u
 - `/creditos` Investigar indébito, crédito, restituição e compensação.
 - `/parecer` Preparar nota fundamentada para revisão profissional.
 - `/radar` Pesquisar mudanças em normas e prazos oficiais.
-- `/memoria` Rever o histórico e propor atualização da ficha privada.
+- `/memoria` Rever fatos e preparar uma ficha privada para você guardar.

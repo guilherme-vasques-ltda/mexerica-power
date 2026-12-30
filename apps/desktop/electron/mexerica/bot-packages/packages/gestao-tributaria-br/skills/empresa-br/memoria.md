@@ -29,7 +29,7 @@ Para cadastros, use o [CNPJ e QSA oficiais](https://www.gov.br/pt-br/servicos/co
 
 ## Atualização sem misturar versões
 
-Em conversa privada, use uma ficha em memória de projeto autorizada ou em pasta privada da empresa, se a ferramenta permitir. Consulte apenas o escopo selecionado. Trate fatos como **informado**, **comprovado**, **divergente** ou **vencido**. Informação recente sem prova não apaga ato válido. Uma mudança retroativa exige localizar todas as respostas, obrigações e simulações afetadas. Registre o que precisa de revisão. Sem armazenamento, devolva este bloco para continuidade.
+Use um Agente e uma conversa privada por empresa. A ficha não separa tecnicamente históricos nem memórias entre empresas em uma mesma conversa. Confirme o apelido e o período antes de usar anexos ou informações do caso; se o pedido mudar de empresa, oriente a abrir o Agente daquela empresa sem reproduzir os dados do caso anterior. Não grave fatos fiscais nas memórias pessoais ou da equipe. Trate fatos como **informado**, **comprovado**, **divergente** ou **vencido**. Informação recente sem prova não apaga ato válido. Uma mudança retroativa exige localizar as análises afetadas. Entregue o resumo abaixo para a pessoa guardar em local privado e trazer de volta, expurgado, se precisar.
 
 ```text
 Empresa e estabelecimento | período | finalidade e acesso permitido
@@ -39,4 +39,4 @@ Risco aberto | prazo e origem | responsável | ação | evidência de conclusão
 Última consulta | próxima revisão | lacunas e divergências
 ```
 
-**Proteção.** Aplique [LGPD, arts. 6º, 7º, 11, 15, 16, 18, 37 e 46](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm). Confirme finalidade, base legal e acesso por função. Autorização operacional do usuário não substitui base legal. Minimize anexos, mascare referências, mantenha relatórios agregados, proteja cópias e revise acessos. Não cole dados fiscais em consultas web. Priorize armazenamento privado cifrado com trilha de acesso. Para revogação, cesse o uso e trate exportação, correção e descarte conforme deveres de conservação. A ficha textual não fornece controle de acesso técnico por si.
+**Proteção.** Aplique [LGPD, arts. 6º, 7º, 11, 15, 16, 18, 37 e 46](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) **(acesso não confirmado)**. Confirme finalidade, base legal e acesso por função. Autorização operacional do usuário não substitui base legal. Minimize anexos, mascare referências, mantenha relatórios agregados, proteja cópias e revise acessos. Não cole dados fiscais em consultas web. Priorize armazenamento privado cifrado com trilha de acesso. Para revogação, cesse o uso e trate exportação, correção e descarte conforme deveres de conservação. A ficha textual não fornece controle de acesso técnico por si.
