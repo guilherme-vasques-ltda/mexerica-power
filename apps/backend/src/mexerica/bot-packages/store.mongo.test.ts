@@ -1,13 +1,19 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentTriggers } from '@/lib/agent/trigger-db'
+import { triggerHistory } from '@/lib/agent/trigger-history'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { HUMANANA_ROUTINE_KEYS, readHumananaRoutines } from './humanana-routines'
 import { freshPackage, packageContents } from './model'
 import { botPackages, eraseBotPackages, mongoPackageStore as store } from './store'
 import { packageArchive } from './test-support'
+
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 const NOW = new Date('2026-12-23T12:00:00Z')
 
@@ -53,5 +59,63 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the real package store', () => {
   test('goes with the team', async () => {
     await eraseBotPackages({ teamId: owner.teamId })
     expect(await store.read(owner)).toBeNull()
+  })
+
+  test('reads only the same Agent’s own package routines with import history', async () => {
+    const [drafts, voice] = HUMANANA_ROUTINE_KEYS
+    const scope = { teamId: owner.teamId, userId: owner.ownerId, targetSessionId: owner.botId }
+    const makeRoutine = (key: string, fields: Partial<AgentTrigger> = {}) => ({
+      ...scope,
+      name: 'My renamed routine',
+      triggerType: 'cron' as const,
+      cronExpression: '0 9 * * *',
+      messageTemplate: 'This is never returned in the routine check.',
+      enabled: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+      dedupeKey: `bot-import:${randomBytes(32).toString('hex')}:bot:humanana:${key}`,
+      ...fields,
+      _id: new ObjectId(),
+    })
+    const triggers = [
+      makeRoutine(drafts),
+      makeRoutine(voice, { teamId: 'another-team' }),
+      makeRoutine(voice, { userId: 'another-owner' }),
+      makeRoutine(voice, { targetSessionId: 'another-agent' }),
+      makeRoutine(voice),
+    ]
+    const ids = triggers.map(({ _id }) => _id.toHexString())
+
+    try {
+      await agentTriggers().insertMany(triggers)
+      await triggerHistory().insertMany(
+        triggers.map(({ _id, teamId, userId, targetSessionId }, index) => ({
+          triggerId: _id.toHexString(),
+          teamId,
+          userId,
+          targetSessionId,
+          actorId: userId,
+          at: NOW,
+          action: 'created',
+          via: index === 4 ? 'request' : 'bot_import',
+        })),
+      )
+
+      expect(
+        await readHumananaRoutines(owner, {
+          ...installed,
+          packageId: 'humanana',
+          routines: [...HUMANANA_ROUTINE_KEYS],
+        }),
+      ).toEqual([
+        { key: drafts, state: 'off', id: ids[0], name: 'My renamed routine' },
+        { key: voice, state: 'unverified' },
+      ])
+    } finally {
+      await Promise.all([
+        agentTriggers().deleteMany({ _id: { $in: triggers.map(({ _id }) => _id) } }),
+        triggerHistory().deleteMany({ triggerId: { $in: ids } }),
+      ])
+    }
   })
 })

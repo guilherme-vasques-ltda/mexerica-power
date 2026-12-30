@@ -11,6 +11,7 @@ import { ReadFailed } from '../whatsapp/ReadFailed'
 
 import { isNewer, mergeNotes } from './contract'
 import { Requirements } from './Requirements'
+import { RoutineChecks, packageRoutineReview, routineHint } from './RoutineChecks'
 import { packageText } from './texts'
 import {
   useBotPackage,
@@ -37,6 +38,7 @@ export function BotPackageSection({
   const read = useBotPackage(teamId, bot, owned)
   const offered = useBotPackages()
   const update = useUpdateBotPackage(teamId)
+  const showRoutines = packageRoutineReview.use()
   const own = read.data
 
   if (!owned) return null
@@ -89,6 +91,19 @@ export function BotPackageSection({
           <section className="space-y-2" aria-label={packageText.connections()}>
             <h4 className="text-xs font-medium text-secondary">{packageText.connections()}</h4>
             <Requirements teamId={teamId} rows={own.requirements} />
+          </section>
+        )}
+        {showRoutines && own.routineChecks.length > 0 && (
+          <section className="space-y-2" aria-label={packageText.routines()}>
+            <h4 className="text-xs font-medium text-secondary">{packageText.routines()}</h4>
+            <p className="text-xs text-tertiary">{routineHint()}</p>
+            <RoutineChecks
+              key={bot}
+              bot={bot}
+              teamId={teamId}
+              routines={own.routineChecks}
+              refresh={() => void read.refetch()}
+            />
           </section>
         )}
         {own.commands.length > 0 && (

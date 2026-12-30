@@ -45,17 +45,22 @@ const installedPackage = {
   ],
 }
 let offered = true
+let routineReviewOffered = false
+let catalogCard = card
 let installed: unknown[] = []
 let conflict = false
-let elsewhere: typeof installedPackage | null = null
+let elsewhere: (typeof installedPackage & { routineChecks?: unknown[] }) | null = null
 const calls: Call[] = []
 const updates: string[][] = []
+const opened: string[][] = []
+const openedEditors: string[][] = []
+const snapshots = new Map<string, unknown>()
 const dom = new Window()
 
 Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined })
 Object.defineProperty(dom, 'api', {
   value: {
-    mexericaBotPackages: async () => [card],
+    mexericaBotPackages: async () => [catalogCard],
     mexericaBotPackageUpdate: async (bot: string, id: string) => {
       updates.push([bot, id])
 
@@ -65,13 +70,13 @@ Object.defineProperty(dom, 'api', {
       calls.push({ method, path, body })
       if (path.endsWith('/capabilities'))
         return offered
-          ? { ok: true, body: { botPackages: { version: 1 } } }
+          ? { ok: true, body: { botPackages: { version: 1, routineReview: routineReviewOffered } } }
           : { ok: false, status: 404 }
       if (path.endsWith('/installed')) return { ok: true, body: { bots: installed } }
       if (method === 'PUT' && conflict) return { ok: false, status: 409, code: 'package_changed' }
       if (path.includes('/bots/plain')) return { ok: false, status: 404 }
 
-      return { ok: true, body: elsewhere ?? installedPackage }
+      return { ok: true, body: snapshots.get(path) ?? elsewhere ?? installedPackage }
     },
   },
 })
@@ -113,6 +118,16 @@ mock.module('../composio/contract', () => ({ ...contract, catalogStartRoute: () 
 mock.module('../../components/channels/BotImportRuntime', () => ({
   useBotRuntimeCard: () => ({ card: null, blocked: false }),
 }))
+mock.module('../bot-settings/openBotEditor', () => ({
+  openBotEditor: (bot: string, tab: string) => openedEditors.push([bot, tab]),
+}))
+mock.module('../trigger-editor/TriggerEditModal', () => ({
+  TriggerEditModal: ({ teamId, triggerId }: { teamId: string; triggerId: string }) => {
+    opened.push([teamId, triggerId])
+
+    return null
+  },
+}))
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
@@ -123,7 +138,14 @@ const { BotPackageSection } = await import('./BotPackageSection')
 const { useBotPackages, usePackageCommands } = await import('./use-bot-packages')
 const { noteTopicOf, resetBotTopicNotes } = await import('../bot-topics/topicOf')
 
-const Rows = () => <BotPackageRows packages={useBotPackages()} teamId="team" onOpen={() => {}} />
+const Rows = ({ onNavigate }: { onNavigate?: () => void }) => (
+  <BotPackageRows
+    packages={useBotPackages()}
+    teamId="team"
+    onOpen={() => {}}
+    onNavigate={onNavigate}
+  />
+)
 const Commands = ({ session }: { session: string }) => (
   <p>
     {usePackageCommands('team', session)
@@ -175,11 +197,14 @@ afterEach(async () => {
   await unmount()
   queryClient.clear()
   offered = true
+  routineReviewOffered = false
+  catalogCard = card
   conflict = false
   elsewhere = null
   resetBotTopicNotes()
   installed = []
-  for (const list of [calls, updates, started]) list.length = 0
+  snapshots.clear()
+  for (const list of [calls, updates, started, opened, openedEditors]) list.length = 0
 })
 
 test('an older server is offered no complete Bot and is asked nothing else', async () => {
@@ -229,6 +254,52 @@ test('a Bot already here can be updated in place, and another copy is still poss
   assert.deepEqual(updates, [['bot', 'reviewer']])
 })
 
+test('the Humanana package compares routine states and Gmail access across its installed Agents', async () => {
+  routineReviewOffered = true
+  catalogCard = { ...card, id: 'humanana', name: 'Humanana' }
+  installed = [
+    { botId: 'first', packageId: 'humanana', version: '1.0.0', name: 'First Humanana' },
+    { botId: 'second', packageId: 'humanana', version: '1.0.0', name: 'Second Humanana' },
+    { botId: 'other', packageId: 'reviewer', version: '1.0.0', name: 'Reviewer' },
+  ]
+  snapshots.set('/agent/mexerica-bot-packages/bots/first', {
+    ...installedPackage,
+    packageId: 'humanana',
+    requirements: [{ ...card.requirements[0], state: 'ready' }],
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'on', name: 'First drafts', id: 'trigger-first' },
+    ],
+  })
+  snapshots.set('/agent/mexerica-bot-packages/bots/second', {
+    ...installedPackage,
+    packageId: 'humanana',
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'off', name: 'Second drafts', id: 'trigger-second' },
+      { key: 'voz-em-dia', state: 'unverified' },
+    ],
+  })
+  const closed: string[] = []
+
+  await render(<Rows onNavigate={() => closed.push('picker')} />)
+  await act(async () => dom.document.querySelector('button')?.click())
+  await settle()
+
+  const rowText = (name: string) =>
+    [...dom.document.querySelectorAll('bdi')].find((el) => el.textContent === name)?.closest('li')
+      ?.textContent ?? ''
+
+  assert.match(rowText('First Humanana'), /Allowed.*First draftsOn/)
+  assert.match(rowText('Second Humanana'), /Unavailable.*Second draftsOff/)
+  assert.ok(calls.some(({ path }) => path.endsWith('/teams/team/installed')))
+  assert.ok(!calls.some(({ path }) => path.endsWith('/bots/other')))
+  await press('Open Second drafts')
+  assert.deepEqual(opened, [['team', 'trigger-second']])
+  await press('Open automations')
+  assert.deepEqual(openedEditors, [['second', 'automations']])
+  assert.deepEqual(closed, ['picker'])
+  assert.ok(calls.every(({ method }) => method === 'GET'))
+})
+
 test('a Bot of someone else asks nothing, and one from no package shows nothing', async () => {
   const other = await render(<BotPackageSection teamId="team" bot="bot" owned={false} />)
 
@@ -238,6 +309,47 @@ test('a Bot of someone else asks nothing, and one from no package shows nothing'
   const plain = await render(<BotPackageSection teamId="team" bot="plain" owned />)
 
   assert.equal(plain.innerHTML, '')
+})
+
+test('Humanana opens a verified routine by id and sends an unverified one to the same Agent’s settings', async () => {
+  elsewhere = {
+    ...installedPackage,
+    packageId: 'humanana',
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'off', id: 'imported-trigger', name: 'My drafts' },
+      { key: 'voz-em-dia', state: 'unverified' },
+    ],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+
+  for (const text of [
+    'My drafts',
+    'Off',
+    'Monthly writing voice review',
+    'Unverified',
+    'need Gmail',
+  ])
+    assert.ok(page().includes(text), text)
+  await press('Open My drafts')
+  assert.deepEqual(opened, [['team', 'imported-trigger']])
+  await press('Open automations')
+  assert.deepEqual(openedEditors, [['bot', 'automations']])
+  assert.ok(calls.every(({ method }) => method === 'GET'))
+})
+
+test('a failed routine read offers a retry and never links an unchecked result', async () => {
+  elsewhere = {
+    ...installedPackage,
+    packageId: 'humanana',
+    routineChecks: [{ key: 'rascunhos-do-dia', state: 'unread' }],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+  assert.ok(page().includes('Could not check routines'))
+  assert.equal(button('Open automation'), undefined)
+  const before = calls.length
+
+  await press('Try again')
+  assert.equal(calls.length, before + 1)
 })
 
 test('the owner deletes a starting note, and only that is sent', async () => {
