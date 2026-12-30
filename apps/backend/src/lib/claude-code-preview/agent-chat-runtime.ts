@@ -34,7 +34,7 @@ import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
 import { pendingTurnDefaults } from './own-session-config'
-import { promptFailure } from './prompt-failure'
+import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
 import { redactedPromptUpdates } from './redacted-prompt-updates'
 import { materializeRuntimeAttachments } from './runtime-attachments'
@@ -354,20 +354,22 @@ async function promptTurn(
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     }
     const putBack: (() => Promise<unknown>)[] = []
-    const { lead, given, instructions } = await promptLead(
-      session,
-      args,
-      fresh,
-      attachments.length > 0,
-      putBack,
-    )
+    // A cancelled or refused turn has not delivered the notices consumed by promptLead.
+    let prepared
+    let ready = false
 
-    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    if (args.beforePrompt && !(await args.beforePrompt()))
-      return { stopReason: 'cancelled', unsent: true }
+    try {
+      prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
+      if (activeTurn.cancelled || (args.beforePrompt && !(await args.beforePrompt())))
+        return { stopReason: 'cancelled', unsent: true }
+      sending()
+      ready = true
+    } finally {
+      if (!ready) await restoreNotices(session, putBack)
+    }
+    const { lead, given, instructions } = prepared
     let acceptedRules: Promise<void> | undefined
 
-    sending()
     const result = await client
       .prompt(
         session.openabSessionId,

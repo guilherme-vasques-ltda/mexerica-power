@@ -136,7 +136,7 @@ const run = (systemPrompt?: string, signal = new AbortController().signal) =>
     onTextDelta: noop,
   })
 
-const runFresh = () =>
+const runFresh = (beforePrompt?: () => Promise<boolean>, stopDuringHistory?: AbortController) =>
   runClaudeCodePreviewPrompt({
     teamId: 'team',
     conversationId: 'conversation',
@@ -144,10 +144,14 @@ const runFresh = () =>
     locale: 'en-US',
     message: '',
     text: 'Continue',
-    freshSessionMessage: (uncertain?: boolean) =>
-      `${uncertain ? 'contact was lost' : 'your background work is gone'}\n\nContinue`,
+    beforePrompt,
+    freshSessionMessage: (uncertain?: boolean) => {
+      stopDuringHistory?.abort()
+
+      return `${uncertain ? 'contact was lost' : 'your background work is gone'}\n\nContinue`
+    },
     endpoint,
-    signal: new AbortController().signal,
+    signal: stopDuringHistory?.signal ?? new AbortController().signal,
     onTextDelta: noop,
   })
 
@@ -388,4 +392,38 @@ test('an accepted prompt losing its transport is not treated as unsent', async (
   expect(agentHostAway(promptError)).toBe(false)
   expect(workLost).toBeNull()
   expect(retracted).toBe(false)
+})
+
+for (const step of ['refused', 'failed'] as const) {
+  test(`a final check that ${step} before sending keeps both notices for the next turn`, async () => {
+    workLost = 'session_lost'
+    retracted = true
+    const result = runFresh(async () => {
+      if (step === 'failed') throw new Error('access check failed')
+
+      return false
+    })
+
+    if (step === 'failed') await expect(result).rejects.toThrow('access check failed')
+    else expect(await result).toMatchObject({ stopReason: 'cancelled', unsent: true })
+    expect(calls).not.toContain('prompt')
+    expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+    expect(prompted).toContain('your background work is gone')
+    expect(prompted).toContain('Disregard that message')
+    expect(workLost).toBeNull()
+    expect(retracted).toBe(false)
+  })
+}
+
+test('cancelling during history preparation keeps both notices without taking the queued message', async () => {
+  workLost = 'session_lost'
+  retracted = true
+  const result = await runFresh(async () => {
+    throw new Error('should not deliver')
+  }, new AbortController())
+
+  expect(result).toMatchObject({ stopReason: 'cancelled', unsent: true })
+  expect(calls).not.toContain('prompt')
+  expect(workLost).toBe('session_lost')
+  expect(retracted).toBe(true)
 })
