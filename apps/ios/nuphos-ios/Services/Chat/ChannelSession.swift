@@ -544,7 +544,7 @@ final class ChannelSession {
     }
 
     /// The server's roster, not the outcome of any one write, decides who is missing.
-    func addGroupSelection(people: Set<String>, bots: Set<String>, retry: Bool) async throws -> Set<String> {
+    func addGroupSelection(people: Set<String>, bots: Set<String>, confirmedGuests: Set<String> = [], retry: Bool) async throws -> Set<String> {
         let requested = people.union(bots)
         if requested.isEmpty { return [] }
         func present() async throws -> Set<String> {
@@ -562,7 +562,7 @@ final class ChannelSession {
         }
         for id in bots.intersection(absent).sorted() {
             try Task.checkCancellation()
-            try? await addAgent(id)
+            try? await addAgent(id, noticed: confirmedGuests.contains(id))
         }
         return requested.subtracting(try await present())
     }
@@ -571,11 +571,17 @@ final class ChannelSession {
         try await NuphosAPI.teamMembers(token: token, teamId: teamId, includeRemoved: false)
     }
 
-    /// Brings one of the viewer's Bots in; the server answers with who is here now.
-    func addAgent(_ agentId: String) async throws {
+    /// The team's people and their Bots, to offer teammates' public ones.
+    func teamDirectory() async throws -> [TeamDirectoryMember] {
+        try await AgentChatAPI.teamDirectory(token: token, teamId: teamId)
+    }
+
+    /// Brings in one of the viewer's Bots or a teammate's public one; the server answers with who is here now.
+    func addAgent(_ agentId: String, noticed: Bool = false) async throws {
+        struct InviteAgent: Encodable { let sessionId: String; let ownerReadsNoticed: Bool? }
         let data = try await AgentChatAPI.send(
             "POST", "agent/conversations/\(channelId)/agents",
-            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: ["sessionId": agentId])
+            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: InviteAgent(sessionId: agentId, ownerReadsNoticed: noticed ? true : nil))
         agents = try JSONDecoder().decode(AgentsEnvelope.self, from: data).agents
     }
 

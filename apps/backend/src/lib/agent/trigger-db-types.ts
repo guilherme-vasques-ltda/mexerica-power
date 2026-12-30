@@ -93,6 +93,8 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** When the current cron schedule took effect. Older rows may have only updatedAt. */
+  scheduleEffectiveAt?: Date
   /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
   precheck?: TriggerPrecheck
   /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */
@@ -122,7 +124,12 @@ export type AgentTrigger = {
   stopPoints?: string[]
   /** Mexerica (MEP-1783): each run opens one job per item and skips what it already handled. */
   itemJobs?: boolean
+  requireQuote?: boolean
   /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
+  reserve?: import('@/mexerica/reserve-policy').Reserve | null
+  reserveWait?: import('@/mexerica/reserve-policy').Waiting
+  reserveSlot?: Date
+  reserveOutcome?: import('@/mexerica/reserve-policy').ReserveOutcome
   notifyMode?: NotifyMode
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]

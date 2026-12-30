@@ -40,7 +40,7 @@ private data class Opened(val watch: Watch, val source: JsonValue)
 private data class Watch(
     val account: String, val message: String, val version: String, val mode: String,
     val state: String, val reference: String?, val deadline: String, val address: String,
-    val nextCheck: String?, val lastCheck: String?,
+    val nextCheck: String?, val lastCheck: String?, val decisionNeedsReview: Boolean,
 ) {
     companion object {
         fun parse(item: JsonValue): Watch? {
@@ -60,6 +60,7 @@ private data class Watch(
                 "${local(due)} · $zone", item["address"]?.stringValue.orEmpty(),
                 item["nextAt"]?.stringValue?.let(::local),
                 item["checkedAt"]?.stringValue?.let(::local),
+                item["decisionNeedsReview"]?.boolValue == true,
             )
         }
     }
@@ -192,6 +193,7 @@ private fun WatchRow(watch: Watch, saving: Boolean, change: (String) -> Unit) {
             Text(watch.reference?.let { "$title · ‪#$it‬" } ?: title, style = MaterialTheme.typography.bodyMedium)
             Text(watch.address, style = MaterialTheme.typography.bodySmall)
             Text(watch.deadline, style = MaterialTheme.typography.bodySmall)
+            if (watch.decisionNeedsReview) Text(stringResource(R.string.berga_check_deadline), style = MaterialTheme.typography.bodySmall)
             if (watch.state == "scheduled") watch.nextCheck?.let {
                 Text(stringResource(R.string.berga_next_check) + " · " + it, style = MaterialTheme.typography.bodySmall)
             }

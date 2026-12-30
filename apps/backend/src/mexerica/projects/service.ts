@@ -6,6 +6,7 @@ import { logError } from '@/lib/observability'
 
 import { canCreateProject, canEditProject, canSeeProject } from './access'
 import { finishDeletion } from './deletion'
+import { keepRules, ruleState } from './rule-validity'
 import { folderFor, homeFolder, keptRepos } from './schema'
 
 import type { ProjectDeletions } from './deletion'
@@ -32,7 +33,7 @@ export type ProjectDeps = {
   deletions?: ProjectDeletions
 }
 
-export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
+export function serializeProject(doc: ProjectDoc, actor: ProjectActor, now = new Date()) {
   return {
     id: doc._id,
     name: doc.name,
@@ -42,7 +43,16 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
     // Its maker's alone, drafts too, whoever else sees the project (MEP-1974).
-    ...(doc.createdBy === actor.userId ? { rules: doc.rules ?? [] } : {}),
+    ...(doc.createdBy === actor.userId
+      ? {
+          rules: (doc.rules ?? []).map(({ id, text, active, expiry }) => ({
+            id,
+            text,
+            active,
+            ...(expiry ? { expiry, state: ruleState({ id, text, active, expiry }, now) } : {}),
+          })),
+        }
+      : {}),
     visibility: doc.visibility,
     memberIds: doc.visibility === 'members' ? doc.memberIds : [],
     createdBy: doc.createdBy,
@@ -72,7 +82,7 @@ export async function listProjects(deps: ProjectDeps, actor: ProjectActor) {
 
   return docs
     .filter((doc) => canSeeProject(doc, actor.userId))
-    .map((doc) => serializeProject(doc, actor))
+    .map((doc) => serializeProject(doc, actor, deps.now()))
 }
 
 export async function readProject(deps: ProjectDeps, actor: ProjectActor, id: string) {
@@ -83,7 +93,12 @@ export async function readProject(deps: ProjectDeps, actor: ProjectActor, id: st
   return doc
 }
 
-export async function createProject(deps: ProjectDeps, actor: ProjectActor, input: CreateProject) {
+export async function createProject(
+  deps: ProjectDeps,
+  actor: ProjectActor,
+  input: CreateProject,
+  selected?: { id: string; receipt: string; session: import('mongodb').ClientSession },
+) {
   if (!canCreateProject(actor.role))
     throw new AppError(403, 'forbidden', 'Viewers cannot create projects')
   const memberIds =
@@ -99,7 +114,7 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
 
   for (const folder of folders) {
     const doc: ProjectDoc = {
-      _id: randomUUID(),
+      _id: selected?.id ?? randomUUID(),
       teamId: actor.teamId,
       name: input.name,
       ...(input.category !== undefined ? { category: input.category } : {}),
@@ -111,11 +126,12 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
       memberIds,
       createdBy: actor.userId,
       revision: 1,
+      ...(selected && { selectionReceipt: selected.receipt }),
       createdAt: now,
       updatedAt: now,
     }
 
-    if (await deps.store.insert(doc)) return doc
+    if (await deps.store.insert(doc, selected?.session)) return doc
   }
   throw new AppError(409, 'project_folder_taken', 'Too many projects share this name')
 }
@@ -132,7 +148,7 @@ export async function updateProject(
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator changes a project')
   if (input.rules && current.createdBy !== actor.userId)
     throw new AppError(403, 'forbidden', 'Only its maker changes a project’s rules')
-  const { expectedRevision, memberIds, repos, ...rest } = input
+  const { expectedRevision, memberIds, repos, rules, ...rest } = input
   const visibility = rest.visibility ?? current.visibility
   const members =
     visibility === 'members'
@@ -144,6 +160,7 @@ export async function updateProject(
     expectedRevision,
     {
       ...rest,
+      ...(rules ? { rules: keepRules(rules, current) } : {}),
       ...(repos ? { repos: keptRepos(repos, current.repos) } : {}),
       memberIds: members,
     },

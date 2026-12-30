@@ -24,6 +24,7 @@ import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory
 import {
   leaderTools,
   offeredEmailFollowUp,
+  offeredProjectDecisions,
   onlyTool,
   specialistTools,
 } from '@/mexerica/berga/tools'
@@ -60,6 +61,7 @@ import { pluginTools } from '@/mexerica/plugins/tools'
 import { keepPrototype } from '@/mexerica/prototypes/save'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
+import { excerptTurnAudience } from '@/mexerica/search/conversation-excerpt-audience'
 import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
 import { botPacksToolModule } from '@/mexerica/bot-packs/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
@@ -211,7 +213,12 @@ export async function previewAiSdkToolSets(
     chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
     ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
     artifact: { render_artifact: createArtifactTool((page) => keepPrototype(ctx, page)) },
-    sessions: withRenameUndo(createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId), ctx),
+    sessions: withRenameUndo(
+      createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId, (use) =>
+        excerptTurnAudience(ctx, use),
+      ),
+      ctx,
+    ),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
   }
 }
@@ -298,6 +305,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
           [
             ...leaderTools(),
             ...(await offeredEmailFollowUp(ctx)),
+            ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
             followUpToolModule(),
@@ -343,6 +351,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
             ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
             ...(await offeredEmailFollowUp(ctx)),
+            ...(await offeredProjectDecisions(ctx)),
           ],
           ctx,
         ),

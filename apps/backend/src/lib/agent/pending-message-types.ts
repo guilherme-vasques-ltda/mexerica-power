@@ -5,6 +5,7 @@ import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 import type { UIMessage } from 'ai'
 
 /** An app send the backend queued. It runs later as its sender's own chat turn,
@@ -40,6 +41,8 @@ export type QueuedChatTurn = {
   composer?: true
 }
 
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
+
 export type PendingUserMessage = {
   /** Server-side provenance for a single cron fire, including delayed delivery. */
   scheduledTriggerId?: string
@@ -49,6 +52,8 @@ export type PendingUserMessage = {
    * minute). Absent on messages queued before it existed; `receivedAt` stays its arrival.
    */
   scheduledFor?: string
+  /** A reserved fire must still be within its reviewed limits when its Agent starts. */
+  reservedFire?: ReservedFire
   /** Mexerica (MEP-1574): the consent a reads check passed under; checked again before the turn runs. */
   gateConsent?: string
   id: string
@@ -57,6 +62,7 @@ export type PendingUserMessage = {
   metadata?: MessageMetadata
   /** Fully rendered for the model by the bridge that received it, so draining
    *  never has to know which channel the message came from. */
+  contentHash?: string
   renderedText: string
   source: string
   receivedAt: string
@@ -75,6 +81,7 @@ export type PendingUserMessage = {
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
   answerSessionId?: string
+  answerAttachments?: AnswerAttachment[]
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
   /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */
@@ -110,7 +117,12 @@ export function wakeUpKey(message: PendingUserMessage): string {
     return `bot-topic ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
-  return url ? `${url} ${message.renderedText}` : ''
+  if (!url) return ''
+  const pauseVersion = message.metadata?.groupPauseVersion
+
+  return pauseVersion
+    ? `${url} ${pauseVersion} ${message.renderedText}`
+    : `${url} ${message.renderedText}`
 }
 
 /** The usage limit holding the queue: its reset only when known, and none once it has passed. */

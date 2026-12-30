@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { redactPath } from '@/mexerica/secrets/trace-url'
 import { isIP } from 'node:net'
 
 import { getConnInfo } from 'hono/bun'
@@ -24,7 +25,7 @@ function reportUnresolvedClientIp(c: Context, source: ClientIpSource): void {
   reportedUnresolvedClientIp = true
   logEvent('warn', 'http.client_ip.unresolved', {
     source: source.kind === 'forwarded' ? `forwarded:${String(source.hops)}` : source.kind,
-    path: c.req.path,
+    path: redactPath(c.req.path),
   })
 }
 

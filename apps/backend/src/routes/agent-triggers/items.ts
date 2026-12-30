@@ -10,8 +10,12 @@ import {
 import { getTriggerUsage } from '@/lib/agent/trigger-usage'
 import { CRON_TIME_ZONE, nextCronRuns } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
+import { assertHumanCopy, copyAutomation } from '@/mexerica/automation-copy/service'
 import { registerTriggerItemJobRoutes } from '@/mexerica/item-jobs/routes'
+import { parseRequireQuote } from '@/mexerica/item-jobs/quote-target'
+import { assertAgentModel, limitsModels } from '@/mexerica/ios-model-limits/guard'
 import { parseItemJobs } from '@/mexerica/item-jobs/target'
+import { readReserve } from '@/mexerica/reserve-policy'
 import { parseNotifyMode } from '@/mexerica/news-only/mode'
 import { parseRunRequestId } from '@/mexerica/trigger-run-now'
 import { parseStopPoints } from '@/mexerica/stop-points/points'
@@ -48,6 +52,34 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     return c.json(await getTriggerUsage(triggerId, actor.teamId))
   })
 
+  agentTriggersRoutes.post('/:triggerId/copy', async (c) => {
+    const actor = withClient(c, await triggerActor(c, c.req.query('teamId')))
+
+    assertHumanCopy(actor)
+    const body = await jsonObjectBody(c)
+    const { name, messageTemplate, targetSessionId, configRevision, dedupeKey } = body
+
+    if (
+      typeof name !== 'string' ||
+      typeof messageTemplate !== 'string' ||
+      typeof targetSessionId !== 'string' ||
+      typeof configRevision !== 'number' ||
+      !Number.isSafeInteger(configRevision) ||
+      configRevision < 0 ||
+      typeof dedupeKey !== 'string' ||
+      !/^calendar:[\da-f-]{36}$/i.test(dedupeKey)
+    )
+      throw new AppError(400, 'invalid_request', 'Choose a destination and review the copy first')
+
+    const created = await copyAutomation(
+      c.req.param('triggerId'),
+      { name, messageTemplate, targetSessionId, configRevision, dedupeKey },
+      actor,
+    )
+
+    return c.json(created, 201)
+  })
+
   // Create trigger
   agentTriggersRoutes.post('/', async (c) => {
     const body = await jsonObjectBody(c)
@@ -66,6 +98,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     const timeoutSeconds = parseTriggerTimeout(body.timeoutSeconds)
     const stopPoints = parseStopPoints(body.stopPoints)
     const itemJobs = parseItemJobs(body.itemJobs)
+    const requireQuote = parseRequireQuote(body.requireQuote)
     const notifyMode = parseNotifyMode(body.notifyMode)
     const created = await createTrigger(
       {
@@ -81,6 +114,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
         ...(timeoutSeconds !== undefined ? { timeoutSeconds } : {}),
         ...(stopPoints ? { stopPoints } : {}),
         ...(itemJobs === undefined ? {} : { itemJobs }),
+        ...(requireQuote === undefined ? {} : { requireQuote }),
         ...(notifyMode ? { notifyMode } : {}),
         ...(typeof body.dedupeKey === 'string' ? { dedupeKey: body.dedupeKey } : {}),
         ...(typeof body.minIntervalSeconds === 'number'
@@ -139,12 +173,14 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     const timeoutSeconds = parseTriggerTimeout(body.timeoutSeconds, true)
     const stopPoints = parseStopPoints(body.stopPoints)
     const itemJobs = parseItemJobs(body.itemJobs)
+    const requireQuote = parseRequireQuote(body.requireQuote)
     const notifyMode = parseNotifyMode(body.notifyMode)
 
     if (expiresAt !== undefined && expiresAt !== null && typeof expiresAt !== 'string') {
       throw new AppError(400, 'invalid_request', 'expiresAt must be an ISO timestamp or null')
     }
     const updated = await updateTrigger(triggerId, actor, {
+      ...(body.reserve !== undefined ? { reserve: readReserve(body.reserve, actor) } : {}),
       ...(typeof body.name === 'string' ? { name: body.name } : {}),
       ...(typeof body.messageTemplate === 'string'
         ? { messageTemplate: body.messageTemplate }
@@ -162,6 +198,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(timeoutSeconds !== undefined ? { timeoutSeconds } : {}),
       ...(stopPoints ? { stopPoints } : {}),
       ...(itemJobs === undefined ? {} : { itemJobs }),
+      ...(requireQuote === undefined ? {} : { requireQuote }),
       ...(notifyMode ? { notifyMode } : {}),
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
       ...(body.webhookAuthMode !== undefined
@@ -229,6 +266,11 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       body = parsed as Record<string, unknown>
     }
 
+    if (limitsModels(c)) {
+      const { targetSessionId } = await getTrigger(triggerId, actor)
+
+      if (targetSessionId) await assertAgentModel(c, targetSessionId, c.get('userId'))
+    }
     const result = await testFireTrigger(
       triggerId,
       actor,

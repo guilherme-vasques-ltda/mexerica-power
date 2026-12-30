@@ -6,9 +6,10 @@ import { defaultStandInScenarios } from './default-stand-in-scenarios.ts'
 import { effortCardScenarios } from './effort-card-scenarios.ts'
 import { fallbackSetupScenarios } from './fallback-setup-scenarios.ts'
 import { languageScenarios } from './language-scenarios.ts'
+import { applyModel } from './model-picker.ts'
 import { artifacts, until } from './processes.ts'
 import { providerMoveScenarios } from './provider-move-scenarios.ts'
-import { newTask, pickAgent, send } from './ui.ts'
+import { newTask, pickAgent, send, USAGE_LIMIT } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -120,8 +121,7 @@ export const runtimeScenarios: Scenario[] = [
       await send(page, 'Before the move E2E_DELIVERY:before-move')
       await page.getByText('ACK E2E_DELIVERY:before-move').waitFor()
       await page.getByRole('button', { name: /^Model settings/ }).click()
-      await page.getByRole('option', { name: /fixture-large/ }).click()
-      await page.keyboard.press('Escape')
+      await applyModel(page, /fixture-large/)
       await page.getByRole('button', { name: /^Model settings: fixture-large/ }).waitFor()
       // A pick made as the reply finishes is sent later, so move only once the agent holds it.
       await until('the first agent to hold the picked model', async () =>
@@ -138,12 +138,13 @@ export const runtimeScenarios: Scenario[] = [
       await until('the second agent’s models, its default current', async () => {
         const models = page.getByRole('option')
         const names = await models.allTextContents()
+        // Its name alone: the row also holds a star and a number key.
+        const current = page.getByRole('option', { selected: true }).locator('.truncate .truncate')
 
         return (
           names.some((name) => name.includes('fixture-small')) &&
           !names.some((name) => name.includes('fixture-large')) &&
-          (await page.getByRole('option', { selected: true }).allTextContents()).join() ===
-            'fixture'
+          (await current.allTextContents()).join() === 'fixture'
         )
       })
       await page.keyboard.press('Escape')
@@ -166,8 +167,7 @@ export const runtimeScenarios: Scenario[] = [
       await send(page, 'Before the move E2E_DELIVERY:before-kept')
       await page.getByText('ACK E2E_DELIVERY:before-kept').waitFor()
       await page.getByRole('button', { name: /^Model settings/ }).click()
-      await page.getByRole('option', { name: /fixture-small/ }).click()
-      await page.keyboard.press('Escape')
+      await applyModel(page, /fixture-small/)
       await page.getByRole('button', { name: /^Model settings: fixture-small/ }).waitFor()
       await until('the first agent to hold the picked model', async () =>
         firstAgentHolds(stack, 'E2E_DELIVERY:before-kept', 'fixture-small'),
@@ -248,7 +248,7 @@ export const runtimeScenarios: Scenario[] = [
       // A new Task starts on the agent last used, the second one since the move above.
       await pickAgent(page, 'E2E fixture agent')
       await send(page, `Out of usage E2E_USAGE_LIMIT ${marker}`)
-      await shown(page, 'You’ve hit your usage limit').first().waitFor()
+      await shown(page, USAGE_LIMIT).first().waitFor()
       await pickAgent(page, 'E2E second agent')
       await page.getByText(/Retrying on .*E2E second agent/).waitFor()
       await until('the refused turn to finish on the second agent', async () => ran().length > 0)
@@ -279,7 +279,7 @@ export const runtimeScenarios: Scenario[] = [
         .last()
         .waitFor()
       await page.getByRole('button', { name: 'E2E_DELIVERY:answered' }).click()
-      await shown(page, 'You’ve hit your usage limit').first().waitFor()
+      await shown(page, USAGE_LIMIT).first().waitFor()
       await page.reload()
       await page.getByText(/^Answered · waiting for .*E2E fixture agent \(out of usage/).waitFor()
       await page.screenshot({ path: `${artifacts}/answer-waiting.png` })

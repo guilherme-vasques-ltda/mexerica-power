@@ -3,10 +3,12 @@ import '@/routes/agent'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { upsertConversationShell } from '@/lib/agent/db/conversations'
+import { getConversationWithMessages, upsertConversationShell } from '@/lib/agent/db/conversations'
 import { setupAgentIndexes } from '@/lib/agent/db/events'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import { appendTranscriptMessages, syncConversationTranscript } from '@/lib/agent/db/transcript'
+import { getMemoryProvider } from '@/lib/agent/memory-slots'
+import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { closeDb, connectDb } from '@/lib/db'
 import { TURN_PART, runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
@@ -29,7 +31,7 @@ beforeAll(async () => {
   if (!process.env.TEST_MONGODB_URI) return
   await connectDb()
   await setupAgentIndexes()
-  for (const sessionId of ['same', 'stop', 'move', 'two', 'again', 'key', 'key-stored'])
+  for (const sessionId of ['same', 'stop', 'move', 'two', 'again', 'key', 'key-stored', 'recall'])
     await upsertConversationShell({
       sessionId: chat(sessionId),
       userId,
@@ -188,3 +190,69 @@ live('a reply already stored under its stream is not stored a second time', asyn
   })
   expect((await said('again')).map(([id]) => id)).toEqual(['m1', 'stream'])
 })
+
+live(
+  'an automatic recall failure stays with its reply in replay, reload and a legacy resync',
+  async () => {
+    const { args, frames } = turn('recall', 'm1', [ask('m1', 'pergunta')], 'resposta')
+
+    await finishPreviewTurn({
+      ...args,
+      memory: {
+        turnMemory: {
+          resolution: {
+            kind: 'active',
+            providerId: 'native',
+            source: 'session',
+            provider: getMemoryProvider('native')!,
+          },
+          accumulator: null,
+        },
+        personalRecallNotice: async () => PERSONAL_RECALL_UNAVAILABLE,
+      },
+    })
+    const tail = frames.find((frame) => frame.type === 'atlas-transcript-tail')
+    const replay = tail?.messages as { id: string; parts: unknown[] }[]
+
+    expect(replay[0]?.parts).not.toContainEqual(PERSONAL_RECALL_UNAVAILABLE)
+    expect(replay[1]).toMatchObject({ id: 'm1-reply' })
+    expect(replay[1]?.parts[0]).toEqual(PERSONAL_RECALL_UNAVAILABLE)
+    expect(frames.some((frame) => frame.type === 'memory-provenance')).toBe(false)
+
+    await syncConversationTranscript({
+      sessionId: args.sessionId,
+      userId,
+      teamId,
+      title: '',
+      firstMessage: 'pergunta',
+      messages: [
+        { id: 'm1', role: 'user', parts: text('pergunta') },
+        { id: 'm1-reply', role: 'assistant', parts: text('resposta') },
+      ],
+      preserveTitle: true,
+    })
+    await finishPreviewTurn(
+      turn('recall', 'm2', [ask('m2', 'outro pedido')], 'outro resultado').args,
+    )
+    const history = await agentMessages()
+      .find({ sessionId: args.sessionId, userId })
+      .sort({ index: 1 })
+      .toArray()
+
+    expect(history).toHaveLength(4)
+    expect(history[1]?.parts[0]).toEqual(PERSONAL_RECALL_UNAVAILABLE)
+    expect(history[3]?.parts).not.toContainEqual(PERSONAL_RECALL_UNAVAILABLE)
+    const reader = new ObjectId().toHexString()
+
+    await agentConversations().updateOne(
+      { sessionId: args.sessionId, userId },
+      {
+        $set: { participantIds: [reader], generalAccess: 'view' },
+      },
+    )
+    const shared = await getConversationWithMessages(args.sessionId, reader, teamId)
+
+    expect(shared?.messages[1]?.parts).toContainEqual({ type: 'text', text: 'resposta' })
+    expect(shared?.messages[1]?.parts).not.toContainEqual(PERSONAL_RECALL_UNAVAILABLE)
+  },
+)

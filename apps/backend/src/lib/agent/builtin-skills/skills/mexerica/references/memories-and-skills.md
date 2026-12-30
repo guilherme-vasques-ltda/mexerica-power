@@ -11,7 +11,10 @@ On iPhone, open **You → Skill packs** when available to see the skills availab
 ## Memories and instructions (`Desktop → Settings → Memories and instructions`)
 Memories are what Agents remember. Instructions are rules they should follow. The settings are in one place, but memories and instructions keep their own access and controls.
 
+On Desktop, open either instruction list to switch directly between personal and team instructions. Each card shows whether the rule is active or paused. Active rules apply from the next turn. A team administrator can pause both lists with the team switch. Personal choices stay saved and take effect again when the team resumes instructions.
+
 - **Personal → Memories:** private facts and preferences used for you in this team. **Personal instructions** are your own rules for your Agents and jobs in this team. If you use **Sync my setup**, the instructions from `CLAUDE.md` also appear here; a later sync can update them. Account information is still in **Profile**.
+  - In a private job on Desktop, choose **Save to personal memory** on a message you wrote. Edit it into a complete fact, then save to open the memory. It belongs to you in the selected team. This action uses native memory and follows the team switch, your pause and source restrictions. Use the memory detail to select automatic recall or correct a fact you previously saved.
 - **Personal → Preferences:** **Pause personal memory** stops recording, recall, and reviews in this team (also pauses Autopilot operational rule suggestions). **Periodic reviews** toggles suggestions in **Reviews**. **Private jobs** supports up to **100 blocked sources** and **100 temporary jobs** that neither read nor save memories.
   - **Memory health** shows whether **Search by meaning** is **Working normally**, **Getting ready**, **Off on this server** or **Unavailable right now**. In every state except the first, Agents only find memories with matching words; nothing is lost. Whoever runs the server turns it on. **When to check** explains the default periods below and says how many memories need a check now. Older servers do not show these lines.
 - **Team → Memories:** knowledge visible to the team; who can change a memory depends on their access. Members can read **Team instructions**, but only administrators and editors can change them.
@@ -32,8 +35,15 @@ Under a reply, **Looked up N memories** lists the memories the Agent searched or
 
 A memory the Agent opened directly, or one from an older conversation or server, has no search reason. Click a memory to open its details in **Memories and instructions**. If it was removed or you do not have access, the app says so and does not open it. Facts pinned to your profile are also given to the Agent automatically in private jobs; that automatic use is not listed in the chat. The iOS and Android apps and the CLI do not show these reasons yet.
 
+In private jobs, a clearly named client, project or campaign can guide automatic personal memory. In Portuguese, questions like “E quem aprova?”, “Qual o prazo?” and “Quanto temos de verba?” can follow the subject of your recent messages. A name in your current message takes priority. If several subjects could fit, name the one you want to use. Memories pinned to your profile remain eligible. The server operator can turn subject matching off.
+
+### If personal memories could not be looked up
+
+In a private job on Desktop, iPhone or Android, **I couldn’t look up your personal memories this time.** appears above the affected reply when its authorized automatic lookup fails. It stays with that reply when you reopen the conversation. You can repeat an important detail in your next message. A successful search with no matches, a paused or disabled memory setting, or unavailable authorization leaves the reply without this notice.
+
 ### Memory governance
 On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).
+- **Review earlier conversations** in the Desktop version history lists recorded consultations in the owner's active private app conversations, while memory is enabled and the owner still has access. Each correction has a separate review. Open a conversation to check what the reply says and mark it as reviewed. A consultation confirms a recorded lookup. Verify the wording and use in the original conversation. An absent list leaves the effect of the correction unknown.
 - **Default freshness flags:** memories are never deleted automatically, but older records without a manual validity date are flagged as **stale** so you and Agents know to re-verify them first — **facts: 90 days**, **artifacts: 30 days**, **episodes: 14 days**. Pinned profile memories and preference/rule/policy memories never go stale by default. In the Desktop app these memories show **Needs a check** in the list, with an explanation when opened. Marking one **Useful** confirms it and restarts the period without changing its edit date; unmarking takes the confirmation back. Correcting it or setting a new validity also clears the flag. Before that, the **Validity** column shows a small bar that empties as the check gets closer (hover it for the days left, or the date you set); memories that never ask for a check keep it full, **Useful** adds a check mark, and expired or incorrect ones say so. The bar is only time, not a score of how true or used a memory is.
 - **Checking several at once (Desktop, Personal → Memories):** filter the active list by **All memories**, **Need a check** or **Due in 15 days** (each with a count), tick the ones you want (up to 50 at a time) and pick **Still holds** (same as marking each one **Useful**), **Set validity** (one future date for all) or **Remove** (asks first; restore them from **Removed**). Erasing permanently stays one at a time. A memory that changed in the meantime is left as it was, and a message says how many. **Due in 15 days** covers memories close to the default period or to the validity date you set; for short periods it starts halfway through. Older servers do not show the filters, and Team memories do not have them.
 
@@ -42,6 +52,7 @@ On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its
 ## Skills (`Settings → Skills`)
 Reusable instruction packages that teach Agents how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what an Agent already has.
 - **Scopes:** **Team** (shared with everyone; overrides a Personal skill with the same name) and **Personal** (used only in your own turns on your Agents and Jobs). Requires skills storage configured on the server.
+- If storage is slow, a skill may be missing. Mexerica waits up to three seconds for a refresh and checks saved copies before use. If you need a missing skill, wait and try again.
 - **Ways to add skills:**
   - Ask an Agent (**Create a skill for me**) or upload/edit files in the detail panel.
   - **Import from this computer** (or mirror continuously via **Settings → Sync my setup**).
@@ -82,3 +93,7 @@ Choosing a state never gives the Agent new access: it can only narrow what it al
 ### Team controls
 
 In Settings → Memories and instructions → Team → Team instructions, an administrator can turn off memory and standing instructions independently. This keeps saved content. The instructions switch covers team and personal snippets, not the Agent's own identity or its project rules. Each member can turn off personal instructions separately. Turning the team switch back on preserves personal choices. New turns follow the settings. Older messages remain in history.
+
+### Decisão do projeto e orientação da empresa
+
+A decisão coletiva fica na Wiki do projeto e segue as permissões atuais desse projeto. Cite a versão vigente e a fonte. Se ela divergir de uma orientação publicada e aplicável da empresa, exponha os trechos incompatíveis e as duas fontes, peça revisão e aguarde antes da ação em conflito. Uma revisão substituída da empresa não é orientação vigente. Mantenha o texto do projeto no projeto e use o histórico da própria Wiki para desfazer uma mudança.

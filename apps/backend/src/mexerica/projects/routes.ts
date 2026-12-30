@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
+import { registerSelection, wikiCapabilities } from './selection'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
@@ -20,8 +21,13 @@ import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
 import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
-import { NOTE_LIMITS, changeNote, createNote, listNotes, noteSchema } from './notes'
-import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
+import { projectCrudRoutes } from './crud-routes'
+import { createDecisionRoutes } from './decision-routes'
+import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
+import { changeNote, createNote, listNotes, noteSchema } from './notes'
+import { ruleReceiptRoutes } from './rule-receipt-routes'
+import { PROJECT_ID, linkBotSchema } from './schema'
+import { createSelectedProject, selectedProjectSchema } from './selected-project'
 import {
   createSealed,
   deleteSealed,
@@ -34,14 +40,7 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
-import {
-  createProject,
-  deleteProject,
-  listProjects,
-  readProject,
-  serializeProject,
-  updateProject,
-} from './service'
+import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
@@ -72,33 +71,6 @@ const note = zv(
   'param',
   z.object({ projectId: z.string().regex(PROJECT_ID), noteId: z.string().regex(PROJECT_ID) }),
 )
-const notesQuery = zv(
-  'query',
-  z
-    .object({
-      query: z.string().max(256).optional(),
-      state: z.enum(['active', 'forgotten']).optional(),
-    })
-    .strict(),
-)
-const version = z.number().int().positive().safe()
-const notePatch = zv(
-  'json',
-  z
-    .object({ version, kind: z.enum(['note', 'decision']), text: z.string().trim().min(1) })
-    .strict()
-    .refine((input) => input.text.length <= NOTE_LIMITS[input.kind], 'Too long'),
-)
-const noteDelete = zv(
-  'query',
-  z
-    .object({
-      version: z.string().regex(/^[1-9]\d{0,8}$/),
-      purge: z.enum(['true', 'false']).optional(),
-    })
-    .strict(),
-)
-
 const sealedQuery = zv(
   'query',
   z.object({ projectId: z.string().regex(PROJECT_ID).optional() }).strict(),
@@ -134,6 +106,7 @@ export function createProjectRoutes(
   const managementOn = deps.management ?? (() => config.projectManagement)
   const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
+  const driveOn = deps.drive ?? (() => config.mexericaBotStorage.shared)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -147,6 +120,7 @@ export function createProjectRoutes(
       throw new AppError(403, 'project_people_only', 'Projects are managed by people')
     await next()
   })
+  registerSelection(app)
   app.use(
     '*',
     bodyLimit({
@@ -158,25 +132,39 @@ export function createProjectRoutes(
   )
 
   app.get('/capabilities', (c) =>
-    c.json(
-      projectCapabilities(
+    c.json({
+      ...wikiCapabilities(notesOn(), actor(c).role, driveOn()),
+      ...(notesOn() && areaOn() && config.projectDecisionWrites && actor(c).role !== 'VIEWER'
+        ? { projectFromSelection: 1 }
+        : {}),
+      ...projectCapabilities(
         notesOn(),
         areaOn(),
         managementOn(),
         deliverablesOn(),
         commentsOn(),
         workflowsOn(),
-        (deps.drive ?? (() => config.mexericaBotStorage.shared))(),
+        driveOn(),
         config.mexericaDeliverableApprovals,
+        config.projectDecisionWrites,
       ),
-    ),
+    }),
   )
-  app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
-  app.post('/', zv('json', createProjectSchema), async (c) => {
+  app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
+    if (
+      !notesOn() ||
+      !areaOn() ||
+      !config.projectDecisionWrites ||
+      !c.get('sessionId') ||
+      c.get('cliToken')
+    )
+      throw new AppError(404, 'not_found', 'Not found')
     const who = actor(c)
+    const project = await createSelectedProject(live, who, c.req.valid('json'))
 
-    return c.json(serializeProject(await createProject(live, who, c.req.valid('json')), who), 201)
+    return c.json(serializeProject(project, who), 201)
   })
+  app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
     const who = actor(c)
 
@@ -269,32 +257,14 @@ export function createProjectRoutes(
       ),
     )
   })
+  app.route(
+    '/',
+    createDecisionRoutes(notesOn, () => notesOn() && config.projectDecisionWrites),
+  )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
-  app.get('/:projectId', project, async (c) => {
-    const who = actor(c)
-
-    return c.json(
-      serializeProject(await readProject(live, who, c.req.valid('param').projectId), who),
-    )
-  })
-  app.patch('/:projectId', project, zv('json', updateProjectSchema), async (c) => {
-    const who = actor(c)
-    const saved = await updateProject(
-      live,
-      who,
-      c.req.valid('param').projectId,
-      c.req.valid('json'),
-    )
-
-    return c.json(serializeProject(saved, who))
-  })
-  app.delete('/:projectId', project, async (c) => {
-    await deleteProject(live, actor(c), c.req.valid('param').projectId)
-
-    return c.body(null, 204)
-  })
+  app.route('/', projectCrudRoutes(live, actor))
 
   return app
 }

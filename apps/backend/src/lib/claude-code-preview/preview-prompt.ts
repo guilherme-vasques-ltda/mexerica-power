@@ -55,6 +55,7 @@ import type { OpenAbProvider } from './runtime-provider'
 import type { AgentConversation } from '@/lib/agent/db'
 
 export type PreviewPromptArgs = {
+  captureOpeningRules?: boolean
   coordinationOnly?: boolean
   provider?: OpenAbProvider
   engineTopicRelay?: import('@/mexerica/engine/topic-host').EngineTopicRelay
@@ -280,7 +281,14 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     await Promise.all([
       agentBasePrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
-      loadInstructionsBlock(args.teamId, args.userId, args.sessionId, args.conversation),
+      loadInstructionsBlock(
+        args.teamId,
+        args.userId,
+        args.sessionId,
+        args.conversation,
+        false,
+        args.captureOpeningRules,
+      ),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),

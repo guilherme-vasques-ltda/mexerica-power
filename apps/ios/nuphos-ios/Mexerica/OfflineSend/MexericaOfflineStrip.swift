@@ -39,28 +39,39 @@ struct MexericaOfflineStrip: View {
     let teamId: String
     /// Nil over the new chat composer.
     let session: ChatSession?
+    @State private var expandedId: String?
 
     private var sender: OfflineSender { MexericaOfflineSend.shared.sender }
     private var items: [KeptSend] { sender.shown(team: teamId, session: session?.sessionId) }
 
     var body: some View {
+        let pending = items
         VStack(alignment: .leading, spacing: 6) {
-            if !items.isEmpty {
-                Text("Queued on this device")
-                    .font(Theme.Text.micro)
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 4)
-                    .accessibilityAddTraits(.isHeader)
+            if let first = pending.first {
+                HStack {
+                    (Text("Queued on this device") + Text(verbatim: " · \(pending.count.formatted())"))
+                        .font(Theme.Text.micro)
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    Button { toggle(first.id) } label: {
+                        Text("View first pending message").frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .font(Theme.Text.label)
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 4)
                 ScrollView {
                     VStack(spacing: 6) {
-                        ForEach(items) { item in
-                            MexericaOfflineRow(item: item, sender: sender, canTry: canTry(item))
+                        ForEach(pending) { item in
+                            MexericaOfflineRow(item: item, sender: sender, canTry: canTry(item),
+                                               expanded: expandedId == item.id, onRead: { toggle(item.id) })
                         }
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(maxHeight: 220)
-                .fixedSize(horizontal: false, vertical: items.count <= 2)
+                .fixedSize(horizontal: false, vertical: pending.count <= 2 && !pending.contains { $0.id == expandedId })
             }
         }
         .padding(.horizontal, items.isEmpty ? 0 : 16)
@@ -69,6 +80,10 @@ struct MexericaOfflineStrip: View {
             guard let session else { return }
             Task { await session.showDelivered() }
         }
+    }
+
+    private func toggle(_ id: String) {
+        expandedId = expandedId == id ? nil : id
     }
 
     /// One its person has to send again, or the first of the conversation still waiting: the others go behind it.
@@ -81,24 +96,30 @@ private struct MexericaOfflineRow: View {
     let item: KeptSend
     let sender: OfflineSender
     let canTry: Bool
+    let expanded: Bool
+    let onRead: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if !item.text.isEmpty {
-                Text(verbatim: item.text).lineLimit(2).font(Theme.Text.label).foregroundStyle(Theme.body)
+                Text(verbatim: item.text).lineLimit(expanded ? nil : 2).font(Theme.Text.label).foregroundStyle(Theme.body)
             }
             if !item.files.isEmpty {
                 Label {
-                    Text(verbatim: item.files.map(\.name).formatted(.list(type: .and, width: .narrow))).lineLimit(2)
+                    Text(verbatim: item.files.map(\.name).formatted(.list(type: .and, width: .narrow))).lineLimit(expanded ? nil : 2)
                 } icon: {
                     LucideIcon("file").accessibilityHidden(true)
                 }
                 .font(Theme.Text.micro)
                 .foregroundStyle(Theme.muted)
             }
-            HStack(spacing: 16) {
+            HStack(spacing: 4) {
                 status.font(Theme.Text.micro).foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
+                Button(action: onRead) {
+                    let title: LocalizedStringKey = expanded ? "Close" : "View message"
+                    Text(title).frame(minHeight: 44).contentShape(Rectangle())
+                }
                 if canTry {
                     Button { sender.tryNow(item.id) } label: {
                         Text("Try now").frame(minHeight: 44).contentShape(Rectangle())

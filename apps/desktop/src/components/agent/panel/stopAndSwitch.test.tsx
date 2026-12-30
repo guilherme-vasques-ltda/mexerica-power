@@ -22,6 +22,7 @@ for (const [name, value] of Object.entries(browser))
 const calls: string[] = []
 const toasts: string[] = []
 let retract: () => Promise<unknown> = () => Promise.resolve({})
+let cancel: () => Promise<{ ok: boolean; status: string }>
 
 mock.module('../../ui/toast', () => ({
   toast: {
@@ -41,7 +42,7 @@ Object.assign(api, {
   agentCancelRuntime: () => {
     calls.push('cancel')
 
-    return Promise.resolve({ status: 'cancelled' })
+    return cancel()
   },
   agentUnqueueMessage: () => {
     calls.push('unqueue')
@@ -51,6 +52,9 @@ Object.assign(api, {
 })
 
 const { usePanelQueueWatchdogs } = await import('./usePanelQueueWatchdogs')
+const { t } = await import('../../../i18n')
+const { stopAnnouncement, STOP_NOTICE_INTERVAL } =
+  await import('../../../mexerica/chat/stopAnnouncement')
 const { useComposerRecall } = await import('./useComposerRecall')
 const { rememberDispatchedDraft } = await import('./queuedAutoSend')
 const { createRoot } = await import('react-dom/client')
@@ -85,10 +89,16 @@ const setTabs = (next: typeof tabs | ((prev: typeof tabs) => typeof tabs)) => {
   tabs = typeof next === 'function' ? next(tabs) : next
 }
 
-function Harness({ expose }: { expose: (p: Panel, c: Recall) => void }) {
+function Harness({
+  expose,
+  activeId = 'tab',
+}: {
+  expose: (p: Panel, c: Recall) => void
+  activeId?: string
+}) {
   const panel = usePanelQueueWatchdogs({
-    activeId: 'tab',
-    activeTab: tabs[0],
+    activeId,
+    activeTab: tabs.find((tab) => tab.id === activeId) ?? null,
     panelRootRef: createRef(),
     setTabs: setTabs as never,
     tabsRef: {
@@ -115,6 +125,7 @@ beforeEach(async () => {
   toasts.length = 0
   files = []
   retract = () => Promise.resolve({})
+  cancel = () => Promise.resolve({ ok: true, status: 'requested' })
   rememberDispatchedDraft('stream', { id: 'u1', text: 'first ask', filePaths: ['/Users/me/a.png'] })
   tabs = [
     {
@@ -153,6 +164,83 @@ test('the message comes back once, nothing is sent again, and the turn is gone',
   assert.deepEqual(files, ['/Users/me/a.png'])
   assert.deepEqual(tabs[0]!.messages, [])
   assert.deepEqual(calls, ['retract u1'])
+  assert.equal(stopAnnouncement(tabs[0]!), undefined)
+})
+
+test('Stop needs a confirmed cancelled result from the same active turn', async () => {
+  const response = Promise.withResolvers<{ ok: boolean; status: string }>()
+
+  cancel = () => response.promise
+  const tab = tabs[0]!
+  const before = { ...tab.runtimeState!, epoch: 'first', revision: 5 }
+
+  tabs = [{ ...tab, runtimeState: before }]
+  panel.stopActive()
+  const pending = { id: 1 }
+
+  assert.deepEqual(stopAnnouncement(tabs[0]!), pending)
+  const stopped = {
+    ...before,
+    state: 'idle' as const,
+    revision: 6,
+    lastOutcome: { result: { stopReason: 'cancelled' } },
+  }
+
+  tabs = [{ ...tabs[0]!, runtimeState: stopped, streaming: false, streamId: null }]
+  assert.deepEqual(stopAnnouncement(tabs[0]!), pending)
+  response.resolve({ ok: true, status: 'requested' })
+  await response.promise
+
+  assert.deepEqual(stopAnnouncement(tabs[0]!), { id: 1, outcome: 'stopped' })
+  assert.deepEqual(
+    stopAnnouncement({ ...tabs[0]!, runtimeState: { ...stopped, revision: 4 } }),
+    pending,
+  )
+  assert.deepEqual(
+    stopAnnouncement({ ...tabs[0]!, runtimeState: { ...before, revision: 6, state: 'idle' } }),
+    pending,
+  )
+  assert.deepEqual(
+    stopAnnouncement({ ...tabs[0]!, runtimeState: { ...stopped, epoch: 'second' } }),
+    { id: 1, outcome: 'unconfirmed' },
+  )
+  assert.equal(stopAnnouncement({ ...tabs[0]!, streamId: 'next-turn' }), undefined)
+})
+
+test('an unreachable Agent reports a local stop once even if a cancelled snapshot arrives', async () => {
+  cancel = () => Promise.resolve({ ok: true, status: 'runtime_unreachable' })
+  panel.stopActive()
+  await Promise.resolve()
+  const tab = tabs[0]!
+
+  assert.equal(tab.phase, null)
+  assert.deepEqual(
+    stopAnnouncement({ ...tab, runtimeState: { ...tab.runtimeState!, phase: 'cancelled' } }),
+    { id: 1, outcome: 'stopped-locally' },
+  )
+  await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
+  assert.deepEqual(toasts, [t("The runtime didn't respond; the turn was stopped here.")])
+})
+
+test('a failed stop response does not announce after leaving and reopening its conversation', async () => {
+  const response = Promise.withResolvers<{ ok: boolean; status: string }>()
+
+  cancel = () => response.promise
+  panel.stopActive()
+  tabs.push({ ...tabs[0]!, id: 'other', sessionId: 'other', stopAttempt: undefined })
+  const expose = (next: Panel) => {
+    panel = next
+  }
+
+  await act(async () => root.render(createElement(Harness, { expose, activeId: 'other' })))
+  await act(async () => root.render(createElement(Harness, { expose })))
+  response.reject(new Error('No connection'))
+  await response.promise.catch(() => {})
+  await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
+
+  assert.equal(tabs[0]!.phase, null)
+  assert.deepEqual(stopAnnouncement(tabs[0]!), { id: 1, outcome: 'send-failed' })
+  assert.deepEqual(toasts, [])
 })
 
 test('what is being written stays, below the message that came back', async () => {
