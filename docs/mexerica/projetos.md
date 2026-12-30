@@ -95,6 +95,8 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+Na Caixa de entrada, **Precisa de atenção** indica **Resultado retido** quando a aprovação revisa uma etapa cujo resultado foi retido. Use **Abrir fluxo de trabalho** para conferir a execução.
+
 ## Pela CLI
 
 ```bash

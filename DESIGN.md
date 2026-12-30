@@ -119,6 +119,8 @@ Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocup
 
 Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pedido privado original e só segue para o trabalho quando a pessoa confirma.
 
+Uma [aprovação de fluxo](design/aprovacao.md#56-aprovação) na Caixa de entrada indica quando o resultado que ela revisa foi retido.
+
 ## 6. Estados
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
