@@ -495,6 +495,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In the updated Mexerica for Chrome, open the tab list in the side panel and choose **Take control** to keep a page to yourself. The Agent goes on in the other tabs until you choose **Return to Agent**.",
+        "pt-BR": "No Mexerica para Chrome atualizado, abra a lista de abas no painel lateral e escolha **Assumir** para ficar com uma página só para você. O Agente segue nas outras abas até você escolher **Devolver ao Agente**.",
+        "pt-PT": "No Mexerica para Chrome atualizado, abra a lista de separadores no painel lateral e escolha **Assumir** para ficar com uma página só para si. O Agente continua nos outros separadores até escolher **Devolver ao Agente**.",
+        "es": "En Mexerica para Chrome actualizado, abre la lista de pestañas en el panel lateral y elige **Tomar el control** para quedarte con una página. El Agente sigue en las otras pestañas hasta que elijas **Devolver al agente**.",
+        "es-AR": "En Mexerica para Chrome actualizado, abrí la lista de pestañas en el panel lateral y elegí **Tomar el control** para quedarte con una página. El Agente sigue en las otras pestañas hasta que elijas **Devolver al agente**.",
+        "fr": "Dans Mexerica pour Chrome à jour, ouvrez la liste des onglets du panneau latéral et choisissez **Prendre la main** pour garder une page pour vous. L’Agent continue dans les autres onglets jusqu’à ce que vous choisissiez **Rendre la main à l’agent**.",
+        "it": "In Mexerica per Chrome aggiornato, apri l’elenco delle schede nel pannello laterale e scegli **Prendi il controllo** per tenere una pagina per te. L’Agente continua nelle altre schede finché non scegli **Restituisci all’agente**.",
+        "de": "Öffne im aktualisierten Mexerica für Chrome die Tab-Liste in der Seitenleiste und wähle **Übernehmen**, um eine Seite für dich zu behalten. Der Agent arbeitet in den anderen Tabs weiter, bis du **An Agenten zurückgeben** wählst.",
+        "pl": "W zaktualizowanym Mexerica dla Chrome otwórz listę kart w panelu bocznym i wybierz **Przejmij kontrolę**, aby zachować stronę dla siebie. Agent pracuje dalej w innych kartach, dopóki nie wybierzesz **Oddaj agentowi**.",
+        "ru": "В обновлённом Mexerica для Chrome откройте список вкладок на боковой панели и выберите **Взять управление**, чтобы оставить страницу себе. Агент продолжит работу в других вкладках, пока вы не выберете **Вернуть агенту**.",
+        "uk": "В оновленому Mexerica для Chrome відкрийте список вкладок на бічній панелі та виберіть **Перебрати керування**, щоб залишити сторінку собі. Агент працюватиме далі в інших вкладках, доки ви не виберете **Повернути агенту**.",
+        "id": "Di Mexerica untuk Chrome yang sudah diperbarui, buka daftar tab di panel samping dan pilih **Ambil alih** agar sebuah halaman hanya Anda yang pakai. Agen tetap bekerja di tab lain sampai Anda memilih **Kembalikan ke Agen**.",
+        "ja": "更新した Mexerica for Chrome で、サイドパネルのタブ一覧を開いて**操作を引き継ぐ**を選ぶと、そのページを自分だけで操作できます。**エージェントに戻す**を選ぶまで、エージェントはほかのタブで作業を続けます。",
+        "ko": "업데이트한 Mexerica for Chrome의 사이드 패널에서 탭 목록을 열고 **제어권 가져오기**를 선택하면 그 페이지를 혼자 사용할 수 있습니다. **에이전트에게 돌려주기**를 선택할 때까지 에이전트는 다른 탭에서 계속 작업합니다.",
+        "zh-CN": "在更新后的 Mexerica Chrome 扩展中，打开侧边栏的标签页列表并选择**接管**，即可独自使用某个页面。在您选择**交还给智能体**之前，智能体会继续在其他标签页中工作。",
+        "zh-TW": "在更新後的 Mexerica Chrome 擴充功能中，開啟側邊面板的分頁清單並選擇**接管**，即可獨自使用某個頁面。在您選擇**交還給智慧體**之前，智慧體會繼續在其他分頁中工作。",
+        "th": "ใน Mexerica สำหรับ Chrome ที่อัปเดตแล้ว เปิดรายการแท็บในแผงด้านข้างแล้วเลือก **เข้าควบคุม** เพื่อใช้หน้านั้นคนเดียว เอเจนต์จะทำงานต่อในแท็บอื่นจนกว่าคุณจะเลือก **คืนให้เอเจนต์**",
+        "hi": "अपडेट किए गए Mexerica for Chrome में साइड पैनल की टैब सूची खोलें और किसी पेज को अपने पास रखने के लिए **नियंत्रण लें** चुनें। जब तक आप **एजेंट को लौटाएँ** नहीं चुनते, एजेंट दूसरे टैब में काम जारी रखता है।",
+        "bn": "আপডেট করা Mexerica for Chrome-এ সাইড প্যানেলের ট্যাব তালিকা খুলে একটি পৃষ্ঠা নিজের কাছে রাখতে **নিয়ন্ত্রণ নিন** বেছে নিন। আপনি **এজেন্টকে ফেরত দিন** না বেছে নেওয়া পর্যন্ত এজেন্ট অন্য ট্যাবে কাজ চালিয়ে যায়।",
+        "ur": "اپ ڈیٹ شدہ Mexerica for Chrome میں سائیڈ پینل کی ٹیب فہرست کھولیں اور کسی صفحے کو اپنے پاس رکھنے کے لیے **اختیار سنبھالیں** چنیں۔ جب تک آپ **ایجنٹ کو واپس دیں** نہیں چنتے، ایجنٹ دوسرے ٹیبز میں کام جاری رکھتا ہے۔",
+        "gn": "Mexerica Chrome-pe g̃uarã oñembopyahúvape, eipe’a pestaña-kuéra lista panel ykepeguápe ha eiporavo **Ejagarra** reguereko haguã peteĩ página ndéve g̃uarã. Agente omba’apo ambue pestaña-pe reiporavo peve **Eme’ẽjey agente-pe**."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
@@ -807,6 +833,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Ask Berga how to use one of the newer Desktop features or where an Appearance setting is, and the answer uses the names on your own screen, in your language.",
+        "pt-BR": "Pergunte à Berga como usar uma função nova do Desktop ou onde fica um ajuste de Aparência, e a resposta usa os nomes da sua própria tela, no seu idioma.",
+        "pt-PT": "Pergunte à Berga como usar uma função nova do Desktop ou onde fica uma definição de Aparência, e a resposta usa os nomes do seu próprio ecrã, no seu idioma.",
+        "es": "Pregunta a Berga cómo usar una función nueva de Desktop o dónde está un ajuste de Apariencia, y la respuesta usa los nombres de tu propia pantalla, en tu idioma.",
+        "es-AR": "Preguntale a Berga cómo usar una función nueva de Desktop o dónde está un ajuste de Apariencia, y la respuesta usa los nombres de tu propia pantalla, en tu idioma.",
+        "fr": "Demandez à Berga comment utiliser une nouvelle fonction de Desktop ou où se trouve un réglage d’Apparence : la réponse reprend les noms affichés sur votre écran, dans votre langue.",
+        "it": "Chiedi a Berga come usare una nuova funzione di Desktop o dove si trova un’impostazione di Aspetto: la risposta usa i nomi che vedi sul tuo schermo, nella tua lingua.",
+        "de": "Fragen Sie Berga, wie eine neue Desktop-Funktion geht oder wo eine Einstellung für das Aussehen ist: Die Antwort nennt die Namen von Ihrem Bildschirm, in Ihrer Sprache.",
+        "pl": "Zapytaj Bergę, jak użyć nowej funkcji Desktop albo gdzie jest ustawienie wyglądu, a odpowiedź poda nazwy z Twojego ekranu, w Twoim języku.",
+        "ru": "Спросите Berga, как пользоваться новой функцией Desktop или где найти настройку внешнего вида: в ответе будут названия с вашего экрана, на вашем языке.",
+        "uk": "Запитайте Berga, як користуватися новою функцією Desktop або де знайти налаштування вигляду: у відповіді будуть назви з вашого екрана, вашою мовою.",
+        "id": "Tanyakan kepada Berga cara memakai fitur baru Desktop atau letak setelan Tampilan, dan jawabannya memakai nama di layar Anda sendiri, dalam bahasa Anda.",
+        "ja": "Desktopの新しい機能の使い方や外観の設定の場所をBergaに聞くと、あなたの画面に表示されている名前で、あなたの言語で答えます。",
+        "ko": "Berga에게 Desktop의 새 기능 사용법이나 화면 스타일 설정 위치를 물어보면, 내 화면에 보이는 이름 그대로 내 언어로 답합니다.",
+        "zh-CN": "向 Berga 询问 Desktop 新功能的用法或外观设置的位置，回答会使用你屏幕上的名称和你的语言。",
+        "zh-TW": "向 Berga 詢問 Desktop 新功能的用法或外觀設定的位置，回答會使用你螢幕上的名稱和你的語言。",
+        "th": "ถาม Berga ว่าฟีเจอร์ใหม่ของ Desktop ใช้อย่างไรหรือการตั้งค่ารูปลักษณ์อยู่ที่ไหน คำตอบจะใช้ชื่อที่เห็นบนหน้าจอของคุณ ในภาษาของคุณ",
+        "hi": "Berga से पूछें कि Desktop की नई सुविधा कैसे इस्तेमाल करें या दिखावट की सेटिंग कहाँ है, और जवाब में आपकी स्क्रीन पर दिखने वाले नाम आपकी भाषा में होंगे।",
+        "bn": "Berga-কে জিজ্ঞাসা করুন Desktop-এর নতুন সুবিধা কীভাবে ব্যবহার করবেন বা চেহারার সেটিং কোথায়, উত্তরে আপনার নিজের স্ক্রিনের নামগুলো আপনার ভাষায় থাকবে।",
+        "ur": "Berga سے پوچھیں کہ Desktop کی نئی سہولت کیسے استعمال کریں یا ظاہری شکل کی ترتیب کہاں ہے، جواب میں آپ کی اپنی اسکرین کے نام آپ کی زبان میں ہوں گے۔",
+        "gn": "Eporandu Berga-pe mba’éichapa ojeporu peteĩ mba’e pyahu Desktop-pegua térã moõpa oĩ peteĩ ñemboheko Apariencia rehegua, ha ñembohovái oiporu umi téra ehecháva nde pantállape, nde ñe’ẽme."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a private automation that only notifies you when there is news, **Test automation savings** shows how many runs could be skipped if the Agent waited for a task to be done. Nothing changes until you review and save.",
@@ -1064,6 +1116,84 @@
         "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়।",
         "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔",
         "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "After you point at something with Skyberga, write the question and press Return once to send it with the crop. You can also drag along a single line of text.",
+        "pt-BR": "Depois de apontar com a Skyberga, escreva a pergunta e aperte Enter uma vez para enviar com o recorte. Também dá para arrastar sobre uma única linha de texto.",
+        "pt-PT": "Depois de apontar com a Skyberga, escreva a pergunta e prima Enter uma vez para a enviar com o recorte. Também pode arrastar sobre uma única linha de texto.",
+        "es": "Después de señalar con Skyberga, escribe la pregunta y pulsa Intro una vez para enviarla con el recorte. También puedes arrastrar sobre una sola línea de texto.",
+        "es-AR": "Después de señalar con Skyberga, escribí la pregunta y apretá Enter una vez para enviarla con el recorte. También podés arrastrar sobre una sola línea de texto.",
+        "fr": "Après avoir pointé avec Skyberga, écrivez la question et appuyez une fois sur Entrée pour l’envoyer avec l’extrait. Vous pouvez aussi faire glisser sur une seule ligne de texte.",
+        "it": "Dopo aver indicato con Skyberga, scrivi la domanda e premi Invio una volta per inviarla con il ritaglio. Puoi anche trascinare su una sola riga di testo.",
+        "de": "Nachdem du mit Skyberga auf etwas gezeigt hast, schreibe die Frage und drücke einmal die Eingabetaste, um sie mit dem Ausschnitt zu senden. Du kannst auch über eine einzelne Textzeile ziehen.",
+        "pl": "Po wskazaniu czegoś ze Skybergą napisz pytanie i naciśnij raz Enter, aby wysłać je z wycinkiem. Możesz też przeciągnąć po jednym wierszu tekstu.",
+        "ru": "Указав на что-то со Skyberga, напишите вопрос и один раз нажмите Enter, чтобы отправить его вместе с фрагментом. Можно также провести по одной строке текста.",
+        "uk": "Вказавши на щось зі Skyberga, напишіть запитання й один раз натисніть Enter, щоб надіслати його разом із фрагментом. Можна також провести по одному рядку тексту.",
+        "id": "Setelah menunjuk dengan Skyberga, tulis pertanyaan dan tekan Enter sekali untuk mengirimnya bersama potongan gambar. Anda juga bisa menyeret di satu baris teks.",
+        "ja": "Skyberga で指し示したら、質問を書いて Enter を 1 回押すだけで切り抜きと一緒に送信できます。1 行のテキストに沿ってドラッグすることもできます。",
+        "ko": "Skyberga로 가리킨 뒤 질문을 쓰고 Enter를 한 번 누르면 잘라낸 이미지와 함께 보냅니다. 텍스트 한 줄만 따라 드래그할 수도 있습니다.",
+        "zh-CN": "用 Skyberga 指向内容后，写下问题并按一次回车，即可连同截图一起发送。也可以沿着一行文字拖动。",
+        "zh-TW": "用 Skyberga 指向內容後，寫下問題並按一次 Enter，即可連同截圖一起傳送。也可以沿著一行文字拖曳。",
+        "th": "หลังจากชี้ด้วย Skyberga ให้เขียนคำถามแล้วกด Enter ครั้งเดียวเพื่อส่งพร้อมภาพที่ตัด คุณยังลากตามข้อความบรรทัดเดียวได้ด้วย",
+        "hi": "Skyberga से कुछ दिखाने के बाद सवाल लिखें और क्रॉप के साथ भेजने के लिए एक बार Enter दबाएँ। आप पाठ की एक ही पंक्ति पर भी खींच सकते हैं।",
+        "bn": "Skyberga দিয়ে কিছু দেখানোর পর প্রশ্ন লিখুন এবং ক্রপসহ পাঠাতে একবার Enter চাপুন। লেখার একটিমাত্র লাইনের ওপরও টানতে পারেন।",
+        "ur": "Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔ آپ متن کی ایک سطر پر بھی گھسیٹ سکتے ہیں۔",
+        "gn": "Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive. Ikatu avei rembotyryry peteĩ líneante ári."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "With a conversation open and nothing happening in it, the app now uses much less of the computer’s processor.",
+        "pt-BR": "Com uma conversa aberta e nada acontecendo nela, o app agora usa bem menos o processador do computador.",
+        "pt-PT": "Com uma conversa aberta e nada a acontecer nela, a aplicação usa agora muito menos o processador do computador.",
+        "es": "Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador del equipo.",
+        "es-AR": "Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador de la computadora.",
+        "fr": "Quand une conversation est ouverte et qu’il ne s’y passe rien, l’application sollicite maintenant beaucoup moins le processeur de l’ordinateur.",
+        "it": "Con una conversazione aperta e nessuna attività, l’app ora usa molto meno il processore del computer.",
+        "de": "Wenn eine Unterhaltung offen ist und nichts darin passiert, beansprucht die App den Prozessor des Computers jetzt deutlich weniger.",
+        "pl": "Gdy rozmowa jest otwarta i nic się w niej nie dzieje, aplikacja znacznie mniej obciąża teraz procesor komputera.",
+        "ru": "Когда беседа открыта и в ней ничего не происходит, приложение теперь гораздо меньше нагружает процессор компьютера.",
+        "uk": "Коли розмову відкрито й у ній нічого не відбувається, застосунок тепер значно менше навантажує процесор комп’ютера.",
+        "id": "Saat percakapan terbuka dan tidak ada aktivitas, aplikasi kini jauh lebih sedikit memakai prosesor komputer.",
+        "ja": "会話を開いたまま何も動いていないとき、アプリがコンピューターのプロセッサを使う量が大幅に減りました。",
+        "ko": "대화를 열어 두고 아무 일도 없을 때 앱이 컴퓨터 프로세서를 훨씬 적게 사용합니다.",
+        "zh-CN": "打开对话但没有任何活动时，应用现在占用的电脑处理器资源少了很多。",
+        "zh-TW": "開啟對話但沒有任何活動時，應用程式現在占用的電腦處理器資源少了很多。",
+        "th": "เมื่อเปิดการสนทนาไว้โดยไม่มีอะไรเกิดขึ้น ตอนนี้แอปใช้โปรเซสเซอร์ของคอมพิวเตอร์น้อยลงมาก",
+        "hi": "जब कोई बातचीत खुली हो और उसमें कुछ न हो रहा हो, तो ऐप अब कंप्यूटर के प्रोसेसर का बहुत कम इस्तेमाल करता है।",
+        "bn": "কোনো কথোপকথন খোলা থাকলে এবং তাতে কিছু না ঘটলে অ্যাপ এখন কম্পিউটারের প্রসেসর অনেক কম ব্যবহার করে।",
+        "ur": "جب کوئی گفتگو کھلی ہو اور اس میں کچھ نہ ہو رہا ہو تو ایپ اب کمپیوٹر کا پروسیسر بہت کم استعمال کرتی ہے۔",
+        "gn": "Peteĩ ñemongeta ojepe’a jave ha mba’eve ndoikói ipype, pe aplicación oipuru sa’ive ko’ág̃a computadora procesador."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When you point with Skyberga, the card that checks the crop before you send it is now in your language, in all 21 languages of the app.",
+        "pt-BR": "Ao apontar com a Skyberga, o cartão que confere o recorte antes do envio agora aparece nos 21 idiomas do app.",
+        "pt-PT": "Ao apontar com a Skyberga, o cartão que confere o recorte antes do envio aparece agora nos 21 idiomas da aplicação.",
+        "es": "Al señalar con Skyberga, la tarjeta para revisar el recorte antes de enviarlo ahora aparece en los 21 idiomas de la aplicación.",
+        "es-AR": "Al señalar con Skyberga, la tarjeta para revisar el recorte antes de enviarlo ahora aparece en los 21 idiomas de la aplicación.",
+        "fr": "Quand vous pointez avec Skyberga, la carte qui sert à vérifier l’extrait avant l’envoi s’affiche maintenant dans les 21 langues de l’application.",
+        "it": "Quando indichi con Skyberga, la scheda per controllare il ritaglio prima dell’invio ora appare in tutte le 21 lingue dell’app.",
+        "de": "Wenn du mit Skyberga zeigst, erscheint die Karte zum Prüfen des Ausschnitts vor dem Senden jetzt in allen 21 Sprachen der App.",
+        "pl": "Gdy wskazujesz coś w Skyberdze, karta do sprawdzenia wycinka przed wysłaniem jest teraz dostępna we wszystkich 21 językach aplikacji.",
+        "ru": "Когда вы указываете на что-то в Skyberga, карточка для проверки фрагмента перед отправкой теперь доступна на всех 21 языке приложения.",
+        "uk": "Коли ви вказуєте на щось у Skyberga, картка для перевірки фрагмента перед надсиланням тепер доступна всіма 21 мовами застосунку.",
+        "id": "Saat Anda menunjuk dengan Skyberga, kartu untuk memeriksa potongan gambar sebelum dikirim kini tersedia dalam 21 bahasa aplikasi.",
+        "ja": "Skyberga で画面を指したとき、送信前に切り抜きを確認するカードが、アプリの 21 言語すべてで表示されるようになりました。",
+        "ko": "Skyberga로 가리킬 때, 보내기 전에 잘라낸 이미지를 확인하는 카드가 이제 앱의 21개 언어로 모두 표시됩니다.",
+        "zh-CN": "用 Skyberga 指向内容时，发送前检查截图的卡片现在支持应用的全部 21 种语言。",
+        "zh-TW": "用 Skyberga 指向內容時，傳送前檢查截圖的卡片現在支援應用程式的全部 21 種語言。",
+        "th": "เมื่อคุณชี้ด้วย Skyberga การ์ดสำหรับตรวจสอบภาพที่ตัดก่อนส่งแสดงได้ครบทั้ง 21 ภาษาของแอปแล้ว",
+        "hi": "Skyberga से इशारा करने पर, भेजने से पहले कटे हुए चित्र को जाँचने वाला कार्ड अब ऐप की सभी 21 भाषाओं में दिखता है।",
+        "bn": "Skyberga দিয়ে কিছু দেখালে, পাঠানোর আগে কাটা ছবি দেখে নেওয়ার কার্ডটি এখন অ্যাপের 21টি ভাষাতেই দেখা যায়।",
+        "ur": "Skyberga سے اشارہ کرنے پر، بھیجنے سے پہلے کٹی ہوئی تصویر دیکھنے والا کارڈ اب ایپ کی تمام 21 زبانوں میں نظر آتا ہے۔",
+        "gn": "Rehechaukávo Skyberga ndive, tarjeta ehechajey hag̃ua ta’anga vore emondo mboyve oĩ ko’ág̃a aplicación 21 ñe’ẽme."
       }
     }
   ]

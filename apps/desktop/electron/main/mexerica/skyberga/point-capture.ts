@@ -83,12 +83,23 @@ const AROUND = { width: 360, height: 220 }
 export function aimedArea(aim: PointAim, window: PointBounds): PointBounds | null {
   const box =
     'width' in aim ? aim : { x: aim.x - AROUND.width / 2, y: aim.y - AROUND.height / 2, ...AROUND }
-  const x = Math.max(box.x, window.x)
-  const y = Math.max(box.y, window.y)
-  const width = Math.min(box.x + box.width, window.x + window.width) - x
-  const height = Math.min(box.y + box.height, window.y + window.height) - y
+  const [x, width] = inside(box.x, box.width, window.x, window.width)
+  const [y, height] = inside(box.y, box.height, window.y, window.height)
 
   return isPointRegion({ x, y, width, height }) ? { x, y, width, height } : null
+}
+
+/** The least side of a crop, as `isPointRegion` asks. */
+const LEAST = 16
+
+/** One side of an area kept in the window. A thin one at the edge moves in instead of being cut. */
+function inside(at: number, size: number, from: number, total: number): [number, number] {
+  const start = Math.max(at, from)
+  const length = Math.min(at + size, from + total) - start
+
+  if (length <= 0 || length >= LEAST || total < LEAST) return [start, length]
+
+  return [Math.max(from, Math.min(start, from + total - LEAST)), LEAST]
 }
 
 export function createSingleCapture(options: {

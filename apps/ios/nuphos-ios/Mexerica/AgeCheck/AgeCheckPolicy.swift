@@ -4,7 +4,8 @@ import Foundation
 enum AgeAnswer: Equatable, Sendable {
     /// The law where the person lives does not ask for it.
     case notRequired
-    /// The age the range starts at, none for the youngest one, and the age it stops before, none for the oldest.
+    /// The age the range starts at, none for the youngest one, and the age it ends at, none for the oldest.
+    /// Apple gives that end as the next range's start or as the year before it; both decide the same.
     case range(from: Int?, to: Int?)
     case declined
     /// An older system, no connection or an account without a range.
@@ -22,8 +23,9 @@ struct AgeCheckPolicy: Sendable {
     /// One of `gates`.
     var minimumAge = 16
     var places = Places.whereTheLawAsks
-    /// The system can use the ranges of the local law instead of `gates`, so one may hold the minimum age inside it.
-    var whenRangeCrosses = WithoutAnswer.opens
+    /// The system can use the ranges of the local law instead of `gates`, so one may hold the minimum age inside it,
+    /// such as "under 18", which can be a child.
+    var whenRangeCrosses = WithoutAnswer.closes
     var whenDeclined = WithoutAnswer.opens
     var whenUnavailable = WithoutAnswer.opens
 
@@ -44,4 +46,22 @@ struct AgeCheckPolicy: Sendable {
     }
 
     private func verdict(_ choice: WithoutAnswer) -> Verdict { choice == .opens ? .opens : .unconfirmed }
+}
+
+/// Whether what works away from the app's window may work: sharing, replies to a notification, the car
+/// and the Agents' requests. Only this yes or no stays on the device, never the age range.
+enum AgeCheckDoor {
+    private static let key = "mexerica.ageCheck.opens"
+    nonisolated(unsafe) static let shared = UserDefaults(suiteName: "group.computer.mexerica.appios") ?? .standard
+
+    /// Closed until the app opens once with the check on: these places cannot ask.
+    static func isOpen(_ policy: AgeCheckPolicy = .current, in defaults: UserDefaults = shared) -> Bool {
+        !policy.isOn || defaults.bool(forKey: key)
+    }
+
+    static func keep(_ opens: Bool, in defaults: UserDefaults = shared) { defaults.set(opens, forKey: key) }
+
+    struct Closed: LocalizedError {
+        var errorDescription: String? { String(localized: "Open Mexerica first.") }
+    }
 }

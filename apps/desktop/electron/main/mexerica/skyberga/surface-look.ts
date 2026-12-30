@@ -135,6 +135,11 @@ export function desktopSurfaces(
   const sightSurface = (target?: WindowAddress) =>
     access('screen') ? visible(driver.surface(target)) : null
   const openAllowed = () => access('screen') && access('apps')
+  const sight = async (signal: AbortSignal) => {
+    const sample = access('screen') ? await driver.probe(signal) : null
+
+    return signal.aborted ? null : visible(sample)
+  }
 
   return {
     visible,
@@ -143,10 +148,12 @@ export function desktopSurfaces(
     surface: (target?: WindowAddress) =>
       acting() && !access('apps') ? null : sightSurface(target),
     /** The window in front for seeing only, without holding the process. */
-    sight: async (signal: AbortSignal) => {
-      const sample = access('screen') ? await driver.probe(signal) : null
+    sight,
+    /** What `surface` tells of the window in front, without holding the process. */
+    lookInFront: async (signal: AbortSignal) => {
+      const sample = await sight(signal)
 
-      return signal.aborted ? null : visible(sample)
+      return acting() && !access('apps') ? null : sample
     },
     async probe(signal: AbortSignal, target?: WindowAddress) {
       if (signal.aborted || !openAllowed()) return null

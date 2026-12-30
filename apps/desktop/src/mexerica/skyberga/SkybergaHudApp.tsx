@@ -9,6 +9,7 @@ import { scopeOf } from './bridge.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
+import { HudReply } from './HudReply'
 import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
 import { BarPoint } from './PointHelp'
@@ -65,6 +66,8 @@ export type SkybergaHudAppProps = {
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
   bar?: BarWiring
 }
+
+const ON_ITS_WAY = { id: 'crop', status: 'working', text: '', waiting: 0 } as const
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
 
@@ -134,6 +137,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     live,
     recording: voice?.recording,
     update: job.update,
+    sending: crop.sending,
   })
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
@@ -261,7 +265,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
-      {props.reply}
+      {crop.sending ? <HudReply reply={ON_ITS_WAY} onClose={() => {}} /> : props.reply}
       {props.localNotice && (
         <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
           {props.localNotice}
