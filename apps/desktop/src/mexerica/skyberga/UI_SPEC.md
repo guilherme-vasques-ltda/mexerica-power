@@ -158,8 +158,8 @@ Regras:
 - **Resultado de um pedido longo:** aparece no painel abaixo da barra, sem cobrir **Pausar** ou
   o campo de mensagem. Se a lista crescer, só ela rola. **Entendi** fecha o aviso final de um
   pedido sem limpar dúvidas de outro. Pausar, desconectar o computador, pedir outra coisa ou
-  encerrar a sessão fecha o aviso; o que ficou sem confirmação continua na barra até **Entendi**
-  ou fim da sessão. Nenhum passo é repetido.
+  encerrar a sessão fecha o aviso. Envios, salvamentos e exclusões sem confirmação continuam na
+  barra até **Entendi** ou fim da sessão; cliques e teclas comuns não ficam ali. Nenhum passo é repetido.
 - Troca de título e subtítulo: `--text-swap-dur` (150 ms), como no resto do app.
 
 ### 4.5 Mostre-me × Agir
@@ -201,10 +201,10 @@ Regras:
   falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
   texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
   “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
-  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
-  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
-  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
-  em Parar. Nunca mostra o destino nem o texto.
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso. Os
+  envios, salvamentos e exclusões sem confirmação vêm primeiro e continuam na barra durante
+  outros pedidos, até “Entendi” ou Parar. Nenhum clique ou tecla comum fica na barra. Nunca mostra
+  o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.

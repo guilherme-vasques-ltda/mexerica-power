@@ -11,8 +11,7 @@ import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
 import { SkybergaHudApp } from './SkybergaHudApp'
-import { StepResultNotice } from './StepResultNotice'
-import { useHudResult } from './useStepResult.ts'
+import { useResultLease } from './useStepResult.ts'
 
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
@@ -91,7 +90,7 @@ export function DesktopHud() {
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
   const [reply, setReply] = useState<PanelReply | null>(null)
-  const result = useHudResult(conversationId ?? undefined)
+  const result = useResultLease(conversationId ?? undefined)
   // Until main says so, a pause is not known to have reached everything.
   const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
 
@@ -175,17 +174,8 @@ export function DesktopHud() {
           theme="inherit"
           useDictation={useDictation}
           onContentSize={resizeContent}
-          resultCover={{ close: Boolean(result.dismiss), hides: result.hides }}
-          reply={
-            <>
-              {reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
-              {result.notice && (
-                <div className="w-full max-w-[444px]">
-                  <StepResultNotice result={result.notice} panel={{ onClose: result.dismiss }} />
-                </div>
-              )}
-            </>
-          }
+          result={result}
+          reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }

@@ -7,6 +7,7 @@ import { desktopBridge } from './desktop-bridge.ts'
 
 import type { StepResult } from '../../../shared/mexerica/skyberga-result.ts'
 import type { Tab } from '../../components/agent/panel/model'
+import type { SessionSnapshot } from './bridge.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 
 export function useStepResult(
@@ -61,25 +62,34 @@ export function useResultLease(conversationId?: string, teamId?: string) {
     : null
 }
 
-export function useHudResult(conversationId?: string) {
-  const result = useResultLease(conversationId)
-  const [dismissed, setDismissed] = useState({ messageId: '', receipts: new Set<string>() })
-  const notice = result && result.messageId !== dismissed.messageId ? result : null
+export function useHudResult(
+  result: StepResult | null | undefined,
+  snapshot: Pick<SessionSnapshot, 'sessionId' | 'state'> | null,
+  covered: boolean,
+) {
+  const sessionId = snapshot?.state !== 'stopped' ? snapshot?.sessionId : undefined
+  const [dismissed, setDismissed] = useState({ sessionId, keys: new Set<string>() })
+  const current =
+    dismissed.sessionId === sessionId ? dismissed : { sessionId, keys: new Set<string>() }
 
+  if (current !== dismissed) setDismissed(current)
+  const key = result?.receiptId
+    ? `receipt:${result.receiptId}`
+    : result && `message:${result.messageId}`
+  const notice = !covered && sessionId && key && !current.keys.has(key) ? (result ?? null) : null
   return {
     notice,
     dismiss:
-      notice && notice.status !== 'running'
+      notice && notice.status !== 'running' && key
         ? () => {
-            setDismissed(({ receipts }) => ({
-              messageId: notice.messageId,
-              receipts: notice.receiptId ? new Set([...receipts, notice.receiptId]) : receipts,
-            }))
+            setDismissed((was) =>
+              was.sessionId === sessionId ? { sessionId, keys: new Set([...was.keys, key]) } : was,
+            )
           }
         : undefined,
-    hides: (id?: string, shown?: boolean) =>
+    hides: (id?: string) =>
       id !== undefined &&
-      (dismissed.receipts.has(id) ||
-        (shown === true && notice?.status === 'finished' && notice.receiptId === id)),
+      (current.keys.has(`receipt:${id}`) ||
+        (notice?.status === 'finished' && notice.receiptId === id)),
   }
 }

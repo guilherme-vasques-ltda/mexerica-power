@@ -139,6 +139,23 @@ test('the bar gets only what is sent, saved or deleted, and nothing left counts 
   assert.equal(jobOf(steps, { ...report('done', done), total: 1 }), null)
 })
 
+test('an uncertain ordinary click or keystroke stays in the notice but does not go to the bar', () => {
+  for (const [action, plan] of [
+    ['click', { action: 'click', role: 'AXButton', label: 'Expand' }],
+    ['key', { action: 'keys', keys: 'tab' }],
+  ] as const) {
+    const work = readWorkSteps([plan])!
+    const ending = {
+      ...startingReport('work', work),
+      status: 'uncertain',
+      steps: [{ index: 0, ms: 30, status: 'uncertain' }],
+    } satisfies WorkReport
+
+    assert.deepEqual(summarize(work, ending).lines, [{ action, outcome: 'uncertain' }])
+    assert.deepEqual(jobOf(work, ending)?.goals, [])
+  }
+})
+
 test('a contradictory or incomplete record cannot turn into proof', () => {
   const unknown = { status: 'unknown', lines: [] }
   const complete = report('done', done)

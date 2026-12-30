@@ -3,18 +3,21 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, test } from 'bun:test'
+import { afterEach, jest, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import { skybergaFixtures } from '../../../../../packages/skyberga/src/fixtures.ts'
 import { SKYBERGA_IPC } from '../../../../../packages/skyberga/src/v1.3.ts'
+import { authSession } from '../../../electron/auth-session.ts'
 import { BAR_IPC, HOST_IPC } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
+import { resultDelivery } from '../../../electron/main/mexerica/skyberga/result-delivery.ts'
 import { STEP_RESULT_IPC } from '../../../shared/mexerica/skyberga-result.ts'
 import { LOCALES, englishText } from '../../i18n/languages.ts'
 
 import type { StepResult } from '../../../shared/mexerica/skyberga-result.ts'
 import type { Message, Tab } from '../../components/agent/panel/model'
+import type { WebContents } from 'electron'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -39,6 +42,7 @@ const { ConversationMessageList } =
 const { DesktopHud } = await import('./DesktopHud')
 const { barView, NO_ACTIVITY } = await import('./bar-view.ts')
 const { useEndedJobs } = await import('./useEndedJobs.ts')
+const { useHudResult } = await import('./useStepResult.ts')
 const { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } = await import('./copy.result-action.ts')
 const { RESULT_LOCALES, RESULT_PT_BR } = await import('./copy.result.ts')
 const { sky } = await import('./copy.ts')
@@ -240,8 +244,146 @@ test('the dedicated HUD shows one result below its bar, with no conversation mes
   assert.match(box.querySelector('[data-bar-results]')?.textContent ?? '', /Saving changes/)
   await update(next)
   assert.equal(result(), null, 'renewal does not reopen a result that was dismissed')
-  await update(receipt({ messageId: 'another-question' }))
-  assert.ok(result(), 'dismissing this request does not dismiss the next one')
+  await update(
+    receipt({
+      messageId: next.messageId,
+      receiptId: '00000000-0000-4000-8000-000000000003',
+    }),
+  )
+  assert.ok(result(), 'a second work batch may belong to the same human message')
+  await update(null)
+  const previous = box.querySelector<HTMLButtonElement>('[data-bar-job-close]')
+
+  assert.ok(previous)
+  await act(() => previous.click())
+  assert.equal(
+    box.querySelector('[data-bar-results]'),
+    null,
+    'older doubt can be dismissed separately',
+  )
+})
+
+test('an old notice without a receipt closes only by message until the session ends', async () => {
+  const box = document.createElement('div')
+  const root = createRoot(box)
+  const result = receipt({ status: 'unknown', lines: [] })
+  const snapshot = skybergaFixtures.idle
+
+  roots.push(root)
+  function Notice(props: { value: StepResult; sessionId: string }) {
+    const { notice, dismiss } = useHudResult(
+      props.value,
+      { ...snapshot, sessionId: props.sessionId },
+      false,
+    )
+
+    return notice ? createElement('button', { onClick: dismiss }, 'Got it') : null
+  }
+  const render = (value = result, sessionId = snapshot.sessionId) =>
+    act(() => root.render(createElement(Notice, { value, sessionId })))
+
+  await render()
+  await act(() => box.querySelector('button')?.click())
+  await render({ ...result, validUntil: result.validUntil + 500 })
+  assert.equal(box.querySelector('button'), null)
+  await render(receipt({ receiptId: '00000000-0000-4000-8000-000000000001' }))
+  assert.ok(box.querySelector('button'), 'an unidentified notice cannot dismiss a known batch')
+  await render(result, 'new-session')
+  assert.ok(box.querySelector('button'), 'a new session does not inherit dismissals')
+})
+
+test('Got it leaves the current access checks at eight per minute but does not reopen the HUD notice', async () => {
+  jest.useFakeTimers()
+  const binding = { userId: 'owner', teamId: 'team', deviceId: 'device', conversationId: 'chat' }
+  const session = new AbortController()
+  const ipc = Object.assign(new EventEmitter(), {
+    async invoke(channel: string, request?: { type?: string }) {
+      if (channel === HOST_IPC && request?.type === 'context') return 'chat'
+      if (channel === SKYBERGA_IPC.getSnapshot) return skybergaFixtures.idle
+
+      return null
+    },
+  })
+  const frame = {
+    url: 'app://./hud.html',
+    send: (name: string, value: unknown) => ipc.emit(name, {}, value),
+  }
+  const window = { mainFrame: frame, isDestroyed: () => false } as unknown as WebContents
+  const delivery = resultDelivery(
+    {
+      active: () => binding,
+      current: () => true,
+      controller: { signalFor: () => session.signal },
+      resultTarget: () => ({ sender: window, signal: session.signal }),
+    },
+    () => ({ url: frame.url, owner: () => binding, approvalFocused: () => false }),
+    () => undefined,
+  )
+  const auth = spyOn(authSession, 'context').mockReturnValue({
+    epoch: 1,
+    api: 'https://example.test',
+    token: 'fixture',
+    userId: binding.userId,
+    signal: session.signal,
+  })
+  const fetch = spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json({ stepResult: 1 }),
+  )
+  const settle = async () => {
+    for (let turn = 0; turn < 12; turn++) await Promise.resolve()
+  }
+  const box = document.createElement('div')
+  const root = createRoot(box)
+
+  document.body.append(box)
+  roots.push(root)
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
+  try {
+    await act(() => root.render(createElement(DesktopHud)))
+    await act(async () => {
+      assert.ok(
+        delivery.show(
+          {
+            grant: { ...binding, sessionId: 'session', generation: 1, mode: 'act' },
+            turnId: 'turn',
+            messageId: 'question',
+            work: 'job',
+          },
+          {
+            result: () => ({
+              signal: session.signal,
+              receiptId: '00000000-0000-4000-8000-000000000001',
+              read: () => ({
+                status: 'finished',
+                lines: [{ action: 'save', outcome: 'uncertain' }],
+              }),
+            }),
+          },
+        ),
+      )
+      await settle()
+    })
+    assert.equal(fetch.mock.calls.length, 1)
+    const close = box.querySelector<HTMLButtonElement>(
+      '[data-skyberga-result] [data-bar-job-close]',
+    )
+
+    assert.ok(close)
+    await act(() => close.click())
+    for (let count = 1; count <= 8; count++) {
+      await act(async () => {
+        jest.advanceTimersByTime(7500)
+        await settle()
+      })
+      assert.equal(fetch.mock.calls.length, count + 1)
+      assert.equal(box.querySelector('[data-skyberga-result]'), null)
+    }
+  } finally {
+    delivery.dispose()
+    fetch.mockRestore()
+    auth.mockRestore()
+    jest.useRealTimers()
+  }
 })
 
 function rig(legacy = false) {
