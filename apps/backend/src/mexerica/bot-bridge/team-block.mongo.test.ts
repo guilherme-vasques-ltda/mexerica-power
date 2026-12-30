@@ -217,6 +217,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const pending = await ask(old.id, room, 'Pending room request')
       const expired = await ask(old.id, room, 'Expired before the block')
       const unaffected = await ask(untouched.id, otherDirect, 'Other team request', otherId)
+
       await bridgeLinks().updateOne(
         { _id: old.id, 'turns.id': expired },
         { $set: { 'turns.$.expiresAt': new Date(0) } },
