@@ -48,7 +48,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reuse an identical open clarific
   })
 
   afterAll(async () => {
-    await agentConversations().deleteMany({ sessionId: { $in: [scope.sessionId, mixed.sessionId, group.sessionId] } })
+    await agentConversations().deleteMany({
+      sessionId: { $in: [scope.sessionId, mixed.sessionId, group.sessionId] },
+    })
     await closeDb()
   })
 
@@ -100,21 +102,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reuse an identical open clarific
   })
 
   test('a conversation with a shared kind cannot enter the private path', async () => {
-    expect(await openOrReuseClarification(group, { ...question, id: 'group-card', askedAt: new Date() })).toBeUndefined()
+    expect(
+      await openOrReuseClarification(group, { ...question, id: 'group-card', askedAt: new Date() }),
+    ).toBeUndefined()
     expect(await listOpenInputRequests(group.sessionId, owner)).toEqual([])
   })
 
   test('identical preferences do not consume approvals or requests with attachments', async () => {
-    const approval = { ...question, id: 'approval', category: 'approval' as const, askedAt: new Date() }
-    const attachment = { ...question, id: 'attachment', files: [{ id: 'fixture-file' }] as never, askedAt: new Date() }
+    const approval = {
+      ...question,
+      id: 'approval',
+      category: 'approval' as const,
+      askedAt: new Date(),
+    }
+    const attachment = {
+      ...question,
+      id: 'attachment',
+      files: [{ id: 'fixture-file' }] as never,
+      askedAt: new Date(),
+    }
 
     await addInputRequest(mixed.sessionId, owner, approval)
     await addInputRequest(mixed.sessionId, owner, attachment)
     expect(await openOrReuseClarification(mixed, approval)).toBeUndefined()
     expect(await openOrReuseClarification(mixed, attachment)).toBeUndefined()
 
-    const ordinary = (id: string) => openOrReuseClarification(mixed, { ...question, id, askedAt: new Date() })
+    const ordinary = (id: string) =>
+      openOrReuseClarification(mixed, { ...question, id, askedAt: new Date() })
     const [one, two] = await Promise.all([ordinary('ordinary-one'), ordinary('ordinary-two')])
+
     expect(one?.requestId).toBe(two?.requestId)
     expect((await listOpenInputRequests(mixed.sessionId, owner)).map((row) => row.id)).toEqual([
       'approval',

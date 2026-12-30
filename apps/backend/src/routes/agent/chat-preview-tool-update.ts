@@ -139,7 +139,8 @@ export function handlePreviewToolUpdate(
     classic === undefined &&
     isToolSearchTitle(name) &&
     (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
-  const checkingClarification = mayReuse && update.status !== 'completed' && update.status !== 'failed'
+  const checkingClarification =
+    mayReuse && update.status !== 'completed' && update.status !== 'failed'
   const hidden =
     checkingClarification ||
     (update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined)))

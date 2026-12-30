@@ -436,7 +436,15 @@ describe('runtime-owned MCP presentation', () => {
 
     for (const [id, args] of [
       ['approval', { label: 'Check', category: 'approval', question: 'Proceed?' }],
-      ['with-files', { label: 'Check file', category: 'preference', question: 'Proceed?', files: [{ id: 'fixture' }] }],
+      [
+        'with-files',
+        {
+          label: 'Check file',
+          category: 'preference',
+          question: 'Proceed?',
+          files: [{ id: 'fixture' }],
+        },
+      ],
     ] as const) {
       const input = { server: 'nuphos-tools', tool: 'request_user_decision', arguments: args }
       const call = { title: 'mcp.nuphos-tools.request_user_decision', rawInput: input }
