@@ -5,6 +5,7 @@ import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { AnswerPhotoInput } from '../../../mexerica/decision-answer-files/AnswerPhotoInput'
 import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
+import { offerSpoken, sameAsked } from '../../../mexerica/question-drafts/dictated'
 import { isMac } from '../../../lib/platform'
 import { Button } from '../../ui/button'
 import { InputGroupInput } from '../../ui/input-group'
@@ -15,6 +16,7 @@ import { useVoiceDictation } from './useVoiceDictation'
 import { dictationInsert, isVoiceShortcut } from './voiceDictation'
 
 import type { PhotoField } from '../../../mexerica/decision-answer-files/AnswerPhotoInput'
+import type { Asked } from '../../../mexerica/question-drafts/dictated'
 import type { KeyboardEvent } from 'react'
 
 /**
@@ -39,10 +41,12 @@ export function AnswerField({
   autoFocus = true,
   asked,
   onDictating,
+  onCutOff,
   photos,
 }: {
   text: string
-  onText: (text: string) => void
+  /** `earlier` for words dictated before the question last changed. */
+  onText: (text: string, earlier?: boolean) => void
   onSend: (text: string) => void
   onClose: () => void
   /** The field's name, shown while it is empty. */
@@ -57,27 +61,39 @@ export function AnswerField({
   voiceTeamId?: string
   /** It takes the caret as it opens; false for one shown from the start, as a form's "Reply…". */
   autoFocus?: boolean
-  /** Which question it answers: ↑ pressed for an earlier one leaves its transcript in the field. */
-  asked?: number
+  /**
+   * Which question it answers: words dictated for another one do not enter it, and ↑ pressed
+   * before it changed leaves its transcript in the field.
+   */
+  asked?: Asked
   /** Words started, or stopped, being dictated in it. */
   onDictating?: (on: boolean) => void
+  /** It went away with words being dictated for `asked`. */
+  onCutOff?: (asked: Asked) => void
   photos?: PhotoField
 }) {
   const field = useRef<HTMLInputElement>(null)
   const editable = useRef<HTMLDivElement>(null)
   const visible = photos ? text : stripPhotoMarkers(text)
-  const sendFor = useRef<{ asked?: number }>(undefined)
+  const sendFor = useRef<{ times?: number }>(undefined)
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
     retry: true,
-    onText: (spoken, { send }) => {
-      const next = visible + dictationInsert(spoken, visible)
+    about: asked,
+    onText: (spoken, { send, about }) => {
       const requested = sendFor.current
 
       sendFor.current = undefined
-      onText(next)
-      if (send && requested && requested.asked === asked && next.trim()) onSend(next.trim())
+      if (!sameAsked(about, asked)) {
+        offerSpoken(spoken)
+
+        return
+      }
+      const next = visible + dictationInsert(spoken, visible)
+
+      onText(next, about && about.times !== asked?.times)
+      if (send && requested && requested.times === asked?.times && next.trim()) onSend(next.trim())
     },
   })
 
@@ -99,6 +115,12 @@ export function AnswerField({
 
     return () => dictating(false)
   }, [idle, dictating])
+
+  const cutOff = useStableCallback(() => {
+    if (!idle && asked) onCutOff?.(asked)
+  })
+
+  useEffect(() => () => cutOff(), [cutOff])
 
   function keyDown(event: KeyboardEvent<HTMLElement>) {
     if (voice.available && isVoiceShortcut(event.nativeEvent, isMac)) {
@@ -122,7 +144,7 @@ export function AnswerField({
         onCancel={voice.cancel}
         onStop={() => voice.stop()}
         onSend={() => {
-          sendFor.current = { asked }
+          sendFor.current = { times: asked?.times }
           voice.stop({ send: true })
         }}
       />
@@ -138,7 +160,7 @@ export function AnswerField({
     >
       {photos ? (
         <AnswerPhotoInput
-          key={asked}
+          key={asked?.times}
           field={editable}
           text={visible}
           label={label}

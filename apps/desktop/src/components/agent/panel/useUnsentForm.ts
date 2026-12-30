@@ -8,12 +8,14 @@ import {
   readDraft,
   rememberDraft,
 } from '../../../mexerica/question-drafts/drafts'
+import { tellDictationStopped } from '../../../mexerica/question-drafts/dictated'
 import { holdAnswer, unsentStates } from '../../../views/inbox/unsentAnswers'
 
-import { blankStates, clickOptions, keepWords } from './decisionFormModel'
+import { blankStates, clickOptions, keepWords, placesBefore } from './decisionFormModel'
 import { useChangeNotice } from './useQuestionChange'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
+import type { Asked } from '../../../mexerica/question-drafts/dictated'
 import type { UnsentPlace } from '../../../views/inbox/unsentAnswers'
 import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
@@ -41,8 +43,8 @@ export function useUnsentForm({
   onSubmit: (answer: DecisionAnswer) => void
   onTyping?: (open: boolean) => void
 }) {
-  // The question whose words are being dictated, by its place.
-  const [dictating, setDictating] = useState<number>()
+  // The question whose words are being dictated, by its slot.
+  const [dictating, setDictating] = useState<string>()
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
   const [form, setForm] = useState(() => {
     const kept = unsentStates(unsent)
@@ -51,6 +53,8 @@ export function useUnsentForm({
 
     return {
       questions,
+      // Each question's own mark, which its field and a recording in it keep as the Bot moves it.
+      slots: questions.map((_, index) => `0:${String(index)}`),
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
@@ -66,13 +70,28 @@ export function useUnsentForm({
   const changedPlace = unsent?.of !== form.place
 
   if (changedPlace || (revision !== undefined && revision !== form.revision)) {
+    const places =
+      form.scope === unsent?.scope
+        ? placesBefore(form.questions, questions)
+        : questions.map(() => -1)
     const first =
       form.scope === unsent?.scope && form.kept === undefined && !form.restored
-        ? keepWords(form.states, form.questions, questions, typeable, dictating)
+        ? keepWords(
+            form.states,
+            form.questions,
+            questions,
+            typeable,
+            form.slots.indexOf(dictating ?? ''),
+          )
         : blankStates(questions, typeable)
 
     setForm({
       questions,
+      slots: places.map(
+        (from, index) =>
+          (places.indexOf(from) === index ? form.slots[from] : undefined) ??
+          `${String(form.opened + 1)}:${String(index)}`,
+      ),
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
@@ -81,7 +100,9 @@ export function useUnsentForm({
       first,
       states: first,
       opened: form.opened + 1,
-      started: form.states.some(({ picked, words }) => picked.length > 0 || words.trim() !== ''),
+      started:
+        dictating !== undefined ||
+        form.states.some(({ picked, words }) => picked.length > 0 || words.trim() !== ''),
     })
   }
   const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
@@ -95,6 +116,9 @@ export function useUnsentForm({
     if (reopened) settle()
   }, [reopened, form.opened, settle])
 
+  const onCutOff = useStableCallback((asked: Asked) => {
+    if (asked.scope === form.scope && asked.times !== form.opened) tellDictationStopped()
+  })
   const draftPlace = useStableCallback(() => forgetOutdatedDraft(unsent))
 
   useEffect(() => draftPlace(), [form.place, draftPlace])
@@ -111,12 +135,23 @@ export function useUnsentForm({
     },
     box,
     changed,
-    setDictating,
-    asked: form.opened,
+    /** What the field of the question at `index` needs to know of it. */
+    fieldOf: (index: number) => ({
+      asked: {
+        question: form.questions[index]?.question ?? '',
+        alone: form.questions.length === 1,
+        times: form.opened,
+        scope: form.scope,
+      },
+      onDictating: (on: boolean) => setDictating(on ? form.slots[index] : undefined),
+      onCutOff,
+    }),
+    slots: form.slots,
     first: form.first,
     states: form.states,
-    setStates: (states: QuestionState[]) => {
-      onAnswering()
+    /** `earlier` for words dictated before the last change, which are no new look at it. */
+    setStates: (states: QuestionState[], earlier = false) => {
+      if (!earlier) onAnswering()
       // What failed to send gives way to the correction, the one copy to come back to.
       holdAnswer(unsent)
       rememberDraft(unsent, states)

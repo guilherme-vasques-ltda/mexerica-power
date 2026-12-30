@@ -68,8 +68,8 @@ function ClickRow({
   restored,
   discard,
   changed,
-  setDictating,
-  asked,
+  fieldOf,
+  slots,
   first,
   states,
   setStates,
@@ -83,7 +83,7 @@ function ClickRow({
   children,
 }: DecisionFormProps & { question: DecisionQuestion }) {
   const state = states[0]
-  const setState = (next: QuestionState) => setStates([next])
+  const setState = (next: QuestionState, earlier?: boolean) => setStates([next], earlier)
   // Put away while another field takes the words' place, and back as it was after.
   const open = state.other && !closesWords
   const toggleField = (value: boolean) => {
@@ -141,14 +141,14 @@ function ClickRow({
         {open && typeable && (
           <div data-card-answer-field>
             <AnswerField
+              key={slots[0]}
               text={state.words}
-              onText={(words) => setState({ ...state, words })}
+              onText={(words, earlier) => setState({ ...state, words }, earlier)}
               onSend={(text) => onSubmit({ text }, [{ ...state, words: text }])}
               onClose={() => toggleField(false)}
               // Words that come back leave the caret where it is.
               autoFocus={states !== first}
-              asked={asked}
-              onDictating={(on) => setDictating(on ? 0 : undefined)}
+              {...fieldOf(0)}
               voiceTeamId={voiceTeamId}
             />
           </div>

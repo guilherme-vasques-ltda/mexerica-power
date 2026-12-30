@@ -91,6 +91,21 @@ export function blankStates(questions: readonly DecisionQuestion[], typeable: bo
 }
 
 /**
+ * Which question of `before` each one of `after` goes on from, by its place: itself, or the one it
+ * replaces there when that one is gone; no question of `before` for a new one.
+ */
+export function placesBefore(
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+): number[] {
+  return after.map(({ question }, index) => {
+    const same = before.findIndex((q) => q.question === question)
+
+    return same < 0 && !after.some((q) => q.question === before[index]?.question) ? index : same
+  })
+}
+
+/**
  * A form's state once the Bot changed what it asks: nothing is picked, and the words typed stay
  * with their question, or in their place when that question is worded in another way. A field that
  * was only there because its question had no options closes, unless it has words, or some are being
@@ -103,11 +118,10 @@ export function keepWords(
   typeable: boolean,
   dictating?: number,
 ): QuestionState[] {
-  const stays = (index: number) => after.some((q) => q.question === before[index]?.question)
+  const places = placesBefore(before, after)
 
   return blankStates(after, typeable).map((blank, index) => {
-    const same = before.findIndex((q) => q.question === after[index]?.question)
-    const from = same < 0 && !stays(index) ? index : same
+    const from = places[index]
     const typed = states[from]
 
     if (!typed) return blank

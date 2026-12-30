@@ -31,8 +31,8 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
     changed,
     restored,
     discard,
-    setDictating,
-    asked,
+    fieldOf,
+    slots,
     first,
     states: values,
     setStates,
@@ -40,8 +40,8 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
   )
-  const update = useStableCallback((index: number, state: QuestionState) =>
-    setStates(replaceAt(states, index, state)),
+  const update = useStableCallback((index: number, state: QuestionState, earlier?: boolean) =>
+    setStates(replaceAt(states, index, state), earlier),
   )
   const answered = (state: QuestionState, index: number) =>
     !upload.missing(index) &&
@@ -87,7 +87,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
         const role = q.multiSelect ? 'checkbox' : 'radio'
 
         return (
-          <fieldset key={index} className="flex flex-col gap-2">
+          <fieldset key={slots[index]} className="flex flex-col gap-2">
             {several && (
               <legend className="mb-2 flex w-full items-start gap-2.5">
                 <QuestionMarker number={index + 1} answered={answered(state, index)} />
@@ -130,15 +130,14 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                 <AnswerField
                   photos={reply && upload.available ? { ...upload, index } : undefined}
                   text={state.words}
-                  onText={(words) => update(index, { ...state, words })}
+                  onText={(words, earlier) => update(index, { ...state, words }, earlier)}
                   onSend={(words) => send(replaceAt(states, index, { ...state, words }))}
                   onClose={() => !reply && update(index, toggleOther(state))}
                   action={null}
                   optional={reply && upload.isAnswered(index)}
                   // A field shown from the start leaves the caret where it is.
                   autoFocus={values !== first}
-                  asked={asked}
-                  onDictating={(on) => setDictating(on ? index : undefined)}
+                  {...fieldOf(index)}
                   voiceTeamId={voiceTeamId}
                 />
                 {reply && <AnswerFilesRow index={index} upload={upload} text={state.words} />}
