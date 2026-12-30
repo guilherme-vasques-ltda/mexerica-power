@@ -48,6 +48,7 @@ const APP = 'fal-ai/ltx-2.3'
 
 let calls: { url: string; init: RequestInit }[] = []
 let digests: string[] = []
+let state = 'approved'
 let refused: { status: number; code: string } | null = null
 let dir = ''
 
@@ -56,7 +57,8 @@ const fetchImpl = (async (url: string, init: RequestInit) => {
   calls.push({ url, init })
   if (refused)
     return reply(refused.status, { error: { code: refused.code, message: 'Said by the server' } })
-  if (url === `${BASE}/pass`) return reply(200, { digests })
+  if (url === `${BASE}/pass`) return reply(200, { digests, state })
+  if (url.startsWith(`${BASE}/pass/`)) return reply(200, { shown: true })
   const at = `https://queue.fal.run/${APP}/requests/${ID}`
 
   if (init.method === 'POST')
@@ -73,6 +75,7 @@ const fetchImpl = (async (url: string, init: RequestInit) => {
 beforeEach(() => {
   calls = []
   digests = []
+  state = 'approved'
   refused = null
   dir = mkdtempSync(join(root, 'filme-'))
   writeFileSync(join(dir, 'tomada.json'), JSON.stringify(REQUEST))
@@ -115,6 +118,25 @@ test('a pass that expired or is for something else leaves no receipt in doubt', 
     await assert.rejects(pedir(file(), id, { passe: bad, fetchImpl }), /inválido/u)
   assert.deepEqual(receipts(), [])
   assert.ok(calls.every(({ init }) => init.method !== 'POST'))
+})
+
+test('until the person approves, a request is only shown on the card', async () => {
+  const { id, envio } = await pedir(file(), undefined, { passe, fetchImpl })
+
+  digests = [envio]
+  state = 'waiting'
+  assert.equal((await pedir(file(), id, { passe, fetchImpl })).status, 'aguardando-aprovacao')
+  assert.equal(calls.at(-1)!.url, `${BASE}/pass/${APP}/text-to-video/fast`)
+  const shown = calls.at(-1)!.init.body
+
+  assert.deepEqual(receipts(), [])
+  state = 'refused'
+  await assert.rejects(pedir(file(), id, { passe, fetchImpl }), /recusado/u)
+  assert.deepEqual(receipts(), [])
+  state = 'approved'
+  assert.equal((await pedir(file(), id, { passe, fetchImpl })).status, 'waiting')
+  assert.equal(calls.at(-1)!.url, `${BASE}/${APP}/text-to-video/fast`)
+  assert.equal(calls.at(-1)!.init.body, shown)
 })
 
 test('a key of the person’s own still goes straight to fal.ai', async () => {
@@ -174,9 +196,20 @@ test('a batch checks the pass before it writes anything, then sends each request
   await assert.rejects(lote(briefing, preview.id, { passe, fetchImpl }), /não cobre/u)
   assert.deepEqual(receipts(), [])
   digests = preview.pedidos.map(({ envio }) => envio)
+  state = 'waiting'
+  const shown = await lote(briefing, preview.id, { passe, fetchImpl })
+
+  assert.deepEqual([shown.status, shown.envios], ['aguardando-aprovacao', 0])
+  assert.deepEqual(receipts(), [])
+  state = 'approved'
   const sent = await lote(briefing, preview.id, { passe, fetchImpl })
 
   assert.deepEqual([sent.status, sent.envios], ['aguardando', 1])
   await lote(briefing, preview.id, { passe, fetchImpl })
-  assert.equal(calls.filter(({ init }) => init.method === 'POST').length, 1)
+  const posts = calls.filter(({ init }) => init.method === 'POST').map(({ url }) => url)
+
+  assert.deepEqual(
+    posts.map((url) => url.startsWith(`${BASE}/pass/`)),
+    [true, false],
+  )
 })

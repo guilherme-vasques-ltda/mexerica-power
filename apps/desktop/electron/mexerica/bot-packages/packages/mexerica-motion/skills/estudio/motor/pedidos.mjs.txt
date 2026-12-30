@@ -2,9 +2,10 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,existsSync,renameSync,statSync} from 'node:fs';
 import {dirname,extname,join,basename} from 'node:path';
 import {validarEleven,eleven} from './eleven.mjs';
-import {conferirPasse,envioFal,validarFal,enviarFal,consultarFal,cancelarFal} from './fal.mjs';
+import {apresentarFal,conferirPasse,envioFal,validarFal,enviarFal,consultarFal,cancelarFal} from './fal.mjs';
 import {lerJSON,local} from './plano.mjs';
 
+export const avisoCartao='Nada foi enviado. O lote está no cartão do Mexerica, no computador. Depois que a pessoa aprovar, repita este comando com o mesmo passe.';
 const chave = fal=>fal?'FAL_KEY':'ELEVENLABS_API_KEY';
 export function conexao(fal,opcoes){
   const passe=fal&&!opcoes?.key&&(opcoes?.passe??process.env.MEXERICA_FAL_PASSE)?.trim();
@@ -84,7 +85,10 @@ export async function pedir(arquivo,aprovacao,opcoes){
   if(!aprovacao)return {...resumo,status:'previa',aviso:'Nenhuma geração enviada. Para cobrar, confirme este ID e o conteúdo com a pessoa.'};
   if(aprovacao!==resumo.id)throw Error('A aprovação não corresponde ao pedido atual.');
   const op=conexao(fal,opcoes);
-  if(fal)await conferirPasse([resumo],op);
+  if(fal&&!await conferirPasse([resumo],op)){
+    await apresentarFal(input,op);
+    return {...resumo,status:'aguardando-aprovacao',aviso:avisoCartao};
+  }
   const r={...resumo,status:'sending',criado:new Date().toISOString()};
   salvar(registro,r);
   try{

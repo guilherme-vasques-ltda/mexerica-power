@@ -118,13 +118,24 @@ export function envioFal(input) {
 }
 
 // Confere antes de registrar o envio, para que um passe vencido não deixe o pedido em dúvida.
+// Responde se a pessoa já aprovou o lote no cartão do Mexerica. Sem passe, a chave é da própria pessoa.
 export async function conferirPasse(pedidos, {passe, fetchImpl = fetch} = {}) {
-  if (!passe) return;
+  if (!passe) return true;
   if (pedidos.some(p => p.bytes > limitePasse))
     throw new Error('As imagens deste pedido passam de 32 MiB. Use arquivos menores.');
-  const {digests} = await json(await operacao(fila + '/pass', 'GET', {passe, fetchImpl}));
+  const {digests, state} = await json(await operacao(fila + '/pass', 'GET', {passe, fetchImpl}));
   if (pedidos.some(p => !digests?.includes(p.envio)))
     throw new Error('O passe não cobre este pedido. Peça outro com fal_key_use, com o envio da prévia. Nada foi enviado.');
+  if (state === 'refused' || state === 'replaced')
+    throw new Error('Este lote foi recusado ou trocado por outro no cartão do Mexerica. Nada foi enviado.');
+  return state !== 'waiting';
+}
+
+// Mostra o pedido no cartão da pessoa. O servidor nunca envia por este caminho.
+export async function apresentarFal(input, opcoes) {
+  const {endpoint, payload} = montarFal(input, validarImagem);
+  const resposta = await operacao(fila + '/pass/' + endpoint, 'POST', opcoes, payload);
+  await resposta.body?.cancel().catch(() => {});
 }
 
 async function recusaDoMexerica(resposta) {

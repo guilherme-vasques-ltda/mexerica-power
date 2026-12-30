@@ -6,6 +6,8 @@ import { closeDb, connectDb } from '@/lib/db'
 import { eraseAccountImages, imageChoiceCollection, mongoImageChoiceStore } from './store'
 import { falPassCollection, falRequestCollection, mongoFalRelayStore } from './relay-store'
 
+import type { FalPass } from './relay-store'
+
 const id = () => new ObjectId().toHexString()
 const kept = () => Promise.resolve(false)
 
@@ -21,8 +23,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('fal.ai passes with MongoDB', () 
     await closeDb()
   })
 
+  const batch = (): FalPass => ({
+    _id: id(),
+    ...of,
+    turnKey: 't',
+    digests: ['d'],
+    batchId: id(),
+    state: 'waiting',
+    items: [],
+    validUntil: later,
+    purgeAt: later,
+  })
+  const item = { digest: 'd', endpoint: 'a/b', prompt: 'p', settings: [], files: 0, costMicros: 1 }
+
+  test('a batch takes each request once, and one decision of many at once', async () => {
+    const pass = batch()
+    const { batchId } = pass
+
+    await store.give(pass)
+    await Promise.all(Array.from({ length: 8 }, () => store.show(pass._id, item)))
+    expect((await store.batch(batchId))?.items).toEqual([item])
+    expect(await store.decide(batchId, 'approved', later)).toBeNull()
+    const decided = await Promise.all(
+      (['approved', 'refused', 'approved', 'refused'] as const).map((state) =>
+        store.decide(batchId, state, new Date()),
+      ),
+    )
+    const [won] = decided.filter(Boolean)
+
+    expect(decided.filter(Boolean)).toHaveLength(1)
+    expect((await store.batch(batchId))?.state).toBe(won!.state)
+    await store.show(pass._id, { ...item, digest: 'late' })
+    expect((await store.batch(batchId))?.items).toHaveLength(1)
+  })
+
+  test('a new batch closes the one still waiting; a pass that only follows does not', async () => {
+    const [first, follows, second] = [batch(), { ...batch(), digests: [] }, batch()]
+
+    await store.give(first)
+    await store.give({ ...follows, state: 'approved' })
+    expect((await store.batch(first.batchId))?.state).toBe('waiting')
+    await store.give(second)
+    expect((await store.batch(first.batchId))?.state).toBe('replaced')
+    expect((await store.batch(second.batchId))?.state).toBe('waiting')
+  })
+
   test('a pass is read until it expires', async () => {
-    const pass = { _id: id(), ...of, turnKey: 't', digests: ['d'], expiresAt: later }
+    const pass = batch()
 
     await store.give(pass)
     expect(await store.pass(pass._id, new Date())).toEqual(pass)

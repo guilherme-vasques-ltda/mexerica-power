@@ -92,7 +92,11 @@ export const falRelayDeps = (): FalRelayRouteDeps => ({
 })
 
 export const falToolModule = (ctx: PreviewToolContext): Promise<PreviewToolModule> =>
-  falToolModuleWith(ctx, { ...falRelayDeps(), queueUrl: () => publicUrl('/mexerica-fal/queue') })
+  falToolModuleWith(ctx, {
+    ...falRelayDeps(),
+    publish: publishPreviewFrame,
+    queueUrl: () => publicUrl('/mexerica-fal/queue'),
+  })
 
 /** Finishes what a stopped server left, on every server; each order is taken by one at a time. */
 export function startImageSweep(): () => void {

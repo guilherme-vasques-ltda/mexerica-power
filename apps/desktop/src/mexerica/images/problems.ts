@@ -13,6 +13,11 @@ export function imageProblem(code: string | undefined): string {
     image_no_space: t('There is no room for the image in the Bot’s files.'),
     image_order_changed: t('This request changed. Ask the Bot for a new one.'),
     image_order_expired: t('This card expired'),
+    fal_not_allowed: t('This Agent may no longer use your fal.ai key.'),
+    fal_key_missing: t('Save a working fal.ai key in Settings > Image creation first.'),
+    fal_daily_limit: t('This Agent reached its fal.ai requests for today. Try again tomorrow.'),
+    fal_batch_changed: t('This batch changed. Look at it again.'),
+    fal_batch_expired: t('This card expired'),
     voice_insecure_server: t('Image creation needs a server with HTTPS, to keep your key private.'),
   }
 
