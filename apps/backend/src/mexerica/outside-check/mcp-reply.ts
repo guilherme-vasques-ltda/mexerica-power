@@ -1,5 +1,5 @@
-// Checks what a connected service answered before the Bot gets it. With the check off the reply
-// passes through untouched, stream and all.
+// Checks what a connected service answered before the Bot gets it. On a server without the check the
+// reply passes through untouched, stream and all.
 import { textsOf } from '@/mexerica/outside-signals/tool-result'
 
 import { warningBlock } from './warning'
@@ -23,7 +23,7 @@ export async function checkedResult<T extends { content?: unknown }>(
 ): Promise<T> {
   const { content } = result
 
-  if (!Array.isArray(content) || !(await check.on())) return result
+  if (!Array.isArray(content) || !check.on()) return result
   if (!(await check.suspicious(textsOf(result)))) return result
 
   return { ...result, content: [warningBlock(), ...(content as unknown[])] }
@@ -111,7 +111,7 @@ export const withCheck =
     checkedMcpAnswer(await call(args), readCheck(args.agent))
 
 export async function checkedMcpAnswer(response: Response, check: ReadCheck): Promise<Response> {
-  if (!response.ok || !response.body || !(await check.on())) return response
+  if (!response.ok || !response.body || !check.on()) return response
   const type = response.headers.get('content-type')?.toLowerCase() ?? ''
   const { status } = response
   const headers = new Headers(response.headers)

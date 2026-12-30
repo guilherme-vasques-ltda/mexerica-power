@@ -47,10 +47,11 @@ export const outsideCheckRouteDeps = (): OutsideCheckRouteDeps => ({
 /** Whose choice and keys count: the owner of the Bot's conversation, whoever is talking to it. */
 export type Reader = { sessionId: string; userId: string; conversationOwnerUserId?: string }
 export type ReadCheck = {
-  on: () => Promise<boolean>
+  on: () => boolean
   /**
-   * True when it reads like an order; the turn then stops acting on its own. What the detector
-   * finds, here or before (`known`), is enough: no model is asked about it.
+   * True when it reads like an order; the conversation then stops acting on its own. The model of
+   * whoever turned it on decides. For everyone else, and when it gives no answer, what the free
+   * detector finds, here or before (`known`), is enough.
    */
   suspicious: (text: string, known?: boolean) => Promise<boolean>
 }
@@ -63,14 +64,12 @@ export function readCheck(
   const ownerId = conversationOwnerUserId ?? userId
 
   return {
-    on: () => check.on(ownerId),
+    on: () => check.on(),
     async suspicious(text, known = false) {
-      const order =
-        known ||
-        detectOutsideSignals(text).length > 0 ||
-        (await check.check({ ownerId, text, place: 'read' })) === 'order'
+      const outcome = await check.check({ ownerId, text, place: 'read' })
 
-      if (!order) return false
+      if (outcome === 'none') return false
+      if (outcome !== 'order' && !known && detectOutsideSignals(text).length === 0) return false
       await mark(sessionId).catch((error: unknown) =>
         logError('outside_check.mark_failed', error, { session_id: sessionId }),
       )
