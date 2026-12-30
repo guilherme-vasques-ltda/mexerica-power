@@ -2,7 +2,7 @@
 //!
 //! A server that restarts drops its connection and the agent goes on. Its output is kept here, in
 //! order, until the next `session/resume` takes it, so an answer that ends in between still arrives.
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::{
     collections::{HashMap, VecDeque},
     sync::Mutex,
@@ -16,9 +16,12 @@ const MAX_SESSION_BYTES: usize = 4 * 1024 * 1024;
 pub struct MissedOutput(Mutex<HashMap<String, Missed>>);
 
 struct Missed {
-    updates: VecDeque<(Value, usize)>,
+    /// Each payload as sent, and whether it is a `runtime_state`.
+    updates: VecDeque<(String, bool)>,
     bytes: usize,
-    snapshot: Option<Value>,
+    snapshot: Option<String>,
+    /// The state the oldest update left was said in: a client ignores text outside an active one.
+    cut_state: Option<String>,
     last: Instant,
 }
 
@@ -33,23 +36,28 @@ impl MissedOutput {
             updates: VecDeque::new(),
             bytes: 0,
             snapshot: None,
+            cut_state: None,
             last: now,
         });
         missed.last = now;
-        if update["sessionUpdate"] == "runtime_state" {
+        let is_state = update["sessionUpdate"] == "runtime_state";
+        let update = update.to_string();
+        if is_state {
             if missed.snapshot.as_ref() == Some(&update) {
                 return;
             }
             missed.snapshot = Some(update.clone());
         }
-        let size = update.to_string().len();
-        missed.bytes += size;
-        missed.updates.push_back((update, size));
+        missed.bytes += update.len();
+        missed.updates.push_back((update, is_state));
         while missed.bytes > MAX_SESSION_BYTES {
-            let Some((_, size)) = missed.updates.pop_front() else {
+            let Some((cut, is_state)) = missed.updates.pop_front() else {
                 break;
             };
-            missed.bytes -= size;
+            missed.bytes -= cut.len();
+            if is_state {
+                missed.cut_state = Some(cut);
+            }
         }
     }
 
@@ -63,9 +71,15 @@ impl MissedOutput {
             .filter(|missed| missed.last.elapsed() < KEPT_FOR);
         missed
             .into_iter()
-            .flat_map(|missed| missed.updates)
-            .map(|(update, _)| {
-                json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":update}}).to_string()
+            .flat_map(|missed| {
+                let updates = missed.updates.into_iter().map(|(update, _)| update);
+                missed.cut_state.into_iter().chain(updates)
+            })
+            .map(|update| {
+                let session = Value::from(session_id);
+                format!(
+                    r#"{{"jsonrpc":"2.0","method":"session/update","params":{{"sessionId":{session},"update":{update}}}}}"#
+                )
             })
             .collect()
     }
@@ -81,11 +95,14 @@ impl MissedOutput {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn keeps_the_end_of_an_answer_within_the_limit_and_hands_it_over_once() {
         let missed = MissedOutput::default();
         let chunk = "x".repeat(1024 * 1024);
+        let active = json!({"sessionUpdate": "runtime_state", "snapshot": {"state": "active"}});
+        missed.keep("acp_a", active.clone());
         for n in 0..6 {
             missed.keep("acp_a", json!({"n": n, "text": chunk}));
         }
@@ -93,6 +110,8 @@ mod tests {
 
         let frames = missed.take("acp_a", "sess_a");
         assert!(frames.iter().map(String::len).sum::<usize>() <= MAX_SESSION_BYTES + 1024);
+        let first: Value = serde_json::from_str(&frames[0]).unwrap();
+        assert_eq!(first["params"]["update"], active);
         let last: Value = serde_json::from_str(frames.last().unwrap()).unwrap();
         assert_eq!(last["params"]["update"]["n"], 5);
         assert_eq!(last["params"]["sessionId"], "sess_a");
