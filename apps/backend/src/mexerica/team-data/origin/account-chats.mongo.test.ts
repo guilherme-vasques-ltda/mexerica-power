@@ -145,6 +145,8 @@ async function world() {
     agentSessionIds: [mine[1], theirs[1]],
     guestAgentIds: [mine[1]],
     leadAgentSessionId: mine[1],
+    compactionSummary: secret('ana', 'group'),
+    compactionMessageCount: 2,
     firstMessage: secret('ana', 'group'),
     title: secret('ana', 'group'),
   })
@@ -300,6 +302,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
       guestAgentIds: [],
     })
     expect(room).not.toHaveProperty('leadAgentSessionId')
+    expect(room).not.toHaveProperty('compactionSummary')
     expect(await count('mexerica_message_search_index', { sessionId: w.group })).toBe(1)
     const texts = await dump(['agent_messages'])
 

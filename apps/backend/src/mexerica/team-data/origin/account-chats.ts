@@ -1,6 +1,7 @@
 // The conversations of a deleted account. The ones only the person could open go whole, with what
 // hangs from them. Where other people go on, what the person wrote there loses its text and the
 // message stays in its place. Off by default: see config/mexerica-account-erasure.ts.
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { withTranscriptWriteLock } from '@/lib/agent/db/transcript-write-lock'
 import { purgeConversationAttribution } from '@/lib/agent/memory-slots/attribution-db'
@@ -23,6 +24,7 @@ export const REMOVED_MESSAGE_TEXT = 'Message removed'
 const name = 'account-chats'
 const chats = 'agent_conversations'
 const MESSAGES = ['agent_messages', REWOUND_MESSAGES_COLLECTION]
+const SEAL = 'agent_journal_seal'
 const BATCH = 500
 /** A report about the person waits for its own decision and its own deadline. */
 const CHILDREN = Object.entries(BY_SESSION).filter(([row]) => row !== 'mexerica_moderation_reports')
@@ -66,6 +68,10 @@ const privateSteps = (target: Target, ids: string[]): Step[] => [
     collection: row,
     filter: { [field]: { $in: ids } },
   })),
+  // A server that seals the audit journal keeps its place: the sealed copies have their own term.
+  ...(config.journal.s3Bucket
+    ? []
+    : [{ collection: SEAL, filter: { _id: { $in: ids.map((id) => `s:${id}`) } } }]),
   {
     collection: chats,
     filter: { sessionId: { $in: ids }, userId: sameId(target.id) },
@@ -164,7 +170,14 @@ async function removeTexts(sessionId: string, ownerId: string, messageIds: strin
           feedback: '',
         },
       })
-    await agentConversations().updateOne({ sessionId }, { $set: { transcriptUpdatedAt: at } })
+    // The summary the AI goes on from may quote them: it is made again from what is left.
+    await agentConversations().updateOne(
+      { sessionId },
+      {
+        $set: { transcriptUpdatedAt: at },
+        $unset: { compactionSummary: '', compactionMessageCount: '' },
+      },
+    )
   })
 }
 
@@ -207,7 +220,7 @@ const left = async (target: Target, ids: string[]) => ({
 export const accountChats: Domain = {
   name,
   kind: 'account',
-  collections: [chats, ...MESSAGES, ...CHILDREN.map(([row]) => row)],
+  collections: [chats, ...MESSAGES, SEAL, ...CHILDREN.map(([row]) => row)],
   async discover(target) {
     const ids = await privateSessions(target)
 
