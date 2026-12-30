@@ -1,6 +1,7 @@
 import { MongoServerError } from 'mongodb'
 
 import { watchState } from '../decision/watch'
+import { accessCouncilDocument } from './access'
 import { inviteDecisionId, inviteSourceAccessible } from './invites'
 import { actionUnavailable, councilChanged, councilNotFound, councilOrigin } from './policy'
 import { admitCouncil } from './preview'
@@ -101,16 +102,6 @@ function standardRound(
 
 const displayRound = (round: CouncilRound) =>
   isOpen(round) && round.deadlineAt <= new Date() ? expiredCouncilRound(round) : round
-
-export async function accessCouncilDocument(scope: CouncilScope, id: string) {
-  const doc = await councils().findOne({ _id: id, ...scope })
-
-  if (!doc || !(await councilOrigin(scope, doc.originSessionId))) throw councilNotFound()
-  if (doc.invite && !(await inviteSourceAccessible(scope, doc.invite, doc.originSessionId)))
-    throw councilNotFound()
-
-  return doc
-}
 
 export async function getCouncil(scope: CouncilScope, id: string, version?: number) {
   const doc = await accessCouncilDocument(scope, id)

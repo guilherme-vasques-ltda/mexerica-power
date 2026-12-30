@@ -617,6 +617,16 @@ test('the reviewed material keeps its words when an Agent is named after the sub
     'As vendas sobem com o desconto.',
     '[name] recomenda esperar. A agenda está cheia.',
   ])
+
+  const lines = {
+    ...round,
+    draft: { ...round.draft, question: 'Contexto:\nVendas caem?' },
+    opinions: { ...round.opinions, a: { ...opinion, proposal: 'Vendas sobem com desconto.' } },
+  }
+  const read = JSON.parse(councilModelInput(lines, 'critic').user) as typeof sent
+
+  expect(read.opinions[0]?.proposal).toBe('Vendas sobem com desconto.')
+  expect(read.opinions[1]?.proposal).toContain('[name]')
 })
 
 test('margin arithmetic and externally reported thresholds have different evidence levels', () => {

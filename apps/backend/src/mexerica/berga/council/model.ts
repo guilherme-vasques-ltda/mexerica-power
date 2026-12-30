@@ -49,7 +49,9 @@ const wholeName = (name: string, flags: string) =>
  * Hides who wrote an opinion. An Agent is often named after its subject ("Sales"), so a name the
  * person already used in the material stays: it is their word there and points to nobody.
  */
-function hideAuthors({ participants }: CouncilRound, material: string) {
+function hideAuthors({ participants, draft }: CouncilRound) {
+  const { question, options, facts, constraints } = draft
+  const material = [question, ...options, ...facts, ...constraints].join('\n')
   const names = participants
     .map(({ name }) => name.trim())
     .filter((name) => name && !wholeName(name, 'iu').test(material))
@@ -95,7 +97,7 @@ export function councilModelInput(round: CouncilRound, stage: CouncilStage, reve
   // The person reviewed this material word by word, so it reaches every reader as approved.
   const material = mapText({ question, options, facts, constraints }, scrub)
   const others = { ...prior, ...(role ? { perspective: role } : {}) }
-  const blind = mapText(others, hideAuthors(round, JSON.stringify(material)))
+  const blind = mapText(others, hideAuthors(round))
 
   return { system: instruction, user: JSON.stringify({ ...material, ...blind }) }
 }

@@ -8,7 +8,8 @@ import {
   secondOpinionUnavailable,
 } from './policy'
 import { councilView, expiredCouncilRound } from './round'
-import { accessCouncilDocument, replaceCouncilRound, roundStart } from './service'
+import { accessCouncilDocument } from './access'
+import { replaceCouncilRound, roundStart } from './service'
 import { readCouncilSettings, saveRound } from './store'
 
 import type { CouncilCriterion, CouncilEvidence, CouncilObservation, CouncilScope } from './types'

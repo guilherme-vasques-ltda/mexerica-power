@@ -2,7 +2,7 @@ import { withTransaction } from '@/lib/db'
 
 import { lockMemoryPreferences, memoryAllowed } from '../../memory-control/settings'
 import { actionUnavailable, councilChanged } from '../council/policy'
-import { accessCouncilDocument } from '../council/service'
+import { accessCouncilDocument } from '../council/access'
 import { councils, documentKey, isOpen, scopeOf } from '../council/store'
 import { readDirector } from '../director-store'
 

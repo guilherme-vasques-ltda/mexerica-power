@@ -1,6 +1,6 @@
 import { actionUnavailable, councilChanged } from './policy'
 import { councilView, expiredCouncilRound, settleCouncilRound, stoppedCouncilRound } from './round'
-import { accessCouncilDocument } from './service'
+import { accessCouncilDocument } from './access'
 import { isOpen, saveRound } from './store'
 
 import type { CouncilRound, CouncilScope } from './types'
