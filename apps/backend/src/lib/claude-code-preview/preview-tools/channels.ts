@@ -15,6 +15,7 @@ import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
 import { entityRef, entityRefPart } from '@/lib/agent/entity-refs'
 import { inviteToConversation } from '@/lib/agent/mentions'
 import { toolError } from '@/lib/mcp/protocol'
+import { recordNewsDelivery } from '@/mexerica/news-only/delivery'
 import { stampBotReply } from '@/mexerica/bot-chat-plan/reply-link'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
@@ -276,6 +277,7 @@ export function channelToolModule(inChat = false): PreviewToolModule {
 
             // Mexerica (MEX-2043): only records which verified turn wrote this post; the post itself is done.
             if (postedId) await stampBotReply({ ctx, channel, postId: postedId }).catch(() => false)
+            if (postedId) await recordNewsDelivery(ctx, channel, postedId).catch(() => {})
             const posted = { posted: true, channelId: id, files: files.length }
             // Only a hint: the post is already out, and a failed check changes nothing.
             const hint = (await hiddenFromSomeone(channel, ctx.teamId, refs).catch(() => false))

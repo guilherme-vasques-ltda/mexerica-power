@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { deliverGroupQuestions } from '@/mexerica/group-questions/delivery'
 import { takeScheduledCheck } from '@/mexerica/scheduled-gate/once/run'
 
 import { noticeFailedReminders } from './reminder-notice'
@@ -121,7 +123,7 @@ export async function deliverDueReminders(
   await markUnconfirmedTasks(now)
   await noticeFailedReminders(now, notify)
 
-  return handled
+  return handled + (await deliverGroupQuestions(now))
 }
 
 let sweepTimer: ReturnType<typeof setInterval> | undefined

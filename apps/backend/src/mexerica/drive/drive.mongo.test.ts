@@ -787,6 +787,63 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(empty.unread).toBe(1)
   })
 
+  test('a selection crossing bold, a link or a list matches the message it was read from', async () => {
+    const sessionId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const who = { teamId: team, userId: editor }
+
+    await conversation(sessionId, { generalAccess: 'view' })
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: editor,
+      role: 'assistant',
+      parts: [
+        {
+          type: 'text',
+          text: [
+            'Trocas em até **12 dias corridos**, segundo a [Política](https://example.com/p).',
+            '- Com *comprovante* e taxa de **1,5**%.\n- Use `troca_loja`.',
+            '1. Não, pode pagar **-500**.\n2. Fim.',
+            '| Regra | Prazo |\n| --- | --- |\n| **Troca** | 12 dias |',
+            '```ts\nconst prazo_dias = 12\n```',
+          ].join('\n\n'),
+        },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const select = (text: string) => preview(who, { sessionId, messageId, text })
+
+      for (const text of [
+        'até 12 dias corridos',
+        'dias corridos, segundo a Política.',
+        'Política.\n\nCom comprovante e taxa de 1,5%.\nUse troca_loja.',
+        'Não, pode pagar -500.\nFim.',
+        'Regra\tPrazo\nTroca\t12 dias',
+        'const prazo_dias = 12',
+        'segundo a [Política](https://example.com/p)',
+      ])
+        expect((await select(text)).company).toBeDefined()
+      for (const text of [
+        'até 21 dias corridos',
+        'https://example.com/p extra',
+        'segundo a [Política](https://other.example/p)',
+        'segundo a [](https://other.example/p)Política',
+        'segundo a ![](https://other.example/p.png)Política',
+        'taxa de 15%',
+        'pagar 500',
+        'Não pode pagar',
+      ])
+        await expect(select(text)).rejects.toMatchObject({ status: 404 })
+    } finally {
+      await agentConversations().deleteOne({ sessionId })
+      await agentMessages().deleteMany({ sessionId })
+    }
+  })
+
   test('selection is tied to the actual message and audience, survives retry and cannot publish after revocation', async () => {
     const sessionId = crypto.randomUUID()
     const messageId = crypto.randomUUID()

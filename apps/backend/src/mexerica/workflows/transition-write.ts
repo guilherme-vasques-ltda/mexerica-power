@@ -2,8 +2,10 @@
 import { AppError } from '@/lib/errors'
 
 import { preserveStepReads } from './after-read'
+import { CONFIRMATION_REASON } from './confirmation/model'
 import { workflowRuns } from './store'
 
+import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
 import type { RunState } from './machine'
 import type { StageReceipt } from './receipts'
@@ -18,6 +20,7 @@ type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin
   lastOutputStage?: string
   receipts?: StageReceipt[]
   confirmationReceipts?: ConfirmationReceipt[]
+  confirmationDeadlineNotice?: ConfirmationDeadlineNotice
   lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
@@ -59,6 +62,9 @@ export function transitionUpdate(
     ...(extra.lastOutputOrigin ? { lastOutputOrigin: extra.lastOutputOrigin } : {}),
     ...(extra.receipts ? { receipts: extra.receipts } : {}),
     ...(extra.confirmationReceipts ? { confirmationReceipts: extra.confirmationReceipts } : {}),
+    ...(extra.confirmationDeadlineNotice && {
+      confirmationDeadlineNotices: [extra.confirmationDeadlineNotice],
+    }),
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
     ...(extra.lastVerdictOrigin ? { lastVerdictOrigin: extra.lastVerdictOrigin } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
@@ -80,6 +86,8 @@ export function transitionUpdate(
   if (state.endedAt !== null) unset.openSlot = ''
   if (!state.failure) unset.failure = ''
   if (state.guidance === null) unset.guidance = ''
+  if (state.status !== 'paused' || state.reason !== CONFIRMATION_REASON)
+    unset.confirmationDeadlineNotices = ''
 
   return { $set: set, $unset: unset, $inc: { version: 1 } }
 }

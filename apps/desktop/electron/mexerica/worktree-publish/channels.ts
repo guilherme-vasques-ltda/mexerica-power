@@ -5,6 +5,7 @@ import { requireUuid } from '../../project-workspaces/paths.ts'
 import { assertWorkspaceAvailable } from '../../project-workspaces/service.ts'
 import { GithubGitError } from '../github-git/network.ts'
 
+import { publishOverview } from './preview.ts'
 import { publishStep } from './publish.ts'
 
 const running = new Map<string, AbortController>()
@@ -24,6 +25,20 @@ function plainError(error: unknown) {
 }
 
 export const projectPublishChannels = {
+  'project-workspaces:publish-overview': handler(
+    'project-workspaces:publish-overview',
+    async (ctx, { id }) => {
+      try {
+        return await publishOverview(
+          { ...ctx, assertWorkspaceAvailable },
+          requireUuid(id),
+          ctx.account.signal,
+        )
+      } catch (error: unknown) {
+        throw plainError(error)
+      }
+    },
+  ),
   'project-workspaces:publish': handler('project-workspaces:publish', async (ctx, input) => {
     const id = requireUuid(input.id)
 

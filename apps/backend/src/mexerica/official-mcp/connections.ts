@@ -25,11 +25,11 @@ import type { OfficialMcpProvider, OfficialMcpProviderId } from './providers'
 import type { OfficialMcpConnection } from './store'
 
 type Person = { teamId: string; userId: string }
-type Account = Person & { provider: string; connection: string }
+export type Account = Person & { provider: string; connection: string }
 
-const notFound = () => new AppError(404, 'official_mcp_not_found', 'Connection not found')
+export const notFound = () => new AppError(404, 'official_mcp_not_found', 'Connection not found')
 
-function knownProvider(id: string): OfficialMcpProvider {
+export function knownProvider(id: string): OfficialMcpProvider {
   const provider = officialMcpProvider(id)
 
   if (!provider) throw notFound()
@@ -44,7 +44,7 @@ const accountId = (value: string): ObjectId => {
 }
 
 /** The filter of one account of the person, by its id; any other person's or provider's misses. */
-const accountFilter = (input: Account, provider: OfficialMcpProvider) => ({
+export const accountFilter = (input: Account, provider: OfficialMcpProvider) => ({
   _id: accountId(input.connection),
   teamId: input.teamId,
   userId: input.userId,
@@ -90,6 +90,7 @@ export async function listForPerson(input: Person) {
         broadOnly: provider.broadOnly,
         /** A new account asks which Bots use it. */
         botAccess: true as const,
+        botAccessReview: true as const,
         ...(provider.loopback ? { desktopOnly: true } : {}),
         ...(id === 'titanos' && privateMediaEnabled() && offered ? { privateMedia: true } : {}),
         ...(accounts[0] ? { connection: accounts[0] } : {}),
@@ -189,7 +190,7 @@ export async function ownBots(input: Person, botIds: string[]): Promise<boolean>
   )
 }
 
-const badBot = () =>
+export const badBot = () =>
   new AppError(400, 'official_mcp_bot_invalid', 'Choose your own Bots in this team')
 
 /**
