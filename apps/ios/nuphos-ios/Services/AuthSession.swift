@@ -53,6 +53,11 @@ final class AuthSession {
     var legalConsentAccepted: Bool {
         !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
     }
+    /// The Terms could not be read and none is known to be pending: there is nothing to accept, only a connection to wait for.
+    var waitingForConnection: Bool { legalConsentError != nil && legalConsentStatus?.allAccepted != false }
+    private var reconnectingAs: Int?
+    /// The waiting screen stays while the server is asked again.
+    var reconnecting: Bool { reconnectingAs == generation }
     /// A sign-in that needs the account's second factor: its challenge, and the
     /// backend it came from. The sign-in screen asks for the code.
     private(set) var mfaChallenge: (token: String, origin: String)?
@@ -487,6 +492,7 @@ final class AuthSession {
         do {
             let result = try await read(token)
             guard generation == expected, self.token == token else { return }
+            AccountAPI.keepConsentVersion(server: result.version)
             aiConsentVersion = result.version
             aiConsentAccepted = result.accepted
         } catch { if generation == expected, !Task.isCancelled { aiConsentError = error.localizedDescription } }
@@ -516,6 +522,15 @@ final class AuthSession {
             if changes == consentChanges { return try answer.get() }
         }
         return try await ask()
+    }
+
+    /// Asks again for what the missing connection kept from being read.
+    func reconnect() async {
+        guard waitingForConnection, !reconnecting else { return }
+        let expected = generation
+        reconnectingAs = expected
+        defer { if reconnectingAs == expected { reconnectingAs = nil } }
+        if unverified { await restore() } else { await loadLegalConsent() }
     }
 
     func loadLegalConsent() async {

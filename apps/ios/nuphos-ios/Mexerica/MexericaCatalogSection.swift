@@ -461,6 +461,7 @@ struct MexericaCatalogPicker: View {
                         : Text("You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed."))
                         .font(Theme.Text.caption)
                         .foregroundStyle(Theme.muted)
+                    MexericaPluginsNotice().font(Theme.Text.caption).foregroundStyle(Theme.muted)
                     if MexericaCatalog.hasBlocked(listed) {
                         Text("Services that need your own key or setup by whoever runs the server cannot be connected yet.")
                             .font(Theme.Text.caption)
