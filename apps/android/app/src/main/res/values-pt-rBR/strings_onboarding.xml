@@ -124,4 +124,19 @@
     <string name="onboarding_connector_ok">OK</string>
     <string name="onboarding_connector_no_credentials">Não foi possível carregar suas contas. Tente de novo.</string>
     <string name="my_workspace">Meu espaço de trabalho</string>
+    <string name="onboarding_greeting_box">Boas-vindas! Esta é a sua primeira Box, um computador do Mexerica. Ela vem com crédito grátis de IA para teste: me passe um trabalho pequeno e veja o que um Agente pode fazer.</string>
+    <string name="onboarding_greeting_trial">Esta Box é para um teste por tempo limitado. Quando quiser continuar, eu ajudo você a conectar sua própria assinatura de IA ou seu computador.</string>
+    <string name="onboarding_greeting_ask">O que você quer testar primeiro?</string>
+    <string name="onboarding_greeting_picked">Você escolheu: %1$s. Toque em Conectar abaixo e podemos testar um trabalho pequeno com seu crédito de teste, por exemplo: %2$s.</string>
+    <string name="onboarding_greeting_google">As ferramentas do Google usam a sua própria conta do Google.</string>
+    <string name="onboarding_task_gmail">resumir seus e-mails recentes</string>
+    <string name="onboarding_task_google_drive">encontrar os documentos em que você trabalhou há pouco</string>
+    <string name="onboarding_task_google_calendar">ver os próximos compromissos da sua agenda</string>
+    <string name="onboarding_task_linear">ver o que está na sua lista de pendências</string>
+    <string name="onboarding_task_jira">ver quais chamados estão atribuídos a você</string>
+    <string name="onboarding_task_asana">ver quais tarefas estão com você</string>
+    <string name="onboarding_task_trello">resumir o que está nos seus quadros</string>
+    <string name="onboarding_task_plaud">resumir suas gravações recentes</string>
+    <string name="onboarding_task_github">pôr você em dia com os pull requests e issues recentes</string>
+    <string name="onboarding_task_sentry">ver quais erros aconteceram há pouco</string>
 </resources>

@@ -135,7 +135,7 @@ struct InboxMicrophone: View {
                 } else {
                     ProgressView().frame(width: 44, height: 44).accessibilityLabel("Transcribing…")
                 }
-            } else if scope != nil {
+            } else if scope != nil, !VoiceOffer.shared.cannotDictate(for: auth.token) {
                 Button { voice.start(index, scope: scope) } label: {
                     LucideIcon("mic", size: 17).foregroundStyle(Theme.brandText).frame(width: 44, height: 44)
                 }.disabled(voice.busy).accessibilityLabel("Voice input")

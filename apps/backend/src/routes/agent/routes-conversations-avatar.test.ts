@@ -270,6 +270,25 @@ test('public Bots are announced only while the server has them on', async () => 
   }
 })
 
+test('the copy of chats is offered only to apps that know its second version', async () => {
+  const previous = config.mexericaKeptChats
+  const get = async () =>
+    (await (
+      await app.request('/agent/bots/capabilities', {
+        headers: { authorization: 'Bearer test-token' },
+      })
+    ).json()) as Record<string, unknown>
+
+  try {
+    config.mexericaKeptChats = false
+    expect(await get()).not.toHaveProperty('keptChats')
+    config.mexericaKeptChats = true
+    expect(await get()).toHaveProperty('keptChats', 2)
+  } finally {
+    config.mexericaKeptChats = previous
+  }
+})
+
 test('the automatic summary offer is additive and absent when switched off', async () => {
   const previous = config.mexericaIdleWarmCompaction
   const get = () =>

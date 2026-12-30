@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub è collegato. Elenca fino a tre pull request o issue recenti che richiedono la mia attenzione.</string>
     <string name="onboarding_try_prompt_sentry">Sentry è collegato. Elenca fino a tre errori recenti non risolti.</string>
     <string name="my_workspace">Il mio spazio di lavoro</string>
+    <string name="onboarding_greeting_box">Ti diamo il benvenuto! Questa è la tua prima Box, un computer Mexerica. Include un credito IA di prova gratuito: affidami un piccolo lavoro e scopri cosa può fare un Agente.</string>
+    <string name="onboarding_greeting_trial">Questa Box è per una prova limitata. Quando vorrai continuare, posso aiutarti a collegare il tuo abbonamento IA o il tuo computer.</string>
+    <string name="onboarding_greeting_ask">Che cosa vuoi provare per prima cosa?</string>
+    <string name="onboarding_greeting_picked">Hai scelto: %1$s. Tocca Collega qui sotto e possiamo provare un piccolo lavoro con il tuo credito di prova, per esempio: %2$s.</string>
+    <string name="onboarding_greeting_google">Gli strumenti Google usano il tuo account Google.</string>
+    <string name="onboarding_task_gmail">riassumere le tue email recenti</string>
+    <string name="onboarding_task_google_drive">trovare i documenti su cui hai lavorato di recente</string>
+    <string name="onboarding_task_google_calendar">vedere i prossimi impegni nel tuo calendario</string>
+    <string name="onboarding_task_linear">vedere che cosa c’è nella tua lista di cose da fare</string>
+    <string name="onboarding_task_jira">vedere quali ticket ti sono assegnati</string>
+    <string name="onboarding_task_asana">vedere quali attività hai in carico</string>
+    <string name="onboarding_task_trello">riassumere il contenuto delle tue bacheche</string>
+    <string name="onboarding_task_plaud">riassumere le tue registrazioni recenti</string>
+    <string name="onboarding_task_github">aggiornarti sulle pull request e sulle issue recenti</string>
+    <string name="onboarding_task_sentry">vedere quali errori si sono verificati di recente</string>
 </resources>

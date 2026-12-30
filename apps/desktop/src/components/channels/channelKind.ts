@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { isConversationUnavailable } from '../../api/errors'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { keptChatsQuery } from '../../mexerica/kept-chats/keptChats'
 import { forgetKind, keepKind, keptKind } from '../../mexerica/opening/kept'
 
 import { afterFailedCheck } from './channelKindRetry'
@@ -46,7 +48,17 @@ export function useIsChannel(
 ): boolean | undefined {
   const [attempt, setAttempt] = useState(0)
   const sure = teamId && sessionId ? seen(teamId, sessionId) : false
-  const kept = sessionId && sure === undefined ? keptKind(sessionId) : undefined
+  const remembered = sessionId && sure === undefined ? keptKind(sessionId) : undefined
+  const { data: rows } = useQuery(
+    {
+      ...keptChatsQuery(teamId ?? ''),
+      enabled: Boolean(teamId) && sure === undefined && remembered === undefined,
+    },
+    queryClient,
+  )
+  const row =
+    sure === undefined ? rows?.find((listed) => listed.sessionId === sessionId) : undefined
+  const kept = remembered ?? (row && row.kind === 'channel')
   const answer = sure ?? kept
 
   useEffect(() => {
