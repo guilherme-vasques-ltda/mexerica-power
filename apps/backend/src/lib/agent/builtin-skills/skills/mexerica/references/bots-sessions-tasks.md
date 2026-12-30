@@ -692,10 +692,6 @@ Open the work summary and choose **View initial request** to read the full visib
 
 In the Desktop Work summary, **Image album** gathers confirmed, unexpired image deliveries from your own Work and its direct sub-tasks. It groups by source, marks new, unseen images on that computer, and loads additional pages on request. **Open conversation** links to the source. Images an Agent only read stay outside the album. This requires Work image albums to be enabled on the server.
 
-### Retomar uma resposta no computador
-
-Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. Se a pergunta mudar enquanto você digita, o texto fica no campo para revisão. As escolhas são limpas e o envio exige uma nova ação. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
-
 ### Reencontrar um pedido no computador
 
 Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
