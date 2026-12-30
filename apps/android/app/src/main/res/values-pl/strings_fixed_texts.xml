@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Użyj hasła</string>
-    <string name="fixed_bot_make_failed">Nie udało się zrobić z tego Agent. Spróbuj ponownie.</string>
+    <string name="fixed_bot_make_failed">Nie udało się zrobić z tego Agenta. Spróbuj ponownie.</string>
     <string name="fixed_bot_turn_task_failed">Nie udało się zamienić w zlecenie. Spróbuj ponownie.</string>
-    <string name="fixed_bot_open_failed">Nie udało się otworzyć tego Agent. Spróbuj ponownie.</string>
+    <string name="fixed_bot_open_failed">Nie udało się otworzyć tego Agenta. Spróbuj ponownie.</string>
     <string name="fixed_agent_rename_owner_only">Tylko właściciel może zmienić nazwę tego zadania.</string>
     <string name="fixed_agent_archive_participant_only">Tylko uczestnik tego zlecenia może je zarchiwizować.</string>
     <string name="fixed_title_length">Tytuł musi mieć od 1 do 120 znaków.</string>
@@ -68,7 +68,7 @@
     <string name="fixed_desktop_connect_failed">Nie udało się połączyć z tym pulpitem. Sprawdź komputer i spróbuj ponownie.</string>
     <string name="fixed_desktop_unsupported">Nieobsługiwany strumień pulpitu.</string>
     <string name="fixed_model_unconfirmed">Model niepotwierdzony</string>
-    <string name="fixed_bot_archive_search_failed">Nie udało się sprawdzić Twoich czatów z tym Agentem, więc nic nie zarchiwizowano. Spróbuj ponownie.</string>
+    <string name="fixed_bot_archive_search_failed">Nie udało się sprawdzić czatów tego Agenta, więc nic nie zarchiwizowano. Spróbuj ponownie.</string>
     <string name="fixed_bot_archive_search_incomplete">Nie udało się odczytać wszystkich Twoich czatów, więc nic nie zarchiwizowano. Spróbuj ponownie później.</string>
     <string name="fixed_bot_archive_failed">Nie udało się zarchiwizować tego Agenta. Nic nie zmieniono. Spróbuj ponownie.</string>
     <string name="fixed_bot_archive_stopped">Archiwizacja została zatrzymana, ponieważ zmienił się Twój dostęp lub zespół. Nic więcej nie wysłano.</string>

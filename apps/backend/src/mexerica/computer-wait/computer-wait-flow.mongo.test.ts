@@ -2774,10 +2774,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
       const origRequeue = sessionReleased.requeueTurnQueue
       const raceSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
-        async (userId, sessId, carried, queued, usage, waiting, expectedEpoch) => {
+        async (userId, sessId, carried, queued, options) => {
           await promotionGuards.abandonPromotion(wait2)
 
-          return await origRequeue(userId, sessId, carried, queued, usage, waiting, expectedEpoch)
+          return await origRequeue(userId, sessId, carried, queued, options)
         },
       )
 
@@ -2805,10 +2805,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
       const origRequeue2 = sessionReleased.requeueTurnQueue
       const reorderSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
-        async (userId, sessId, carried, queued, usage, waiting, expectedEpoch) => {
+        async (userId, sessId, carried, queued, options) => {
           await reorderOwnQueued({ userId: owner, sessionId }, owner, [m2.id, m1.id])
 
-          return await origRequeue2(userId, sessId, carried, queued, usage, waiting, expectedEpoch)
+          return await origRequeue2(userId, sessId, carried, queued, options)
         },
       )
 
@@ -3037,9 +3037,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     } as never)
     const origRequeue = sessionReleased.requeueTurnQueue
     const reorderMidSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
-      async (u, s, rest, head, usage, waiting, epoch) => {
+      async (u, s, rest, head, options) => {
         await reorderOwnQueued({ userId: u, sessionId: s }, u, [c.id, b.id])
-        await origRequeue(u, s, rest, head, usage, waiting, epoch)
+        await origRequeue(u, s, rest, head, options)
       },
     )
 
@@ -3114,9 +3114,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     } as never)
     const origRequeue = sessionReleased.requeueTurnQueue
     const prependSeq1Spy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
-      async (u, s, rest, head, usage, waiting, epoch) => {
-        await origRequeue(u, s, [], seq1, undefined, false)
-        await origRequeue(u, s, rest, head, usage, waiting, epoch)
+      async (u, s, rest, head, options) => {
+        await origRequeue(u, s, [], seq1)
+        await origRequeue(u, s, rest, head, options)
       },
     )
 

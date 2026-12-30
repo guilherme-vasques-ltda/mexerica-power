@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_bot_avatars">Аватари Агент</string>
-    <string name="account_bot_avatars_help">Надайте Агент аватар персонажа. Вимкніть, щоб показувати значок їхнього ШІ.</string>
+    <string name="account_bot_avatars">Аватари Агентів</string>
+    <string name="account_bot_avatars_help">Надайте Агентам аватар персонажа. Вимкніть, щоб показувати значок їхнього ШІ.</string>
     <string name="account_connectors">Конектори</string>
     <string name="account_signed_in_accounts">Підключені облікові записи</string>
 </resources>

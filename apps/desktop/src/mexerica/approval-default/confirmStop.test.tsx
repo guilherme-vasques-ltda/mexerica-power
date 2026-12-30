@@ -14,9 +14,13 @@ const stopped: string[] = []
 const stored = new Map<string, string>([['mexerica.approvalDefaultNotice', '1']])
 const answer = Promise.withResolvers<boolean>()
 
-const { useCallback: _, useEffect: __, ...react } = React
-
-mock.module('react', () => ({ ...react, useCallback: <T,>(fn: T) => fn, useEffect: () => {} }))
+mock.module('react', () => ({
+  ...React,
+  useCallback: <T,>(fn: T) => fn,
+  useEffect: () => {},
+  useLayoutEffect: () => {},
+  useRef: <T,>(current: T) => ({ current }),
+}))
 mock.module('../../components/ui/toast', () => ({
   toast: { apiError: () => {}, error: () => {}, info: () => {} },
 }))

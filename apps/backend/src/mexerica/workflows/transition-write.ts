@@ -1,6 +1,7 @@
 // Workflows (MEP-1389): the conditional update shared by every run transition.
 import { AppError } from '@/lib/errors'
 
+import { preserveStepReads } from './after-read'
 import { workflowRuns } from './store'
 
 import type { ConfirmationReceipt } from './confirmation/model'
@@ -11,7 +12,7 @@ import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { UpdateFilter } from 'mongodb'
 
-type TransitionExtra = {
+type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin'> & {
   tokens?: number
   lastOutput?: string
   lastOutputStage?: string
@@ -55,15 +56,21 @@ export function transitionUpdate(
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
+    ...(extra.lastOutputOrigin ? { lastOutputOrigin: extra.lastOutputOrigin } : {}),
     ...(extra.receipts ? { receipts: extra.receipts } : {}),
     ...(extra.confirmationReceipts ? { confirmationReceipts: extra.confirmationReceipts } : {}),
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
+    ...(extra.lastVerdictOrigin ? { lastVerdictOrigin: extra.lastVerdictOrigin } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
   }
   const unset: Record<string, ''> = {}
 
-  if (extra.lastVerdict === null) unset.lastVerdict = ''
+  if (extra.lastOutput !== undefined && !extra.lastOutputOrigin) unset.lastOutputOrigin = ''
+  if (extra.lastVerdict === null) {
+    unset.lastVerdict = ''
+    unset.lastVerdictOrigin = ''
+  }
   if (state.stageDeadlineAt === null) unset.stageDeadlineAt = ''
   if (state.reason === null) unset.reason = ''
   if (state.endedAt === null) unset.endedAt = ''
@@ -83,6 +90,10 @@ export async function applyTransition(
   now: Date,
   extra: TransitionExtra = {},
 ): Promise<WorkflowRun | null> {
+  // A transition can discard evidence or replace the Bot assigned to the step.
+  if (extra.receipts || (run.failure?.summaryWithheld && !state.failure?.summaryWithheld))
+    await preserveStepReads(run)
+
   return workflowRuns().findOneAndUpdate(
     { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
     transitionUpdate(state, now, extra),

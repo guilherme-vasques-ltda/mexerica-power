@@ -1,11 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { api } from '../../../api'
 import { parseAtlasError } from '../../../api/errors'
 import { t } from '../../../i18n/index.ts'
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { stopConfirmingTurn } from '../../../mexerica/approval-default/confirm.ts'
+import {
+  lastStopPrompt,
+  sameStopTurn,
+  STOP_CONFIRMATION_TIMEOUT,
+  STOP_NOTICE_INTERVAL,
+} from '../../../mexerica/chat/stopAnnouncement'
 import { toast } from '../../ui/toast'
 
 import { retractTarget, withoutRetracted } from './composerRecall'
@@ -14,6 +20,7 @@ import { canStopTurn, withoutQueued } from './queuedAutoSend'
 import type { ComposerRecall } from './composerRecall'
 import type { PanelCtx } from './ctx'
 import type { Tab } from './model'
+import type { StopAttempt } from '../../../mexerica/chat/stopAnnouncement'
 
 type Acc = Pick<
   PanelCtx,
@@ -28,12 +35,23 @@ export function usePanelQueueWatchdogs({
   tabsRef,
   teamIdRef,
 }: Acc) {
-  const setPhase = useCallback(
-    (tabId: string, phase: 'stopping' | null) =>
+  const sequence = useRef(0)
+  const activation = useRef(0)
+  const sessionId = activeTab?.sessionId
+  const active = useRef({ id: activeId, sessionId })
+
+  useLayoutEffect(() => {
+    active.current = { id: activeId, sessionId }
+
+    return () => {
+      activation.current++
+    }
+  }, [activeId, sessionId])
+
+  const clearStoppingPhase = useCallback(
+    (tabId: string) =>
       setTabs((prev) =>
-        prev.map((t) =>
-          t.id === tabId && (phase === 'stopping' || t.phase === 'stopping') ? { ...t, phase } : t,
-        ),
+        prev.map((t) => (t.id === tabId && t.phase === 'stopping' ? { ...t, phase: null } : t)),
       ),
     [setTabs],
   )
@@ -41,24 +59,92 @@ export function usePanelQueueWatchdogs({
   /** Stop the running turn; it says "Stopping…" at once, not when the runtime catches up. */
   const stopTab = useCallback(
     (tab: Tab) => {
+      const id = ++sequence.current
+      const view = activation.current
+      const team = teamIdRef.current
+      const started = Date.now()
+      const attempt: StopAttempt = {
+        id,
+        streamId: tab.streamId,
+        prompt: lastStopPrompt(tab),
+        before: tab.runtimeState,
+        status: 'sending',
+      }
+
       stopConfirmingTurn(tab.streamId)
-      setPhase(tab.id, 'stopping')
-      void api.agentCancelRuntime(tab.sessionId, teamIdRef.current).then(
-        ({ status }) => {
-          // The runtime never heard the Stop, so it will not end the turn: say so.
-          if (status !== 'runtime_unreachable') return
-          setPhase(tab.id, null)
-          toast.info(t("The runtime didn't respond; the turn was stopped here."))
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.id === tab.id && t.sessionId === tab.sessionId && sameStopTurn(t, attempt)
+            ? { ...t, phase: 'stopping', stopAttempt: attempt }
+            : t,
+        ),
+      )
+
+      let answered = false
+      const settle = (status: StopAttempt['status'], notify?: () => void) => {
+        if (answered) return
+        answered = true
+        clearTimeout(timeout)
+        if (teamIdRef.current !== team) return
+        setTabs((prev) =>
+          prev.map((t) => {
+            if (t.id !== tab.id || t.sessionId !== tab.sessionId || t.stopAttempt?.id !== id)
+              return t
+
+            const clear =
+              status !== 'requested' && t.phase === 'stopping' && sameStopTurn(t, attempt)
+
+            return { ...t, stopAttempt: { ...attempt, status }, phase: clear ? null : t.phase }
+          }),
+        )
+        if (notify) {
+          setTimeout(
+            () => {
+              const current = tabsRef.current.find((candidate) => candidate.id === tab.id)
+
+              if (
+                activation.current === view &&
+                sequence.current === id &&
+                teamIdRef.current === team &&
+                active.current.id === tab.id &&
+                active.current.sessionId === tab.sessionId &&
+                current &&
+                sameStopTurn(current, attempt)
+              )
+                notify()
+            },
+            Math.max(0, STOP_NOTICE_INTERVAL - (Date.now() - started)),
+          )
+        }
+      }
+      const timeout = setTimeout(() => settle('unconfirmed'), STOP_CONFIRMATION_TIMEOUT)
+
+      void api.agentCancelRuntime(tab.sessionId, team).then(
+        ({ ok, status }) => {
+          if (status === 'runtime_unreachable') {
+            // The existing toast announces this local-only outcome once.
+            settle('stopped-locally', () =>
+              toast.info(t("The runtime didn't respond; the turn was stopped here."), undefined, {
+                dedupe: false,
+              }),
+            )
+          } else if (!ok) {
+            settle('send-failed', () => toast.error(t('Could not send the stop request')))
+          } else {
+            settle(status === 'requested' ? 'requested' : 'unconfirmed')
+          }
         },
         (error: unknown) => {
-          setPhase(tab.id, null)
-          toast.apiError(t('Could not send the stop request'), error, {
-            fallback: t('Check your connection and try again.'),
-          })
+          settle('send-failed', () =>
+            toast.apiError(t('Could not send the stop request'), error, {
+              fallback: t('Check your connection and try again.'),
+              dedupe: false,
+            }),
+          )
         },
       )
     },
-    [setPhase, teamIdRef],
+    [setTabs, tabsRef, teamIdRef],
   )
 
   const stopActive = useCallback(() => {
@@ -133,14 +219,14 @@ export function usePanelQueueWatchdogs({
         settle(false)
         if (only && parseAtlasError(error).code === 'message_answered') {
           // Output arrived first: the person asked for another AI, not to lose this answer.
-          setPhase(tab.id, null)
+          clearStoppingPhase(tab.id)
           toast.info(t('The AI had already started answering, so it keeps going.'))
         } else if (parseAtlasError(error).code === 'message_answered') {
           // Output arrived first: Esc still stops the turn, as it does once the agent answers.
           stopTab(tab)
           toast.info(t('The turn had already started, so your message stays and the turn stops'))
         } else {
-          setPhase(tab.id, null)
+          clearStoppingPhase(tab.id)
           toast.apiError(t('Could not take back the message'), error, {
             fallback: t('Check your connection and try again.'),
           })

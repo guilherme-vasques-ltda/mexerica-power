@@ -186,6 +186,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     expect(opened).toHaveLength(1)
   })
 
+  test('an opened item has no completion until its job reports done', async () => {
+    const first = await run()
+
+    await first.open(orders(1)[0])
+    const {
+      items: [opened],
+    } = await listItems(itemScope)
+
+    if (!opened?.job) throw new Error('The run did not open a job')
+    expect(opened.status).toBe('handled')
+    expect(opened.jobPhase).toBeUndefined()
+    await agentConversations().updateOne(
+      { sessionId: opened.job.sessionId, teamId },
+      {
+        $set: {
+          taskReport: { id: 'report', status: 'done', summary: 'Order checked.', at: new Date() },
+        },
+      },
+    )
+    expect((await listItems(itemScope)).items[0]?.jobPhase).toBe('completed')
+  })
+
   test('the same key in another automation is another item', async () => {
     const one = await run()
     const two = await run([fire(other, randomUUID())])

@@ -12,10 +12,10 @@ import type { MessageMetadata } from './message-metadata'
 import type { Filter } from 'mongodb'
 
 /** What a person picked or typed: for one question, or per question of a card that asks several. */
-export type DecisionAnswer = {
-  choices?: string[]
-  text?: string
-  questions?: { choices?: string[]; text?: string }[]
+export type QuestionAnswer = { choices?: string[]; text?: string; attachments?: string[] }
+
+export type DecisionAnswer = QuestionAnswer & {
+  questions?: QuestionAnswer[]
   /** Given in the Inbox, not on the card where it was asked. */
   answeredIn?: 'inbox'
 }
@@ -69,8 +69,12 @@ export async function questionsBotField(
 /** The person answering, as their posts name them. */
 export type Actor = { id: string; displayName: string; avatarURL?: string }
 
-function said({ choices, text }: { choices?: string[]; text?: string }): string {
-  return text?.trim() || choices?.join(', ') || '(no answer)'
+function said({ choices, text, attachments }: QuestionAnswer): string {
+  return (
+    text?.trim() ||
+    choices?.join(', ') ||
+    (attachments?.length ? '(files attached)' : '(no answer)')
+  )
 }
 
 /** Each question the card asked, with what was said to it. */

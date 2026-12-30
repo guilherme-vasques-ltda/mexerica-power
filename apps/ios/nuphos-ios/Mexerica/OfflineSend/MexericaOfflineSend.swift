@@ -63,7 +63,7 @@ final class MexericaOfflineSend {
 
     private static func capabilityKey(_ id: String) -> String { "mexerica.offline-send.\(id)" }
 
-    private func watchNetwork() {
+    func watchNetwork() {
         guard monitor == nil else { return }
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { path in

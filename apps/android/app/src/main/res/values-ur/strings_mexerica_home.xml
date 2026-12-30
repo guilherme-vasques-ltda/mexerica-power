@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">تلاش کریں</string>
     <string name="mexerica_home_tabs">اہم ٹیبز</string>
     <string name="mexerica_home_new_section">نیا سیشن</string>
-    <string name="mexerica_home_no_section">میرا ایجنٹ</string>
+    <string name="mexerica_home_no_section">میرے ایجنٹ</string>
     <string name="mexerica_home_hint">ایک ایجنٹ کو دبا کر سیشن میں کھینچیں۔ کھولنے یا بند کرنے کے لیے نام پر ٹیپ کریں</string>
     <string name="mexerica_home_hint_dismiss">مشورہ چھپائیں</string>
     <string name="mexerica_home_section_open">کھولیں</string>
@@ -68,7 +68,7 @@
     <string name="mexerica_home_open_chat">کھلی گفتگو</string>
     <string name="mexerica_home_toggle_failed">آٹومیشن نہیں بدلی جا سکی</string>
     <string name="mexerica_home_automation_of">%1$s کی آٹومیشن</string>
-    <string name="mexerica_home_drop_here">ایجنٹ یہاں کھینچیں</string>
+    <string name="mexerica_home_drop_here">ایجنٹ یہاں کھینچ کر لائیں</string>
     <string name="mexerica_home_all_in_sections">تمام ایجنٹ سیشنز میں ہیں</string>
     <string name="mexerica_home_rule_daily">ہر روز %1$s پر</string>
     <string name="mexerica_home_rule_weekdays">کام کے دنوں میں %1$s پر</string>

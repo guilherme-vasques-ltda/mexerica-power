@@ -29,8 +29,8 @@ struct DeliveryFailure: Error, Equatable {
         .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff,
     ]
 
-    /// Whether the same request may work later without its person doing anything.
-    var passing: Bool { status == 0 || status >= 500 || [408, 425, 429].contains(status) || code == "send_in_progress" }
+    /// Whether the same request may work later without its person sending it again: new Terms are accepted on their own screen.
+    var passing: Bool { status == 0 || status >= 500 || [408, 425, 429].contains(status) || ["send_in_progress", "legal_consent_required"].contains(code) }
     var mayHaveArrived: Bool { !neverLeft && (status == 0 || status >= 500 || code == "send_in_progress") }
     /// The server stopped offering this since it was last asked.
     var unavailable: Bool { code == "send_once_unavailable" || code == "resumable_upload_disabled" }

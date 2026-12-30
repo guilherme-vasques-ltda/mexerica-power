@@ -62,5 +62,6 @@ export function pausedCopy(
     ...(source.timeoutSeconds != null ? { timeoutSeconds: source.timeoutSeconds } : {}),
     ...(source.stopPoints?.length ? { stopPoints: source.stopPoints } : {}),
     ...(source.notifyMode === 'news' ? { notifyMode: 'news' } : {}),
+    ...(source.reserve ? { reserve: source.reserve } : {}),
   }
 }

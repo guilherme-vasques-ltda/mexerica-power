@@ -142,6 +142,46 @@ test('a look respects exclusions and both permissions even when they change in f
   }
 })
 
+test('while a crop waits the same process answers, and it goes away with the crop', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const r = setup()
+
+  r.hold(true)
+  const first = r.read()
+
+  r.processes[0]!.answer(r.requests[0]!, 'first')
+  assert.equal(await first, 'first')
+  t.mock.timers.tick(59_000)
+  const later = r.read()
+
+  assert.equal(r.processes.length, 1)
+  r.processes[0]!.answer(r.requests[1]!, 'later')
+  assert.equal(await later, 'later')
+  r.hold(false)
+  assert.ok(r.processes[0]!.stdout.writableEnded)
+  r.close()
+})
+
+test('the look in front follows the same permissions as the one that holds the app', async () => {
+  const sample = { windowId: 3, appPid: 4, identity: 'doc' } as Sample
+
+  for (const acting of [true, false])
+    for (const denied of ['none', 'screen', 'apps', 'excluded']) {
+      const surfaces = desktopSurfaces(
+        { surface: () => sample, probe: async () => sample },
+        (permission) => denied !== permission,
+        () => acting,
+        () => denied === 'excluded',
+      )
+
+      assert.equal(
+        await surfaces.lookInFront(new AbortController().signal),
+        surfaces.surface(),
+        `${denied} ${acting}`,
+      )
+    }
+})
+
 test('on Windows a background step asks the same process about its own window', async () => {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
   const child = Object.assign(new EventEmitter(), {

@@ -69,6 +69,7 @@
     <string name="chats_presence_usage">用量已用完</string>
     <string name="chats_presence_unavailable">無法使用</string>
     <string name="chats_presence_note">%1$s%2$s</string>
+    <string name="chats_presence_why_tool">電腦已連線，但工具無法使用。</string>
     <string name="chats_presence_why_computer">這個智慧體所在的電腦已休眠或中斷連線。</string>
     <string name="chats_presence_why_sign_in">這個智慧體在它的電腦上已登出。</string>
     <string name="chats_presence_why_usage">這個智慧體的用量已用完。</string>
@@ -90,7 +91,7 @@
     <string name="chats_members_people">人員</string>
     <string name="chats_members_add_bot">新增智慧體</string>
     <string name="chats_members_your_bots">你的智慧體</string>
-    <string name="chats_members_add_bot_note">新增你的智慧體後，這裡的每個人都能和它對話。需要核准的事項仍會在它自己的聊天中等你處理。</string>
+    <string name="chats_members_add_bot_note">加入你的智慧體後，這裡的每個人都能跟它說話。需要核准的動作仍會在它自己的對話裡等你處理。</string>
     <string name="chats_members_you">%1$s（你）</string>
     <string name="chats_members_add">新增 %1$s</string>
     <string name="chats_members_leave">離開聊天</string>

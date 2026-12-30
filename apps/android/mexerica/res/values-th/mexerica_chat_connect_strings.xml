@@ -9,8 +9,8 @@
     <string name="mexerica_chat_connect_add_as_new">เพิ่มเป็นรายการใหม่</string>
     <string name="mexerica_chat_connect_cancel">ยกเลิก</string>
     <string name="mexerica_chat_connect_name">ชื่อการเชื่อมต่อ</string>
-    <string name="mexerica_chat_connect_which_bots">เอเจนต์ ตัวไหนใช้บ้าง</string>
-    <string name="mexerica_chat_connect_no_bots">คุณไม่มี เอเจนต์ ให้เปิดใช้</string>
+    <string name="mexerica_chat_connect_which_bots">เอเจนต์ตัวไหนใช้บ้าง</string>
+    <string name="mexerica_chat_connect_no_bots">คุณไม่มีเอเจนต์ให้เปิดใช้</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (แชทนี้)</string>
     <string name="mexerica_chat_connect_what_they_may_do">สิ่งที่อนุญาตให้ทำ</string>
     <string name="mexerica_chat_connect_effect_read">อ่าน</string>
@@ -20,13 +20,13 @@
     <string name="mexerica_chat_connect_back">ย้อนกลับ</string>
     <string name="mexerica_chat_connect_finish">เสร็จสิ้น</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="other">เชื่อมต่อแล้ว เปิดให้ เอเจนต์ %1$d ตัวใช้ รวมถึงตัวนี้</item>
+        <item quantity="other">เชื่อมต่อแล้ว เปิดให้เอเจนต์ %1$d ตัวใช้ รวมถึงตัวนี้</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">เชื่อมต่อแล้ว เอเจนต์ นี้ไม่ได้รับอนุญาตให้ใช้</string>
+    <string name="mexerica_chat_connect_done_not_this">เชื่อมต่อแล้ว เอเจนต์นี้ไม่ได้รับอนุญาตให้ใช้</string>
     <string name="mexerica_chat_connect_finish_failed">ไม่สามารถเชื่อมต่อให้เสร็จได้</string>
-    <string name="mexerica_chat_connect_refused">เอเจนต์ นี้ใช้สิ่งที่คุณเลือกไม่ได้</string>
+    <string name="mexerica_chat_connect_refused">เอเจนต์นี้ใช้สิ่งที่คุณเลือกไม่ได้</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="other">เปิดให้ เอเจนต์ %1$d ตัวแล้วก่อนจะล้มเหลว ตรวจสอบในรายละเอียด เอเจนต์</item>
+        <item quantity="other">เปิดให้เอเจนต์ %1$d ตัวแล้วก่อนจะล้มเหลว ตรวจสอบในรายละเอียดเอเจนต์</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">ไม่สามารถเชื่อมต่อบริการได้</string>
     <string name="mexerica_chat_connect_error_limit">คุณถึงขีดจำกัดการเชื่อมต่อจากแค็ตตาล็อกแล้ว</string>
@@ -35,6 +35,6 @@
     <string name="mexerica_chat_connect_error_not_configured">เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าการเชื่อมต่อบริการจากแค็ตตาล็อก</string>
     <string name="mexerica_chat_connect_error_failed">ไม่สามารถทำการเชื่อมต่อให้เสร็จได้ ลองอีกครั้ง</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
-        <item quantity="other">เลือก เอเจนต์ ได้สูงสุด %1$d ตัว</item>
+        <item quantity="other">เลือกเอเจนต์ได้สูงสุด %1$d ตัว</item>
     </plurals>
 </resources>

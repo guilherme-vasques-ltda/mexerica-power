@@ -315,6 +315,68 @@ test('B.1 capture and confirmation each require backend authorization for the de
   }
 })
 
+test('a crop is sent after a look at its own tab, whatever its title is by then', async () => {
+  const tab = '0F0E0D0C-0B0A-4908-8706-050403020100:1'
+  const named = (title: string) => ({
+    ...surface,
+    bundleId: 'com.apple.Safari',
+    appName: 'Safari',
+    identity: `page:${title}`,
+    windowTitle: title,
+    pages: ['https://mail.example/'],
+    startTime: '100:1',
+    tab,
+  })
+
+  for (const [now, sent] of [
+    [named('(1) Inbox'), 1],
+    [{ ...named('Other'), tab: tab.replace(/1$/, '2') }, 0],
+  ] as const) {
+    let front: ReturnType<typeof named> = named('Inbox')
+    let forwards = 0
+    const f = runtimeFixture({
+      surface: () => front,
+      browserPage: () => 'https://mail.example/',
+      look: async () => front,
+      capturePointing: async (recipient) => ({
+        bytes: Uint8Array.from([1, 2, 3]),
+        seen: front as never,
+        selection: {
+          windowId: surface.windowId,
+          appPid: surface.appPid,
+          displayId: 'display',
+          bounds: { x: 1, y: 1, width: 100, height: 100 },
+          scale: 2,
+          selectionId: 'selection',
+          cropPreviewRef: 'crop-probe',
+          createdAt: 10_000,
+          confirmation: 'pending',
+          redactionCount: 0,
+          ax: null,
+          recipientName: recipient.name,
+        },
+      }),
+      now: () => 10_000,
+      confirmCrop: () => {
+        forwards++
+      },
+    })
+
+    try {
+      await f.start()
+      f.runtime.controller.setPointingRecipient({ id: 'real', name: 'Recipient' })
+      await f.command('beginPointing')
+      await tick()
+      assert.equal(await f.runtime.controller.capturePointing({ seen: front }), true)
+      front = now
+      await f.command('confirmPointingCrop', { selectionId: 'selection', confirmed: true })
+      assert.equal(forwards, sent)
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
 test('B.1 the legacy boundary rejects a valid show intent wrapped in a script, override or mismatched operation', async () => {
   const f = runtimeFixture()
   const accepted: unknown[] = []
@@ -639,7 +701,10 @@ test('lazy watchdog starts once and shutdown waits for browser cleanup even whil
   }
 })
 
-function quickFixture(result: unknown) {
+function quickFixture(
+  result: unknown,
+  overrides: Partial<Parameters<typeof createSkybergaRuntime>[0]> = {},
+) {
   const calls = { prepared: [] as unknown[], ops: [] as Record<string, unknown>[], discarded: 0 }
   const child = {
     pid: 4242,
@@ -649,6 +714,7 @@ function quickFixture(result: unknown) {
     once: () => child,
   } as unknown as ChildProcess
   const f = runtimeFixture({
+    ...overrides,
     prepareQuickInput: async (input, target) => {
       calls.prepared.push({ input, target })
 
@@ -1020,6 +1086,7 @@ test('a key is refused while the person is in the window, also when they come wh
       )
     const pending = send()
 
+    while (!f.calls.prepared.length) await Promise.resolve()
     controller.sharedInput.touch()
     assert.equal(await pending, 'refused')
     assert.equal(f.calls.prepared.length, 1)
@@ -1128,6 +1195,41 @@ test('Live keys pass the broad list under the same watchdog, and lock or logout 
     assert.equal(f.calls.ops.find((op) => op.op === 'disarm')?.eventTag, 77)
   } finally {
     f.runtime.dispose()
+  }
+})
+
+test('Quick input looks without holding the app, and any look that finds another window stops it', async () => {
+  const sent = {
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  }
+
+  for (const changesAt of [0, 1, 2, 3]) {
+    for (const other of [null, { ...surface, bundleId: 'com.1password.1password' }]) {
+      let looks = 0
+      const f = quickFixture(sent, {
+        probe: async () => (++looks === changesAt ? other : surface),
+      })
+
+      try {
+        await f.start()
+        await f.command('setMode', { mode: 'act' })
+        await tick()
+        const outcome = await f.runtime.quickInput(
+          f.runtime.controller.grant()!,
+          { action: 'window_scroll', direction: 'down', amount: 3 },
+          quickTarget,
+          new AbortController().signal,
+        )
+
+        assert.equal(outcome, changesAt ? 'refused' : 'sent')
+        assert.equal(looks, changesAt || 3)
+        assert.equal(f.calls.prepared.length, changesAt === 1 ? 0 : 1)
+        assert.equal(f.calls.discarded, changesAt === 1 ? 0 : 1)
+      } finally {
+        f.runtime.dispose()
+      }
+    }
   }
 })
 

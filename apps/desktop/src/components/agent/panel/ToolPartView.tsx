@@ -23,7 +23,7 @@ import {
   readConnectorDiagnostic,
 } from '../../../mexerica/chat-connect/connector-diagnostic'
 
-import { ApprovalCardsContext } from './decisionAnswers'
+import { approvalForToolPart, ApprovalCardsContext } from './decisionAnswers'
 import { useToolApproval } from '../../channels/useToolApproval'
 
 import { CardConversationContext } from './connectCardContext'
@@ -46,11 +46,13 @@ export function ToolPartView({
   part,
   now,
   initiallyOpen = false,
+  restoredApproval = false,
 }: {
   part: ToolPart
   now: number
   /** Start with the details shown — a run of one call opens straight to them. */
   initiallyOpen?: boolean
+  restoredApproval?: boolean
 }) {
   // An approval request for a command opens itself; a finished command collapses again.
   // Mexerica: any other call keeps its details folded; its approval card says what it does (MEP-983).
@@ -66,7 +68,7 @@ export function ToolPartView({
     isWithheldInput(part.input)
       ? undefined
       : detailsInput(part.input)
-  const card = useContext(ApprovalCardsContext).get(part.toolCallId)
+  const card = approvalForToolPart(useContext(ApprovalCardsContext), part)
   const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
   const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
@@ -78,7 +80,8 @@ export function ToolPartView({
   const postSaysAll = post && ottoPostSaysAll(part.input)
   const asking = part.state === 'approval-requested' && approvalOpen
   // While its card asks, all there is to read is on the card.
-  const onCard = asksHere(useContext(AuthorizationActionContext), part.toolCallId) && asking
+  const onCard =
+    asksHere(useContext(AuthorizationActionContext), part.toolCallId, part.approval?.id) && asking
   const asks = stepAsks(part, label, question)
   // What the card says another way: the post drawn as it goes out, or a computer action in words.
   const told = postSaysAll || (!question && part.approval?.hasNativeCuaSummary)
@@ -241,6 +244,7 @@ export function ToolPartView({
       {asking && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
+          approvalId={part.approval?.id}
           nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
           explainId={part.approval?.explainable ? part.approval.id : undefined}
           reason={part.authorization?.reason}
@@ -249,6 +253,7 @@ export function ToolPartView({
           known={known}
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
           action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
+          reply={card && !restoredApproval && conversation ? reply : undefined}
           details={
             folded === undefined ? undefined : () => <PocketCode label={t('Data')} value={folded} />
           }

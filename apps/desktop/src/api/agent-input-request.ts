@@ -10,6 +10,8 @@ export const COMPUTER_OPTIONS = ["I'm done", 'Skip'] as const
 
 /** A question an agent asked with request_user_decision, as the conversation keeps it while open. */
 export type AgentInputRequest = {
+  /** Server permits files on the free-text parts of this particular question. */
+  answerFiles?: true
   /** The request_user_decision tool call id. */
   id: string
   category: string
@@ -37,6 +39,7 @@ export type AgentInputRequest = {
   toolCallId?: string
   approvalWaitId?: string
   approvalTimedOut?: boolean
+  approvalNeedsDetails?: boolean
   approvalTitle?: string
   approvalAskAgain?: boolean
   approvalExplainable?: boolean

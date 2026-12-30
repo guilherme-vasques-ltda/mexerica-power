@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">এই ডিভাইসে উপলব্ধ নেই</string>
     <string name="mexerica_vault_entries_unavailable_body">এই ডিভাইসের সাথে শেয়ার করা বা একটি নতুন অ্যাপ দ্বারা সংরক্ষিত নয়৷</string>
     <string name="mexerica_vault_entries_failed">ভল্ট এন্ট্রি খোলা যায়নি।</string>
-    <string name="mexerica_vault_entries_alias_shown">এজেন্ট-এর জন্য নাম: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">এজেন্টের জন্য নাম: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">লুকানো মান</string>
     <string name="mexerica_vault_entries_save_copy">একটি কপি সংরক্ষণ করুন...</string>
     <string name="mexerica_vault_entries_delete_title">%1$s মুছবেন?</string>
     <string name="mexerica_vault_entries_delete_body">প্রতিটি ডিভাইস এটি হারায়। এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="mexerica_vault_entries_new_type">নতুন %1$s</string>
     <string name="mexerica_vault_entries_title_hint">শুধুমাত্র আপনার ডিভাইসে দেখানো হয়েছে।</string>
-    <string name="mexerica_vault_entries_alias_hint">ঐচ্ছিক। এই নামটি এজেন্ট কে দেখানো হয়েছে; ব্যক্তিগত তথ্য ছেড়ে দিন।</string>
-    <string name="mexerica_vault_entries_bot_hint">আপনি যখন এই আইটেমটি শেয়ার করেন তখন এজেন্ট কে দেখানো হয়৷</string>
+    <string name="mexerica_vault_entries_alias_hint">ঐচ্ছিক। এই নামটি এজেন্টকে দেখানো হয়; ব্যক্তিগত তথ্য দেবেন না।</string>
+    <string name="mexerica_vault_entries_bot_hint">আপনি যখন এই আইটেমটি শেয়ার করেন তখন এজেন্টকে দেখানো হয়৷</string>
     <string name="mexerica_vault_entries_masked_hint">লুকানো। AI তে কখনও পাঠানো হয়নি।</string>
     <string name="mexerica_vault_entries_keep">সংরক্ষিত মান রাখতে খালি ছেড়ে দিন</string>
     <string name="mexerica_vault_entries_choose_file">একটি ফাইল চয়ন করুন...</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">প্রধান ফোন</string>
     <string name="mexerica_vault_entries_field_text">পাঠ্য</string>
     <string name="mexerica_vault_entries_field_file">ফাইল</string>
-    <string name="mexerica_vault_entries_field_alias">এজেন্ট এর জন্য নাম</string>
+    <string name="mexerica_vault_entries_field_alias">এজেন্টের জন্য নাম</string>
     <string name="mexerica_vault_entries_field_title">শিরোনাম</string>
     <string name="mexerica_vault_entries_error_required">প্রয়োজন।</string>
     <string name="mexerica_vault_entries_error_too_long">অনেক লম্বা।</string>

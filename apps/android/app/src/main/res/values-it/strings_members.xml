@@ -53,4 +53,5 @@
     <string name="mex_team_call">Chiama</string>
     <string name="mex_team_local_language">Lingua salvata solo su questo dispositivo.</string>
     <string name="mex_team_admin_rule">Solo un amministratore in carica può concedere diritti di amministratore.</string>
+    <string name="mex_guest_notice">Il proprietario dell’Agente può leggere ciò che viene pubblicato in questa chat finché l’Agente ne fa parte. Qui risponde e reagisce soltanto, senza gli account, i file o gli strumenti del proprietario.</string>
 </resources>

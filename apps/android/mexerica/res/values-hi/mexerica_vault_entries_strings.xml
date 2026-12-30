@@ -10,7 +10,7 @@
     <string name="mexerica_vault_entries_unavailable">इस डिवाइस पर उपलब्ध नहीं है</string>
     <string name="mexerica_vault_entries_unavailable_body">इस डिवाइस के साथ साझा नहीं किया गया, या किसी नए ऐप द्वारा सहेजा नहीं गया।</string>
     <string name="mexerica_vault_entries_failed">वॉल्ट प्रविष्टियाँ नहीं खुल सकीं।</string>
-    <string name="mexerica_vault_entries_alias_shown">एजेंट के लिए नाम: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">एजेंटों के लिए नाम: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">छिपा हुआ मान</string>
     <string name="mexerica_vault_entries_save_copy">एक प्रति सहेजें...</string>
     <string name="mexerica_vault_entries_delete_title">%1$s हटाएं?</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">मुख्य फ़ोन</string>
     <string name="mexerica_vault_entries_field_text">पाठ</string>
     <string name="mexerica_vault_entries_field_file">फ़ाइल</string>
-    <string name="mexerica_vault_entries_field_alias">एजेंट के लिए नाम</string>
+    <string name="mexerica_vault_entries_field_alias">एजेंटों के लिए नाम</string>
     <string name="mexerica_vault_entries_field_title">शीर्षक</string>
     <string name="mexerica_vault_entries_error_required">आवश्यक.</string>
     <string name="mexerica_vault_entries_error_too_long">बहुत लंबा.</string>

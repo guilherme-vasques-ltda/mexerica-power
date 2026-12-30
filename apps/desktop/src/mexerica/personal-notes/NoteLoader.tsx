@@ -13,7 +13,7 @@ import type { NotesScope } from './contract'
 import type { OpenNote } from './NoteEditor'
 import type { Category } from '../personal-areas/categories'
 
-type Props = { scope: NotesScope }
+type Props = { scope: NotesScope; onOpenTask?: (id: string) => void }
 
 export function NoteLoader({
   scope,
@@ -24,6 +24,7 @@ export function NoteLoader({
   summary,
   onGone,
   onBack,
+  onOpenTask,
 }: Props & {
   id: string
   categories: readonly Category[]
@@ -62,6 +63,7 @@ export function NoteLoader({
       summary={summary}
       onGone={onGone}
       onBack={onBack}
+      onOpenTask={onOpenTask}
     />
   )
 }

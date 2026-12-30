@@ -9,7 +9,7 @@
     <string name="mexerica_whatsapp_state_needs_reconnect">Das Telefon hat diesen Agenten getrennt. Verbinde ihn erneut.</string>
     <string name="mexerica_whatsapp_state_unknown">Status unbekannt</string>
     <string name="mexerica_whatsapp_risk_title">Bevor du verbindest</string>
-    <string name="mexerica_whatsapp_risk_body">Diese Verbindung nutzt WhatsApp Web. Es ist keine offizielle Integration; WhatsApp kann die Nummer einschränken oder sperren. Nutze eine Zweitnummer.</string>
+    <string name="mexerica_whatsapp_risk_body">Diese Verbindung nutzt WhatsApp Web. Es ist keine offizielle WhatsApp-Integration, und WhatsApp kann die Nummer einschränken oder sperren. Nutze eine Nummer, die du entbehren kannst, nicht deine Hauptnummer. Empfangene Nachrichten werden auf diesem Server gespeichert, damit der Agent sie lesen kann.</string>
     <string name="mexerica_whatsapp_risk_accept">Ich verstehe</string>
     <string name="mexerica_whatsapp_risk_newer">Aktualisiere die App, um eine Nummer zu verbinden.</string>
     <string name="mexerica_whatsapp_pair_title">Mit Code verbinden</string>

@@ -59,13 +59,6 @@ struct LegalConsentView: View {
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 .strokeBorder(Theme.outline, lineWidth: 1)
                         )
-                    } else if let loadError = session.legalConsentError {
-                        VStack(spacing: 10) {
-                            Text(loadError).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
-                            Button("Try again") { Task { await session.loadLegalConsent() } }
-                                .buttonStyle(.bordered)
-                        }
-                        .padding(.vertical, 16)
                     } else {
                         ProgressView().padding(.vertical, 24)
                     }

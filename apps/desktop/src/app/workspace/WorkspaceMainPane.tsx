@@ -183,6 +183,14 @@ export function WorkspaceMainPane({
                               onOpenNodeLink={stableOpenNodeLink}
                               onOpenPlanInChat={stableOpenPlanInChat}
                               onOpenConversation={stableOpenConversationHere}
+                              onOpenConversationWithDraft={
+                                paneActive &&
+                                !ws.settingsOpen &&
+                                (dockOpen || mainPage) &&
+                                tab.id === activeTabId
+                                  ? ws.openConversationWithDraft
+                                  : undefined
+                              }
                               onOpenAuditConversation={openAuditConversation}
                               copyLink={copyLink}
                               openInChat={stableOpenInChat}

@@ -225,7 +225,7 @@ export async function putSkillObjects(
     etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName))
 
   if (!sameSkillEtags(beforeEtags, await listEtags())) throw skillSnapshotChanged()
-  const held = await gateSkillMutation(mutation, normalizedWrites, removeKeys)
+  const held = await gateSkillMutation(mutation, normalizedWrites, removeKeys, options)
 
   if (held) return held
   await repository.begin(mutation)
