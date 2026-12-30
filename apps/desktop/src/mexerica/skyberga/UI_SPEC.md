@@ -82,6 +82,9 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
 - **Posição padrão:** barra no centro do topo do monitor em que o Skyberga trabalha. O HUD abre para
   baixo a partir dela. Pode ser arrastada, o lugar é lembrado por tela, e o duplo clique devolve ao
   topo.
+- **Recolhida, com a sessão livre:** **Apontar** fica à vista ao lado de Pausar. A barra espera 350 ms
+  sob o ponteiro antes de crescer, e não cresce com ele em cima de **Apontar**: o botão nunca foge
+  do clique.
 - **Antes de enviar ou excluir de vez:** a barra não encolhe. Mostra o tipo ou a quantidade, o
   destino único, a contagem de 3 s e **Cancelar** ao lado, acima da conversa. Para um formulário,
   mostra o domínio confirmado pelo navegador, sem caminho, parâmetros nem dados a enviar.
@@ -468,6 +471,10 @@ Só modificadores, segurados. Sem tecla de letra.
 Cancelam sem abrir nada: outra tecla, clique, rolagem, `Esc`, segurar por mais de 30 s, campo de
 senha ganhar foco, perda do sinal de entrada.
 
+**Aviso ao lado do ponteiro (só no Mac):** “Clique ou arraste · Esc sai”, em Noite com texto Creme e
+um ponto Laranja. Fica a 20 pt do ponteiro, do lado em que couber, e nunca entra no recorte. Some
+quando o botão do mouse desce. Depois de três vezes em que apontar deu certo, não aparece mais.
+
 ### 7.3 Rastro, aro e anel tracejado
 
 - **Rastro:** traço Laranja que afina para trás: 5 pt na ponta, 0 na cauda. Guarda os últimos
@@ -512,7 +519,7 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
   4. Composer de uma linha, em foco, com o que foi dito enquanto a pessoa apontava (editável).
   5. Botões: **Enviar com o recorte** (primário, `↵`) e **Só o texto** (secundário). Descartar é o `x` ou `esc`.
 - O nome do destinatário é o do Bot ou runtime da conversa ativa.
-- **Confirmação explícita [congelada]:** o recorte só sai por clique em **Enviar com o recorte**,
+- **Confirmação explícita:** o recorte só sai por clique em **Enviar com o recorte**,
   por `Enter` com a pergunta escrita, ou por `⌘↵` com ou sem pergunta. Antes de o recorte estar à
   vista, nada sai.
   - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou

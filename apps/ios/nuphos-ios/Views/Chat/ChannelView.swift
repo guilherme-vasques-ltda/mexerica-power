@@ -272,6 +272,8 @@ struct ChannelView: View {
             let row = store.bots.first { $0.sessionId == bot.sessionId }
             EditBotSheet(title: title, avatar: row?.avatar ?? agent?.avatar ?? "", background: row?.avatarBackground ?? agent?.avatarBackground,
                          instructions: row?.instructions,
+                         apiBase: NuphosAPI.baseURL(for: store.token),
+                         uploadPhoto: { try await store.uploadBotPhoto(bot.sessionId, teamId: bot.teamId, image: $0) },
                          versions: InstructionVersionsAPI(token: store.token, teamId: bot.teamId, botId: bot.sessionId),
                          onRestored: { _ in Task { await store.reload(afterChange: true) } }) { name, face, text in
                 try await store.saveBot(bot.sessionId, title: name, face: face, instructions: text)
