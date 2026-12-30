@@ -126,3 +126,7 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Apps conectados
 
 Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
+
+### Instruções pessoais e da equipe no Desktop
+
+Em **Memórias e instruções**, abrir as instruções coloca os dois destinos lado a lado. A lista mostra apenas as regras do destino escolhido. O cartão exibe o estado efetivo da regra e o interruptor guarda a escolha individual. Quando a equipe pausa as instruções, uma mensagem explica por que as regras pessoais também estão pausadas. A preferência continua visível e volta a valer quando a equipe retoma as instruções.
