@@ -9,6 +9,16 @@ import { unreadTargets } from './unreadTargets'
 import type { RefObject } from 'react'
 import type { Direction } from './unreadTargets'
 
+/** The moves still running in the list; one that repeats forever has no end to wait for. */
+const movesIn = (list: HTMLElement) =>
+  list
+    .getAnimations({ subtree: true })
+    .filter(
+      (move) =>
+        move.playState === 'running' &&
+        Number.isFinite(Number(move.effect?.getComputedTiming().endTime)),
+    )
+
 export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null> }) {
   const [shown, setShown] = useState({ above: false, below: false })
 
@@ -18,6 +28,8 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
     if (!node || typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined')
       return
     let frame = 0
+    let settling = false
+    let live = true
 
     function measure() {
       if (frame) return
@@ -29,6 +41,15 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
         const below = Boolean(targets.below)
 
         setShown((old) => (old.above === above && old.below === below ? old : { above, below }))
+        const moves = settling ? [] : movesIn(list.current)
+
+        if (!moves.length) return
+        settling = true
+        // A row on the move is measured where it is drawn, not where it stops.
+        void Promise.allSettled(moves.map((move) => move.finished)).then(() => {
+          settling = false
+          if (live) measure()
+        })
       })
     }
     const resize = new ResizeObserver(measure)
@@ -46,6 +67,7 @@ export function UnreadDirections({ list }: { list: RefObject<HTMLElement | null>
     measure()
 
     return () => {
+      live = false
       window.cancelAnimationFrame(frame)
       changes.disconnect()
       resize.disconnect()

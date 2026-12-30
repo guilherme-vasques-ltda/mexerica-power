@@ -77,7 +77,11 @@ test('the arrow brings the nearest unread to the middle and the keyboard goes al
     opened += 1
   })
   list.getBoundingClientRect = () => new win.DOMRect(0, 100, 150, 200)
-  row.getBoundingClientRect = () => new win.DOMRect(0, 500, 150, 40)
+  let top = 500
+  let moves: unknown[] = []
+
+  row.getBoundingClientRect = () => new win.DOMRect(0, top, 150, 40)
+  Object.defineProperty(list, 'getAnimations', { value: () => moves })
   Object.defineProperty(list, 'clientHeight', { value: 200 })
   Object.defineProperty(row, 'offsetHeight', { value: 40 })
   list.scrollBy = ((to: unknown) => scrolls.push(to)) as never
@@ -95,6 +99,32 @@ test('the arrow brings the nearest unread to the middle and the keyboard goes al
   expect(scrolls).toEqual([{ behavior: 'instant', top: 320 }])
   expect(win.document.activeElement).toBe(opens)
   expect(opened).toBe(0)
+
+  let stop = () => {}
+  const timing = (endTime: number) => ({ getComputedTiming: () => ({ endTime }) })
+
+  moves = [
+    { playState: 'running', effect: timing(Infinity), finished: new Promise(() => {}) },
+    {
+      playState: 'running',
+      effect: timing(250),
+      finished: new Promise<void>((done) => {
+        stop = done
+      }),
+    },
+  ]
+  resized()
+  await frame()
+  expect(arrows()).toHaveLength(1)
+  top = 120
+  moves = []
+  stop()
+  await frame()
+  expect(arrows()).toEqual([])
+  top = 500
+  resized()
+  await frame()
+  expect(arrows()).toHaveLength(1)
 
   row.removeAttribute('data-unread-target')
   resized()
