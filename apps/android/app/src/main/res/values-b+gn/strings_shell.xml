@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">Ojepe’a nde pytu’u</string>
     <string name="desktop_fit_window">Embojoja ventana tenondegua</string>
     <string name="desktop_show_whole">Ehechauka Escritorio tuicháva</string>
+    <string name="shell_desktop_sharing_stopped">Ko Mac-pe ojejoko pe pantalla ñemboja’o. Eha’arõ mokõi aravo’i eipe’a jey hag̃ua pe pantalla.</string>
     <string name="shell_desktop_permission_screen">Mac-pe: Ajustes &gt; Privacidad &gt; Grabación de pantalla, eheja %1$s.</string>
     <string name="shell_desktop_permission_accessibility">Mac-pe oñemohendahápe escritorio: Sistema ñemboheko &gt; Privacidad &amp; Seguridad &gt; Accesibilidad. Eheja %1$s ha eñeha\'ã jey.</string>
     <string name="shell_use_passkey">Eipuru peteĩ tecla de paso</string>
