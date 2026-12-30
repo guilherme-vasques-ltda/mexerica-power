@@ -10,6 +10,7 @@ import { ImageSettingsSection } from '../../mexerica/images/ImageSettingsSection
 import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsPage } from '../../mexerica/device-apps/DeviceAppsPage'
+import { SpecialistPilotSetting } from '../../mexerica/specialist-choice/SpecialistPilotSetting'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
@@ -78,6 +79,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
       <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />
+      {team && <SpecialistPilotSetting teamId={team.id} userId={user.id} />}
     </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomBytes } from 'node:crypto'
 
 import { describe, expect, test, beforeAll } from 'bun:test'
@@ -100,8 +101,10 @@ describe('access token', () => {
   test('round-trips and binds to subject + audience', async () => {
     const { signAccessToken, verifyAccessToken } = await import('./tokens')
     const token = signAccessToken({
+      approvedAt: new Date(),
       userId: 'user-123',
       clientId: 'mcp_abc',
+      grantId: 'grant-1',
       resource,
       issuer: base,
       ttlSec: 3600,
@@ -116,8 +119,10 @@ describe('access token', () => {
   test('rejects a token for a different resource (audience binding)', async () => {
     const { signAccessToken, verifyAccessToken } = await import('./tokens')
     const token = signAccessToken({
+      approvedAt: new Date(),
       userId: 'user-123',
       clientId: 'mcp_abc',
+      grantId: 'grant-1',
       resource,
       issuer: base,
       ttlSec: 3600,
@@ -129,8 +134,10 @@ describe('access token', () => {
   test('rejects a token minted by a different issuer (issuer binding)', async () => {
     const { signAccessToken, verifyAccessToken } = await import('./tokens')
     const token = signAccessToken({
+      approvedAt: new Date(),
       userId: 'user-123',
       clientId: 'mcp_abc',
+      grantId: 'grant-1',
       resource,
       issuer: 'https://other-issuer.test',
       ttlSec: 3600,
@@ -142,8 +149,10 @@ describe('access token', () => {
   test('rejects an expired token and a tampered signature', async () => {
     const { signAccessToken, verifyAccessToken } = await import('./tokens')
     const expired = signAccessToken({
+      approvedAt: new Date(),
       userId: 'u',
       clientId: 'mcp_abc',
+      grantId: 'grant-1',
       resource,
       issuer: base,
       ttlSec: -1,
@@ -152,8 +161,10 @@ describe('access token', () => {
     expect(verifyAccessToken(expired, resource, base)).toBeNull()
 
     const good = signAccessToken({
+      approvedAt: new Date(),
       userId: 'u',
       clientId: 'mcp_abc',
+      grantId: 'grant-1',
       resource,
       issuer: base,
       ttlSec: 3600,

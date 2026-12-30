@@ -48,7 +48,7 @@ import { composerDraftKey } from './composerDrafts'
 import { sentHistory } from './composerRecall'
 import { ConnectCardContext } from './connectCardContext'
 import { unconfirmedChatNotice } from './conversationCatchUp'
-import { RetainedConversations } from './Conversation'
+import { RetainedConversations } from './RetainedConversations'
 import { ConversationPlaceholder } from './ConversationPlaceholder'
 import { useConversationRuntimeControl } from './conversationRuntimeControl'
 import { DelayedPanelReveal } from './homeAnimation'
@@ -551,7 +551,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     />
                   </>
                 )}
-                <MexericaLiveCall tab={shown} panel={c} />
+                <MexericaLiveCall tab={shown} panel={c} teamId={teamId} />
                 <TurnPauseSlot
                   streamId={shown.streamId}
                   sessionId={shown.sessionId}

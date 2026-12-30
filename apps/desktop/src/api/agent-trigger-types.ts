@@ -50,6 +50,8 @@ export type AgentTrigger = {
   canManage?: boolean
   /** MEP-1780: this server runs one "Run now" press once, paused or not. Absent from older servers. */
   canRunNow?: true
+  /** Offered only for an owned schedule whose restrictions can be preserved. */
+  canCopy?: true
   nextRunAt?: string | null
   id: string
   userId: string
@@ -78,9 +80,14 @@ export type AgentTrigger = {
   stopPoints?: string[]
   /** MEP-1783: each run opens one job per item and skips what it handled. Absent from older servers. */
   itemJobs?: boolean
+  requireQuote?: boolean
+  quoteEditable?: true
   /** MEP-1768: `news` tells the person only when a run found something. Absent from older servers. */
+  reserve?: { hours: number; percent: number } | null
   notifyMode?: AgentTriggerNotifyMode
   /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
+  reserveUntil?: string
+  reserveOutcome?: { status: 'cancelled' | 'failed'; slot: string }
   newsRuns?: AgentTriggerNewsRun[]
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number
@@ -104,6 +111,8 @@ export type AgentTrigger = {
   eventOnlyMessage?: boolean
   createdAt: string
   updatedAt: string
+  /** Configuration revision the server supplies for a consent based on this editor. */
+  configRevision?: number
   // Present only on the single-trigger GET and the create POST; stripped from
   // list responses to avoid shipping every secret on every refresh.
   webhookSecret?: string
@@ -166,6 +175,8 @@ export type UpdateAgentTriggerInput = {
   stopPoints?: string[]
   /** Only sent when the server gave `itemJobs`. */
   itemJobs?: boolean
+  requireQuote?: boolean
+  reserve?: { hours: number; percent: number } | null
   notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
@@ -184,6 +195,9 @@ export type CreateAgentTriggerInput = {
   cronExpression: string
   timeZone: string
   dedupeKey: string
+  copyFrom?: { id: string; configRevision: number }
+  itemJobs?: boolean
+  requireQuote?: boolean
 }
 
 /** One item an automation follows; `again`: the person asked, and the next run that finds it obeys. */
@@ -193,7 +207,12 @@ export type AgentTriggerItem = {
   status: 'handled' | 'failed' | 'waiting' | 'again'
   handledAt?: string
   job?: { sessionId: string; title: string }
+  jobPhase?: 'working' | 'completed'
+  quote?:
+    { status: 'pending' | 'missing' | 'unconfirmed' } | { status: 'delivered'; versionId: string }
 }
+
+export type AgentTriggerQuote = { title: string; content: string; revision: number }
 
 export type AgentTriggerItems = {
   total: number
@@ -211,6 +230,12 @@ export type AgentTriggerItems = {
 
 export type AgentTriggerActionsApi = {
   agentTriggerItems(triggerId: string, teamId?: string): Promise<AgentTriggerItems>
+  agentTriggerQuote(
+    triggerId: string,
+    itemId: string,
+    versionId: string,
+    teamId: string,
+  ): Promise<AgentTriggerQuote>
   agentTriggerItemAgain(
     triggerId: string,
     itemId: string,

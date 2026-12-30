@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Workflow } from 'lucide-react'
+import { Plus, TriangleAlert, Workflow } from 'lucide-react'
 import { useState } from 'react'
 
 import { EmptyState } from '../../../components/EmptyState'
+import { fieldClass } from '../../../components/ui/input-group'
 import { Button } from '../../../components/ui/button'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
@@ -14,9 +15,10 @@ import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 import { useTeamConversations } from '../useTeamConversations'
 
-import { isWorkflowMissing } from './client'
+import { isWorkflowAccessDenied } from './client'
 import { NewWorkflowModal } from './NewWorkflowModal'
 import { useWorkflowsEnabled, workflowsListQuery } from './queries'
+import { WorkflowDraftModal } from './WorkflowDraftModal'
 import { WorkflowCard } from './WorkflowCard'
 
 import type { AgentConversation } from '../../../api/agent-types'
@@ -29,7 +31,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
   const userId = useCurrentUser()?.id ?? ''
   const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState<'template' | 'draft' | null>(null)
   const list = useQuery(
     {
       ...workflowsListQuery(teamId, userId, projectId),
@@ -37,10 +39,11 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
     },
     queryClient,
   )
-  const workflows = list.data?.workflows ?? []
-  const sessions = useTeamConversations(teamId, enabled && workflows.length > 0)
-  const denied = isWorkflowMissing(list.error)
-  const empty = list.isSuccess && workflows.length === 0
+  const denied = isWorkflowAccessDenied(list.error)
+  const data = list.isSuccess && !denied ? list.data : undefined
+  const hasWorkflows = (data?.workflows.length ?? 0) > 0
+  const empty = data !== undefined && !hasWorkflows && data.unreadableWorkflows === 0
+  const sessions = useTeamConversations(teamId, enabled && hasWorkflows)
   const trail = [
     ...(project ? [{ label: project.name, go: () => openProjectPage(teamId, projectId) }] : []),
     { label: t('Workflows') },
@@ -55,11 +58,17 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
       </ProjectPageFrame>
     )
 
-  const openCreate = () => setCreating(true)
+  const openCreate = () => setCreating('template')
 
   return (
     <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
-      <WorkflowsHeader canCreate={!empty && !denied} onCreate={openCreate} />
+      <WorkflowsHeader canCreate={hasWorkflows} onCreate={openCreate} />
+      {list.isSuccess && !denied && list.data.library?.canEdit && (
+        <Button size="sm" variant="secondary" className="mb-3" onClick={() => setCreating('draft')}>
+          <Plus className="size-3.5" aria-hidden />
+          {t('New draft')}
+        </Button>
+      )}
       <WorkflowsBody
         teamId={teamId}
         userId={userId}
@@ -70,12 +79,20 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
         empty={empty}
         onCreate={openCreate}
       />
-      {creating && (
+      {creating === 'template' && (empty || hasWorkflows) && (
         <NewWorkflowModal
           teamId={teamId}
           userId={userId}
           projectId={projectId}
-          onClose={() => setCreating(false)}
+          onClose={() => setCreating(null)}
+        />
+      )}
+      {creating === 'draft' && list.isSuccess && list.data.library?.canEdit && !denied && (
+        <WorkflowDraftModal
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          onClose={() => setCreating(null)}
         />
       )}
     </ProjectPageFrame>
@@ -120,10 +137,8 @@ function WorkflowsBody({
   empty: boolean
   onCreate: () => void
 }) {
-  const workflows = list.data?.workflows ?? []
-  const runs = list.data?.runs ?? []
+  const [search, setSearch] = useState('')
 
-  if (list.isLoading) return <WorkflowsSkeleton />
   if (denied)
     return (
       <p role="alert" className="text-[13px] text-secondary">
@@ -137,6 +152,8 @@ function WorkflowsBody({
         onRetry={() => void list.refetch()}
       />
     )
+  if (list.isLoading) return <WorkflowsSkeleton />
+  if (!list.isSuccess) return null
   if (empty)
     return (
       <div className="flex min-h-[320px] flex-col">
@@ -153,15 +170,55 @@ function WorkflowsBody({
       </div>
     )
 
+  const { workflows, runs, unreadableWorkflows } = list.data
+  const match = list.data.library ? search.trim().toLocaleLowerCase() : ''
+  const shown = workflows.filter((workflow) => workflow.name.toLocaleLowerCase().includes(match))
+
   return (
     <div className="space-y-4">
-      {workflows.map((workflow) => (
+      {unreadableWorkflows > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-status-warning" aria-hidden />
+            <p role="status" className="text-[13px] text-secondary">
+              {unreadableWorkflows === 1
+                ? t('Could not load 1 workflow.')
+                : t('Could not load {count} workflows.', { count: unreadableWorkflows })}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={list.isFetching}
+            onClick={() => void list.refetch({ cancelRefetch: false })}
+          >
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
+      {list.data?.library && (
+        <input
+          type="search"
+          className={`${fieldClass} h-9 w-full px-3`}
+          aria-label={t('Search')}
+          placeholder={t('Search')}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      )}
+      {!!match && !shown.length && (
+        <p role="status" className="text-[13px] text-secondary">
+          {t('No results')}
+        </p>
+      )}
+      {shown.map((workflow) => (
         <WorkflowCard
           key={workflow.id}
           teamId={teamId}
           userId={userId}
           projectId={projectId}
           workflow={workflow}
+          library={list.data?.library}
           runs={runs.filter((run) => run.workflowId === workflow.id)}
           conversationTitle={sessions?.find((row) => row.sessionId === workflow.sessionId)?.title}
         />

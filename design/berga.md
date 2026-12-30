@@ -43,3 +43,17 @@ As linhas ficam sobre a mesma superfície. Use o laranja do Mexerica para chamar
 Selecione o horário para conferir a data completa, o fuso escolhido e os horários das conferências disponíveis, sem buscar a mensagem. O prazo e o menu funcionam com o teclado. A expansão e o retorno das ações respeitam a preferência por movimento reduzido. Durante uma ação, os outros comandos daquela linha aguardam o resultado.
 
 O Berga confere a conversa mesmo com o aplicativo fechado. Silêncio, foco e Não perturbe pausam a leitura. Uma resposta que não comprova a condição pede revisão. Edição e rascunho ficam no computador. A Torre do iPhone e do Android consulta o mesmo compromisso e abre a mensagem em texto simples. O piloto só aparece quando o servidor anuncia o recurso.
+
+## Decisões do projeto
+
+O cartão da decisão no chat privado do Berga usa a mesma folha e tipografia dos compromissos. Mostra projeto, audiência, assunto e condições. A folha de prévia reúne **Antes** e **Depois** em cada linha. **Manter** é a escolha inicial de uma condição omitida. O botão laranja confirma a revisão. **Histórico** mantém as versões anteriores recolhidas até a pessoa abrir. Um cartão substituído oferece **Ver decisão atual**. O gomo cítrico marca a decisão.
+
+Nos compromissos, **Conferir prazo** aparece no controle que abre os horários. O prazo acertado no e-mail continua como referência até a pessoa alterá-lo. O link para a Wiki abre a decisão em separado.
+
+Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conferência local. O primeiro exemplo é o caso corrigido e o segundo deve ficar igual. Mostrar alarme falso se a expressão alcançar o segundo. Para comparar outro público, apagar os exemplos ao trocar de escopo. Fechar descarta os exemplos. Salvar a lição continua sendo uma ação separada.
+
+- **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente.
+
+### Prazos diferentes nos entregáveis
+
+No Desktop, os avisos **Conferir entregáveis** aparecem para a pessoa dona na visão geral da Torre. Mostram o projeto e o prazo da decisão, com versão, estado, prazo encontrado e linha de cada entregável. **Abrir** e **Copiar pedido** aparecem junto à divergência confirmada. A escolha confere acesso e versões outra vez. O pedido copiado pode ser revisado antes do envio. Uma nova consulta remove o aviso após correção ou perda de acesso. A área aparece quando o servidor oferece a conferência de decisões.

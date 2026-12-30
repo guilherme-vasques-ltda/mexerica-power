@@ -1,7 +1,11 @@
+import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
+import { goalRequest } from '../goals/contract.ts'
 import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
 import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
 
+import type { GoalOperation } from '../goals/contract.ts'
 import type { HeldDecision } from '../held-messages/contract.ts'
+import type { PersonalReadOperation } from '../trigger-editor/personalReadContract.ts'
 import type { AutomationAction } from '../trigger-editor/automationAction.ts'
 import type { NewCheck } from '../one-time-checks/contract.ts'
 import type { BotSection } from './sections.ts'
@@ -10,6 +14,8 @@ import type { BotSection } from './sections.ts'
 // operation; only main turns it into a path (`homeRequest`), so no free path crosses IPC.
 
 export type HomeOperation =
+  | PersonalReadOperation
+  | GoalOperation
   | { kind: 'capabilities' }
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
@@ -212,6 +218,10 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
     }
     case 'statusSummary':
       return { method: 'GET', path: `${base}/status-summary` }
+    case 'goals':
+    case 'createGoal':
+    case 'commandGoal':
+      return goalRequest(base, unchecked)
     case 'loops':
       return { method: 'GET', path: `${base}/loops` }
     // The person's own reminders still to come, from the existing owner-only reminders route.
@@ -253,6 +263,8 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'DELETE', path: checkPath(base, unchecked.checkId) }
     case 'gateReadsStatus':
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
+    case 'personalRoutineReads':
+      return personalReadRequest(base, unchecked.request)
     case 'automationPermissions':
       return { method: 'GET', path: permissionsPath(base, unchecked.triggerId) }
     case 'allowAutomationAction':

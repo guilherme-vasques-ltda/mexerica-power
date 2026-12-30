@@ -17,13 +17,20 @@ export const sidebarPageScenarios: Scenario[] = [
         .locator('main.workspace-content-surface:not(.hidden) h1')
         .filter({ hasText: /^(New Agent|Start with your first Agent)$/ })
         .waitFor({ state: 'detached' })
-      // Watches every render, so even one frame of the New Bot page counts.
+      await page
+        .locator('main.workspace-content-surface:not(.hidden) [data-berga-welcome]')
+        .waitFor({ state: 'detached' })
+      // Watches every render, so even one frame of the New Bot page, or of Berga's welcome that
+      // stands in for it in a team with no Bot, counts.
       await page.evaluate(() => {
         const seen = window as unknown as { sawNewBot?: boolean }
         const check = () => {
-          const shown = [
-            ...document.querySelectorAll('main.workspace-content-surface:not(.hidden) h1'),
-          ].some((heading) => /^(New Agent|Start with your first Agent)$/.test(heading.textContent))
+          const open = 'main.workspace-content-surface:not(.hidden)'
+          const shown =
+            document.querySelector(`${open} [data-berga-welcome]`) !== null ||
+            [...document.querySelectorAll(`${open} h1`)].some((heading) =>
+              /^(New Agent|Start with your first Agent)$/.test(heading.textContent),
+            )
 
           if (shown) seen.sawNewBot = true
         }

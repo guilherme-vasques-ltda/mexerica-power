@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">Jerure ñehenóigui</string>
+    <string name="voice_requests_loading">Ojekarga hína...</string>
+    <string name="voice_requests_empty">Mba’eve ko’ápe gueteri</string>
+    <string name="voice_requests_queued">Oĩ fila-pe</string>
+    <string name="voice_requests_delivered">Oñeme’ẽva’ekue</string>
+    <string name="voice_requests_response">Ñembohovái</string>
+    <string name="voice_requests_result">Ojehecha resultado</string>
+    <string name="voice_requests_clear">Emopotĩ tembiasakue</string>
+</resources>

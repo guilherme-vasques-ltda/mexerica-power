@@ -17,6 +17,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { noteQuoteEnd } from '@/mexerica/item-jobs/quote-origin'
 import { noteItemJobFailed } from '@/mexerica/item-jobs/store'
 import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
@@ -78,6 +79,7 @@ type ConversationTurn = {
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
+  | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
 >
@@ -119,6 +121,7 @@ export async function startTriggerOrConversationTurn(
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
+    ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
@@ -413,6 +416,12 @@ export async function runTurn(
       })
 
     if (!outcome) return
+    if (source === 'agent.thread')
+      await noteQuoteEnd(
+        data,
+        fresh.map(({ id }) => id),
+        outcome.ranToEnd && outcome.finishReason === 'stop' ? 'completed' : 'uncertain',
+      )
     await noteIfComputerDropped(outcome.finishReason, fresh.map(channelIdOf), target.sessionId)
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')

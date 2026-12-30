@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">La messagerie est occupée. Réessayez dans un instant.</string>
     <string name="berga_next_check">Prochaine vérification</string>
     <string name="berga_last_check">Vérifié</string>
+    <string name="berga_check_deadline">Vérifier l’échéance</string>
 </resources>

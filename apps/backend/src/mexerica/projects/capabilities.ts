@@ -21,12 +21,23 @@ export const projectCapabilities = (
   workflows = false,
   driveFolder = false,
   deliverableApprovals = false,
+  decisionWrites = false,
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
-  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
-  ...(area ? { projectsArea: 1, projectBot: 1, projectRules: 1 } : {}),
+  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1, projectDecisions: 1 } : {}),
+  ...(notes && decisionWrites ? { projectDecisionWrites: 1 } : {}),
+  ...(area
+    ? {
+        projectsArea: 1,
+        projectBot: 1,
+        projectRules: 1,
+        projectRuleExpiry: 1,
+        projectRuleReceipt: 1,
+      }
+    : {}),
   ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
   ...(deliverables ? { deliverables: 1, deliverableMentions: 1, deliverableHistory: 1 } : {}),
+  ...(notes && deliverables ? { decisionDeliveryChecks: 1 } : {}),
   ...(deliverables && deliverableApprovals ? { deliverableApprovals: 1 } : {}),
   ...(deliverables && deliverableComments ? { deliverableComments: 1 } : {}),
   ...(workflows ? { projectWorkflows: 1 } : {}),

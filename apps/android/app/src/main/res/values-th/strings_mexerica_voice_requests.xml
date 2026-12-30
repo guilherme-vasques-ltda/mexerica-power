@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">คำขอจากการโทร</string>
+    <string name="voice_requests_loading">กำลังโหลด…</string>
+    <string name="voice_requests_empty">ยังไม่มีรายการ</string>
+    <string name="voice_requests_queued">อยู่ในคิว</string>
+    <string name="voice_requests_delivered">ส่งมอบแล้ว</string>
+    <string name="voice_requests_response">การตอบกลับ</string>
+    <string name="voice_requests_result">ดูผลลัพธ์</string>
+    <string name="voice_requests_clear">ล้างประวัติ</string>
+</resources>

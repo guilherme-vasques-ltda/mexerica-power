@@ -7,6 +7,7 @@ import { client, must } from './binding-access-scenarios.ts'
 import { REPORT_DATA } from './fixture-mcp.mjs'
 import { mcp } from './mcp-scenarios.ts'
 import { artifacts, until } from './processes.ts'
+import { openFromSearch } from './ui.ts'
 import { replyWith, webhookRequests, webhookUrl } from './webhook-receiver.ts'
 
 import type { Scenario } from './ui.ts'
@@ -16,12 +17,7 @@ import type { Page } from 'playwright-core'
 const KEY = 'Bearer e2e-webhook-key'
 
 async function openWebhooks(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.keyboard.type('Team settings')
-  await page.getByRole('option', { name: 'Team settings' }).first().click()
+  await openFromSearch(page, 'Team settings')
   await page.getByRole('searchbox', { name: 'Search settings' }).fill('Webhooks')
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: /Add webhook/ }).waitFor()
@@ -68,10 +64,17 @@ async function addWebhook(page: Page, as: Client, teamId: string): Promise<strin
   await page.getByLabel('Header name').fill('Authorization')
   await page.getByLabel('Header value').fill(KEY)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
+  // The signing secret shows once, when the endpoint is made.
+  const made = page.getByRole('dialog', { name: 'Webhook signing secret' })
+
+  await made.getByText(/^whsec_[0-9a-f]+$/).waitFor()
+  await made.getByRole('button', { name: 'Done', exact: true }).click()
+  await made.waitFor({ state: 'hidden' })
   await main.getByText('E2E endpoint').waitFor()
   const listed = await as('GET', `/teams/${teamId}/webhooks`)
 
   must(listed.status === 200 && !listed.text.includes(KEY), 'the list to omit header values')
+  must(!listed.text.includes('whsec_'), 'the list to omit the signing secret')
   await main.getByRole('button', { name: 'Edit', exact: true }).click()
   const value = page.getByLabel('Header value')
 

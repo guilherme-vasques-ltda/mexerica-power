@@ -12,12 +12,14 @@ struct MexericaHomeShell: ViewModifier {
     let openConversation: (String) -> Bool
     let openMessage: (MessageHit) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
-    let askBerga: (String) -> Void
+    let openBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
+    /// The bar gives its place to the keyboard: above it, it would cover the list being searched.
+    @State private var typing = false
 
     func body(content: Content) -> some View {
         @Bindable var home = home
@@ -69,7 +71,7 @@ struct MexericaHomeShell: ViewModifier {
                             home.projectsRoute = .project(id)
                         },
                         openArea: account,
-                        askBerga: askBerga
+                        openBerga: openBerga
                     )
                 }
             }
@@ -80,9 +82,12 @@ struct MexericaHomeShell: ViewModifier {
                             MexericaToastView(toast: toast)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select,
-                                        automations: { account(.automations) })
+                        if !typing {
+                            MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select,
+                                            automations: { account(.automations) })
+                        }
                     }
+                    .padding(.bottom, typing ? 10 : 0)
                     .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
                 } else if !enabled, let toast = home.toast {
                     MexericaToastView(toast: toast).padding(.bottom, 16)
@@ -107,6 +112,8 @@ struct MexericaHomeShell: ViewModifier {
                     .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
             .onChange(of: page) { _, _ in home.railOpen = false }
             .onChange(of: home.searchOpen) { _, open in if open { home.railOpen = false } }
             .sheet(item: $home.sheet) { sheet in

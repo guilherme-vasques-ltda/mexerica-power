@@ -70,7 +70,12 @@ export function LiveCallBar({
           <Phone className="h-4 w-4" />
         )}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[13px] text-main">{statusText(mine)}</span>
+      <div className="min-w-0 flex-1">
+        {mine.destination && (
+          <div className="truncate text-[13px] text-main">{mine.destination}</div>
+        )}
+        <div className="truncate text-xs text-secondary">{statusText(mine)}</div>
+      </div>
       <PaceControl state={mine} />
       <button
         type="button"

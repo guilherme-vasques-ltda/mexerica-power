@@ -7,7 +7,8 @@ import { AppError } from '@/lib/errors'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 
 import { cancelRun, recordLateResult } from './cancel'
-import { validateWorkflowInput } from './definition-input'
+import { confirmationReference } from './confirmation/model'
+import { checkConfirmationSources, workflowHasConfirmation } from './confirmation/source'
 import {
   applyDecision,
   applyStageOutcome,
@@ -15,75 +16,33 @@ import {
   resumeRun as resumeTransition,
 } from './machine'
 import { getWorkflow, getWorkflowRun } from './management'
-import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
+import { MAX_INPUT, MAX_OUTPUT } from './policy'
 import { receiptsBefore, recordStep } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
-import { repairForRun, repairsAutomation } from './repair/start'
-import { mayRunIn, ownInProject, stepRoom } from './step-bot'
-import { insertOpenRun, workflowRuns, workflows } from './store'
+import { repairForRun } from './repair/start'
+import { mayRunIn, stepRoom } from './step-bot'
+import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
-import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
+import type { Decision, StageOutcome } from './policy'
 import type { RepairDecision } from './repair/types'
 import type { WorkflowRun, WorkflowSnapshot } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
 export { cancelRun } from './cancel'
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-export async function createWorkflow(
-  teamId: string,
-  projectId: string,
-  createdBy: string,
-  input: unknown,
-  now = new Date(),
-): Promise<WorkflowDefinition> {
-  const sessionId =
-    isRecord(input) && typeof input.sessionId === 'string' ? input.sessionId.trim() : ''
-  const candidate = isRecord(input) ? { ...input, createdBy } : input
-  const parsed = validateWorkflowInput(candidate)
-
-  if (!parsed.ok) throw new AppError(400, parsed.error, `Invalid workflow: ${parsed.error}`)
-  if (repairsAutomation(parsed.value) && !config.mexericaWorkflowRepairs)
-    throw new AppError(409, 'repair_off', 'Repairs are switched off on this server')
-  if (!sessionId || sessionId.length > MAX_SESSION)
-    throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
-  if (!(await ownInProject(projectId, { teamId, userId: createdBy, sessionId })))
-    throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
-  const definition: WorkflowDefinition = {
-    _id: new ObjectId(),
-    teamId,
-    projectId,
-    sessionId,
-    name: parsed.value.name,
-    createdBy,
-    stages: parsed.value.stages,
-    maxConcurrentRuns: parsed.value.maxConcurrentRuns,
-    maxAttemptsPerStage: parsed.value.maxAttemptsPerStage,
-    ...(parsed.value.maxTokensPerRun === undefined
-      ? {}
-      : { maxTokensPerRun: parsed.value.maxTokensPerRun }),
-    enabled: parsed.value.enabled,
-    revision: 1,
-    createdAt: now,
-    updatedAt: now,
-  }
-
-  await workflows().insertOne(definition)
-
-  return definition
-}
+export { createWorkflow } from './create-workflow'
 
 export type StartRunInput = {
   teamId: string
   projectId: string
   workflowId: string
   startedBy: string
+  expectedRevision?: number
   input?: string
+  confirmationRequest?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
   /** A Bot starts it in a turn its owner did not ask for. */
@@ -93,6 +52,16 @@ export type StartRunInput = {
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
   const definition = await getWorkflow(input.teamId, input.projectId, input.workflowId)
 
+  // A legacy start has no reviewed version. It is safe only before the first step edit.
+  if (
+    (definition.reviewedDraft || input.expectedRevision !== undefined) &&
+    input.expectedRevision !== definition.revision
+  )
+    throw new AppError(
+      409,
+      'conflict',
+      'The workflow changed. Review its current steps before starting.',
+    )
   if (!definition.enabled) throw new AppError(409, 'workflow_disabled', 'The workflow is disabled')
   const { teamId, projectId, sessionId, createdBy } = definition
 
@@ -102,6 +71,15 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
       'workflow_creator_without_access',
       'Whoever created this workflow lost access to the project, or its Bot conversation left it',
     )
+  const confirmation = workflowHasConfirmation(definition)
+
+  if (confirmation && !config.mexericaWorkflowConfirmations)
+    throw new AppError(409, 'confirmations_off', 'Workflow confirmations are switched off')
+  const request = confirmationReference.safeParse(input.confirmationRequest ?? input.input?.trim())
+
+  if (confirmation && !request.success)
+    throw new AppError(400, 'invalid_confirmation_request', 'Provide an exact request reference')
+  if (confirmation) await checkConfirmationSources(definition.stages, teamId, createdBy, now)
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
@@ -131,6 +109,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     stageDeadlineAt: new Date(now.getTime() + first.timeoutMinutes * 60_000),
     idempotencyKey: `${runId}:${first.key}:0`,
     completedEffects: [],
+    ...(confirmation && request.success ? { confirmationRequest: request.data } : {}),
     ...(input.input === undefined ? {} : { input: input.input.slice(0, MAX_INPUT) }),
     ...repair,
     tokens: 0,
@@ -239,7 +218,9 @@ export async function reportAgentResult(
     return recordLateResult(run, effectKey, report, now)
   if (run.status !== 'running' || run.pendingEffectKey !== effectKey) return run
   // Only the repair itself moves a repair stage: a report can neither skip its approval nor its proof.
-  if (run.definitionSnapshot.stages[run.stageIndex]?.kind === 'repair_action') return run
+  const currentStage = run.definitionSnapshot.stages[run.stageIndex]?.kind
+
+  if (currentStage === 'repair_action' || currentStage === 'confirmation_wait') return run
   const nextTokens = run.tokens + (tokens ?? 0)
   const result = applyStageOutcome(
     { ...run, tokens: nextTokens },

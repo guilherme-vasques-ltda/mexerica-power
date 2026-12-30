@@ -3,7 +3,7 @@
 // All clients share the session queue. Releasing the active turn starts the next one.
 import { randomUUID } from 'node:crypto'
 
-import { agentMessages } from '@/lib/agent/db'
+import { agentMessages, hasBeenAnswered } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import {
@@ -46,6 +46,7 @@ import type { UIMessage } from 'ai'
 export { queuedChatContext } from './session-queue-body'
 
 export type QueueableChat = {
+  contentHash?: string
   body: AgentChatBody
   conversation: AgentConversation | null
   runOwnerUserId: string
@@ -147,6 +148,7 @@ export async function admitQueueableChat(
       metadata: parseMessageMetadata(message.metadata),
     }),
     id: message.id,
+    ...(args.contentHash && { contentHash: args.contentHash }),
     chat: {
       ...args.context,
       streamId: args.streamId,
@@ -159,6 +161,15 @@ export async function admitQueueableChat(
   let queued: boolean
 
   try {
+    if (
+      release &&
+      !args.context.decisionReplyTo &&
+      (await hasBeenAnswered(sessionId, owner, message.id))
+    ) {
+      release()
+
+      return { mode: 'queued' }
+    }
     // Recheck after the claim: a replica may have accepted a wait since the first read.
     if (
       release &&
@@ -171,6 +182,7 @@ export async function admitQueueableChat(
       owner,
       sessionId,
       await inDurableOrder(item, conversation),
+      true,
     )
     if (queued && args.context.composer)
       await closeCardsForAcceptedSend(conversation, {
@@ -273,7 +285,14 @@ export async function launchQueuedChatTurn(
   const chatSpan = startTraceSpan({
     name: 'turn',
     type: 'task',
-    metadata: { route: '/agent/chat', method: 'QUEUED', requestId, sessionId, teamId },
+    metadata: {
+      route: '/agent/chat',
+      method: 'QUEUED',
+      requestId,
+      userId: actorUserId,
+      sessionId,
+      teamId,
+    },
   })
   const chatCtx: InternalChatCtx = {
     requestId,

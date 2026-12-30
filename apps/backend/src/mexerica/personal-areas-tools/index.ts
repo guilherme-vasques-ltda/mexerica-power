@@ -12,7 +12,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { actorOf, mayActAlone } from '../act-alone/policy'
 import { asksFirst } from '../act-alone/store'
 import { taskEditedAlone } from '../act-alone/task-edit'
-import { hiddenAreasOf } from '../area-preferences/store'
+import { hiddenAreasOf, personalAreaEnabled } from '../area-preferences/store'
 import { INBOX, operation as taskOperation } from '../personal-tasks/model'
 
 import { areaOn, ownerOf, ownerTurn } from './gate'
@@ -135,6 +135,7 @@ type Deps = {
   turn?: (ctx: PreviewToolContext) => Promise<boolean>
   area?: (owner: Owner, area: PersonalArea) => boolean | Promise<boolean>
   autosave?: (owner: Owner) => Promise<boolean>
+  peopleRecall?: (owner: Owner) => Promise<boolean>
   alone?: {
     asks: typeof asksFirst
     actor: (ctx: PreviewToolContext) => Promise<Actor | undefined>
@@ -155,7 +156,10 @@ export async function personalAreasToolModule(
   deps: Deps = {},
 ): Promise<PreviewToolModule> {
   const { turn = ownerTurn, area = areaOn, services: open = services, autosave = autosaveOn } = deps
-  const { alone = { asks: asksFirst, actor: actorOf, may: mayActAlone } } = deps
+  const {
+    alone = { asks: asksFirst, actor: actorOf, may: mayActAlone },
+    peopleRecall = (owner) => personalAreaEnabled(owner, 'people'),
+  } = deps
   // The list depends only on the server's switches, never on the turn: a list that changed from
   // turn to turn would drop the prompt cache and restart the agent. The turn is checked per call.
   const owner = ownerOf(ctx)
@@ -216,6 +220,12 @@ export async function personalAreasToolModule(
               return toolError('Only the person, in their own private chat, can use this area.')
             const data = parsed.data as Record<string, unknown>
 
+            if (
+              name === 'personal_people_find' &&
+              data.topic !== undefined &&
+              !(await peopleRecall(owner).catch(() => false))
+            )
+              return toolError('This person has turned off People. Leave their history out.')
             if (WRITES.has(name)) {
               const secret = await secretIn(TEXT_FIELDS.map((field) => data[field] as string))
 

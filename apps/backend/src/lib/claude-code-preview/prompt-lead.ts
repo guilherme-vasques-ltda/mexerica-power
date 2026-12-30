@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
+import { projectDecisionContext } from '@/mexerica/projects/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
 import { retractedPrompt } from './retracted-notice'
@@ -17,12 +18,20 @@ export async function promptLead(
   // alone; what the lead would say stays pending for the next message.
   if (args.compaction || args.publicSearchRevision || args.engineTopicRelay?.scope === 'answer')
     return { lead: '' }
+  const decisions =
+    args.turnOrigin === 'user' &&
+    args.turnHuman === true &&
+    args.conversationOwnerUserId === args.userId
+      ? await projectDecisionContext(args.teamId, args.userId, args.conversationId).catch(() => '')
+      : ''
+  // Read standing rules after decision lookup so a slow lookup cannot hold a dated rule past midnight.
   const update = await instructionsUpdate(
     args.teamId,
     args.userId,
     args.conversationId,
     fresh,
     session.endpoint.provider === 'mexerica-engine',
+    args.openingProjectRequest,
   )
   // The lead ends with the current message's header, nearest its words.
   const lead = [
@@ -31,6 +40,7 @@ export async function promptLead(
       : '',
     await retractedPrompt(session, fresh),
     session.endpoint.provider === 'codex' ? '' : update.text,
+    decisions,
     await backgroundWorkPrompt(session, fresh, args),
   ]
     .filter(Boolean)

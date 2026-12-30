@@ -94,6 +94,7 @@ export type ServerMessage =
       protocol: number
       audio: string
       limits: { maxCallSeconds: number; silenceSeconds?: number }
+      destination?: string
       /** The pace in use, only when this call can change it: without it an app never sends `pace`. */
       pace?: Pace
     }

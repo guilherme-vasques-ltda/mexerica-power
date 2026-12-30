@@ -3,6 +3,8 @@ import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
 import { reopenHeld } from '@/mexerica/held-messages/store'
+import { settleNewsRuns } from '@/mexerica/news-only/runs'
+import { recordReservedFireDrop, reservedFireStands } from '@/mexerica/reserve-reading'
 import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
 import { liveReadsStands } from '@/mexerica/scheduled-gate/reads/delivery'
 
@@ -24,9 +26,16 @@ export function scheduledTriggerOf(messages: PendingUserMessage[]) {
 
 type Deps = {
   archived: (sessionId: string) => Promise<boolean>
-  live: (triggerId: string, sessionId: string, manual?: boolean) => Promise<boolean>
+  live: (
+    triggerId: string,
+    sessionId: string,
+    manual?: boolean,
+    scheduled?: boolean,
+  ) => Promise<boolean>
   /** Mexerica (MEP-1558): a released message that will not run waits for its owner again. */
   reopen?: (messageId: string) => Promise<unknown>
+  reserve?: typeof reservedFireStands
+  reserveDrop?: (id: string, sessionId: string, message: PendingUserMessage) => Promise<void>
   /** A fire a reads check let through: still allowed under the consent it passed with. */
   gate?: (
     triggerId: string,
@@ -37,14 +46,21 @@ type Deps = {
 }
 
 const deps: Deps = {
+  reserveDrop: async (id, sessionId, message) => {
+    if (!message.reservedFire) return
+    await recordReservedFireDrop(id, message.scheduledFor, message.reservedFire.deadline)
+    // News-only runs were opened on delivery. A reserved turn that never starts still settles.
+    if (!message.gateConsent) await settleNewsRuns(sessionId, [message], { failed: true })
+  },
   archived: async (sessionId) => Boolean((await getConversationBySessionId(sessionId))?.archivedAt),
-  live: async (triggerId, sessionId, manual) =>
+  live: async (triggerId, sessionId, manual, scheduled) =>
     Boolean(
       await agentTriggers().findOne(
         {
           _id: new ObjectId(triggerId),
           targetSessionId: sessionId,
           ...(manual ? {} : { enabled: true }),
+          ...(scheduled ? { personalReads: { $ne: true } } : {}),
         },
         { projection: { _id: 1 } },
       ),
@@ -66,17 +82,23 @@ export async function liveTriggerMessages(
     const standing =
       !id ||
       (!archived &&
-        (await check.live(id, sessionId, message.manualFire)) &&
+        (await check.live(id, sessionId, message.manualFire, message.scheduledTriggerId === id)) &&
         (!message.gateConsent ||
           (await (check.gate ?? liveReadsStands)(
             id,
             sessionId,
             message.gateConsent,
             message.actorUserId,
-          ))))
+          ))) &&
+        (!message.reservedFire ||
+          (message.scheduledTriggerId === id &&
+            (await (check.reserve ?? reservedFireStands)(id, sessionId, message.reservedFire).catch(
+              () => false,
+            )))))
 
     if (standing) kept.push(message)
     else {
+      if (id && message.reservedFire) await check.reserveDrop?.(id, sessionId, message)
       if (message.heldMessage) await (check.reopen ?? reopenHeld)(message.id)
       if (message.gateConsent) {
         await recordReadsDrop(id, message, 'check_not_standing')

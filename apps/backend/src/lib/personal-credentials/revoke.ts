@@ -16,6 +16,7 @@ import { personalCredentials } from '@/models'
 import { deleteComposioAccount } from './composio'
 import { revokeGithubToken } from './github'
 import { GOOGLE_PROVIDERS, isGoogleProvider } from './google'
+import { isMicrosoftProvider } from './microsoft'
 import { isTeamScoped } from './team-scoped'
 import { open } from './seal'
 
@@ -41,11 +42,19 @@ async function revokeAtProvider(doc: PersonalCredential): Promise<void> {
   const token = open(doc.provider, doc.encryptedAccessToken)
 
   if (doc.provider === 'github') return revokeGithubToken(token)
-  await fetch(LINEAR_REVOKE_URL, {
+  await revokeLinearToken(token)
+}
+
+/** Linear answers 400 for a token it had already revoked. */
+export async function revokeLinearToken(token: string): Promise<void> {
+  const response = await fetch(LINEAR_REVOKE_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(10_000),
   })
+
+  if (!response.ok && response.status !== 400)
+    throw new Error(`Linear revoke answered ${String(response.status)}`)
 }
 
 /** Best-effort: deletes the grant at its provider. */
@@ -66,7 +75,7 @@ export async function deletePersonalCredential(
   teamId?: string,
   connectionId?: string,
 ): Promise<boolean> {
-  if (connectionId && !ObjectId.isValid(connectionId)) {
+  if (connectionId !== undefined && !ObjectId.isValid(connectionId)) {
     throw new AppError(404, 'personal_credential_account_not_found', 'No such connected account')
   }
   const filter = {
@@ -94,6 +103,24 @@ export async function deletePersonalCredential(
         'Specify the Gmail connection to disconnect',
       )
     }
+  }
+  // Older clients omit the id. Pin the one account found before deleting so a concurrent
+  // removal or addition cannot redirect the request to a different mailbox.
+  if (!connectionId && isMicrosoftProvider(provider)) {
+    if (!teamId) throw new AppError(400, 'team_required', 'Choose a team')
+    const accounts = await personalCredentials()
+      .find(filter, { projection: { _id: 1 } })
+      .toArray()
+
+    if (!accounts.length) return true
+    if (accounts.length !== 1)
+      throw new AppError(
+        409,
+        'personal_credential_account_required',
+        'Specify the Microsoft connection to disconnect',
+      )
+
+    return deletePersonalCredential(userId, provider, teamId, accounts[0]!._id.toHexString())
   }
   if (!connectionId && (await personalCredentials().countDocuments(filter)) > 1) {
     throw new AppError(

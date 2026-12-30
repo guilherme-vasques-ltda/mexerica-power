@@ -9,8 +9,11 @@ import { isHiddenSession, withoutHiddenSessions } from '@/lib/identity/token-tea
 import { isAgentCaller } from '@/mexerica/trigger-guard'
 
 import { jobFailed } from './item'
+import { openQuote, quoteStates, quoteUnavailable } from './quote-read'
 import { runCounts, triggerItems } from './store'
 
+import type { ItemScope } from './quote-read'
+import type { TriggerItem } from './item'
 import type { TriggerAccessLevel, TriggerActorContext } from '@/lib/agent/trigger-access'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context, Hono } from 'hono'
@@ -25,49 +28,129 @@ export async function ownTrigger(
   triggerId: string,
   actor: TriggerActorContext,
   level: TriggerAccessLevel,
-): Promise<string> {
+): Promise<ItemScope> {
   const trigger = await agentTriggers().findOne({ _id: parseTriggerId(triggerId) })
 
   if (
     !trigger ||
     trigger.userId !== actor.userId ||
+    trigger.teamId !== actor.teamId ||
     (trigger.targetSessionId && isHiddenSession(trigger.targetSessionId))
   )
     throw new AppError(404, 'not_found', 'Trigger not found')
   await assertTriggerAccess(trigger, actor, level)
 
-  return trigger._id.toHexString()
+  return {
+    triggerId: trigger._id.toHexString(),
+    userId: actor.userId,
+    teamId: actor.teamId,
+    sessionId: trigger.targetSessionId,
+  }
 }
 
-export async function listItems(triggerId: string) {
-  const rows = await triggerItems()
-    .find({ triggerId })
-    .sort({ seenAt: -1, key: 1 })
-    .limit(LISTED)
-    .toArray()
+const within = (scope: ItemScope) => ({
+  triggerId: scope.triggerId,
+  userId: scope.userId,
+  teamId: scope.teamId ?? { $exists: false },
+  sessionId: scope.sessionId ?? { $exists: false },
+  deleteAt: { $gt: new Date() },
+})
+
+async function jobsOf(rows: readonly TriggerItem[], scope: ItemScope) {
+  const ids = rows.flatMap(({ jobId }) => jobId ?? [])
+
+  if (!ids.length || !scope.sessionId) return new Map()
   const jobs = await agentConversations()
     .find(
       {
-        sessionId: { $in: rows.flatMap(({ jobId }) => jobId ?? []) },
+        sessionId: { $in: ids },
+        userId: scope.userId,
+        teamId: scope.teamId,
+        parentSessionId: scope.sessionId,
         ...withoutHiddenSessions(),
       },
-      { projection: { sessionId: 1, title: 1, taskReport: 1 } },
+      {
+        projection: {
+          sessionId: 1,
+          userId: 1,
+          teamId: 1,
+          parentSessionId: 1,
+          title: 1,
+          archivedAt: 1,
+          'taskReport.status': 1,
+          'taskReport.id': 1,
+          delegation: 1,
+          projectBotId: 1,
+          mexericaProjectId: 1,
+          'claudeCodePreviewContext.activeTurnKey': 1,
+          'claudeCodePreviewContext.handedOffTurnKey': 1,
+        },
+      },
     )
     .toArray()
-  const jobOf = new Map(jobs.map((job) => [job.sessionId, job]))
-  const [latest] = await triggerItems()
-    .find({ triggerId })
-    .sort({ 'run.at': -1 })
-    .limit(1)
+
+  return new Map(jobs.map((job) => [job.sessionId, job]))
+}
+
+export async function itemQuote(scope: ItemScope, itemId: string, expected?: string) {
+  if (!expected) throw quoteUnavailable()
+  try {
+    const row = await triggerItems().findOne({ ...within(scope), _id: itemId })
+
+    if (!row?.jobId) throw quoteUnavailable()
+    const jobs = await jobsOf([row], scope)
+    const quote = await openQuote(row, jobs.get(row.jobId), expected)
+    const still = await triggerItems().findOne(
+      {
+        ...within(scope),
+        _id: itemId,
+        jobId: row.jobId,
+        'quote.version.versionId': expected,
+        'quote.ambiguous': { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    )
+
+    if (!still) throw quoteUnavailable()
+
+    return quote
+  } catch {
+    throw quoteUnavailable()
+  }
+}
+
+export async function listItems(scope: ItemScope) {
+  const filter = within(scope)
+  const rows = await triggerItems()
+    .find(filter)
+    .sort({ seenAt: -1, key: 1 })
+    .limit(LISTED)
     .toArray()
+  const jobOf = await jobsOf(rows, scope)
+  const quotes = await quoteStates(rows, jobOf, scope)
+  const [latest] = await triggerItems().find(filter).sort({ 'run.at': -1 }).limit(1).toArray()
 
   return {
-    total: await triggerItems().countDocuments({ triggerId }),
+    total: await triggerItems().countDocuments(filter),
     ...(latest
-      ? { lastRun: { at: latest.run.at, ...(await runCounts(triggerId, latest.run.id)) } }
+      ? {
+          lastRun: {
+            at: latest.run.at,
+            ...(await runCounts(scope.triggerId, latest.run.id, filter)),
+          },
+        }
       : {}),
     items: rows.map((row) => {
       const job = row.jobId ? jobOf.get(row.jobId) : undefined
+      const quote = quotes.get(row._id)
+      const jobPhase =
+        !quote || !job
+          ? undefined
+          : job.claudeCodePreviewContext?.activeTurnKey
+            ? ('working' as const)
+            : row.quote?.ended === 'completed'
+              ? ('completed' as const)
+              : undefined
 
       return {
         id: row._id,
@@ -81,15 +164,17 @@ export async function listItems(triggerId: string) {
               : ('handled' as const),
         ...(row.handledAt ? { handledAt: row.handledAt } : {}),
         ...(job ? { job: { sessionId: job.sessionId, title: job.title } } : {}),
+        ...(quote ? { quote } : {}),
+        ...(jobPhase ? { jobPhase } : {}),
       }
     }),
   }
 }
 
 /** The next run that finds the item opens a new job for it. False takes the request back. */
-export async function askAgain(triggerId: string, itemId: string, again: boolean): Promise<void> {
+export async function askAgain(scope: ItemScope, itemId: string, again: boolean): Promise<void> {
   const { matchedCount } = await triggerItems().updateOne(
-    { _id: itemId, triggerId, state: { $in: ['opened', 'failed'] } },
+    { ...within(scope), _id: itemId, state: { $in: ['opened', 'failed'] } },
     again ? { $set: { redo: true } } : { $unset: { redo: '' } },
   )
 
@@ -115,6 +200,17 @@ export function registerTriggerItemJobRoutes(
     return c.json(await listItems(await ownTrigger(c.req.param('triggerId'), actor, 'read')))
   })
 
+  routes.get('/:triggerId/items/:itemId/quote', async (c) => {
+    const actor = await triggerActor(c, c.req.query('teamId'))
+
+    if (isAgentCaller(actor)) throw quoteUnavailable()
+    const scope = await ownTrigger(c.req.param('triggerId'), actor, 'read')
+
+    c.header('Cache-Control', 'private, no-store')
+
+    return c.json(await itemQuote(scope, c.req.param('itemId'), c.req.query('versionId')))
+  })
+
   routes.patch('/:triggerId/items/:itemId', async (c) => {
     const body = await jsonObjectBody(c)
     const actor = await triggerActor(c, body.teamId ?? c.req.query('teamId'))
@@ -127,10 +223,10 @@ export function registerTriggerItemJobRoutes(
       )
     if (typeof body.again !== 'boolean')
       throw new AppError(400, 'invalid_request', 'again must be true or false')
-    const triggerId = await ownTrigger(c.req.param('triggerId'), actor, 'manage')
+    const scope = await ownTrigger(c.req.param('triggerId'), actor, 'manage')
 
-    await askAgain(triggerId, c.req.param('itemId'), body.again)
+    await askAgain(scope, c.req.param('itemId'), body.again)
 
-    return c.json(await listItems(triggerId))
+    return c.json(await listItems(scope))
   })
 }

@@ -216,7 +216,7 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     await closeDb()
   })
 
-  test('off, nothing is announced and every route answers 404', async () => {
+  test('the area and project rule capabilities are announced only while the area is on', async () => {
     const { call } = harness()
 
     config.projectsArea = false
@@ -245,6 +245,8 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
       projectsArea: 1,
       projectBot: 1,
       projectRules: 1,
+      projectRuleExpiry: 1,
+      projectRuleReceipt: 1,
     })
   })
 

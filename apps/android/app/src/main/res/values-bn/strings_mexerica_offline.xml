@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">ডেলিভারি অনিশ্চিত</string>
     <string name="mexerica_offline_not_sent">বার্তা পাঠানো হয়নি</string>
     <string name="mexerica_offline_try_now">এখন চেষ্টা করুন</string>
+    <string name="mexerica_offline_read">বার্তা দেখুন</string>
+    <string name="mexerica_offline_read_first">প্রথম অপেক্ষমাণ বার্তাটি দেখুন</string>
 </resources>

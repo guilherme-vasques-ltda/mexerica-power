@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createElement } from 'react'
+import { act, createElement, StrictMode } from 'react'
 
 import type { LocalRuntimeState } from '../../api/device-types'
 import type { ConnectAiLink } from '../../mexerica/connect-ai/links'
@@ -238,4 +238,36 @@ test('shows a plain retryable error, never the raw message, when team creation f
   await view.click('Talk to Berga')
   assert.deepEqual(view.finished, [['team-1', 'berga-chat-1']])
   await view.unmount()
+})
+
+test('replaying the onboarding effect resolves a new workspace only once', async () => {
+  let resolutions = 0
+
+  resolveTeamResult = async () => {
+    resolutions++
+
+    return 'team-1'
+  }
+  const host = dom.document.createElement('div')
+  const root = createRoot(host as unknown as HTMLElement)
+
+  try {
+    await act(async () =>
+      root.render(
+        createElement(
+          StrictMode,
+          null,
+          createElement(WakeBergaStep, {
+            userId: 'user-1',
+            onCreateWorkspace: async () => ({ id: 'team-1' }) as never,
+            onFinish: () => {},
+          }),
+        ),
+      ),
+    )
+    await settle()
+    assert.equal(resolutions, 1)
+  } finally {
+    await act(async () => root.unmount())
+  }
 })

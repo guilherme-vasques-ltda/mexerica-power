@@ -44,7 +44,7 @@ import { setupTokenRevocationIndexes } from '@/lib/internal-token/revocation'
 import { setupLarkAgentIndexes } from '@/lib/lark/agent-bot'
 import { setupTeamMcpServerIndexes } from '@/lib/mcp/team-servers'
 import { setupNativeAuthIndexes } from '@/lib/native-auth'
-import { setupMcpOAuthIndexes } from '@/lib/oauth/store'
+import { setupMcpConnectionIndexes } from '@/lib/oauth/connections'
 import { logEvent } from '@/lib/observability'
 import { setupPushDeviceIndexes } from '@/lib/push/devices'
 import { setupLiveActivityIndexes } from '@/lib/push/live-activity-store'
@@ -58,6 +58,7 @@ import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
+import { setUpVoiceRequestIndexes } from '@/mexerica/voice/relay/call-requests'
 import { setupSkybergaChatIndex } from '@/mexerica/skyberga/chat'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
@@ -68,8 +69,7 @@ import { setupTriggerItemIndexes } from '@/mexerica/item-jobs/store'
 import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupInitiativeIndexes } from '@/mexerica/bot-initiative/store'
-import { setupLoopIndexes } from '@/mexerica/loops/store'
-import { setupScheduledCheckIndexes } from '@/mexerica/scheduled-gate/once/store'
+import { scheduledCheckGroups } from '@/mexerica/scheduled-check-indexes'
 import { setupConversationRewindIndexes } from '@/mexerica/rewind/store'
 import { setupAutomationPermissionIndexes } from '@/mexerica/automation-permissions/store'
 import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/state'
@@ -136,14 +136,14 @@ export async function setupIndexes(): Promise<void> {
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
     ['skyberga-chat', setupSkybergaChatIndex],
+    ['voice-requests', setUpVoiceRequestIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-trigger-items', setupTriggerItemIndexes],
-    ['mexerica-loops', setupLoopIndexes],
+    ...scheduledCheckGroups,
     ['mexerica-bot-initiative', setupInitiativeIndexes],
     ['mexerica-held-messages', setupHeldMessageIndexes],
-    ['mexerica-scheduled-checks', setupScheduledCheckIndexes],
     ['mexerica-gate-reads-state', setupGateReadsStateIndexes],
     ['mexerica-automation-permissions', setupAutomationPermissionIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],
@@ -161,7 +161,7 @@ export async function setupIndexes(): Promise<void> {
     ['download-link-email', setupDownloadLinkEmailIndexes],
     ['native-auth', setupNativeAuthIndexes],
     ['social-auth', setupSocialAuthIndexes],
-    ['mcp-oauth', setupMcpOAuthIndexes],
+    ['mcp-oauth', setupMcpConnectionIndexes],
     ['cli-tokens', setupCliTokenIndexes],
     ['user-sessions', setupUserSessionIndexes],
     ['mexerica-sign-in-events', () => setupSignInEvents()],

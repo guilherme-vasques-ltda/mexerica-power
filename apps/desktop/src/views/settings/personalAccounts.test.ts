@@ -1,9 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { MICROSOFT_PROVIDERS, isTeamScoped } from '../../types/personal-credentials.ts'
 
-import { PERSONAL_CATEGORY, credentialsFor, disconnectCopy } from './personalAccounts.ts'
+import {
+  MULTI_ACCOUNT_PROVIDERS,
+  PERSONAL_CATEGORY,
+  credentialsFor,
+  disconnectCopy,
+} from './personalAccounts.ts'
 
 import type { PersonalCredentialProvider } from '../../types/personal-credentials.ts'
 
@@ -49,6 +55,7 @@ test('Google and Microsoft accounts are team-scoped, the others are not', () => 
 
 test('a Microsoft account belongs to its team alone', () => {
   for (const provider of MICROSOFT) {
+    assert.ok(MULTI_ACCOUNT_PROVIDERS.includes(provider))
     const list = [account('m', provider, 't1')]
 
     assert.equal(credentialsFor(list, provider, 't2').length, 0, provider)
@@ -72,4 +79,18 @@ test('the Google disconnect sentence is only for Google; Microsoft gets the neut
   }
   assert.equal(disconnectCopy('github'), 'account')
   assert.equal(disconnectCopy('linear'), 'account')
+})
+
+test('two unidentified Microsoft accounts have distinct labels and need a team', () => {
+  const list = ['00000001', '00000002'].map((id) => ({
+    ...account(id, 'outlook', 'a'),
+    login: 'Microsoft account',
+  }))
+
+  assert.deepEqual(
+    credentialsFor(list, 'outlook', 'a').map((c) => c.login),
+    ['Microsoft account · 00000001', 'Microsoft account · 00000002'],
+  )
+  assert.deepEqual(credentialsFor(list, 'outlook', undefined), [])
+  assert.equal(list[0]?.login, 'Microsoft account')
 })

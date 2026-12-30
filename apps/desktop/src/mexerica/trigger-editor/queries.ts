@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { NOW } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences'
 import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
@@ -33,6 +34,22 @@ export const triggerItemsQuery = (teamId: string, id: string) =>
     queryKey: queryKeys.triggerItems(teamId, id),
     queryFn: () => api.agentTriggerItems(id, teamId),
     refetchOnMount: 'always' as const,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((item) => item.quote?.status === 'pending') ? 5_000 : false,
+  })
+
+export const triggerQuoteQuery = (
+  teamId: string,
+  triggerId: string,
+  itemId: string,
+  versionId: string,
+) =>
+  queryOptions({
+    queryKey: queryKeys.triggerQuote(teamId, triggerId, itemId, versionId),
+    queryFn: () => api.agentTriggerQuote(triggerId, itemId, versionId, teamId),
+    ...NOW,
+    gcTime: 0,
+    retry: false,
   })
 
 export function useItemAgain(teamId: string, triggerId: string) {
@@ -82,6 +99,7 @@ export function useUpdateTrigger(teamId: string) {
             timeoutSeconds: updated.timeoutSeconds,
             stopPoints: updated.stopPoints,
             itemJobs: updated.itemJobs,
+            requireQuote: updated.requireQuote,
             notifyMode: updated.notifyMode,
             newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,

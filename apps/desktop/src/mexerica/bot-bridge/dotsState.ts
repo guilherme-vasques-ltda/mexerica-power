@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { locale, t } from '../../i18n/index.ts'
+import { timeZoneName } from '../../lib/time-zone-name.ts'
 
 import { ago } from './connectionState.ts'
 import { deliveryText } from './deliveryText.ts'
@@ -47,17 +48,8 @@ export function missedCheckIn(
 
   return undefined
 }
-/** A time zone as the person reads it in their language ("Horário de Brasília"). */
 export function zonePlace(timeZone: string) {
-  try {
-    return (
-      new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'longGeneric' })
-        .formatToParts(0)
-        .find((part) => part.type === 'timeZoneName')?.value ?? timeZone
-    )
-  } catch {
-    return timeZone
-  }
+  return timeZoneName(timeZone, locale)
 }
 
 /** The connector's name in the other app: one per connection, so two never get mixed up. */

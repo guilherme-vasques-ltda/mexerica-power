@@ -1,0 +1,200 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+
+import { ProjectError } from './client'
+import {
+  confirmDecision,
+  decisionKey,
+  previewDecision,
+  refreshProjectWiki,
+} from './decision-queries'
+import { DecisionFields, DecisionInput } from './DecisionFields'
+import { DecisionReview } from './DecisionReview'
+
+import type { DecisionScope } from './decision-queries'
+import type {
+  DecisionOperation,
+  DecisionPreview,
+  DecisionProposal,
+  DecisionRevision,
+} from '../../../shared/mexerica/project-decisions'
+
+type Preview = Extract<DecisionPreview, { status: 'preview' }>
+type Edit = Extract<DecisionProposal, { action: 'edit' }>
+type Props = {
+  scope: DecisionScope
+  decisionId?: string
+  current?: DecisionRevision
+  restoreVersion?: number
+  initialSubject?: string
+  onClose: () => void
+  onSaved?: (id: string) => void
+}
+
+export function DecisionEditor({
+  scope,
+  decisionId,
+  current,
+  restoreVersion,
+  initialSubject,
+  onClose,
+  onSaved,
+}: Props) {
+  const old = current?.decision
+  const [subject, setSubject] = useState(old?.subject ?? initialSubject ?? '')
+  const [summary, setSummary] = useState(old?.summary ?? '')
+  const [responsible, setResponsible] = useState(old?.responsible ?? '')
+  const [reason, setReason] = useState('')
+  const [operations, setOperations] = useState<DecisionOperation[]>([])
+  const [review, setReview] = useState<{ result: Preview; proposal: DecisionProposal }>()
+  const [renewed, setRenewed] = useState(false)
+  const save = useMutation(
+    {
+      mutationFn: ({ proposal, receipt }: { proposal: DecisionProposal; receipt?: string }) =>
+        receipt ? confirmDecision(scope, proposal, receipt) : previewDecision(scope, proposal),
+      onSuccess: async (result, { proposal, receipt }) => {
+        if (result.status === 'preview') {
+          setRenewed(Boolean(receipt))
+          setReview({ result, proposal })
+
+          return
+        }
+        await refreshProjectWiki(scope)
+        if (result.status === 'unchanged') toast.info(t('This decision is already current.'))
+        onSaved?.(result.id)
+        onClose()
+      },
+      onError: async (error: unknown) => {
+        if (error instanceof ProjectError && (error.status === 403 || error.status === 404)) {
+          onClose()
+          await queryClient.invalidateQueries({ queryKey: decisionKey(scope) })
+        }
+        setReview(undefined)
+        toast.apiError(t('Could not save the decision'), error, {
+          fallback: t('Check your connection and try again.'),
+        })
+      },
+    },
+    queryClient,
+  )
+
+  const clean = (value: string, prior = '') =>
+    value.trim() && value.trim() !== prior ? value.trim() : undefined
+  const summaryChange = clean(summary, old?.summary)
+  const responsibleChange = clean(responsible, old?.responsible)
+  const edit: Edit = {
+    action: 'edit',
+    subject: subject.trim(),
+    reason: reason.trim(),
+    decisionId,
+    conditions: operations,
+    ...(summaryChange ? { summary: summaryChange } : {}),
+    ...(responsibleChange ? { responsible: { action: 'set', value: responsibleChange } } : {}),
+  }
+  const title = restoreVersion
+    ? t('Restore version')
+    : decisionId
+      ? t('Edit decision')
+      : t('New decision')
+  const proposal: DecisionProposal =
+    restoreVersion && decisionId
+      ? {
+          action: 'restore',
+          subject: edit.subject,
+          reason: edit.reason,
+          decisionId,
+          restoreVersion,
+        }
+      : edit
+
+  const canPreview =
+    Boolean(proposal.subject && proposal.reason) &&
+    !operations.some(
+      (item) =>
+        item.action === 'set' && item.condition.kind === 'text' && !item.condition.value.trim(),
+    )
+
+  return (
+    <Modal
+      title={title}
+      open
+      onClose={save.isPending ? undefined : onClose}
+      closeOnBackdrop={false}
+      width={620}
+      scrollResetKey={review ? 'preview' : 'edit'}
+      footer={
+        <ModalFooter>
+          {review && (
+            <Button
+              variant="secondary"
+              disabled={save.isPending}
+              onClick={() => setReview(undefined)}
+            >
+              {t('Back')}
+            </Button>
+          )}
+          <Button
+            disabled={save.isPending || (!review && !canPreview)}
+            onClick={() =>
+              review
+                ? save.mutate({ proposal: review.proposal, receipt: review.result.receipt })
+                : save.mutate({ proposal })
+            }
+          >
+            {review ? t('Confirm decision') : t('Preview')}
+          </Button>
+        </ModalFooter>
+      }
+    >
+      <ModalBody className="space-y-3">
+        {review ? (
+          <DecisionReview
+            scope={scope}
+            preview={review.result}
+            proposal={review.proposal}
+            renewed={renewed}
+            busy={save.isPending}
+            onPreview={(change) => save.mutate({ proposal: change })}
+          />
+        ) : (
+          <>
+            {!old && (
+              <DecisionInput
+                label={t('Subject')}
+                value={subject}
+                onChange={setSubject}
+                limit={100}
+              />
+            )}
+            {old && <p className="font-semibold">{old.subject}</p>}
+            {!restoreVersion && (
+              <>
+                <DecisionInput
+                  label={t('Summary')}
+                  value={summary}
+                  onChange={setSummary}
+                  limit={500}
+                />
+                <DecisionInput
+                  label={t('Responsible')}
+                  value={responsible}
+                  onChange={setResponsible}
+                  limit={100}
+                />
+                <DecisionFields before={current} operations={operations} onChange={setOperations} />
+              </>
+            )}
+            <DecisionInput label={t('Reason')} value={reason} onChange={setReason} limit={300} />
+          </>
+        )}
+      </ModalBody>
+    </Modal>
+  )
+}

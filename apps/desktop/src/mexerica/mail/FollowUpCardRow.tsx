@@ -173,7 +173,7 @@ export function FollowUpCardRow({
 
   return (
     <>
-      <FollowUpTiming item={item} now={now} deadlineId={deadlineId}>
+      <FollowUpTiming item={item} now={now} deadlineId={deadlineId} teamId={scope.teamId}>
         <div className="min-w-0 space-y-0.5">
           <Button
             ref={opener}

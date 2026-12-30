@@ -60,7 +60,7 @@ export const projectListQuery = (teamId: string, userId: string) =>
  * The team's projects this person sees. An old server, a signed-out window or a failed check all
  * read as none, so the Tasks list is the one it always was.
  */
-function useProjectList(teamId: string | undefined) {
+export function useProjectCatalog(teamId: string | undefined) {
   const userId = useCurrentUser()?.id ?? ''
   const ready = Boolean(teamId && userId)
   const check = useQuery(
@@ -70,16 +70,20 @@ function useProjectList(teamId: string | undefined) {
   const enabled = ready && check.data?.projects === true
   const list = useQuery({ ...projectListQuery(teamId ?? '', userId), enabled }, queryClient)
 
-  return { projects: enabled ? (list.data ?? []) : [], loading: check.isLoading || list.isLoading }
+  return {
+    projects: enabled ? (list.data ?? []) : [],
+    loading: check.isLoading || list.isLoading,
+    complete: enabled && list.isSuccess && !list.isPlaceholderData,
+  }
 }
 
 export function useServerProjects(teamId: string | undefined): ServerProject[] {
-  return useProjectList(teamId).projects
+  return useProjectCatalog(teamId).projects
 }
 
 /** One of the team's projects, and whether the list that holds it is still on its way. */
 export function useServerProject(teamId: string, projectId: string) {
-  const { projects, loading } = useProjectList(teamId)
+  const { projects, loading } = useProjectCatalog(teamId)
 
   return { project: projects.find((item) => item.id === projectId), loading }
 }
@@ -128,6 +132,9 @@ export const projectNotesQuery = (
   queryOptions({
     queryKey: [...projectKeys.all(teamId, userId), 'notes', projectId, state] as const,
     queryFn: () => listNotes(teamId, projectId, state),
+    gcTime: 0,
+    refetchInterval: 30000,
+    retry: false,
   })
 
 export function refreshProjects(teamId: string, userId: string) {

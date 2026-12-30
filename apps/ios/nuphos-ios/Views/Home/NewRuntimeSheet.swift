@@ -28,6 +28,8 @@ struct NewRuntimeSheet: View {
     @State private var name = ""
     /// Mexerica: the Connect your AI card this runtime is added for.
     @State private var card: ConnectAiCards.Card?
+    /// Mexerica: all of them until the server says it limits the models here.
+    @State private var cards = ConnectAiCards.cards
     @State private var created: Created?
     @State private var busy = false
     @State private var error: String?
@@ -49,6 +51,7 @@ struct NewRuntimeSheet: View {
             }
         }
         .interactiveDismissDisabled(busy || created != nil)
+        .task { cards = ConnectAiCards.offered(try? await NuphosAPI.botCapabilities(token: store.token)) }
     }
 
     // MARK: - Provider
@@ -69,7 +72,7 @@ struct NewRuntimeSheet: View {
                 Section { Label(error, image: "lucide-triangle-alert").foregroundStyle(.red).font(.footnote) }
             }
             Section {
-                ForEach(ConnectAiCards.cards, id: \.id) { card in
+                ForEach(cards, id: \.id) { card in
                     Button { chooseCard(card) } label: { cardRow(card) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("connect-ai-card-\(card.id)")

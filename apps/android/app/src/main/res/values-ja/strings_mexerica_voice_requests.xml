@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">通話での依頼</string>
+    <string name="voice_requests_loading">読み込み中…</string>
+    <string name="voice_requests_empty">まだ何もありません</string>
+    <string name="voice_requests_queued">待機中</string>
+    <string name="voice_requests_delivered">納品済み</string>
+    <string name="voice_requests_response">レスポンス</string>
+    <string name="voice_requests_result">結果を見る</string>
+    <string name="voice_requests_clear">履歴を消去</string>
+</resources>

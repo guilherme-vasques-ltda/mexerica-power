@@ -192,6 +192,14 @@ class MexericaHomeTest {
         assertNull(SearchText.match("Pedidos", "  "))
     }
 
+    @Test fun addingTheSearchQuestionKeepsTheDraftAndDoesNotDuplicateTheQuestion() {
+        val question = "Find this for me: Aurora"
+        assertEquals(question, SearchText.addingBergaQuestion("", question))
+        assertEquals("My draft  \n$question", SearchText.addingBergaQuestion("My draft  ", question))
+        assertEquals("My draft\n$question", SearchText.addingBergaQuestion("My draft\n", question))
+        assertEquals("My draft\n$question\nAnother line", SearchText.addingBergaQuestion("My draft\n$question\nAnother line", question))
+    }
+
     @Test fun recentSearchesStayUniqueAndShort() {
         var list = emptyList<String>()
         (1..10).forEach { list = RecentSearches.remember(list, "q$it") }

@@ -73,3 +73,115 @@ export function openCodeShellPolicy(sessionConfig, runtimeEnv = {}) {
     }),
   }
 }
+
+// OpenCode applies the last matching rule, then the agent's own rules. Preserve
+// local denials in both layers, including resource patterns such as "deploy *".
+const action = (value) => ['allow', 'ask', 'deny'].includes(value)
+function rules(value) {
+  if (value === undefined) return {}
+  if (action(value)) return { '*': value }
+  if (
+    !isObject(value) ||
+    Object.values(value).some(
+      (rule) => !action(rule) && !(isObject(rule) && Object.values(rule).every(action)),
+    )
+  )
+    throw new Error('Invalid OpenCode permission configuration.')
+  return value
+}
+
+function matches(pattern, tool) {
+  const source = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replaceAll('*', '.*')
+    .replaceAll('?', '.')
+    .replace(/ \.\*$/, '( .*)?')
+  return new RegExp(`^${source}$`, 's').test(tool)
+}
+
+function restricted(entries, fallback = 'ask') {
+  const denied = new Set()
+  for (const [, rule] of entries) {
+    if (rule === 'deny') return 'deny'
+    if (isObject(rule)) {
+      for (const [resource, effect] of Object.entries(rule))
+        if (effect === 'deny') denied.add(resource)
+    }
+  }
+  if (denied.has('*')) return 'deny'
+  if (!denied.size) return fallback
+  return Object.fromEntries([['*', fallback], ...Array.from(denied, (name) => [name, 'deny'])])
+}
+
+function last(map, key, value) {
+  delete map[key]
+  map[key] = value
+}
+
+function protect(permission, entries, servers, shell, agent) {
+  const result = { ...rules(permission) }
+  // Normalize names as OpenCode does. Install all server defaults before any
+  // exceptions so overlapping server names cannot erase a local restriction.
+  const prefixes = servers
+    .map((name) => name.replace(/[^\w-]/g, '_') + '_')
+    .filter((prefix) => !['nuphos-tools_', 'nuphos-credentials_'].includes(prefix))
+  const defaults = entries.filter(([key]) => /^\*+$/.test(key))
+  for (const prefix of prefixes) last(result, prefix + '*', restricted(defaults))
+  const affected = new Set(
+    entries
+      .map(([key]) => key)
+      .filter((key) => {
+        const start = key.split(/[*?]/)[0]
+        return (
+          !/^\*+$/.test(key) &&
+          prefixes.some(
+            (prefix) => start.startsWith(prefix) || (/[*?]/.test(key) && prefix.startsWith(start)),
+          )
+        )
+      }),
+  )
+  for (const key of affected) {
+    const decision = restricted(
+      entries.filter(([pattern]) => pattern === key || matches(pattern, key)),
+    )
+    // Only replay denials. A server default already converts any earlier allow to ask.
+    if (decision === 'ask') continue
+    if (isObject(decision) && !prefixes.some((prefix) => key === prefix + '*')) delete decision['*']
+    last(result, key, decision)
+  }
+  for (const tool of ['edit', 'webfetch', ...SHELL_KEYS]) {
+    const isShell = SHELL_KEYS.includes(tool)
+    const blocked =
+      (isShell && shell === 'deny') || (tool === 'edit' && ['plan', 'explore'].includes(agent))
+    const targets = isShell ? SHELL_KEYS : [tool]
+    last(
+      result,
+      tool,
+      blocked
+        ? 'deny'
+        : restricted(entries.filter(([key]) => targets.some((name) => matches(key, name)))),
+    )
+  }
+  return result
+}
+
+export function openCodeSessionPolicy(session, env, servers = []) {
+  let source
+  try {
+    source = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
+  } catch {
+    throw new Error('Unreadable OpenCode configuration.')
+  }
+  if (!isObject(source) || (source.agent !== undefined && !isObject(source.agent)))
+    throw new Error('Invalid OpenCode configuration.')
+  const policy = openCodeShellPolicy(session, env)
+  const config = JSON.parse(policy.OPENCODE_CONFIG_CONTENT)
+  const entries = Object.entries(rules(source.permission))
+  const shell = env[OPENCODE_SHELL_ENV] === 'ask' ? 'ask' : 'deny'
+  config.permission = protect(config.permission, entries, servers, shell)
+  for (const [name, agent] of Object.entries(config.agent)) {
+    const own = Object.entries(rules(source.agent?.[name]?.permission))
+    agent.permission = protect(agent.permission, [...entries, ...own], servers, shell, name)
+  }
+  return { ...policy, OPENCODE_CONFIG_CONTENT: JSON.stringify(config) }
+}

@@ -160,7 +160,7 @@ import { whatsappRoutes } from '@/routes/whatsapp'
 import type { AdminVars } from '@/routes/admin/auth'
 import type { Context } from 'hono'
 
-export { websocket } from 'hono/bun'
+export { websocket } from '@/lib/websocket'
 
 configureTurnRunner(agentRoutes)
 registerSlackDecisionCardHooks()

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Audit journal verifier. Recomputes the tamper-evident chains end to end and
 // reports in plain language.
 //
@@ -25,6 +26,8 @@ import {
   sha256Hex,
   verifyConversationChain,
 } from '../src/lib/journal'
+import { eventFromDoc } from '../src/lib/journal/append'
+import { chainOf } from '../src/mexerica/agent-journal/chain'
 
 import { verifySealedSegments } from './journal-verify-segments'
 
@@ -58,16 +61,19 @@ async function verifyHotChains(): Promise<Map<string, AuditEvent[]>> {
 
   for (const sessionId of sessionIds.sort()) {
     const docs = await journal.find({ sessionId }).sort({ seq: 1 }).toArray()
-    const events = docs.map((doc) => {
-      const { sessionId: _s, _id, ...event } = doc as JournalDoc & { _id?: unknown }
-
-      return event as AuditEvent
-    })
+    const { docs: kept, erased, startsAfter } = chainOf(docs)
+    const events = kept.map(eventFromDoc)
 
     bySession.set(sessionId, events)
     checkedEvents += events.length
-    const result = verifyConversationChain(events)
+    const result = verifyConversationChain(events, { resumeFrom: startsAfter, erased })
 
+    if (startsAfter)
+      console.log(`note: conversation ${sessionId}: nothing kept up to seq ${startsAfter.seq}`)
+    if (erased.length > 0)
+      console.log(
+        `note: conversation ${sessionId}: ${erased.length} event(s) erased with an account`,
+      )
     for (const violation of result.violations) {
       report('HARD', `conversation ${sessionId}`, `seq ${violation.seq}: ${violation.message}`)
     }

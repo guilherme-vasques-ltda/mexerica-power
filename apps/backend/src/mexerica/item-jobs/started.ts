@@ -10,6 +10,8 @@ import {
 import { hasActiveAgentRunForSession, localSessionHasWork } from '@/lib/agent/run-admission'
 import { redisEnabled } from '@/lib/redis'
 
+import type { JobReport, TriggerItem } from './item'
+
 /** `made`: the job is known to have existed, so one that is gone was deleted and tells nothing. */
 type Job = { jobId: string; userId: string; made: boolean }
 
@@ -50,4 +52,18 @@ export async function jobBegan({ jobId, userId, made }: Job): Promise<'yes' | 'n
 
   // Asked again: a store that stopped answering meanwhile made the queue look empty.
   return job.claudeCodePreview === undefined && (await seesAll()) ? 'no' : 'unknown'
+}
+
+/** How the jobs of these items ended, as they reported it. */
+export async function jobReports(rows: readonly (TriggerItem | null)[]) {
+  const ids = rows.flatMap((row) => row?.jobId ?? [])
+  const jobs = ids.length
+    ? await agentConversations()
+        .find({ sessionId: { $in: ids } }, { projection: { sessionId: 1, taskReport: 1 } })
+        .toArray()
+    : []
+
+  return new Map<string, JobReport>(
+    jobs.flatMap((job) => (job.taskReport ? [[job.sessionId, job.taskReport.status]] : [])),
+  )
 }

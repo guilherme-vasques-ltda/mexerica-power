@@ -4,6 +4,8 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
 import { meterVoiceCall } from '@/mexerica/metering/sources'
+import { canSeeProject } from '@/mexerica/projects/access'
+import { mongoProjectStore } from '@/mexerica/projects/store'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
@@ -15,6 +17,7 @@ import { callPersona } from './persona'
 import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
+import type { VoiceKeyStore } from '../keys'
 import type { AsPerson } from './ask'
 import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 import type { CallSummary } from './call'
@@ -34,6 +37,8 @@ import type { Context } from 'hono'
 
 export type AuthContext = Context<{ Variables: AuthVariables }>
 
+type CallDestination = { teamId?: string; projectId?: string; destination?: string }
+
 export type RelayDeps = {
   /**
    * Refuses unless the person owns the conversation and may write in it; answers the team it was
@@ -43,8 +48,8 @@ export type RelayDeps = {
   conversation: (
     c: AuthContext,
     sessionId: string,
-    opened?: { teamId?: string },
-  ) => Promise<string | undefined>
+    opened?: Pick<CallTicket, 'sessionId' | 'teamId' | 'projectId'>,
+  ) => Promise<CallDestination>
   shuttingDown: () => boolean
   /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
   log: (
@@ -104,7 +109,15 @@ export const defaultRelayDeps: RelayDeps = {
     if (conversation.userId !== userId || !(await canReplyIn(conversation, userId)))
       throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 
-    return teamId
+    const projectId = conversation.mexericaProjectId
+    const inaccessible = () => new AppError(404, 'not_found', 'Conversation not found')
+
+    if (opened?.sessionId === sessionId && opened.projectId !== projectId) throw inaccessible()
+    const project = teamId && projectId ? await mongoProjectStore.get(teamId, projectId) : null
+
+    if (projectId && (!project || !canSeeProject(project, userId))) throw inaccessible()
+
+    return { teamId, projectId, destination: (project?.name || conversation.title)?.slice(0, 200) }
   },
   shuttingDown: isShuttingDown,
   chat: conversationBridge,
@@ -118,6 +131,23 @@ export const defaultRelayDeps: RelayDeps = {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },
   meter: (ticket, summary) => meterVoiceCall(ticket, summary, new Date()),
+}
+
+/** A receipt read or deletion may not fall back to personal scope or reveal another owner's chat. */
+export async function voiceReceiptScope(c: AuthContext, sessionId: string) {
+  const { teamId, projectId } = await defaultRelayDeps
+    .conversation(c, sessionId)
+    .catch((error: unknown) => {
+      if (error instanceof AppError && error.status === 403)
+        throw new AppError(404, 'not_found', 'Conversation not found')
+      throw error
+    })
+  const expectedTeam = readTeamIdCandidate(c)
+
+  if (expectedTeam && teamId !== expectedTeam)
+    throw new AppError(404, 'not_found', 'Conversation not found')
+
+  return { sessionId, teamId, projectId, userId: c.get('userId') }
 }
 
 /**
@@ -154,4 +184,14 @@ export function watchSignIn(
   return () => {
     opening.abort()
   }
+}
+
+/** The person's working key for this provider, or a refusal that asks for one. */
+export async function savedKey(store: VoiceKeyStore, userId: string, provider: VoiceProvider) {
+  const stored = await store.get(userId, provider)
+
+  if (stored?.status !== 'ok')
+    throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
+
+  return stored
 }

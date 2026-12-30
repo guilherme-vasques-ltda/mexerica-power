@@ -55,7 +55,7 @@ function towerRequest(base: string, op: Op<'tower'>): BergaHttpRequest {
 function answerRequest(base: string, op: Op<'answer'>): BergaHttpRequest {
   const accept: unknown = op.accept
 
-  if (typeof accept !== 'boolean') throw new Error('Invalid answer')
+  if (typeof accept !== 'boolean' && accept !== 'draft') throw new Error('Invalid answer')
 
   return { method: 'POST', path: `${base}/proposals/${segment(op.id)}/answer`, body: { accept } }
 }

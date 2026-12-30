@@ -10,7 +10,7 @@ import { SIDES } from './providers'
 
 import type { Tokens } from './providers'
 import type { GoogleFetch } from '../../google-calendar/google-http'
-import type { AccountRow, DirectGrant } from '../accounts'
+import type { AccountRow, DirectGrant, GmailRow, OutlookRow } from '../accounts'
 import type { MailAccess, SignInProvider } from '../contract'
 import type { MailScope } from '../plugin'
 import type { Filter } from 'mongodb'
@@ -42,13 +42,25 @@ const refuse = (row: AccountRow, { version }: DirectGrant) =>
     },
   )
 
+// A fresh sign-in can reuse the address and account id. Token renewal alone keeps the revision.
+export function outlookGrant(row: OutlookRow) {
+  return {
+    _id: row._id,
+    ownerUserId: row.ownerUserId,
+    teamId: row.teamId,
+    provider: 'outlook' as const,
+    revision: row.revision,
+    'direct.subject': row.direct.subject,
+  }
+}
+
 /**
  * The token for one request. The account is read again each time, so one removed, switched back or
  * without this permission stops here. One renewal at a time, kept only if nothing changed meanwhile.
  * `rejected` is a token the provider no longer takes, whatever its date says.
  */
 export async function tokenFor(
-  account: Pick<AccountRow, '_id' | 'teamId' | 'ownerUserId'> & { provider: SignInProvider },
+  account: OutlookRow | Pick<GmailRow, '_id' | 'teamId' | 'ownerUserId' | 'provider'>,
   access: MailAccess,
   deps: SignInDeps = {},
   rejected?: string,
@@ -63,7 +75,11 @@ export async function tokenFor(
     const client = side.client()
 
     if (!client) throw side.off()
-    const row = await mailAccounts().findOne({ ...owned(scope), _id: account._id })
+    const row = await mailAccounts().findOne(
+      account.provider === 'outlook'
+        ? outlookGrant(account)
+        : { ...owned(scope), _id: account._id },
+    )
     const direct = row?.provider === account.provider ? row.direct : undefined
 
     if (!row || !direct?.secret) throw mailErrors.signInAgain()

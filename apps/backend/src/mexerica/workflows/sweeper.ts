@@ -3,6 +3,7 @@
 import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
+import { runConfirmationWait } from './confirmation/advance'
 import { applyStageOutcome, enterApproval } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
 import { runStage, setStageRunners } from './ports'
@@ -110,11 +111,15 @@ async function executeRunning(now: Date): Promise<number> {
   let executed = 0
 
   for (const run of running) {
-    if (run.stageDeadlineAt && run.stageDeadlineAt.getTime() <= now.getTime()) continue
     const stage = run.definitionSnapshot.stages[run.stageIndex]
 
     if (!stage) continue
     try {
+      if (stage.kind === 'confirmation_wait') {
+        if (await runConfirmationWait(run, stage, now)) executed += 1
+        continue
+      }
+      if (run.stageDeadlineAt && run.stageDeadlineAt.getTime() <= now.getTime()) continue
       if (stage.kind === 'human_approval') {
         const result = enterApproval(run, run.definitionSnapshot, now)
 
@@ -169,6 +174,12 @@ async function timeoutStages(now: Date): Promise<number> {
 
   for (const run of due) {
     try {
+      const stage = run.definitionSnapshot.stages[run.stageIndex]
+
+      if (stage?.kind === 'confirmation_wait') {
+        if (await runConfirmationWait(run, stage, now)) moved += 1
+        continue
+      }
       const result = applyStageOutcome(run, run.definitionSnapshot, 'retry', now, 'timeout')
 
       if (!result.ok) continue

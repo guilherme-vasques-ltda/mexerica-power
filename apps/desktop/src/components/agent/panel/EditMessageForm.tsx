@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
+import { isImeEscape } from '../../../lib/imeEscape'
 import { t } from '../../../i18n'
 import { Button } from '../../ui/button'
 import { InputGroup, InputGroupInput } from '../../ui/input-group'
@@ -34,11 +35,13 @@ export function EditMessageForm({
         aria-label={t('Edit message')}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
           if (event.key === 'Escape') {
+            event.stopPropagation()
+            if (isImeEscape(event.nativeEvent)) return
             event.preventDefault()
             onCancel()
           }
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
             if (trimmed) onSend(trimmed)

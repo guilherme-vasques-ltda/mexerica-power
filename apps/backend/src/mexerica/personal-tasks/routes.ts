@@ -18,6 +18,7 @@ type Deps = {
   enabled: (owner: Owner) => boolean
   /** Time set aside in the Agenda; off, it is neither offered nor read nor written. */
   blocks?: () => boolean
+  completionNotices?: () => boolean
   server: string
   service: ReturnType<typeof createPersonalTasksService>
 }
@@ -26,14 +27,20 @@ export function createPersonalTasksRoutes(
   deps: Deps = {
     enabled: personalTasksEnabled,
     blocks: () => config.mexericaPersonalTasks.blocks,
+    completionNotices: () => config.mexericaPersonalTasks.completionNotices,
     server: config.auth.publicBaseUrl,
     service: createPersonalTasksService(mongoPersonalTasks, config.auth.jwtSecret ?? ''),
   },
 ) {
   const app = new Hono<Env>()
   const blocksOn = () => deps.blocks?.() ?? true
-  const offered = ({ blocks, ...snapshot }: Snapshot) =>
-    blocks && blocksOn() ? { ...snapshot, blocks } : snapshot
+  const completionNoticesOn = () => deps.completionNotices?.() ?? false
+  const offered = ({ blocks, lists, completionNotices, ...snapshot }: Snapshot) => ({
+    ...snapshot,
+    lists: lists.map(({ createdRev: _private, ...list }) => list),
+    ...(blocks && blocksOn() ? { blocks } : {}),
+    ...(completionNotices && completionNoticesOn() ? { completionNotices } : {}),
+  })
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -62,7 +69,13 @@ export function createPersonalTasksRoutes(
     c.json({
       personalTasks: true,
       version: 1,
-      features: ['details', 'repeat', 'archive', ...(blocksOn() ? ['blocks'] : [])],
+      features: [
+        'details',
+        'repeat',
+        'archive',
+        ...(blocksOn() ? ['blocks'] : []),
+        ...(completionNoticesOn() ? ['completionNotices'] : []),
+      ],
       teamName: c.get('team').name,
     }),
   )
@@ -75,6 +88,12 @@ export function createPersonalTasksRoutes(
 
     if (!parsed.success)
       throw new AppError(400, 'invalid_request', 'Invalid personal tasks operation.')
+    if (parsed.data.kind === 'item.completion_notice' && !completionNoticesOn())
+      throw new AppError(
+        409,
+        'personal_tasks_notices_off',
+        'Completion notices are turned off here.',
+      )
     if (parsed.data.kind.startsWith('block.') && !blocksOn())
       throw new AppError(
         409,

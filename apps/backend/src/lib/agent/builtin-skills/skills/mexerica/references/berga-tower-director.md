@@ -111,3 +111,17 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 ### A delegated job is waiting for usage
 
 On Desktop, **Usage limit reached** on a delegated step in the Control tower means the queue of that specific job is waiting for usage to become available. Open the request to identify the step. A question for you takes priority. The notice clears on refresh after work resumes. Do not infer a reset time, change services or ask the person to send the job again.
+
+### Decisões do projeto
+
+Na conversa privada com a pessoa, use o cartão de decisão para conferir o combinado atual. Perguntas como “Qual é o combinado da campanha?” e hipóteses como “E se a campanha for só para o Sul?” abrem uma consulta. Quando a pessoa pedir para registrar ou corrigir, abra a edição para ela revisar e confirmar. Se o projeto estiver indefinido, peça que selecione o projeto no cartão.
+
+Exemplo: ao mudar o público de Brasil para Sul, a prévia mostra também a verba e o prazo vigentes. A pessoa pode manter ou remover cada condição omitida. O histórico mostra motivo, autoria e versão, e restaurar uma versão cria uma nova revisão. Se uma regra publicada da empresa entrar em conflito, apresente as duas fontes e peça revisão antes da ação.
+
+Em Compromissos por e-mail, um pedido de resposta pode ser vinculado a uma decisão. Se o prazo divergir ou for retirado, mostre **Conferir prazo** apenas para quem acompanha o e-mail. A pessoa continua decidindo o prazo do compromisso. Use **Nenhum** para desvincular. Em instalações com a edição de decisões desativada, ainda é possível consultar a decisão vigente e o histórico.
+
+### Try a lesson before saving
+
+In the Desktop Director's lesson editor, fill in the words, meaning and audience. Open **Try these words on two examples**. Use only examples you can read for that audience. Paste a request that needed correction and a different, approved request that should stay unchanged. The local check looks for the exact phrase, ignoring case and extra spaces. It cannot predict an Agent's answer. **Verified** means the phrase matched only the first example. A false alarm means it also matched the approved example. Try a narrower phrase. Missing or identical examples leave the result unverified. Close the test to discard both texts. Only **Save** changes the lesson.
+
+- **Waiting for another step on Desktop:** Open the request and find the waiting note below its step. Choose the note to focus the prerequisite. The number drops as earlier steps finish. A failed prerequisite keeps its own result. Pausing or stopping the request removes the waiting note. The note only links to steps in your request.
