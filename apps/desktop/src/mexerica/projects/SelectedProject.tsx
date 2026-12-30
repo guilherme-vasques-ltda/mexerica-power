@@ -72,7 +72,7 @@ export function SelectedProject({
 
   function collect(quote: QuoteSelectionTarget) {
     if (accountLeft()) return
-    if (pending.current) {
+    if (locked) {
       review(true)
 
       return
@@ -81,7 +81,15 @@ export function SelectedProject({
 
     if (!source) return
     const excerpt = quote.text.trim()
+
     if (!excerpt) return
+    const piece = {
+      id: crypto.randomUUID(),
+      messageId: quote.messageId,
+      excerpt,
+      decision: excerpt,
+      source,
+    }
 
     setSelections((current) => {
       if (
@@ -92,10 +100,7 @@ export function SelectedProject({
       )
         return current
 
-      return [
-        ...current,
-        { id: crypto.randomUUID(), messageId: quote.messageId, excerpt, decision: excerpt, source },
-      ]
+      return [...current, piece]
     })
     review(true)
   }

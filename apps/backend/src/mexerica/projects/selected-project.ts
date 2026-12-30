@@ -14,7 +14,7 @@ import { externalLinks, privateAppTask } from '../internal-audience'
 import { digest, preferences } from '../memory-control/settings'
 import { entries, indexes, terms } from '../notebooks/store'
 import { isQuoteAdherentToOriginal } from '../quote/text-adherence'
-import { carriesOutsideSpans } from '../stored-message-text'
+import { canSelectMessage } from '../wiki-source'
 
 import { canCreateProject } from './access'
 import { subjectKey } from './decision'
@@ -34,6 +34,7 @@ const excerpt = z
     decision: z.string().trim().min(1).max(NOTE_LIMITS.decision),
   })
   .strict()
+
 export const selectedProjectSchema = z
   .object({
     attemptId: z.uuid(),
@@ -47,6 +48,7 @@ export const selectedProjectSchema = z
 type Selection = z.infer<typeof selectedProjectSchema>
 const unavailable = () => new AppError(404, 'not_found', 'Selection unavailable')
 const conflict = () => new AppError(409, 'conflict', 'Selection already used')
+const characters = new Intl.Segmenter()
 
 function confirmedDecisions(input: Selection) {
   const byText = new Map(
@@ -57,11 +59,15 @@ function confirmedDecisions(input: Selection) {
   const subjects = new Set<string>()
 
   return [...byText].map(([hash, text]) => {
-    const label = [...text.split('\n')[0]!.trim()].slice(0, 90).join('')
+    const firstLine = text.split('\n', 1)[0]!.trim()
+    const label = firstLine.slice(0, characters.segment(firstLine).containing(90)?.index || 90)
     let subject = label
+    let suffix = 2
 
-    for (let suffix = 2; subjects.has(subjectKey(subject)); suffix++)
+    while (subjects.has(subjectKey(subject))) {
       subject = `${label} (${String(suffix)})`
+      suffix += 1
+    }
     const decisionSubject = subjectKey(subject)
 
     subjects.add(decisionSubject)
@@ -110,6 +116,7 @@ export async function verifySelection(actor: ProjectActor, input: Selection, dep
     throw unavailable()
 
   const texts = [name, objective, ...selections.flatMap((item) => [item.excerpt, item.decision])]
+
   if ((await redactSecrets(texts.join('\n'))).matches.length)
     throw new AppError(400, 'invalid_request', 'Remove credentials from the selections')
 
@@ -120,16 +127,7 @@ export async function verifySelection(actor: ProjectActor, input: Selection, dep
         (part) => part && typeof part === 'object' && 'type' in part && part.type === 'text',
       )
 
-      if (
-        !post ||
-        post.metadata?.guest ||
-        (post.metadata?.source && post.metadata.source !== 'nuphos') ||
-        post.signedInPostId ||
-        post.origin ||
-        post.turnKind ||
-        carriesOutsideSpans(post.metadata) ||
-        !isQuoteAdherentToOriginal(item.excerpt, text)
-      )
+      if (!post || !canSelectMessage(post) || !isQuoteAdherentToOriginal(item.excerpt, text))
         throw unavailable()
 
       return [item.messageId, post.updatedAt] as const

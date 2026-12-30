@@ -101,7 +101,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('creating a private project from 
     const rows = await entries().find({ teamId: actor.teamId, projectId: created._id }).toArray()
 
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.text).toBe(input.selections[0]?.decision as string)
+    expect(rows[0]?.text).toBe(input.selections[0]!.decision)
     expect(JSON.stringify(rows)).not.toContain(ignored)
     await agentConversations().insertOne({
       sessionId: 'fixture-project-agent',
@@ -132,7 +132,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('creating a private project from 
   })
 
   test('refuses someone else, altered excerpts, shared conversations and a reviewed credential', async () => {
-    const attempts = [
+    const attempts: [ProjectActor, ReturnType<typeof draft>][] = [
       [
         actor,
         { ...draft(), selections: [{ messageId: 'demo', excerpt: 'other', decision: 'Other' }] },
@@ -142,7 +142,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('creating a private project from 
         actor,
         { ...draft(), objective: '-----BEGIN PRIVATE KEY-----\nFAKE\n-----END PRIVATE KEY-----' },
       ],
-    ] as const
+    ]
 
     for (const [who, input] of attempts) {
       await expect(createSelectedProject(deps, who, input)).rejects.toThrow()
