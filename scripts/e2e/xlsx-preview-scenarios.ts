@@ -84,7 +84,10 @@ export const xlsxPreviewScenarios: Scenario[] = [
       await page.getByRole('option', { name: 'Details', exact: true }).click()
       await menuClosed(page)
       await page
-        .getByRole('gridcell', { name: '<script>globalThis.xlsxExecuted=true</script>', exact: true })
+        .getByRole('gridcell', {
+          name: '<script>globalThis.xlsxExecuted=true</script>',
+          exact: true,
+        })
         .waitFor()
       assert.equal(
         await page.evaluate(() => (window as unknown as { xlsxExecuted?: boolean }).xlsxExecuted),
