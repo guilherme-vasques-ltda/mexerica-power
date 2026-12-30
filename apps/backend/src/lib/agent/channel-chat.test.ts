@@ -581,6 +581,17 @@ describe('waking a channel’s agents', () => {
     expect((await channel()).timelineEvents).toBeUndefined()
   })
 
+  test('a channel with no eligible recipients spends no handoff and gives no pause notice', async () => {
+    departed = new Set(['agent-b-owner'])
+
+    for (let turn = 0; turn < 3; turn++)
+      await say('a result without a recipient', agentSpeaker('agent-a'), 'agent-a')
+
+    expect(wakes).toEqual([])
+    expect((await channel()).mexericaDiscussion).toBeUndefined()
+    expect((await channel()).timelineEvents ?? []).toEqual([])
+  })
+
   test('the server can disable the limit for older channel behavior', async () => {
     const saved = config.mexericaChannelRouter.limitDiscussion
 

@@ -150,9 +150,12 @@ export async function wakeChannelAgents(
   )
 
   if (recipients.length === 0) return false
-  if (authorSessionId && !(await takeChannelHandoff(channel, authorSessionId))) return false
   // A fire that may end quietly waits for a turn of its own, never steered into a running one.
   const waits = authorSessionId !== undefined || post?.newsOnly === true
+  let handoff: Promise<boolean> | undefined
+  const admitHandoff = authorSessionId
+    ? () => (handoff ??= takeChannelHandoff(channel, authorSessionId))
+    : undefined
   const woken = await Promise.all(
     recipients.map((sessionId) =>
       notifyAgent(
@@ -160,6 +163,7 @@ export async function wakeChannelAgents(
         sessionId,
         waits,
         post?.signedIn && !channel.external ? post.metadata.sender.id : undefined,
+        admitHandoff,
       ).catch(async (error: unknown) => {
         logError('agent.channel.wake_failed', error, {
           channel_id: channel.sessionId,
@@ -265,6 +269,7 @@ export async function notifyAgent(
   fromAgent: boolean,
   /** Who typed the post in the signed-in app: it ends the Bot's pause, as in a direct conversation (MEP-1787). */
   person?: string,
+  admitHandoff?: () => Promise<boolean>,
 ): Promise<boolean> {
   const agent = await getConversationBySessionId(sessionId)
 
@@ -285,6 +290,8 @@ export async function notifyAgent(
 
     return false
   }
+  // At least one eligible recipient must need a turn before it spends the shared handoff.
+  if (admitHandoff && !(await admitHandoff())) return false
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
