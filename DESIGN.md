@@ -25,7 +25,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Tarefas, notas, pessoas, reuniões: [design/pessoal.md](design/pessoal.md)
 - E-mail: [design/email.md](design/email.md) e [quando o Berga confere cada compromisso](design/berga.md#compromissos-por-e-mail)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
-- Computadores, confirmação do login do terminal, interrupção da tela do Mac e avisos no Desktop, no iPhone e no Android, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
+- Computadores, Agente indisponível no Desktop, confirmação do login do terminal, interrupção da tela do Mac e avisos no Desktop, no iPhone e no Android, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado na Caixa de Entrada do iPhone e Android e ligação ao vivo: [design/voz.md](design/voz.md)
@@ -53,6 +53,8 @@ Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a 
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha e a sugestão de horário aparece dentro do formulário. A cor identifica a origem de cada evento e o ícone indica o estado.
+
+Quando outra pessoa salva o mesmo painel, o Desktop mantém o editor aberto e pede que a pessoa copie suas alterações antes de recarregar. A tentativa recusada não executa o painel.
 
 Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.
 
