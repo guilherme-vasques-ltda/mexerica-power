@@ -86,6 +86,7 @@ export const SHIM_SOURCES = [
   'cmd-shell.mjs',
   'hermes-session.mjs',
   'opencode-session.mjs',
+  'mexerica/antigravity-schedule.mjs',
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
