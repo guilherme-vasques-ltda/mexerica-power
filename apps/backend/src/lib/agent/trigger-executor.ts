@@ -8,6 +8,7 @@ import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
 import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
+import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
@@ -77,6 +78,7 @@ export async function fireTrigger(
               if (outcome === 'read') {
                 await recordTriggerRan(triggerId, runDeps(), slot)
                 await recordGoodRun(triggerId, slot)
+                await enqueueCompletionNotice(triggerId, target.sessionId, slot)
               }
             },
           )

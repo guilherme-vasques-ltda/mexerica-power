@@ -887,6 +887,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In a private scheduled automation, turn on **Email when done** to get an email when it finishes. The email only says the result is ready and opens the conversation. You confirm your address with a code first.",
+        "pt-BR": "Em uma automação agendada e privada, ative **E-mail ao concluir** para receber um e-mail quando ela terminar. O e-mail só avisa que o resultado está pronto e abre a conversa. Antes, você confirma o seu endereço com um código.",
+        "pt-PT": "Numa automação agendada e privada, ative **E-mail ao concluir** para receber um e-mail quando terminar. O e-mail só avisa que o resultado está pronto e abre a conversa. Antes, confirma o seu endereço com um código.",
+        "es": "En una automatización programada y privada, activa **Correo al terminar** para recibir un correo cuando termine. El correo solo avisa de que el resultado está listo y abre la conversación. Antes, confirmas tu dirección con un código.",
+        "es-AR": "En una automatización programada y privada, activá **Correo al terminar** para recibir un correo cuando termine. El correo solo avisa que el resultado está listo y abre la conversación. Antes, confirmás tu dirección con un código.",
+        "fr": "Dans une automatisation planifiée et privée, activez **Un e-mail à la fin** pour recevoir un e-mail lorsqu’elle se termine. L’e-mail indique seulement que le résultat est prêt et ouvre la conversation. Vous confirmez d’abord votre adresse avec un code.",
+        "it": "In un’automazione pianificata e privata, attiva **Email al termine** per ricevere un’email quando finisce. L’email avvisa soltanto che il risultato è pronto e apre la conversazione. Prima confermi il tuo indirizzo con un codice.",
+        "de": "Aktiviere in einer privaten geplanten Automatisierung **E-Mail nach Abschluss**, um eine E-Mail zu erhalten, wenn sie fertig ist. Die E-Mail meldet nur, dass das Ergebnis bereit ist, und öffnet die Unterhaltung. Vorher bestätigst du deine Adresse mit einem Code.",
+        "pl": "W prywatnej zaplanowanej automatyzacji włącz **E-mail po zakończeniu**, aby dostać e-mail po jej zakończeniu. E-mail informuje tylko, że wynik jest gotowy, i otwiera rozmowę. Najpierw potwierdzasz swój adres kodem.",
+        "ru": "В личной автоматизации по расписанию включите **Письмо по завершении**, чтобы получать письмо, когда она завершится. В письме говорится только, что результат готов, и оно открывает разговор. Сначала вы подтверждаете адрес кодом.",
+        "uk": "У приватній автоматизації за розкладом увімкніть **Лист після завершення**, щоб отримувати лист, коли вона завершиться. Лист лише повідомляє, що результат готовий, і відкриває розмову. Спершу ви підтверджуєте адресу кодом.",
+        "id": "Di otomatisasi terjadwal yang bersifat pribadi, aktifkan **Email setelah selesai** untuk menerima email saat selesai. Email hanya memberi tahu bahwa hasil sudah siap dan membuka percakapan. Sebelumnya, Anda mengonfirmasi alamat dengan kode.",
+        "ja": "非公開の定期実行の自動化で**完了時にメールで通知**を有効にすると、終わったときにメールが届きます。メールは結果が出たことだけを知らせ、会話を開きます。先にコードでアドレスを確認します。",
+        "ko": "비공개 예약 자동화에서 **완료 시 이메일 알림**을 켜면 끝났을 때 이메일을 받습니다. 이메일은 결과가 준비됐다는 사실만 알리고 대화를 엽니다. 먼저 코드로 주소를 확인합니다.",
+        "zh-CN": "在私密的定时自动化中开启**完成时发送邮件**，它完成后你会收到邮件。邮件只告知结果已就绪，并可打开对话。需要先用验证码确认你的邮箱地址。",
+        "zh-TW": "在私人的排程自動化中開啟**完成時傳送郵件**，它完成後你會收到郵件。郵件只告知結果已就緒，並可開啟對話。需要先用驗證碼確認你的電子郵件地址。",
+        "th": "ในระบบอัตโนมัติส่วนตัวที่ตั้งเวลาไว้ เปิด **ส่งอีเมลเมื่อเสร็จ** เพื่อรับอีเมลเมื่อทำงานเสร็จ อีเมลแจ้งเพียงว่าผลลัพธ์พร้อมแล้วและเปิดการสนทนา คุณต้องยืนยันที่อยู่อีเมลด้วยรหัสก่อน",
+        "hi": "निजी शेड्यूल वाले ऑटोमेशन में **पूरा होने पर ईमेल** चालू करें, ताकि उसके पूरा होने पर ईमेल मिले। ईमेल सिर्फ़ बताता है कि नतीजा तैयार है और बातचीत खोलता है। पहले आप कोड से अपना पता पक्का करते हैं।",
+        "bn": "ব্যক্তিগত নির্ধারিত অটোমেশনে **শেষ হলে ইমেইল** চালু করুন, শেষ হলে ইমেইল পাবেন। ইমেইল শুধু জানায় যে ফলাফল তৈরি এবং কথোপকথনটি খোলে। আগে আপনি একটি কোড দিয়ে আপনার ঠিকানা নিশ্চিত করবেন।",
+        "ur": "نجی طے شدہ آٹومیشن میں **مکمل ہونے پر ای میل** آن کریں تاکہ اس کے مکمل ہونے پر ای میل ملے۔ ای میل صرف بتاتی ہے کہ نتیجہ تیار ہے اور گفتگو کھولتی ہے۔ پہلے آپ کوڈ سے اپنے پتے کی تصدیق کرتے ہیں۔",
+        "gn": "Peteĩ automatización programada ha privada-pe, emboguata **Marandu email-pe opávo** og̃uahẽ hag̃ua ndéve email opa vove. Pe email he’i oĩmaha ne rembiapo ha oipe’a pe ñomongeta. Ñepyrũrã, remoañete ne email peteĩ código rupive."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "Open a video in a conversation or in **Video studio** and choose **Video review** to comment on a moment, with a screenshot if you want. **Add to draft** puts it all in the message, for you to send.",
         "pt-BR": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de tela se quiser. **Juntar ao rascunho** põe tudo na mensagem, para você enviar.",
         "pt-PT": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de ecrã se quiser. **Juntar ao rascunho** põe tudo na mensagem, para enviar quando quiser.",

@@ -11,6 +11,7 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { RoutineNoticeFields } from '../routine-notices/RoutineNoticeFields'
 
 import { triggerAnomalyLabel } from './anomalyLabel'
 import { AutomationPermissions } from './AutomationPermissions'
@@ -369,6 +370,9 @@ function TriggerEditForm({
                 disabled={mutation.isPending}
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
               />
+            )}
+            {trigger.completionNoticeOffered && (
+              <RoutineNoticeFields teamId={teamId} triggerId={trigger.id} unsaved={changed} />
             )}
             {trigger.reserve !== undefined && !draft.itemJobs && (
               <ReserveField

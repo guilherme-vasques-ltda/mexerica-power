@@ -1,3 +1,4 @@
+import { routineNoticeRequest } from '../trigger-editor/routineNoticeContract.ts'
 import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
 import { savingsTrialRequest } from '../trigger-editor/savingsTrialRequest.ts'
 import { goalRequest } from '../goals/contract.ts'
@@ -8,6 +9,7 @@ import { MAX_SESSION_ID } from './sections.ts'
 import type { GoalOperation } from '../goals/contract.ts'
 import type { HeldDecision } from '../held-messages/contract.ts'
 import type { PersonalReadOperation } from '../trigger-editor/personalReadContract.ts'
+import type { RoutineNoticeOperation } from '../trigger-editor/routineNoticeContract.ts'
 import type { AutomationAction } from '../trigger-editor/automationAction.ts'
 import type { SavingsTrialOperation } from '../trigger-editor/savingsTrialRequest.ts'
 import type { NewCheck } from '../one-time-checks/contract.ts'
@@ -34,6 +36,7 @@ export type HomeOperation =
   | { kind: 'approveCheck' | 'cancelCheck'; checkId: string }
   | { kind: 'gateReadsStatus'; triggerId: string }
   | { kind: 'automationPermissions'; triggerId: string }
+  | RoutineNoticeOperation
   | {
       kind: 'allowAutomationAction'
       triggerId: string
@@ -241,6 +244,8 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return savingsTrialRequest(`${gatePath(base, unchecked.triggerId)}/trial`, unchecked)
     case 'personalRoutineReads':
       return personalReadRequest(base, unchecked.request)
+    case 'routineNotice':
+      return routineNoticeRequest(base, unchecked)
     case 'automationPermissions':
       return { method: 'GET', path: permissionsPath(base, unchecked.triggerId) }
     case 'allowAutomationAction':
