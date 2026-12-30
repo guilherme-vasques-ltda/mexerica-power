@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { firstUnreadReplyPosition } from '@/mexerica/reopen-unread-reply/position'
 import { pushSignals } from '@/mexerica/push-read/signals'
 import { closeDb, connectDb } from '@/lib/db'
@@ -164,6 +165,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task under a Bot has no unread
       expect(await position()).toBeUndefined()
     } finally {
       await agentMessages().deleteMany(scope)
+    }
+  })
+
+  test('turns still count when first-unread-reply recording is switched off', async () => {
+    await seed('positions-off')
+    const sessionId = id('positions-off')
+    const enabled = config.mexericaReopenUnreadReply
+
+    config.mexericaReopenUnreadReply = false
+    try {
+      await bumpConversationActivity(sessionId, userId, 'reply-when-off')
+      const row = await agentConversations().findOne({ sessionId })
+
+      expect(row?.activitySeq).toBe(1)
+      expect(row?.mexericaReplyPositions).toBeUndefined()
+    } finally {
+      config.mexericaReopenUnreadReply = enabled
     }
   })
 })
