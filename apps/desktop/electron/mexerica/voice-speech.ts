@@ -101,9 +101,12 @@ export async function requestSpeech(
   const audio = await readUpTo(res, max).catch((error: unknown) => {
     stillCurrent(account)
     stop?.throwIfAborted()
-    throw error instanceof VoiceAnswerTooLarge
-      ? buildAtlasError(VOICE_AUDIO_TOO_LARGE, 'voice_audio_too_large')
-      : error
+    if (error instanceof VoiceAnswerTooLarge)
+      throw buildAtlasError(VOICE_AUDIO_TOO_LARGE, 'voice_audio_too_large')
+    // After the audio headers, an interrupted body carries no server error code.
+    if (path !== '/mexerica-voice/speech/preview')
+      throw buildAtlasError('The audio was interrupted', 'voice_audio_interrupted')
+    throw error
   })
 
   stillCurrent(account)

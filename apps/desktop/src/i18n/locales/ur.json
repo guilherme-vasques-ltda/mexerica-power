@@ -11165,6 +11165,7 @@
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "منسلکات کا مجموعہ {size} سے زیادہ ہے۔ ایک ہٹائیں یا چھوٹا حصہ منتخب کریں۔",
   "The attachments are over the limit. Choose fewer or shorter parts.": "منسلکات حد سے زیادہ ہیں۔ کم یا چھوٹے حصے منتخب کریں۔",
   "The audio goes to Meta and is handled under its terms. You accept a notice first.": "آڈیو میٹا کو جاتا ہے اور اس کی شرائط کے تحت ہینڈل کیا جاتا ہے۔ آپ پہلے نوٹس قبول کریں۔",
+  "The audio was interrupted, and you can still read the reply in the chat.": "آڈیو درمیان میں رک گئی۔ آپ اب بھی گفتگو میں جواب پڑھ سکتے ہیں۔",
   "The automation changed. Review what is shown and decide again.": "آٹومیشن بدل گئی ہے۔ جو دکھایا گیا ہے اسے دیکھیں اور دوبارہ فیصلہ کریں۔",
   "The automation could not be turned off and may still be on.": "آٹومیشن بند نہیں ہو سکی اور شاید اب بھی فعال ہے۔",
   "The automation could not be turned on.": "آٹومیشن فعال نہیں ہو سکی۔",

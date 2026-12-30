@@ -63,7 +63,7 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 
 ## Agent Voice / Read Aloud (Text-to-Speech)
 
-On Desktop, if generated audio is too large to play, the app explains why and the written reply stays in the conversation. Starting a new playback is up to you.
+On Desktop, the app tells you when the audio is too large to play or when it was interrupted while arriving. The written reply stays in the conversation. Starting a new playback is up to you.
 
 - **Device voice (OS):** free, built-in, runs locally.
 - **Own-key read aloud (up to 4,000 chars / 32 MiB per request):**

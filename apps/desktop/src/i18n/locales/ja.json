@@ -11165,6 +11165,7 @@
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "添付ファイルの合計が {size} を超えています。1 件削除するか、短い区間を選んでください。",
   "The attachments are over the limit. Choose fewer or shorter parts.": "添付ファイルが上限を超えています。部分を減らすか短くしてください。",
   "The audio goes to Meta and is handled under its terms. You accept a notice first.": "音声は Meta に送られ、Meta の規約に基づいて扱われます。先にお知らせに同意します。",
+  "The audio was interrupted, and you can still read the reply in the chat.": "音声が途中で途切れました。返信は会話で引き続き読めます。",
   "The automation changed. Review what is shown and decide again.": "自動化が変更されました。表示内容を確認して、もう一度判断してください。",
   "The automation could not be turned off and may still be on.": "自動化をオフにできませんでした。まだオンの可能性があります。",
   "The automation could not be turned on.": "自動化をオンにできませんでした。",
