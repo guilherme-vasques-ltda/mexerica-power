@@ -12,6 +12,7 @@ import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
 import { useBotTopicName } from '../../../mexerica/bot-topics/topics'
 import { ReplyAnnouncement } from '../../../mexerica/chat/ReplyAnnouncement'
+import { runtimeConfirmedStop, stopAnnouncement } from '../../../mexerica/chat/stopAnnouncement'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -315,6 +316,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       sessionId={shown.sessionId}
       teamId={teamId}
       items={waiting}
+      composerHasFocus={() => {
+        const focused = composer?.ownerDocument.activeElement
+
+        return Boolean(composer?.contains(focused ?? null) && focused?.matches('.atlas-composer'))
+      }}
       approval={signInHold ?? usageHold}
       canSteer={runtimeAllows(shown.runtimeState, 'steer')}
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}
@@ -516,9 +522,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   <ReplyAnnouncement
                     name={composerProps.conversationLabel}
                     running={Boolean(running)}
+                    stop={stopAnnouncement(shown)}
                     reply={
                       latest?.role === 'assistant' &&
                       !latest.stoppedByUser &&
+                      !runtimeConfirmedStop(shown.runtimeState) &&
                       !shown.error &&
                       shown.runtimeState?.phase !== 'failed' &&
                       latest.parts.some((part) => part.type === 'text' && part.text.trim())

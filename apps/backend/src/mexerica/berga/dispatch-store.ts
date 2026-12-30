@@ -44,6 +44,7 @@ export type BergaStepStatus =
   | 'skipped'
 export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
 export const RUN_CRASHED = 'run_crashed'
+export const MISSING_OUTCOME = 'missing_outcome'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -159,15 +160,21 @@ export const isTerminal = (status: BergaStepStatus) => TERMINAL.has(status)
 export const isCrashed = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
   step.status === 'failed' && step.reasonCode === RUN_CRASHED
 
-/** Terminal, except a crash that may still be resumed. */
+/** A plain "ready" is intentional. Only "done" without evidence awaits another report. */
+export const isAwaitingOutcome = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  config.mexericaBergaOutcomes && step.status === 'ready' && step.reasonCode === MISSING_OUTCOME
+
+/** A closing state may still wait for a resumed run or valid completion evidence. */
 export const isSettled = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
-  isTerminal(step.status) && !isCrashed(step)
+  isTerminal(step.status) && !isCrashed(step) && !isAwaitingOutcome(step)
 
 /** The steps this step depends on, within the same request. */
 export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
   (step.dependsOn ?? []).flatMap((index) => doc.steps[index] ?? [])
 
-export const isSatisfied = (status: BergaStepStatus) => status === 'done' || status === 'ready'
+export const isSatisfied = (step: Pick<StoredStep, 'status' | 'reasonCode'>) =>
+  step.status === 'done' || (step.status === 'ready' && !isAwaitingOutcome(step))
+
 /** A step whose Task may be running now, and so may need a stop. */
 export const isLive = (step: StoredStep) =>
   step.status === 'starting' || step.status === 'running' || step.status === 'waiting'
@@ -217,7 +224,7 @@ export async function reserveRequest(doc: BergaRequestDoc) {
 
 /** Only live dependencies that actually prevent a pending step from starting. */
 function viewDependencies(doc: BergaRequestDoc, step: StoredStep) {
-  const unresolved = dependenciesOf(doc, step).filter((dep) => !isSatisfied(dep.status))
+  const unresolved = dependenciesOf(doc, step).filter((dep) => !isSatisfied(dep))
 
   return unresolved.some(isSettled) ? [] : unresolved.map(({ index }) => index)
 }
