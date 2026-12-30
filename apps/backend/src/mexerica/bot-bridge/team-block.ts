@@ -40,7 +40,7 @@ function cancelReceiptWrites(userId: string, linkId: string, turn: Turn) {
             externalBotReceipt: {
               linkId,
               epoch: turn.epoch,
-              state: 'canceled',
+              state: 'canceled' as const,
               expiresAt: turn.expiresAt,
               ...(turn.noticeAcceptedAt && { noticeAcceptedAt: turn.noticeAcceptedAt }),
               ...(turn.fetchedAt && { fetchedAt: turn.fetchedAt }),

@@ -5,7 +5,11 @@ import type { Link, Scope } from './store'
 
 const CLAIM_MS = 60_000
 
-export async function claimBell(claim: string, skipTeams: readonly string[], allowed?: readonly Scope[]) {
+export async function claimBell(
+  claim: string,
+  skipTeams: readonly string[],
+  allowed?: readonly Scope[],
+) {
   const now = new Date()
   const claimed = await bridgeLinks().findOneAndUpdate(
     {
