@@ -154,6 +154,7 @@ export const config = {
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
   mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
+  mexericaBergaProjects: bool('MEXERICA_BERGA_PROJECTS', false),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
