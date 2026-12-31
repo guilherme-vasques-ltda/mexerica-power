@@ -1,5 +1,13 @@
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -95,18 +103,18 @@ describe('run.mjs', () => {
   mkdirSync(videos)
   writeFileSync(join(videos, 'talk.mp4'), 'x')
   afterAll(() => rmSync(home, { recursive: true, force: true }))
+  const script = join(import.meta.dir, 'run.mjs')
+  const env = {
+    HOME: home,
+    USERPROFILE: home,
+    LOCALAPPDATA: home,
+    XDG_CACHE_HOME: join(home, 'cache'),
+    PATH: `${join(home, 'bin')}:/usr/bin:/bin`,
+  }
   const run = (...args: string[]) => {
-    const { status, stderr } = spawnSync(node, [join(import.meta.dir, 'run.mjs'), ...args], {
-      encoding: 'utf8',
-      env: {
-        HOME: home,
-        USERPROFILE: home,
-        LOCALAPPDATA: home,
-        XDG_CACHE_HOME: join(home, 'cache'),
-      },
-    })
+    const { status, stdout, stderr } = spawnSync(node, [script, ...args], { encoding: 'utf8', env })
 
-    return { status, stderr }
+    return { status, stdout, stderr }
   }
 
   test.each([
@@ -124,5 +132,39 @@ describe('run.mjs', () => {
 
     expect(stderr).toContain(message)
     expect(status).toBe(1)
+  })
+  // Mexerica stops a computer's command after 30 seconds, with everything it started.
+  test.skipIf(process.platform !== 'linux')(
+    'an edit outlives the command that asked for it, and the same command brings its result once',
+    async () => {
+      const own = join(home, 'cache', 'mexerica-video')
+      const program = join(own, 'program', '5.6.11')
+      const began = join(videos, 'began')
+
+      for (const folder of [join(home, 'bin'), program]) mkdirSync(folder, { recursive: true })
+      for (const name of ['ffmpeg', 'ffprobe'])
+        writeFileSync(join(home, 'bin', name), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+      writeFileSync(
+        join(program, 'ffmpeg-skill'),
+        '#!/bin/sh\necho x >> began\nsleep 2\necho made "$4"\nexit 3\n',
+        { mode: 0o755 },
+      )
+      const call = ['--folder', videos, 'edit', 'talk.mp4', '-o', 'b.mp4']
+      const first = spawn(node, [script, ...call], { env, detached: true, stdio: 'ignore' })
+
+      while (!existsSync(began)) await Bun.sleep(50)
+      process.kill(-first.pid!, 'SIGKILL')
+
+      expect(run(...call)).toMatchObject({ status: 3, stdout: 'made b.mp4\n' })
+      expect(readFileSync(began, 'utf8')).toBe('x\n')
+    },
+  )
+
+  test('the work it starts by itself keeps to the same rules', () => {
+    const job = join(home, 'cache', 'mexerica-video', 'jobs', 'a')
+
+    mkdirSync(job, { recursive: true })
+    expect(run('job', job, videos, 'mcp').stderr).toContain('not a command this skill runs')
+    expect(run('job', job, home, 'edit').stderr).toContain('holds more than videos')
   })
 })

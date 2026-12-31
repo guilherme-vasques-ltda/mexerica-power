@@ -1,19 +1,26 @@
 // The only way the video editing skill runs ffmpeg-skill (https://github.com/kajisho5/ffmpeg-skill, MIT).
 // It keeps to one version, checked by its hash; lets that program read and write only the folder the
 // person named and this skill's own cache; and never lets it replace a file.
-import { spawnSync } from 'node:child_process'
+// The work goes on by itself while the command that asked for it comes and goes: a computer's commands are
+// stopped after 30 seconds, and an edit takes minutes.
+import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve, sep } from 'node:path'
+import { setTimeout as pause } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 
 const VERSION = '5.6.11'
@@ -42,6 +49,10 @@ const COMMANDS = new Set(
   ).split(' '),
 )
 const windows = process.platform === 'win32'
+/** Short of the 30 seconds a command gets, with room for a slow start. */
+const PATIENCE = 20_000
+/** An answer nobody came back for says nothing about the files of today. */
+const KEPT_FOR = 60 * 60_000
 
 function stop(message) {
   console.error(`error: ${message}`)
@@ -186,6 +197,107 @@ function hasFfmpeg() {
   return ['ffmpeg', 'ffprobe'].every((name) => run(name).status === 0)
 }
 
+function allowed(args) {
+  if (!COMMANDS.has(args[0])) stop(`${args[0] ?? 'nothing'} is not a command this skill runs`)
+  // Long options may be shortened, so every beginning of --overwrite counts.
+  if (args.some((arg) => arg.startsWith('--o') && '--overwrite'.startsWith(arg.split('=', 1)[0])))
+    stop('this skill never replaces a file; give the output a new name')
+}
+
+async function work(folder, args) {
+  if (!folder) {
+    await installSpeech()
+    console.log('The speech model is ready.')
+
+    return 0
+  }
+  allowed(args)
+  await installProgram()
+  const { status, error } = spawnSync(program, args, {
+    cwd: videosFolder(folder),
+    env: environment(videosFolder(folder)),
+    stdio: 'inherit',
+    windowsHide: true,
+  })
+
+  if (error) stop(`the editor did not start: ${error.message}`)
+
+  return status ?? 1
+}
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0)
+
+    return true
+  } catch (error) {
+    return error.code === 'EPERM'
+  }
+}
+
+/** Starts this script again on its own, out of reach of whoever stops the command that asked. */
+function start(job, call) {
+  const [out, err] = ['out', 'err'].map((name) => openSync(join(job, name), 'w'))
+  const worker = spawn(process.execPath, [fileURLToPath(import.meta.url), 'job', job, ...call], {
+    detached: true,
+    windowsHide: true,
+    stdio: ['ignore', out, err],
+  })
+
+  closeSync(out)
+  closeSync(err)
+  if (!worker.pid) stop('the work could not be started')
+  save(join(job, 'pid'), String(worker.pid))
+  worker.unref()
+}
+
+/** Does the work, or joins the same work already going, and answers within the time a command gets. */
+async function ask(...call) {
+  const until = Date.now() + PATIENCE
+  const id = createHash('sha256').update(JSON.stringify(call)).digest('hex').slice(0, 16)
+  const job = join(own, 'jobs', id)
+  const [exit, pid] = ['exit', 'pid'].map((name) => join(job, name))
+  const forget = () =>
+    rmSync(job, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
+
+  if (existsSync(exit) && Date.now() - statSync(exit).mtimeMs > KEPT_FOR) forget()
+  mkdirSync(dirname(job), { recursive: true })
+  try {
+    mkdirSync(job)
+    start(job, call)
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+  }
+
+  while (Date.now() < until) {
+    // Asked before the answer is looked for: work that ends in between has left one.
+    const gone = existsSync(pid) && !alive(Number(readFileSync(pid, 'utf8')))
+
+    if (existsSync(exit) || gone) {
+      const code = existsSync(exit) ? Number(readFileSync(exit, 'utf8')) : 1
+
+      process.stdout.write(readFileSync(join(job, 'out')))
+      process.stderr.write(readFileSync(join(job, 'err')))
+      if (!existsSync(exit)) console.error('error: the work was stopped before it ended')
+      forget()
+
+      return code
+    }
+    await pause(200)
+  }
+  if (!existsSync(pid)) {
+    forget()
+    stop('the work did not start; run the same command again')
+  }
+  const seconds = Math.round((Date.now() - statSync(pid).mtimeMs) / 1000)
+
+  console.log(
+    `STILL WORKING, ${seconds} s so far. Nothing failed. Run this same command again, word for word, to wait for the result.`,
+  )
+
+  return 75
+}
+
 const [first, ...rest] = process.argv.slice(2)
 
 if (first === 'status') {
@@ -199,24 +311,17 @@ if (first === 'status') {
     }),
   )
 } else if (first === 'speech') {
-  await installSpeech()
-  console.log('The speech model is ready.')
+  process.exitCode = await ask()
 } else if (first === '--folder') {
   const folder = videosFolder(rest[0])
   const args = rest.slice(1)
 
-  if (!COMMANDS.has(args[0])) stop(`${args[0] ?? 'nothing'} is not a command this skill runs`)
-  // Long options may be shortened, so every beginning of --overwrite counts.
-  if (args.some((arg) => arg.startsWith('--o') && '--overwrite'.startsWith(arg.split('=', 1)[0])))
-    stop('this skill never replaces a file; give the output a new name')
+  allowed(args)
   if (!hasFfmpeg()) stop('FFmpeg is not installed on this computer; see "Before the first edit"')
-  await installProgram()
-  const { status, error } = spawnSync(program, args, {
-    cwd: folder,
-    env: environment(folder),
-    stdio: 'inherit',
-  })
+  process.exitCode = await ask(folder, ...args)
+} else if (first === 'job' && dirname(rest[0] ?? '') === join(own, 'jobs')) {
+  const [job, folder, ...args] = rest
 
-  if (error) stop(`the editor did not start: ${error.message}`)
-  process.exitCode = status ?? 1
+  process.on('exit', (code) => save(join(job, 'exit'), String(code)))
+  process.exitCode = await work(folder, args)
 } else stop('use: run.mjs status | speech | --folder "/path/to/videos" edit ...')
