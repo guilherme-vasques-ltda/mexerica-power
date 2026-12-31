@@ -77,12 +77,9 @@ const isRevision = (value: unknown): value is number =>
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
-/** The offer card only shows when both versions and at least three approved cases exist. */
-export const comparableOffer = (offer: ComparisonOffer): boolean =>
-  offer.supported &&
-  offer.beforeRevision !== undefined &&
-  offer.afterRevision !== undefined &&
-  offer.cases.length >= MIN_COMPARE_CASES
+/** Without two versions, or an Agent that can be interviewed, there is nothing to offer. */
+export const hasTwoVersions = (offer: ComparisonOffer): boolean =>
+  offer.supported && offer.beforeRevision !== undefined && offer.afterRevision !== undefined
 
 /** Only `instructionCompare: 1` counts: with an older server nothing is offered. */
 export async function readInstructionCompareOffer(read: (path: string) => Promise<unknown>) {

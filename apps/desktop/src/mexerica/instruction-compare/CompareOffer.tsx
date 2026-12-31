@@ -2,11 +2,12 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { openBotInterview } from '../bot-interview/open'
 
 import { CompareDialog } from './CompareDialog'
 import { useComparisonOffer, useInstructionCompareOffered } from './queries'
 
-import { comparableOffer } from '../../../shared/mexerica/instruction-compare'
+import { hasTwoVersions, MIN_COMPARE_CASES } from '../../../shared/mexerica/instruction-compare'
 
 import type { ComparisonOffer } from '../../../shared/mexerica/instruction-compare'
 
@@ -55,26 +56,44 @@ export function InstructionCompareOffer({
 
   if (!offered || !offer.data) return null
   const data = offer.data
-  const ready = comparableOffer(data)
-  const showCard = ready && saved && declinedAt !== saves && !activeDialog
+  const showCard = hasTwoVersions(data) && saved && declinedAt !== saves && !activeDialog
+  const enough = data.cases.length >= MIN_COMPARE_CASES
 
   return (
     <>
       {showCard && (
         <div className="mt-4 rounded-xl bg-surface-sunken px-4 py-3.5">
           <h3 className="text-[14px] font-semibold text-main">
-            {t('Want to see if the change helped?')}
+            {enough
+              ? t('Want to see if the change helped?')
+              : t('Want to compare the answers before and after?')}
           </h3>
           <p className="mt-0.5 text-secondary">
-            {t(
-              '{name} answers 3 to 5 cases you already approved again, with the old and the new instructions. You pick the better answer without knowing which is which.',
-              { name },
-            )}
+            {enough
+              ? t(
+                  '{name} answers 3 to 5 cases you already approved again, with the old and the new instructions. You pick the better answer without knowing which is which.',
+                  { name },
+                )
+              : t('For that, {name} needs 3 cases approved in Interview. Approved so far: {n}.', {
+                  name,
+                  n: data.cases.length,
+                })}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" onClick={() => setDialog({ offer: data })}>
-              {t('Compare before and after')}
-            </Button>
+            {enough ? (
+              <Button type="button" size="sm" onClick={() => setDialog({ offer: data })}>
+                {t('Compare before and after')}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => openBotInterview({ teamId, sessionId, name })}
+              >
+                {t('Interview {name}', { name })}
+              </Button>
+            )}
             <Button type="button" size="sm" variant="ghost" onClick={() => setDeclinedAt(saves)}>
               {t('Not now')}
             </Button>

@@ -53,7 +53,7 @@ export function CompareDialog({
     initial?.status === 'choosing' ? firstCaseToChoose(initial.cases) : 0,
   )
   const [picked, setPicked] = useState<ReadonlySet<string>>(
-    () => new Set(offer.cases.slice(0, 3).map(({ id }) => id)),
+    () => new Set(offer.cases.slice(0, 4).map(({ id }) => id)),
   )
   const [votes, setVotes] = useState<Record<string, ComparisonChoice>>(() =>
     Object.fromEntries(

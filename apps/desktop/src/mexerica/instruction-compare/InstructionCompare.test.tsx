@@ -150,6 +150,9 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { toast } = await import('../../components/ui/toast')
 const { InstructionCompareOffer } = await import('./CompareOffer')
+const { closeBotInterview, useBotInterviewRequest } = await import('../bot-interview/open')
+
+const Asked = () => <p>asked for {useBotInterviewRequest()?.sessionId ?? 'nobody'}</p>
 
 const shown: { kind: string; title: string; description?: string }[] = []
 
@@ -172,6 +175,7 @@ toast.success = ((title: unknown) => {
 }) as typeof toast.success
 
 beforeEach(() => {
+  closeBotInterview()
   offered = true
   supported = true
   beforeRevision = 1
@@ -222,14 +226,17 @@ async function open(
   dom.document.body.append(node)
   await act(async () =>
     root.render(
-      <InstructionCompareOffer
-        teamId="team"
-        sessionId="bot"
-        name="Lia"
-        saved={props.saved ?? true}
-        saves={props.saves ?? 1}
-        onRestored={props.onRestored}
-      />,
+      <>
+        <InstructionCompareOffer
+          teamId="team"
+          sessionId="bot"
+          name="Lia"
+          saved={props.saved ?? true}
+          saves={props.saves ?? 1}
+          onRestored={props.onRestored}
+        />
+        <Asked />
+      </>,
     ),
   )
   await settle()
@@ -264,6 +271,12 @@ test('an older server, fewer than 3 cases or no earlier version shows no offer',
   caseCount = 2
   await run(async () => {
     assert.doesNotMatch(text(), /Want to see if the change helped/)
+    assert.match(text(), /Lia needs 3 cases approved in Interview. Approved so far: 2\./)
+    assert.equal(button('Compare before and after'), undefined)
+    await press('Interview Lia')
+    assert.match(text(), /asked for bot/)
+    await press('Not now')
+    assert.doesNotMatch(text(), /needs 3 cases/)
   })
   caseCount = 3
   supported = false
@@ -288,13 +301,13 @@ test('the warning counts two AI calls per chosen case and stops below three', as
   await run(async () => {
     await press('Compare before and after')
     assert.match(text(), /This uses your AI/)
-    assert.match(text(), /6 calls on the AI account you connected to Lia: two per case/)
-    assert.match(text(), /3 cases · 6 calls/)
+    assert.match(text(), /8 calls on the AI account you connected to Lia: two per case/)
+    assert.match(text(), /4 cases · 8 calls/)
     assert.equal(checkboxes().length, 4)
     await act(async () => checkboxes()[3]!.click())
     await settle()
-    assert.match(text(), /8 calls on the AI account/)
-    assert.match(text(), /4 cases · 8 calls/)
+    assert.match(text(), /6 calls on the AI account/)
+    assert.match(text(), /3 cases · 6 calls/)
     await act(async () => checkboxes()[0]!.click())
     await act(async () => checkboxes()[1]!.click())
     await settle()
