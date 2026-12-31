@@ -125,6 +125,21 @@ describe('a crashed step comes back when its Task resumes', () => {
     expect(isSettled({ status: 'done' } as StoredStep)).toBe(true)
   })
 
+  test('resume cannot overwrite a newer method wait or recheck', async () => {
+    const requests = fakeRequests()
+    const methodResumeAt = new Date('2026-12-14T11:59:00.000Z')
+
+    await resumeCrashedStep(
+      { _id: 'r1' } as never,
+      { ...crashed, index: 2, methodResumeAt },
+      requests as never,
+    )
+    expect(requests.calls[0]?.filter).toMatchObject({
+      'steps.2.methodWait': { $exists: false },
+      'steps.2.methodResumeAt': methodResumeAt,
+    })
+  })
+
   test('resuming moves the step back to running and clears the crash', async () => {
     const requests = fakeRequests()
     const at = new Date('2026-12-14T12:02:00.000Z')
@@ -142,6 +157,8 @@ describe('a crashed step comes back when its Task resumes', () => {
           'steps.2.reasonCode': 'run_crashed',
           'steps.2.sessionId': 'task-1',
           'steps.2.crashedAt': crashedAt,
+          'steps.2.methodWait': { $exists: false },
+          'steps.2.methodResumeAt': { $exists: false },
         },
         update: {
           $set: { 'steps.2.status': 'running', updatedAt: at },

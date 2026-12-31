@@ -2009,7 +2009,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
   try {
     const queue = await readPendingXMentions()
     const pending = queue.find((item) => {
-      if (item.account && item.account !== account) return false
+      if (item.account !== account) return false
       if (expectedId && item.id !== expectedId) return false
       if (boundTabId !== null && item.tabId !== undefined && item.tabId !== boundTabId) {
         return false

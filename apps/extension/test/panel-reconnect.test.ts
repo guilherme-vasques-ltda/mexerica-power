@@ -252,7 +252,7 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
 
   const mentionKey = 'mexerica.xMentionPending'
   const saveMention = (id: string) =>
-    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', payload: {
+    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', account: '${server.url.origin} u1', payload: {
       replyText: '${id}', ask: 'ask-${id}', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: 1,
     } }] })`)
   const mentions = () =>

@@ -27,6 +27,10 @@ Na Conversa privada da Berga, a retomada preserva trechos das orientações long
 - **Etapa interrompida no celular:** na lista do Berga no iOS e Android, a seção **Precisa de você** usa a linha de atenção existente com o título da etapa e **Abrir**. Abre o Trabalho original sem enviar mensagem ou retomar o pedido. A linha especial só aparece quando o servidor indica que a etapa foi interrompida e o pedido continua aberto e sem pausa; não substitui **Parar** nem os controles de pausa.
 - **Etapa que repete até uma condição** (`mexerica/berga/UntilDetails.tsx`): abaixo do estado e do motivo, em 12,5 px `text.secondary`: a condição com o link do pull request (`text.link`), depois uma linha com tentativa, custo estimado com "≈" e limite, e horário final, separados por "·" (`tabular-nums`). O motivo da parada usa o lugar do motivo da etapa e é sempre traduzido. "Ver tentativas" abre a lista no mesmo padrão de "Ver detalhes" do desfecho, com o resultado da conferência acima do relato do Agente, em texto puro. Sem barra de progresso nem cor nova; parada não confirmada usa `CircleAlert` com `status.attention`. Se um turno que a pessoa escreveu na Tarefa fica pausado (cartão **Turno pausado**), a etapa segue em andamento na Torre, sem estado novo, e os limites continuam contando: **Continuar** segue a mesma tentativa; **Cancelar**, **Reatribuir** e Parar encerram a repetição.
 
+### Etapa com método obrigatório
+
+Quando uma etapa depende de uma Skill do pacote, o Berga explica na conversa de origem qual método ou conexão precisa de atenção. Se a etapa só encontrar o bloqueio depois que o pedido começou, o Berga avisa nessa mesma conversa. As etapas independentes continuam. A pessoa pede para conferir de novo ou confirma a versão nova do método quando houver mudança. A Torre mostra a etapa em espera no pedido original.
+
 ## Conselho no Desktop
 
 - Na conversa privada, **Pedir conselho** abre um resumo editável com a pergunta, alternativas, fatos e restrições. A prévia identifica os dois Agentes, a quantidade máxima de análises, o prazo e a disponibilidade do custo. A rodada começa após a confirmação.

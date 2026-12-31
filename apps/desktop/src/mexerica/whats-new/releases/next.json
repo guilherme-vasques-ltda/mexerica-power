@@ -757,6 +757,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Berga tells you when a step is waiting for the specialist’s required skill or account.",
+        "pt-BR": "O Berga avisa quando uma etapa depende de uma habilidade ou conta do especialista que ainda falta.",
+        "pt-PT": "O Berga avisa quando um passo depende de uma competência ou conta do especialista que ainda falta.",
+        "es": "Berga avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "es-AR": "Berga te avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "fr": "Berga vous indique quand une étape attend une compétence ou un compte qui manque au spécialiste.",
+        "it": "Berga ti avvisa quando un passaggio attende una competenza o un account che manca allo specialista.",
+        "de": "Berga sagt dir, wenn für einen Schritt eine Fähigkeit oder ein Konto des Spezialisten fehlt.",
+        "pl": "Berga informuje, gdy krok czeka na brakującą umiejętność lub konto specjalisty.",
+        "ru": "Berga сообщает, если для шага специалисту не хватает навыка или учётной записи.",
+        "uk": "Berga повідомляє, коли для кроку фахівцеві бракує навички або облікового запису.",
+        "id": "Berga memberi tahu jika langkah menunggu keahlian atau akun yang belum dimiliki spesialis.",
+        "ja": "専門エージェントに必要なスキルやアカウントがなく、手順が待機しているときは Berga がお知らせします。",
+        "ko": "전문가에게 필요한 스킬이나 계정이 없어 단계가 대기 중이면 Berga가 알려 줍니다.",
+        "zh-CN": "如果某个步骤在等待专家缺少的技能或账号，Berga 会告诉你。",
+        "zh-TW": "如果某個步驟正在等待專家缺少的技能或帳號，Berga 會告訴你。",
+        "th": "Berga จะแจ้งเมื่อขั้นตอนหนึ่งต้องรอทักษะหรือบัญชีที่ผู้เชี่ยวชาญยังไม่มี",
+        "hi": "जब कोई चरण विशेषज्ञ की ज़रूरी स्किल या खाते के इंतज़ार में हो, तो Berga आपको बताता है।",
+        "bn": "কোনো ধাপ বিশেষজ্ঞের প্রয়োজনীয় দক্ষতা বা অ্যাকাউন্টের জন্য অপেক্ষা করলে Berga জানায়।",
+        "ur": "جب کوئی مرحلہ ماہر کی درکار مہارت یا اکاؤنٹ کا انتظار کرے تو Berga بتاتا ہے۔",
+        "gn": "Berga he’i peteĩ tembiapo oha’arõramo peteĩ katupyry térã kuenta pe experto ndoguerekóiva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "If an Agent repeats the same simple question in one private request, answer it on the card that’s already open.",
         "pt-BR": "Se um Agente repetir a mesma pergunta simples num pedido privado, responda no cartão que já está aberto.",
         "pt-PT": "Se um Agente repetir a mesma pergunta simples num pedido privado, responde no cartão que já está aberto.",
@@ -986,6 +1012,32 @@
         "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
         "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
         "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
+        "pt-BR": "O Grok agora é avisado da mensagem que chega bem quando o aviso anterior termina.",
+        "pt-PT": "O Grok passa a ser avisado da mensagem que chega precisamente quando o aviso anterior termina.",
+        "es": "Grok ahora recibe aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "es-AR": "Grok ahora recibe el aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "fr": "Grok est désormais prévenu d’un message qui arrive au moment où l’avis précédent se termine.",
+        "it": "Ora Grok viene avvisato del messaggio che arriva proprio mentre si chiude l’avviso precedente.",
+        "de": "Grok wird jetzt auch über eine Nachricht benachrichtigt, die genau beim Abschluss der vorherigen Benachrichtigung eintrifft.",
+        "pl": "Grok dostaje teraz powiadomienie o wiadomości, która przychodzi akurat w chwili zakończenia poprzedniego powiadomienia.",
+        "ru": "Теперь Grok получает уведомление о сообщении, пришедшем в момент завершения предыдущего уведомления.",
+        "uk": "Тепер Grok отримує сповіщення про повідомлення, що надходить саме тоді, коли завершується попереднє сповіщення.",
+        "id": "Grok kini diberi tahu tentang pesan yang masuk tepat saat pemberitahuan sebelumnya selesai.",
+        "ja": "前の通知が終わる瞬間に届いたメッセージも、Grok に通知されるようになりました。",
+        "ko": "이전 알림이 끝나는 순간에 도착한 메시지도 이제 Grok에 알려집니다.",
+        "zh-CN": "在上一条提醒结束的瞬间到达的消息，现在也会提醒 Grok。",
+        "zh-TW": "在上一則通知結束的瞬間送達的訊息，現在也會通知 Grok。",
+        "th": "ตอนนี้ Grok จะได้รับแจ้งเตือนข้อความที่เข้ามาพอดีตอนที่การแจ้งเตือนก่อนหน้าสิ้นสุด",
+        "hi": "पिछली सूचना ख़त्म होते ही आने वाले संदेश की ख़बर भी अब Grok को मिलती है।",
+        "bn": "আগের বিজ্ঞপ্তি শেষ হওয়ার মুহূর্তে আসা বার্তার খবরও এখন Grok পায়।",
+        "ur": "پچھلی اطلاع ختم ہوتے وقت آنے والے پیغام کی خبر بھی اب Grok کو ملتی ہے۔",
+        "gn": "Ko’ág̃a Grok oikuaa avei marandu og̃uahẽva oñemohu’ãvo jave aviso mboyvegua."
       }
     },
     {
@@ -1922,6 +1974,32 @@
         "bn": "**সেটিংস › গোপনীয়তা**-এ **ক্র্যাশ রিপোর্ট পাঠান** এখন শুধু ক্র্যাশ রিপোর্টের জন্য, এবং কী পাঠানো হয় আর কী রাখা হয় তা জানায়।",
         "ur": "**ترتیبات › رازداری** میں **کریش رپورٹس بھیجیں** اب صرف کریش رپورٹس کے لیے ہے، اور بتاتا ہے کہ کیا بھیجا جاتا ہے اور کیا محفوظ رکھا جاتا ہے۔",
         "gn": "**Ñemboheko › Privacidad rehegua**-pe, **Emondo marandu jejavy guasu rehegua** ko'ág̃a oñe'ẽ jejavy guasu marandúre añoite, ha he'i mba'épa oñemondo ha mba'épa oñeñongatu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "**OpenCode**: a new Agent now shows a model only after you choose it, and your choice is no longer lost before the first message when the connection is slow.",
+        "pt-BR": "**OpenCode**: um Agente novo agora só mostra um modelo depois que você o escolhe, e a escolha não se perde mais antes da primeira mensagem quando a conexão está lenta.",
+        "pt-PT": "**OpenCode**: um Agente novo agora só mostra um modelo depois de o escolher, e a escolha já não se perde antes da primeira mensagem quando a ligação está lenta.",
+        "es": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo eliges, y tu elección ya no se pierde antes del primer mensaje si la conexión es lenta.",
+        "es-AR": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo elegís, y tu elección ya no se pierde antes del primer mensaje si la conexión es lenta.",
+        "fr": "**OpenCode** : un nouvel Agent n’affiche désormais un modèle qu’une fois que vous l’avez choisi, et votre choix n’est plus perdu avant le premier message si la connexion est lente.",
+        "it": "**OpenCode**: un nuovo Agente ora mostra un modello solo dopo che lo hai scelto e la scelta non va più persa prima del primo messaggio se la connessione è lenta.",
+        "de": "**OpenCode**: Ein neuer Agent zeigt jetzt erst dann ein Modell an, wenn du es gewählt hast, und deine Wahl geht bei langsamer Verbindung vor der ersten Nachricht nicht mehr verloren.",
+        "pl": "**OpenCode**: nowy Agent pokazuje teraz model dopiero po jego wybraniu, a wybór nie ginie już przed pierwszą wiadomością przy wolnym połączeniu.",
+        "ru": "**OpenCode**: новый Агент теперь показывает модель только после того, как вы её выберете, и выбор больше не теряется перед первым сообщением при медленном соединении.",
+        "uk": "**OpenCode**: новий Агент тепер показує модель лише після того, як ви її виберете, і вибір більше не губиться перед першим повідомленням за повільного з’єднання.",
+        "id": "**OpenCode**: Agen baru kini hanya menampilkan model setelah Anda memilihnya, dan pilihan Anda tidak lagi hilang sebelum pesan pertama saat koneksi lambat.",
+        "ja": "**OpenCode**: 新しいエージェントには、選択したモデルだけが表示されるようになりました。接続が遅いときも、最初のメッセージの前に選択が失われなくなりました。",
+        "ko": "**OpenCode**: 이제 새 에이전트에는 직접 선택한 모델만 표시되며, 연결이 느려도 첫 메시지 전에 선택이 사라지지 않습니다.",
+        "zh-CN": "**OpenCode**：新智能体现在只在您选择模型后才显示模型，网络较慢时，您的选择也不会在第一条消息之前丢失。",
+        "zh-TW": "**OpenCode**：新智慧體現在只在您選擇模型後才顯示模型，網路較慢時，您的選擇也不會在第一則訊息之前遺失。",
+        "th": "**OpenCode**: ตอนนี้เอเจนต์ใหม่จะแสดงโมเดลหลังจากที่คุณเลือกแล้วเท่านั้น และตัวเลือกของคุณจะไม่หายไปก่อนข้อความแรกเมื่อการเชื่อมต่อช้า",
+        "hi": "**OpenCode**: नया एजेंट अब मॉडल तभी दिखाता है जब आप उसे चुन लेते हैं, और धीमे कनेक्शन पर भी आपकी पसंद पहले संदेश से पहले नहीं खोती।",
+        "bn": "**OpenCode**: নতুন এজেন্ট এখন আপনি মডেল বেছে নেওয়ার পরেই তা দেখায়, আর সংযোগ ধীর হলেও প্রথম বার্তার আগে আপনার পছন্দ হারিয়ে যায় না।",
+        "ur": "**OpenCode**: نیا ایجنٹ اب ماڈل صرف تب دکھاتا ہے جب آپ اسے چن لیں، اور کنکشن سست ہونے پر بھی پہلے پیغام سے پہلے آپ کا انتخاب ضائع نہیں ہوتا۔",
+        "gn": "**OpenCode**: Agente pyahu ohechauka ko’ág̃a peteĩ modelo reiporavo rire añoite, ha pe reiporavóva noñehundivéima marandu peteĩha mboyve conexión imbegue jave."
       }
     },
     {
