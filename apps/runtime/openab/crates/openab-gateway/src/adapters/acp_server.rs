@@ -2928,6 +2928,12 @@ async fn handle_acp_connection(
                             json!(2);
                     }
                 }
+                if let (Some(result), Some(prompts)) =
+                    (resp.result.as_mut(), &state.acp_undelivered_prompts)
+                {
+                    result["agentCapabilities"]["_meta"]["ai.mexerica/promptInstance"] =
+                        json!(prompts.instance());
+                }
                 if let (Some(result), Some(acp)) = (resp.result.as_mut(), state.acp.as_ref()) {
                     result["agentCapabilities"]["_meta"]["dev.openab/runtimeJobs"] =
                         json!(acp.runtime_jobs.names());
@@ -3801,7 +3807,8 @@ async fn handle_acp_connection(
                         params.and_then(|p| p["promptId"].as_str()),
                     ) {
                         (Some(prompts), Some(channel), Some(prompt_id)) => {
-                            prompts.reclaim(&channel, prompt_id)
+                            let sent_to = params.and_then(|p| p["instance"].as_str());
+                            prompts.reclaim(&channel, prompt_id, sent_to)
                         }
                         _ => false,
                     };
@@ -5101,6 +5108,13 @@ async fn handle_session_prompt(
         automation_context,
         &turn_id,
         || {
+            let prompt_id = params
+                .and_then(|p| p.pointer("/_meta/ai.nuphos~1promptId"))
+                .and_then(Value::as_str);
+            let undelivered = state.acp_undelivered_prompts.as_ref().zip(prompt_id);
+            if undelivered.is_some_and(|(prompts, id)| !prompts.arrived(&channel_id, id)) {
+                return Err("The client took this prompt back".into());
+            }
             let op_snap = state.acp_session_operations.snapshot(&channel_id);
             if op_snap["cancelling"] == true || op_snap["steering"].as_u64().unwrap_or(0) > 0 {
                 return Err("Runtime session is busy".into());
@@ -5136,12 +5150,8 @@ async fn handle_session_prompt(
             _execution_guard = Some(exec_guard);
             state.acp_session_operations.began(&channel_id, &turn_id);
             // Recorded before the client hears it was accepted.
-            let prompt_id = params.and_then(|p| p.pointer("/_meta/ai.nuphos~1promptId"));
-            if let (Some(prompts), Some(prompt_id)) = (
-                &state.acp_undelivered_prompts,
-                prompt_id.and_then(Value::as_str),
-            ) {
-                prompts.hold(&channel_id, prompt_id);
+            if let Some((prompts, id)) = undelivered {
+                prompts.hold(&channel_id, id);
             }
             let ack = (params
                 .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
