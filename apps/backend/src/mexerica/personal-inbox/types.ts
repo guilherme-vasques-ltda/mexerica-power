@@ -4,11 +4,16 @@ export const INBOX_SOURCES = ['slack', 'asana'] as const
 export type InboxSource = (typeof INBOX_SOURCES)[number]
 export type InboxCoverage = 'complete' | 'partial' | 'unavailable'
 /** Why a read is not complete. `changed`: the account changed while it was being read. */
-export type InboxReason = 'rate_limited' | 'unreachable' | 'limit' | 'access' | 'changed'
+export type InboxReason = 'rate_limited' | 'unreachable' | 'limit' | 'access' | 'changed' | 'gap'
 export type InboxDue = { date: string } | { at: string }
 
 export type InboxFetch = (url: string, init: RequestInit) => Promise<Response>
-export type InboxDeps = { fetch?: InboxFetch; now?: () => number }
+export type InboxDeps = {
+  fetch?: InboxFetch
+  now?: () => number
+  /** Nobody is waiting on a screen for this call. */
+  background?: true
+}
 
 export type InboxGrant = {
   accessToken: string
@@ -49,6 +54,8 @@ export type InboxSourceItem = {
   version: number
   due?: InboxDue
   url: string
+  /** Present where the person can follow the thread of this item. */
+  following?: boolean
 }
 
 export type InboxListing = {
@@ -56,12 +63,24 @@ export type InboxListing = {
   coverage: InboxCoverage
   reason?: InboxReason
   retryAt?: string
+  gap?: InboxGap
 }
+
+/** An interval in which the source did not reach this server. */
+export type InboxGap = { from: string; to: string; recovering: boolean; truncated: boolean }
 
 export type InboxContext = {
   entries: { id: string; person?: string; text: string; at: string }[]
   partial: boolean
 }
+
+/** Whether the person already put this version of an item away. */
+export type InboxDismissed = (ref: string, version: number) => boolean
+
+/** Why a pasted link was refused, or the item it now follows. */
+export type InboxLinkResult =
+  | { refused: 'invalid' | 'workspace' | 'private' | 'missing' }
+  | { ref: string; version: number; created: boolean }
 
 /** `auth`: the source no longer takes the token. `access`: the person cannot see this any more. */
 export class InboxError extends Error {
@@ -87,8 +106,15 @@ export type InboxProvider = {
   refresh?(grant: InboxGrant, deps: InboxDeps): Promise<InboxGrant>
   /** Whether the source confirmed that the authorization ended. */
   revoke(grant: InboxGrant, deps: InboxDeps): Promise<boolean>
-  list(account: InboxAccess, deps: InboxDeps): Promise<InboxListing>
+  /** `dismissed` lets a source with a cap leave those out before cutting. */
+  list(account: InboxAccess, deps: InboxDeps, dismissed?: InboxDismissed): Promise<InboxListing>
   context(account: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext>
+  /** Follows the thread of one item, or stops. */
+  follow?(accountId: string, ref: string, following: boolean, deps: InboxDeps): Promise<void>
+  /** Follows the thread of a message from its link at the source. */
+  followLink?(account: InboxAccess, link: string, deps: InboxDeps): Promise<InboxLinkResult>
+  /** The person saw the notice of an interval that ends at `until` or before. */
+  acknowledgeGap?(accountId: string, until: Date): Promise<void>
   /** Drops what the source keeps about an account that is being removed. */
   forget?(accountId: string): Promise<void>
 }

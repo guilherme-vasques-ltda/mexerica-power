@@ -12,6 +12,10 @@
       "reason": "A pilot that sends an excerpt the person approved to an external Agent, so each server chooses to turn it on.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_BERGA_PROJECTS": {
+      "reason": "Lets Berga give work to a project's own Agent. Waits for the screens that show it in both places.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_BOX_PLAN_SLEEP": {
       "reason": "Pauses a computer that is not in use. Waits for a longer trial with real use.",
       "decideBy": "2027-01-31"
@@ -46,6 +50,10 @@
     },
     "MEXERICA_MOVE_SERVICES_TEAMS": {
       "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_PROJECT_WIKI": {
+      "reason": "The server side of the project Wiki. Waits for its page in the app and a trial on real projects.",
       "decideBy": "2027-01-31"
     },
     "MEXERICA_PUBLICATION_REVIEW": {
