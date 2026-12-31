@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
@@ -129,6 +130,8 @@ export async function fireTrigger(
   )
     return skippedFire(target.sessionId)
 
+  // Mexerica: these events come from the member's Gmail or Google Calendar.
+  if (trigger.triggerType === 'composio') await markGoogleRead(target.sessionId, 'google')
   // Unbound Triggers never get here: authorization pauses them.
   const { run } = await deliverToTargetSession(trigger, target, withGateNote(text, gateOutcome), {
     outside,
