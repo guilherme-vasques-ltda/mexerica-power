@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { dropUnsavedText, keepUnsavedText, readUnsavedText } from '../unsaved-text/kept.ts'
+
 import type { DriveDoc, DriveGrant, DriveInput } from './contract'
 
 export type Draft = Pick<DriveDoc, 'title' | 'folder' | 'content' | 'template'>
@@ -75,7 +77,9 @@ export function openWork(head: DriveDoc, key?: string): Work {
 
   if (!key) return clean
   try {
-    const saved = JSON.parse(window.sessionStorage.getItem(key) ?? 'null') as {
+    // This window's own text first, then the one left when the app closed.
+    const saved = (JSON.parse(window.sessionStorage.getItem(key) ?? 'null') ??
+      readUnsavedText(key)) as {
       draft: Draft
       version: number
       conflict: boolean
@@ -103,16 +107,20 @@ export function openWork(head: DriveDoc, key?: string): Work {
 }
 
 export function backUp(key: string, work: Work) {
-  try {
-    if (sameDraft(work.draft, work.head)) window.sessionStorage.removeItem(key)
-    else {
-      const entry = { draft: work.draft, version: work.head.version, conflict: work.conflict }
+  const text = { draft: work.draft, version: work.head.version, conflict: work.conflict }
+  const whole = { ...text, base: work.base }
+  const clean = sameDraft(work.draft, work.head)
 
+  // Too big with the starting text: the draft matters more.
+  if (clean) dropUnsavedText(key)
+  else if (!keepUnsavedText(key, whole)) keepUnsavedText(key, text)
+  try {
+    if (clean) window.sessionStorage.removeItem(key)
+    else {
       try {
-        window.sessionStorage.setItem(key, JSON.stringify({ ...entry, base: work.base }))
+        window.sessionStorage.setItem(key, JSON.stringify(whole))
       } catch {
-        // Too big with the starting text: the draft matters more.
-        window.sessionStorage.setItem(key, JSON.stringify(entry))
+        window.sessionStorage.setItem(key, JSON.stringify(text))
       }
     }
   } catch {

@@ -20,11 +20,8 @@ export function CaptainPicker({
   choose: (captain: string, selected: boolean) => void
 }) {
   const pages = useCapyPages()
-  const query = useCapy<Catalog>(pages.cursor ? scope : null, {
-    kind: 'capy-captains',
-    revision: data.revision,
-    cursor: pages.cursor,
-  })
+  const op = { kind: 'capy-captains', revision: data.revision, cursor: pages.cursor } as const
+  const query = useCapy<Catalog>(pages.cursor ? scope : null, op)
   const current = pages.cursor
     ? query.isSuccess && query.data.connected
       ? query.data
@@ -38,7 +35,7 @@ export function CaptainPicker({
         {t('Your selection lasts until you close the app or switch connections.')}
       </p>
       {!current ? (
-        <QueryState query={query} />
+        <QueryState query={query} scope={scope} op={op} />
       ) : (
         current.items.length === 0 && (
           <p className="text-secondary">

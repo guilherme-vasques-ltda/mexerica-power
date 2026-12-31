@@ -182,7 +182,8 @@ export const appApi = {
   selectLocalFolder: () => window.api.selectLocalFolder(),
   saveTextFile: (defaultPath: string, content: string) =>
     window.api.saveTextFile(defaultPath, content),
-  listLocalAgentSessions: (source: LocalSessionSource) => window.api.listLocalAgentSessions(source),
+  listLocalAgentSessions: (source: LocalSessionSource, limit?: number) =>
+    window.api.listLocalAgentSessions(source, limit),
   getPathForFile: (file: File) => window.api.getPathForFile(file),
   savePastedAttachments: (payload: PastedAttachmentPayload) =>
     window.api.savePastedAttachments(payload),
