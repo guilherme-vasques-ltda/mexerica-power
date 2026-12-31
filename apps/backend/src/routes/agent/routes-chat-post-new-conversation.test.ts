@@ -9,6 +9,7 @@ import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
 import * as lifecycle from '@/lib/lifecycle'
+import * as skybergaStop from '@/mexerica/skyberga/steps-stop'
 import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
@@ -50,6 +51,7 @@ useAuthMiddleware({
   ) => {
     c.set('userId', USER)
     if (c.req.header('x-test-run')) c.set('agentRun', true)
+    if (c.req.header('x-test-app')) c.set('sessionId', 'app-session')
     await next()
   },
 })
@@ -151,10 +153,10 @@ afterEach(() => {
   config.agent.publicBackendUrl = savedBackendUrl
 })
 
-function post(id: string, messageId: unknown = 'm1') {
+function post(id: string, messageId: unknown = 'm1', headers: Record<string, string> = {}) {
   return app.request('/agent/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify({
       id,
       streamId: `stream-${id}`,
@@ -600,4 +602,27 @@ test('an invalid resend id never enters the history query and releases the claim
 
   expect(next).toBeFunction()
   next?.()
+})
+
+test('a message the person typed drops what Skyberga had left in that chat', async () => {
+  const stop = spyOn(skybergaStop, 'stopSkybergaSteps').mockResolvedValue()
+  const chat = (sessionId: string) => ({ sessionId, userId: USER, teamId: 'team-1' })
+
+  try {
+    for (const [id, headers] of [
+      ['typed-1', { 'x-test-app': '1' }],
+      ['token-1', {}],
+    ] as const) {
+      order.length = 0
+      state.conversation = chat(id)
+      const response = await post(id, 'm1', headers)
+
+      expect(response.status).toBe(200)
+      void response.body?.cancel().catch(() => {})
+      await settled(() => order.includes('prompt'))
+    }
+    expect(stop.mock.calls).toEqual([[chat('typed-1')]])
+  } finally {
+    stop.mockRestore()
+  }
 })

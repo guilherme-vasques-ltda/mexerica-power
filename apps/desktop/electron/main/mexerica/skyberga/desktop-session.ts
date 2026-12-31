@@ -318,7 +318,7 @@ export function createDesktopSession(state: PanelState) {
     chrome,
     driver,
     overlay,
-    current,
+    ...{ current, usable },
     sessionDecision,
     connected,
     stop: () => void controller.shutdown(),
