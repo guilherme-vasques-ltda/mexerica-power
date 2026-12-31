@@ -90,6 +90,7 @@ function emit(
 }
 
 export const toast = {
+  close: (id: string) => toastManager.close(id),
   error: (title: ReactNode, description?: ReactNode, opts?: { action?: ToastAction }) =>
     emit('error', title, description, opts?.action),
   // Whitelist-gated error toast for a caught API failure. Pass the raw caught

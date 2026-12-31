@@ -34,11 +34,11 @@ export function dropUnsavedText(key: string) {
   }
 }
 
-/** Keeps `value` as the newest text under `key`; the oldest of too many goes. */
-export function keepUnsavedText(key: string, value: unknown) {
-  if (accountLeft()) return
+/** Keeps `value` as the newest text under `key`; the oldest of too many goes. False when it did not fit. */
+export function keepUnsavedText(key: string, value: unknown): boolean {
+  if (accountLeft()) return true
   try {
-    if (!localStorage.getItem(OWNER)) return
+    if (!localStorage.getItem(OWNER)) return true
     const older = keys().filter((kept) => kept !== PREFIX + key)
 
     if (older.length >= LIMIT) {
@@ -47,9 +47,13 @@ export function keepUnsavedText(key: string, value: unknown) {
       localStorage.removeItem(oldest)
     }
     localStorage.setItem(PREFIX + key, JSON.stringify({ at: Date.now(), value }))
+
+    return true
   } catch {
     // With no room for the new text, an older one must not come back in its place.
     dropUnsavedText(key)
+
+    return false
   }
 }
 
