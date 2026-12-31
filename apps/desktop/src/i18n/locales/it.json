@@ -14686,6 +14686,7 @@
   "{count} wait for you": "{count} ti aspettano",
   "{count} waiting": "{count} in attesa",
   "{count} waiting for you": "{count} ti aspetta",
+  "{count} waiting|step": "{count} in attesa",
   "{count} waits for you": "{count} ti aspetta",
   "{count} with errors": "{count} con errori",
   "{count}d from now": "{count}d da adesso",

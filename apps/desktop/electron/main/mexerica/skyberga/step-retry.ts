@@ -3,18 +3,41 @@ import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { StepReport } from './step-left.ts'
 import type { Place } from './step-place.ts'
-import type { Sight } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 import type { SkybergaErrorCode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 /** What the panel says when the work stops for one of these. */
 export const GAVE_UP: Partial<Record<NonNullable<StepReport['reason']>, SkybergaErrorCode>> = {
-  target_changed: 'target_not_found',
+  target_changed: 'target_changed',
   not_found: 'target_not_found',
   failed: 'driver_error',
-  screen_unavailable: 'comm_error',
+  screen_unavailable: 'target_changed',
   live_paused: 'comm_error',
+}
+
+/** The step the executor refused, and the window it was meant for. */
+export type Refused = { step: WorkStep; window: StepWindow | undefined }
+
+const plain = (text: string) => text.normalize('NFKC').toLowerCase().trim()
+
+/** `GAVE_UP`, but a control that same window does not have is still told as not found. */
+export function gaveUpWith(
+  reason: NonNullable<StepReport['reason']>,
+  refused: Refused | undefined,
+  sight: Sight | null,
+): SkybergaErrorCode | undefined {
+  const wanted = plain(refused?.step.selector?.redactedLabel ?? '')
+  const absent =
+    reason === 'target_changed' &&
+    wanted !== '' &&
+    sight !== null &&
+    !sight.screen.more &&
+    (!refused?.window || sameSurface(sight.window, refused.window)) &&
+    sight.screen.controls.every(({ label }) => !plain(label).includes(wanted))
+
+  return absent ? 'target_not_found' : GAVE_UP[reason]
 }
 
 const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
@@ -120,7 +143,6 @@ async function fieldRefusal(
   if (!sight?.page || sight.content !== place.content || sight.screen.more) return reason
   const { role, redactedLabel } = step.selector
   const names = sight.screen.controls.filter((control) => control.role === role)
-  const plain = (text: string) => text.normalize('NFKC').toLowerCase().trim()
 
   return names.some(({ label }) => plain(label)) &&
     names.every(({ label }) => !plain(label).includes(plain(redactedLabel)))

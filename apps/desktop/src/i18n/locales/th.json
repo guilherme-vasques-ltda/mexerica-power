@@ -14686,6 +14686,7 @@
   "{count} wait for you": "รอคุณ {count} รายการ",
   "{count} waiting": "รออนุมัติ {count} เครื่อง",
   "{count} waiting for you": "รอคุณ {count} รายการ",
+  "{count} waiting|step": "{count} กำลังรอ",
   "{count} waits for you": "รอคุณ {count} รายการ",
   "{count} with errors": "ผิดพลาด {count} รายการ",
   "{count}d from now": "อีก {count} วัน",

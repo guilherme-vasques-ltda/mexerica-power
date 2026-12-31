@@ -16,6 +16,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { PROVENANCE_HTML_FOOTER_STYLE } from '@/mexerica/connector-provenance-format'
+import * as destinations from '@/mexerica/destinations/store'
 
 import { composioRoutes, personalCredentialTokenRoutes } from './personal-credential-handouts'
 import { personalCredentialRoutes } from './personal-credentials'
@@ -27,6 +28,10 @@ import type { Context, Next } from 'hono'
 // Gmail and Google Drive through Nuphos's Composio project, for teams without
 // their own Google OAuth client. Composio's API is mocked: no key is used.
 let tokenRevoked = false
+// No address was read outside: what waits for the person is tested with the destinations.
+const readOutside = spyOn(destinations, 'readOutside').mockResolvedValue([])
+
+afterAll(() => readOutside.mockRestore())
 
 useTokenRevocation({
   isTokenRevoked: async () => tokenRevoked,

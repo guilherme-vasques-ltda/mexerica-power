@@ -14686,6 +14686,7 @@
   "{count} wait for you": "{count} ждут тебя",
   "{count} waiting": "{count} ожидание",
   "{count} waiting for you": "{count} ждет тебя",
+  "{count} waiting|step": "{count} в ожидании",
   "{count} waits for you": "{count} ждет тебя",
   "{count} with errors": "{count} с ошибками",
   "{count}d from now": "{count}d с этого момента",

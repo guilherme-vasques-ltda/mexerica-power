@@ -29,12 +29,14 @@ import {
   catalogForwardAllowed,
   isOrdinaryCatalogForward,
 } from '@/mexerica/mcp-discovery/forward-scope'
+import { mcpDestinations } from '@/mexerica/destinations/mcp'
 import { withCheck } from '@/mexerica/outside-check/mcp-reply'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
+import { ok, toolError } from './protocol-rpc'
 import { readBoundedBody } from './proxy-body'
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
 
@@ -226,6 +228,9 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
       acceptLanguage: c.req.header('Accept-Language'),
     })
 
+    const waiting = await mcpDestinations(nextBody, c.get('agent'), teamId)
+
+    if (waiting && callId !== undefined) return c.json(ok(callId, toolError(waiting)))
     try {
       const upstream = await forward(headers, nextBody)
 

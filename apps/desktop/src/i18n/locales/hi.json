@@ -14686,6 +14686,7 @@
   "{count} wait for you": "{count} आपका इंतजार कर रहे हैं",
   "{count} waiting": "{count} प्रतीक्षा कर रहा है",
   "{count} waiting for you": "{count} आपका इंतजार कर रहा है",
+  "{count} waiting|step": "{count} प्रतीक्षा में",
   "{count} waits for you": "{count} आपका इंतजार कर रहा है",
   "{count} with errors": "{count} त्रुटियों के साथ",
   "{count}d from now": "अब से {count}d",

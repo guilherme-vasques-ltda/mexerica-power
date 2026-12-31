@@ -24,6 +24,7 @@ export async function checkedResult<T extends { content?: unknown }>(
   const { content } = result
 
   if (!Array.isArray(content) || !check.on()) return result
+  await check.noteAddresses(result, 'service')
   if (!(await check.suspicious(textsOf(result)))) return result
 
   return { ...result, content: [warningBlock(), ...(content as unknown[])] }

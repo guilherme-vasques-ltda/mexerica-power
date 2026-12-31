@@ -14686,6 +14686,7 @@
   "{count} wait for you": "내 응답 대기 {count}개",
   "{count} waiting": "{count}대 승인 대기",
   "{count} waiting for you": "내 응답 대기 {count}개",
+  "{count} waiting|step": "{count}개 대기 중",
   "{count} waits for you": "내 응답 대기 {count}개",
   "{count} with errors": "오류 {count}개",
   "{count}d from now": "{count}일 후",

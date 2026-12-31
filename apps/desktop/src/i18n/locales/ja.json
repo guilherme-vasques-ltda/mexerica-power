@@ -14686,6 +14686,7 @@
   "{count} wait for you": "対応待ち {count} 件",
   "{count} waiting": "{count} 台が承認待ち",
   "{count} waiting for you": "対応待ち {count} 件",
+  "{count} waiting|step": "待機中 {count} 件",
   "{count} waits for you": "対応待ち {count} 件",
   "{count} with errors": "エラー {count} 件",
   "{count}d from now": "{count} 日後",

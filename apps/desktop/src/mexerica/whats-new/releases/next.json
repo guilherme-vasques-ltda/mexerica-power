@@ -3,6 +3,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "In the **Control tower**, each request shows how many steps are in progress and how many are waiting.",
+        "pt-BR": "Na **Torre de controle**, cada pedido mostra quantas etapas estão em andamento e quantas estão aguardando.",
+        "pt-PT": "Na **Torre de controlo**, cada pedido mostra quantas etapas estão em andamento e quantas estão a aguardar.",
+        "es": "En la **Torre de control**, cada pedido muestra cuántos pasos están en curso y cuántos están en espera.",
+        "es-AR": "En la **Torre de control**, cada pedido muestra cuántos pasos están en curso y cuántos están en espera.",
+        "fr": "Dans la **Tour de contrôle**, chaque demande indique combien d’étapes sont en cours et combien sont en attente.",
+        "de": "Im **Kontrollturm** zeigt jede Anfrage, wie viele Schritte in Bearbeitung sind und wie viele warten.",
+        "it": "Nella **Torre di controllo**, ogni richiesta mostra quanti passi sono in corso e quanti sono in attesa.",
+        "ru": "В разделе **Диспетчерская вышка** каждый запрос показывает, сколько шагов выполняется и сколько ожидает.",
+        "uk": "У розділі **Диспетчерська вежа** кожен запит показує, скільки кроків виконується і скільки очікує.",
+        "pl": "W **Wieży kontrolnej** każde zlecenie pokazuje, ile kroków jest w toku, a ile czeka.",
+        "id": "Di **Menara kendali**, setiap permintaan menampilkan jumlah langkah yang sedang berjalan dan yang menunggu.",
+        "ja": "**管制塔**では、依頼ごとに進行中のステップ数と待機中のステップ数を確認できます。",
+        "ko": "**관제탑**에서 요청마다 진행 중인 단계와 대기 중인 단계의 수를 확인할 수 있습니다.",
+        "zh-CN": "在**控制塔**中，每个请求都会显示有多少步骤正在进行、多少步骤在等待。",
+        "zh-TW": "在**控制塔**中，每個要求都會顯示有多少步驟正在進行、多少步驟在等待。",
+        "th": "ใน**หอควบคุม** แต่ละคำขอจะแสดงจำนวนขั้นตอนที่กำลังดำเนินการและจำนวนที่กำลังรอ",
+        "hi": "**नियंत्रण टावर** में हर अनुरोध दिखाता है कि कितने चरण प्रगति पर हैं और कितने प्रतीक्षा में हैं।",
+        "bn": "**কন্ট্রোল টাওয়ার**-এ প্রতিটি অনুরোধে দেখা যায় কতটি ধাপ চলছে আর কতটি অপেক্ষায় আছে।",
+        "ur": "**کنٹرول ٹاور** میں ہر درخواست دکھاتی ہے کہ کتنے مراحل زیر عمل ہیں اور کتنے منتظر ہیں۔",
+        "gn": "**Torre de control rehegua**-pe, peteĩteĩ mba’ejerure ohechauka mboy jepyso oñemotenonde ha mboy oha’arõ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Open **Check for updates** from your profile menu to see your version and update progress.",
         "pt-BR": "Abra **Buscar atualizações** pelo menu da sua foto para ver a versão e o andamento da atualização.",
         "pt-PT": "Abra **Pesquisar atualizações** no menu do seu perfil para ver a versão e o progresso da atualização.",
@@ -986,6 +1012,32 @@
         "bn": "Skyberga-তে ক্রপ নিশ্চিত করার পরে, প্যানেল জানায় কখন ক্রপ পাঠানো হচ্ছে আর কখন উত্তরের অপেক্ষা চলছে।",
         "ur": "Skyberga میں کراپ کی تصدیق کے بعد پینل بتاتا ہے کہ کراپ بھیجا جا رہا ہے یا جواب کا انتظار ہے۔",
         "gn": "Remoneĩ rire ta’anga vore Skyberga-pe, pe panel ohechauka oñemondo hína térã oñeha’ãrõ hína ñembohovái."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "With **Full Access** on, the Agent now asks you before sending something to an e-mail address it only found in a text written by someone else. Approve it once and that address does not ask again.",
+        "pt-BR": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo a um endereço de e-mail que ele só achou em um texto de outra pessoa. Aprove uma vez e esse endereço não pergunta de novo.",
+        "pt-PT": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo para um endereço de e-mail que só encontrou num texto de outra pessoa. Aprove uma vez e esse endereço não volta a perguntar.",
+        "es": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Apruébala una vez y no vuelve a preguntar.",
+        "es-AR": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Aprobala una vez y no vuelve a preguntar.",
+        "fr": "Avec l’**Accès complet** activé, l’Agent vous demande maintenant avant d’envoyer quelque chose à une adresse e-mail trouvée seulement dans un texte écrit par quelqu’un d’autre. Approuvez-la une fois et il ne redemande plus.",
+        "it": "Con l’**Accesso completo** attivo, l’Agente ora ti chiede prima di inviare qualcosa a un indirizzo e-mail trovato solo in un testo scritto da altri. Approvalo una volta e non lo chiede più.",
+        "de": "Mit **Voller Zugriff** fragt dich der Agent jetzt, bevor er etwas an eine E-Mail-Adresse sendet, die er nur in einem fremden Text gefunden hat. Genehmige sie einmal, dann fragt er nicht mehr danach.",
+        "pl": "Przy włączonym **Pełnym dostępie** Agent pyta teraz, zanim wyśle coś na adres e-mail znaleziony tylko w cudzym tekście. Zatwierdź go raz, a więcej o niego nie zapyta.",
+        "ru": "При включённом **Полном доступе** Агент теперь спрашивает, прежде чем отправить что-то на адрес, который нашёл только в чужом тексте. Одобрите его один раз, и больше он не спросит.",
+        "uk": "З увімкненим **Повним доступом** Агент тепер питає, перш ніж надіслати щось на адресу, яку знайшов лише в чужому тексті. Схваліть її один раз, і більше він не питатиме.",
+        "id": "Saat **Akses Penuh** aktif, Agen kini bertanya sebelum mengirim sesuatu ke alamat email yang hanya ditemukannya dalam teks orang lain. Setujui sekali dan alamat itu tidak ditanyakan lagi.",
+        "ja": "**フルアクセス** がオンのとき、ほかの人が書いた文章だけで見つけたメールアドレスに何かを送る前に、エージェントが確認するようになりました。一度承認すれば、そのアドレスは再び確認されません。",
+        "ko": "**전체 권한**이 켜져 있을 때, 다른 사람이 쓴 글에서만 찾은 이메일 주소로 무언가를 보내기 전에 에이전트가 이제 먼저 묻습니다. 한 번 승인하면 그 주소는 다시 묻지 않습니다.",
+        "zh-CN": "开启 **完全访问** 后，如果某个邮箱地址只出现在别人写的内容里，智能体在向它发送之前会先问你。批准一次后，该地址不再询问。",
+        "zh-TW": "開啟 **完整存取** 後，如果某個電子郵件地址只出現在別人寫的內容裡，智慧體在傳送給它之前會先問你。核准一次後，該地址不再詢問。",
+        "th": "เมื่อเปิด **สิทธิ์เต็ม** เอเจนต์จะถามคุณก่อนส่งสิ่งใดไปยังอีเมลที่พบในข้อความของคนอื่นเท่านั้น อนุมัติครั้งเดียวแล้วจะไม่ถามถึงที่อยู่นั้นอีก",
+        "hi": "**पूर्ण प्रवेश** चालू होने पर, एजेंट अब ऐसे ईमेल पते पर कुछ भेजने से पहले आपसे पूछता है जो उसे केवल किसी और के लिखे पाठ में मिला हो। एक बार मंज़ूरी दें और वह पता दोबारा नहीं पूछा जाता।",
+        "bn": "**সম্পূর্ণ অ্যাক্সেস** চালু থাকলে, শুধু অন্য কারও লেখায় পাওয়া ইমেইল ঠিকানায় কিছু পাঠানোর আগে এজেন্ট এখন আপনাকে জিজ্ঞাসা করে। একবার অনুমোদন দিলে সেই ঠিকানা নিয়ে আর জিজ্ঞাসা করে না।",
+        "ur": "**مکمل رسائی** آن ہونے پر، ایجنٹ اب کسی ایسے ای میل پتے پر کچھ بھیجنے سے پہلے آپ سے پوچھتا ہے جو اسے صرف کسی اور کی تحریر میں ملا ہو۔ ایک بار منظوری دیں تو اس پتے کے بارے میں دوبارہ نہیں پوچھتا۔",
+        "gn": "**Ojeikepaite** hendýramo, Agente ko’ág̃a oporandu ndéve omondo mboyve oimeraẽ mba’e peteĩ correo-pe ojuhúva ambue tapicha ohaivaʼekuépe añoite. Emoneĩ peteĩ jey ha noporanduvéima upévare."
       }
     },
     {
@@ -2026,6 +2078,32 @@
         "bn": "**OpenCode**: নতুন এজেন্ট এখন আপনি মডেল বেছে নেওয়ার পরেই তা দেখায়, আর সংযোগ ধীর হলেও প্রথম বার্তার আগে আপনার পছন্দ হারিয়ে যায় না।",
         "ur": "**OpenCode**: نیا ایجنٹ اب ماڈل صرف تب دکھاتا ہے جب آپ اسے چن لیں، اور کنکشن سست ہونے پر بھی پہلے پیغام سے پہلے آپ کا انتخاب ضائع نہیں ہوتا۔",
         "gn": "**OpenCode**: Agente pyahu ohechauka ko’ág̃a peteĩ modelo reiporavo rire añoite, ha pe reiporavóva noñehundivéima marandu peteĩha mboyve conexión imbegue jave."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a window changes partway through a request, Skyberga now says that is why it stopped.",
+        "pt-BR": "Quando a janela muda no meio de um pedido, a Skyberga agora diz que parou por isso.",
+        "pt-PT": "Quando a janela muda a meio de um pedido, a Skyberga passa a dizer que parou por isso.",
+        "es": "Cuando la ventana cambia a mitad de un pedido, Skyberga ahora dice que se detuvo por eso.",
+        "es-AR": "Cuando la ventana cambia a mitad de un pedido, Skyberga ahora dice que se detuvo por eso.",
+        "fr": "Quand une fenêtre change au milieu d’une demande, Skyberga dit désormais qu’elle s’est arrêtée pour cette raison.",
+        "it": "Quando una finestra cambia a metà di una richiesta, Skyberga ora dice che si è fermata per questo.",
+        "de": "Wenn sich mitten in einer Anfrage ein Fenster ändert, sagt Skyberga jetzt, dass sie deshalb aufgehört hat.",
+        "pl": "Gdy okno zmienia się w połowie prośby, Skyberga mówi teraz, że właśnie dlatego się zatrzymała.",
+        "ru": "Если окно меняется посреди просьбы, Skyberga теперь сообщает, что остановилась именно из-за этого.",
+        "uk": "Якщо вікно змінюється посеред прохання, Skyberga тепер пояснює, що зупинилася саме через це.",
+        "id": "Saat jendela berubah di tengah permintaan, Skyberga kini memberi tahu bahwa itulah alasannya berhenti.",
+        "ja": "依頼の途中でウインドウが変わった場合、Skybergaがそのために止まったことを伝えるようになりました。",
+        "ko": "요청 도중에 창이 바뀌면 이제 Skyberga가 그 때문에 멈췄다고 알려 줍니다.",
+        "zh-CN": "当窗口在请求中途发生变化时，Skyberga 现在会说明它是因此停下的。",
+        "zh-TW": "當視窗在要求進行到一半時改變，Skyberga 現在會說明它是因此停下的。",
+        "th": "เมื่อหน้าต่างเปลี่ยนไประหว่างคำขอ ตอนนี้ Skyberga จะบอกว่าหยุดเพราะเหตุนี้",
+        "hi": "जब किसी अनुरोध के बीच में विंडो बदल जाती है, तो Skyberga अब बताती है कि वह इसी वजह से रुकी।",
+        "bn": "কোনো অনুরোধের মাঝপথে উইন্ডো বদলে গেলে Skyberga এখন জানায় যে সে এ কারণেই থেমেছে।",
+        "ur": "جب کسی درخواست کے بیچ میں ونڈو بدل جائے تو Skyberga اب بتاتی ہے کہ وہ اسی وجہ سے رکی۔",
+        "gn": "Peteĩ ventana iñambuévo mba’ejerure mbytépe, Skyberga he’i ko’ág̃a upévare opyta hague."
       }
     },
     {
