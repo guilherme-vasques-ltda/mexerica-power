@@ -5,7 +5,10 @@ import { test } from 'node:test'
 import { browserClosed } from './browser-closed.ts'
 
 const safari = async () => '/Applications/Safari.app'
-const list = (...paths: string[]) => async () => paths.join('\n')
+const list =
+  (...paths: string[]) =>
+  async () =>
+    paths.join('\n')
 const web =
   '/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking'
 const helper =

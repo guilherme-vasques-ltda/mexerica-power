@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test'
 
 import { ENGINE } from './engine/report'
-import { ownAiAnswer } from './own-ai-answer'
+import { ownAiAnswer, ownAiAnswerLater } from './own-ai-answer'
 
 import type { ToollessClient, ToollessQuestion } from './own-ai-answer'
 
@@ -61,6 +61,47 @@ test('the text waits for the caller’s word, with the session already open, and
   expect(client.closeSession).toHaveBeenCalledTimes(1)
   ready.mockResolvedValue(true)
   expect(await ownAiAnswer({ ...question, ready }, connect)).toBe('["a"]')
+})
+
+test('a text that costs something is made only once the session may receive it', async () => {
+  const { client, connect } = fixture(engine)
+  const text = mock(() => {
+    expect(client.createSession).toHaveBeenCalled()
+    expect(client.prompt).not.toHaveBeenCalled()
+
+    return Promise.resolve('Researched')
+  })
+
+  await ownAiAnswerLater({ ...question, text, ready: () => Promise.resolve(false) }, connect)
+  await ownAiAnswerLater({ ...question, text }, fixture({ agentCapabilities: {} }).connect)
+  expect(text).not.toHaveBeenCalled()
+  expect(await ownAiAnswerLater({ ...question, text }, connect)).toBe('["a"]')
+  expect(client.prompt.mock.calls[0]?.at(1)).toBe('Researched')
+})
+
+test('nothing is sent when it is cancelled or too late by the time the text is made', async () => {
+  const cancelled = fixture(engine)
+  const controller = new AbortController()
+  const late = fixture(engine)
+
+  await ownAiAnswerLater(
+    {
+      ...question,
+      signal: controller.signal,
+      text: () => {
+        controller.abort()
+
+        return Promise.resolve('Researched')
+      },
+    },
+    cancelled.connect,
+  )
+  await ownAiAnswerLater(
+    { ...question, timeoutMs: 5, text: () => Bun.sleep(20).then(() => 'Researched') },
+    late.connect,
+  )
+  expect(cancelled.client.prompt).not.toHaveBeenCalled()
+  expect(late.client.prompt).not.toHaveBeenCalled()
 })
 
 test('the AI built into Desktop gets the text alone: no tool, no credential', async () => {

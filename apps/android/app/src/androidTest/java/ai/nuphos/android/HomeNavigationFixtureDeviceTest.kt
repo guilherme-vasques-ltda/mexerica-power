@@ -128,7 +128,8 @@ class HomeNavigationFixtureDeviceTest {
                 }
                 // What only a Mexerica server has: this one answers as a server without it.
                 if (request.method == "GET" && (path.endsWith("/capabilities") || path.startsWith("/mexerica-mail/") ||
-                        path in setOf("/mexerica-silence", "/auth/social/login", "/teams/${a.id}/official-mcp", "/teams/${a.id}/notice", "/teams/${b.id}/notice")))
+                        path in setOf("/mexerica-silence", "/auth/social/login", "/teams/${a.id}/official-mcp", "/teams/${a.id}/notice", "/teams/${b.id}/notice",
+                            "/teams/${a.id}/agent-changes", "/teams/${b.id}/agent-changes")))
                     return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(404).message("fixture")
                         .body("{}".toResponseBody(Http.jsonMedia)).build()
                 val runtimeCatalog = request.method == "GET" && path in setOf("/teams/${a.id}/agent-runtimes", "/teams/${b.id}/agent-runtimes")
@@ -700,6 +701,7 @@ class HomeNavigationFixtureDeviceTest {
             compose.onNodeWithTag("account-page-back").performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("account-connectors-title").fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithTag("settings-appearance").performScrollTo().performClick()
+            compose.onNodeWithTag("settings-more").performScrollTo().performClick()
             compose.onNodeWithTag("account-bot-avatars").performScrollTo().performClick()
             compose.runOnIdle { assertEquals(!previous, app.botAvatarsEnabled) }
             compose.onNodeWithText(app.getString(R.string.account_bot_avatars_help)).performScrollTo().assertIsDisplayed()
@@ -958,6 +960,12 @@ class HomeNavigationFixtureDeviceTest {
             compose.onAllNodes(hasText(app.getString(title)) and !hasTestTag("home-tab-$route")).assertCountEquals(1)
             shot("no-team-$route")
         }
+        // Areas needs no workspace: Settings and Sign out stay within reach, as on iOS.
+        select("areas")
+        compose.onNodeWithTag("home.no-team").assertDoesNotExist()
+        compose.onNodeWithTag("account-settings").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("account-sign-out").performScrollTo().assertIsDisplayed()
+        shot("no-team-areas")
         noWrites()
     }
 

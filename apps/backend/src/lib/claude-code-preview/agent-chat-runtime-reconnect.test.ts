@@ -32,6 +32,8 @@ let probeError: Error | undefined
 let loadError: Error | undefined
 /** Thrown by the next state check only. */
 let probeLost: Error | undefined
+/** Thrown by the client itself, before anything is sent. */
+let closedBeforePrompt: Error | undefined
 const noop = () => {}
 const replacement = {
   getSessionExecutionState: () => {
@@ -51,6 +53,12 @@ const replacement = {
   },
   prompt: async (_session: string, text: string, ...rest: unknown[]) => {
     expect(loaded).toBe(true)
+    if (closedBeforePrompt) {
+      const error = closedBeforePrompt
+
+      closedBeforePrompt = undefined
+      throw error
+    }
     calls.push('prompt')
     if (promptError) throw promptError
     prompted = [rest[6], text].filter(Boolean).join('\n\n')
@@ -197,6 +205,12 @@ for (const [name, lose] of [
       probeLost = new OpenAbConnectionLostError('moved')
     },
   ],
+  [
+    'the message was about to go',
+    () => {
+      closedBeforePrompt = new OpenAbConnectError('connection closed')
+    },
+  ],
 ] as const) {
   test(`a connection lost while ${name} starts the turn over once its computer is back`, async () => {
     const local = { userId: 'user', deviceId: `laptop-${name}` }
@@ -214,7 +228,7 @@ for (const [name, lose] of [
       })
 
     lose()
-    await expect(send()).rejects.toMatchObject({ code: 'runtime_offline' })
+    expect(agentHostAway(await send().catch((error: unknown) => error))).toBe(true)
     expect(calls).not.toContain('prompt')
 
     await runtimePresenceStore().claim('user', local.deviceId, 'conn', {

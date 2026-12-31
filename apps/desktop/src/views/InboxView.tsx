@@ -16,6 +16,9 @@ import { ReviewRequest } from '../mexerica/drive/ReviewInbox'
 import { useDriveRequests } from '../mexerica/drive/useDriveEnabled'
 import { readsApprovalDetails } from '../mexerica/inbox-approval/useApprovalScroll'
 import { waitingMessages } from '../mexerica/held-messages/contract'
+import { PersonalInbox } from '../mexerica/personal-inbox/PersonalInbox'
+import { usePersonalInbox } from '../mexerica/personal-inbox/queries'
+import { inboxCaughtUp } from '../mexerica/personal-inbox/view'
 import { HeldMessageCard } from '../mexerica/held-messages/HeldMessageCard'
 import { InboxHeldMessages } from '../mexerica/held-messages/HeldMessages'
 import { useHeldMessages } from '../mexerica/held-messages/useHeldMessages'
@@ -69,6 +72,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   const feedback = useDriveRequests(teamId)
   const attention = useAttention(teamId)
   const messages = useHeldMessages(teamId)
+  const personal = usePersonalInbox(teamId)
   const held = waitingMessages(messages)
   const history = messages.filter((message) => message.state === 'read')
   const failed = [query, mentionList, feedback.query].filter(
@@ -166,7 +170,9 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
     all?.length === 0 &&
     mentions.length === 0 &&
     !attention.items?.length &&
-    held.length === 0
+    held.length === 0 &&
+    !personal.isError &&
+    inboxCaughtUp(personal.data)
 
   return (
     <div className="@container flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet">
@@ -214,6 +220,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
             openListed(teamId, { sessionId, kind: 'channel' }, onOpenConversation)
           }
         />
+        <PersonalInbox teamId={teamId} />
         <InboxHeldMessages
           teamId={teamId}
           messages={held}

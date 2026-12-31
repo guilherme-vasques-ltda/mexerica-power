@@ -189,6 +189,15 @@ test('a block both removed and one side wrote again edited is not joined', () =>
   )
 })
 
+test('a block moved on one side and deleted on the other is not joined', () => {
+  const base = blocks('a', 'x', 'c', 'y')
+  const removed = blocks('x', 'c', 'y')
+  const moved = blocks('x', 'a', 'y')
+
+  assert.ok(clashes(base, removed, moved).length)
+  assert.ok(clashes(base, moved, removed).length)
+})
+
 test('an edit next to a block the other side moved away is not joined', () => {
   const base = '- A\n  - a1\n- B\n- C'
   const moved = '- C\n  - a1\n- B\n- A'

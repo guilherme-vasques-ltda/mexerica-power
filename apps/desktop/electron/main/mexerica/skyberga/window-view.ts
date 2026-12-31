@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
-import { formPair, showsPage } from './recipient.ts'
+import { showsPage } from './recipient.ts'
+import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
@@ -15,7 +16,6 @@ import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
 const MAX_CONTROLS = 150
-const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
 
 export type WindowView = {
   app: string
@@ -127,38 +127,6 @@ export const placeOf = (snapshot: AxSnapshot, saveSheet = isTextEditSaveSheet(sn
     contentOf(snapshot),
     ...(saveSheet ? ['save-sheet'] : []),
   ].join(':')
-
-function singleField(nodes: AxSnapshot['nodes'], title: string) {
-  const controls = nodes.filter(
-    ({ role }) => FIELDS.has(role) || /Button$|^AXSecureTextField$/u.test(role),
-  )
-  const [field, button] = controls
-
-  if (
-    controls.length !== 2 ||
-    field?.role !== 'AXTextField' ||
-    button?.role !== 'AXButton' ||
-    field.enabled === false ||
-    button.enabled === false
-  )
-    return
-  const label = field.title || field.description
-  const headings = nodes.filter(({ role }) => role === 'AXHeading')
-  const [heading] = headings
-
-  if (!label || headings.length !== 1 || !heading || (heading.label || heading.title) !== title)
-    return
-  if (nodes.filter(({ role }) => role === 'AXWebArea').length !== 1) return
-  if (nodes.some(({ role }) => role === 'AXList' || role === 'AXTable' || role === 'AXLog')) return
-  if (
-    !nodes.some(
-      (item) => item.role === 'AXStaticText' && item.label === label && item.index < field.index,
-    )
-  )
-    return
-
-  return formPair(label, button.title || button.label || button.description || '')
-}
 
 function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField>) {
   if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea'))

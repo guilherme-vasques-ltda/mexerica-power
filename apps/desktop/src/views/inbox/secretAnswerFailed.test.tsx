@@ -36,6 +36,7 @@ Object.assign(dom, {
 
         return { mentions: [] }
       },
+      mexericaPersonalInboxList: async () => null,
       agentSaveSecret: async (_s: string, _n: string, value: string) => {
         saved.push(value)
 

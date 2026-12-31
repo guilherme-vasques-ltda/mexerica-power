@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { matchPaletteCommands } from '../../components/session-search/paletteCommands'
+import { QUICK_QUESTION_COMMAND } from '../quick-question/command.ts'
 
 import { ASK_BERGA_COMMAND } from './askBergaCommand'
 
@@ -9,11 +10,13 @@ export const useSearchCommands = (
   shown: boolean,
   asksBerga: boolean,
   query: string,
-  otherTeams: { id: string; name: string }[],
+  otherTeams: { id: string; name: string }[] | undefined,
+  quickQuestion: boolean,
 ) =>
   useMemo(() => {
     if (!shown) return []
-    const matches = matchPaletteCommands(query, otherTeams)
+    const offered = quickQuestion ? [QUICK_QUESTION_COMMAND] : []
+    const matches = matchPaletteCommands(query, otherTeams, offered)
 
     return asksBerga ? [ASK_BERGA_COMMAND, ...matches] : matches
-  }, [shown, asksBerga, query, otherTeams])
+  }, [shown, asksBerga, query, otherTeams, quickQuestion])

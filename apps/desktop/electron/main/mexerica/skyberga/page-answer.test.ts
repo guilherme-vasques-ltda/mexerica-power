@@ -83,6 +83,7 @@ const browser = () => [
   { role: 'AXWebArea', label: '' },
   ...Array.from({ length: 160 }, (_, at) => ({ role: 'AXMenuItem', label: `Menu ${at}` })),
 ]
+
 test('the page that takes the place of the form is in the same tab, and another tab is not', () => {
   const thanks = ['Inscrição recebida']
   const loaded = (tab: string, was?: string[], now?: string[], bundleId?: string) =>

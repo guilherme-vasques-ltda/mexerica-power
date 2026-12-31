@@ -95,6 +95,45 @@ export function MenuRadioGroup<T extends string>({
   )
 }
 
+/** The choices of a MenuRadioGroup side by side, for two to four short words. */
+export function MenuSegments<T extends string>({
+  label,
+  value,
+  options,
+  onValueChange,
+}: {
+  label: string
+  value: T
+  options: readonly { value: T; label: string }[]
+  onValueChange: (value: T) => void
+}) {
+  return (
+    <MenuPrimitive.RadioGroup
+      aria-label={label}
+      value={value}
+      onValueChange={(next: T) => onValueChange(next)}
+      className="flex gap-0.5 rounded-md border border-line-control/70 p-0.5"
+    >
+      {options.map((option) => (
+        <MenuPrimitive.RadioItem
+          key={option.value}
+          value={option.value}
+          closeOnClick={false}
+          className={(state) =>
+            clsx(
+              'flex min-h-7 flex-1 cursor-default select-none items-center justify-center rounded px-1.5 text-center text-[12px] outline-none',
+              state.checked ? 'bg-state-selected text-main' : 'text-tertiary',
+              state.highlighted && 'text-main ring-1 ring-inset ring-line-focus',
+            )
+          }
+        >
+          {option.label}
+        </MenuPrimitive.RadioItem>
+      ))}
+    </MenuPrimitive.RadioGroup>
+  )
+}
+
 type MenuSubmenuTriggerProps = {
   children: React.ReactNode
   icon?: React.ReactNode

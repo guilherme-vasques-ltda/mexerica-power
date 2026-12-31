@@ -80,6 +80,9 @@ const KEYS: Record<string, string> = {
   cloudflareKey: ['cfk_', 'aB1c'.repeat(10), '0123abcd'].join(''),
   cloudflareAccount: ['cfat_', 'aB1c'.repeat(10), '0123abcd'].join(''),
   tailscale: ['tskey-', 'auth-', 'kaB1cD2eF3', '-', 'gH4i'.repeat(8)].join(''),
+  xai: ['xai-', 'aB1c'.repeat(20)].join(''),
+  xaiToken: ['xai-', 'token-', 'aB1c'.repeat(20)].join(''),
+  googleNew: ['AQ', '.Ab', 'cD1_eF2-'.repeat(6)].join(''),
   jwt: ['eyJhbGciOiJub25l', 'eyJzdWIiOiJ0ZXN0', 'c2lnbmF0dXJl'].join('.'),
 }
 const BEFORE = ['', 'saída:\n', 'saída:\r\n', 'nome\t', 'saída: ', '\u001B[32m', '\u001B[1;31m']
