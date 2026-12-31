@@ -20,19 +20,47 @@ const SIGN_IN = new Set([
   '/auth/password/set',
 ])
 /** Open before a sign-in. */
-const OPEN = new Set([...SIGN_IN, '/auth/email/request-code', '/auth/mfa/verify/options', '/auth/social/login'])
+const OPEN = new Set([
+  ...SIGN_IN,
+  '/auth/email/request-code',
+  '/auth/mfa/verify/options',
+  '/auth/social/login',
+])
 const PASS_BACK = ['content-type', 'cache-control', 'etag', 'retry-after', 'content-disposition']
-const PASS_ON = ['content-type', 'accept', 'accept-language', 'if-none-match', 'x-atlas-client', 'x-request-id', 'x-nuphos-request-id']
+const PASS_ON = [
+  'content-type',
+  'accept',
+  'accept-language',
+  'if-none-match',
+  'x-atlas-client',
+  'x-request-id',
+  'x-nuphos-request-id',
+]
 const TYPES = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2',
-  '.json': 'application/json', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
 }
 const POLICY = [
-  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:", "font-src 'self' data:", "connect-src 'self'",
-  "worker-src 'self' blob:", "frame-src 'self' blob:", "object-src 'none'", "base-uri 'none'",
-  "form-action 'none'", "frame-ancestors 'none'",
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
 ].join('; ')
 
 export function createWebServer({ backend, origin, files }) {
@@ -60,7 +88,11 @@ export function createWebServer({ backend, origin, files }) {
   }
 
   const refuse = (answer, status, code, message, headers = {}) => {
-    answer.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers })
+    answer.writeHead(status, {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+      ...headers,
+    })
     answer.end(JSON.stringify({ error: { code, message } }))
   }
 
@@ -91,7 +123,8 @@ export function createWebServer({ backend, origin, files }) {
     )
 
     for (const [name, value] of Object.entries(request.headers))
-      if (/^x-(atlas|nuphos|mexerica)-/u.test(name) && name !== 'x-mexerica-web') headers[name] = value
+      if (/^x-(atlas|nuphos|mexerica)-/u.test(name) && name !== 'x-mexerica-web')
+        headers[name] = value
     // One more hop for the backend's CLIENT_IP_SOURCE, or everybody shares one address's limits.
     headers['x-forwarded-for'] = [request.headers['x-forwarded-for'], request.socket.remoteAddress]
       .filter(Boolean)
@@ -105,7 +138,12 @@ export function createWebServer({ backend, origin, files }) {
 
     try {
       response = await fetch(`${backend}${route}${url.search}`, {
-        method: request.method, headers, body, duplex: 'half', redirect: 'manual', signal: gone.signal,
+        method: request.method,
+        headers,
+        body,
+        duplex: 'half',
+        redirect: 'manual',
+        signal: gone.signal,
       })
     } catch {
       if (!gone.signal.aborted) refuse(answer, 502, 'backend_unreachable', 'Try again in a moment')
@@ -114,7 +152,8 @@ export function createWebServer({ backend, origin, files }) {
     }
     const back = { 'cache-control': 'no-store' }
 
-    for (const name of PASS_BACK) if (response.headers.get(name)) back[name] = response.headers.get(name)
+    for (const name of PASS_BACK)
+      if (response.headers.get(name)) back[name] = response.headers.get(name)
     for (const [name, value] of response.headers) if (/^x-/u.test(name)) back[name] = value
 
     if (SIGN_IN.has(route) && response.ok) {
@@ -125,7 +164,8 @@ export function createWebServer({ backend, origin, files }) {
       if (session) sessions.delete(session.key)
       sessions.set(key(id), { token, startedAt: Date.now(), usedAt: Date.now() })
       answer.writeHead(response.status, {
-        'content-type': 'application/json', 'cache-control': 'no-store',
+        'content-type': 'application/json',
+        'cache-control': 'no-store',
         'set-cookie': setCookie(id, ABSOLUTE_MS / 1000),
       })
       answer.end(JSON.stringify({ ...rest, token: 'web-session' }))
@@ -142,7 +182,9 @@ export function createWebServer({ backend, origin, files }) {
     }
     answer.writeHead(response.status, back)
     if (!response.body) return answer.end()
-    Readable.fromWeb(response.body).on('error', () => answer.destroy()).pipe(answer)
+    Readable.fromWeb(response.body)
+      .on('error', () => answer.destroy())
+      .pipe(answer)
   }
 
   function file(answer, url) {
@@ -154,7 +196,9 @@ export function createWebServer({ backend, origin, files }) {
     if (!path) return answer.writeHead(404).end()
     answer.writeHead(200, {
       'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
-      'cache-control': url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-store',
+      'cache-control': url.pathname.startsWith('/assets/')
+        ? 'public, max-age=31536000, immutable'
+        : 'no-store',
       'content-security-policy': POLICY,
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
@@ -180,13 +224,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const { values } = parseArgs({
     options: {
-      backend: { type: 'string' }, port: { type: 'string', default: '19600' },
+      backend: { type: 'string' },
+      port: { type: 'string', default: '19600' },
       files: { type: 'string', default: fileURLToPath(new URL('../dist-web', import.meta.url)) },
     },
   })
   const origin = `http://localhost:${values.port}`
 
   createWebServer({ backend: values.backend, origin, files: values.files }).listen(
-    Number(values.port), '127.0.0.1', () => console.log(`Mexerica web: ${origin}`),
+    Number(values.port),
+    '127.0.0.1',
+    () => console.log(`Mexerica web: ${origin}`),
   )
 }
