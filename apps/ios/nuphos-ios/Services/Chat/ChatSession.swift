@@ -549,7 +549,7 @@ final class ChatSession {
     }
 
     /// One read at a time: a second one would replay the same run again.
-    private var loading = false
+    private(set) var loading = false
 
     /// A turn this device started is still streaming into this session.
     var streaming: Bool { streamTask != nil || submitting }
