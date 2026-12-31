@@ -5,6 +5,7 @@ import {
   INBOX_COVERAGES,
   INBOX_ITEM_REASONS,
   INBOX_REASONS,
+  INBOX_REPLY_STATES,
   INBOX_SOURCES,
   isInboxItemUrl,
 } from './personal-inbox.ts'
@@ -13,6 +14,7 @@ import type {
   InboxAccount,
   InboxContext,
   InboxItem,
+  InboxReplyOutcome,
   InboxSourceState,
   PersonalInbox,
 } from './personal-inbox.ts'
@@ -155,5 +157,33 @@ export function parseInboxContext(value: unknown): InboxContext | null {
       : []
   })
 
-  return { entries, partial: body.partial === true || entries.length < body.entries.length }
+  return {
+    entries,
+    partial: body.partial === true || entries.length < body.entries.length,
+    ...parseReplyTarget(body.reply),
+  }
+}
+
+function parseReplyTarget(value: unknown): Pick<InboxContext, 'reply'> {
+  const reply = record(value)
+
+  if (!reply || !text(reply.as) || !string(reply.place)) return {}
+
+  return {
+    reply: {
+      as: reply.as,
+      place: reply.place,
+      ...(text(reply.person) && { person: reply.person }),
+      shared: reply.shared === true,
+      allowed: reply.allowed === true,
+    },
+  }
+}
+
+/** A state the app does not know is not known to have arrived. */
+export function parseInboxReply(value: unknown): InboxReplyOutcome {
+  const body = record(value)
+  const state = oneOf(body?.state, INBOX_REPLY_STATES) ? body.state : 'unknown'
+
+  return { state, ...(text(body?.reason) && { reason: body.reason }) }
 }

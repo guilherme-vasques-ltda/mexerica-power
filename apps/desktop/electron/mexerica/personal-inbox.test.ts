@@ -59,6 +59,30 @@ test('only the sign-in this app started is finished, once', async () => {
   assert.equal(sent.length, 1)
 })
 
+test('a reply says why it was not taken, and no answer is not a refusal', async () => {
+  const reply = () =>
+    inbox.personalInboxChannels['mexerica:personalInboxReply'](null, 'team', 'a1', {
+      operationId: 'operation-000000000001',
+      key: 'a1:C1:1.2',
+      text: 'on it',
+    })
+
+  answer = async () => ({ state: 'sent' })
+  sent.length = 0
+  assert.deepEqual(await reply(), { state: 'sent' })
+  assert.deepEqual(sent[0]!.slice(0, 2), ['POST', '/teams/team/personal-inbox/accounts/a1/replies'])
+  answer = async () => {
+    throw buildAtlasError('busy', 'personal_inbox_reply_busy')
+  }
+  assert.deepEqual(await reply(), { error: 'personal_inbox_reply_busy' })
+  answer = async () => {
+    throw new Error('timed out')
+  }
+  assert.deepEqual(await reply(), { error: 'no_answer' })
+  answer = async () => ({ state: 'from a newer server' })
+  assert.deepEqual(await reply(), { state: 'unknown' })
+})
+
 test('following a thread goes to its own route', async () => {
   answer = async () => ({ ok: true })
   sent.length = 0

@@ -9,11 +9,13 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { signInProblem } from './copy'
+import { readDraft, settleDraft } from './reply-draft'
 import { applyMark } from './view'
 
 import type {
   InboxItem,
   InboxMark,
+  InboxSignInAgain,
   InboxSource,
   PersonalInbox,
 } from '../../../shared/mexerica/personal-inbox'
@@ -51,6 +53,8 @@ export function useInboxContext(teamId: string, item: InboxItem) {
       queryKey: [...inboxKey(teamId), 'context', item.accountId, item.key, item.version],
       queryFn: () => window.api.mexericaPersonalInboxContext(teamId, item.accountId, item.key),
       gcTime: 0,
+      // New activity in the thread keeps what is on screen while it is read again.
+      placeholderData: (previous) => previous,
     },
     queryClient,
   )
@@ -121,11 +125,59 @@ export function useAckGap(teamId: string) {
   )
 }
 
+/** Sends the draft of an item as one operation, recorded before it leaves. */
+export function useSendReply(teamId: string, item: InboxItem) {
+  return useMutation(
+    {
+      mutationFn: async ({ operationId, text }: { operationId: string; text: string }) => {
+        const outcome = await window.api
+          .mexericaPersonalInboxReply(teamId, item.accountId, {
+            operationId,
+            key: item.key,
+            text,
+          })
+          .catch(() => ({ error: 'no_answer' }))
+
+        settleDraft(item.key, operationId, outcome)
+
+        return outcome
+      },
+      onSuccess: (outcome) => {
+        if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+      },
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Asks whether a reply with no answer arrived. */
+export function useCheckReply(teamId: string, item: InboxItem) {
+  return useMutation(
+    {
+      mutationFn: async () => {
+        const { operationId } = readDraft(item.key)
+
+        if (!operationId) return
+        const outcome = await window.api
+          .mexericaPersonalInboxCheckReply(teamId, operationId)
+          .catch(() => ({ error: 'no_answer' }))
+
+        settleDraft(item.key, operationId, outcome)
+        if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+      },
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
 /** Opens the source's sign-in in the system browser. */
 export function useStartInbox(teamId: string) {
   return useMutation(
     {
-      mutationFn: (source: InboxSource) => window.api.mexericaPersonalInboxStart(teamId, source),
+      mutationFn: ({ source, ...again }: InboxSignInAgain & { source: InboxSource }) =>
+        window.api.mexericaPersonalInboxStart(teamId, source, again),
       onError: (err) =>
         toast.apiError(t('Could not start the sign-in'), err, {
           fallback: t('Check your connection and try again.'),

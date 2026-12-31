@@ -83,6 +83,22 @@ export function linkProblem(error: string): string {
   return t('Could not follow the thread. Try again.')
 }
 
+export function replyProblem(problem: string): string {
+  if (problem === 'unconfirmed')
+    return t('Could not confirm that your reply arrived. Check before sending again.')
+  if (problem === 'not_found' || problem === 'personal_inbox_reply_missing')
+    return t('Your reply was not sent. You can send it again.')
+  if (problem === 'access') return t('This account can no longer post in that thread.')
+  if (problem === 'rate_limited') return t('Slack asked to wait. Try again in a minute.')
+  if (problem === 'changed') return t('The account changed while sending. Nothing was sent.')
+  if (problem === 'personal_inbox_reply_busy')
+    return t(
+      'Another reply to this thread is not confirmed yet. Look in Slack before trying again.',
+    )
+
+  return t('The reply was not sent. Your text is still here.')
+}
+
 export function signInProblem(error: string): string {
   if (error === 'access_denied') return t('The sign-in was canceled.')
   if (error === 'personal_inbox_not_found' || error === 'personal_inbox_not_ready')

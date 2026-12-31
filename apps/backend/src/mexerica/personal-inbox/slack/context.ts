@@ -113,7 +113,9 @@ export async function threadContext(
   const { channelId, threadTs } = threadOf(ref)
   const row = await slackThreads().findOne({ accountId: account.accountId, channelId, threadTs })
 
-  if (!row || !(await channelOf(account, channelId, deps)).visible) throw new InboxError('access')
+  const channel = row ? await channelOf(account, channelId, deps) : null
+
+  if (!row || !channel?.visible) throw new InboxError('access')
   const key = `${account.accountId}:${ref}:${row.version}`
   const now = deps.now?.() ?? Date.now()
   const kept = contexts.get(key, now)
@@ -130,7 +132,15 @@ export async function threadContext(
 
     messages.push(...later.filter((message) => !seen.has(message.ts)))
   }
-  const context = { entries: await entriesOf(account, messages, deps), partial: first.more }
+  const entries = await entriesOf(account, messages, deps)
+  // The first message is the one that started the thread.
+  const person = entries[0]?.person
+  const target = {
+    place: channel.name ? `#${channel.name}` : '',
+    ...(person && { person }),
+    shared: channel.external,
+  }
+  const context = { entries, partial: first.more, target }
 
   contexts.set(key, context, now)
 

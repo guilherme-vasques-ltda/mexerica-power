@@ -27,6 +27,17 @@ const ACCESS_ERRORS = new Set([
   'user_not_visible',
 ])
 
+/** Errors after which Slack may or may not have done what was asked. */
+const AMBIGUOUS = new Set([
+  'fatal_error',
+  'internal_error',
+  'request_timeout',
+  'service_unavailable',
+])
+
+/** Slack answered that it did not do it, which a dead connection never says. */
+export class SlackRefused extends InboxError {}
+
 /** When Slack asked an account to wait, per method. */
 const blocked = memory<number>(MAX_RETRY_S * 1000, 2000)
 
@@ -69,7 +80,10 @@ export async function slackRequest(
   const error = typeof body.error === 'string' ? body.error : ''
 
   if (AUTH_ERRORS.has(error)) throw new InboxError('auth')
-  throw new InboxError(ACCESS_ERRORS.has(error) ? 'access' : 'failed')
+  const kind = ACCESS_ERRORS.has(error) ? 'access' : 'failed'
+
+  if (response.ok && error && !AMBIGUOUS.has(error)) throw new SlackRefused(kind)
+  throw new InboxError(kind)
 }
 
 /** One call as the account, which waits out what Slack last asked of it. */

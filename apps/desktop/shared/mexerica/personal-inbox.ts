@@ -85,7 +85,20 @@ export type InboxMark = {
 export type InboxContext = {
   entries: { id: string; person?: string; text: string; at: string }[]
   partial: boolean
+  /** Present when the source takes replies in the person's name. */
+  reply?: { as: string; place: string; person?: string; shared: boolean; allowed: boolean }
 }
+
+export const INBOX_REPLY_STATES = ['sending', 'sent', 'unknown', 'failed'] as const
+
+/** How a reply stands, or the code of why the server did not take it. */
+export type InboxReplyOutcome =
+  { state: (typeof INBOX_REPLY_STATES)[number]; reason?: string } | { error: string }
+
+export type InboxReplyRequest = { operationId: string; key: string; text: string }
+
+/** The account signing in again, and whether to also ask to reply. */
+export type InboxSignInAgain = { accountId?: string; write?: boolean }
 
 export type InboxReturn = { teamId?: string; source?: InboxSource; error?: string }
 

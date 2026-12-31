@@ -15,6 +15,7 @@ import type {
   InboxDeps,
   InboxProvider,
   InboxReason,
+  InboxReplyTarget,
   InboxSource,
   InboxSourceItem,
 } from './types'
@@ -139,6 +140,9 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
       workspace: row.workspace,
       checkedAt,
       ...result,
+      canReply:
+        result.status === 'active' &&
+        availableProvider(row.source)?.replies?.allowed(row.scopes) === true,
     })),
     items: [...items.values()]
       .flatMap((item) => markedItem(item, marks.get(item.key)) ?? [])
@@ -168,17 +172,19 @@ const CONTEXT_FAILURES = {
   failed: [502, 'personal_inbox_failed', 'The service did not answer'],
 } as const
 
+export type InboxReply = InboxReplyTarget & { as: string; allowed: boolean }
+
 /** One item's conversation, read when the person opens it. */
 export async function contextOf(
   owner: Owner,
   accountId: string,
   key: string,
   deps: InboxDeps = {},
-): Promise<InboxContext> {
+): Promise<Omit<InboxContext, 'target'> & { reply?: InboxReply }> {
   const row = await ownedAccount(owner, accountId)
   const provider = requireProvider(row.source)
   const ref = refOf(accountId, key)
-  const { value, generation } = await within(
+  const { value: read, generation } = await within(
     withAccess(row._id, deps, (access) => provider.context(access, ref, deps)),
   ).catch((error: unknown) => {
     throw sourceFailure(error)
@@ -186,6 +192,10 @@ export async function contextOf(
   const current = await inboxAccounts().findOne({ ...owner, _id: row._id })
 
   if (current?.generation !== generation) throw accountNotFound()
+  const { target, ...value } = read
+  const { replies } = provider
 
-  return value
+  if (!replies || !target) return value
+
+  return { ...value, reply: { ...target, as: row.name, allowed: replies.allowed(current.scopes) } }
 }

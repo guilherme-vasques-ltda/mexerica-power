@@ -221,14 +221,16 @@ Turn on **Email** in Berga’s notices. With direct Gmail read access, open an e
 
 On Desktop, an official connector account that offers access review lets you change several Agent switches, then choose **Review changes**. Check who gains, loses or keeps access to that account before choosing **Save access**. If the account changed elsewhere, check the current switches again. Access for new Agents remains a separate switch. Older servers save each Agent switch immediately.
 
-## Personal Inbox: Slack (read only)
+## Personal Inbox: Slack
 
 Each person can connect their own Slack and see in the **Inbox** what waits on them. It depends on the server having its Slack app configured: without it, Slack does not show. It is separate from the Slack of the Agents: it installs no bot, no Agent has access to it, and connecting one does nothing to the other.
 
-- **Connect:** **Connectors → Personal Inbox**, then add a Slack account. More than one workspace can be connected. Slack asks to read public channels and the list of people; the Inbox cannot post.
+- **Connect:** **Connectors → Personal Inbox**, then add a Slack account. More than one workspace can be connected. Slack asks to read public channels and the list of people. Connecting does not let the Inbox post.
 - **What shows:** messages in public channels that mention you directly, and new messages in threads you chose to follow. `@channel`, `@here`, direct messages, group messages, private channels, edits and reactions do not show. Your own messages do not create an item.
 - **Follow:** the bell on a row is **Follow thread**; pressing it again is **Unfollow thread**. A mention does not follow the thread by itself.
 - **Follow a thread you choose:** on **Connectors → Personal Inbox**, paste the link of a message (**Copy link** in Slack) and press **Follow thread**; with more than one account, choose which. The channel must be public and visible to that account. The thread shows as already read until something new arrives.
+- **Reply from the Inbox** (Desktop): open a row and press **Allow replies** once; Slack then asks for the permission to post. The open row says which account answers, in which channel and in whose thread, and warns when the channel is shared with another company. The reply goes to that thread only, as you, without also going to the channel; what you type is sent as text, so `@channel` notifies nobody. **Send** (or ⌘/Ctrl+Enter) sends at once, with no confirmation step. What you have not sent stays on that device, for that account and thread.
+- **When Slack does not answer a reply**, Mexerica does not send it again: press **Check if it was sent**. It reads the thread and says whether your message is there; only after a complete reading does it let you send again. While it cannot tell, open the thread in Slack.
 - **Read, snooze and dismiss** stay in Mexerica and change nothing in Slack. New activity brings a dismissed row back.
 - **What is kept:** ids, times and the reason. The excerpt and the names are held only for a short while; without the excerpt the row shows the channel and the person.
 - A new account starts from the moment it connects: older messages are not brought in.

@@ -1,7 +1,10 @@
 import type {
   InboxContext,
   InboxMark,
+  InboxReplyOutcome,
+  InboxReplyRequest,
   InboxReturn,
+  InboxSignInAgain,
   InboxSource,
   PersonalInbox,
 } from '../../../shared/mexerica/personal-inbox'
@@ -9,7 +12,17 @@ import type {
 /** The personal Inbox calls on the window API; the sign-in itself stays in main. */
 export type PersonalInboxWindowApi = {
   mexericaPersonalInboxList(teamId: string): Promise<PersonalInbox | null>
-  mexericaPersonalInboxStart(teamId: string, source: InboxSource): Promise<void>
+  mexericaPersonalInboxStart(
+    teamId: string,
+    source: InboxSource,
+    again?: InboxSignInAgain,
+  ): Promise<void>
+  mexericaPersonalInboxReply(
+    teamId: string,
+    accountId: string,
+    reply: InboxReplyRequest,
+  ): Promise<InboxReplyOutcome>
+  mexericaPersonalInboxCheckReply(teamId: string, operationId: string): Promise<InboxReplyOutcome>
   mexericaPersonalInboxDisconnect(teamId: string, accountId: string): Promise<{ revoked: boolean }>
   mexericaPersonalInboxMark(teamId: string, mark: InboxMark): Promise<void>
   mexericaPersonalInboxFollow(

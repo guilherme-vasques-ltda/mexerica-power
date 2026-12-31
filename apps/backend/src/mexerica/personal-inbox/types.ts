@@ -65,6 +65,48 @@ export type InboxGap = { from: string; to: string; recovering: boolean; truncate
 export type InboxContext = {
   entries: { id: string; person?: string; text: string; at: string }[]
   partial: boolean
+  /** Where a reply would go, for a source that takes replies. */
+  target?: InboxReplyTarget
+}
+
+export type InboxReplyTarget = { place: string; person?: string; shared: boolean }
+
+/** Why a reply was not sent. */
+export type InboxReplyRefusal = 'access' | 'rate_limited' | 'changed' | 'rejected' | 'not_found'
+
+/** `unknown`: it may or may not be there, and only looking tells. */
+export type InboxSendOutcome =
+  { state: 'sent' } | { state: 'unknown' } | { state: 'failed'; reason: InboxReplyRefusal }
+
+/** What a source that takes replies in the person's name provides. */
+export type InboxReplies = {
+  /** Whether this authorization may write. */
+  allowed(scopes: string[]): boolean
+  /**
+   * Confirms the destination, asks `stillCurrent` right before posting, and posts once. Throws only
+   * when nothing was posted.
+   */
+  send(
+    account: InboxAccess,
+    reply: {
+      ref: string
+      text: string
+      operationId: string
+      stillCurrent: () => Promise<boolean>
+    },
+    deps: InboxDeps,
+  ): Promise<InboxSendOutcome>
+  /** Looks for the person's own message since a send started. `complete`: all of it was read. */
+  find(
+    account: InboxAccess,
+    look: {
+      ref: string
+      since: number
+      from?: string
+      matches: (text: string, mark?: string) => boolean
+    },
+    deps: InboxDeps,
+  ): Promise<{ found: boolean; complete: boolean; from?: string }>
 }
 
 /** Why a pasted link was refused, or the item it now follows. */
@@ -88,7 +130,14 @@ export type InboxProvider = {
   source: InboxSource
   available(): boolean
   canReply(): boolean
-  authorizeUrl(args: { redirectUri: string; state: string; codeChallenge: string }): string
+  authorizeUrl(args: {
+    redirectUri: string
+    state: string
+    codeChallenge: string
+    /** Also ask to write; only when the person allows replies. */
+    write?: boolean
+  }): string
+  replies?: InboxReplies
   exchange(
     args: { code: string; redirectUri: string; verifier: string },
     deps: InboxDeps,

@@ -30,7 +30,15 @@ const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
 type Approved = { grant: InboxGrant; identity: InboxIdentity }
 
 export async function startSignIn(
-  input: { teamId: string; userId: string; source: InboxSource; initiator: string },
+  input: {
+    teamId: string
+    userId: string
+    source: InboxSource
+    initiator: string
+    /** The account signing in again; what it could write is asked for again. */
+    accountId?: string
+    write?: boolean
+  },
   deps: InboxDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
   const provider = requireProvider(input.source)
@@ -43,6 +51,16 @@ export async function startSignIn(
   const membership = await currentEntry(teamId, userId)
 
   if (membership === null) throw notMember()
+  const again =
+    input.accountId && ObjectId.isValid(input.accountId)
+      ? await inboxAccounts().findOne({
+          teamId,
+          userId,
+          source,
+          _id: new ObjectId(input.accountId),
+        })
+      : null
+  const write = input.write === true || provider.replies?.allowed(again?.scopes ?? []) === true
   const state = randomToken()
   const verifier = randomToken()
   const _id = sha256(state)
@@ -68,6 +86,7 @@ export async function startSignIn(
       redirectUri: inboxCallbackUri()!,
       state,
       codeChallenge: codeChallenge(verifier),
+      ...(write && { write }),
     }),
     expiresAt: expiresAt.toISOString(),
   }

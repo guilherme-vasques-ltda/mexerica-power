@@ -102,7 +102,7 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
               size="xs"
               variant="secondary"
               disabled={start.isPending}
-              onClick={() => start.mutate(account.source)}
+              onClick={() => start.mutate({ source: account.source, accountId: account.id })}
             >
               {t('Sign in again')}
             </Button>
