@@ -1639,6 +1639,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "A job that failed, was stopped or whose request expired without your answer no longer shows as done, neither on its card in the conversation nor in the job tree.",
+        "pt-BR": "Um trabalho que falhou, foi parado ou teve um pedido vencido sem a sua resposta não aparece mais como concluído, nem no cartão da conversa nem na árvore de trabalhos.",
+        "pt-PT": "Um trabalho que falhou, foi parado ou teve um pedido expirado sem a sua resposta já não aparece como concluído, nem no cartão da conversa nem na árvore de trabalhos.",
+        "es": "Un trabajo que falló, se detuvo o tuvo una solicitud vencida sin tu respuesta ya no aparece como terminado, ni en su tarjeta de la conversación ni en el árbol de trabajos.",
+        "es-AR": "Un trabajo que falló, se detuvo o tuvo una solicitud vencida sin tu respuesta ya no aparece como terminado, ni en su tarjeta de la conversación ni en el árbol de trabajos.",
+        "fr": "Un travail qui a échoué, a été arrêté ou dont une demande a expiré sans votre réponse ne s’affiche plus comme terminé, ni sur sa carte dans la conversation ni dans l’arborescence des travaux.",
+        "it": "Un lavoro che non è riuscito, è stato fermato o ha avuto una richiesta scaduta senza la tua risposta non appare più come completato, né sulla scheda nella conversazione né nell’albero dei lavori.",
+        "de": "Ein Auftrag, der fehlgeschlagen ist, angehalten wurde oder dessen Anfrage ohne deine Antwort abgelaufen ist, wird nicht mehr als fertig angezeigt, weder auf seiner Karte im Gespräch noch im Auftragsbaum.",
+        "pl": "Zlecenie, które się nie powiodło, zostało zatrzymane lub którego prośba wygasła bez Twojej odpowiedzi, nie jest już pokazywane jako ukończone – ani na karcie w rozmowie, ani w drzewie zleceń.",
+        "ru": "Работа, которая завершилась ошибкой, была остановлена или запрос которой истёк без вашего ответа, больше не показывается как выполненная – ни на карточке в беседе, ни в дереве работ.",
+        "uk": "Доручення, яке не вдалося, було зупинене або запит якого минув без вашої відповіді, більше не показується як виконане – ні на картці в розмові, ні в дереві доручень.",
+        "id": "Pekerjaan yang gagal, dihentikan, atau permintaannya kedaluwarsa tanpa jawaban Anda tidak lagi tampil sebagai selesai, baik di kartunya dalam percakapan maupun di pohon pekerjaan.",
+        "ja": "失敗したジョブ、停止したジョブ、回答がないまま依頼の期限が切れたジョブが、会話のカードでもジョブのツリーでも完了と表示されなくなりました。",
+        "ko": "실패했거나, 중지되었거나, 답변 없이 요청이 만료된 작업이 대화의 카드와 작업 트리에서 더 이상 완료로 표시되지 않습니다.",
+        "zh-CN": "失败、已停止或请求过期而你未答复的工作，在对话卡片和工作树中都不再显示为已完成。",
+        "zh-TW": "失敗、已停止或請求逾期而你未回覆的工作，在對話卡片和工作樹中都不再顯示為已完成。",
+        "th": "ภารกิจที่ล้มเหลว ถูกหยุด หรือมีคำขอที่หมดเวลาโดยคุณไม่ได้ตอบ จะไม่แสดงว่าเสร็จแล้วอีกต่อไป ทั้งบนการ์ดในการสนทนาและในแผนผังภารกิจ",
+        "hi": "जो काम विफल हुआ, रोका गया या जिसका अनुरोध आपके जवाब के बिना समाप्त हो गया, वह अब पूरा हुआ नहीं दिखता, न बातचीत के कार्ड पर और न कामों के पेड़ में।",
+        "bn": "যে জব ব্যর্থ হয়েছে, থামানো হয়েছে বা যার অনুরোধ আপনার উত্তর ছাড়াই মেয়াদ পেরিয়েছে, তা আর সম্পন্ন হিসেবে দেখায় না, কথোপকথনের কার্ডেও নয়, জবের ট্রিতেও নয়।",
+        "ur": "جو ٹاسک ناکام ہوا، روکا گیا یا جس کی درخواست آپ کے جواب کے بغیر ختم ہو گئی، وہ اب مکمل نہیں دکھایا جاتا، نہ بات چیت کے کارڈ پر اور نہ ٹاسکس کے درخت میں۔",
+        "gn": "Tembiapo ojavýva, oñemombytáva térã mba’ejerure opámava nerembohovái’ỹre ndojehechauka’véima oñemohu’ãmava ramo, ni pe ñomongeta tarhétape ni tembiapo yvyrápe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a conversation with a Capy Captain, you can now save a file it delivered to your Drive, and see there where it came from.",
