@@ -1,14 +1,14 @@
+import type { Reason } from './personal-capy-failure'
+import type { CapyHealth } from './personal-capy-health'
 import type { Captain, Front, Status } from './personal-capy-queries'
-
-/** The last read of this data, when something tracks it (MEP-2672). */
-export type CapyHealth = { lastSuccessAt?: number; failure?: string }
 
 export type CaptainAttention =
   | { kind: 'no-access' | 'stale' | 'person' | 'crew' | 'working' }
   | { kind: 'crew-person'; count: number }
   | { kind: 'status'; status: Status }
 
-const refusals = ['agent_unauthorized', 'bridge_session_required', 'unauthorized', 'forbidden']
+// The other reasons mean the access itself is gone.
+const passing: Reason[] = ['rate_limited', 'unreachable', 'server_unreachable']
 
 /** Who has to act, never claiming more than the data says. */
 export function captainAttention(
@@ -16,7 +16,7 @@ export function captainAttention(
   crew?: readonly Pick<Front, 'status' | 'needsYou'>[],
   health?: CapyHealth,
 ): CaptainAttention {
-  if (health?.failure) return { kind: refusals.includes(health.failure) ? 'no-access' : 'stale' }
+  if (health?.failure) return { kind: passing.includes(health.failure) ? 'stale' : 'no-access' }
   if (captain.needsYou) return { kind: 'person' }
   const count = crew?.filter((front) => front.needsYou).length || captain.crewNeedsYou
 

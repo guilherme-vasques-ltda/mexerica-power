@@ -18,8 +18,11 @@ export function KeyForm({
   refused,
   busy,
   onSubmit,
+  autoFocus = true,
 }: {
   provider: AgentProviderId
+  /** Off where the form can appear on its own, so it never takes the focus. */
+  autoFocus?: boolean
   refused?: boolean
   busy: boolean
   onSubmit: (key: string, org: string) => void
@@ -62,7 +65,7 @@ export function KeyForm({
         <input
           id="agent-key"
           aria-describedby="agent-key-help"
-          autoFocus
+          autoFocus={autoFocus}
           type="password"
           autoComplete="off"
           spellCheck={false}

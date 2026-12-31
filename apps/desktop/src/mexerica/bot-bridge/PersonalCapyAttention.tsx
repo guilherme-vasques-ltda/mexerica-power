@@ -6,11 +6,13 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { captainAttention } from './personal-capy-attention'
+import { useCapyHealth } from './personal-capy-health'
 import { needsYouText } from './personal-capy-needs-you'
 import { useCapy } from './personal-capy-queries'
 import { NeedsYouMark } from './PersonalCapyNeedsYou'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
+import type { CapyHealth } from './personal-capy-health'
 import type { Ask, Captain, Front, Scope } from './personal-capy-queries'
 
 const reasonText = (ask?: Ask) => ask?.text || t('Waiting for your answer')
@@ -20,11 +22,14 @@ export function CapyAttention({
   scope,
   target,
   captain,
+  health,
   reply,
 }: {
   scope: Scope
   target: CapyTarget
   captain?: Captain
+  /** Of the history read the captain came from. */
+  health: CapyHealth
   reply: () => void
 }) {
   // The crew is only read when the answer can depend on it.
@@ -33,10 +38,15 @@ export function CapyAttention({
     ((captain.crewNeedsYou ?? 0) > 0 ||
       (captain.status === 'waiting' && captain.needsYou === false)),
   )
-  const crew = useCapy<{ items: Front[] }>(scope, { kind: 'capy-crew', ...target }, wanted)
-  const items = wanted && crew.isSuccess ? crew.data.items : undefined
-  const attention = captain && captainAttention(captain, items)
-  const needy = items?.filter((front) => front.needsYou) ?? []
+  const op = { kind: 'capy-crew', ...target } as const
+  const crew = useCapy<{ items: Front[] }>(scope, op, wanted)
+  // A list that stopped updating is not quoted; the count of the fresh history still is.
+  const current = !useCapyHealth(scope, op).failure
+  const items = wanted && current && crew.isSuccess ? crew.data.items : undefined
+  const attention = captain && captainAttention(captain, items, health)
+  // Stale or without access, nobody is claimed; the line above the message box says why.
+  const unknown = attention?.kind === 'stale' || attention?.kind === 'no-access'
+  const needy = (!unknown && items?.filter((front) => front.needsYou)) || []
   const headline =
     attention?.kind === 'crew' ? t('Waiting for its jobs') : attention && needsYouText(attention)
 

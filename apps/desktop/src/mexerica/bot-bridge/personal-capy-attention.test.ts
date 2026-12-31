@@ -3,6 +3,8 @@ import { test } from 'node:test'
 
 import { captainAttention } from './personal-capy-attention.ts'
 
+import type { Reason } from './personal-capy-failure.ts'
+
 const waiting = { status: 'waiting' as const, needsYou: false }
 const task = (status: 'working' | 'waiting' | 'idle', needsYou?: boolean) => ({ status, needsYou })
 
@@ -46,9 +48,11 @@ test('the person comes before the crew, and working before the plain status', ()
 
 test('a failed or refused last read claims nobody', () => {
   const captain = { status: 'waiting' as const, needsYou: true }
-  const health = (failure?: string) => captainAttention(captain, [], { lastSuccessAt: 1, failure })
+  const health = (failure?: Reason) => captainAttention(captain, [], { lastSuccessAt: 1, failure })
 
-  assert.deepEqual(health('bridge_temporary'), { kind: 'stale' })
-  assert.deepEqual(health('agent_unauthorized'), { kind: 'no-access' })
+  for (const reason of ['rate_limited', 'unreachable', 'server_unreachable'] as const)
+    assert.deepEqual(health(reason), { kind: 'stale' })
+  for (const reason of ['key_refused', 'no_access', 'captain_gone', 'connection_changed'] as const)
+    assert.deepEqual(health(reason), { kind: 'no-access' })
   assert.deepEqual(health(), { kind: 'person' })
 })

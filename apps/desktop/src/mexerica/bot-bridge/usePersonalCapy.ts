@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
 import { useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
+import { useCapyHealth } from './personal-capy-health'
 import { useCapy } from './personal-capy-queries'
 import {
   capyConnectionState,
@@ -31,16 +32,15 @@ export function usePersonalCapyScope(teamId: string, active: boolean) {
 export function useChosenCaptains(scope: Scope, revision: string) {
   const session = `${scope.teamId}:${scope.userId}:${scope.epoch}:${revision}`
   const ids = useSyncExternalStore(subscribeCapyConnection, () => selectedCaptains(session))
-  const pins = useCapy<Catalog>(
-    scope,
-    { kind: 'capy-captains', pinned: [...ids], revision },
-    ids.length > 0,
-  )
+  const op = { kind: 'capy-captains', pinned: [...ids], revision } as const
+  const pins = useCapy<Catalog>(scope, op, ids.length > 0)
+  const health = useCapyHealth(scope, op)
 
   return {
     session,
     ids,
     pins,
+    health,
     visible: pins.isSuccess && pins.data.connected ? pins.data.chosen : [],
   }
 }

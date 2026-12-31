@@ -7,7 +7,8 @@ import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { captainNeedsYou } from './personal-capy-needs-you'
+import { useCapyRefused } from './personal-capy-health'
+import { captainNeedsYou, rowMark } from './personal-capy-needs-you'
 import { useCapy } from './personal-capy-queries'
 import {
   openCaptain,
@@ -15,6 +16,7 @@ import {
   selectCaptain,
   subscribeCapyConnection,
 } from './personal-capy-session'
+import { capyErrorText } from './personal-capy-text'
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
 import { CapyHeading } from './PersonalCapyHeading'
@@ -60,7 +62,7 @@ export function PersonalCapy({
   if (capability.isError)
     return (
       <div className="px-2 py-2">
-        <QueryState query={capability} server />
+        <QueryState query={capability} scope={scope} op={{ kind: 'capabilities' }} server />
         {onClose && (
           <Button size="sm" variant="ghost" onClick={onClose}>
             {t('Close')}
@@ -97,6 +99,7 @@ function CapySidebar({
   setManage,
 }: Omit<Props, 'teamId'> & { scope: Scope; manage: boolean; setManage: (open: boolean) => void }) {
   const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' }, active)
+  const refused = useCapyRefused(scope)
   const data = catalog.isSuccess && catalog.data.connected ? catalog.data : null
   const denied = catalog.isError && parseAtlasError(catalog.error).code === 'agent_unauthorized'
   const showHeader = !tasks || denied
@@ -114,7 +117,7 @@ function CapySidebar({
       {!data && heading()}
       {denied && !managing && (
         <p role="status" className="text-[12px] text-secondary">
-          {t('No access')}
+          {capyErrorText(catalog.error)}
         </p>
       )}
       {data ? (
@@ -135,8 +138,12 @@ function CapySidebar({
         managing && (
           <Modal open title={t('Capy Captains')} width={540} onClose={close}>
             <div className="space-y-3 px-5 pb-5 text-[13px]">
-              {!catalog.isSuccess && <QueryState query={catalog} />}
-              {!catalog.isPending && <CapyConnection scope={scope} connected={catalog.isError} />}
+              {!catalog.isSuccess && (
+                <QueryState query={catalog} scope={scope} op={{ kind: 'capy-captains' }} />
+              )}
+              {(!catalog.isPending || refused) && (
+                <CapyConnection scope={scope} connected={catalog.isError || refused} />
+              )}
             </div>
           </Modal>
         )
@@ -168,7 +175,7 @@ function ConnectedCapy({
   manage: boolean
   close: () => void
 }) {
-  const { session, ids, pins, visible } = useChosenCaptains(scope, data.revision)
+  const { session, ids, pins, health, visible } = useChosenCaptains(scope, data.revision)
   const opened = useSyncExternalStore(subscribeCapyConnection, () => openedCaptain(session))
   const tree = useCapyTree(scope.teamId)
 
@@ -181,7 +188,13 @@ function ConnectedCapy({
       <div data-capy-item="" className="space-y-1">
         <h3 className={SIDEBAR_GROUP_TITLE_CLASS}>{t('Capy Captains')}</h3>
         {loose.map((captain) => (
-          <CapyCrew key={captain.id} scope={scope} captain={captain} revision={data.revision} />
+          <CapyCrew
+            key={captain.id}
+            scope={scope}
+            captain={captain}
+            revision={data.revision}
+            health={health}
+          />
         ))}
       </div>
     ) : null
@@ -194,14 +207,15 @@ function ConnectedCapy({
         <ul className="space-y-0.5">
           {visible.map((captain) => {
             const selected = Boolean(current) && captain.id === opened
-            const needs = captainNeedsYou(captain)
+            const mark = rowMark(captainNeedsYou(captain), health)
+            const name = captain.name || 'Capy'
 
             return (
               <li key={captain.id} data-capy-item="" data-sidebar-row="">
                 <button
                   type="button"
                   aria-current={selected ? 'page' : undefined}
-                  title={captain.name || 'Capy'}
+                  title={mark?.stale ? `${name} · ${mark.hint}` : name}
                   className={clsx(
                     'flex h-9 w-full items-center gap-2 rounded-lg px-1.5 text-start text-[13px] text-main',
                     selected
@@ -217,7 +231,7 @@ function ConnectedCapy({
                   <span dir="auto" className="min-w-0 flex-1 truncate">
                     {captain.name || 'Capy'}
                   </span>
-                  {needs && <NeedsYouMark label={needs} />}
+                  {mark && <NeedsYouMark {...mark} />}
                 </button>
               </li>
             )
@@ -234,7 +248,13 @@ function ConnectedCapy({
               pending={ids.length > 0 && pins.isPending}
               choose={(captain, selected) => selectCaptain(session, captain, selected)}
             />
-            {pins.isError && <QueryState query={pins} />}
+            {pins.isError && (
+              <QueryState
+                query={pins}
+                scope={scope}
+                op={{ kind: 'capy-captains', pinned: [...ids], revision: data.revision }}
+              />
+            )}
             <CapyProjectLinks scope={scope} />
             <CapyConnection scope={scope} connected />
             <div className="flex justify-end">

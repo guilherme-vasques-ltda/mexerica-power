@@ -5,12 +5,15 @@ import { useEffect, useState } from 'react'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
-import { captainNeedsYou } from './personal-capy-needs-you'
+import { useCapyHealth } from './personal-capy-health'
+import { captainNeedsYou, rowMark } from './personal-capy-needs-you'
 import { statusText, useCapy, useCapyPages } from './personal-capy-queries'
 import { NeedsYouMark } from './PersonalCapyNeedsYou'
 import { CapyAvatar, PageActions, QueryState } from './PersonalCapyStates'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
+import type { CapyHealth } from './personal-capy-health'
+import type { RowMark } from './personal-capy-needs-you'
 import type { Captain, Front, Scope, Status } from './personal-capy-queries'
 import type { ReactNode } from 'react'
 
@@ -51,14 +54,14 @@ function Disclosure({
   title,
   status,
   lead,
-  needs,
+  mark,
   expandable,
   children,
 }: {
   title: string
   status: Status
   /** Takes the place of the state mark when the person has to act. */
-  needs?: string
+  mark?: RowMark
   lead?: ReactNode
   expandable?: boolean
   children: ReactNode
@@ -68,7 +71,7 @@ function Disclosure({
   return (
     <div>
       <Tooltip
-        content={<bdi className="wrap-anywhere">{hint(title, status, needs)}</bdi>}
+        content={<bdi className="wrap-anywhere">{hint(title, status, mark?.hint)}</bdi>}
         trigger={
           <button
             type="button"
@@ -95,7 +98,7 @@ function Disclosure({
         </span>
         {lead}
         <bdi className="min-w-0 flex-1 truncate">{title}</bdi>
-        {needs ? <NeedsYouMark label={needs} /> : <StatusMark status={status} />}
+        {mark ? <NeedsYouMark {...mark} /> : <StatusMark status={status} />}
       </Tooltip>
       {open && <div className="ms-2.5 border-s border-line-control ps-2">{children}</div>}
     </div>
@@ -106,16 +109,19 @@ export function CapyCrew({
   scope,
   captain,
   revision,
+  health,
 }: {
   scope: Scope
   captain: Captain
   revision: string
+  /** Of the read the captain came from. */
+  health: CapyHealth
 }) {
   return (
     <Disclosure
       title={captain.name || 'Capy'}
       status={captain.status}
-      needs={captainNeedsYou(captain)}
+      mark={rowMark(captainNeedsYou(captain), health)}
       lead={<CapyAvatar face={captain.face} />}
       expandable
     >
@@ -130,12 +136,11 @@ export function CapyCrew({
 type CrewProps = { scope: Scope; target: CapyTarget }
 
 function CrewList({ scope, target }: CrewProps) {
-  const crew = useCapy<{ items: Front[]; more: boolean }>(scope, {
-    kind: 'capy-crew',
-    ...target,
-  })
+  const op = { kind: 'capy-crew', ...target } as const
+  const crew = useCapy<{ items: Front[]; more: boolean }>(scope, op)
+  const health = useCapyHealth(scope, op)
 
-  if (!crew.isSuccess) return <QueryState query={crew} />
+  if (!crew.isSuccess) return <QueryState query={crew} scope={scope} op={op} />
 
   return (
     <>
@@ -143,7 +148,7 @@ function CrewList({ scope, target }: CrewProps) {
         <p className="py-2 text-[12px] text-secondary">{t('No tasks to show.')}</p>
       )}
       {crew.data.items.map((front) => (
-        <Task key={front.id} scope={scope} target={target} front={front} />
+        <Task key={front.id} scope={scope} target={target} front={front} health={health} />
       ))}
       {crew.data.more && (
         <p className="text-[12px] text-secondary">{t('Continue in Capy to see all tasks.')}</p>
@@ -152,7 +157,12 @@ function CrewList({ scope, target }: CrewProps) {
   )
 }
 
-function Task({ scope, target, front }: CrewProps & { front: Front }) {
+function Task({
+  scope,
+  target,
+  front,
+  health,
+}: CrewProps & { front: Front; health: CapyHealth }) {
   // The crew list does not count subagents, and reading them ahead would cost a query per row.
   const [expandable, setExpandable] = useState<boolean>()
 
@@ -160,7 +170,7 @@ function Task({ scope, target, front }: CrewProps & { front: Front }) {
     <Disclosure
       title={front.title || t('Untitled task')}
       status={front.status}
-      needs={front.needsYou ? t('Needs you') : undefined}
+      mark={rowMark(front.needsYou ? t('Needs you') : undefined, health)}
       expandable={expandable}
     >
       <Subagents scope={scope} target={target} thread={front.id} found={setExpandable} />
@@ -175,12 +185,8 @@ function Subagents({
   found,
 }: CrewProps & { thread: string; found: (any: boolean) => void }) {
   const pages = useCapyPages()
-  const agents = useCapy<{ items: (Front & { path: string })[]; cursor: string | null }>(scope, {
-    kind: 'capy-subagents',
-    ...target,
-    thread,
-    after: pages.cursor,
-  })
+  const op = { kind: 'capy-subagents', ...target, thread, after: pages.cursor } as const
+  const agents = useCapy<{ items: (Front & { path: string })[]; cursor: string | null }>(scope, op)
   // Only the first page, with nothing after it, can say the task has no subagents.
   const any =
     agents.isSuccess && !pages.cursor
@@ -194,7 +200,7 @@ function Subagents({
   return (
     <>
       {!agents.isSuccess ? (
-        <QueryState query={agents} />
+        <QueryState query={agents} scope={scope} op={op} />
       ) : (
         <>
           {!agents.data.items.length && (

@@ -17,7 +17,7 @@ export function useCapyProjectRows(
   teamId: string,
   toggleGroup: (section: { title: string }) => void,
 ) {
-  const { scope, revision, captains } = useCapyTree(teamId)
+  const { scope, revision, captains, health } = useCapyTree(teamId)
   const sources = useMemo<ProjectSource[]>(() => {
     const rows = new Map<string, Omit<Item, 'parentKey'>[]>()
 
@@ -30,7 +30,9 @@ export function useCapyProjectRows(
           label: captain.name || 'Capy',
           enabled: false,
           project: true,
-          node: <CapyCrew scope={scope} captain={captain} revision={revision} />,
+          node: (
+            <CapyCrew scope={scope} captain={captain} revision={revision} health={health} />
+          ),
         })
         rows.set(captain.mexericaProject, list)
       }
@@ -42,7 +44,7 @@ export function useCapyProjectRows(
 
     return [{ id: 'capy', label: 'Capy', icon, rows }]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scope is rebuilt on every render
-  }, [captains, revision, scope?.teamId, scope?.userId, scope?.epoch, scope?.connectionVersion])
+  }, [captains, health, revision, scope?.teamId, scope?.userId, scope?.epoch, scope?.connectionVersion])
 
   return useCallback(
     (items: Item[]) =>
