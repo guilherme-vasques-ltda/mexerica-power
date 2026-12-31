@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "ہو سکتا ہے ٹیسٹ Meta تک پہنچ گیا ہو اور اس پر چارج لگا ہو۔ ہم نے اسے دوبارہ نہیں بھیجا۔",
   "The test payload must be valid JSON.": "ٹیسٹ پے لوڈ درست JSON ہونا چاہیے۔",
   "The text and the files are deleted. You can't undo this.": "متن اور فائلیں حذف ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "متن سنگاپور میں Alibaba Cloud کو جاتا ہے، جو متن اور آڈیو کو 30 دن تک رکھ سکتا ہے۔",
   "The time limit ended before the checks passed.": "جانچیں کامیاب ہونے سے پہلے وقت کی حد ختم ہو گئی۔",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "اس ورژن کا عنوان اور متن ایک نئے ورژن کے طور پر واپس آتا ہے۔ موجودہ ورژن سرگزشت میں رہتا ہے، اور حالت، فولڈر اور لنک نہیں بدلتے۔",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "اس میں token ایک بار دکھایا گیا ہے اور ہم کوئی کاپی نہیں رکھتے ہیں۔ بعد میں رسائی کو ختم کرنے کے لیے، تعیناتی کو صفر تک پیمانہ کریں - یہ فوری ہے اور اسے ہماری ضرورت نہیں ہے۔",

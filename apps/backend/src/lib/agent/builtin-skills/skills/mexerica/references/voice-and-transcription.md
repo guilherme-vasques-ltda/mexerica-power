@@ -18,6 +18,7 @@ In **Reading and dictation**, choose the connection for each task separately. A 
 Where the server offers them, **OpenRouter** and **Vercel AI Gateway** use their own connections, not your direct accounts with the model makers. Text or recordings go through the selected gateway to the model provider. The gateway account pays. Choosing a gateway for reading does not change dictation, phone calls or Agent permissions. If a saved choice stops working, check the connection or choose another model. A different service is not selected for you.
 
 - **Read aloud:** OpenRouter includes Qwen Audio 3.1 TTS Plus and Flash, Qwen3 TTS, Gemini and ElevenLabs. Vercel AI Gateway includes Gemini and ElevenLabs. The voice lists can differ from a direct account.
+- **Read aloud with Qwen (Alibaba Cloud):** Qwen Audio 4, shown only when the server administrator has turned it on. It uses the same Qwen Cloud key as dictation, created with the **Singapore** region selected. The text of each reply goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.
 - **Dictation:** OpenRouter includes Qwen ASR, Nova-3, GPT Transcribe and Scribe. Vercel AI Gateway includes GPT Transcribe, Scribe and Microsoft MAI Transcribe. A chat model that accepts audio is not necessarily a dictation model.
 
 ### Choose a voice for one Agent or all your Agents

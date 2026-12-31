@@ -24,6 +24,13 @@ export function VoiceModelNotice({
   return (
     <>
       {area === 'tts' && provider && <ProviderVoiceNotice provider={provider} />}
+      {area === 'tts' && provider === 'qwen' && (
+        <p className="text-[12px] text-secondary">
+          {t(
+            'The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.',
+          )}
+        </p>
+      )}
       {gateway ? (
         <p className="text-[12px] text-secondary">
           {t(

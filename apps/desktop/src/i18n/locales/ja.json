@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "テストは Meta に届き、料金が発生した可能性があります。再送信はしていません。",
   "The test payload must be valid JSON.": "テストペイロードは有効な JSON である必要があります。",
   "The text and the files are deleted. You can't undo this.": "本文とファイルは削除されます。元に戻せません。",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "テキストはシンガポールの Alibaba Cloud に送られ、テキストと音声が最長 30 日間保存されることがあります。",
   "The time limit ended before the checks passed.": "チェックに合格する前に制限時間が終了しました。",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "そのバージョンのタイトルと本文が新しいバージョンとして戻ります。現在のバージョンは履歴に残り、ステータス、フォルダー、リンクは変わりません。",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "その中のトークンは一度だけ表示され、コピーは保持されません。後でアクセスを遮断するには、デプロイメントをゼロにスケールしてください。即座に反映され、当方の対応は不要です。",

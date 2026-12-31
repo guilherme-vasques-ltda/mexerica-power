@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "測試可能已送達 Meta 並產生了費用。我們沒有重新傳送。",
   "The test payload must be valid JSON.": "測試酬載必須是有效的 JSON。",
   "The text and the files are deleted. You can't undo this.": "內文和檔案將被刪除，且無法復原。",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "文字會傳送到新加坡的 Alibaba Cloud，對方可能會將文字和音訊保留最多 30 天。",
   "The time limit ended before the checks passed.": "檢查通過前已到時間上限。",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "該版本的標題和內文會以新版本的形式還原。目前版本會留在歷史記錄中，狀態、資料夾和連結不會變更。",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "其中的權杖只會顯示一次，我們不會保留副本。之後若要切斷存取，將 Deployment 縮減為零即可，立即生效且無需透過我們。",

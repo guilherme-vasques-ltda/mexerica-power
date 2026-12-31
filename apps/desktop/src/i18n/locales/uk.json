@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "Перевірка могла дійти до Meta й спричинити списання. Ми не надсилали її повторно.",
   "The test payload must be valid JSON.": "Тестове корисне навантаження має бути дійсним JSON.",
   "The text and the files are deleted. You can't undo this.": "Текст і файли буде видалено. Це не можна скасувати.",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "Текст надсилається до Alibaba Cloud у Сінгапурі, яка може зберігати текст і аудіо до 30 днів.",
   "The time limit ended before the checks passed.": "Час вичерпано до того, як перевірки пройшли.",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "Назва й текст тієї версії повернуться як нова версія. Поточна залишиться в історії, а статус, папка й посилання не зміняться.",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "token у ньому показано один раз, і ми не зберігаємо жодної копії. Щоб припинити доступ пізніше, масштабуйте розгортання до нуля — це миттєво і не потребує нас.",

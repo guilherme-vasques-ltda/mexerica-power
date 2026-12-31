@@ -180,6 +180,40 @@ export const openRouterTranscription = [
   elevenFile,
 ] as const satisfies readonly TranscriptionModel[]
 
+export const qwenSpeech = [
+  {
+    model: 'qwen-audio-4-tts',
+    voices: [
+      'longanlingxin_v4',
+      'longanhuan_v4',
+      'suyuan_v4',
+      'xunanchuan_v4',
+      'chenzhaoyang_v4',
+      'liangmoheng_v4',
+      'Claire_v4',
+      'Ethan_v4',
+    ],
+    languages: [
+      'pt-BR',
+      'pt',
+      'en',
+      'es',
+      'fr',
+      'de',
+      'it',
+      'ja',
+      'ko',
+      'zh',
+      'ru',
+      'id',
+      'th',
+      'vi',
+    ],
+    outputFormat: 'mp3',
+    maxChars: 4_000,
+  },
+] as const satisfies readonly SpeechModel[]
+
 /** Up to five minutes, in a JSON body of at most 10 MB with the recording in Base64. */
 export const qwenTranscription = [
   {

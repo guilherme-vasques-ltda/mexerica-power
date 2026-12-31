@@ -163,6 +163,58 @@ export function binarySpeech(response: Response, format: AudioFormat, signal: Ab
   return { body: boundedBody(response, MAX_AUDIO_BYTES, tooLarge, signal), type }
 }
 
+/**
+ * Audio sent as Base64 pieces inside server-sent events. The link to the finished file that comes
+ * with the last event is never followed.
+ */
+export function eventSpeech(response: Response, format: AudioFormat, signal: AbortSignal) {
+  const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
+
+  if (type !== 'text/event-stream') {
+    discard(response)
+    throw unreachable()
+  }
+  const decoder = new TextDecoder()
+  let pending = ''
+  let size = 0
+  const read = (line: string, controller: TransformStreamDefaultController<Uint8Array>) => {
+    if (!line.startsWith('data:')) return
+    let event: { code?: unknown; output?: { audio?: { data?: unknown } } } | null
+
+    try {
+      event = JSON.parse(line.slice(5)) as typeof event
+    } catch {
+      throw unreachable()
+    }
+    if (event?.code) throw unreachable()
+    const data = event?.output?.audio?.data
+
+    if (typeof data !== 'string' || !data) return
+    const bytes = new Uint8Array(Buffer.from(data, 'base64'))
+
+    size += bytes.byteLength
+    if (size > MAX_AUDIO_BYTES) throw tooLarge()
+    controller.enqueue(bytes)
+  }
+  const body = boundedBody(response, MAX_BASE64_BODY_BYTES * 2, tooLarge, signal).pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        const lines = (pending + decoder.decode(chunk, { stream: true })).split('\n')
+
+        pending = lines.pop() ?? ''
+        for (const line of lines) read(line, controller)
+      },
+      flush(controller) {
+        read(pending, controller)
+        if (!size) throw unreachable()
+      },
+    }),
+    { signal },
+  )
+
+  return { body, type: AUDIO_TYPES[format] }
+}
+
 export async function base64Speech(response: Response, format: AudioFormat, signal: AbortSignal) {
   const { audio } = await answer(response, signal, true)
 

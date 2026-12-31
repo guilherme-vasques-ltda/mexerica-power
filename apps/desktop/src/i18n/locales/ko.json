@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "테스트가 Meta에 도달해 요금이 발생했을 수 있습니다. 다시 보내지 않았습니다.",
   "The test payload must be valid JSON.": "테스트 페이로드는 유효한 JSON이어야 합니다.",
   "The text and the files are deleted. You can't undo this.": "본문과 파일이 삭제됩니다. 되돌릴 수 없습니다.",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "텍스트는 싱가포르의 Alibaba Cloud로 전송되며, 텍스트와 오디오가 최대 30일 동안 보관될 수 있습니다.",
   "The time limit ended before the checks passed.": "검사를 통과하기 전에 제한 시간이 끝났습니다.",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "그 버전의 제목과 본문이 새 버전으로 돌아옵니다. 현재 버전은 기록에 남고 상태, 폴더, 링크는 바뀌지 않습니다.",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "여기에 포함된 토큰은 한 번만 표시되며 사본을 보관하지 않습니다. 나중에 접근을 차단하려면 디플로이먼트를 0으로 스케일하세요. 즉시 적용되며 저희 도움이 필요 없습니다.",

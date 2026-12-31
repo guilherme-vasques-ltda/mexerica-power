@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "Pengujian mungkin sudah sampai ke Meta dan menimbulkan tagihan. Kami tidak mengirimnya lagi.",
   "The test payload must be valid JSON.": "Payload uji harus berupa JSON yang valid.",
   "The text and the files are deleted. You can't undo this.": "Teks dan berkas akan dihapus. Ini tidak dapat diurungkan.",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "Teks dikirim ke Alibaba Cloud di Singapura, yang dapat menyimpan teks dan audionya hingga 30 hari.",
   "The time limit ended before the checks passed.": "Batas waktu berakhir sebelum pemeriksaan lulus.",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "Judul dan teks versi itu kembali sebagai versi baru. Versi saat ini tetap ada di riwayat, dan status, folder, serta tautan tidak berubah.",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "Token di dalamnya hanya ditampilkan sekali dan kami tidak menyimpan salinannya. Untuk memutus akses nanti, skalakan deployment ke nol — ini instan dan tidak memerlukan kami.",

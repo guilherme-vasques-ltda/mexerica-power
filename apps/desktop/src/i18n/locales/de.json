@@ -11924,6 +11924,7 @@
   "The test may have reached Meta and made a charge. It was not sent again.": "Der Test ist vielleicht bei Meta angekommen und hat Kosten verursacht. Wir haben ihn nicht erneut gesendet.",
   "The test payload must be valid JSON.": "Die Testnutzlast muss gültig sein: JSON.",
   "The text and the files are deleted. You can't undo this.": "Text und Dateien werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  "The text goes to Alibaba Cloud in Singapore, which may keep the text and the audio for up to 30 days.": "Der Text geht an Alibaba Cloud in Singapur, das Text und Audio bis zu 30 Tage aufbewahren kann.",
   "The time limit ended before the checks passed.": "Das Zeitlimit endete, bevor die Prüfungen bestanden waren.",
   "The title and text of that version come back as a new version. The current one stays in the history, and the status, folder and link do not change.": "Titel und Text dieser Version kommen als neue Version zurück. Die aktuelle bleibt im Verlauf, Status, Ordner und Link ändern sich nicht.",
   "The token in it is shown once and we keep no copy. To cut access off later, scale the deployment to zero — that is instant and does not need us.": "Der darin enthaltene token wird einmal angezeigt und wir behalten keine Kopie. Um den Zugriff später zu sperren, skaliere die Bereitstellung auf Null – das geht sofort und erfordert keinen Einsatz.",
