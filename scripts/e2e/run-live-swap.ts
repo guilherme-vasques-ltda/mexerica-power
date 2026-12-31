@@ -280,7 +280,8 @@ try {
       ...(approval ? { allowed: events(marker, 'permission-allow') } : {}),
     }
 
-    if (Object.values(facts).some((n) => n !== 1)) wrong.push(`${marker} ${JSON.stringify(facts)}`)
+    if (Object.values(facts).some((n) => n !== 1))
+      wrong.push(`${marker} ${chat} ${JSON.stringify(facts)}`)
   }
   const now = Date.now()
   const runs = await Promise.all(

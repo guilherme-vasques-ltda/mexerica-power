@@ -198,6 +198,9 @@ export async function startStack(
           ? { BOX_DEFAULT_MONTHLY_HOURS: '50', BOX_DEFAULT_VCPU_LIMIT: '2' }
           : {}),
         ...fakes,
+        ...(process.env.TERMINATION_GRACE_SECONDS
+          ? { TERMINATION_GRACE_SECONDS: process.env.TERMINATION_GRACE_SECONDS }
+          : {}),
         ...options.backendStub?.env,
       },
     })
@@ -281,7 +284,7 @@ export async function startStack(
       backends.push(child)
       inSlot.set(port, child)
 
-      return { child, url: `http://127.0.0.1:${String(port)}`, log: logPath(name) }
+      return { child, url: `http://127.0.0.1:${String(port)}` }
     },
     restartProxy: async (downMs) => {
       if (!proxy) throw new Error('This stack has no proxy')
