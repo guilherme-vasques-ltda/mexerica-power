@@ -168,7 +168,7 @@ export async function confirmCorrection(scope: BergaScope, sessionId: string, in
   )
     throw refusedCorrection()
   const id = createHash('sha256')
-    .update(JSON.stringify([messageId, step.key, excerpt]))
+    .update(JSON.stringify([messageId, step.key, excerpt, ...(replaces ? [replaces] : [])]))
     .digest('hex')
   const now = new Date()
   const filter = {
@@ -208,8 +208,9 @@ export async function confirmCorrection(scope: BergaScope, sessionId: string, in
     { $push: { corrections: correction } },
   )
 
-  if (!saved.modifiedCount && !(await bergaRequests().findOne({ ...filter, 'corrections.id': id })))
-    throw refusedCorrection()
+  const repeated = { ...filter, 'corrections.id': id, 'corrections.replaces': { $ne: id } }
+
+  if (!saved.modifiedCount && !(await bergaRequests().findOne(repeated))) throw refusedCorrection()
 
   return { ok: true as const }
 }

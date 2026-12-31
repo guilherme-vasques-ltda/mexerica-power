@@ -182,6 +182,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Berga corrections', () =
     expect(doc?.steps[0]?.status).toBe('done')
   })
 
+  test('going back to an earlier excerpt replaces the current one, and a replaced one is refused', async () => {
+    const f = await fixture()
+    const saved = async () =>
+      (await bergaRequests().findOne({ _id: f.requestId }))!.corrections!.at(-1)!.id
+    const current = async () =>
+      ((await (await f.app.request(f.path)).json()) as { previous: { excerpt: string }[] }).previous
+
+    expect((await f.confirm()).status).toBe(200)
+    const first = await saved()
+
+    expect((await f.confirm('moved', 'Due Tuesday.', first)).status).toBe(200)
+    const second = await saved()
+
+    expect((await f.confirm()).status).toBe(409)
+    expect((await f.confirm('due', 'Due Monday.', second)).status).toBe(200)
+    expect((await f.confirm('due', 'Due Monday.', second)).status).toBe(200)
+    expect((await current()).map(({ excerpt }) => excerpt)).toEqual(['Due Monday.'])
+  })
+
   test('a related result reads once, a cut can retry, and supersession preserves other corrections', async () => {
     const f = await fixture()
 
