@@ -25,6 +25,9 @@ import gamesManifest from './packages/mexerica-games/manifest.json' with { type:
 import motionCard from './packages/mexerica-motion/card.json' with { type: 'json' }
 import motionFiles from './packages/mexerica-motion/files.json' with { type: 'json' }
 import motionManifest from './packages/mexerica-motion/manifest.json' with { type: 'json' }
+import xuxuCard from './packages/xuxu/card.json' with { type: 'json' }
+import xuxuFiles from './packages/xuxu/files.json' with { type: 'json' }
+import xuxuManifest from './packages/xuxu/manifest.json' with { type: 'json' }
 
 import type { BotPackageCard } from '../../../src/mexerica/bot-packages/contract.ts'
 
@@ -50,6 +53,7 @@ type Source = { manifest: Manifest; card: Card; files: Record<string, string> }
 const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
   { manifest: gravatangaManifest, card: gravatangaCard, files: gravatangaFiles },
+  { manifest: xuxuManifest, card: xuxuCard, files: xuxuFiles },
   ...(CONTABILIDADE_BRASIL_ENABLED
     ? [{ manifest: contaManifest, card: contaCard, files: contaFiles }]
     : []),

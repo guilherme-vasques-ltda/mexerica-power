@@ -65,6 +65,12 @@ As referências têm data de pesquisa. Revise a vigência por competência e mar
 
 Agente de LinkedIn, sempre no catálogo e sem conexão obrigatória. O Otto é um conector próprio, não um serviço de Mexerica Plugins, por isso não entra em `requirements`. Usa as quatro skills de `comum-redes/` (`marca`, `ideia`, `conferir`, `aprender`). A leitura da ficha da marca pelo `id` precisa de um servidor atualizado. O limite de 3.000 caracteres nas instruções tem data: revise a data junto com o número. A rotina de sexta chega desligada e só pergunta.
 
+## Xuxu
+
+Agente do X, posts e comentários, sempre no catálogo e sem conexão obrigatória. Usa as quatro skills de `comum-redes/`. Os comentários chegam só por print ou texto colado.
+
+A contagem fica em `skills/post-curto/contar.py` e `contar.ps1`, com a regra de https://docs.x.com/fundamentals/counting-characters lida em 31/12/2026. Os dois têm o mesmo algoritmo: mude os dois juntos e compare com a biblioteca `twitter-text`. `redes.test.ts` roda o de Python; o de PowerShell não tem teste automático. A lista de terminações de site sem `https://` é curta de propósito.
+
 ## Atualização
 
 A versão nova troca skills e comandos e atualiza instruções e notas que a pessoa não mudou. O que ela editou ou apagou fica como está. Rotina nova chega desligada; as que já existem não mudam. Nome, rosto, conversas e memória do Bot não são tocados.

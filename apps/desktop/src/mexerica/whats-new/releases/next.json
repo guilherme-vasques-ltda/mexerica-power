@@ -2989,6 +2989,32 @@
         "ur": "نیا مکمل ایجنٹ: **Gravatanga** آپ کے کام میں واقعی ہونے والی باتوں سے LinkedIn پوسٹیں لکھتا ہے۔ اسے **نیا ایجنٹ → ایک ٹیمپلیٹ سے شروع کریں** میں شامل کریں۔",
         "gn": "Agente pyahu kompletopyre: **Gravatanga** ohai LinkedIn marandu ne rembiapópe añetehápe oikóva guive. Embojoapy **Agente pyahu → Eñepyrũ peteĩ plantilla-gui**-pe."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "New complete Agent: **Xuxu** writes X posts, counts their length the way X does and drafts replies to the comments you paste.",
+        "pt-BR": "Novo Agente completo: o **Xuxu** escreve posts para o X, conta o tamanho como o X conta e rascunha respostas para os comentários que você colar.",
+        "pt-PT": "Novo Agente completo: o **Xuxu** escreve publicações para o X, conta o tamanho como o X conta e rascunha respostas aos comentários que colar.",
+        "es": "Nuevo Agente completo: **Xuxu** escribe publicaciones para X, cuenta su longitud como lo hace X y redacta respuestas a los comentarios que pegues.",
+        "es-AR": "Nuevo Agente completo: **Xuxu** escribe publicaciones para X, cuenta su largo como lo hace X y redacta respuestas a los comentarios que pegues.",
+        "fr": "Nouvel Agent complet : **Xuxu** écrit des posts pour X, compte leur longueur comme X et prépare des réponses aux commentaires que vous collez.",
+        "it": "Nuovo Agente completo: **Xuxu** scrive post per X, ne conta la lunghezza come fa X e prepara risposte ai commenti che incolli.",
+        "de": "Neuer vollständiger Agent: **Xuxu** schreibt Beiträge für X, zählt ihre Länge so wie X und entwirft Antworten auf die Kommentare, die du einfügst.",
+        "pl": "Nowy kompletny Agent: **Xuxu** pisze posty na X, liczy ich długość tak jak X i przygotowuje odpowiedzi na wklejone komentarze.",
+        "ru": "Новый готовый Агент: **Xuxu** пишет посты для X, считает их длину так же, как X, и готовит черновики ответов на вставленные вами комментарии.",
+        "uk": "Новий готовий Агент: **Xuxu** пише дописи для X, рахує їхню довжину так, як X, і готує чернетки відповідей на вставлені вами коментарі.",
+        "id": "Agen lengkap baru: **Xuxu** menulis postingan X, menghitung panjangnya seperti cara X menghitung, dan menyusun balasan untuk komentar yang Anda tempel.",
+        "ja": "新しい完成版エージェント **Xuxu** は、X の投稿を書き、X と同じ方法で文字数を数え、貼り付けたコメントへの返信を下書きします。",
+        "ko": "새로운 완성형 에이전트 **Xuxu**가 X 게시물을 작성하고, X 방식으로 글자 수를 세며, 붙여 넣은 댓글에 대한 답글 초안을 만듭니다.",
+        "zh-CN": "新增完整智能体：**Xuxu** 撰写 X 帖子，按 X 的规则计算长度，并为你粘贴的评论起草回复。",
+        "zh-TW": "新增完整智慧體：**Xuxu** 撰寫 X 貼文，依 X 的規則計算長度，並為你貼上的留言草擬回覆。",
+        "th": "เอเจนต์สำเร็จรูปใหม่ **Xuxu** เขียนโพสต์สำหรับ X นับความยาวแบบเดียวกับ X และร่างคำตอบให้ความคิดเห็นที่คุณวาง",
+        "hi": "नया पूरा एजेंट: **Xuxu** X के लिए पोस्ट लिखता है, X की तरह उनकी लंबाई गिनता है और आपकी चिपकाई टिप्पणियों के जवाबों का मसौदा बनाता है।",
+        "bn": "নতুন সম্পূর্ণ এজেন্ট: **Xuxu** X-এর পোস্ট লেখে, X যেভাবে গোনে সেভাবে দৈর্ঘ্য গোনে এবং আপনার পেস্ট করা মন্তব্যের উত্তরের খসড়া করে।",
+        "ur": "نیا مکمل ایجنٹ: **Xuxu** X کے لیے پوسٹیں لکھتا ہے، X کی طرح ان کی لمبائی گنتا ہے اور آپ کے پیسٹ کیے گئے تبصروں کے جوابات کا مسودہ بناتا ہے۔",
+        "gn": "Agente pyahu kompletopyre: **Xuxu** ohai X marandu, oipapa ipukukue X ojapoháicha ha ombosako’i ñembohovái umi ñe’ẽmondo remboja’ópe g̃uarã."
+      }
     }
   ]
 }
