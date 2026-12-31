@@ -64,7 +64,8 @@ internal fun vaultPasswordError(e: Exception, resources: Resources, fallback: In
  * [fallback], today's approval by another device, is all there is. A phone waiting to join types the password
  * and is in, with approval under "Other ways". A phone in the Vault creates the password, types it once, or
  * changes it. Each time the page reads the device list again ([listed]) it syncs, at most once a minute,
- * when the keys open without asking for the lock screen.
+ * when the keys open without asking for the lock screen; [folded], it does that and draws nothing. [onWaiting]
+ * says whether this phone, already in the Vault, still has the password to type.
  */
 @Composable
 fun VaultPasswordSection(
@@ -73,6 +74,8 @@ fun VaultPasswordSection(
     listed: Any?,
     enabled: Boolean,
     onJoined: () -> Unit,
+    folded: Boolean = false,
+    onWaiting: (Boolean) -> Unit = {},
     fallback: @Composable () -> Unit,
 ) {
     var status by remember(service) { mutableStateOf<VaultPasswordStatus?>(null) }
@@ -90,7 +93,9 @@ fun VaultPasswordSection(
         }
         return
     }
-    if (current?.available != true) return
+    val toType = current?.available == true && current.set && !(current.unlockedHere || current.keptHere)
+    LaunchedEffect(toType) { onWaiting(toType) }
+    if (current?.available != true || folded) return
     var editing by remember(service) { mutableStateOf(false) }
     var saved by remember(service) { mutableStateOf<Int?>(null) }
     val done: () -> Unit = {
@@ -108,7 +113,7 @@ fun VaultPasswordSection(
             Hint(stringResource(R.string.vault_password_create_body))
             Button(onClick = { editing = true }, enabled = enabled) { Text(stringResource(R.string.vault_password_create)) }
         }
-        !(current.unlockedHere || current.keptHere) -> Card {
+        toType -> Card {
             Text(stringResource(R.string.vault_password_type_once), style = MaterialTheme.typography.titleSmall)
             Hint(stringResource(R.string.vault_password_type_once_body))
             PasswordInput(service, enabled, stringResource(R.string.vault_password_confirm)) { reload++ }

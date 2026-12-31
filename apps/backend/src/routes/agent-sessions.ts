@@ -187,9 +187,10 @@ teamScoped.get('/selected-credentials', async (c) => {
   return c.json({ credentials: entries })
 })
 
-// Mexerica: Claude Code's hook asks before it opens a page (`_runtime/scripts/chrome-web.sh`).
+// Mexerica: Claude Code's hook asks before it opens a page (`_runtime/scripts/chrome-web.sh`), and that
+// of Hermes before it searches, with the search it uses (search-asks.mjs).
 teamScoped.get('/chrome-web', async (c) =>
-  c.text((await webRefusal(c.get('agent').sessionId)) ?? ''),
+  c.text((await webRefusal(c.get('agent').sessionId, c.req.query('search'))) ?? ''),
 )
 
 // The same view as an MCP server (Streamable HTTP, JSON mode) — attached to
