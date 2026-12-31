@@ -1451,7 +1451,7 @@ export function runShim({
   let startupError
   let queue = initializeCache?.has()
     ? Promise.resolve()
-    : start(agentEnv(provider, undefined, runtimeEnv)).catch((error) => {
+    : (async () => start(agentEnv(provider, undefined, runtimeEnv)))().catch((error) => {
         startupError = error
       })
   createInterface({ input }).on('line', (line) => {
