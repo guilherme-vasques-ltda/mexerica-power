@@ -530,7 +530,8 @@ function stripInternalPageBlock(text: string): {
 
   return {
     visible: text.replace(re, '').trim(),
-    hadPage: true,
+    // Without an address it only says that the files came from a page.
+    hadPage: /^URL: /m.test(match[0]),
     pageTitle: titleMatch?.[1]?.trim(),
   }
 }
