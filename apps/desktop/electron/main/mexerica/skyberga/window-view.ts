@@ -35,6 +35,10 @@ export type Sight = {
   pair?: string
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
+  /** The tabs of a browser: the same form may be open in another one, about someone else. */
+  tabs?: string
+  /** The helper's number for the tab and address in front. Compared here, never sent. */
+  tab?: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>
@@ -63,6 +67,7 @@ export const stillThere = (
   front.windowTitle === snapshot.windowTitle &&
   (!snapshot.site || snapshot.site === ordinaryOrigin(front.pages))
 
+const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
 /** Whether a node is inside a field: what was typed shows there too. */
@@ -216,6 +221,10 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),
+    ...(safari && {
+      tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
+    }),
+    tab: snapshot.tab,
     names: openNames(snapshot),
     get sentItems() {
       return messageItems(snapshot, typed, probe)

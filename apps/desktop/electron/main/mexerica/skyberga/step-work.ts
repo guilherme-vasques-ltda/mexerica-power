@@ -7,21 +7,22 @@ import { randomUUID } from 'node:crypto'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createNameSteps } from './step-name.ts'
-import { createStepPlace, opens } from './step-place.ts'
+import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
-import { gaveUpWith, refusalCheck } from './step-retry.ts'
+import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
+import { heldTab, shownAfter } from './step-tab.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
-import { editsDraft, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
+import { editsDraft, opens, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { Place } from './step-place.ts'
+import type { Shown } from './step-place.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { RecordOfWork, ResultRequest } from './step-result.ts'
@@ -44,6 +45,7 @@ type Job = RecordOfWork & {
   finished: Promise<void>
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
+  held?: string
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -65,7 +67,7 @@ export function createStepWork(deps: Deps) {
   )
   const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
-  let shown: { turnId: string; place: Place } | null = null
+  let shown: { turnId: string; place: Shown; held?: string } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
 
@@ -100,6 +102,7 @@ export function createStepWork(deps: Deps) {
       },
     })
 
+    current.held = previous ? shown?.held : undefined
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
@@ -217,13 +220,14 @@ export function createStepWork(deps: Deps) {
           countedUntil.set(kind, end)
         }
         const { generation } = current.grant
-        const { outcome, sent, savedOnDesktop } = await run(step)
+        const { outcome, sent, savedOnDesktop, tab } = await run(step)
 
         if (sent) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
+        if (sent) current.held = heldTab(step, tab, current.held)
         // A name is not a draft: nothing of it waits to be sent.
         if (sent && !step.ends && !step.name) {
-          place.written(step, outcome.ok)
+          place.written(step, outcome.ok, tab)
           drafts = afterStep(drafts, step)
         }
 
@@ -317,12 +321,8 @@ export function createStepWork(deps: Deps) {
         watchMs: !ending && current.steps.length ? STEP_WATCH_MS : 0,
       }))
 
-    if (sight) {
-      const { screen, window, content } = sight
-
-      current.report.screen = screen
-      shown = { turnId: current.turnId, place: { window, content } }
-    }
+    if (sight) current.report.screen = sight.screen
+    if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
