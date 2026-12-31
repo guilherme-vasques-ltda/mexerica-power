@@ -106,9 +106,9 @@ async function people({ userId, teamId }: Sender): Promise<string[]> {
 export const agentOf = async (sessionId: string) =>
   (await credentialSourceOf(sessionId))?.sessionId ?? sessionId
 
-/** A payment needs its own yes. */
-export const approvalKey = (agent: string, handing?: Handing) =>
-  handing === 'pay' ? `${agent}:pay` : agent
+/** A yes covers only what its card said: sending, sharing and paying each need their own. */
+export const approvalKey = (agent: string, handing: Handing = 'send') =>
+  handing === 'send' ? agent : `${agent}:${handing}`
 
 /** The addresses read outside that the person did not approve for this Agent. */
 export async function outsideFor(
