@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import XCTest
 @testable import nuphos_ios
@@ -40,9 +41,32 @@ final class ChatSessionLoadTests: XCTestCase {
         XCTAssertNil(chat.loadError)
     }
 
+    /// Mexerica: a chat rewound to its start elsewhere, while this device showed only the words it kept.
     @MainActor
-    private func makeBot() -> ChatSession {
+    func testAChatEmptiedOnTheServerReplacesTheWordsThisDeviceKept() async {
         let token = UUID().uuidString
+        LaunchCache.storeChat(Data(#"{"isOwner":true,"mexericaCut":true,"messages":[{"id":"u","role":"user","parts":[{"type":"text","text":"Kept"}]}]}"#.utf8),
+                              as: "fixture-bot", token: token)
+        defer { LaunchCache.forgetChat("fixture-bot", token: token) }
+        let chat = makeBot(token)
+        URLProtocol.registerClass(BotDetail.self)
+        defer { URLProtocol.unregisterClass(BotDetail.self) }
+        XCTAssertEqual(chat.messages.map(\.id), ["u"])
+
+        BotDetail.set(.failed)
+        await chat.load()
+        XCTAssertTrue(chat.fromDevice)
+
+        BotDetail.set(.success)
+        let poll = Task { await chat.pollWhileIdle() }
+        defer { poll.cancel() }
+        for _ in 0..<100 where chat.fromDevice { try? await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertFalse(chat.fromDevice)
+        XCTAssertTrue(chat.messages.isEmpty, "the kept words would be sent back as the whole conversation")
+    }
+
+    @MainActor
+    private func makeBot(_ token: String = UUID().uuidString) -> ChatSession {
         XCTAssertTrue(NuphosAPI.rememberOrigin("https://\(BotDetail.host)", token: token))
         return ChatSession(token: token, teamId: "fixture-team", sessionId: "fixture-bot", title: "Fixture Bot", isBot: true)
     }

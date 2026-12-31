@@ -99,6 +99,10 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
       return new Response(PAGES[pathname], { headers: { 'content-type': 'text/html' } })
     }
     if (pathname === '/teams') return json({ teams: [{ id: 't1', name: 'Team' }] })
+    if (pathname.endsWith('/agent-runtimes')) return json({ runtimes: [] })
+    if (pathname === '/agent/conversations/s') {
+      return json({ runtimeId: 'r', agentRuntime: 'claude-code', messages: [] })
+    }
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) {
       const stream = new ReadableStream<string>({

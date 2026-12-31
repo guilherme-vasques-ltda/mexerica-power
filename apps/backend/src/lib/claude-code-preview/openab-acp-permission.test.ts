@@ -1,5 +1,7 @@
 import { afterAll, afterEach, expect, spyOn, test } from 'bun:test'
 
+import { RunHandoff } from '@/lib/lifecycle'
+
 import { OpenAbConnectError } from './openab-acp-connect'
 import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { answerPermissionRequest } from './openab-acp-permission'
@@ -49,6 +51,11 @@ test.each([
     expect(logged(warn).join()).toContain('agent.openab_permission.host_away')
   },
 )
+
+test('a turn handed to the next server leaves the request unanswered', async () => {
+  expect(await answer(new RunHandoff('backend shutdown'))).toEqual([])
+  expect(logged(error)).toEqual([])
+})
 
 test('any other handler failure still cancels the request and is logged as an error', async () => {
   expect(await answer(new Error('decision store down'))).toEqual([

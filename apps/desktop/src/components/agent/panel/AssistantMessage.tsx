@@ -4,6 +4,7 @@ import { memo, useContext } from 'react'
 
 import { t } from '../../../i18n'
 import { normalizeRecallFirstOrder, recallLeadCount } from '../../../lib/agentMessagePartOrder'
+import { useCodeFences } from '../../../mexerica/code-detect/preference'
 import { filterPartsForDetail } from '../../../mexerica/activity-detail/filter'
 import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
 import { hiddenStepsLabel } from '../../../mexerica/activity-detail/labels'
@@ -104,6 +105,7 @@ export const AssistantMessage = memo(
       teamId && sessionId && !activityHistory
         ? { teamId, sessionId, messageId: message.id }
         : undefined
+    const withCodeFences = useCodeFences()
     const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
     const normalizedParts = normalizeRecallFirstOrder(message.parts)
     const orderedParts = withoutNoResponsePlaceholder(normalizedParts)
@@ -165,7 +167,7 @@ export const AssistantMessage = memo(
             onLinkClick={onOpenNuphosLink}
             renderLink={renderAgentLink}
           >
-            {p.text}
+            {withCodeFences(p.text, isStreamingTail)}
           </MessageResponse>
         )
       }

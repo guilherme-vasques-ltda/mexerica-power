@@ -2117,6 +2117,67 @@ test('work that gives up says once, at the end, that it did not find what it nee
   assert.deepEqual(mac.sent, [])
 })
 
+test('work stopped by a window that changed says so, not that something was not found', async () => {
+  const { all, mac, controller } = await rig()
+  const { controls } = mac.windows.Safari!
+  const submit = controls[2]!
+  const errors: string[] = []
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  mac.prepared = (action) => {
+    if (action !== 'click') return
+    submit.label = 'Send to someone else'
+    mac.unready = 1
+  }
+  const result = await all(form)
+
+  assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped on a control that is there does not say it was not found', async () => {
+  const { all, mac, controller } = await rig()
+  const errors: string[] = []
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  mac.prepared = (action) => {
+    if (action === 'click') mac.unready = Infinity
+  }
+  const result = await all([site, click('Send form')])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped by a window it cannot read says so, not that the Mac was lost', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  const errors: string[] = []
+  let blinded = false
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  steps.subscribe(({ steps: over }) => {
+    if (blinded || over.length !== 1) return
+    blinded = true
+    mac.blind = Infinity
+  })
+  steps.start(controller.grant()!, 'turn', 'cut', readWorkSteps(chat)!)
+  const report = await steps.wait('cut', 20_000)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'screen_unavailable')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+})
+
 test('partial names resolve or stop without an approval or countdown', async () => {
   const results: string[] = []
   let approvals = 0

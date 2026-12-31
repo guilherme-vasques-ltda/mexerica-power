@@ -43,6 +43,7 @@ import {
 } from './background/tab-manager'
 import { pageOf } from './background/held-pages'
 import { applyMexericaPageOverlay } from './content/page-overlay'
+import { markMentionsNoticed } from './mexerica/mentions-notice'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
 import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
@@ -260,6 +261,8 @@ chrome.action.onClicked.addListener((tab) => {
 chrome.runtime.onInstalled.addListener((details) => {
   void syncXMentionsContentScript()
   if (details.reason === 'install') {
+    // The welcome screen says it.
+    void markMentionsNoticed()
     void isOnboarded().then((done) => {
       if (!done) {
         void chrome.tabs.create({ url: chrome.runtime.getURL('onboarding.html') })

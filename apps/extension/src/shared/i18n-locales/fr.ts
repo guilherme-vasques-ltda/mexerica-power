@@ -40,6 +40,11 @@ export const FR: Record<MessageKey, string> = {
   modelLabel: 'Modèle',
   runtimeAuto: 'Moteur : Automatique',
   modelAuto: 'Modèle : Par défaut',
+  modelRefused:
+    'Ce modèle gratuit peut utiliser vos données pour améliorer ou entraîner l’IA. Pour utiliser Mexerica dans Chrome, choisissez un autre modèle.',
+  modelUnknown:
+    'Impossible de confirmer le modèle de cette conversation. Choisissez un modèle et renvoyez le message.',
+  modelChoose: 'Choisir un modèle',
   prefsToggle: 'Préférences',
   composerPlaceholder: 'Posez une question sur cette page ou demandez un travail…',
   send: 'Envoyer',
@@ -76,6 +81,7 @@ export const FR: Record<MessageKey, string> = {
     'L’Agent choisi pour les mentions sur X est indisponible dans cet espace de travail. Choisissez-en un autre dans les paramètres.',
   xMentionDefaultAsk: 'Résume et analyse ce post ainsi que le fil ci-dessus.',
   xMentionReceived: 'Fil X envoyé à Mexerica',
+  noticeClose: 'Compris',
   xLinkLabel: 'Votre compte X',
   xLinkDesc:
     '@mexericabot répond uniquement aux mentions faites par le compte X que vous liez ici.',
@@ -145,6 +151,13 @@ export const FR: Record<MessageKey, string> = {
   optionsTitle: 'Réglages',
   optionsSubtitle: 'Personnalisez le fonctionnement de Mexerica dans Chrome.',
   diagnosticsTitle: 'Diagnostic technique',
+  showAll: 'Tout afficher',
+  showLess: 'Afficher moins',
+  copyCode: 'Copier',
+  codeCopied: 'Copié',
+  detectCodeLabel: 'Code dans les messages',
+  detectCodeDesc:
+    'Repère le code et les données dans les messages et les affiche indentés dans un bloc de code.',
   copyDiagnostics: 'Copier le diagnostic',
   copied: 'Copié !',
   save: 'Enregistrer',

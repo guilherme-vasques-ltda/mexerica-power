@@ -147,6 +147,8 @@ Turn on **Email** in Berga’s notices and use a Gmail account connected with di
 - On iPhone and Android, open **For you** in the Tower to see the same watches, open the email text, retry, snooze or dismiss. Set up and edit watches on Desktop. CLI and extension have no email follow-up controls.
 - Turning off Email or its notices, revoking the connection or removing the account ends the watches. Agents cannot read the list, use Sent or confirm a watch on your behalf. Email can be followed only after a person picks a source. Generic waits use their own scheduling.
 
+On Desktop, **Link a decision** is available for your reply or a reply you’re waiting for when the server offers it. If the project moves delivery from Friday to Monday, the promised reply stays due Friday at 17:00. When your reply is still open after the mail check, **Check deadline** appears on that private commitment. A reply confirmed in Sent closes it. The link only appears while you can open the project decision.
+
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Written replies on Desktop:** choose **Reply** on an optional notice under **For you**. “Not now” sets aside only that notice. “I don’t want this” offers a confirmation that names the subject. Confirm to hide future optional notices about it, or choose **Cancel**. To reverse it, use **What Berga learned → Undo** in **Notice settings**, or **What Berga learned** in the Tower on iPhone or Android. Required notices still appear. These replies do not grant or revoke permissions. The feature is on by default. Self-hosted servers can turn off new written replies.
@@ -157,6 +159,10 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 - **Daily summary:** on by default, **uses no AI**, backs off automatically when not opened (`1, 1, 2, 4, 7` days). Before each slower step, the summary says in how many days the next one comes. **Keep daily**, on that summary on Desktop, iPhone and Android, fixes it at every day; the switch with the same name undoes it, in the notice settings on Desktop and in the **Control tower** on the phone. Open decisions and urgent notices show the same day at any pace.
 - **Learning from answers (Desktop, iPhone and Android):** a notice about e-mail, a meeting or an unblocked pull request takes **Sooner**, **Later** or **Not needed** (meetings have no **Later**). **Two equal answers in a row** within **14 days**, about two different notices of the same kind and trigger, become a rule; it uses no AI. **Later** keeps the notice for the daily summary while the summary is on and comes every day; otherwise the notice shows when it happens. Waiting notices are under **Kept for the daily summary**. Every rule shows in **What Berga learned**, in the notice settings on Desktop and in the **Control tower** on the phone, with **Undo**, up to **20 rules**. A rule ends when its trigger is deleted or its filter changes. Open decisions, changed meetings, blocked pull requests and source problems are **never silenced**, and quiet hours, focus and Do not disturb come before any rule. Agents cannot read or change the rules.
 - **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.
+
+### Steps in progress and waiting
+
+On Desktop, the request row can show **2 in progress · 1 waiting**. These are counts of steps in the same request. A step that has not started, including one waiting for an earlier step, stays out of both counts. A waiting step may have a question for the person, miss a Skill or account, or wait for something outside the conversation. Open the request to see which one.
 
 ### A delegated job is waiting for usage
 

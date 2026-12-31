@@ -292,6 +292,27 @@ afterEach(async () => {
 })
 
 describe('waking a channel’s agents', () => {
+  test('only its owner’s message takes a Bot out of the wait for its introduction', async () => {
+    const state = async () =>
+      (await agentConversations().findOne({ sessionId: 'agent-a' }))?.botOnboarding
+    const typed = async (id: string) =>
+      postChannelMessage(await channel(), {
+        id: `typed-${id}`,
+        text: 'hello',
+        metadata: { ...person, sender: { ...person.sender, id } },
+        signedIn: true,
+      })
+
+    await agentConversations().updateOne(
+      { sessionId: 'agent-a' },
+      { $set: { botOnboarding: 'pending' } },
+    )
+    await typed('mei')
+    expect(await state()).toBe('pending')
+    await typed('agent-a-owner')
+    expect(await state()).toBe('active')
+  })
+
   test('a person’s post wakes every agent as its own owner, with the channel as data', async () => {
     expect(await say('hello')).toBe(true)
     expect(wokenSessions()).toEqual(['agent-a', 'agent-b'])

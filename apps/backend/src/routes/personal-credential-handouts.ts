@@ -32,6 +32,7 @@ import {
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
+import { assertDestinations } from '@/mexerica/destinations/guard'
 import { serviceWarning } from '@/mexerica/outside-check/service-reply'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
 import { personalCredentials } from '@/models'
@@ -149,6 +150,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
+  if (!readOnly) await assertDestinations(claims, tool, args)
   const cUserId = composioUserId(claims.tid, claims.own)
   const provenance = readOnly ? null : await resolveProvenanceForClaims(claims)
   const enforced = provenance
@@ -205,7 +207,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   return c.json({
     ...result,
     error: typeof result.error === 'string' ? pluginsBrandText(result.error) : result.error,
-    ...(readOnly ? await serviceWarning(result.data, claims) : {}),
+    ...(readOnly ? await serviceWarning(result.data, claims, tool) : {}),
   })
 })
 

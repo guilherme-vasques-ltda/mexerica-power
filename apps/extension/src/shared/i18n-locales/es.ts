@@ -40,6 +40,11 @@ export const ES: Record<MessageKey, string> = {
   modelLabel: 'Modelo',
   runtimeAuto: 'Motor: Automático',
   modelAuto: 'Modelo: Predeterminado',
+  modelRefused:
+    'Este modelo gratuito puede usar tus datos para mejorar o entrenar la IA. Para usar Mexerica en Chrome, elige otro modelo.',
+  modelUnknown:
+    'No se pudo confirmar el modelo de esta conversación. Elige un modelo y envía de nuevo.',
+  modelChoose: 'Elegir modelo',
   prefsToggle: 'Preferencias',
   composerPlaceholder: 'Pregunta sobre esta página o pide un trabajo en el navegador…',
   send: 'Enviar',
@@ -76,6 +81,7 @@ export const ES: Record<MessageKey, string> = {
     'El Agente seleccionado para las menciones en X no está disponible en este espacio de trabajo. Elige otro en Configuración.',
   xMentionDefaultAsk: 'Resume y analiza esta publicación y el contexto del hilo anterior.',
   xMentionReceived: 'Hilo de X enviado a Mexerica',
+  noticeClose: 'Entendido',
   xLinkLabel: 'Tu cuenta de X',
   xLinkDesc:
     '@mexericabot solo responde en X a las menciones hechas desde la cuenta de X que vincules aquí.',
@@ -145,6 +151,13 @@ export const ES: Record<MessageKey, string> = {
   optionsTitle: 'Ajustes',
   optionsSubtitle: 'Personaliza cómo funciona Mexerica en tu Chrome.',
   diagnosticsTitle: 'Diagnóstico técnico',
+  showAll: 'Mostrar todo',
+  showLess: 'Mostrar menos',
+  copyCode: 'Copiar',
+  codeCopied: 'Copiado',
+  detectCodeLabel: 'Código en los mensajes',
+  detectCodeDesc:
+    'Reconoce código y datos en los mensajes y los muestra con sangría en un bloque de código.',
   copyDiagnostics: 'Copiar diagnóstico',
   copied: '¡Copiado!',
   save: 'Guardar cambios',
