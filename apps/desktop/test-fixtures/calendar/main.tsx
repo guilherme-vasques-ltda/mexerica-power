@@ -1,5 +1,6 @@
 // The automation calendar with made-up data, for screenshots: vite --config vite.calendar-preview.config.mjs
-// Open ?theme=light|dark&style=classic&lang=pt-BR; ?fail makes every write be refused.
+// Open ?theme=light|dark&style=classic&lang=pt-BR; ?fail makes every write be refused,
+// ?week fills the week with long, clashing and all-day personal items.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -179,7 +180,16 @@ const api = new Proxy(known, {
       : async (...args: never[]) => (await target[key]?.(...args)) ?? null,
 })
 
-Object.assign(window, { api })
+// The proxy makes every call asynchronous; the server address has to be read at once.
+const week = params.has('week') ? (await import('./week')).weekTasks : undefined
+
+Object.assign(window, {
+  api: week
+    ? new Proxy(api, {
+        get: (target, key: string) => week[key as keyof typeof week] ?? target[key],
+      })
+    : api,
+})
 await import('../../src/index.css')
 if (params.get('style') === 'classic') {
   await import('../../src/mexerica/theme/classic.css')
