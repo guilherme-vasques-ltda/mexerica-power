@@ -178,7 +178,9 @@ export function SignedInDevicesSection({ onSignOut }: { onSignOut: () => void })
         }
         description={
           confirming === 'others'
-            ? t('Every device except this one will need to sign in again.')
+            ? t(
+                'Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.',
+              )
             : t('That device will need to sign in again.')
         }
         confirmLabel={t('Sign out')}

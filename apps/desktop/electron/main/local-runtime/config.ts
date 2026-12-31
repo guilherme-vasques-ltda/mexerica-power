@@ -151,6 +151,8 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
+    // Mexerica: a cloud computer has no app to relay Mexerica AI, so its OpenCode starts its own.
+    ...(launch.ownsMachine && launch.provider === 'opencode' ? { MEXERICA_AI_RELAY: '1' } : {}),
     ...shellGuardEnv(launch),
   }
 }

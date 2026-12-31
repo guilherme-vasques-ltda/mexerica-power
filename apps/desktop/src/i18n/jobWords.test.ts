@@ -100,6 +100,7 @@ const PERSONAL: Record<string, string[]> = {
     'Recreate task',
     'Recreate task?',
     'Reopen a Todoist task',
+    'Removed task',
     'Repeating task',
     'Repeating tasks, subtasks and appointments stay out of the sync.',
     'See completed Todoist tasks',

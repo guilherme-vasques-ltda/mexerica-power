@@ -73,7 +73,7 @@ export function googleOccurrences(
  */
 export function googleFilterSources(
   events: readonly GoogleCalendarEvent[],
-  sources: readonly GoogleCalendarSource[],
+  sources: readonly Pick<GoogleCalendarSource, 'kind' | 'id' | 'name'>[],
 ): CalendarSource[] {
   const listed = new Map<string, CalendarSource>()
   const add = (key: string, kind: 'google' | 'feed', name: string) => {

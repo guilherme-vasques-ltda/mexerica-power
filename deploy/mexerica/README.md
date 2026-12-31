@@ -12,6 +12,7 @@ A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que
 | `producao.md`                      | Troca de um servidor que já roda no perfil de desenvolvimento, com o caminho de volta                |
 | `arquivos-r2.sh`, `arquivos-r2.md` | Cópia dos arquivos entre o RustFS e o Cloudflare R2, com o passo a passo da troca e da volta         |
 | `stun.compose.yml`, `stun.md`      | Ponto de encontro (STUN) da tela ao vivo por WebRTC, opcional, com a porta e a contagem              |
+| `troca/`                           | Trocar a versão do backend com ele no ar, por um proxy local, opcional e desligado por padrão        |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
@@ -306,7 +307,7 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
    - Antes de enviar, cada pedido reserva o máximo que pode usar (o tamanho do pedido mais a resposta mais longa) e devolve o que não usou ao terminar. Quando a resposta não diz quanto leu e quanto escreveu, ou termina antes da hora, fica valendo o máximo reservado. Só texto é aceito na entrada: imagem, áudio, arquivo ou endereço de mídia recebem 400.
 5. Rode `docker compose up -d backend` e confira `docker compose exec -T backend printenv MEXERICA_AI_GATEWAY_ROUTES`.
 
-O runtime da nuvem com OpenCode recebe a função sozinho, na imagem que traz `MEXERICA_AI_RELAY=1`.
+O OpenCode de um computador da nuvem recebe a função sozinho, só para as contas liberadas no passo 3. Vale para a imagem que traz `MEXERICA_AI_RELAY=1` e para o computador criado pelo Mexerica com esta versão da CLI ou mais nova. Num computador com CLI antiga, a pessoa continua com a própria IA.
 
 ## Registro de uso
 
