@@ -12,7 +12,7 @@ export async function serviceWarning(
   { sid, sub, own }: { sid: string; sub: string; own: string },
   check: ReadCheck = readCheck({ sessionId: sid, userId: sub, conversationOwnerUserId: own }),
 ): Promise<{ warning?: string }> {
-  if (!data || !(await check.on()) || !(await check.suspicious(textsOf(data)))) return {}
+  if (!data || !check.on() || !(await check.suspicious(textsOf(data)))) return {}
 
   return { warning: MODEL_CHECK_WARNING }
 }
