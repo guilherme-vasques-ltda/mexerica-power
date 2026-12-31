@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { RunHandoff } from '@/lib/lifecycle'
@@ -16,6 +17,11 @@ class FakeRedis {
     this.strings.set(key, value)
 
     return 'OK'
+  }
+
+  // A connection another test file left open may close during this one, which forgets its state.
+  async del(key: string) {
+    return this.strings.delete(key) ? 1 : 0
   }
 }
 

@@ -698,6 +698,11 @@ Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md
 
+Additional inherited test file modified so a connection that closes late does not
+stop its run:
+
+- apps/backend/src/lib/claude-code-preview/decision-waiter.test.ts
+
 Additional inherited files modified so the Desktop shows and opens the
 Mexerica addresses:
 
