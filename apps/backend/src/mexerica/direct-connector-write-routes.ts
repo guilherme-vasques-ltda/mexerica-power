@@ -13,6 +13,7 @@ import {
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
+import { markGoogleRead } from './chrome-extension/web-lock'
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
 import { countConnectorCall } from './connector-usage/count'
 import { assertLegacyLinearProxyClosed, assertLegacyPersonalLinearClosed } from './linear/links'
@@ -134,7 +135,11 @@ export function createDirectConnectorWriteRoutes(deps: {
       threadId: input.threadId,
     })
 
-    if (provenance.kind !== 'owner_direct') await assertDirectGmailReply(personal.token, input)
+    if (provenance.kind !== 'owner_direct') {
+      // Its refusal tells the addresses read.
+      await markGoogleRead(claims.sid, 'gmail')
+      await assertDirectGmailReply(personal.token, input)
+    }
 
     const stampedMime =
       provenance.kind === 'owner_direct'

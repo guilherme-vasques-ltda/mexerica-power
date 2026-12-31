@@ -6,6 +6,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { allowOnce } from '@/lib/claude-code-preview/unattended-permission'
 import { toolError } from '@/lib/mcp/protocol'
+import { trainsOnSearches } from '@/mexerica/websearch/training'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type {
@@ -18,6 +19,14 @@ import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 /** What the Agent reads. The person reads `chrome_web_refused`, in their language. */
 export const REFUSED_WEB =
   'Refused: this conversation has content from the person’s Chrome, so searches and page readers of other companies are off in it. Nothing was sent. Tell the person this in plain words, in their language, and that they can ask for the search in a new conversation. To open a page here, use chrome_extension. Do not look for another way to search.'
+
+/** The same, for `google_web_refused`. */
+export const REFUSED_FREE_SEARCH =
+  'Refused: this conversation has content from the person’s Gmail, Google Drive or Google Calendar, so the free search that comes with this AI is off in it, and so is a helper that could use it. Nothing was sent. Tell the person this in plain words, in their language, and that they can ask for the search in a new conversation. Do not look for another way to search.'
+
+/** The same, for a search with a key of the person. */
+export const REFUSED_SERVICE =
+  'Refused: this conversation has content from the person’s Gmail, Google Drive or Google Calendar, and a search service set up for this AI may use searches to train models, so its search is off here. Nothing was sent. Tell the person this in plain words, in their language, and that they can ask for the search in a new conversation, or keep in the AI only the key of a service that does not train on searches. Do not look for another way to search.'
 
 const OPENCODE_SEARCHES = new Set(['exa', 'parallel'])
 const OPENCODE_OWN = /^opencode(?:-go)?\//u
@@ -101,14 +110,17 @@ function opened(runtime: OpenAbProvider | undefined, page: string): string {
   return runtime === 'opencode' ? '*' : URL.parse(page)?.host || page
 }
 
+/** The text the person reads for each. */
+type WebRefusal = 'chrome_web_refused' | 'google_web_refused'
+
 /**
- * The answer to a call that may send text to another company: `refuse` in a conversation with the mark;
+ * The answer to a call that may send text to another company: a refusal in a conversation with the mark;
  * `allow` where it ran without a question before the app asked; null for every other rule to decide.
  */
 export async function answerWebCall(
   sessionId: string,
   call: ToolCall,
-): Promise<'allow' | 'refuse' | null> {
+): Promise<'allow' | WebRefusal | null> {
   const input = call.rawInput as { provider?: unknown; subagent_type?: unknown } | undefined
   const page = pageOf(call)
 
@@ -120,7 +132,8 @@ export async function answerWebCall(
   const refused =
     web !== 'helper' || bringsSearch(conversation.agentRuntime, runningModel(conversation))
 
-  if (conversation.mexericaChromeReadAt && refused) return 'refuse'
+  if (conversation.mexericaChromeReadAt && refused) return 'chrome_web_refused'
+  if (conversation.mexericaGoogleReadAt && refused && web !== 'page') return 'google_web_refused'
 
   return !page || conversation.mexericaOpensPages?.includes(opened(conversation.agentRuntime, page))
     ? 'allow'
@@ -152,13 +165,42 @@ export async function keepPagesAnswer(
   return once
 }
 
-export async function webRefusal(sessionId: string): Promise<string | null> {
-  const marked = await agentConversations().findOne(
-    { sessionId, mexericaChromeReadAt: { $exists: true } },
-    { projection: { _id: 1 } },
+export const holdsGoogle = async (sessionId: string): Promise<boolean> =>
+  Boolean(
+    await agentConversations().findOne(
+      { sessionId, mexericaGoogleReadAt: { $exists: true } },
+      { projection: { _id: 1 } },
+    ),
   )
 
-  return marked ? REFUSED_WEB : null
+/**
+ * `search`: `free` for one an AI brings, or the services the person has a key of in it, which content
+ * from Google keeps off too when one of them may train on it.
+ */
+export async function webRefusal(sessionId: string, search = ''): Promise<string | null> {
+  const marks = await agentConversations().findOne(
+    { sessionId },
+    { projection: { mexericaChromeReadAt: 1, mexericaGoogleReadAt: 1 } },
+  )
+
+  if (marks?.mexericaChromeReadAt) return REFUSED_WEB
+
+  if (!marks?.mexericaGoogleReadAt) return null
+  if (search === 'free') return REFUSED_FREE_SEARCH
+
+  return search.split(',').some(trainsOnSearches) ? REFUSED_SERVICE : null
+}
+
+/**
+ * Before what a service answered goes to the Agent: `service` is the provider, the toolkit or the tool.
+ * Only the conversation that read it keeps the mark, and only searches that may train a model follow it.
+ */
+export async function markGoogleRead(sessionId: string, service: string): Promise<void> {
+  if (!/^(?:gmail|google)/iu.test(service)) return
+  await agentConversations().updateOne(
+    { sessionId },
+    { $min: { mexericaGoogleReadAt: new Date() } },
+  )
 }
 
 const SEARCHES = new Set(['web_search', 'web_fetch', 'social_search', 'research_search'])
