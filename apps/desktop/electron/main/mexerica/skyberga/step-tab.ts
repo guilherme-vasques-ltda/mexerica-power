@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
-import { recipientOf } from './recipient.ts'
+import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 
@@ -102,6 +102,21 @@ const sameTab = (a?: string, b?: string) =>
 const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
 
+/**
+ * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
+ * of what was typed to send it again as a form.
+ */
+export function refusedSend(
+  { tabs, steps }: { tabs?: Tabs; steps: readonly WorkStep[] },
+  index: number,
+) {
+  const send = steps.slice(index).find(({ ends }) => ends === 'send')
+
+  if (send?.recipient || send?.mark?.what === 'message') delete tabs?.wrote
+
+  return 'recipient_unknown' as const
+}
+
 /** The page as read after a call: its title may change, but not its site or the window it is in. */
 const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | undefined) =>
   wrote &&
@@ -165,6 +180,7 @@ export async function filled(
 ) {
   const wrote = shown?.wrote
   const before = steps.slice(0, index)
+  const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
 
   if (
     !wrote?.window ||
@@ -173,10 +189,13 @@ export async function filled(
     wrote.window.site !== sight.window.site ||
     !sameSurface(wrote.window, sight.window) ||
     !sameTab(wrote.tab, sight.tab) ||
-    !before.every((step) => step.step?.action === 'type_text' || scrolls(step))
+    !before.every((step) => step.step?.action === 'type_text' || scrolls(step)) ||
+    (steps[end]?.step?.action !== 'click' && steps[end - 1]?.step?.action !== 'type_text')
   )
     return false
-  const earlier = wrote.fields.filter((one) => !before.some((step) => sameField(one, step)))
+  const earlier = wrote.fields.filter(
+    (one) => isDraft(one) && !before.some((step) => sameField(one, step)),
+  )
   const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts)
 
   const holds =

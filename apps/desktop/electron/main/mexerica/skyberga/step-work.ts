@@ -10,8 +10,8 @@ import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
-import { heldTabs, shownAfter } from './step-tab.ts'
-import { afterStep, NO_DRAFTS } from './recipient.ts'
+import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
+import { afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -162,7 +162,7 @@ export function createStepWork(deps: Deps) {
           return prior.status
         }
         if (still === 'changed') return fail('target_changed')
-        if (still === 'recipient') return fail('recipient_unknown')
+        if (still === 'recipient') return fail(refusedSend(current, index))
         if (still === 'unreadable') {
           const after = await deps.work.checkpoint(current.grant, signal)
 
@@ -212,6 +212,7 @@ export function createStepWork(deps: Deps) {
           if (held === 'interrupted') continue
           if (held === 'cancelled' || held === 'notice_unavailable') {
             attempted.add(step, target, held)
+            delete current.tabs?.wrote
             report('cancelled', held === 'notice_unavailable' ? held : undefined)
 
             return 'cancelled'
@@ -405,8 +406,7 @@ export function createStepWork(deps: Deps) {
       previous?.abort.abort()
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) effects = effectRecord(typed)
-      if (previous && previous.turnId !== turnId)
-        drafts = { at: drafts.at, waiting: drafts.waiting }
+      if (previous && previous.turnId !== turnId) drafts = newRequest(drafts)
       const abort = new AbortController()
       const lookupClosed = dropped.turns.has(turnId)
 

@@ -29,6 +29,8 @@ const SEARCH = anyOf(
   '\\bsearch\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
 )
+/** A field of its own for the text of a message. */
+const MESSAGE = /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u
 // A comma or "&" joins people of a group, so it never splits a name from another.
 const BETWEEN = / [-–—·•/] |\||: /u
 
@@ -127,46 +129,78 @@ export const isDraft = ({ step, selector }: WorkStep) =>
   selector?.role !== 'AXSearchField' &&
   (selector?.role === 'AXTextArea' || !SEARCH.test(selector?.redactedLabel ?? ''))
 
+type Places = ReadonlySet<string | null>
 /**
- * Where the steps are, and the places left with text that was not sent. `typed`: text was written in
- * what may be a page. `emptied`: a site was opened after that, so its form may be empty.
+ * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
+ * where it was written who a text is for, and `written` where the text of a message was. `typed`:
+ * text was written in what may be a page. `emptied`: a site was opened after that.
  */
 export type Drafts = {
   at: string | null
-  waiting: ReadonlySet<string | null>
+  waiting: Places
+  addressed: Places
+  written: Places
   typed?: boolean
   emptied?: boolean
 }
-export const NO_DRAFTS: Drafts = { at: null, waiting: new Set() }
+export const NO_DRAFTS: Drafts = {
+  at: null,
+  waiting: new Set(),
+  addressed: new Set(),
+  written: new Set(),
+}
+/** What a new request of the person starts with: the drafts, not what was done to a page. */
+export const newRequest = (drafts: Drafts): Drafts => ({ ...drafts, typed: false, emptied: false })
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
 
 const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 
+const isAddress = ({ selector }: WorkStep) =>
+  selector?.role !== 'AXTextArea' && ADDRESS.test(selector?.redactedLabel ?? '')
+
+const isBody = ({ selector }: WorkStep) =>
+  selector?.role === 'AXTextArea' || MESSAGE.test(plain(selector?.redactedLabel ?? ''))
+
+/** `drafts` with nothing left in the places of `gone`. */
+function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {
+  const left = (places: Places) => new Set([...places].filter((place) => !gone.includes(place)))
+  const { waiting, addressed, written } = drafts
+
+  return { ...drafts, waiting: left(waiting), addressed: left(addressed), written: left(written) }
+}
+
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
 export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
-  const { at, waiting, typed } = drafts
   const { direct } = step
-  const left = (keep: (place: string | null) => boolean) => new Set([...waiting].filter(keep))
+  const { at, waiting, addressed, written, typed } = drafts
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
     return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
-  if (direct?.action === 'open_url')
-    return { ...drafts, at: PAGE, waiting: left((place) => place !== PAGE), emptied: typed }
-  if (isDraft(step)) {
-    const written = { ...drafts, waiting: new Set([...waiting, at]) }
-
-    return at === null || at === PAGE ? { ...written, typed: true, emptied: false } : written
-  }
+  if (direct?.action === 'open_url') return { ...without(drafts, PAGE), at: PAGE, emptied: typed }
+  if (isDraft(step))
+    return {
+      ...drafts,
+      ...((at === null || at === PAGE) && { typed: true, emptied: false }),
+      waiting: new Set([...waiting, at]),
+      addressed: isAddress(step) ? new Set([...addressed, at]) : addressed,
+      written: isBody(step) ? new Set([...written, at]) : written,
+    }
   if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return drafts
 
-  return { ...drafts, waiting: left((place) => place !== at && place !== null) }
+  return without(drafts, at, null)
 }
 
-/** Whether there is text to send here. One written before any app was named may be in any of them. */
-export const hasDraft = ({ at, waiting }: Drafts) =>
-  waiting.has(at) || (at !== PAGE && waiting.has(null))
+/** One written before any app was named may be in any of them. */
+const here = (places: Places, at: string | null) =>
+  places.has(at) || (at !== PAGE && places.has(null))
+
+/** Whether there is text to send here. */
+export const hasDraft = ({ at, waiting }: Drafts) => here(waiting, at)
+
+/** Who it is for and the text are both written: a message, whatever it is called. */
+const hasMessage = ({ at, addressed, written }: Drafts) => here(addressed, at) && here(written, at)
 
 /** What the steps from `index` on send, up to the first one that is not typing. */
 function sending(steps: readonly WorkStep[], index: number) {
@@ -192,31 +226,28 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
   )
     return false
   for (let at = end - 1; at >= 0; at--) {
-    const { step, selector } = steps[at]!
+    const { step } = steps[at]!
 
     if (step?.action !== 'type_text') return false
-    if (
-      selector?.role !== 'AXTextArea' &&
-      ADDRESS.test(selector?.redactedLabel ?? '') &&
-      plain(step.args.text) === name
-    )
-      return true
+    if (isAddress(steps[at]!) && plain(step.args.text) === name) return true
   }
 
   return false
 }
 
-/** What the Bot calls a form is one when it fills in several fields. A text alone may be a message. */
+/**
+ * What the Bot calls a form is one when it fills in several fields, a search box not being one. A
+ * text alone may be a message. With nothing typed, only a click: a key presses what has the focus.
+ */
 function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean) {
   const before = steps.slice(0, end)
-  const here = before.slice(before.findLastIndex((step) => step.ends || opensPlace(step)) + 1)
+  const since = before.slice(before.findLastIndex((step) => step.ends || opensPlace(step)) + 1)
+  const typed = since.filter(({ step }) => step?.action === 'type_text')
   const fields = new Set(
-    here.flatMap(({ step, selector }) =>
-      step?.action === 'type_text' ? [plain(selector?.redactedLabel ?? '')] : [],
-    ),
+    typed.filter(isDraft).map(({ selector }) => plain(selector?.redactedLabel ?? '')),
   )
 
-  return fields.size > 1 || (fields.size === 0 && !draft)
+  return fields.size > 1 || (typed.length === 0 && !draft && steps[end]?.direct?.action !== 'keys')
 }
 
 export function formPair(field: string, button: string) {
@@ -224,7 +255,7 @@ export function formPair(field: string, button: string) {
   const label = plain(field)
 
   if (!/^(?:save|open|create|guardar|salvar|abrir|criar|crear)$/u.test(action)) return
-  if (!label || /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u.test(label)) return
+  if (!label || MESSAGE.test(label)) return
 
   return JSON.stringify([label, action])
 }
@@ -244,15 +275,16 @@ export function recipientOf(
 
   if (!next) return null
   const { ends, marked, mark, recipient } = next.step
-  const before = steps.slice(0, next.end).reduce(afterStep, drafts)
+  const then = steps.slice(0, next.end).reduce(afterStep, drafts)
   // After a site is opened again, a button alone would send its form empty.
-  const draft = hasDraft(before) || (before.at === PAGE && !!before.emptied)
-  const form = mark?.what === 'form' && fillsForm(steps, next.end, draft)
+  const draft = hasDraft(then) || (then.at === PAGE && !!then.emptied)
+  const calledForm = mark?.what === 'form' && !hasMessage(then)
+  const form = calledForm && fillsForm(steps, next.end, draft)
   const field = steps[next.end - 1]
 
   if (
     !form &&
-    mark?.what === 'form' &&
+    calledForm &&
     !recipient &&
     ends === 'send' &&
     field?.step?.action === 'type_text' &&
