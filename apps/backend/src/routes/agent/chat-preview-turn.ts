@@ -592,24 +592,26 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
+    const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
     const resent =
-      !compact &&
-      !timedOut &&
-      !isolated &&
-      !receipt.deliveryId &&
-      (Boolean(
-        wait &&
-        Date.now() < Date.parse(wait.expiresAt) &&
-        (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
-      ) ||
-        resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
+      redialing ||
+      (!compact &&
+        !timedOut &&
+        !isolated &&
+        !receipt.deliveryId &&
+        (Boolean(
+          wait &&
+          Date.now() < Date.parse(wait.expiresAt) &&
+          (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
+        ) ||
+          resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
     if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !timedOut && !isolated && !wait && !state.handedOff())
+    if (!compact && !timedOut && !isolated && !wait && !redialing && !state.handedOff())
       await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
