@@ -360,6 +360,17 @@ The pilot covers local agents that ask before acting, with no automatic action g
 
 The server checks the deadline and permissions when it hands the read to the conversation and again before the Agent starts. If another turn holds the conversation past the deadline, the reserved read is skipped. Other messages keep their place.
 
+## Open an event from your calendars
+
+On Desktop, select a Google event to see its time, whether it repeats, the calendar and account it came from, and the guests with their answers and who organizes. An event from a calendar by link shows only the calendar name.
+
+- **Join meeting** opens the video meeting that Google has on the event, and **Copy meeting link** copies it. A link typed only in the place or the description does not count.
+- **Open in Google Calendar** opens the event on Google.
+- **Busy** means the calendar only shows that the time is taken, so there are no guests, place or meeting to show.
+- **Edit** and **Delete** appear only on events Google lets you change.
+
+The account and guests also work with an older server. Joining the meeting and the **Busy** explanation need an updated server. This card is on Desktop only.
+
 ## Use a time range in a new Google Calendar event
 
 With the Desktop app in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. You can also write a date, as in “Revisão 15/01 das 14h às 15h” or “Revisão dia 15 de janeiro das 14h às 15h”. A date that has gone by means next year. Check the proposed title, day and times. **Apply**, or Enter in the title, fills the form. **Dismiss** keeps your words and times. You can still edit, and nothing is created until you choose **Save**. A name in the title does not invite anyone.

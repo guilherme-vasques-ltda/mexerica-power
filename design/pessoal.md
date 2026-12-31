@@ -33,3 +33,7 @@ Em **Notas → Próximos passos**, **Criar tarefa** e **Recriar tarefa** salvam 
 ## Leitura em uma rotina com horário
 
 A escolha de escopo fica no editor de automações do Desktop. **Notas** permite todas as categorias ou uma categoria exata, com título, categoria e texto completo. **Minhas tarefas** permite todas as listas ou uma lista, com título, prazo, prioridade e lista de tarefas abertas. **Pessoas** permite todos os contatos ou um contato identificado no seletor. A pessoa escolhe nome, uma data pelo nome exato ou ambos. A rotina recebe apenas dia e mês da data. Nas opções de contatos homônimos, a distinção fica visível somente para a pessoa.
+
+## Evento do Google no Calendário
+
+**Cartão do evento** (`mexerica/calendar/GoogleEventDetails.tsx`, só no Desktop): no mesmo diálogo, na ordem, horário, **Se repete**, origem (nome do calendário · apelido ou e-mail da conta; agenda por link mostra só o nome), local, convidados com a resposta e quem **Organiza**, e as ações. Local e título são sempre texto puro. **Entrar na reunião** é a primária e só existe com o vídeo que o Google informa; **Copiar link da reunião** avisa por `toast`; **Abrir no Google Agenda** só aparece para endereço https do Google. As três quebram linha quando não cabem. **Editar** e **Excluir** ficam abaixo. Quando o calendário só mostra o horário, o título é **Ocupado** e uma frase explica, sem local, convidados nem reunião. Evento sem título mostra **Sem título**.

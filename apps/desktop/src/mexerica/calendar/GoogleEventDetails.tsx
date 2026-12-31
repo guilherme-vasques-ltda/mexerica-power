@@ -6,24 +6,22 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 import { zoneLabel } from '../../views/triggers/cronTime'
+import { useAgendas } from '../agendas/use-agendas'
 
 import { dayFormat } from './calendarData'
 import { googleSpan } from './calendarGoogle'
 import { GoogleEventEditor } from './GoogleEventEditor'
 import { canChange, formOf, guestsNotice, warnsGuests } from './googleEventForm'
+import { GoogleEventGuests } from './GoogleEventGuests'
+import { GoogleEventLinks } from './GoogleEventLinks'
 import { useGoogleEventChanges } from './useGoogleCalendar'
 
 import type { GoogleOccurrence } from './calendarGoogle'
 
 const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
 
-const responses: Record<string, string> = {
-  accepted: t('Accepted'),
-  declined: t('Declined'),
-  tentative: t('Maybe'),
-}
-
 function readOnlyReason(row: GoogleOccurrence) {
+  if (row.google.busyOnly) return t('This calendar only shows that the time is busy.')
   if (row.google.source === 'feed') return t('This calendar comes from a link and is read only.')
   if (!canChange(row.google)) return t('Google does not let you change this event.')
 
@@ -47,7 +45,8 @@ export function GoogleEventDetails({
   const { save, remove } = useGoogleEventChanges(teamId)
   const span = googleSpan(google)
   const readOnly = readOnlyReason(row)
-  const guests = google.attendees.filter((attendee) => !attendee.self)
+  const account = useAgendas(teamId).data?.accounts.find(({ id }) => id === google.accountId)
+  const origin = [google.calendarName, account && (account.label || account.email)]
 
   if (editing && !readOnly)
     return (
@@ -73,21 +72,15 @@ export function GoogleEventDetails({
         </time>
         {!google.allDay && <> · {zoneLabel(timeZone, span.start)}</>}
       </p>
-      <p>{google.calendarName}</p>
-      {google.location && <p className="whitespace-pre-wrap break-words">{google.location}</p>}
-      {guests.length > 0 && (
-        <div>
-          <p className="text-xs font-medium text-primary">{t('Guests')}</p>
-          <ul className="mt-1 space-y-0.5">
-            {guests.map((guest) => (
-              <li key={guest.email} className="break-words">
-                {guest.email}
-                {responses[guest.responseStatus] && <> · {responses[guest.responseStatus]}</>}
-              </li>
-            ))}
-          </ul>
-        </div>
+      {google.recurring && <p>{t('Repeats')}</p>}
+      <p className="break-words">{origin.filter(Boolean).join(' · ')}</p>
+      {!google.busyOnly && (
+        <>
+          {google.location && <p className="whitespace-pre-wrap break-words">{google.location}</p>}
+          <GoogleEventGuests guests={google.attendees} />
+        </>
       )}
+      <GoogleEventLinks event={google} />
       {readOnly ? (
         <p className="text-xs text-tertiary">{readOnly}</p>
       ) : (
