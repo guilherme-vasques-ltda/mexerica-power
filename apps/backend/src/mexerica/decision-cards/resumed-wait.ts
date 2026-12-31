@@ -26,7 +26,7 @@ const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? nu
  * An answer to the card is an answer to this call only when the card shows all of it: some
  * providers reuse a call's id. What was cut to fit the card cannot be compared.
  */
-function showsSameCall(wait: PreviewWait, asked: AskedAgain): boolean {
+export function showsSameCall(wait: PreviewWait, asked: AskedAgain): boolean {
   const { automation: _automation, ...call } = asked.toolCall ?? { title: '' }
   const shown = plain(wait.toolCall) as Record<string, unknown> | null
   const { input } = call
