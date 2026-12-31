@@ -139,6 +139,11 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await page.locator('input[type=email]').waitFor()
   await photo('5-signed-out')
   assert.deepEqual(await context.cookies(), [], 'signing out leaves no cookie')
+  assert.equal(
+    await page.evaluate(() => sessionStorage.getItem('mexerica.web.window-surface')),
+    null,
+    'signing out forgets the open conversation kept in the tab',
+  )
   assert.deepEqual(broken, [], 'no error reached the page')
   await context.close()
   console.log(`web ${name}: ok`)
