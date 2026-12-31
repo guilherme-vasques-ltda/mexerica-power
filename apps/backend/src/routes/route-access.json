@@ -2089,6 +2089,7 @@
   "GET /teams/:teamId/mexerica-projects/:projectId/workflows/stopped-automations": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/workflows/workflow-templates": "member",
   "GET /teams/:teamId/mexerica-saved-answers/capabilities": "member",
+  "GET /teams/:teamId/mexerica-saved-answers/question/:requestId": "member",
   "GET /teams/:teamId/mexerica-saved-answers": "member",
   "PATCH /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId": "member",
   "PATCH /teams/:teamId/mexerica-saved-answers/:id": "member",

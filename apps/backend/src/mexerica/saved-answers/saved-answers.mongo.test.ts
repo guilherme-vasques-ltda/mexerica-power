@@ -5,7 +5,11 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { agentRuns } from '@/lib/agent/run-admission'
+import * as computer from '@/lib/claude-code-preview/computer-desktop'
+import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
+import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview/preview-transcript'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
@@ -19,6 +23,11 @@ import { listDecisions } from '@/mexerica/projects/decision-store'
 import { listNotes } from '@/mexerica/projects/notes'
 import { mongoProjectStore, projects } from '@/mexerica/projects/store'
 import { NOTEBOOK_DATA } from '@/mexerica/team-data/notebook-data'
+import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
+import {
+  consumePreviewToolPresentation,
+  handlePreviewToolUpdate,
+} from '@/routes/agent/chat-preview-tool-update'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
 import { createSavedAnswerRoutes } from './routes'
@@ -26,7 +35,8 @@ import { savedAnswers } from './store'
 import { savedAnswerToolModule } from './tool'
 import * as turns from './turn'
 
-import type { SavedAnswerView } from './service'
+import type { SavedAnswerView } from './view'
+import type { PublishPreviewFrame } from '@/lib/claude-code-preview/preview-tool-context'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -213,6 +223,97 @@ const use = async (ctx: PreviewToolContext, answerId: string) => {
   const result = await savedAnswerToolModule().handlers(ctx).use_saved_answer!({ id: answerId })
 
   return { error: result.isError === true, text: (result.content[0] as { text: string }).text }
+}
+
+/** The chat's side of a turn: what reaches the screen live and what the transcript keeps. */
+function screen() {
+  const log = createPreviewToolLog()
+  const frames: Record<string, unknown>[] = []
+  const order = createPreviewAssistantPartAccumulator()
+  const emit = (frame: Record<string, unknown>) => {
+    frames.push(frame)
+  }
+  const update = (callId: string, payload: Record<string, unknown>) => {
+    const parsed = parseToolUpdate(callId, payload)
+
+    if (parsed.kind !== 'tool') throw new Error('expected tool')
+    handlePreviewToolUpdate(emit, log, parsed)
+    order.appendTool(callId)
+  }
+  const publish: PublishPreviewFrame = async (_, frame) => {
+    if (!consumePreviewToolPresentation(emit, log, frame)) emit(frame)
+  }
+
+  return { frames, update, publish, history: () => order.materialize(log.list()) }
+}
+
+type Screen = ReturnType<typeof screen>
+type Runtime = 'claude' | 'codex completed' | 'codex failed'
+
+/** One nuphos-tools call as each runtime adapter reports it, start and end. */
+async function runtimeCall(
+  view: Screen,
+  runtime: Runtime,
+  name: string,
+  args: Record<string, unknown>,
+  run: () => Promise<{ content: unknown[]; isError?: boolean }>,
+) {
+  const callId = crypto.randomUUID()
+
+  if (runtime === 'claude') {
+    const _meta = { claudeCode: { toolName: `mcp__nuphos-tools__${name}` } }
+
+    view.update(callId, {
+      sessionUpdate: 'tool_call',
+      title: `mcp__nuphos-tools__${name}`,
+      status: 'pending',
+      rawInput: args,
+      _meta,
+    })
+    const result = await run()
+
+    view.update(callId, {
+      sessionUpdate: 'tool_call_update',
+      status: result.isError ? 'failed' : 'completed',
+      rawOutput: result.content,
+      content: result.content.map((content) => ({ type: 'content', content })),
+      _meta,
+    })
+
+    return callId
+  }
+  const rawInput = { server: 'nuphos-tools', tool: name, arguments: args }
+
+  view.update(callId, {
+    sessionUpdate: 'tool_call',
+    title: `mcp.nuphos-tools.${name}`,
+    status: 'in_progress',
+    rawInput,
+  })
+  const result = await run()
+
+  view.update(callId, {
+    sessionUpdate: 'tool_call_update',
+    status: runtime === 'codex failed' && result.isError ? 'failed' : 'completed',
+    rawInput,
+    rawOutput: { result, error: null },
+  })
+
+  return callId
+}
+
+const PALETTE = {
+  label: 'Palette',
+  category: 'preference',
+  question: QUESTION,
+  body: 'For the chart.',
+  options: ['Warm', 'Cool'],
+}
+
+async function askOn(view: Screen, runtime: Runtime, ctx: PreviewToolContext, args = PALETTE) {
+  const tool = decisionToolModule({ publish: view.publish }).handlers(ctx).request_user_decision!
+
+  return runtimeCall(view, runtime, 'request_user_decision', args, () => tool(args))
 }
 
 /** A fresh conversation asks the same question: whether it got the kept answer. */
@@ -647,4 +748,194 @@ mongoSuite('answer once', () => {
     await NOTEBOOK_DATA[0]!.eraseTeam!(teamId)
     expect(await db().collection('mexerica_notebook_entries').countDocuments({ teamId })).toBe(0)
   })
+
+  test('an Agent and every private topic of it share one answer', async () => {
+    const root = await bot({ agentRuntime: 'claude-code' })
+    const topic = (fields: Partial<AgentConversation> = {}) =>
+      chat({ botTopicOf: root.sessionId, agentRuntime: 'claude-code', ...fields })
+    const atRoot = await kept(root, 'agent')
+
+    expect((await ask(await turn(await topic()))).text).toContain(atRoot.id)
+    await entries().deleteMany({ teamId })
+
+    const first = await topic()
+    const fromTopic = await kept(first, 'agent')
+
+    expect(fromTopic).toMatchObject({ agentSessionId: root.sessionId })
+    expect((await savedAnswers().findOne({ _id: fromTopic.id }))?.conversationObjectId).toEqual(
+      root._id,
+    )
+    for (const other of [await topic(), root])
+      expect((await ask(await turn(other))).text).toContain(fromTopic.id)
+
+    // The relaxation is this feature's alone: everything else still refuses a topic.
+    expect(await memoryAudience(await turn(await topic()))).not.toBe('private')
+
+    for (const shared of [{ generalAccess: 'team' as never }, { participantIds: [bia] }]) {
+      const open = await topic(shared)
+
+      expect((await keep(ana, await answered(open), 'agent')).status).toBe(403)
+      expect((await ask(await turn(open))).error).toBe(false)
+    }
+  })
+
+  test("a topic holds its own restrictions and its Agent's", async () => {
+    const root = await bot({ agentRuntime: 'claude-code' })
+    const topic = () => chat({ botTopicOf: root.sessionId, agentRuntime: 'claude-code' })
+    const source = await topic()
+
+    await kept(source, 'agent')
+    const usable = async () => (await ask(await turn(await topic()))).error
+
+    expect(await usable()).toBe(true)
+    for (const excluded of ['ignoredSources', 'temporaryTasks'] as const)
+      for (const sessionId of [source.sessionId, root.sessionId]) {
+        await settings().deleteMany({ teamId })
+        await updatePreferences({ userId: ana, teamId }, { revision: 0, paused: false })
+        await settings().updateOne({ teamId, userId: ana }, { $set: { [excluded]: [sessionId] } })
+        expect([excluded, await usable()]).toEqual([excluded, false])
+        expect((await keep(ana, await answered(source), 'team')).status).toBe(403)
+      }
+    await settings().deleteMany({ teamId })
+    await agentConversations().updateOne(
+      { sessionId: root.sessionId },
+      { $set: { mexericaChromeReadAt: date } },
+    )
+    expect(await usable()).toBe(false)
+    expect((await keep(ana, await answered(source), 'team')).status).toBe(403)
+  })
+
+  test('the screen learns what can be kept, where, and what is already there', async () => {
+    const shared = await project('team')
+    const mine = await bot({ mexericaProjectId: shared })
+    const requestId = await answered(mine)
+    const question = (who: string, asked: string, as = 'app') =>
+      send(who, 'GET', `/question/${asked}`, undefined, as)
+
+    expect((await question(ana, requestId)).body).toEqual({
+      canKeep: true,
+      places: {
+        agent: { exists: true, canWrite: true, name: 'Example', agentSessionId: mine.sessionId },
+        project: { exists: true, canWrite: true, name: shared, projectId: shared },
+        team: { exists: true, canWrite: true },
+      },
+    })
+    const item = await kept(mine, 'team')
+
+    expect((await question(ana, requestId)).body).toMatchObject({
+      places: { team: { saved: { id: item.id, version: 1, answer: { choices: ['Warm'] } } } },
+    })
+    const theirs = await chat({ userId: viewer })
+
+    expect((await question(viewer, await answered(theirs))).body).toMatchObject({
+      canKeep: false,
+      places: {
+        agent: { exists: false, canWrite: false },
+        project: { exists: false, canWrite: false },
+        team: { exists: true, canWrite: false, saved: { id: item.id } },
+      },
+    })
+    const sensitive = await answered(mine, { question: 'Posso enviar a proposta?' })
+    const yesNo = await answered(mine, { options: ['Sim', 'Não'] }, { choices: ['Sim'] })
+
+    for (const asked of [sensitive, yesNo, crypto.randomUUID()])
+      expect((await question(ana, asked)).body).toEqual({ canKeep: false })
+    expect((await question(ana, requestId, 'agent')).status).toBe(403)
+    expect((await keep(ana, yesNo, 'team')).status).toBe(400)
+  })
+
+  test('a paused memory still lists and deletes, and nothing else', async () => {
+    const item = await kept(await chat(), 'team')
+
+    await updatePreferences({ userId: ana, teamId }, { revision: 0, paused: true })
+    expect((await send(ana, 'GET', '/')).body).toMatchObject({
+      paused: true,
+      items: [{ id: item.id }],
+    })
+    const change = { version: 1, answer: { choices: ['Cool'] } }
+
+    expect((await send(ana, 'PATCH', `/${item.id}`, change)).status).toBe(403)
+    expect((await send(ana, 'DELETE', `/${item.id}`)).status).toBe(204)
+  })
+
+  test('only a preference is ever met: the other cards open with the same words kept', async () => {
+    const item = await kept(await chat(), 'team')
+    const cards = {
+      approval: {},
+      risk_tradeoff: {},
+      credential: { secretName: 'EXAMPLE_KEY' },
+      integration: { providers: ['github'] },
+      computer: { options: undefined },
+    }
+    const consulted = spyOn(turns, 'usableAnswers')
+    const desktop = spyOn(computer, 'computerDesktop').mockResolvedValue({
+      deviceId: 'example',
+    } as never)
+
+    try {
+      for (const [category, extra] of Object.entries(cards)) {
+        const ctx = await turn(await chat(), { localTools: true })
+        const result = await ask(ctx, { category, ...extra })
+
+        expect([category, result.error, result.text.includes(item.id)]).toEqual([
+          category,
+          false,
+          false,
+        ])
+        expect([category, (await open(ctx)).length]).toEqual([category, 1])
+      }
+      expect(consulted).not.toHaveBeenCalled()
+    } finally {
+      consulted.mockRestore()
+      desktop.mockRestore()
+    }
+  })
+
+  test.each(['claude', 'codex completed', 'codex failed'] as const)(
+    'a question that was met leaves no step and no card: %s',
+    async (runtime) => {
+      await kept(await chat(), 'team')
+      const view = screen()
+
+      await askOn(view, runtime, await turn(await chat()))
+      expect(view.frames).toEqual([])
+      expect(view.history()).toEqual([])
+
+      // Nor after a real card opened in the same turn.
+      const ctx = await turn(await chat())
+      const card = await askOn(view, runtime, ctx, {
+        ...PALETTE,
+        question: 'Which font?',
+        askAgain: true,
+      } as typeof PALETTE)
+
+      await askOn(view, runtime, ctx)
+      expect([...new Set(view.frames.map((frame) => frame.toolCallId))]).toEqual([card])
+      expect(view.history()).toHaveLength(1)
+    },
+  )
+
+  test.each(['claude', 'codex completed'] as const)(
+    'the used answer is drawn while the turn runs, as after a reload: %s',
+    async (runtime) => {
+      const item = await kept(await chat(), 'team')
+      const view = screen()
+      const ctx = await turn(await chat())
+      const tool = savedAnswerToolModule(view.publish).handlers(ctx).use_saved_answer!
+      const args = { id: item.id }
+      const callId = await runtimeCall(view, runtime, 'use_saved_answer', args, () => tool(args))
+
+      expect(view.frames[0]).toMatchObject({
+        type: 'tool-input-available',
+        toolCallId: callId,
+        toolName: 'use_saved_answer',
+      })
+      expect(view.frames.at(-1)).toMatchObject({
+        type: 'tool-output-available',
+        toolCallId: callId,
+      })
+      expect(view.history()).toHaveLength(1)
+      expect(JSON.stringify(view.history()[0])).toContain('used_saved_answer')
+    },
+  )
 })

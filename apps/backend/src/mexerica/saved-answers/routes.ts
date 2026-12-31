@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
 
+import { keepableQuestion } from './question'
 import { changeAnswer, deleteAnswer, keepAnswer, listAnswers } from './service'
 
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
@@ -53,6 +54,9 @@ export function createSavedAnswerRoutes() {
   app.get('/capabilities', (c) => c.json({ savedAnswers: 1 }))
   app.get('/', zv('query', filter), async (c) =>
     c.json(await listAnswers(person(c), c.req.valid('query'))),
+  )
+  app.get('/question/:requestId', zv('param', z.object({ requestId: id })), async (c) =>
+    c.json(await keepableQuestion(person(c), c.req.valid('param').requestId)),
   )
   app.post('/', zv('json', keep), async (c) => {
     const { requestId, ...into } = c.req.valid('json')

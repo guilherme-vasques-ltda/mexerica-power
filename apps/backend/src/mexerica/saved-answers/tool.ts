@@ -3,20 +3,49 @@
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
-import { toolError, toolResult } from '@/lib/mcp/protocol'
+import {
+  presentedByRuntime,
+  toolInputJsonSchema,
+} from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
+import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
+import { toolError } from '@/lib/mcp/protocol'
 import { logError, logEvent } from '@/lib/observability'
 
-import { savedAnswerView } from './service'
 import { usableAnswers } from './turn'
+import { viewsFor } from './view'
 
-import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
+import type {
+  PreviewToolContext,
+  PreviewToolModule,
+  PublishPreviewFrame,
+} from '@/lib/claude-code-preview/preview-tool-context'
 
 const TOOL = 'use_saved_answer'
 const input = z.object({ id: z.guid() }).strict()
 const UNAVAILABLE = 'That kept answer cannot be used here. Ask with request_user_decision.'
 
-export function savedAnswerToolModule(): PreviewToolModule {
+async function used(ctx: PreviewToolContext, id: string) {
+  const [row] = await usableAnswers(ctx, { _id: id }).catch((error: unknown) => {
+    logError('mexerica.saved_answers.use_failed', error, { session_id: ctx.sessionId })
+
+    return []
+  })
+
+  if (!row) throw new Error(UNAVAILABLE)
+  const { canManage: _manage, ...savedAnswer } = await viewsFor(ctx).view(row)
+
+  logEvent('info', 'mexerica.saved_answers.used', { scope: row.scope })
+
+  return {
+    status: 'used_saved_answer',
+    savedAnswer,
+    instruction: 'Tell the person which decision you used. It is not permission for any action.',
+  }
+}
+
+export function savedAnswerToolModule(
+  publish: PublishPreviewFrame = publishPreviewFrame,
+): PreviewToolModule {
   if (!config.mexericaSavedAnswers) return { definitions: [], handlers: () => ({}) }
 
   return {
@@ -33,28 +62,9 @@ export function savedAnswerToolModule(): PreviewToolModule {
         const parsed = input.safeParse(args)
 
         if (!parsed.success) return toolError('Pass the id of the kept answer.')
-        try {
-          const [row] = await usableAnswers(ctx, { _id: parsed.data.id })
 
-          if (!row) return toolError(UNAVAILABLE)
-          const { canManage: _manage, ...used } = await savedAnswerView(
-            { userId: ctx.userId, teamId: ctx.teamId },
-            row,
-          )
-
-          logEvent('info', 'mexerica.saved_answers.used', { scope: row.scope })
-
-          return toolResult({
-            status: 'used_saved_answer',
-            savedAnswer: used,
-            instruction:
-              'Tell the person which decision you used. It is not permission for any action.',
-          })
-        } catch (error) {
-          logError('mexerica.saved_answers.use_failed', error, { session_id: ctx.sessionId })
-
-          return toolError(UNAVAILABLE)
-        }
+        // The card is the runtime's own call: without these frames it stays hidden until a reload.
+        return presentedByRuntime(publish, ctx, TOOL, parsed.data, () => used(ctx, parsed.data.id))
       },
     }),
   }

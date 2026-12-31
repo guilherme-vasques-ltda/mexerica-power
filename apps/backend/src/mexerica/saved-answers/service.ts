@@ -3,20 +3,21 @@ import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
-import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { getTeamMembers } from '@/lib/identity'
 import { plainAnswer, suggestionKey } from '@/mexerica/berga/answer-suggestions'
 import { lockMemoryPreferences, preferences } from '@/mexerica/memory-control/settings'
 import { indexes } from '@/mexerica/notebooks/store'
 
 import { accessTo } from './access'
+import { agentOf, withRoot } from './agent'
 import { answerHash, placeOf, savedAnswers, sensitiveAnswer, targetOf } from './store'
+import { viewsFor } from './view'
 
 import type { Person } from './access'
 import type { Answer, Place, SavedAnswer, Scope } from './store'
+import type { SavedAnswerView } from './view'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { ClientSession, Filter } from 'mongodb'
 
@@ -43,11 +44,27 @@ async function placeFor(
     return { scope: 'project', projectId }
   }
   const sessionId = where.agentSessionId ?? defaults.agentSessionId
-  const agent = sessionId ? await agentConversations().findOne({ sessionId, ...person }) : undefined
+  const conversation = sessionId
+    ? await agentConversations().findOne({ sessionId, ...person })
+    : undefined
+  const agent = conversation ? await agentOf(conversation) : undefined
 
-  if (!agent?._id || !isBot(agent)) throw denied()
+  if (!agent?._id) throw denied()
 
   return { scope: 'agent', conversationObjectId: agent._id }
+}
+
+/** A pause, a temporary task or an ignored source, of the conversation or of its Agent. */
+async function lockSources(
+  person: Person,
+  source: SavedAnswer['source'],
+  count: number,
+  session: ClientSession,
+) {
+  const sessions = [source.sessionId, ...(count > 1 ? [source.rootSessionId!] : [])]
+
+  for (const sessionId of sessions)
+    if (!(await lockMemoryPreferences(person, sessionId, session))) throw denied()
 }
 
 async function mayWrite(person: Person, place: Place) {
@@ -70,41 +87,8 @@ async function write<T>(run: (session: ClientSession) => Promise<T>): Promise<T>
   return result
 }
 
-async function summary(person: Person, row: SavedAnswer) {
-  const [access, members, agent] = await Promise.all([
-    accessTo(person, placeOf(row)),
-    getTeamMembers(person.teamId),
-    row.conversationObjectId
-      ? agentConversations().findOne(
-          { _id: row.conversationObjectId, ...person },
-          { projection: { sessionId: 1, title: 1 } },
-        )
-      : undefined,
-  ])
-  const author = members.find((member) => member.id === row.authorId)
-
-  return {
-    id: row._id,
-    question: row.question,
-    options: row.options,
-    multiSelect: row.multiSelect,
-    answer: row.answer,
-    scope: row.scope,
-    ...(row.projectId ? { projectId: row.projectId } : {}),
-    ...(agent ? { agentSessionId: agent.sessionId, agentName: agent.title } : {}),
-    keptBy: { userId: row.authorId, ...(author ? { name: author.name } : {}) },
-    version: row.version,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    canManage: access.write,
-  }
-}
-
-export type SavedAnswerView = Awaited<ReturnType<typeof summary>>
-export { summary as savedAnswerView }
-
 /** The question and the answer come from the closed request, never from who calls. */
-async function answered(person: Person, requestId: string) {
+export async function answered(person: Person, requestId: string) {
   const conversation = await agentConversations().findOne({
     ...person,
     'closedInputRequests.id': requestId,
@@ -113,7 +97,9 @@ async function answered(person: Person, requestId: string) {
 
   if (!conversation || !closed?.stated?.card || closed.stated.by !== person.userId)
     throw unavailable()
-  if (conversation.mexericaChromeReadAt)
+  const family = await withRoot(conversation)
+
+  if (family.some((one) => one.mexericaChromeReadAt))
     throw new AppError(403, 'forbidden', 'This conversation read your browser: nothing is kept')
   const { card, choices, text } = closed.stated
   const request = {
@@ -133,16 +119,17 @@ async function answered(person: Person, requestId: string) {
 
   if (!key || sensitiveAnswer(said, card.body)) throw refused()
 
-  return { conversation, key, multiSelect: card.multiSelect === true, ...said }
+  return { conversation, family, key, multiSelect: card.multiSelect === true, ...said }
 }
 
 export async function keepAnswer(person: Person, requestId: string, where: Where) {
   await indexes()
   const row = await write(async (session) => {
-    const { conversation, key, ...said } = await answered(person, requestId)
-    const { sessionId } = conversation
+    const { conversation, family, key, ...said } = await answered(person, requestId)
+    const { sessionId, botTopicOf } = conversation
+    const source = { sessionId, ...(botTopicOf ? { rootSessionId: botTopicOf } : {}) }
 
-    if (!(await lockMemoryPreferences(person, sessionId, session))) throw denied()
+    await lockSources(person, source, family.length, session)
     const place = await placeFor(person, where, {
       projectId: conversation.mexericaProjectId,
       agentSessionId: sessionId,
@@ -157,7 +144,7 @@ export async function keepAnswer(person: Person, requestId: string, where: Where
       teamId: person.teamId,
       target,
       ...place,
-      source: { sessionId },
+      source,
       authorId: person.userId,
       hashes: [answerHash(target, key)],
       suggestionKey: key,
@@ -173,11 +160,12 @@ export async function keepAnswer(person: Person, requestId: string, where: Where
     return kept
   })
 
-  return summary(person, row)
+  return viewsFor(person).view(row)
 }
 
 export async function listAnswers(person: Person, filter: Partial<Where>) {
-  if ((await preferences(person)).paused) return { items: [], paused: true }
+  // Shown while paused too, so what is kept can still be removed.
+  const { paused } = await preferences(person)
   const query: Filter<SavedAnswer> = {
     teamId: person.teamId,
     kind: 'answer',
@@ -192,17 +180,12 @@ export async function listAnswers(person: Person, filter: Partial<Where>) {
     query.target = targetOf(person.teamId, place)
   }
   const rows = await savedAnswers().find(query).sort({ updatedAt: -1 }).limit(500).toArray()
-  const seen = new Map<string, boolean>()
+  const views = viewsFor(person)
   const items: SavedAnswerView[] = []
 
-  for (const row of rows) {
-    const visible = seen.get(row.target) ?? (await accessTo(person, placeOf(row))).see
+  for (const row of rows) if (await views.sees(row)) items.push(await views.view(row))
 
-    seen.set(row.target, visible)
-    if (visible) items.push(await summary(person, row))
-  }
-
-  return { items, paused: false }
+  return { items, paused }
 }
 
 async function held(person: Person, id: string, session: ClientSession) {
@@ -237,7 +220,9 @@ export async function changeAnswer(
   const row = await write(async (session) => {
     const before = await held(person, id, session)
 
-    if (!(await lockMemoryPreferences(person, before.source.sessionId, session))) throw denied()
+    const { rootSessionId } = before.source
+
+    await lockSources(person, before.source, rootSessionId ? 2 : 1, session)
     if (before.version !== change.version) throw conflict()
     const place = change.where ? await placeFor(person, change.where, before) : placeOf(before)
 
@@ -265,7 +250,7 @@ export async function changeAnswer(
     return after
   })
 
-  return summary(person, row)
+  return viewsFor(person).view(row)
 }
 
 /** Works while memory is paused too: removing is never what a pause is there to stop. */

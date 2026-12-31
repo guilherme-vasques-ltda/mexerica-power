@@ -2,16 +2,17 @@
 // schedule, a delegation, a channel, a guest, an outside or a shared conversation.
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { memoryAllowed, preferences } from '@/mexerica/memory-control/settings'
 import { inReservedBoundary } from '@/mexerica/reserved-bots/tools'
 
 import { accessTo } from './access'
+import { agentOf, withRoot } from './agent'
 import { savedAnswers, sensitiveAnswer, targetOf } from './store'
 
 import type { Place, SavedAnswer } from './store'
+import type { AgentConversation } from '@/lib/agent/db'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { Filter } from 'mongodb'
 
@@ -34,6 +35,17 @@ async function attended(ctx: PreviewToolContext) {
   return (ctx.turnOrigin === 'user' && ctx.turnHuman === true) || ownerDmTurn(ctx)
 }
 
+async function allowed(ctx: PreviewToolContext, family: readonly AgentConversation[]) {
+  const checks = await Promise.all(
+    family.map(
+      async (one) =>
+        !one.mexericaChromeReadAt && (await memoryAllowed(ctx.userId, ctx.teamId, one.sessionId)),
+    ),
+  )
+
+  return checks.every(Boolean)
+}
+
 /** The places this turn reads, or nothing when it may use no kept answer. */
 async function places(ctx: PreviewToolContext): Promise<Place[]> {
   const { userId, teamId, sessionId } = ctx
@@ -42,18 +54,17 @@ async function places(ctx: PreviewToolContext): Promise<Place[]> {
   if (await inReservedBoundary(sessionId)) return []
   const conversation = await getConversationBySessionId(sessionId)
 
-  if (
-    !conversation ||
-    conversation.kind === 'channel' ||
-    conversation.mexericaChromeReadAt ||
-    !(await memoryAllowed(userId, teamId, sessionId)) ||
-    (await memoryAudience(ctx)) !== 'private'
-  )
+  if (!conversation || conversation.kind === 'channel') return []
+  const family = await withRoot(conversation)
+  const ownTopic = conversation.botTopicOf !== undefined
+
+  if (!(await allowed(ctx, family)) || (await memoryAudience(ctx, { ownTopic })) !== 'private')
     return []
+  const agent = await agentOf(conversation, true)
+
+  if (agent && (await inReservedBoundary(agent.sessionId))) return []
   const candidates: Place[] = [
-    ...(isBot(conversation) && conversation._id
-      ? [{ scope: 'agent' as const, conversationObjectId: conversation._id }]
-      : []),
+    ...(agent?._id ? [{ scope: 'agent' as const, conversationObjectId: agent._id }] : []),
     ...(conversation.mexericaProjectId
       ? [{ scope: 'project' as const, projectId: conversation.mexericaProjectId }]
       : []),
@@ -93,7 +104,10 @@ export async function usableAnswers(
   return rows
     .filter(
       (row) =>
-        still.has(row.target) && !excluded.has(row.source.sessionId) && !sensitiveAnswer(row),
+        still.has(row.target) &&
+        !excluded.has(row.source.sessionId) &&
+        !excluded.has(row.source.rootSessionId ?? row.source.sessionId) &&
+        !sensitiveAnswer(row),
     )
     .sort((a, b) => SCOPES.indexOf(a.scope) - SCOPES.indexOf(b.scope))
 }

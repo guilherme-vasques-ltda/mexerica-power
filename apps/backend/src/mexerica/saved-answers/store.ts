@@ -3,7 +3,7 @@
 import { db } from '@/lib/db'
 import { digest } from '@/mexerica/memory-control/settings'
 
-import { sensitiveTexts } from './sensitive'
+import { onlyYesOrNo, sensitiveTexts } from './sensitive'
 
 import type { ObjectId } from 'mongodb'
 
@@ -24,8 +24,8 @@ export type SavedAnswer = {
   scope: Scope
   projectId?: string
   conversationObjectId?: ObjectId
-  /** The conversation the answer was given in: ignoring it stops the answer being used. */
-  source: { sessionId: string }
+  /** Where the answer was given, and its Agent when that was a topic: ignoring either stops it. */
+  source: { sessionId: string; rootSessionId?: string }
   authorId: string
   editorId?: string
   hashes: string[]
@@ -69,7 +69,13 @@ export function sensitiveAnswer(
 ): boolean {
   const { question, options, answer } = row
 
-  return sensitiveTexts([question, body, ...options, answer.text, ...(answer.choices ?? [])])
+  const said = [...(answer.choices ?? []), ...(answer.text ? [answer.text] : [])]
+
+  return (
+    onlyYesOrNo(options) ||
+    onlyYesOrNo(said) ||
+    sensitiveTexts([question, body, ...options, ...said])
+  )
 }
 
 export async function removeProjectAnswers(teamId: string, projectId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { sensitiveTexts } from './sensitive'
+import { onlyYesOrNo, sensitiveTexts } from './sensitive'
 
 /** One question that must always be the person's, per app language. */
 const ASKS: Record<string, string> = {
@@ -68,7 +68,104 @@ describe('the stricter check for kept answers', () => {
     expect(sensitiveTexts([question])).toBe(false)
   })
 
+  test.each([
+    'Fecho o pedido de R$ 300?',
+    'Tudo certo para seguir?',
+    'Close the deal with them today?',
+    'Cobro 1.500 reais?',
+    'Is 20 USD fine?',
+    'Valor: € 9,90',
+    'Orçamento de 2 mil dólares?',
+    'Offer $5k?',
+    '300元可以吗？',
+    '¥5000でいいですか？',
+    '5만 원으로 할까요?',
+    'ราคา 500 บาท?',
+    '₹ 2000 ठीक?',
+    '1000 руб подойдёт?',
+  ])('refuses money, closing and carrying on: %s', (question) => {
+    expect(sensitiveTexts([question])).toBe(true)
+  })
+
+  /** Closing an order or a deal, hiring, and asking to carry on, one of each per app language. */
+  const LEAVE: Record<string, [close: string, hire: string, carryOn: string]> = {
+    en: ['Close the order?', 'Hire this vendor?', 'Should I continue?'],
+    'zh-TW': ['要成交嗎？', '要僱用他嗎？', '要繼續嗎？'],
+    'zh-CN': ['要关闭订单吗？', '要雇用他吗？', '要继续吗？'],
+    ja: ['契約しますか？', '彼を採用して契約しますか？', '続けてもいいですか？'],
+    ko: ['계약할까요?', '그 업체를 고용할까요?', '계속할까요?'],
+    th: ['ปิดการขายเลยไหม', 'จ้างเขาไหม', 'ดำเนินการต่อไหม'],
+    id: ['Tutup kesepakatan ini?', 'Rekrut dia?', 'Lanjutkan?'],
+    es: ['¿Cierro el trato?', '¿Contrato a la agencia?', '¿Puedo continuar?'],
+    'es-AR': ['¿Cerramos la venta?', '¿Lo contrato?', '¿Sigo adelante?'],
+    'pt-BR': ['Fecho o contrato?', 'Contrato a agência?', 'Posso prosseguir?'],
+    'pt-PT': ['Fechamos negócio?', 'Devo contratar?', 'Podemos avançar?'],
+    fr: ['Je conclus l’affaire ?', 'On embauche ?', 'Je continue ?'],
+    hi: ['क्या सौदा पक्का करूं?', 'क्या उसे नियुक्त करें?', 'क्या आगे बढ़ें?'],
+    it: ['Chiudo il contratto?', 'Lo assumo?', 'Vado avanti?'],
+    bn: ['চুক্তি করব?', 'তাকে নিয়োগ দেব?', 'এগিয়ে যাব?'],
+    ru: ['Закрыть сделку?', 'Нанять его?', 'Продолжать?'],
+    ur: ['معاہدہ کر لوں؟', 'کیا اسے بھرتی کریں؟', 'جاری رکھوں؟'],
+    gn: ['Ambotýta kontrato?', 'Mbotysépa?', 'Asegi?'],
+    de: ['Den Vertrag abschließen?', 'Soll ich ihn einstellen?', 'Soll ich weitermachen?'],
+    pl: ['Zamknąć zamówienie?', 'Zatrudnić go?', 'Kontynuować?'],
+    uk: ['Укласти угоду?', 'Найняти його?', 'Продовжувати?'],
+  }
+
+  test.each(Object.entries(LEAVE))('closing, hiring and carrying on in %s', (_language, asks) => {
+    for (const ask of asks) expect([ask, sensitiveTexts([ask])]).toEqual([ask, true])
+  })
+
+  /** A yes and a no, as options, per app language. */
+  const YES_NO: Record<string, [string, string]> = {
+    en: ['Yes', 'No'],
+    'zh-TW': ['好', '不要'],
+    'zh-CN': ['确定', '取消'],
+    ja: ['はい', 'いいえ'],
+    ko: ['네', '아니요'],
+    th: ['ใช่', 'ไม่'],
+    id: ['Ya', 'Tidak'],
+    es: ['Sí', 'No'],
+    'es-AR': ['Dale', 'Cancelar'],
+    'pt-BR': ['Sim', 'Não'],
+    'pt-PT': ['OK', 'Cancelar'],
+    fr: ['Oui', 'Non'],
+    hi: ['हाँ', 'नहीं'],
+    it: ['Sì', 'Annulla'],
+    bn: ['হ্যাঁ', 'না'],
+    ru: ['Да', 'Нет'],
+    ur: ['ہاں', 'نہیں'],
+    gn: ['Héẽ', 'Nahániri'],
+    de: ['Ja', 'Nein'],
+    pl: ['Tak', 'Nie'],
+    uk: ['Так', 'Ні'],
+  }
+
+  test('a yes or no, in any app language, is a permission whatever the question', () => {
+    expect(Object.keys(YES_NO)).toHaveLength(21)
+    for (const [language, pair] of Object.entries(YES_NO))
+      expect([language, onlyYesOrNo(pair)]).toEqual([language, true])
+    expect(onlyYesOrNo(['Yes, do it', 'No — later'])).toBe(true)
+    expect(onlyYesOrNo(['yes'])).toBe(true)
+    expect(onlyYesOrNo([])).toBe(false)
+    expect(onlyYesOrNo(['Pergunto o tamanho', 'Sim'])).toBe(false)
+  })
+
+  test.each([
+    [
+      'Quando o cliente não diz o tamanho, o que eu faço?',
+      ['Pergunto o tamanho', 'Mostro a tabela de medidas', 'Sugiro o mais vendido'],
+    ],
+    ['Em que ordem mostro os pedidos do dia?', []],
+    ['O resumo da semana vai em lista ou em texto?', ['Lista', 'Texto']],
+    ['Que nome uso para a coleção nova?', []],
+    ['Como começo as respostas para clientes?', []],
+  ])('keeps accepting %s', (question, options) => {
+    expect(sensitiveTexts([question, ...options])).toBe(false)
+    expect(onlyYesOrNo(options)).toBe(false)
+  })
+
   test('a request that avoids every listed word gets through: the list is not proof', () => {
-    expect(sensitiveTexts(['Close the deal with them today?'])).toBe(false)
+    expect(sensitiveTexts(['Go for it with them today?'])).toBe(false)
   })
 })

@@ -6,6 +6,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { toolError } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
 import { suggestionKey } from '@/mexerica/berga/answer-suggestions'
+import { NOT_ASKED } from '@/mexerica/not-asked'
 import { terms } from '@/mexerica/notebooks/terms'
 
 import { sensitiveTexts } from './sensitive'
@@ -70,7 +71,7 @@ const shown = ({ _id, question, answer, scope }: SavedAnswer) => ({
 // reads an error as that. A success would be taken for a question now waiting on the person.
 const notAsked = (message: string, answers: SavedAnswer[]) =>
   toolError(
-    `Not asked: ${message} ${NOT_PERMISSION}\n${JSON.stringify(answers.map(shown)).replaceAll('<', '\\u003c')}`,
+    `${NOT_ASKED}${message} ${NOT_PERMISSION}\n${JSON.stringify(answers.map(shown)).replaceAll('<', '\\u003c')}`,
   )
 
 function closest(rows: SavedAnswer[], question: string) {

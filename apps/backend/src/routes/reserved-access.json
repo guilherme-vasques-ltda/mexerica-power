@@ -2,6 +2,7 @@
   "refuses": [
     "GET /teams/:teamId/mexerica-saved-answers",
     "GET /teams/:teamId/mexerica-saved-answers/capabilities",
+    "GET /teams/:teamId/mexerica-saved-answers/question/:requestId",
     "POST /teams/:teamId/mexerica-saved-answers",
     "PATCH /teams/:teamId/mexerica-saved-answers/:id",
     "DELETE /teams/:teamId/mexerica-saved-answers/:id",
