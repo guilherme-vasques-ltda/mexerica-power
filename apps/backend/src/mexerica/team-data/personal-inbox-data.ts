@@ -1,6 +1,7 @@
 // The personal Inbox, for the registry: the tokens are credentials and the marks only name items
 // that stay at their source, so nothing is exported. Deleting a team or an account removes them.
 import { eraseWhere } from '../personal-inbox/accounts'
+import { slackThreads } from '../personal-inbox/slack/store'
 
 import type { TeamDataEntry } from './types'
 
@@ -30,5 +31,20 @@ export const PERSONAL_INBOX_TEAM_DATA: TeamDataEntry[] = [
     holds: 'What each person read, dismissed or snoozed in their Inbox: ids, versions and times',
     why: 'It depends on a connection that is not exported',
     ...erasers,
+  },
+  {
+    collection: 'mexerica_inbox_slack_threads',
+    holds:
+      'The Slack threads that mention each person or that they follow: ids, times and the reason, with no message text or names',
+    why: 'It depends on a connection that is not exported',
+    exported: false,
+    eraseTeam: async (teamId: string) => {
+      await eraseWhere({ teamId })
+      await slackThreads().deleteMany({ teamId })
+    },
+    eraseAccount: async (userId: string) => {
+      await eraseWhere({ userId })
+      await slackThreads().deleteMany({ userId })
+    },
   },
 ]
