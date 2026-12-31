@@ -3,6 +3,7 @@
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
+import { isHandedOff } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
@@ -11,6 +12,7 @@ import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
+import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
@@ -20,6 +22,8 @@ import {
   runsInSkybergaChat,
   skybergaChatSession,
 } from '@/mexerica/skyberga/session-permission'
+import { PAUSED_BY_PERSON } from '@/mexerica/skyberga/session-status'
+import { onlyAsksForWork } from '@/mexerica/skyberga/steps-tool'
 
 import {
   awaitPreviewDecision,
@@ -73,6 +77,7 @@ type PermissionBridgeDeps = {
     timeoutMs?: number
     nativeCuaSummary?: NonNullable<PreviewWait['nativeCuaSummary']>
   }) => Promise<PreviewWait>
+  resumeWait?: typeof resumedApprovalWait
   awaitDecision: (
     args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
   ) => Promise<{ timedOut: true; reason?: string } | { timedOut: false; decision: PreviewDecision }>
@@ -155,6 +160,8 @@ export async function handleOpenAbPermissionRequest(
     skyberga?: (call: AskedCall) => Promise<SkybergaAnswer | null>
     /** Mexerica: the turn read another service's data, so nothing native runs without the person. */
     afterRead?: boolean
+    /** The turn came from a server that let go of it, so this call may have an open card already. */
+    handedOff?: boolean
     /** The turn's run: a headless one has nobody in the app to approve its requests. */
     run?: UnattendedRun
   },
@@ -163,8 +170,15 @@ export async function handleOpenAbPermissionRequest(
   const request = withFileChanges(args.request, args.knownTool)
   const unattended = unattendedTurn(args.run)
 
+  const stopped = () => {
+    // Any answer here would refuse the call; unanswered, the runtime asks the next server.
+    if (isHandedOff(args.signal)) throw args.signal?.reason
+
+    return cancelled()
+  }
+
   await args.beforeAsk?.()
-  if (args.signal?.aborted) return cancelled()
+  if (args.signal?.aborted) return stopped()
   const toolCallId = request.toolCall.toolCallId
 
   if (!toolCallId || request.options.length === 0) {
@@ -254,6 +268,11 @@ export async function handleOpenAbPermissionRequest(
   const skyberga = runsThere ? 'allow' : answered
 
   if (skyberga === 'use_skyberga') return settleDenied(USE_SKYBERGA, 'reject')
+  // Skyberga's own chat also knows its computer when more than one is connected.
+  const newList = revealedTool === 'skyberga_steps' && !onlyAsksForWork(call.input)
+
+  if (skyberga === 'paused' || (ownChat?.startsWith('paused') && newList))
+    return settleDenied(PAUSED_BY_PERSON, 'reject')
   const { changes } = request.toolCall
   const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
@@ -350,7 +369,7 @@ export async function handleOpenAbPermissionRequest(
   const pending = () => hasPendingMessages(args.userId, args.conversationId, args.userId)
   const read = mustAsk ? null : await args.reads?.(args, pending).catch(() => null)
 
-  if (read && args.signal?.aborted) return cancelled()
+  if (read && args.signal?.aborted) return stopped()
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
   const approvalCard = approvalCardOf(call.shown, call.known, Boolean(read))
@@ -361,11 +380,10 @@ export async function handleOpenAbPermissionRequest(
   )
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
-  const wait = await deps.registerWait({
-    ...(read ? { waitId: read.waitId } : {}),
+  const asking = {
     userId: args.userId,
     sessionId: args.conversationId,
-    kind: 'agent-permission',
+    kind: 'agent-permission' as const,
     ref: toolCallId,
     toolCall: {
       ...previewToolCall(call.shown.title, shownInput),
@@ -375,8 +393,14 @@ export async function handleOpenAbPermissionRequest(
     },
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
-    timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
-  })
+  }
+  const wait =
+    (args.handedOff && !read ? await (deps.resumeWait ?? resumedApprovalWait)(asking) : null) ??
+    (await deps.registerWait({
+      ...asking,
+      ...(read ? { waitId: read.waitId } : {}),
+      timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+    }))
 
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
@@ -427,7 +451,9 @@ export async function handleOpenAbPermissionRequest(
     ...(args.signal ? { signal: args.signal } : {}),
   })
 
-  if (resolved.timedOut || args.signal?.aborted) {
+  if (resolved.timedOut && isHandedOff(args.signal)) return stopped()
+  // An answer the runtime already gave up for this waiter is delivered, handoff or not.
+  if (resolved.timedOut || (args.signal?.aborted && !isHandedOff(args.signal))) {
     if (!resolved.timedOut || resolved.reason !== 'timeout')
       return settleDenied(PERMISSION_CANCELLED_TEXT)
     leftOut(true)
@@ -442,7 +468,8 @@ export async function handleOpenAbPermissionRequest(
     await read
       .observe(payload, () => deps.getSessionBypass(args.conversationId, args.userId))
       .catch(() => null)
-  if (read && args.signal?.aborted) return settleDenied(PERMISSION_CANCELLED_TEXT)
+  if (read && args.signal?.aborted && !isHandedOff(args.signal))
+    return settleDenied(PERMISSION_CANCELLED_TEXT)
   if (payload.decision !== 'approved') {
     if (payload.reason === 'superseded_by_user_message')
       return settleDenied(PERMISSION_SUPERSEDED_TEXT)

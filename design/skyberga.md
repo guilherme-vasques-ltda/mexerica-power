@@ -8,6 +8,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Telas (seção 6)
 
+- **Navegador:** quando uma ação fica com a pessoa, ela a faz no navegador e pede à Skyberga para seguir com o restante. Não mostre cartão de aprovação.
 - **Prévias do Windows e do Linux/X11:** desligadas por padrão. Quando ativadas, na barra o pedido é por escrito e os modos são **Agir** e **Segundo plano**. Em Configurações, mostre o interruptor do Skyberga, o estado do motor, o atalho para focar a barra e **Esc** duas vezes para pausar. Use Ctrl e Alt. Não mostre controles de voz local, desenho, chave própria ou seletor de apps do Mac. No Linux, sem a prévia ou fora de uma sessão X11 local, mostre só a disponibilidade.
 - **Prévias do Windows:** com `MEXERICA_SKYBERGA_POINT=1`, mostre **Apontar** na barra, sem atalho. Um clique ou arrasto na janela ativa leva à prévia do recorte. **Esc** cancela. Com `MEXERICA_SKYBERGA_WINDOWS_LIVE=1`, mostre **Live** na barra e em Configurações, só com a opção de nuvem. Mostre o limite de custo e deixe claro quando microfone e tela estão em uso. A chamada só começa pelo botão na barra.
 
@@ -32,6 +33,8 @@ Resultado de um pedido longo ou de uma resposta que se perde (`mexerica/skyberga
 Na contagem, cada tentativa possível entra uma vez. Uma troca de app separa os avisos. Editar um campo não confirma o envio do que está nele.
 
 No painel, listas longas rolam no próprio aviso, sem cobrir **Pausar** nem o campo de mensagem. **Entendi** fica fora da rolagem e fecha só o resultado final daquele lote. Pausar, desconectar o computador ou pedir outra coisa também fecha o aviso. Envios, salvamentos e exclusões sem confirmação continuam na barra, em primeiro lugar, até a pessoa dispensar a dúvida ou encerrar a sessão. Cliques e teclas comuns não ficam na barra.
+
+No TextEdit do Mac, escolher a Mesa na janela de salvar é navegação, não envio. O resultado só confirma que salvou depois que o arquivo foi gravado.
 
 Legenda do Live (`mexerica/skyberga/LiveStrip.tsx`): enquanto o Live está no ar, o painel mostra até três linhas, uma por tipo: "Você: …" (o que ouviu), "Skyberga: …" (o que respondeu) e "Agora: …" (o passo que está fazendo, em `font-semibold`). Cada linha guarda só a última frase do seu tipo, mostra o fim dela (até 90 caracteres, com "…" no começo e o texto inteiro no `title`), quebra em no máximo duas linhas e fica numa região `aria-live="polite"` com nome. Sem legenda a região some (`empty:hidden`); quando o Live sai do ar ou muda de sessão, as linhas somem. A legenda nunca vai para disco nem para log. A linha "Agora" vem das ferramentas do Live, no idioma do app (`electron/main/skyberga/live/live-step-copy.ts`, 21 idiomas): enquanto a ferramenta roda diz o passo ("Clicando em Enviar", "Digitando…", "Apontando…"), com o nome do controle redigido e nunca o texto digitado; ao terminar diz "Pronto" ou a frase simples do motivo ("Este app ou campo é protegido."), nunca o código cru. Apontar desenha, pela tinta do Agente, um quadro no controle e uma seta com uma nota curta (até 40 caracteres, sem caractere de controle), só na janela admitida; app protegido não recebe tinta.
 

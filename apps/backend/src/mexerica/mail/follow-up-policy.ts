@@ -38,12 +38,11 @@ export const followUpBody = z.union([
   z.object({ action: z.literal('retry'), ...existing }).strict(),
   z.object({ action: z.literal('detail'), ...existing }).strict(),
   z.object({ action: z.literal('snooze'), ...existing, until: date }).strict(),
-  z.object({ action: z.literal('save'), ...shared, mode: z.literal('mine') }).strict(),
   z
     .object({
       action: z.literal('save'),
       ...shared,
-      mode: z.literal('reply'),
+      mode: z.enum(['mine', 'reply']),
       decisionLink: decisionLink.nullable().optional(),
     })
     .strict(),

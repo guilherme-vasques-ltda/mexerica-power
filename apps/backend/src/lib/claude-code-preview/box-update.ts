@@ -21,13 +21,13 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { latestPublishedCli } from '@/mexerica/cli-downloads'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
 import { OpenAbAcpClient } from './openab-acp-client'
 import {
   RUNTIME_RELEASES_URL,
   latestAgentCliVersions,
-  latestCliRelease,
   newerRuntimeVersion,
 } from './runtime-release'
 
@@ -60,11 +60,13 @@ export type BoxUpdateDeps = {
 }
 
 /**
- * Whether the runtime at `endpoint` reports a running turn. Anything it cannot read as one
- * (unreachable, an older runtime's answer, leftover background tools) counts as idle:
- * refusing on those would block the update that fixes them.
+ * Whether the runtime at `endpoint` reports a running turn; `unanswered` when it says nothing.
+ * An answer that names no turn (an older runtime's, leftover background tools) counts as idle.
  */
-async function endpointHasActiveTurn(endpoint: TeamRuntimeEndpoint): Promise<boolean> {
+async function endpointHasActiveTurn(
+  endpoint: TeamRuntimeEndpoint,
+  unanswered: boolean,
+): Promise<boolean> {
   let client: OpenAbAcpClient | undefined
 
   try {
@@ -81,19 +83,28 @@ async function endpointHasActiveTurn(endpoint: TeamRuntimeEndpoint): Promise<boo
       inventory.sessions.some((snapshot: { state?: string }) => snapshot.state === 'active')
     )
   } catch {
-    return false
+    return unanswered
   } finally {
     client?.close()
   }
 }
 
-/** Whether that agent is mid-turn, asked as `actorId`; an agent that cannot be reached counts as idle. */
-export async function boxAgentBusy(teamId: string, runtimeId: string, actorId: string) {
+/**
+ * Whether that agent is mid-turn, asked as `actorId`. One that does not answer counts as idle for
+ * an update, which may be what fixes it, and as busy (`unanswered`) for a pause, which could cut
+ * its work. An agent the server itself has no way to ask (not installed, turned off) is idle.
+ */
+export async function boxAgentBusy(
+  teamId: string,
+  runtimeId: string,
+  actorId: string,
+  unanswered = false,
+) {
   const endpoint = await resolveLocalRuntimeEndpoint(teamId, runtimeId, actorId, 'control').catch(
     () => null,
   )
 
-  return endpoint ? endpointHasActiveTurn(endpoint) : false
+  return endpoint ? endpointHasActiveTurn(endpoint, unanswered) : false
 }
 
 const defaultDeps: BoxUpdateDeps = {
@@ -105,7 +116,7 @@ const defaultDeps: BoxUpdateDeps = {
   },
   status: async ({ userId, deviceId }) =>
     (await runtimePresenceStore().get(userId, deviceId))?.status,
-  latestVersion: latestCliRelease,
+  latestVersion: latestPublishedCli,
   latestAgentVersions: latestAgentCliVersions,
   update: ({ userId, deviceId }, target) =>
     resumeBox(

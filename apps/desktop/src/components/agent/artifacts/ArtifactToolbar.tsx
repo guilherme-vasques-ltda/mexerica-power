@@ -40,6 +40,8 @@ export type ArtifactToolbarProps = {
   line: readonly ArtifactVersion[]
   current: ArtifactVersion
   view: ArtifactViewMode
+  /** Its code is all there is to show, so nothing to switch. */
+  codeOnly: boolean
   errors: string[]
   /** The teammate link to this version; null when the chat isn't known yet. */
   link: string | null
@@ -118,7 +120,7 @@ export function ArtifactToolbar(props: ArtifactToolbarProps) {
                 PDF
               </Button>
             )}
-            {density !== 'tiny' && current.kind !== 'code' && (
+            {density !== 'tiny' && !props.codeOnly && (
               <ViewToggle view={props.view} onView={props.onView} />
             )}
             {density === 'full' ? (

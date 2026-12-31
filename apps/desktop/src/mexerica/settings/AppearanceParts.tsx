@@ -5,6 +5,7 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
+import { DetectCodePreference } from '../code-detect/DetectCodePreference'
 import { ModelDetailsPreference } from '../model-catalog/ModelDetailsPreference'
 import { NoticeSilenceRow } from '../notice-silence/NoticeSilenceRow'
 import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
@@ -85,6 +86,7 @@ export function AppearanceWithParts({
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
+        <DetectCodePreference />
         <WaitingTipsPreference />
         <ConclusionImagePreference />
         <NextPromptPreference />

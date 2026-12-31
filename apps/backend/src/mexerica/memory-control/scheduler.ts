@@ -8,6 +8,7 @@ import { indexMethodProposals } from '../memory-methods/proposals'
 import { flushRevokedSkills } from '../memory-methods/revoke'
 import { sweepOrphanNotebooks } from '../notebooks/cleanup'
 
+import { dreamingDue } from './dreaming'
 import { settings } from './settings'
 
 import type { MemoryControls } from '@/lib/agent/memory-slots/types-records'
@@ -35,6 +36,9 @@ export async function reviewDue(overrides?: Partial<ReviewDueDeps>) {
   if (!controls || running) return
   running = true
   try {
+    await dreamingDue(deps).catch((err: unknown) => {
+      logError('memory.dreaming_failed', err)
+    })
     for (let n = 0; n < 4; n++) {
       const now = deps.now()
       const account = await deps
@@ -80,6 +84,11 @@ export function startMemoryReview() {
   if (timer) return
   void Promise.all([
     settings().createIndex({ userId: 1, teamId: 1 }, { unique: true }),
+    settings().createIndex(
+      { dreamingEnabled: 1, paused: 1, nextDream: 1 },
+      { partialFilterExpression: { dreamingEnabled: true } },
+      {},
+    ),
     settings().createIndex({ reviewEnabled: 1, paused: 1, nextReview: 1 }),
     db().collection('mexerica_memory_skill_cleanup').createIndex({ dueAt: 1 }),
     indexMethodProposals(),

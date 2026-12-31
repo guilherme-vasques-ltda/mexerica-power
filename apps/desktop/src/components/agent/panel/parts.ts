@@ -265,6 +265,8 @@ export type TurnInterruptedPart = {
   repeats?: number
   /** Mexerica: why it did not run, when the server names it (mexerica/voice/voice-mark.ts). */
   code?: string
+  /** Mexerica: the model may not get this conversation; the line is in the person's language. */
+  fix?: 'choose_model'
   /** Mexerica: what Continue sends after a cut reply (mexerica/cut-reply/continueReply.ts). */
   continueWith?: string
 }

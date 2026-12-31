@@ -4,10 +4,12 @@
 // the desktop still asks at its fixed lock (password, Vault and payment). A second way to the same
 // screen has no such lock, so it is turned down without a card and sent to Skyberga's tool.
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { Closed } from './session-status'
 
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
-import { stepActions } from './steps-tool'
+import { pausedByPerson } from './session-status'
+import { onlyAsksForWork, stepActions } from './steps-tool'
 
 const COVERED = new Set([
   'skyberga_steps',
@@ -28,7 +30,7 @@ export const USE_SKYBERGA =
 const acts = (mode: unknown) => mode === 'act' || mode === 'background'
 
 export type AskedCall = { name: string | null; id?: string; server?: string; input?: unknown }
-export type SkybergaAnswer = 'allow' | 'use_skyberga'
+export type SkybergaAnswer = 'allow' | 'use_skyberga' | 'paused'
 
 function kindOf({ name, id, server, input }: AskedCall): SkybergaAnswer | null {
   if (name && name !== 'local_exec')
@@ -46,20 +48,39 @@ type Turn = Pick<
 >
 type Deps = { enabled: () => boolean; mode: (turn: Turn) => Promise<unknown> }
 
-async function openSession(turn: Turn, device?: string) {
-  const { connect, status } = await import('./wiring')
+async function openSession(turn: Turn, device?: string, closed?: Closed) {
+  const { connect } = await import('./wiring')
+  const { status } = await import('./session-status')
   const link = await connect({ ...turn, locale: 'en' }, device)
 
-  return link && status(link)
+  return link && status(link, undefined, closed)
 }
 
+/** No session shows while the person holds a pause: the mode it was put on. */
+type Held = { paused: unknown }
+const isHeld = (mode: unknown): mode is Held =>
+  typeof mode === 'object' && mode !== null && 'paused' in mode
+
+/** The mode of the open session, or what a pause the person holds was put on. */
 async function openMode(turn: Turn, device?: string) {
-  return (await openSession(turn, device))?.grant.mode ?? null
+  let held: Held | null = null
+  const session = await openSession(turn, device, (reply) => {
+    if (pausedByPerson(reply)) held = { paused: (reply as { mode?: unknown }).mode }
+  })
+
+  return session?.grant.mode ?? held
 }
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 
 type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean }
+
+/** Nothing was called yet, and the request may have nothing to do with the screen. */
+const PAUSED_TURN =
+  'The person paused Skyberga. If this request needs the screen, do not call skyberga_steps or ' +
+  'another screen or browser control tool: tell them, in their language, to press Continue in ' +
+  'the Skyberga bar and then ask you again. If it does not, such as a question about an attached ' +
+  'crop or file, answer it as usual.'
 
 /** Tells the agent that Skyberga is open, so it starts with its tool and asks for no access. */
 export async function skybergaTurnLine(
@@ -67,10 +88,10 @@ export async function skybergaTurnLine(
     sessionId?: string
     humanTurn?: boolean
   },
-  deps: { enabled: () => boolean; status: (turn: Turn) => Promise<StepSession | null> } = {
-    enabled: skybergaEnabled,
-    status: openSession,
-  },
+  deps: {
+    enabled: () => boolean
+    status: (turn: Turn, device?: string, closed?: Closed) => Promise<StepSession | null>
+  } = { enabled: skybergaEnabled, status: openSession },
   waitMs = 1500,
 ): Promise<string | null> {
   const { userId, teamId, sessionId, humanTurn } = turn
@@ -81,9 +102,15 @@ export async function skybergaTurnLine(
   const late = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), waitMs)
   })
-  const live = await Promise.race([deps.status({ userId, teamId, sessionId }), late])
+  let paused = false
+  const asked = deps.status({ userId, teamId, sessionId }, undefined, (reply) => {
+    paused = pausedByPerson(reply)
+  })
+  const live = await Promise.race([asked, late])
     .catch(() => null)
     .finally(() => clearTimeout(timer))
+
+  if (paused) return PAUSED_TURN
 
   if (!live || !acts(live.grant.mode)) return null
   if (!live.steps)
@@ -111,11 +138,17 @@ export async function skybergaAnswer(
   if ((turn.conversationOwnerUserId ?? turn.userId) !== turn.userId) return null
   const mode = await deps.mode(turn).catch(() => null)
 
-  return acts(mode) ? answer : null
+  if (!isHeld(mode)) return acts(mode) ? answer : null
+  if (call.name !== 'skyberga_steps') return null
+  // A list is turned down at once: it must not run on an approval given while it was paused.
+  if (!onlyAsksForWork(call.input)) return 'paused'
+
+  // Asking for work already started runs nothing: it is answered as with the session open.
+  return acts(mode.paused) ? answer : null
 }
 
 /** In Skyberga's own chat, what its session on that computer lets run: null in any other chat. */
-export type ChatSession = 'acts' | 'shows' | 'closed' | null
+export type ChatSession = 'acts' | 'shows' | 'closed' | 'paused' | 'paused_idle' | null
 type ChatDeps = {
   chat: typeof skybergaChatOf
   mode: (turn: Turn, device?: string) => Promise<unknown>
@@ -135,12 +168,18 @@ export async function skybergaChatSession(
   const { userId, teamId, deviceId } = chat
   const mode = await deps.mode({ userId, teamId, sessionId }, deviceId).catch(() => null)
 
+  if (isHeld(mode)) return acts(mode.paused) ? 'paused' : 'paused_idle'
+
   return acts(mode) ? 'acts' : mode === 'show' ? 'shows' : 'closed'
 }
 
 /** Whether a call the person's own message led to runs there. The Vault stays with the person. */
-export function runsInSkybergaChat(session: ChatSession, { name, id }: AskedCall): boolean {
+export function runsInSkybergaChat(session: ChatSession, call: AskedCall): boolean {
+  const { name, id } = call
+
   if (session === 'shows') return name === 'skyberga_show' || name === 'skyberga_ink'
+  // On pause only asking for work already started runs there.
+  if (session === 'paused') return name === 'skyberga_steps' && onlyAsksForWork(call.input)
 
   return session === 'acts' && !/vault/iu.test(name ?? id ?? '')
 }

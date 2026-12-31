@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { AgentMessageReply, AgentPersistedMessage } from '../../api'
+import type { BridgeReceiptSource } from '../../mexerica/bot-bridge/useBridgeReceipts'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -61,7 +62,12 @@ const posts = Array.from(
     }) as unknown as AgentPersistedMessage,
 )
 
-function open(channelId: string, messages = posts, onReply?: (reply: AgentMessageReply) => void) {
+function open(
+  channelId: string,
+  messages = posts,
+  onReply?: (reply: AgentMessageReply) => void,
+  external?: BridgeReceiptSource,
+) {
   const host = document.createElement('div')
 
   document.body.appendChild(host)
@@ -78,6 +84,7 @@ function open(channelId: string, messages = posts, onReply?: (reply: AgentMessag
           onOpenBot={() => {}}
           onReply={onReply}
           channelId={id}
+          external={external}
         />,
       ),
     )
@@ -95,6 +102,52 @@ function open(channelId: string, messages = posts, onReply?: (reply: AgentMessag
     },
   }
 }
+
+test('out-of-order results stay under their original requests', () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+  const ids = [
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    '44444444-4444-4444-8444-444444444444',
+  ]
+  const channel = 'c-bridge'
+  const expiresAt = '2026-12-20T13:00:00.000Z'
+  const messages = ids.map((requestId, i) => ({ ...posts[i]!, id: `bridge-request-${requestId}` }))
+  const chat = open(channel, messages, undefined, {
+    requestReceipts: false,
+    links: [
+      {
+        id,
+        name: 'Muse',
+        account: 'Fixture',
+        provider: 'Muse',
+        activation: 'manual',
+        conversations: [
+          {
+            channel,
+            kind: 'direct',
+            receipts: [
+              { requestId: ids[1]!, linkId: id, state: 'answered', expiresAt },
+              { requestId: ids[0]!, linkId: id, state: 'recoverable', expiresAt },
+              { requestId: ids[2]!, linkId: id, state: 'expired', expiresAt },
+            ],
+          },
+        ],
+      },
+    ],
+  })
+
+  for (const [index, status] of [
+    'Available for one more pickup',
+    'Reply saved',
+    'Request expired before pickup',
+  ].entries()) {
+    const post = chat.host.querySelector(`[data-post-id="bridge-request-${ids[index]}"]`)
+
+    assert.equal(post?.parentElement?.nextElementSibling?.textContent, status)
+  }
+  chat.close()
+})
 
 test('a long chat opens with its latest posts drawn, and the rest on request', () => {
   const chat = open('c1')

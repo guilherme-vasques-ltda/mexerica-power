@@ -64,8 +64,8 @@ function emit(
   action?: ToastAction,
   opts?: { skipReport?: boolean; timeoutMs?: number; dedupe?: boolean },
 ) {
-  // Every error toast is by definition a user-facing failure — report it to
-  // PostHog so frontend error rates are queryable without each call site
+  // Every error toast is by definition a user-facing failure — count it in
+  // usage data so frontend error rates are known without each call site
   // having to remember to instrument itself. apiError's fallback path reports
   // itself (with the raw error) and opts out to avoid double-counting.
   if (type === 'error' && !opts?.skipReport) {
@@ -95,14 +95,13 @@ export const toast = {
   // Whitelist-gated error toast for a caught API failure. Pass the raw caught
   // value — never a pre-formatted message. Backend-authored business errors
   // (structured code via the atlas sentinel) surface as a normal error toast;
-  // everything else stays off-screen: transport/unexpected errors are reported
-  // to PostHog as suppressed renderer_error events (phase: 'suppressed') so
-  // failure rates stay queryable without spamming the user.
+  // everything else stays off-screen: transport/unexpected errors are only
+  // counted in usage data, without their text, and never spam the user.
   //
   // `fallback` is for primary user-initiated flows (login, payment) that must
   // never fail silently: on an unexpected/transport error the toast shows this
-  // hand-authored description instead of being suppressed. The raw error still
-  // goes to PostHog (phase: 'fallback').
+  // hand-authored description instead of being suppressed. The error is
+  // counted the same way.
   // Use it wherever a person typed or attached something. A failed mutation that got
   // no answer says to check the connection even without one. A request that outlived
   // its account stays quiet even with one.

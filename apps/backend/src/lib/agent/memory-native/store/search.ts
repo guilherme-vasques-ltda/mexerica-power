@@ -1,7 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { relevantToQuestion } from '@/mexerica/automatic-context'
+import { preferSpecificFormat } from '@/mexerica/memory-attributes'
+import { crowdedSearch } from '@/mexerica/memory-crowded-search'
+import { implicitTerms } from '@/mexerica/memory-evidence'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
+import {
+  directQuestion,
+  factQuery,
+  focusedResults,
+  personalQuestion,
+  questionGroups,
+  ticketMention,
+} from '@/mexerica/memory-question'
+import { comparisonPlan, comparisonRequest, singleTeamTopic } from '@/mexerica/team-comparison'
 
 import { expandSearchQuery } from '../search-text'
 
@@ -18,8 +31,9 @@ import {
 import type { PlaybookViewer } from './availability'
 import type { AgentMemoryRecord, AgentTeamMemory, PlaybookStatus } from '../types'
 import type { MemoryMatch } from '@/lib/agent/memory-slots/types-events'
+import type { Filter } from 'mongodb'
 
-// Mongo interprets free text as OR. In hybrid mode avoid promoting rows
+// Mongo interprets free text as OR. Avoid promoting rows
 // solely because a common Portuguese or English function word matched.
 const common = new Set(
   'a as o os de da das do dos em no na nos nas um uma e é para como que qual quais quem onde the a an is are what which where how of on in to'.split(
@@ -29,63 +43,167 @@ const common = new Set(
 
 const PLAYBOOK_LIMIT = 5
 
-function textQuery(query: string, hybrid?: boolean) {
-  if (!hybrid) return expandSearchQuery(query)
-  const words = query.split(/\s+/u).filter((word) => !common.has(word.toLowerCase()))
+function textQuery(query: string) {
+  // Expand phrases such as “on call” before dropping individual function words.
+  const expanded = expandSearchQuery(query)
+  const words = expanded.split(/\s+/u).filter((word) => !common.has(word.toLowerCase()))
 
-  return expandSearchQuery(words.join(' ') || query)
+  return words.join(' ') || expanded
 }
 
 export function recordText(row: AgentMemoryRecord) {
   return row.title && row.title !== row.text ? [row.title, row.text].join(' ') : row.text
 }
 
-// Full-text search across every record the session may read (personal pool +
-// this team's team-scope records), ranked by relevance.
-// ADR-0008 rung 1: the escape hatch for pools larger than the top-50 index —
-// the model queries by keyword, the server searches the FULL readable set.
+// ADR-0008 rung 1: keyword search over the full readable set.
 export async function searchMemoryRecords(
   userId: string,
   teamId: string | null | undefined,
   query: string,
   limit = 8,
-  // ADR-0008 rung 2: optional narrowing at recall time. tags = ALL must be
-  // present on the record; scope restricts within what access already allows.
+  // ADR-0008 rung 2: tags must all match; scope only narrows access.
   filters?: { tags?: string[]; scope?: 'personal' | 'team'; sessionId?: string },
 ): Promise<(AgentMemoryRecord & { score: number; matchedBy: MemoryMatch })[]> {
-  const trimmed = query.trim()
+  const trimmed = factQuery(query)
 
   if (!trimmed) return []
 
   const collection = agentMemories()
+  const ticket = ticketMention(trimmed)
+  const { groups, extra } =
+    filters?.scope === 'personal'
+      ? personalQuestion(trimmed)
+      : { groups: questionGroups(trimmed), extra: [] }
+  const question = directQuestion(trimmed) && groups.length > 0
+  const expanded = question ? [implicitTerms(trimmed, groups), ...extra].join(' ') : ''
+  const accepts = question ? relevantToQuestion(trimmed, false, groups) : () => true
 
-  return searchHybrid<AgentMemoryRecord>({
+  const readScope = async (): Promise<Filter<AgentMemoryRecord>> => ({
+    $and: [
+      memoryRecordAccessFilter(userId, teamId),
+      memorySessionAccessFilter(filters?.sessionId),
+      ...(ticket ? [{ $or: [{ title: ticket.pattern }, { text: ticket.pattern }] }] : []),
+      await availableTo(userId, teamId, filters?.sessionId),
+    ],
+    ...LIVE_RECORD_FILTER,
+    ...(filters?.tags?.length ? { categories: { $all: filters.tags } } : {}),
+    ...(filters?.scope ? { scope: filters.scope } : {}),
+  })
+
+  const single = filters?.scope === 'team' ? singleTeamTopic(trimmed) : undefined
+  // Look past the output cutoff for comparisons, not for ordinary searches.
+  const compare = filters?.scope === 'team' && comparisonRequest(trimmed)
+  const window = compare && limit >= 2 ? limit + Math.min(limit, 8) : limit
+  const keywords = textQuery(expanded ? [trimmed, expanded].join(' ') : trimmed)
+  let recovered = false
+  const matches = await searchHybrid<AgentMemoryRecord>({
     collection,
     viewer: JSON.stringify([teamId, userId]),
     query: trimmed,
-    limit,
+    limit: window,
     fields: { text: 1, title: 1 },
     text: recordText,
-    scope: async () => ({
-      $and: [
-        memoryRecordAccessFilter(userId, teamId),
-        memorySessionAccessFilter(filters?.sessionId),
-        await availableTo(userId, teamId, filters?.sessionId),
-      ],
-      ...LIVE_RECORD_FILTER,
-      ...(filters?.tags?.length ? { categories: { $all: filters.tags } } : {}),
-      ...(filters?.scope ? { scope: filters.scope } : {}),
-    }),
-    lexical: (scope, hybrid) =>
-      collection
-        .find<AgentMemoryRecord & { score: number }>(
-          { ...scope, $text: { $search: textQuery(trimmed, hybrid) } },
-          { projection: { hybridVector: 0, score: { $meta: 'textScore' } } },
-        )
-        .sort({ score: { $meta: 'textScore' } })
-        .limit(limit)
-        .toArray(),
-  }) as Promise<(AgentMemoryRecord & { score: number; matchedBy: MemoryMatch })[]>
+    scope: readScope,
+    lexical: async (scope) => {
+      recovered = false
+      const lookup = (filter: Filter<AgentMemoryRecord>, key: string) =>
+        collection
+          .find<AgentMemoryRecord & { score: number }>(
+            { ...filter, $text: { $search: key } },
+            { projection: { hybridVector: 0, score: { $meta: 'textScore' } } },
+          )
+          .sort({ score: { $meta: 'textScore' } })
+          .limit(window)
+          .toArray()
+      const rows = await lookup(scope, single ? '"' + single.name + '" ' + keywords : keywords)
+
+      if (filters?.scope !== 'personal' || ticket) return rows
+      const retry = crowdedSearch(trimmed, groups, rows, window)
+
+      if (!retry) return rows
+      const extra = await lookup(await readScope(), textQuery(retry.keywords))
+      const better = retry.answers(extra.filter((row) => accepts(recordText(row))))
+
+      recovered = better.length > 0
+
+      // Recheck visibility even when a weak retry leaves the original order.
+      return recovered ? better : lookup(await readScope(), keywords)
+    },
+  })
+
+  const comparison = compare ? comparisonPlan(trimmed, matches, recordText) : undefined
+  let compared = comparison?.rows
+
+  if (comparison?.rows.length) {
+    // Only a saturated window can hide another rule below the cutoff.
+    const lookup = matches.length === window && limit >= 2 ? comparison.lookup : undefined
+    const extra = lookup
+      ? await collection
+          .find<AgentMemoryRecord & { score: number }>(
+            {
+              ...(await readScope()),
+              $text: { $search: '"' + lookup.name + '" ' + textQuery(lookup.topic) },
+            },
+            { projection: { hybridVector: 0, score: { $meta: 'textScore' } } },
+          )
+          .sort({ score: { $meta: 'textScore' } })
+          .limit(limit)
+          .toArray()
+      : []
+    const byId = new Map(comparison.rows.map((row) => [String(row._id), row]))
+
+    for (const row of extra) {
+      if (!byId.has(String(row._id))) byId.set(String(row._id), { ...row, matchedBy: 'text' })
+    }
+    // Authorization, expiry and the record revision may change between reads.
+    // Check by ID even if both sides came from the initial comparison window.
+    const current = await collection
+      .find(
+        {
+          $and: [
+            await readScope(),
+            {
+              $or: [...byId.values()].map(({ _id, updatedAt, revision }) => ({
+                _id,
+                updatedAt,
+                revision: revision ?? { $exists: false },
+              })),
+            },
+          ],
+        },
+        { projection: { _id: 1 } },
+      )
+      .toArray()
+    const visible = new Set(current.map((row) => String(row._id)))
+    const verified = [...byId.values()].filter((row) => visible.has(String(row._id)))
+
+    compared = (
+      extra.length ? comparisonPlan(trimmed, verified, recordText)!.rows : verified
+    ).slice(0, limit)
+  }
+  const selected =
+    compared ??
+    focusedResults(
+      trimmed,
+      matches.filter(
+        (row) =>
+          (!recovered || row.matchedBy !== 'meaning') &&
+          accepts(recordText(row)) &&
+          (!single || single.accepts(recordText(row))),
+      ),
+      recordText,
+      groups,
+    )
+
+  const scoped =
+    filters?.scope === 'personal' && !ticket
+      ? preferSpecificFormat(trimmed, selected, recordText)
+      : selected
+
+  return scoped.map((row) => ({
+    ...row,
+    score: row.score ?? 0,
+  }))
 }
 
 export type PlaybookSearchHit = {
@@ -93,6 +211,7 @@ export type PlaybookSearchHit = {
   title: string
   triggerSignals: string[]
   status: PlaybookStatus
+  revision: number
   score: number
   /** The other indexed text (case evidence, CJK shadow tokens), for relevance checks. */
   matchText: string
@@ -131,10 +250,10 @@ export async function searchTeamPlaybooks(
       ...(await playbookScope(teamId, viewer)),
       status: { $in: ['active', 'needs_review'] },
     }),
-    lexical: (scope, hybrid) =>
+    lexical: (scope) =>
       collection
         .find<AgentTeamMemory & { score: number }>(
-          { ...scope, $text: { $search: textQuery(trimmed, hybrid) } },
+          { ...scope, $text: { $search: textQuery(trimmed) } },
           { projection: { ...projection, score: { $meta: 'textScore' } } },
         )
         .sort({ score: { $meta: 'textScore' } })
@@ -148,6 +267,7 @@ export async function searchTeamPlaybooks(
     title: d.gene.title,
     triggerSignals: d.gene.triggerSignals,
     status: d.status,
+    revision: d.revision,
     score: d.score ?? 0,
     matchText: [
       ...(d.capsules ?? []).flatMap((c) => [c.problem, c.rootCause ?? '']),

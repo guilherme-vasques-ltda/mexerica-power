@@ -277,10 +277,9 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
     },
     // Governed tool calls in a runtime-started turn go through the very same
     // authorization path as an interactive turn: Full Access auto-allows, and
-    // anything else raises an approval on this turn's own run stream. Both
-    // identities are passed for the same reason an interactive turn passes
-    // them — waits and grants are actor-scoped, the pending-message check that
-    // supersedes them is owner-scoped.
+    // anything else raises an approval on this turn's own run stream. Waits and
+    // grants are actor-scoped, the pending-message check that supersedes them
+    // is owner-scoped, so both identities are passed.
     permission: (permission: ClaudeCodeAutonomousPermission): Promise<OpenAbPermissionOutcome> => {
       const turn = openTurn(permission)
       const { request } = permission
@@ -294,6 +293,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         ...(turn.asked?.(call) ?? call),
         emit: turn.emit,
         handleTool: turn.handleTool,
+        handedOff: Boolean(permission.handedOffTurnKey ?? permission.handoffAdoptionId),
       })
     },
   }

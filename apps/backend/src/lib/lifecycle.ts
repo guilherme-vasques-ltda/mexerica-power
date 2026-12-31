@@ -19,3 +19,6 @@ export function markShuttingDown(): void {
 export class RunHandoff extends Error {
   override name = 'RunHandoff'
 }
+
+/** Whether a draining replica let go of the run, as opposed to a person stopping it. */
+export const isHandedOff = (signal: AbortSignal | undefined) => signal?.reason instanceof RunHandoff

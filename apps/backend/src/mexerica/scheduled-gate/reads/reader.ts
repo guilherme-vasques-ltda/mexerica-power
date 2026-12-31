@@ -8,10 +8,12 @@ import { agentMessages } from '@/lib/agent/db'
 import { conversationAccess } from '@/lib/agent/db/access'
 import { ownConversation } from '@/lib/agent/reminders'
 
+import { personalAreaEnabled } from '../../area-preferences/store'
 import { areaOn } from '../../personal-areas-tools/gate'
 import { hasPersonalDate } from '../../personal-people/store'
 import { services } from '../../personal-areas-tools/run-shared'
 
+import type { Owner, PersonalArea } from '../../personal-areas-tools/gate'
 import type { ReadsOwner, ReadsPort } from './steps'
 import type { TaskStatus } from './types'
 
@@ -20,14 +22,17 @@ const personal = (owner: ReadsOwner) => ({
   server: config.auth.publicBaseUrl,
 })
 
+const readable = async (who: Owner, area: PersonalArea) =>
+  areaOn(who, area) && (await personalAreaEnabled(who, area).catch(() => false))
+
 export const liveReadsPort: ReadsPort = {
   async peopleDate(owner, step, month, day) {
     const who = personal(owner)
 
-    if (!config.mexericaGateReads.peopleDates || !areaOn(who, 'people')) return null
+    if (!config.mexericaGateReads.peopleDates || !(await readable(who, 'people'))) return null
     const found = await hasPersonalDate(who, step.label, step.personId, month, day)
 
-    return areaOn(who, 'people') ? found : null
+    return (await readable(who, 'people')) ? found : null
   },
   async conversationNewMessages(owner, sessionId, since, until) {
     const conversation = await ownConversation(owner.userId, sessionId, owner.teamId)
@@ -44,8 +49,10 @@ export const liveReadsPort: ReadsPort = {
   async notesChanged(owner, since, category) {
     const who = personal(owner)
 
-    if (!areaOn(who, 'notes')) return null
+    if (!(await readable(who, 'notes'))) return null
     const notes = await services().notes.list(who)
+
+    if (!(await readable(who, 'notes'))) return null
 
     return notes.filter(
       (note) =>
@@ -56,9 +63,10 @@ export const liveReadsPort: ReadsPort = {
   async taskStatus(owner, taskId): Promise<TaskStatus | null> {
     const who = personal(owner)
 
-    if (!areaOn(who, 'tasks')) return null
+    if (!(await readable(who, 'tasks'))) return null
     const item = (await services().tasks.snapshot(who)).items.find((row) => row.id === taskId)
 
+    if (!(await readable(who, 'tasks'))) return null
     if (!item) return 'missing'
     if (item.archivedAt) return 'archived'
 

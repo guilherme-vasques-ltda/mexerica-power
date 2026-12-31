@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { stepsLeft } from './step-left.ts'
+import { textFingerprint } from './step-draft.ts'
+import { keepTabs } from './step-tab-kept.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -21,6 +23,8 @@ const click = (label: string, extra = {}) => ({
   label,
   ...extra,
 })
+/** What the helper says: the element of the page and its address, each with its own number. */
+const [TAB, OTHER_TAB, OTHER_ADDRESS] = ['1:1', '2:1', '1:2'].map((n) => '100:0/helper:' + n)
 /** The conversation the window says is open. */
 const toBia = { ends: 'send', what: 'message', to: 'Bia' }
 const form = [
@@ -2117,6 +2121,791 @@ test('work that gives up says once, at the end, that it did not find what it nee
   assert.deepEqual(mac.sent, [])
 })
 
+test('the next request fills the page as shown, though the browser changed around it', async () => {
+  const { all, mac } = await rig()
+  const { controls } = mac.windows.Safari!
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  controls.push({ role: 'AXButton', label: 'Reload this page' })
+  mac.windows.Safari!.tab = '100:0/helper:1:1'
+  assert.equal((await all([site]))?.status, 'done')
+  controls.at(-1)!.label = 'Stop loading'
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(
+    controls.slice(1, 3).map(({ value }) => value),
+    ['Ana', 'ana at lab'],
+  )
+  assert.equal(mac.sent.length, 1)
+})
+
+test('the same form in another tab, about someone else, is not the page that was shown', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.controls.unshift({ role: 'AXWebArea', label: 'Edit customer' })
+  for (const control of window.controls.slice(1)) control.inside = 0
+  window.controls.push(
+    { role: 'AXTabGroup', label: 'Tabs' },
+    { role: 'AXRadioButton', label: 'Edit customer' },
+    { role: 'AXRadioButton', label: 'Mail' },
+  )
+  assert.equal((await all([site]))?.status, 'done')
+  window.controls = [
+    ...window.controls.map((control) => ({ ...control })),
+    { role: 'AXRadioButton', label: 'Edit customer' },
+  ]
+  window.controls[1]!.value = 'Someone else'
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[1]!.value, 'Someone else')
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const other of ['another tab', 'another address'])
+  for (const around of ['nothing else moved', 'a button of the browser renamed'])
+    test(`the same form about someone else, ${other}: ${around}`, async () => {
+      const { all, mac } = await rig()
+      const window = mac.windows.Safari!
+      const { controls } = window
+
+      controls.unshift({ role: 'AXWebArea', label: 'Edit customer' })
+      for (const control of controls.slice(1)) control.inside = 0
+      controls.push({ role: 'AXButton', label: 'Reload this page' })
+      window.tab = TAB
+      assert.equal((await all([site]))?.status, 'done')
+      window.tab = other === 'another tab' ? OTHER_TAB : OTHER_ADDRESS
+      controls[1]!.value = 'Someone else'
+      if (around !== 'nothing else moved') controls.at(-1)!.label = 'Stop loading'
+
+      const report = await all(form.slice(1))
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(controls[1]!.value, 'Someone else')
+      assert.deepEqual(mac.sent, [])
+    })
+
+/** A page the Bot was shown in a numbered tab, ready for the next request. */
+async function shownTab() {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+
+  window.tab = TAB
+  assert.equal((await session.all([site]))?.status, 'done')
+
+  return { ...session, window }
+}
+
+for (const send of ['click', 'enter'])
+  test('a twin tab brought in front during the countdown is not sent from: ' + send, async () => {
+    const { all, hold, mac, window } = await shownTab()
+
+    window.key = () => void mac.sent.push('entered')
+    hold.subscribe((value) => {
+      if (value) window.tab = OTHER_TAB
+    })
+    const last =
+      send === 'click'
+        ? form.at(-1)!
+        : { action: 'keys', keys: 'enter', ends: 'send', what: 'form' }
+
+    const report = await all([...form.slice(1, -1), last])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a twin tab brought in front while the focus is waited for gets no key', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.key = () => void mac.sent.push('entered')
+  mac.focusRole = () => {
+    window.tab = OTHER_TAB
+
+    return 'AXTextArea'
+  }
+  const enter = { action: 'keys', keys: 'enter', ends: 'send', what: 'form' }
+
+  const report = await all([...form.slice(1, -1), enter])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const action of ['typed into', 'clicked'])
+  test('a twin tab brought in front after the control was read is not ' + action, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    mac.marking = () => {
+      if (counted || action === 'typed into') window.tab = OTHER_TAB
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(window.controls[0]!.value, action === 'typed into' ? undefined : 'Ana')
+    assert.deepEqual(mac.sent, [])
+  })
+
+for (const action of ['typed into', 'clicked'])
+  test('a twin tab that comes as the window is asked about is not ' + action, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    // Same title, another tab: only the number of the tab tells.
+    mac.looking = () => {
+      if (counted || action === 'typed into') window.tab = OTHER_TAB
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(window.controls[0]!.value, action === 'typed into' ? undefined : 'Ana')
+    assert.deepEqual(mac.sent, [])
+  })
+
+// The preparation saw it: neither a new helper nor the first tab back takes that away.
+for (const [later, tab] of [
+  ['a new helper numbered it again', '100:0/another:2:1'],
+  ['the first tab is back in front', TAB],
+])
+  test('a twin tab seen by the preparation stops the send even if ' + later, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+    let looked = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    mac.marking = () => {
+      if (counted) window.tab = looked ? tab : OTHER_TAB
+    }
+    mac.looking = () => {
+      if (!counted) return
+      looked = true
+      window.tab = tab
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a look without the number of the tab keeps the one of the preparation', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.marking = () => {
+    window.tab = OTHER_TAB
+  }
+  mac.looking = () => {
+    delete window.tab
+  }
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[0]!.value, undefined)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a page that changes its own address as it is filled is filled to the end', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.prepared = (action) => {
+    if (action === 'type_text') window.tab = OTHER_ADDRESS
+  }
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('an address that settles after the page opens does not stop a refused attempt', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.tab = TAB
+  mac.unready = 1
+  mac.prepared = () => {
+    window.tab = OTHER_ADDRESS
+  }
+
+  assert.equal((await all(form))?.status, 'done')
+  assert.equal(mac.unready, 0)
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('a reading without the number of the tab does not stop the next request', async () => {
+  const { all, mac, window } = await shownTab()
+
+  delete window.tab
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+const fields = form.slice(1, 3)
+const filled = (window: { controls: { value?: string }[] }) =>
+  window.controls.slice(0, 2).map(({ value }) => value)
+
+test('a twin tab brought in front is not filled by a list that sends nothing', async () => {
+  const { all, window } = await shownTab()
+
+  window.tab = OTHER_TAB
+  const report = await all(fields)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(filled(window), [undefined, undefined])
+})
+
+test('a twin tab brought in front between two calls that only fill is not filled', async () => {
+  const { all, window } = await shownTab()
+
+  assert.equal((await all([fields[0]!]))?.status, 'done')
+  window.tab = OTHER_TAB
+  const report = await all([fields[1]!])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(filled(window), ['Ana', undefined])
+})
+
+test('a twin tab brought in front between two fields of a page just opened is not filled', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.tab = TAB
+  mac.marking = () => {
+    if (window.controls[0]!.value) window.tab = OTHER_TAB
+  }
+  const began = performance.now()
+  const report = await all([site, ...fields])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(filled(window), ['Ana', undefined])
+  assert.ok(performance.now() - began < 10_000)
+})
+
+test('a twin tab brought in front gets no key from a list that sends nothing', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.tab = OTHER_TAB
+  const report = await all([
+    { action: 'keys', keys: 'cmd+a' },
+    { action: 'keys', keys: 'delete' },
+  ])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(
+    mac.acted.filter((what) => what.startsWith('Safari:cmd') || what === 'Safari:delete'),
+    [],
+  )
+})
+
+test('filling alone goes on when the page changes its own address after the first field', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.prepared = () => {
+    window.tab = OTHER_ADDRESS
+  }
+
+  assert.equal((await all(fields))?.status, 'done')
+  assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+})
+
+test('a page opened by the request itself is filled with nothing sent', async () => {
+  const { all, mac } = await rig()
+
+  mac.windows.Safari!.tab = TAB
+
+  assert.equal((await all([site, ...fields]))?.status, 'done')
+  assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
+})
+
+// A step with no tab of its own yet may first see the page that is still leaving.
+for (const before of ['the site is opened', 'Next is clicked'])
+  test(
+    'a page that arrives during the first try at a field is filled after ' + before,
+    async () => {
+      const { all, mac } = await rig()
+      const window = mac.windows.Safari!
+      const next = before === 'Next is clicked'
+      const arrives = () => {
+        window.tab = OTHER_TAB
+      }
+
+      window.tab = TAB
+      if (next)
+        window.controls.push({
+          role: 'AXButton',
+          label: 'Next',
+          press: () => {
+            mac.marking = arrives
+          },
+        })
+      else mac.marking = arrives
+      const report = await all([site, ...(next ? [click('Next')] : []), ...fields])
+
+      assert.equal(window.tab, OTHER_TAB)
+      assert.equal(report?.status, 'done')
+      assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+    },
+  )
+
+test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
+  const { begin, work, window } = await shownTab()
+  let pages = 0
+
+  window.key = () => {
+    window.tab = '100:0/helper:1:' + String(++pages + 1)
+  }
+  begin([{ action: 'window_scroll', direction: 'down', until_stopped: true }])
+  await until(() => pages >= 3)
+  work.pause()
+})
+
+for (const front of ['same tab', 'twin tab'])
+  test('filling alone in Chrome, ' + front, async () => {
+    const { all, mac } = await rig((mac) => {
+      Object.assign(mac.windows.Safari!, { app: 'Google Chrome', bundle: 'com.google.Chrome' })
+      mac.front = 'Safari'
+    })
+    const window = mac.windows.Safari!
+
+    window.tab = TAB
+    assert.equal((await all([]))?.status, 'done')
+    if (front === 'twin tab') window.tab = OTHER_TAB
+    const report = await all(fields)
+
+    assert.equal(report?.status, front === 'twin tab' ? 'failed' : 'done')
+    assert.deepEqual(
+      filled(window),
+      front === 'twin tab' ? [undefined, undefined] : ['Ana', 'ana at lab'],
+    )
+  })
+
+test('filling alone in an app that is no browser asks nothing about tabs', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Notes'
+  })
+
+  assert.equal((await all([]))?.status, 'done')
+  assert.equal((await all([note[1]!]))?.status, 'done')
+  assert.equal(mac.windows.Notes!.controls[0]!.value, 'Done today')
+})
+
+test('a twin tab brought in front while paused is not sent from, by a helper that numbers again', async () => {
+  const { all, begin, steps, work, hold, mac, controller } = await rig(() => {}, 400)
+  const window = mac.windows.Safari!
+  let [helper, front, kept] = [1, 1, false]
+  const number = () => {
+    window.tab = `100:0/helper${helper}:${front}:1`
+  }
+
+  // As the real one: let go, the next look comes from a new helper, which numbers from the start.
+  keepTabs(
+    steps,
+    controller,
+    (on) => {
+      if (kept && !on) helper++
+      kept = on
+      number()
+    },
+    'darwin',
+  )
+  number()
+  assert.equal((await all([site]))?.status, 'done')
+  const { id } = begin(form.slice(1))
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  front = 2
+  number()
+  assert.equal(await work.resume(), true)
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a new message that cuts no work leaves the helper that numbers tabs', async () => {
+  const { steps, hold, controller, mac } = await rig(() => {}, 400)
+  const holds: boolean[] = []
+  const kept = keepTabs(steps, controller, (on) => void holds.push(on), 'darwin')
+  const asked = (id: string, list: object[], at: number) =>
+    steps.start(controller.grant()!, 'turn', id, readWorkSteps(list)!, at)
+
+  asked('over', [site], 10)
+  assert.equal((await steps.wait('over', 20_000))?.status, 'done')
+  kept.drop({ at: 20 })
+  assert.equal(holds.at(-1), true)
+  asked('running', form.slice(1), 30)
+  await until(() => hold.current() !== null)
+  kept.drop({ at: 25 })
+  assert.equal(holds.at(-1), true)
+  kept.drop({ at: 40 })
+  assert.equal(holds.at(-1), false)
+  assert.equal((await steps.wait('running', 20_000))?.status, 'stopped')
+  assert.deepEqual(mac.sent, [])
+})
+
+const scroll = { action: 'window_scroll', direction: 'down' }
+
+test('an address that changes by itself between calls does not stop them', async () => {
+  const { all, mac, window } = await shownTab()
+  const steps = [
+    scroll,
+    { action: 'menu', menu: 'View > Reload' },
+    { action: 'keys', keys: 'cmd+t' },
+    { action: 'click', role: 'AXButton', label: 'Next' },
+    type('Name', 'Ana'),
+  ]
+  let page = 2
+
+  window.controls.push({ role: 'AXButton', label: 'Next' })
+  for (let again = 0; again < 5; again++)
+    for (const step of steps) {
+      window.tab = '100:0/helper:1:' + String(++page)
+      assert.equal((await all([step]))?.status, 'done', JSON.stringify(step))
+    }
+  assert.deepEqual(mac.sent, [])
+})
+
+/** The person brings the twin tab in front as the name is written. */
+async function switchedWhileTyping() {
+  const session = await shownTab()
+  const { window } = session
+  let name: string | undefined
+
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      window.tab = OTHER_TAB
+    },
+  })
+  assert.equal((await session.all([form[1]!]))?.status, 'done')
+
+  return session
+}
+
+for (const [next, between, rest] of [
+  ['another field', [], [form[2]!]],
+  ['the rest of the form and its send', [], [form[2]!, form[3]!]],
+  ['another field after a scroll', [scroll], [form[2]!]],
+] as const)
+  test(`a twin tab brought in front while typing stops ${next} in the next call`, async () => {
+    const { all, mac, window } = await switchedWhileTyping()
+
+    for (const step of between) assert.equal((await all([step]))?.status, 'done')
+    const report = await all([...rest])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(window.controls[1]!.value, undefined)
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a twin tab brought in front gets no menu item from a list that sends nothing', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.tab = OTHER_TAB
+  const report = await all([{ action: 'menu', menu: 'Edit > Paste' }])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(
+    mac.acted.filter((what) => what.includes('Paste')),
+    [],
+  )
+})
+
+for (const [label, steps] of [
+  ['and no send', form.slice(1, 3)],
+  ['and a send', form.slice(1)],
+] as const)
+  test(`a scroll at the start of a list does not let a twin tab be filled, ${label}`, async () => {
+    const { all, mac, window } = await shownTab()
+
+    window.tab = OTHER_TAB
+    const report = await all([scroll, ...steps])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(filled(window), [undefined, undefined])
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a send on a page that changes its address before every call stops once, then goes with a count', async () => {
+  const { all, mac, window, hold } = await shownTab()
+  const counts = new Set<string>()
+
+  hold.subscribe((notice) => {
+    if (notice) counts.add(notice.id)
+  })
+  window.tab = OTHER_ADDRESS
+  assert.equal((await all(form.slice(1)))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+  window.tab = '100:0/helper:1:3'
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  assert.equal(counts.size, 1)
+})
+
+test('after a refusal the tab is still asked for', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.tab = OTHER_ADDRESS
+  assert.equal((await all(form.slice(1)))?.status, 'failed')
+  window.tab = OTHER_TAB
+
+  assert.equal((await all(form.slice(1)))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a twin tab brought in front in the middle of a list stops once', async () => {
+  const session = await shownTab()
+  const { all, window } = session
+  let name: string | undefined
+
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      window.tab = OTHER_TAB
+    },
+  })
+  assert.equal((await all(form.slice(1, 3)))?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[1]!.value, undefined)
+
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal(window.controls[1]!.value, 'ana at lab')
+})
+
+/** The form, where with `twin` the twin tab comes to the front as the name is written. */
+async function withPassword(twin = true) {
+  const session = await shownTab()
+  const { window } = session
+  let name: string | undefined
+
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      if (twin) window.tab = OTHER_TAB
+    },
+  })
+
+  return session
+}
+/** Refused as locked before anything is looked for. */
+const secret = { ...type('Password', 'secret'), role: 'AXSecureTextField' }
+
+for (const [label, rest] of [
+  ['with no send', [form[2]!]],
+  ['with a send', form.slice(1)],
+] as const)
+  for (const [when, calls] of [
+    ['in the same call', [[form[1]!, secret]]],
+    ['in the next call', [[form[1]!], [secret]]],
+    ['before a call that only looks', [[form[1]!], []]],
+  ] as const)
+    test(`a twin tab brought in front while typing stays refused after a password ${when}, ${label}`, async () => {
+      const { all, mac, window } = await withPassword()
+
+      for (const steps of calls) {
+        const before = await all([...steps])
+
+        if (steps.length === 1 && steps[0] === secret)
+          assert.equal(before?.steps.at(-1)?.reason, 'locked')
+      }
+      const report = await all([...rest])
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(window.controls[1]!.value, undefined)
+      assert.deepEqual(mac.sent, [])
+      assert.equal((await all([form[2]!]))?.status, 'done')
+    })
+
+const link = { action: 'click', role: 'AXLink', label: 'Next page' }
+const search = [type('Search', 'mexerica'), { action: 'keys', keys: 'return' }]
+
+for (const [way, steps] of [
+  ['a link', [link]],
+  ['a link after a fill', [form[1]!, link]],
+  ['Return in a search', search],
+] as const)
+  for (const [after, between] of [
+    ['looks', []],
+    ['scrolls', [scroll]],
+  ] as const)
+    test(`a page that ${way} loads after the call does not stop a fill, when the next call only ${after}`, async () => {
+      const { all, window } = await shownTab()
+
+      window.controls.push(
+        { role: 'AXLink', label: 'Next page' },
+        { role: 'AXTextField', label: 'Search' },
+      )
+      assert.equal((await all([...steps]))?.status, 'done')
+      // The page that loads is told apart as another tab would be, and keeps the title.
+      window.tab = OTHER_TAB
+      assert.equal((await all([...between]))?.status, 'done')
+
+      assert.equal((await all([form[2]!]))?.status, 'done')
+      assert.equal(window.controls[1]!.value, 'ana at lab')
+    })
+
+for (const [label, rest] of [
+  ['with no send', [form[2]!]],
+  ['with a send', form.slice(1)],
+] as const)
+  for (const [when, before, after] of [
+    ['one scroll', [], [[scroll]]],
+    ['two scrolls in a row', [], [[scroll], [scroll]]],
+    ['a scroll made after an earlier one', [[scroll]], [[scroll]]],
+  ] as const)
+    test(`a twin tab brought in front before ${when} is not filled, ${label}`, async () => {
+      const { all, mac, window } = await shownTab()
+
+      for (const steps of [[], ...before]) await all([...steps])
+      window.tab = OTHER_TAB
+      for (const steps of after) assert.equal((await all([...steps]))?.status, 'done')
+      const report = await all([...rest])
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(window.controls[0]!.value, undefined)
+      assert.equal(window.controls[1]!.value, undefined)
+      assert.deepEqual(mac.sent, [])
+      assert.equal((await all([form[2]!]))?.status, 'done')
+    })
+
+for (const [way, calls] of [
+  ['looked at before the scroll', [[], [scroll]]],
+  ['looked at after the scroll', [[scroll], []]],
+] as const)
+  test(`a twin tab ${way} is filled`, async () => {
+    const { all, window } = await shownTab()
+
+    window.tab = OTHER_TAB
+    for (const steps of calls) await all([...steps])
+
+    assert.equal((await all([form[2]!]))?.status, 'done')
+    assert.equal(window.controls[1]!.value, 'ana at lab')
+  })
+
+test('a page that changes its own address is filled after a look and a scroll', async () => {
+  const { all, window } = await shownTab()
+
+  await all([])
+  window.tab = OTHER_ADDRESS
+  assert.equal((await all([scroll]))?.status, 'done')
+
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal(window.controls[1]!.value, 'ana at lab')
+})
+
+test('looking on purpose after a refused switch goes on in the tab then in front', async () => {
+  const { all, window } = await withPassword()
+
+  await all([form[1]!])
+  assert.equal((await all([form[2]!]))?.steps.at(-1)?.reason, 'target_changed')
+  await all([])
+
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal(window.controls[1]!.value, 'ana at lab')
+})
+
+test('with no switch, a password refused in the middle does not stop what comes after', async () => {
+  const { all, mac } = await withPassword(false)
+
+  assert.equal((await all([form[1]!]))?.status, 'done')
+  assert.equal((await all([secret]))?.steps.at(-1)?.reason, 'locked')
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal((await all([secret]))?.steps.at(-1)?.reason, 'locked')
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('one field each call goes to the end on a page that changes its own address', async () => {
+  const { all, mac, window } = await shownTab()
+  let page = 2
+
+  mac.prepared = (action) => {
+    if (action === 'type_text') window.tab = '100:0/helper:1:' + String(++page)
+  }
+  for (const step of [form[1]!, scroll, form[2]!])
+    assert.equal((await all([step]))?.status, 'done', JSON.stringify(step))
+  assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+})
+
+test('work stopped by a window that changed says so, not that something was not found', async () => {
+  const { all, mac, controller } = await rig()
+  const { controls } = mac.windows.Safari!
+  const submit = controls[2]!
+  const errors: string[] = []
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  mac.prepared = (action) => {
+    if (action !== 'click') return
+    submit.label = 'Send to someone else'
+    mac.unready = 1
+  }
+  const result = await all(form)
+
+  assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped on a control that is there does not say it was not found', async () => {
+  const { all, mac, controller } = await rig()
+  const errors: string[] = []
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  mac.prepared = (action) => {
+    if (action === 'click') mac.unready = Infinity
+  }
+  const result = await all([site, click('Send form')])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped by a window it cannot read says so, not that the Mac was lost', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  const errors: string[] = []
+  let blinded = false
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  steps.subscribe(({ steps: over }) => {
+    if (blinded || over.length !== 1) return
+    blinded = true
+    mac.blind = Infinity
+  })
+  steps.start(controller.grant()!, 'turn', 'cut', readWorkSteps(chat)!)
+  const report = await steps.wait('cut', 20_000)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'screen_unavailable')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+})
+
 test('partial names resolve or stop without an approval or countdown', async () => {
   const results: string[] = []
   let approvals = 0
@@ -2216,5 +3005,765 @@ test('a send stops when the window changes its title at the very last moment', a
   const report = await all(chat)
 
   assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+const sendForm = form.at(-1)!
+
+/** The small Mac reads each field back, as the helper does, and tells each countdown. */
+async function splitForm() {
+  const session = await shownTab()
+  const { window, mac, hold } = session
+  const counts = new Set<string>()
+
+  mac.checkDraft = ({ bounds, text }) =>
+    textFingerprint(window.controls[(bounds.y - 10) / 30]!.value ?? '') === text
+  hold.subscribe((value) => {
+    if (value) counts.add(value.id)
+  })
+
+  return { ...session, counts }
+}
+
+for (const [way, calls] of [
+  ['one field per call', [[form[1]!], [form[2]!], [sendForm]]],
+  ['a field, then the other with the button', [[form[1]!], [form[2]!, sendForm]]],
+  ['with a look and a scroll in between', [[form[1]!], [], [form[2]!], [scroll], [sendForm]]],
+  ['a field typed again', [[type('Name', 'Bia')], [form[1]!], [form[2]!], [sendForm]]],
+] as const)
+  test('a form filled ' + way + ' is sent once, after the count', async () => {
+    const { all, mac, counts } = await splitForm()
+
+    for (const steps of calls) assert.equal((await all([...steps]))?.status, 'done')
+
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    assert.equal(counts.size, 1)
+    await all([sendForm])
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  })
+
+test('a form of a site opened in the same call as its first field is sent once', async () => {
+  const session = await splitForm()
+
+  for (const steps of [[site, form[1]!], [form[2]!], [sendForm]])
+    await session.all([...steps], 'next')
+
+  assert.deepEqual(session.mac.sent, ['form:Ana:ana at lab'])
+})
+
+type Split = Awaited<ReturnType<typeof splitForm>>
+type Why = [why: string, change: (split: Split) => unknown, reason?: string]
+
+const changes: Why[] = [
+  [
+    'the person changed a field',
+    ({ window }) => {
+      window.controls[1]!.value = 'other'
+    },
+  ],
+  [
+    'the person emptied a field',
+    ({ window }) => {
+      window.controls[0]!.value = ''
+    },
+  ],
+  [
+    'a field cannot be read',
+    ({ mac }) => {
+      mac.checkDraft = () => false
+    },
+  ],
+  [
+    'the twin tab is in front',
+    ({ window }) => {
+      window.tab = OTHER_TAB
+    },
+    'target_changed',
+  ],
+  ['the tab has no number', ({ window }) => delete window.tab],
+  [
+    'another helper numbers the tab',
+    ({ window }) => {
+      window.tab = '200:0/helper:1:3'
+    },
+  ],
+  [
+    'the site is another',
+    ({ window }) => {
+      window.site = 'https://other.test'
+    },
+  ],
+  [
+    'the site is another, also after a look',
+    ({ window, all }) => {
+      window.site = 'https://other.test'
+
+      return all([])
+    },
+  ],
+  [
+    'the tab is in another window after a look',
+    ({ window, all }) => {
+      window.id++
+
+      return all([])
+    },
+  ],
+  ['a click came in between', ({ all }) => all([click('Help')])],
+  ['a key came in between', ({ all }) => all([{ action: 'keys', keys: 'tab' }])],
+  ['a menu came in between', ({ all }) => all([{ action: 'menu', menu: 'View > Reload' }])],
+  ['the site was opened again', ({ all }) => all([site, type('Email', 'ana at lab')])],
+  [
+    'a pause came in between',
+    async ({ work }) => {
+      work.pause()
+      await work.resume()
+    },
+  ],
+  [
+    'typing was left in doubt',
+    ({ all, mac }) => {
+      mac.silent = 1
+
+      return all([type('Email', 'ana at lab')])
+    },
+  ],
+]
+
+for (const [why, change, reason] of changes)
+  test('a form filled in earlier calls is not sent when ' + why, async () => {
+    const session = await splitForm()
+    const { all, mac, window, counts } = session
+
+    window.controls.push({ role: 'AXButton', label: 'Help' })
+    for (const step of form.slice(1, -1)) await all([step])
+    await change(session)
+    const report = await all([sendForm])
+
+    assert.equal(report?.status, 'failed')
+    if (reason) assert.equal(report.steps.at(-1)?.reason, reason)
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+for (const [way, calls] of [
+  ['its button comes alone', [[form[1]!], [form[2]!], [sendForm]]],
+  ['its button comes with the last field', [[form[1]!], [form[2]!, sendForm]]],
+] as const)
+  test('a field changed during the count stops a split form when ' + way, async () => {
+    const { all, mac, window, hold, counts } = await splitForm()
+
+    hold.subscribe((value) => {
+      if (value) window.controls[0]!.value = 'other'
+    })
+    let report = null
+
+    for (const steps of calls) report = await all([...steps])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 1)
+  })
+
+test('a new request of the person does not send a form filled before it', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  const report = await all([sendForm], 'next')
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+const pauseAndGoOn = async ({ work }: Split) => {
+  work.pause()
+  await work.resume()
+}
+
+for (const [which, before, after] of [
+  ['both fields were', [form[1]!, form[2]!], []],
+  ['the first field was', [form[1]!], [form[2]!]],
+] as const)
+  test('a button refused alone says ' + which + ' typed before a pause', async () => {
+    const session = await splitForm()
+
+    for (const step of before) await session.all([step])
+    await pauseAndGoOn(session)
+    for (const step of after) await session.all([step])
+    const report = await session.all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.equal(report.fieldsBeforePause, true)
+    assert.deepEqual(session.mac.sent, [])
+  })
+
+test('a form button alone is refused where no field can be read back', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  mac.readsNoFields = true
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a button refused for a changed field says nothing of a pause', async () => {
+  const { all, window } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  window.controls[0]!.value = 'other'
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, undefined)
+})
+
+test('a field typed before a pause keeps the button back though more were typed after', async () => {
+  const session = await splitForm()
+
+  session.window.controls.push({ role: 'AXTextField', label: 'City' })
+  await session.all([form[1]!])
+  await pauseAndGoOn(session)
+  await session.all([form[2]!])
+  await session.all([type('City', 'Recife')])
+  const report = await session.all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, true)
+  assert.deepEqual(session.mac.sent, [])
+})
+
+for (const [label, calls] of [
+  ['a draft that was already there', [[form[2]!]]],
+  ['a recipient the page does not show', [[form[1]!], [form[2]!]]],
+] as const)
+  test('a form button alone does not send ' + label, async () => {
+    const { all, mac, window } = await splitForm()
+
+    window.controls[0]!.value = 'left by the person'
+    for (const steps of calls) await all([...steps])
+    const report = await all([
+      calls.length === 1 ? sendForm : click('Send form', { what: 'form', to: 'Bia' }),
+    ])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+  })
+
+for (const what of ['message', 'form'])
+  test('a ' + what + ' button alone after one text in a conversation is not sent', async () => {
+    const { all, mac } = await splitForm()
+
+    for (const step of chat.slice(0, -1)) await all([step])
+    const report = await all([click('Deliver', { ends: 'send', what })])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+  })
+
+const bare = click('Send form')
+
+for (const [when, calls] of [
+  ['in the same call', [[site, form[1]!, form[2]!, site, sendForm]]],
+  ['in separate calls', [[site], [form[1]!], [form[2]!], [site], [sendForm]]],
+  ['with a button not marked as a form', [[form[1]!], [form[2]!], [site], [bare]]],
+] as const)
+  test('a site opened again after typing keeps its button back ' + when, async () => {
+    const { begin, steps: work, mac, counts } = await splitForm()
+    let report = null
+
+    for (const steps of calls) {
+      const { id } = begin([...steps])
+
+      do report = await work.wait(id, 20_000)
+      while (report?.status === 'running')
+    }
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+test('typing in a page that was already open also keeps the button back', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Safari'
+  })
+
+  for (const steps of [[form[1]!], [form[2]!], [site]]) await all([...steps])
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('the button goes again once the fields are typed after the site is opened', async () => {
+  const { all, mac, counts } = await splitForm()
+
+  for (const steps of [[form[1]!], [form[2]!], [site]]) await all([...steps])
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  assert.equal(counts.size, 1)
+})
+
+for (const [when, calls, turn] of [
+  ['nothing was typed', [[site]], 'turn'],
+  ['only a search was typed', [[type('Search', 'lab')], [site]], 'turn'],
+  ['the typing was for an earlier request', [[form[1]!], [form[2]!]], 'next'],
+] as const)
+  test('a button alone is sent after the count when ' + when, async () => {
+    const { all, mac, window, counts } = await splitForm()
+
+    window.controls.push({ role: 'AXTextField', label: 'Search' })
+    for (const steps of calls) await all([...steps])
+    const report = await all(turn === 'next' ? [site, sendForm] : [sendForm], turn)
+
+    assert.equal(report?.status, 'done')
+    assert.equal(mac.sent.length, 1)
+    assert.equal(counts.size, 1)
+  })
+
+const press = (extra = {}) => click('Send', { what: 'form', ...extra })
+const enter = (extra = {}) => ({
+  action: 'keys',
+  keys: 'return',
+  ends: 'send',
+  what: 'form',
+  ...extra,
+})
+const say = type('Message', 'See you at 8')
+const mail = [
+  type('To', 'bruno'),
+  type('Subject', 'Tonight'),
+  { action: 'type', role: 'AXTextArea', label: 'Body', text: 'See you at 8' },
+]
+
+/** A page with these fields and a Send button, where Return presses whatever has the focus. */
+async function pageWith(...fields: [role: string, label: string][]) {
+  const session = await splitForm()
+  const { mac, window } = session
+
+  window.controls = [
+    ...fields.map(([role, label]) => ({ role, label })),
+    { role: 'AXButton', label: 'Send', press: () => void mac.sent.push('sent') },
+  ]
+  window.key = () => {
+    mac.sent.push('pressed')
+    for (const control of window.controls) delete control.value
+  }
+  await session.all([])
+
+  return session
+}
+
+const chatPage = () => pageWith(['AXTextField', 'Search'], ['AXTextField', 'Message'])
+const mailPage = () =>
+  pageWith(['AXTextField', 'To'], ['AXTextField', 'Subject'], ['AXTextArea', 'Body'])
+const written = [
+  ['a chat after a search', chatPage, [type('Search', 'Ana'), say]],
+  ['a mail', mailPage, mail],
+] as const
+
+for (const [where, page, fields] of written)
+  for (const [way, send] of [
+    ['the button', press],
+    ['Return', enter],
+  ] as const)
+    for (const [when, before] of [
+      ['at once', []],
+      ['after a refusal that named someone', [[send({ to: 'Ana' })]]],
+      ['after a refusal as a message', [[send({ what: 'message' })]]],
+      ['after a plain refusal', [[send({ what: undefined })]]],
+      ['typed again after a refusal', [[send({ to: 'Ana' })], ...fields.map((field) => [field])]],
+    ] as const)
+      test(`${where} is not sent as a form by ${way} ${when}`, async () => {
+        const { all, mac, counts } = await page()
+
+        for (const step of fields) await all([step])
+        for (const steps of before) await all([...steps])
+        await all([send()])
+
+        assert.deepEqual(mac.sent, [])
+        assert.equal(counts.size, 0)
+      })
+
+for (const [where, page, fields] of written)
+  for (const [way, send] of [
+    ['the button', press],
+    ['Return', enter],
+  ] as const)
+    test(`${where} written in one call is not sent as a form by ${way}`, async () => {
+      const { all, mac, counts } = await page()
+
+      await all([...fields, send()])
+      await all([...fields, send()])
+
+      assert.deepEqual(mac.sent, [])
+      assert.equal(counts.size, 0)
+    })
+
+test('a mail is not sent as a form after a click between its address and the rest', async () => {
+  const { all, mac, window, counts } = await mailPage()
+
+  window.controls.push({ role: 'AXButton', label: 'Bruno Lima' })
+  for (const steps of [[mail[0]!], [click('Bruno Lima')], [mail[1]!], [mail[2]!], [press()]])
+    await all([...steps])
+
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+const trip = () => pageWith(['AXTextField', 'From'], ['AXTextField', 'To'])
+const route = [type('From', 'Sao Paulo'), type('To', 'Recife')]
+
+for (const [way, calls] of [
+  ['in one call', [[...route, press()]]],
+  ['one field per call', [[route[0]!], [route[1]!], [press()]]],
+] as const)
+  test('a search form of places is still sent ' + way, async () => {
+    const { all, mac, counts } = await trip()
+
+    for (const steps of calls) await all([...steps])
+
+    assert.deepEqual(mac.sent, ['sent'])
+    assert.equal(counts.size, 1)
+  })
+
+test('Return after a search still searches, though it is called a form', async () => {
+  const { all, mac, counts } = await chatPage()
+
+  const report = await all([type('Search', 'lab'), enter()])
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['pressed'])
+  assert.equal(counts.size, 0)
+})
+
+test('Return right after typing the last field sends a split form once, after the count', async () => {
+  const { all, mac, counts } = await pageWith(['AXTextField', 'Name'], ['AXTextField', 'Email'])
+
+  await all([form[1]!])
+  const report = await all([form[2]!, enter()])
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['pressed'])
+  assert.equal(counts.size, 1)
+})
+
+test('Return alone does not press whatever has the focus after a split form', async () => {
+  const { all, mac, counts } = await pageWith(['AXTextField', 'Name'], ['AXTextField', 'Email'])
+
+  await all([form[1]!])
+  await all([form[2]!])
+  for (let time = 0; time < 2; time++) {
+    const report = await all([enter()])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  }
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+for (const [way, again] of [
+  ['its button', [[form[2]!], [sendForm]]],
+  ['a field and its button', [[type('Email', 'ana at home'), sendForm]]],
+  ['a field and Return', [[type('Email', 'ana at home'), enter()]]],
+  ['the button alone', [[sendForm]]],
+] as const)
+  test('after the person cancels, ' + way + ' does not open another count', async () => {
+    const { all, mac, window, hold, counts } = await splitForm()
+
+    window.key = () => void mac.sent.push('pressed')
+    const stop = hold.subscribe((value) => {
+      if (value) hold.cancel(value.id)
+    })
+
+    for (const step of [form[1]!, form[2]!]) await all([step])
+    assert.equal((await all([sendForm]))?.status, 'cancelled')
+    stop()
+    for (const steps of again) await all([...steps])
+
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 1)
+  })
+
+test('Return alone does not press whatever has the focus on a page nothing was typed in', async () => {
+  const { all, mac, counts } = await pageWith(['AXTextField', 'Name'])
+
+  const report = await all([enter()])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+for (const [what, first, text] of [
+  ['a conversation found by name', 'Find a DM', 'Message Bruno'],
+  ['a reply with its subject', 'Subject', 'Body'],
+] as const)
+  test(what + ' is not sent as a form one field at a time', async () => {
+    const { all, mac, counts } = await pageWith(['AXTextField', first], ['AXTextArea', text])
+
+    await all([type(first, 'Ana')])
+    await all([{ action: 'type', role: 'AXTextArea', label: text, text: 'for Ana only' }])
+    const report = await all([press()])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+test('a contact form with a name, an email and a text still goes out one field at a time', async () => {
+  const { all, mac, counts } = await pageWith(
+    ['AXTextField', 'Name'],
+    ['AXTextField', 'Email'],
+    ['AXTextArea', 'Message'],
+  )
+
+  for (const step of [form[1]!, form[2]!]) await all([step])
+  await all([{ action: 'type', role: 'AXTextArea', label: 'Message', text: 'Hello' }])
+  await all([press()])
+
+  assert.equal(mac.sent.length, 1)
+  assert.equal(counts.size, 1)
+})
+
+const area = (label: string, text: string) => ({ action: 'type', role: 'AXTextArea', label, text })
+
+/** Ordinary forms, whose last field is where a longer text goes when it has `true`. */
+for (const [labels, long] of [
+  [['Nome do destinatário', 'Endereço', 'CEP', 'Observações'], true],
+  [['Recipient name', 'Address', 'Delivery instructions'], true],
+  [['Name', 'Destination', 'Special requests'], true],
+  [['Bezoekadres', 'Naam'], false],
+  [['Besuchsdatum', 'Name'], false],
+  [['Cercanía', 'Nombre'], false],
+  [['Website URL', 'Name'], false],
+  [['URL', 'Title'], false],
+] as const) {
+  const last = (at: number) => long && at === labels.length - 1
+  const page = () =>
+    pageWith(
+      ...labels.map((label, at): [string, string] => [
+        last(at) ? 'AXTextArea' : 'AXTextField',
+        label,
+      ]),
+    )
+  const fields = labels.map((label, at) => (last(at) ? area(label, 'value') : type(label, 'value')))
+
+  for (const [way, calls] of [
+    ['in one call', [[...fields, press()]]],
+    ['one field per call', [...fields.map((field) => [field]), [press()]]],
+  ] as const)
+    test('the form ' + labels.join(', ') + ' is sent ' + way, async () => {
+      const { all, mac, counts } = await page()
+
+      for (const steps of calls) await all([...steps])
+
+      assert.deepEqual(mac.sent, ['sent'])
+      assert.equal(counts.size, 1)
+    })
+}
+
+const contact = [type('Name', 'Ana'), type('Email', 'ana at lab'), area('Message', 'Hello')]
+
+for (const [way, calls, turn] of [
+  ['in one call', [[...contact, press()]], 'turn'],
+  ['one field per call', [...contact.map((field) => [field]), [press()]], 'turn'],
+  ['in one call of a later request', [[...contact, press()]], 'next'],
+  [
+    'one field per call of a later request',
+    [...contact.map((field) => [field]), [press()]],
+    'next',
+  ],
+] as const)
+  test('a trip search does not keep a contact form from being sent ' + way, async () => {
+    const { all, mac, window } = await pageWith(
+      ['AXTextField', 'From'],
+      ['AXTextField', 'To'],
+      ['AXTextField', 'Name'],
+      ['AXTextField', 'Email'],
+      ['AXTextArea', 'Message'],
+    )
+
+    window.controls.push({
+      role: 'AXButton',
+      label: 'Find',
+      press: () => {
+        mac.sent.push('found')
+        window.controls.push({ role: 'AXStaticText', label: 'Results' })
+      },
+    })
+    await all([])
+    assert.equal(
+      (await all([...route, click('Find', { what: 'form', ends: 'send' })]))?.status,
+      'done',
+    )
+    for (const steps of calls) await all([...steps], turn)
+
+    assert.deepEqual(mac.sent, ['found', 'sent'])
+  })
+
+for (const when of ['before the button', 'during the count'])
+  test('a website address changed ' + when + ' stops a split form', async () => {
+    const { all, mac, window, hold } = await pageWith(
+      ['AXTextField', 'Name'],
+      ['AXTextField', 'Email'],
+      ['AXTextField', 'Website URL'],
+    )
+    const change = () => {
+      window.controls[2]!.value = 'other.test'
+    }
+
+    for (const field of [form[1]!, form[2]!, type('Website URL', 'lab.test')]) await all([field])
+    if (when === 'before the button') change()
+    else
+      hold.subscribe((value) => {
+        if (value) change()
+      })
+    await all([press()])
+
+    assert.deepEqual(mac.sent, [])
+  })
+
+test("the browser's own address bar is not a field of the page's form", async () => {
+  const { all, mac, window, counts } = await pageWith(['AXTextArea', 'Message'])
+
+  window.controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of window.controls.slice(1)) control.inside = 0
+  window.controls.push({ role: 'AXTextField', label: 'Adress- und Suchfeld' })
+  await all([])
+  await all([type('Adress- und Suchfeld', 'lab'), area('Message', 'Hello'), press()])
+
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+for (const [to, text] of [
+  ['To recipients', 'Message Body'],
+  ['Destinatários', 'Corpo da mensagem'],
+  ['Para:', 'Observações'],
+] as const)
+  test('a mail addressed in ' + to + ' is not sent as a form', async () => {
+    const { all, mac, counts } = await pageWith(
+      ['AXTextField', to],
+      ['AXTextField', 'Subject'],
+      ['AXTextArea', text],
+    )
+
+    const written = [type(to, 'bruno'), type('Subject', 'Tonight'), area(text, 'At 8')]
+
+    await all([...written, press()])
+    await all(written)
+    await all([press()])
+
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+for (const to of [
+  'Destinatários em Para',
+  'Destinatarios en Para',
+  'An Empfänger',
+  'Add recipients',
+  'Recipients in To',
+]) {
+  const written = [type(to, 'bruno'), type('Subject', 'Tonight'), area('Body', 'At 8')]
+
+  for (const [way, calls] of [
+    ['in one call', [[...written, press()]]],
+    ['one field per call', [...written.map((field) => [field]), [press()]]],
+  ] as const)
+    test('a mail addressed in ' + to + ' is not sent as a form ' + way, async () => {
+      const { all, mac, counts } = await pageWith(
+        ['AXTextField', to],
+        ['AXTextField', 'Subject'],
+        ['AXTextArea', 'Body'],
+      )
+
+      for (const steps of calls) await all([...steps])
+
+      assert.deepEqual(mac.sent, [])
+      assert.equal(counts.size, 0)
+    })
+}
+
+const elsewhere = { action: 'open_url', url: 'https://other.test/page' }
+const ELSEWHERE = 'https://other.test'
+
+for (const [when, apart] of [
+  ['in the next call', true],
+  ['in the same call', false],
+] as const)
+  test('a button of another site opened after typing is sent, clicked ' + when, async () => {
+    const { all, mac, window, counts } = await pageWith(['AXTextField', 'Find people'])
+    const confirm = click('Send', { what: 'form' })
+
+    await all([type('Find people', 'Ana')])
+    window.site = ELSEWHERE
+    for (const steps of apart ? [[elsewhere], [confirm]] : [[elsewhere, confirm]])
+      await all([...steps])
+
+    assert.deepEqual(mac.sent, ['sent'])
+    assert.equal(counts.size, 1)
+  })
+
+test('going to another site and back to the one typed in keeps its button back', async () => {
+  const { all, mac, window, counts } = await splitForm()
+
+  for (const steps of [[form[1]!], [form[2]!]]) await all([...steps])
+  window.site = ELSEWHERE
+  await all([elsewhere])
+  window.site = 'https://lab.test'
+  await all([site])
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+test('typing where the address is not known keeps the button back after any site', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Safari'
+    delete mac.windows.Safari!.site
+  })
+
+  for (const steps of [[form[1]!], [form[2]!]]) await all([...steps])
+  mac.windows.Safari!.site = ELSEWHERE
+  await all([elsewhere])
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const [when, typedIn, opened] of [
+  ['another address', 'https://www.lab.test', site.url],
+  ['another site', 'https://lab.test', elsewhere.url],
+] as const)
+  test(when + ' that leads to the site typed in keeps its button back', async () => {
+    const { all, mac, window, counts } = await splitForm()
+
+    window.site = typedIn
+    for (const steps of [[form[1]!], [form[2]!], [{ action: 'open_url', url: opened }]])
+      await all([...steps])
+    const report = await all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+test('an address that leads to another one is still the site typed in', async () => {
+  const { all, mac, window } = await splitForm()
+
+  window.site = 'https://www.lab.test'
+  for (const steps of [[site, form[1]!], [form[2]!], [site]]) await all([...steps], 'next')
+  const report = await all([sendForm], 'next')
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
   assert.deepEqual(mac.sent, [])
 })

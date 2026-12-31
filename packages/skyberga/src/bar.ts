@@ -13,7 +13,8 @@ export const GOAL_OUTCOMES = [
 ] as const
 /** One thing the request sends, saves or deletes, and what the record of the work knows of it. */
 export type BarGoal = {
-  action: (typeof GOAL_ACTIONS)[number]
+  /** `type` never crosses the wire as a goal: the bar adds it for `BarJob.half`. */
+  action: (typeof GOAL_ACTIONS)[number] | 'type'
   outcome: (typeof GOAL_OUTCOMES)[number]
 }
 /** The request in several steps, from its own record and not from what the Bot said of it. */
@@ -23,6 +24,8 @@ export type BarJob = {
   receiptId?: string
   /** It ended at a password, the Vault, a payment or a protected app: that part is the person's. */
   yours: boolean
+  /** A field was cut while being typed: it may hold only part of its text. */
+  half?: true
 }
 export const isReceiptId = (value: unknown): value is string =>
   typeof value === 'string' &&

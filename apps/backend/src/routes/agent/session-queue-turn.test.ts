@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import {
@@ -15,6 +15,7 @@ import { installQueuedTurnStarter, requeueTurnQueue } from '@/lib/agent/session-
 import { traceParent } from '@/lib/agent/trace-store/span'
 import { queuedRefusal, refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError, errorHandler } from '@/lib/errors'
+import * as skybergaStop from '@/mexerica/skyberga/steps-stop'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
@@ -355,7 +356,54 @@ test('a send queues only for the computer its runtime resolution authorized', as
   ])
 })
 
+test('a first message to a paused Box opens its conversation and queues, with nothing to ask', async () => {
+  const opened: Record<string, unknown>[] = []
+  const BOX = `local_${OWNER}_box`
+  const picked = { model: 'opus' }
+
+  installAgentDb({
+    upsertConversationShell: async (shell: Record<string, unknown>) => {
+      opened.push(shell)
+
+      return { isNew: true }
+    },
+    agentConversations: () => ({
+      findOne: async () => ({ ...conversation, runtimeId: BOX, messageCount: 0 }),
+    }),
+  } as never)
+  const error = new AppError(409, 'runtime_offline', 'offline', { runtimeId: BOX })
+  const send = {
+    teamId: 'team',
+    body: {
+      id: SESSION,
+      messages: [message('first')],
+      runtimeId: BOX,
+      offlineComputerPolicy: 'ask' as const,
+      initialSessionConfig: picked,
+    },
+    conversation: null,
+    runOwnerUserId: OWNER,
+    userId: OWNER,
+    streamId: 'stream-first',
+    readOnlyResume: false,
+    clientView: [message('first')],
+    context: { locale: 'en', localTools: true, signedIn: true as const },
+    credentialAccess: undefined,
+  }
+
+  expect(await queueForOfflineComputer(error, send)).toBeNull()
+  expect(opened).toEqual([
+    expect.objectContaining({ sessionId: SESSION, runtimeId: BOX, firstMessage: 'text first' }),
+  ])
+  const [queued] = await listPendingUserMessages(OWNER, SESSION)
+
+  expect(queued?.id).toBe('first')
+  expect(queued?.chat?.initialSessionConfig).toEqual(picked)
+})
+
 test('a capable client is offered the 24-hour wait before anything queues (MEP-796)', async () => {
+  // Someone's own computer: nothing here can wake it.
+  boxOffline = false
   const LOCAL = `local_${OWNER}_mac`
   const offline = new AppError(409, 'runtime_offline', 'offline', {
     runtimeId: LOCAL,
@@ -1129,4 +1177,62 @@ test('queued messages keep the selection from the sending tab', () => {
   } as unknown as Parameters<typeof queuedChatContext>[0]
 
   expect(queuedChatContext(c, 'pt-BR', {}, undefined).canvasContext).toBe(canvasContext)
+})
+
+test('a typed message that leaves the queue drops what Skyberga had left in the chat', async () => {
+  const stop = spyOn(skybergaStop, 'stopSkybergaSteps').mockResolvedValue()
+  const queued = (name: string, composer: boolean, filesOnly = false) => {
+    const input = message(name)
+
+    return {
+      ...buildPendingUserMessage({ renderedText: name, source: 'app' }),
+      id: input.id,
+      actorUserId: OWNER,
+      chat: {
+        streamId: `stream-${name}`,
+        message: input,
+        locale: 'en' as const,
+        localTools: true,
+        ...(composer && { composer }),
+        ...(filesOnly && { filesOnly: true as const }),
+      },
+    }
+  }
+
+  installAgentDb({
+    agentMessages: () => ({ findOne: () => Promise.resolve(null) }),
+    getConversationWithMessages: async () => ({ conversation, messages: [] }),
+  })
+  installAgentTranscript({ persistAcceptedConversationTurn: async () => ({ isNew: false }) })
+  installPreviewRuntime({
+    resolveConversationChatRuntime: async () => ({
+      runtime: 'claude-code',
+      endpoint: { url: 'wss://openab.local/acp', authKey: 'k' },
+    }),
+  })
+  installPreviewTurn({ runClaudeCodePreviewChatTurn: async () => {} })
+  try {
+    for (const item of [
+      queued('typed-input', true),
+      queued('crop-input', false, true),
+      queued('other-input', false),
+    ]) {
+      let released = false
+
+      await launchQueuedChatTurn(conversation, item, () => {
+        released = true
+      })
+      await settled(() => released)
+    }
+    expect(stop.mock.calls).toEqual([[conversation], [conversation]])
+  } finally {
+    stop.mockRestore()
+    agentRuns.delete(`${OWNER}:stream-crop-input`)
+    agentRuns.delete(`${OWNER}:stream-typed-input`)
+    agentRuns.delete(`${OWNER}:stream-other-input`)
+    installAgentDb()
+    installAgentTranscript()
+    installPreviewRuntime()
+    installPreviewTurn()
+  }
 })

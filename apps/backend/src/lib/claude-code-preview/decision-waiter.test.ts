@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { RunHandoff } from '@/lib/lifecycle'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
@@ -127,6 +128,26 @@ describe('preview decision waiter', () => {
 
     expect(await waiting).toEqual({ timedOut: true, reason: 'aborted' })
     expect(await listPendingPreviewWaits('u1', 's1')).toEqual([])
+  })
+
+  test('a turn handed to the next server leaves its request, and any answer, for that server', async () => {
+    const wait = await registerPreviewWait({
+      userId: 'u1',
+      sessionId: 's1',
+      kind: 'agent-permission',
+      ref: 'tool-call-handed-off',
+    })
+    const handoff = new AbortController()
+    const waiting = awaitPreviewDecision({ ...wait, pollMs: 5, signal: handoff.signal })
+
+    handoff.abort(new RunHandoff('backend shutdown'))
+
+    expect(await waiting).toEqual({ timedOut: true, reason: 'aborted' })
+    expect(await listPendingPreviewWaits('u1', 's1')).toHaveLength(1)
+    expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(true)
+    expect(await awaitPreviewDecision({ ...wait, pollMs: 5 })).toMatchObject({
+      decision: { payload: { decision: 'approved' } },
+    })
   })
 
   test('a stop wins over an approval that raced it', async () => {

@@ -6,6 +6,7 @@ import { act, createElement } from 'react'
 
 import type { MailOp } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard, FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
+import type { AnyProjectOperation } from '../../../shared/mexerica/project-folders'
 
 const dom = new Window()
 
@@ -27,16 +28,20 @@ const asks: MailOp[] = []
 let items: FollowUpCard[] = []
 let supported = false
 let managed = false
+let ownReplyDecisionLinks = false
 let holdRetry: Promise<void> | undefined
 let emailNotices = true
 let failList = false
+let detailSource: typeof source
 
 beforeEach(() => {
   supported = true
   managed = false
+  ownReplyDecisionLinks = false
   emailNotices = true
   failList = false
   items = []
+  detailSource = source
 })
 
 const source = {
@@ -50,6 +55,8 @@ const source = {
   text: 'Fictitious source.',
   blockedImages: 0,
 }
+const projectId = '11111111-1111-4111-8111-111111111111'
+const decisionId = '22222222-2222-4222-8222-222222222222'
 
 Object.assign(dom, {
   api: {
@@ -65,6 +72,7 @@ Object.assign(dom, {
             providers: ['gmail'],
             followUps: supported,
             managedFollowUps: managed,
+            ...(ownReplyDecisionLinks ? { ownReplyDecisionLinks: true } : {}),
           },
         }
       if (op.kind === 'message') return { message: source }
@@ -76,7 +84,8 @@ Object.assign(dom, {
 
         return { items, emailNotices }
       }
-      if (body.action === 'detail') return { ok: true, current: true, source, state: 'pending' }
+      if (body.action === 'detail')
+        return { ok: true, current: true, source: detailSource, state: 'pending' }
       if (body.action === 'retry') {
         await holdRetry
         items = items.map((item) =>
@@ -93,11 +102,41 @@ Object.assign(dom, {
 
       return { ok: true }
     },
+    mexericaProjects: async (_team: string, op: AnyProjectOperation) => {
+      const results = {
+        capabilities: { projects: 1, projectDecisions: 1 },
+        list: {
+          projects: [
+            {
+              id: projectId,
+              name: 'Campaign',
+              folder: 'Mexerica/campaign',
+              repos: [],
+              revision: 1,
+            },
+          ],
+        },
+        decisions: {
+          items: [{ id: decisionId, current: { text: 'Campaign delivery', version: 2 } }],
+        },
+      }
+
+      if (op.kind === 'capabilities' || op.kind === 'list' || op.kind === 'decisions')
+        return { ok: true, value: results[op.kind] }
+      throw new Error('Unexpected project request')
+    },
   },
 })
 const { createRoot } = await import('react-dom/client')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
 const { FollowUps } = await import('./FollowUps')
+const person = {
+  id: scope.userId,
+  name: 'Test account',
+  email: source.from[0]!.address,
+  username: 'me',
+}
 const date = '2030-01-20T17:00:00Z'
 const held: FollowUpCard = {
   accountId: 'a',
@@ -126,7 +165,15 @@ async function mount(compact = false, sessionId?: string, offer?: FollowUpIntent
   document.body.append(node)
   const root = createRoot(node)
 
-  await act(async () => root.render(createElement(FollowUps, { scope, compact, sessionId, offer })))
+  await act(async () =>
+    root.render(
+      createElement(
+        CurrentUserContext.Provider,
+        { value: person },
+        createElement(FollowUps, { scope, compact, sessionId, offer }),
+      ),
+    ),
+  )
   await settle()
   await settle()
 
@@ -150,6 +197,149 @@ test('an older server never receives a follow-up request', async () => {
       asks.map((op) => op.kind),
       ['state'],
     )
+  } finally {
+    await view.close()
+  }
+})
+
+test('the own reply form links a decision only when its server supports the link', async () => {
+  const { followUpRequest } = await import('../../../shared/mexerica/mail-follow-ups')
+  const { Schedule } = await import('./FollowUpSchedule')
+  const choose = async (label: string, option: string) => {
+    const trigger = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+
+    assert.ok(trigger)
+    await act(async () => trigger.click())
+    const selected = Array.from(document.querySelectorAll<HTMLElement>('[role=option]')).find(
+      (item) => item.textContent === option,
+    )
+
+    assert.ok(selected)
+    await act(async () => selected.click())
+    await settle()
+  }
+
+  for (const supported of [false, true]) {
+    ownReplyDecisionLinks = supported
+    managed = true
+    queryClient.clear()
+    asks.length = 0
+    const node = document.createElement('div')
+
+    document.body.append(node)
+    const root = createRoot(node)
+
+    try {
+      await act(async () =>
+        root.render(
+          createElement(
+            CurrentUserContext.Provider,
+            { value: person },
+            createElement(Schedule, {
+              scope,
+              message: {
+                ...source,
+                from: source.to,
+                to: source.from,
+                read: true,
+                answered: false,
+                date,
+                starred: false,
+                hasAttachments: false,
+                attachments: [],
+                truncated: false,
+                replyTo: [],
+              },
+              address: person.email,
+              peer: source.to[0]!.address,
+              mine: true,
+              managed: true,
+              intent: {
+                action: 'prepare',
+                mode: 'mine',
+                localTime: '2030-01-20T17:00',
+                timeZone: 'UTC',
+              },
+              close: () => {},
+            }),
+          ),
+        ),
+      )
+      await settle()
+      assert.equal(Boolean(document.querySelector('button[aria-label="Project"]')), supported)
+      if (supported) {
+        await choose('Project', 'Campaign')
+        await choose('Decision', 'Campaign delivery')
+      }
+      const consent = document.querySelector<HTMLInputElement>('input[type=checkbox]')
+
+      assert.ok(consent)
+      await act(async () => consent.click())
+      const confirm = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Confirm',
+      )
+
+      assert.ok(confirm && !confirm.disabled)
+      await act(async () => confirm.click())
+      const saves = asks.filter((op) => op.kind === 'followUps' && op.body.action === 'save')
+
+      assert.equal(saves.length, 1)
+      const request = saves[0]
+
+      assert.ok(request?.kind === 'followUps')
+      const body = followUpRequest(request.body)
+
+      assert.ok(body.action === 'save')
+      assert.equal(body.mode, 'mine')
+      assert.equal(body.dueAt, new Date(date).toISOString())
+      assert.deepEqual(
+        body.decisionLink,
+        supported ? { projectId, decisionId, version: 2 } : undefined,
+      )
+    } finally {
+      await act(async () => root.unmount())
+      node.remove()
+      queryClient.clear()
+    }
+  }
+})
+
+test('opening a reminder clears a project link revoked after the list loaded', async () => {
+  managed = true
+  ownReplyDecisionLinks = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  items = [
+    {
+      ...held,
+      mode: 'mine',
+      reference: undefined,
+      linkedDecision: { projectId, decisionId, version: 2 },
+      decisionNeedsReview: true,
+    },
+  ]
+  const view = await mount()
+
+  try {
+    assert.match(view.node.textContent ?? '', /Check deadline/)
+    const opener = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup=dialog]')
+
+    assert.ok(opener)
+    await act(async () => opener.click())
+    await settle()
+    const dialog = document.querySelector('[role=dialog]')
+    const edit = Array.from(dialog?.querySelectorAll('button') ?? []).find(
+      (button) => button.textContent === 'Edit',
+    )
+
+    assert.match(dialog?.textContent ?? '', /Fictitious source/)
+    assert.doesNotMatch(view.node.textContent ?? '', /Check deadline/)
+    assert.ok(edit)
+    await act(async () => edit.click())
+    await settle()
+    const project = document.querySelector('button[aria-label="Project"]')
+
+    assert.equal(project?.textContent, 'None')
+    assert.equal(document.querySelector('button[aria-label="Decision"]'), null)
   } finally {
     await view.close()
   }

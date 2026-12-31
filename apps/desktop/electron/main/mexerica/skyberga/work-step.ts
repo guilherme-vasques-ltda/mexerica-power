@@ -37,10 +37,13 @@ export type WorkStep = (
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
   saveAs?: string
+  chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
+  /** It types in, edits or commits a name being edited in Finder. */
+  name?: true
   /** Scrolls on until the person pauses it or the page ends. */
   keepsGoing: boolean
 }
@@ -59,14 +62,20 @@ function placeOf(direct: LiveDirectStep): string | null {
 export const saves = ({ direct, saveAs }: Pick<WorkStep, 'direct' | 'saveAs'>) =>
   !!saveAs || (direct?.action === 'keys' && savesWith(direct.keys))
 
-const returns = (direct: LiveDirectStep | null) =>
+export const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
 export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
 
+export const opens = ({ direct }: WorkStep) =>
+  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))
+
+/** It only lands in the very window it was planned for. */
+export const needsPlace = (step?: WorkStep) =>
+  !!step && (!!step.chooseDesktop || goesOut(step) || editsDraft(step))
 
 const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
 const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
@@ -79,6 +88,21 @@ const EDIT_TEXT = [
 ]
 
 export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
+export const unmarkedMailShortcut = ({ direct, said }: WorkStep) =>
+  direct?.action === 'keys' && said.ends === undefined && MAIL_SEND.includes(direct.keys)
+
+export function ordinaryShortcut(step: WorkStep, direct: LiveDirectStep): WorkStep {
+  return {
+    ...step,
+    direct,
+    selector: null,
+    step: null,
+    ends: null,
+    marked: false,
+    mark: step.mark && step.said.what ? { ...step.mark, ends: null } : null,
+  }
+}
 
 /** A shortcut or a button's own name can also identify a step that must wait. */
 function endingOf(
@@ -138,15 +162,7 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
 
   if (!ordinary && !draft) return step
 
-  return {
-    ...step,
-    direct: draft ? { ...direct, draft } : direct,
-    selector: null,
-    step: null,
-    ends: null,
-    marked: false,
-    mark: mark && said.what ? { ...mark, ends: null } : null,
-  }
+  return ordinaryShortcut(step, draft ? { ...direct, draft } : direct)
 }
 
 function readStep(value: unknown, place: string | null): WorkStep | null {

@@ -1,7 +1,7 @@
 // Whether something still needs a computer from Mexerica, so it must not pause now: a queued
 // message, a reply being prepared, a schedule about to fire, and what each of its agents says of
 // itself (a turn, an approval someone has to give, a task left running). What cannot be read
-// counts as work, unlike boxBusy, which only delays an update.
+// counts as work, as boxBusy does before a pause.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { onDevice } from '@/lib/agent/deliver-waiting-answers'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
@@ -42,9 +42,12 @@ const sessionsOn = ({ userId, deviceId }: AgentDevice): Promise<Session[]> =>
     })
     .toArray()
 
-/** A card the person can still answer, also after the agent's own wait for it ended. */
+/**
+ * An agent waiting for an answer right now. Once its wait timed out the answer comes as a new
+ * message, which wakes the computer, so the card alone does not keep it on.
+ */
 const awaitsApproval = ({ approvalCards }: Session) =>
-  approvalCards?.some(({ status }) => status === 'waiting' || status === 'timed_out')
+  approvalCards?.some(({ status }) => status === 'waiting')
 
 async function running(sessions: Session[]): Promise<Work | undefined> {
   if (sessions.some(({ userId, sessionId }) => localSessionHasWork(userId, sessionId)))

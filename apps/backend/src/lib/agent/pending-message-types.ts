@@ -39,6 +39,8 @@ export type QueuedChatTurn = {
   signedIn?: true
   /** A verified composer send with text, eligible to close decision cards. */
   composer?: true
+  /** Mexerica: the same send with only a file or a crop: it too drops what Skyberga had left. */
+  filesOnly?: true
 }
 
 import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'

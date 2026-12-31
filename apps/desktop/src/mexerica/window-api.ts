@@ -21,6 +21,7 @@ import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
+import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
@@ -45,6 +46,7 @@ import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silenc
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
+import type { PreviewWatchApi } from '../../shared/mexerica/preview-watch'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
@@ -159,6 +161,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = BrowserProfilesApi &
+  UsageDataWindowApi &
   SealedWindowApi &
   PluginComponentsWindowApi &
   MailWindowApi &
@@ -196,6 +199,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
     ): Promise<{ minutes: number }>
   } & GmailReviewWindowApi &
   ShowOnScreenWindowApi &
+  PreviewWatchApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   BotInitiativeWindowApi &

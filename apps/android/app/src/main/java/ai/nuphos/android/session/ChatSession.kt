@@ -410,6 +410,9 @@ class ChatSession(
     internal val offline = OfflineSends.chat(token, teamId, sessionId)
     /** The chat shows what an earlier launch kept, and the connection failed when it was read again. */
     private var readLost by mutableStateOf(false)
+    private var cut = false
+    /** Mexerica: on screen are only the words this device kept, and the server could not be read. */
+    val showsOnlyWords get() = fromDevice && readLost && cut
     /** A message sent now stays on this device and goes by itself later (MEP-725). */
     private val keepsSends get() = offline?.keeps(readLost) == true && permissions.writable && !isArchived && !isChannel && !movingAgent &&
         uploadDraft == null && (!submissionPending || submissionAccepted)
@@ -543,7 +546,7 @@ class ChatSession(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
-            if (fromDevice && offline?.supported == true && connectionLost(e)) { readLost = true; return }
+            if (fromDevice && connectionLost(e)) { readLost = true; return }
             val refused = e is NuphosApi.Failure.Http && e.code in setOf(403, 404)
             if (refused) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(token, sessionId) }
@@ -551,7 +554,9 @@ class ChatSession(
                 if (fromDevice) { fromDevice = false; messages = emptyList(); lastSyncedSignature = signature() }
             }
             draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || refused
-            loadError = e.message
+            // Nothing of it is kept here (Mexerica): the idle poll opens it once the connection is back.
+            readLost = !fromDevice && connectionLost(e)
+            loadError = if (readLost) Words(R.string.mexerica_kept_needs_connection) else e.message
             loaded = true
         }
     }
@@ -590,6 +595,7 @@ class ChatSession(
         messages = detail.messages
         loaded = true
         fromDevice = true
+        cut = detail.mexericaCut
         // What the server sent is never written back to it.
         lastSyncedSignature = signature()
     }
@@ -753,8 +759,8 @@ class ChatSession(
         }
     }
 
-    private fun connectionLost(e: Throwable) = e is java.io.IOException || e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout ||
-        e is NuphosApi.Failure.Offline || e is NuphosApi.Failure.Unreachable || e is NuphosApi.Failure.TimedOut
+    private fun connectionLost(e: Throwable) = ai.nuphos.android.mexerica.keptchats.KeptChats.needsConnection(e) ||
+        e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout
 
     /** Leaves [submission] on this device until the server takes it. [sent] is the turn that may already have carried it. */
     private fun keepOffline(submission: ComposerSubmission, transfer: AttachmentTransfers.Intent? = null, id: String = newId(), sent: TurnOptions? = null): Boolean {
@@ -2065,7 +2071,7 @@ class ChatSession(
     }
 
     suspend fun syncTranscriptNow() {
-        if (!canManage || isNative || serverOwnedTranscript || messages.isEmpty()) return
+        if (!canManage || fromDevice || isNative || serverOwnedTranscript || messages.isEmpty()) return
         // Writing this list back would replace messages on the server that this app can't read.
         if (messages.any { it.isUnreadable }) return
         val sig = signature()

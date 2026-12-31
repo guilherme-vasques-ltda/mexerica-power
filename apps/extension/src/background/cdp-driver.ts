@@ -16,6 +16,7 @@ import {
   verdictScript,
 } from './action-guard'
 import {
+  BY_HAND_FIELD,
   PROTECTED_FIELD,
   SHOWN_NAME,
   actionLock,
@@ -178,16 +179,7 @@ async function evalInIsolated<T>(tabId: number, expression: string): Promise<T> 
 }
 
 const SNAPSHOT_SCRIPT = `(() => {
-  const SENS = /(pass(word|wd)?|secret|token|otp|totp|2fa|cvv|cvc|card|pin\\b)/i;
-  const AUTO = new Set(['current-password','new-password','one-time-code','cc-number','cc-csc','cc-exp']);
-  const isSens = (el) => {
-    const t = (el.getAttribute('type') || '').toLowerCase();
-    if (t === 'password' || t === 'hidden') return true;
-    const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-    if (ac && ac.split(/\\s+/).some(x => AUTO.has(x))) return true;
-    const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-    return Boolean(meta && SENS.test(meta));
-  };
+  const isSens = ${BY_HAND_FIELD};
   const map = new Map();
   const nodes = document.querySelectorAll('a[href],button,input,textarea,select,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="switch"],[contenteditable="true"]');
   const elements = [];
@@ -350,11 +342,7 @@ async function resolveTargetPoint(
       `(() => {
         const el = document.elementFromPoint(${Math.round(x)}, ${Math.round(y)});
         if (!el) return { sensitive: false };
-        const t = (el.getAttribute('type') || '').toLowerCase();
-        const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-        const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-        const sens = t === 'password' || /current-password|new-password|one-time-code|cc-/.test(ac) || /(pass(word|wd)?|secret|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
-        return { sensitive: sens };
+        return { sensitive: ${BY_HAND_FIELD}(el) };
       })()`,
     )
 
@@ -391,10 +379,7 @@ function locateRef(tabId: number, ref: string): Promise<LocatedRef> {
       if (!el || !el.isConnected) return { ok: false, error: 'Element ref is stale; run look again.' };
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const r = el.getBoundingClientRect();
-      const t = (el.getAttribute('type') || '').toLowerCase();
-      const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-      const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-      const sens = t === 'password' || /current-password|new-password|one-time-code|cc-/.test(ac) || /(pass(word|wd)?|secret|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
+      const sens = ${BY_HAND_FIELD}(el);
       const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2);
       let hit = document.elementFromPoint(x, y);
       if (hit?.hasAttribute('data-mexerica-overlay')) {
@@ -447,15 +432,7 @@ export async function stillHolds(tabId: number, field: Watched): Promise<boolean
 }
 
 async function focusIsSensitive(tabId: number): Promise<boolean> {
-  return evalInIsolated<boolean>(
-    tabId,
-    `(() => {
-      const el = document.activeElement;
-      if (!el) return false;
-      const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-      return el.type === 'password' || /current-password|new-password|one-time-code|cc-/.test(el.getAttribute('autocomplete') || '') || (el.matches('input,textarea') && /(pass(word|wd)?|secret|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta));
-    })()`,
-  )
+  return evalInIsolated<boolean>(tabId, `${BY_HAND_FIELD}(document.activeElement)`)
 }
 
 /** Says which protected step an action would take, or null when it may just run. */
@@ -478,6 +455,8 @@ export async function lockForAction(
   const facts = await evalInIsolated<ActionFacts>(tabId, readFactsScript(action))
 
   checkedTabs.set(tabId, {})
+  // No yes covers it, so there is nothing to ask.
+  if (facts.byHand) return { kind: 'password', label: '', amounts: [], unverified: true }
   const kind = actionLock(action, facts)
 
   if (!kind) {

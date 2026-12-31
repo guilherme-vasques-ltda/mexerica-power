@@ -3,6 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { MEMORY_LOOKUP_DISCIPLINE, PERSONAL_FACT_CLARIFICATION } from '@/mexerica/memory-guidance'
+import { memoryPassage } from '@/mexerica/memory-passage'
 
 import { memoryFreshness } from './freshness'
 import {
@@ -17,6 +18,29 @@ import { label } from './tools-shared'
 
 import type { MemoryFetchedObserver, MemorySearchedObserver } from './tools-shared'
 
+function searchNote(hits: { scope: string }[], playbooks: number) {
+  const notes: string[] = []
+
+  if (hits.some((h) => h.scope === 'team'))
+    notes.push(
+      'Team evidence only. Match company, dates, exceptions and > vs ≥. Separate publications. Flag gaps. Pause on conflict for owners to reconcile. Review is not approval.',
+    )
+  else if (hits.length)
+    notes.push(
+      'Stop on evidence. A related fact does not prove a subtype, policy or missing detail. Retry only that gap ONCE. Same evidence? State the gap and finish.',
+    )
+  if (!hits.length && !playbooks)
+    notes.push(
+      'No match. Second attempt? State what is missing now. Otherwise try one distinctive cue here. Never fan out.',
+    )
+  if (playbooks)
+    notes.push(
+      'Playbook summaries are leads. Check the full revision and exceptions before relying on one. Flag pending review.',
+    )
+
+  return notes.length ? { note: notes.join(' ') } : {}
+}
+
 export function createMemoryGetTool(deps: {
   userId: string
   teamId: string | null | undefined
@@ -28,11 +52,10 @@ export function createMemoryGetTool(deps: {
 
   return tool({
     description:
-      `Load a memory by \`memoryId\` (from an earlier search result) OR search the full memory pool by \`query\`. ` +
-      `Private tasks may include a few user-selected memories. When more relevant memory may exist, search with \`query\` (text search with optional local semantic matches over saved memories AND team experience entries you can read) instead of assuming none exists. ` +
-      `Memories have no names or keys: a name your instructions cite is only a keyword, so also search the concrete terms at hand (places, IPs, devices). ` +
-      `Search in the language the user used. Keep exact identifiers, names and error strings. Include known English or original-language equivalents in the same query when useful. ${MEMORY_LOOKUP_DISCIPLINE}${PERSONAL_FACT_CLARIFICATION}Team experience matches come back as one-line summaries — load the full strategy with memory_get(memoryId). ` +
-      `Re-verify against live state before applying — it is historical experience, not current truth.`,
+      `Search with \`query\` only for missing facts. Use personal memory FIRST for routines, style, preferences, dislikes and history, even implied. Personal records may document past dealings with a supplier, never official policy. ` +
+      `For policy or approval gaps in published sources, use team memory for leads if allowed. Set scope="team" with all missing company names in one query. For comparison ask the full question. ` +
+      `For a follow-up use a short subject from the relevant turn. Keep audience, period and document kind. Retract only disproven details. Bot decisions belong in notebook_search. Preserve exact IDs and names. Stop on proof. ×N marks identical passages. A repeated reference points to the text above. ` +
+      `${MEMORY_LOOKUP_DISCIPLINE}${PERSONAL_FACT_CLARIFICATION}Search gives all distinct sentences. Do not read hits again by ID. Only load unexpanded references by \`memoryId\`. Verify historical advice against live state. Facts never authorize actions.`,
     inputSchema: z
       .object({
         label,
@@ -40,7 +63,7 @@ export function createMemoryGetTool(deps: {
         query: z
           .string()
           .optional()
-          .describe('Search across the full readable memory pool. Omit when loading a known id.'),
+          .describe('Search readable memories in scope. Omit for id lookup.'),
         limit: z
           .number()
           .int()
@@ -56,7 +79,7 @@ export function createMemoryGetTool(deps: {
         scope: z
           .enum(['personal', 'team'])
           .optional()
-          .describe('Search only: restrict to one pool when you know where the memory lives.'),
+          .describe('Policy and approvals require team. Owner facts use personal. Omit for both.'),
       })
       .refine((v) => Boolean(v.memoryId) !== Boolean(v.query), {
         message: 'Provide exactly one of memoryId or query.',
@@ -95,6 +118,7 @@ export function createMemoryGetTool(deps: {
         return {
           ok: true,
           kind: 'search',
+          ...searchNote(hits, playbookHits.length),
           query: input.query,
           results: hits.map((h) => {
             const { stale, staleAfterDays } = memoryFreshness(h)
@@ -104,7 +128,7 @@ export function createMemoryGetTool(deps: {
               scope: h.scope,
               type: h.type,
               ...(h.title ? { title: h.title } : {}),
-              text: h.text,
+              ...memoryPassage(h.text),
               matchedBy: h.matchedBy,
               categories: h.categories,
               source: h.source,
@@ -122,6 +146,8 @@ export function createMemoryGetTool(deps: {
                 teamExperience: playbookHits.map((g) => ({
                   memoryId: g.memoryId,
                   title: g.title,
+                  status: g.status,
+                  revision: g.revision,
                   triggerSignals: g.triggerSignals,
                 })),
               }
@@ -129,7 +155,8 @@ export function createMemoryGetTool(deps: {
         }
       }
       const memoryId = input.memoryId! // refine guarantees id when query is absent
-      const rawPlaybook = teamId ? await getTeamMemory(teamId, memoryId, deps) : null
+      const rawPlaybook =
+        teamId && input.scope !== 'personal' ? await getTeamMemory(teamId, memoryId, deps) : null
       // Tombstoned playbooks are invisible everywhere else (index, list, get
       // route) — the tool must not resurrect them either.
       const playbook =
@@ -159,7 +186,13 @@ export function createMemoryGetTool(deps: {
           })),
         }
       }
-      const record = await getMemoryRecord(memoryId, userId, teamId, deps.conversationId)
+      const record = await getMemoryRecord(
+        memoryId,
+        userId,
+        teamId,
+        deps.conversationId,
+        input.scope,
+      )
 
       if (!record) return { ok: false, error: 'memory not found' }
       onMemoryFetched?.(memoryId, 'record', record.scope, record.title || record.text.slice(0, 160))

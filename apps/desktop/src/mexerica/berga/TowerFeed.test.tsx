@@ -253,6 +253,30 @@ test('Retry waits while the tower is loading again', async () => {
   }
 })
 
+test('the narrow feed shows simultaneous work and questions without hiding overall progress', async () => {
+  requests.push({
+    id: 'campaign',
+    title: 'Campaign',
+    originSessionId: 'origin',
+    status: 'attention',
+    canStop: true,
+    createdAt: '',
+    steps: [{ status: 'running' }, { status: 'attention' }, { status: 'pending' }],
+  })
+  const view = await render()
+  const row = view.q('[data-feed-row="request:campaign"]')[0]
+
+  assert.match(row.textContent ?? '', /1 in progress · 1 waiting/)
+  assert.match(row.textContent ?? '', /0 of 3 steps/)
+  const button = row.querySelector('button[aria-describedby]')
+
+  assert.ok(button)
+  assert.ok(button.getAttribute('aria-describedby'))
+  await click(button)
+  assert.deepEqual(view.opened, ['origin'])
+  await view.unmount()
+})
+
 test('one limit note on the right request, gone on resume, questions take precedence', async () => {
   const step = { status: 'running', usageHeld: true }
   const request = {

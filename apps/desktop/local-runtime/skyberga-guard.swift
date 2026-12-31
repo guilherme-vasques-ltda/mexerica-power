@@ -4,6 +4,7 @@ import ApplicationServices
 import Carbon
 import Darwin
 import Foundation
+import Security
 
 private let milliseconds: UInt64 = 1_000_000
 private func monotonicNow() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
@@ -30,7 +31,7 @@ private struct Scope: Equatable {
     }
 }
 
-private struct ProcessIdentity: Equatable {
+private struct ProcessIdentity: Hashable {
     let pid: pid_t
     let startSeconds: UInt64
     let startMicroseconds: UInt64
@@ -47,6 +48,31 @@ private struct ProcessIdentity: Equatable {
     }
 
     var alive: Bool { Self.find(pid)?.identity == self }
+}
+
+// Apple's note and document apps, where a window's title is the person's own words.
+private let noteApps: Set<String> = ["com.apple.Notes", "com.apple.TextEdit"]
+private var appleProofs: [ProcessIdentity: (identifier: String, signed: Bool)] = [:]
+
+/// Whether this run of an app is signed by Apple itself under exactly this identifier. Asked once per
+/// process and start time, and only while a window is read, never from the event tap.
+private func signedByApple(_ identifier: String, _ process: ProcessIdentity) -> Bool {
+    if let proof = appleProofs[process], proof.identifier == identifier { return proof.signed && process.alive }
+    var code: SecCode?
+    var requirement: SecRequirement?
+    let signed = SecRequirementCreateWithString("identifier \"\(identifier)\" and anchor apple" as CFString,
+                                                [], &requirement) == errSecSuccess
+        && SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: process.pid] as CFDictionary,
+                                          [], &code) == errSecSuccess
+        && code.map { SecCodeCheckValidity($0, [], requirement) == errSecSuccess } == true
+    // The PID may have passed to another process: the answer only counts for the one that started then.
+    guard process.alive else { return false }
+    appleProofs[process] = (identifier, signed)
+    return signed
+}
+
+private func provenNoteApp(_ bundle: String, _ process: ProcessIdentity) -> Bool {
+    noteApps.contains(bundle) && signedByApple(bundle, process)
 }
 
 private struct Hud {
@@ -80,6 +106,8 @@ private struct PointingChord {
     /// Something was already picked with these keys down: they have to go up to start again.
     var spent = false
     var from: CGPoint?
+    var window: PointWindow?
+    var raise: PointRaise?
     var on: Bool { held || aiming }
 
     func matches(_ flags: CGEventFlags, _ chord: CGEventFlags) -> Bool {
@@ -105,16 +133,27 @@ private struct PointingChord {
         started = nil
         held = false
         spent = false
-        if ended { from = nil }
+        if ended {
+            from = nil
+            window = nil
+            cancelRaise()
+        }
         return ended
     }
 
+    mutating func cancelRaise() {
+        raise?.cancel()
+        raise = nil
+    }
+
     /// Picked, or given up: the keys that are still down no longer count.
-    mutating func finish() {
+    mutating func finish(raising: Bool = false) {
         spent = started != nil
         held = false
         aiming = false
         from = nil
+        window = nil
+        if !raising { cancelRaise() }
     }
 
     /// From where the button went down to `point`. Too small an area is a click, so nil. A long and
@@ -266,7 +305,14 @@ private final class SkybergaGuard {
                 gesture("begin")
             }
             pointing.from = point
-            DispatchQueue.global(qos: .userInitiated).async { bringForward(point) }
+            pointing.cancelRaise()
+            let hit = pointWindow(at: point)
+            pointing.window = hit
+            if let hit, hit.raise {
+                let raise = PointRaise()
+                pointing.raise = raise
+                DispatchQueue.global(qos: .userInitiated).async { bringForward(hit, raise) }
+            }
             return true
         }
         guard let from = pointing.from else { return false }
@@ -274,13 +320,19 @@ private final class SkybergaGuard {
             ["region": ["x": rect.minX, "y": rect.minY, "width": rect.width, "height": rect.height]]
         }
         if type == .leftMouseDragged {
-            if let rect = pointing.area(to: point) { gesture("drag", box(rect)) }
+            if let rect = pointing.area(to: point), let window = pointing.window {
+                gesture("drag", box(rect).merging(window.fields) { a, _ in a })
+            }
             return true
         }
         guard type == .leftMouseUp else { return false }
         let rect = pointing.area(to: point)
-        pointing.finish()
-        gesture("pick", rect.map(box) ?? ["at": ["x": from.x, "y": from.y]])
+        let window = pointing.window
+        pointing.finish(raising: window != nil)
+        if let window {
+            let aim = rect.map(box) ?? ["at": ["x": from.x, "y": from.y]]
+            gesture("pick", aim.merging(window.fields) { a, _ in a })
+        } else { gesture("miss") }
         return true
     }
 
@@ -364,6 +416,7 @@ private final class SkybergaGuard {
     func tapLost() {
         tapHealthy = false
         _ = pointing.reset()
+        pointing.finish()
         health()
         event("tapLost", "eventTap")
     }
@@ -682,30 +735,89 @@ func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
         abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
 }
 
-/// The click never reaches the app, so a window that was behind comes to the front from here.
-func bringForward(_ point: CGPoint) {
-    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] else { return }
-    let ordinary = rows.filter { $0[kCGWindowLayer as String] as? Int == 0 }
-    func frame(_ row: [String: Any]) -> CGRect? {
-        (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+private struct PointWindow {
+    let id: CGWindowID
+    let pid: pid_t
+    let bounds: CGRect
+    let raise: Bool
+
+    var fields: [String: Any] { ["window": ["windowId": Int(id), "appPid": Int(pid)]] }
+}
+
+private final class PointRaise {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var active: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !cancelled
     }
-    guard let index = ordinary.firstIndex(where: { frame($0)?.contains(point) == true }),
-          let bounds = frame(ordinary[index]), let pid = ordinary[index][kCGWindowOwnerPID as String] as? pid_t,
-          index > 0 || NSWorkspace.shared.frontmostApplication?.processIdentifier != pid else { return }
-    let app = AXUIElementCreateApplication(pid)
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+}
+
+private struct WindowRow {
+    let id: CGWindowID
+    let pid: pid_t
+    let bounds: CGRect
+}
+
+/// The window a press belongs to, with the rows from front to back. What the front app draws over
+/// its focused window, such as a balloon, stands for that window, as in the look at the screen.
+private func pressedWindow(_ rows: [WindowRow], at point: CGPoint, front: pid_t?,
+                           focused: () -> CGWindowID?) -> PointWindow? {
+    guard let index = rows.firstIndex(where: { $0.bounds.contains(point) }) else { return nil }
+    let hit = rows[index]
+    guard hit.id != kCGNullWindowID, hit.pid > 1 else { return nil }
+    // Accessibility is asked only when the same app has another window under the point.
+    let under = rows.dropFirst(index + 1).filter { $0.pid == hit.pid && $0.bounds.contains(point) }
+    if hit.pid == front, !under.isEmpty, let id = focused(),
+       let window = under.first(where: { $0.id == id }) {
+        return PointWindow(id: window.id, pid: window.pid, bounds: window.bounds, raise: false)
+    }
+    return PointWindow(id: hit.id, pid: hit.pid, bounds: hit.bounds, raise: index > 0 || hit.pid != front)
+}
+
+private func pointWindow(at point: CGPoint) -> PointWindow? {
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return nil }
+    let rows = list.filter { $0[kCGWindowLayer as String] as? Int == 0 }.map { row in
+        WindowRow(id: row[kCGWindowNumber as String] as? CGWindowID ?? kCGNullWindowID,
+                  pid: row[kCGWindowOwnerPID as String] as? pid_t ?? 0,
+                  bounds: (row[kCGWindowBounds as String] as? NSDictionary)
+                      .flatMap { CGRect(dictionaryRepresentation: $0) } ?? .null)
+    }
+    let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    return pressedWindow(rows, at: point, front: front) {
+        keyWindow(list, bounded: true)?[kCGWindowNumber as String] as? CGWindowID
+    }
+}
+
+/// The click never reaches the app, so a window that was behind comes to the front from here.
+private func bringForward(_ target: PointWindow, _ raise: PointRaise) {
+    guard raise.active else { return }
+    let app = AXUIElementCreateApplication(target.pid)
     AXUIElementSetMessagingTimeout(app, 0.3)
     var value: AnyObject?
     if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
-       let window = (value as? [AXUIElement])?.first(where: { axFrame($0).map { sameFrame($0, bounds) } == true }) {
+       raise.active,
+       let window = (value as? [AXUIElement])?.first(where: { raise.active && axFrame($0).map { sameFrame($0, target.bounds) } == true }),
+       raise.active {
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
     }
-    AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+    if raise.active { AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue) }
 }
 
 // Tells one tab from another while a crop waits. It compares what the browser itself gives for each
 // page of the window, the element and the whole address, and only a number leaves this process. The
 // number is new when anything differs, when the window could not be read and in every new process.
+// Steps get the element and the address apart, remembered for each window: a window that could not
+// be read, or another one read meanwhile, says nothing about this one.
 private final class TabTrack {
     // Only browsers where another tab was seen to be another element.
     static let browsers: Set<String> = ["com.apple.Safari", "com.google.Chrome"]
@@ -723,14 +835,86 @@ private final class TabTrack {
         last = (window, areas)
         return "\(mark):\(serial)"
     }
+
+    private var pages: [String: (areas: [(AXUIElement, String)], element: Int, address: Int)] = [:]
+    private var turn = 0
+
+    /// "helper:element:address", each part new only when that part of this window changed.
+    func page(_ areas: [(AXUIElement, String)], in window: String) -> String? {
+        guard !areas.isEmpty else { return nil }
+        let old = pages[window]
+        let before = old?.areas ?? []
+        let counted = before.count == areas.count
+        let sameElement = counted && zip(before, areas).allSatisfy { CFEqual($0.0, $1.0) }
+        let sameAddress = counted && zip(before, areas).allSatisfy { $0.1 == $1.1 }
+        turn += 1
+        let element = sameElement ? old?.element ?? turn : turn
+        let address = sameAddress ? old?.address ?? turn : turn
+        pages[window] = (areas, element, address)
+        return "\(mark):\(element):\(address)"
+    }
 }
 private var tabTrack: TabTrack?
+
+private let executionPath =
+    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z"#
+
+/// Without one of these ends the rule cannot match, and a long path would restart it at every step.
+/// Bytes are compared, so a character that joins the dot does not hide the ending.
+private func pathTakesExecution(_ path: String) -> Bool {
+    let notebook = [".ipynb", ".ipynb/"].contains { path.utf8.suffix($0.utf8.count).elementsEqual($0.utf8) }
+    return (notebook || path.hasPrefix("/terminals/")) &&
+        path.range(of: executionPath, options: .regularExpression) != nil
+}
+
+/// This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6.
+private func loopback(_ host: String) -> Bool {
+    if host == "localhost" || host.hasSuffix(".localhost") ||
+        host.range(of: #"^127(?:\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil { return true }
+    var address = in6_addr()
+    guard inet_pton(AF_INET6, host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), &address) == 1
+    else { return false }
+    let bytes = withUnsafeBytes(of: address) { Array($0) }
+    if bytes.dropLast().allSatisfy({ $0 == 0 }) { return bytes[15] == 1 }
+    return bytes.prefix(10).allSatisfy { $0 == 0 } && bytes[10] == 0xff && bytes[11] == 0xff && bytes[12] == 127
+}
+
+/// The path with its "." and ".." steps resolved, as a browser does before reading it.
+private func resolved(_ path: String) -> String {
+    var parts: [Substring] = []
+    for part in path.split(separator: "/", omittingEmptySubsequences: false).dropFirst() {
+        switch part.lowercased().replacingOccurrences(of: "%2e", with: ".") {
+        case "..": _ = parts.popLast()
+        case ".": break
+        default: parts.append(part)
+        }
+    }
+    return "/" + parts.joined(separator: "/")
+}
+
+func pageTakesExecution(_ url: URL) -> Bool {
+    guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+          let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+          let host = components.host?.lowercased().replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
+    else { return false }
+    if host == "colab.research.google.com" { return true }
+    guard loopback(host) else { return false }
+    // Decoded once, with repeated slashes joined; a bad escape keeps the path as written.
+    let written = components.percentEncodedPath
+    let steps = resolved(written)
+    let read = (steps.removingPercentEncoding ?? steps)
+        .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
+    // As written or as read: reading a path another way never drops one already refused as written.
+    return [written, read].contains(where: pathTakesExecution)
+}
 
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
-func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)]) -> [String]? {
+func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
+                  _ takesExecution: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
+    var execution = false
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
@@ -738,6 +922,7 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
     func origin(_ value: AnyObject?) -> String? {
         guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
               let scheme = url.scheme?.lowercased() else { return nil }
+        if !execution { execution = pageTakesExecution(url) }
         if url.absoluteString == "about:blank" { return "about:blank" }
         guard let host = url.host, !host.isEmpty else { return scheme + ":" }
         let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
@@ -795,10 +980,12 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
         met = []
+        execution = false
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
             // Windows are found by their place, so with two of them there it is not known which it is.
             areas = windows.count == 1 ? met : []
+            takesExecution = execution
             return Array(Set(answers.flatMap { $0 })).sorted()
         }
     }
@@ -807,7 +994,8 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
 
 // The window of the front app that takes the keys. A bubble it opened, such as Chrome's offer to
 // translate, is drawn above that window without taking its place.
-func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
+// `bounded` is for the event tap, which must not wait long for an app.
+func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: Any]? {
     guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
           windows.first(where: { $0[kCGWindowLayer as String] as? Int == 0 })?[kCGWindowOwnerPID as String]
             as? Int32 == pid, AXIsProcessTrusted() else { return nil }
@@ -815,8 +1003,11 @@ func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
     AXUIElementSetMessagingTimeout(app, 0.05)
     var value: AnyObject?
     guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
-          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
-          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    let element = unsafeBitCast(value, to: AXUIElement.self)
+    // The app's timeout does not pass on to its window.
+    if bounded { AXUIElementSetMessagingTimeout(element, 0.05) }
+    guard let focused = axFrame(element) else { return nil }
     return windows.first { row in
         guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
               let info = row[kCGWindowBounds as String] as? [String: Any],
@@ -852,18 +1043,21 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         "focused": app.isActive,
         "windowFrame": ["x": x, "y": y, "width": w, "height": h]
     ]
+    if provenNoteApp(bundle, process) { result["noteApp"] = true }
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
     }) {
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
-        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas)
-        if let tab = tabTrack?.number(TabTrack.browsers.contains(bundle) ? areas : [],
-                                      in: "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)") {
-            result["tab"] = tab
-        }
+        var takesExecution = false
+        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
+        let read = TabTrack.browsers.contains(bundle) ? areas : []
+        let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
+        if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
+        if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
         if let pages {
             result["pages"] = pages
+            if takesExecution { result["pageTakesExecution"] = true }
         } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
             result["pageTimedOut"] = true
         }
@@ -955,6 +1149,15 @@ if arguments.first == "--surface" {
     exit(0)
 }
 
+/// Finder edits a name in a window of its own and then answers that no window has the focus. Only
+/// that answer, from Finder by its process, with a plain text field of that process inside the front
+/// window, is read as that field. Mirrors `isNameField` in skyberga-executor.swift.
+private func isNameField(bundle: String?, windowStatus: AXError, samePid: Bool, role: String?,
+                         plain: Bool, secureInput: Bool, field: CGRect?, window: CGRect) -> Bool {
+    bundle == "com.apple.finder" && windowStatus == .noValue && samePid && role == "AXTextField" &&
+        plain && !secureInput && field.map { window.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
 // The control that takes the next key in the admitted front window, for the fixed lock. Role and
 // names only, never AXValue; a secure field is reported by role alone. "control" is a focused
 // control; "none" only when AX answers that nothing is focused (kAXErrorNoValue) or that the
@@ -1018,24 +1221,44 @@ if arguments.first == "--focus" {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
-    guard windowStatus == .success else { try failed(windowStatus) }
-    guard let focusedWindow = element(windowValue), near(frame(focusedWindow), window) else { exit(1) }
-    let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
-    let control: AXUIElement?
-    switch controlStatus {
-    case .success:
-        guard let value = element(controlValue) else { try failed(.failure) }
-        control = CFEqual(value, focusedWindow) ? nil : value
-    case .noValue:
-        control = nil
-    default:
-        try failed(controlStatus)
+    /// The field where Finder edits a name, or nil.
+    func nameField() -> AXUIElement? {
+        guard windowStatus == .noValue, let item = element(read(app, kAXFocusedUIElementAttribute)) else { return nil }
+        var owner: pid_t = 0
+        // A subrole that cannot be read is not the absence of one.
+        let (subrole, _) = copy(item, kAXSubroleAttribute)
+        return isNameField(bundle: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+                           windowStatus: windowStatus,
+                           samePid: AXUIElementGetPid(item, &owner) == .success && owner == pid,
+                           role: read(item, kAXRoleAttribute) as? String,
+                           plain: subrole == .noValue || subrole == .attributeUnsupported,
+                           secureInput: IsSecureEventInputEnabled(), field: frame(item),
+                           window: window) ? item : nil
     }
-    let item = control ?? focusedWindow
+    let named = nameField()
+    let focusedWindow = element(windowValue)
+    let control: AXUIElement?
+    if let named {
+        control = named
+    } else {
+        guard windowStatus == .success else { try failed(windowStatus) }
+        guard let focusedWindow, near(frame(focusedWindow), window) else { exit(1) }
+        let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
+        switch controlStatus {
+        case .success:
+            guard let value = element(controlValue) else { try failed(.failure) }
+            control = CFEqual(value, focusedWindow) ? nil : value
+        case .noValue:
+            control = nil
+        default:
+            try failed(controlStatus)
+        }
+    }
+    guard let item = control ?? focusedWindow else { exit(1) }
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
     guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          control == nil || near(frame(container(item)), window) else { exit(1) }
+          named != nil || control == nil || near(frame(container(item)), window) else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -1047,6 +1270,7 @@ if arguments.first == "--focus" {
                      caption.flatMap { text(read($0, kAXValueAttribute)) ?? text(read($0, kAXTitleAttribute)) }]
             .compactMap { $0 }.joined(separator: " ")
         result = ["focus": kind, "role": role]
+        if named != nil { result["nameField"] = true }
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
@@ -1055,6 +1279,22 @@ if arguments.first == "--focus" {
 }
 
 if CommandLine.arguments.dropFirst().first == "--self-test" {
+    let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
+    let inside = CGRect(x: 103, y: 103, width: 107, height: 30)
+    func names(_ bundle: String? = "com.apple.finder", _ status: AXError = .noValue, samePid: Bool = true,
+               role: String? = "AXTextField", plain: Bool = true, secureInput: Bool = false,
+               field: CGRect? = inside) -> Bool {
+        isNameField(bundle: bundle, windowStatus: status, samePid: samePid, role: role, plain: plain,
+                    secureInput: secureInput, field: field, window: editor)
+    }
+    precondition(names())
+    precondition(!names("com.apple.TextEdit") && !names(nil) && !names(samePid: false))
+    for status in [AXError.success, .cannotComplete, .failure, .apiDisabled, .invalidUIElement, .attributeUnsupported] {
+        precondition(!names("com.apple.finder", status))
+    }
+    precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
+    precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
+    precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
     let tabs = TabTrack()
     let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
@@ -1071,6 +1311,39 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(tabs.number([], in: "v") == nil)
     precondition(!past.contains(tabs.number([(two, "https://a.example/"), (one, "https://a.example/#2")], in: "v")))
     precondition(TabTrack().number([(one, "https://a.example/#1")], in: "w") != first)
+    let page = tabs.page([(one, "https://a.example/1")], in: "w")?.split(separator: ":")
+    precondition(page?.count == 3)
+    // A window that could not be read, and another one read meanwhile, change nothing.
+    precondition(tabs.page([], in: "w") == nil && tabs.page([(two, "https://b.example/")], in: "v") != nil)
+    precondition(tabs.page([(AXUIElementCreateApplication(101), "https://a.example/1")], in: "w")?
+        .split(separator: ":") == page)
+    let moved = tabs.page([(one, "https://a.example/2")], in: "w")?.split(separator: ":")
+    precondition(moved?[1] == page?[1] && moved?[2] != page?[2])
+    let other = tabs.page([(two, "https://a.example/2")], in: "w")?.split(separator: ":")
+    precondition(other?[1] != moved?[1] && other?[2] == moved?[2])
+    var reads = 0
+    func row(_ id: CGWindowID, _ pid: pid_t, _ x: CGFloat, _ width: CGFloat) -> WindowRow {
+        WindowRow(id: id, pid: pid, bounds: CGRect(x: x, y: 0, width: width, height: 100))
+    }
+    func choose(_ rows: [WindowRow], _ x: CGFloat, front: pid_t = 7, focused: CGWindowID? = 1) -> PointWindow? {
+        pressedWindow(rows, at: CGPoint(x: x, y: 50), front: front) {
+            reads += 1
+            return focused
+        }
+    }
+    // A balloon (2) over the focused window (1), one of the same app behind (3) and another app's (4).
+    let stacked = [row(2, 7, 100, 50), row(1, 7, 0, 300), row(3, 7, 250, 200), row(4, 8, 400, 200)]
+    let balloon = choose(stacked, 120)
+    precondition(balloon?.id == 1 && balloon?.raise == false && reads == 1)
+    precondition(choose(stacked, 120, focused: nil)?.id == 2) // The read failed.
+    precondition(choose(stacked, 120, focused: 2)?.id == 2) // It is the one focused, such as a sheet.
+    precondition(choose(stacked, 120, front: 8)?.id == 2 && reads == 3)
+    precondition(choose(stacked, 50)?.id == 1 && reads == 3) // A plain click asks nothing.
+    let behind = choose(stacked, 350) // The window behind, beside the focused one.
+    precondition(behind?.id == 3 && behind?.raise == true && reads == 3)
+    precondition(choose(stacked, 270)?.id == 1 && reads == 4) // Already the focused one.
+    precondition(choose([row(5, 7, 0, 100), row(6, 7, 0, 100), row(1, 7, 500, 100)], 50)?.id == 5)
+    precondition(choose(stacked, 700) == nil && choose([row(0, 7, 0, 100)], 50) == nil)
     let chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
     var escape = EscapeSequence()
@@ -1106,7 +1379,16 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(mouse(.leftMouseDown, -9000) && mouse(.leftMouseDragged, -8900) && mouse(.leftMouseUp, -8900))
     precondition(!guarding.pointing.on && !mouse(.leftMouseDown, -9000))
     guarding.pointing.aiming = true
+    let oldRaise = PointRaise()
+    guarding.pointing.raise = oldRaise
     precondition(guarding.aim(.keyDown, esc) && !guarding.pointing.on)
+    precondition(!guarding.aim(.keyDown, esc) && !oldRaise.active)
+    guarding.pointing.aiming = true
+    let nextRaise = PointRaise()
+    guarding.pointing.raise = nextRaise
+    precondition(nextRaise.active && guarding.pointing.window == nil)
+    guarding.pointing.finish()
+    precondition(!nextRaise.active && !oldRaise.active)
     precondition(!escape.press(0, repeated: false))
     precondition(!escape.press(100 * milliseconds, repeated: true))
     precondition(!escape.press(401 * milliseconds, repeated: false))
@@ -1114,6 +1396,52 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(executorInput(pid: 40, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 0, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 40, tag: 124, expectedPid: 40, expectedTag: 123))
+    // Very long addresses are answered at once.
+    let fill = { (piece: String) in String(repeating: piece, count: 256 * 1024 / piece.utf8.count + 1) }
+    let steps = "http://localhost/lab/workspaces/" + fill("a/tree/")
+    let escapes = "http://localhost/lab/tree/" + fill("%2F%2F//%41/%2e/a/%2E%2E/")
+    for (address, takes) in [(steps, false), (steps + "demo.ipynb", true),
+                             (escapes + "x", false), (escapes + "demo.ipynb", true)] {
+        let began = monotonicNow()
+        precondition(URL(string: address).map(pageTakesExecution) == takes)
+        precondition(monotonicNow() - began < 2000 * milliseconds)
+    }
+    // A note app is proven by Apple's signature, for one run of it.
+    func start(_ path: String, _ arguments: [String]) -> (Process, ProcessIdentity?) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.standardInput = Pipe()
+        process.standardOutput = Pipe()
+        try! process.run()
+        return (process, ProcessIdentity.find(process.processIdentifier)?.identity)
+    }
+    let (apple, sleeping) = start("/bin/sleep", ["60"])
+    let live = sleeping!
+    let earlier = ProcessIdentity(pid: live.pid, startSeconds: live.startSeconds - 1,
+                                  startMicroseconds: live.startMicroseconds)
+    precondition(!signedByApple("com.apple.sleep", earlier))
+    precondition(signedByApple("com.apple.sleep", live) && signedByApple("com.apple.sleep", live))
+    precondition(!signedByApple("com.apple.sleep", earlier))
+    precondition(!provenNoteApp("com.apple.sleep", live) && !provenNoteApp("com.apple.TextEdit", live))
+    // Another program that declares a note app's identifier, under another signature.
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let copy = folder.appendingPathComponent("TextEdit")
+    try! FileManager.default.copyItem(at: Bundle.main.executableURL!, to: copy)
+    // It may be over before anything could ask who it is.
+    let signing = start("/usr/bin/codesign",
+                        ["--force", "--sign", "-", "--identifier", "com.apple.TextEdit", copy.path]).0
+    signing.waitUntilExit()
+    var refused = false
+    if signing.terminationStatus == 0 {
+        let (other, claimed) = start(copy.path, ["--probe-surface", "--pages", "x"])
+        refused = claimed.map { !provenNoteApp("com.apple.TextEdit", $0) && $0.alive } ?? false
+        other.terminate()
+    }
+    apple.terminate()
+    try? FileManager.default.removeItem(at: folder)
+    precondition(signing.terminationStatus == 0 && refused)
     print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, clicks, drag and Escape while pointing, double Escape and event tag.")
 
     exit(0)

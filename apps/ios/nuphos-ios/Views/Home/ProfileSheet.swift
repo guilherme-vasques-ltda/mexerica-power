@@ -267,6 +267,7 @@ struct ProfileSheet: View {
         .listRowBackground(Theme.surface)
 
         ClockFormatSection()
+        DetectCodeSection()
     }
 
     @ViewBuilder

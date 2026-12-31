@@ -7,9 +7,9 @@ import { historyShortcut } from '../../../lib/historyShortcut'
 import { isMac } from '../../../lib/platform'
 import { PreviewVideo } from '../../../mexerica/chat-ui/PreviewVideo'
 import { useLightboxAnnotation } from '../../../mexerica/image-annotation/useLightboxAnnotation'
+import { FramedMedia } from '../../../mexerica/svg-frame/FramedMedia'
 import { ToastPortalTarget } from '../../ui/toastPortalTarget'
 
-import { PdfFrame } from './MediaPreview'
 import { useImageMenu } from './useImageMenu'
 import { useImageZoom } from './useImageZoom'
 import { useClaimPageZoomKeys, useGrowing, useViewerVisit } from './useViewerVisit'
@@ -96,14 +96,9 @@ function ViewerMedia({
   overlay?: ReactNode
   annotating: boolean
 }) {
-  if ('pdf' in image)
-    return (
-      <PdfFrame
-        key={`${image.pdf.groupId}:${image.pdf.fileId}`}
-        source={image.pdf}
-        name={image.fileName}
-      />
-    )
+  const viewer = { zoom, open: visit.open, enter, opener: visit.from, onLanded, onDismiss: onClose }
+
+  if (!('url' in image)) return <FramedMedia image={image} {...viewer} />
   if (image.video)
     return (
       <PreviewVideo
@@ -122,7 +117,7 @@ function ViewerMedia({
       key={`${String(visit.id)}:${image.url}`}
       url={image.url}
       fileName={image.fileName}
-      {...{ zoom, open: visit.open, enter, opener: visit.from, onLanded, onDismiss: onClose }}
+      {...viewer}
       overlay={overlay}
       disableInteractions={annotating}
     />
@@ -158,7 +153,8 @@ export function ImageLightbox({
   const i = Math.min(shown, count - 1)
   const image = images.at(i)
   const still = stillOf(image)
-  const zoom = useImageZoom(still && `${String(visit.id)}:${still.url}`)
+  const zoomed = still?.url ?? (image && 'svg' in image ? image.svg.fileId : undefined)
+  const zoom = useImageZoom(zoomed && `${String(visit.id)}:${zoomed}`)
   const { growing, land } = useGrowing(visit, still !== undefined)
   const items = images.map(viewerItem)
   const annotation = useLightboxAnnotation({
@@ -183,7 +179,7 @@ export function ImageLightbox({
   })
 
   // ⌘/Ctrl with = − 0 zoom the image instead of the whole window while it shows.
-  useClaimPageZoomKeys(index !== null && still !== undefined && !annotation.active, zoom.stepZoom)
+  useClaimPageZoomKeys(index !== null && zoomed !== undefined && !annotation.active, zoom.stepZoom)
 
   const dismissOnEmpty = (event: MouseEvent) => {
     if (!annotation.active && event.target === event.currentTarget) close()
@@ -195,7 +191,7 @@ export function ImageLightbox({
 
       return true
     }
-    if (still && zoom.handleKey(event)) return true
+    if (zoomed && zoom.handleKey(event)) return true
     const delta = stepOf(event, count)
 
     if (!delta) return false
@@ -265,7 +261,7 @@ export function ImageLightbox({
                     <ViewerDetails
                       items={items}
                       index={i}
-                      size={still ? zoom.size : undefined}
+                      size={zoomed ? zoom.size : undefined}
                       onSelect={onIndexChange}
                     />
                   )}
@@ -281,7 +277,7 @@ export function ImageLightbox({
                         onDetailsChange: setDetails,
                         onClose: close,
                       }}
-                      zoom={still ? zoom : undefined}
+                      zoom={zoomed ? zoom : undefined}
                       onAnnotate={annotation.canAnnotate ? annotation.start : undefined}
                       onCopy={still && onCopy ? () => onCopy(i) : undefined}
                       onDownload={onDownload && (() => onDownload(i))}

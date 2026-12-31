@@ -53,6 +53,8 @@ export type AxSnapshot = {
   windowTitle: string
   site?: string | null
   bundleId?: string
+  /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
+  tab?: string
   nodes: readonly Node[]
 }
 export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {

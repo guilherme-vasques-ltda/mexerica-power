@@ -17,7 +17,6 @@ type CrashSource = 'react_render' | 'window_error' | 'unhandled_rejection'
 type CrashState = {
   error: unknown
   componentStack: string | null
-  eventId: string | null
   source: CrashSource | null
 }
 
@@ -44,7 +43,6 @@ function formatCrashDetails(state: CrashState): string {
 
   return [
     `Source: ${state.source ?? 'unknown'}`,
-    state.eventId ? `PostHog event: ${state.eventId}` : null,
     `URL: ${window.location.href}`,
     `User agent: ${navigator.userAgent}`,
     '',
@@ -110,11 +108,6 @@ function CrashPage({
                 <span className="rounded-md border border-line-control bg-surface-muted px-2 py-1 font-mono">
                   {crash.source ?? 'unknown'}
                 </span>
-                {crash.eventId && (
-                  <span className="rounded-md border border-line-control bg-surface-muted px-2 py-1 font-mono">
-                    {crash.eventId}
-                  </span>
-                )}
               </div>
             </div>
           </div>
@@ -165,7 +158,6 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     error: null,
     componentStack: null,
     copied: false,
-    eventId: null,
     source: null,
   }
 
@@ -184,14 +176,10 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    const eventId = captureRendererException(error, {
-      kind: 'react_render_error',
-      componentStack: info.componentStack,
-    })
+    captureRendererException(error, { kind: 'react_render_error' })
 
     this.setState({
       componentStack: info.componentStack ?? null,
-      eventId,
       source: 'react_render',
     })
     if (isChunkLoadError(error)) tryChunkReload()

@@ -25,6 +25,10 @@ import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTran
 import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
 import { createUiBlockRenderer } from '../../mexerica/chat-ui/uiBlockRenderer'
 import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
+import { DETECTED_CODE_RENDERER } from '../../mexerica/code-detect/renderer'
+import { LongFencesContext, liftLongFences } from '../../mexerica/code-views/longFences'
+import { MarkdownContext } from '../../mexerica/code-views/markdownContext'
+import { CODE_VIEW_RENDERER } from '../../mexerica/code-views/renderer'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -33,8 +37,8 @@ import { standaloneLocalLink } from './localPreviewLink'
 import { useMessagePlugins } from './messagePlugins'
 import { MarkdownImage, ReplyImage } from './ReplyImage'
 
-import type { LinkRenderOptions } from './localPreviewLink'
 import type { ContextMenuItem } from '../ContextMenu'
+import type { LinkRenderOptions } from './localPreviewLink'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import type { PluginConfig } from 'streamdown'
 
@@ -276,8 +280,17 @@ function BlockFallback({ children }: { children: string }) {
   return <MessageResponse>{children}</MessageResponse>
 }
 const UI_BLOCK_RENDERER = createUiBlockRenderer(BlockFallback)
-const withUiBlocks = (plugins: PluginConfig, on: boolean): PluginConfig =>
-  on ? { ...plugins, renderers: [...(plugins.renderers ?? []), UI_BLOCK_RENDERER] } : plugins
+const withBlocks = (plugins: PluginConfig, ui: boolean): PluginConfig => ({
+  ...plugins,
+  renderers: [
+    ...(plugins.renderers ?? []),
+    DETECTED_CODE_RENDERER,
+    CODE_VIEW_RENDERER,
+    ...(ui ? [UI_BLOCK_RENDERER] : []),
+  ],
+})
+
+const NO_BODIES: ReadonlyMap<string, string> = new Map()
 
 type Props = {
   conclusionText?: boolean
@@ -315,8 +328,30 @@ export const MessageResponse = memo(
       () => createComponents(teamId, onLinkClick, renderLink),
       [teamId, onLinkClick, renderLink],
     )
+    const lifted = useMemo(
+      () => (streaming ? null : liftLongFences(children)),
+      [children, streaming],
+    )
     const basePlugins = useMessagePlugins(children, visualize, !disableDiagrams)
-    const plugins = useMemo(() => withUiBlocks(basePlugins, visualize), [basePlugins, visualize])
+    const plugins = useMemo(() => withBlocks(basePlugins, visualize), [basePlugins, visualize])
+    // A Markdown block seen as text keeps the limits of the message it is in.
+    const Nested = useMemo(
+      () =>
+        function NestedMarkdown({ children: text }: { children: string }) {
+          return (
+            <MessageResponse
+              disableRawHtml={disableRawHtml}
+              disableDiagrams={disableDiagrams}
+              teamId={teamId}
+              onLinkClick={onLinkClick}
+              renderLink={renderLink}
+            >
+              {text}
+            </MessageResponse>
+          )
+        },
+      [disableRawHtml, disableDiagrams, teamId, onLinkClick, renderLink],
+    )
     const mermaid = useMermaidOptions()
     const translations = useMemo(
       () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),
@@ -338,23 +373,27 @@ export const MessageResponse = memo(
           className,
         )}
       >
-        <Streamdown
-          mode={streaming ? 'streaming' : 'static'}
-          isAnimating={streaming}
-          controls={STREAMDOWN_CONTROLS}
-          mermaid={mermaid}
-          translations={translations}
-          lineNumbers={false}
-          // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
-          // swallows the rest of the sentence into the href.
-          plugins={plugins}
-          remarkPlugins={messageRemarkPlugins}
-          skipHtml={disableRawHtml}
-          rehypePlugins={disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins}
-          components={components}
-        >
-          {children}
-        </Streamdown>
+        <MarkdownContext.Provider value={Nested}>
+          <LongFencesContext.Provider value={lifted?.bodies ?? NO_BODIES}>
+            <Streamdown
+              mode={streaming ? 'streaming' : 'static'}
+              isAnimating={streaming}
+              controls={STREAMDOWN_CONTROLS}
+              mermaid={mermaid}
+              translations={translations}
+              lineNumbers={false}
+              // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
+              // swallows the rest of the sentence into the href.
+              plugins={plugins}
+              remarkPlugins={messageRemarkPlugins}
+              skipHtml={disableRawHtml}
+              rehypePlugins={disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins}
+              components={components}
+            >
+              {lifted?.markdown ?? children}
+            </Streamdown>
+          </LongFencesContext.Provider>
+        </MarkdownContext.Provider>
       </div>
     )
   },

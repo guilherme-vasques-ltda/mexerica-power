@@ -2,11 +2,11 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+
 import * as delegationGuide from '../delegation-guide/routes'
-import { createActionHistoryRoutes, historyCapabilities } from './action-history'
+import { createActionHistoryRoutes } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
@@ -20,9 +20,11 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
-import { decisionRoutes } from './decision/routes'
+import { bergaCapabilities } from './capabilities'
 import { createCouncilRoutes } from './council/routes'
-import { createDirectorRoutes, directorCapabilities } from './director-routes'
+import { decisionRoutes } from './decision/routes'
+import { createDirectorRoutes } from './director-routes'
+import { createBergaCorrectionRoutes } from './dispatch-correction-routes'
 import {
   deliverBergaReport,
   dispatchBerga,
@@ -33,7 +35,6 @@ import {
   stopBerga,
 } from './dispatch'
 import { pauseBerga, resumePausedBerga, towerRequests } from './dispatch-pause'
-import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { missedRequestRoutes } from './missed-requests/routes'
@@ -114,24 +115,8 @@ export function createBergaRoutes(options?: {
     await next()
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
-  app.get('/capabilities', (c) =>
-    c.json({
-      berga: 1,
-      council: 1,
-      missedRequests: 1,
-      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
-      ...pauseCapability,
-      autopilot: 1,
-      autopilotAssisted: 1,
-      autopilotSchedule: 1,
-      ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
-      autopilotRules: 1,
-      ...historyCapabilities,
-      ...(bergaFullAccess() ? { botSections: 1 } : {}),
-      ...directorCapabilities(),
-      ...delegationGuide.delegationGuideCapabilities(),
-    }),
-  )
+  app.get('/capabilities', (c) => c.json(bergaCapabilities(pauseCapability)))
+  app.route('/corrections', createBergaCorrectionRoutes())
   app.route('/decisions', decisionRoutes()).route('/council', createCouncilRoutes())
   app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
   app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())

@@ -38,3 +38,36 @@ export function meaningWords(text: string): Set<string> {
 export function sameMeaning(a: string, b: string): boolean {
   return meaningWords(a).symmetricDifference(meaningWords(b)).size === 0
 }
+
+/** Only compare explicit preferences on the same subject. */
+export function preferenceKey(text: string) {
+  const value = canonicalReviewText(text)
+  const preference = /^(?:(?:eu )?prefiro|i prefer) (.+)$/u.exec(value)?.[1]
+
+  if (preference) {
+    if (/^respostas (?:em t[oó]picos|em par[aá]grafos)$/u.test(preference))
+      return 'preference.layout'
+    const report =
+      /^(?:receber )?(resumos|relat[oó]rios) (semanais|mensais|por e-mail|em pdf)$/u.exec(
+        preference,
+      )
+
+    if (report) {
+      const axis = /^(?:semanais|mensais)$/u.test(report[2] ?? '') ? 'frequency' : 'format'
+
+      return ['preference', report[1], axis].join('.')
+    }
+    if (
+      /^(?:respostas em (?:portugu[eê]s|ingl[eê]s)|replies in (?:english|portuguese))$/u.test(
+        preference,
+      )
+    )
+      return 'preference.language'
+    if (
+      /^(?:respostas (?:curtas|diretas|detalhadas)|(?:short|concise|detailed) (?:answers|replies))$/u.test(
+        preference,
+      )
+    )
+      return 'preference.length'
+  }
+}

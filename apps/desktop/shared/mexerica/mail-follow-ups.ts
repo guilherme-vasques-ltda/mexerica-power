@@ -71,7 +71,7 @@ export function followUpRequest(body: FollowUpAction) {
   )
     throw new Error('Invalid mail request')
 
-  const link = body.mode === 'reply' ? body.decisionLink : undefined
+  const link = body.mode === 'approval' ? undefined : body.decisionLink
 
   if (
     link &&

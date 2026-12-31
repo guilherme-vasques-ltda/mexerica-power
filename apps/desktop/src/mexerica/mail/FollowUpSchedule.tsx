@@ -20,6 +20,7 @@ import { mailError, mailErrorCode } from './errors'
 import { modeLabel } from './follow-up-label'
 import { FollowUpDecisionPicker } from './FollowUpDecisionPicker'
 import { mailKeys } from './keys'
+import { useMailState } from './queries'
 
 import type { DecisionLink } from '../../../shared/mexerica/project-decisions'
 import type { Message } from '../../../shared/mexerica/mail-contract'
@@ -73,6 +74,10 @@ export function Schedule({
   )
   const proposedMode = intent?.mode === 'approval' ? 'approval' : 'reply'
   const [mode, setMode] = useState<Mode>(mine ? 'mine' : (current?.mode ?? proposedMode))
+  const mail = useMailState(scope, managed === true && mine)
+  const canLinkDecision =
+    managed === true &&
+    (mode === 'reply' || (mode === 'mine' && mail.data?.mail.ownReplyDecisionLinks === true))
   const [date, setDate] = useState(
     current ? localDateTime(new Date(current.dueAt), timeZone) : (intent?.localTime ?? ''),
   )
@@ -96,7 +101,7 @@ export function Schedule({
     valid &&
     agree &&
     !busy &&
-    !linkIncomplete &&
+    (!canLinkDecision || !linkIncomplete) &&
     (mode !== 'approval' || numbers.includes(reference))
   const save = async () => {
     if (!enabled || !at) return
@@ -113,7 +118,7 @@ export function Schedule({
         ...(available ? { localTime: date, reviewedCheck } : {}),
         timeZone,
         sentConsent: true,
-        ...(available && mode === 'reply' && linkedDecision !== undefined
+        ...(canLinkDecision && linkedDecision !== undefined
           ? { decisionLink: linkedDecision }
           : {}),
         ...(mode === 'approval' ? { reference } : {}),
@@ -192,7 +197,7 @@ export function Schedule({
             ))}
           </div>
         )}
-        {managed === true && mode === 'reply' && (
+        {canLinkDecision && (
           <FollowUpDecisionPicker
             scope={scope}
             current={

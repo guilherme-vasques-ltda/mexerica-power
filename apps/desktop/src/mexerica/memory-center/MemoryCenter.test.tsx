@@ -101,11 +101,14 @@ Object.assign(dom, {
       commands.push(cmd)
       if (cmd.op === 'settings') return settings
       if (cmd.op === 'configure') {
-        const { paused, ignoreSource } = cmd.change
+        const { paused, ignoreSource, captureEnabled, dreamingEnabled, memoryModel } = cmd.change
 
         settings = {
           ...settings,
           paused: paused ?? settings.paused,
+          captureEnabled: captureEnabled ?? settings.captureEnabled,
+          dreamingEnabled: dreamingEnabled ?? settings.dreamingEnabled,
+          memoryModel: memoryModel === undefined ? settings.memoryModel : memoryModel,
           revision: settings.revision + 1,
           ignoredSources: ignoreSource ? [ignoreSource.id] : [],
         }
@@ -379,6 +382,95 @@ async function open(label: string) {
 
   return [...body.querySelectorAll('[role=option]')].map((item) => item.textContent)
 }
+
+async function choose(label: string, text: string) {
+  await open(label)
+  const option = [...body.querySelectorAll('[role=option]')].find((item) =>
+    item.textContent.includes(text),
+  )
+
+  assert.ok(option instanceof dom.HTMLElement, 'Missing option ' + text)
+  await act(async () => option.click())
+}
+
+test('the memory model starts on the recommended one and saves each choice', async () => {
+  settings = {
+    ...settings,
+    memoryModels: [
+      {
+        id: 'memoria',
+        provider: 'openrouter',
+        model: 'meta/muse-ember-1.1',
+        recommended: true,
+        efforts: ['default', 'low', 'medium', 'high'],
+      },
+      {
+        id: 'other',
+        provider: 'anthropic',
+        model: 'claude-test',
+        recommended: false,
+        efforts: ['default'],
+      },
+    ],
+  }
+  await render()
+  await click('Preferences')
+  assert.match(button('Provider').textContent, /OpenRouter/)
+  assert.match(button('Model').textContent, /Muse Ember 1.1 · Recommended/)
+  assert.match(button('Reasoning').textContent, /Low/)
+  await choose('Reasoning', 'Medium')
+  await choose('Provider', 'Anthropic')
+  await choose('Provider', 'Local')
+  assert.equal(button('Model').disabled, true)
+  assert.deepEqual(
+    commands.flatMap((cmd) => (cmd.op === 'configure' ? [cmd.change.memoryModel] : [])),
+    [{ routeId: 'memoria', effort: 'medium' }, { routeId: 'other', effort: 'default' }, null],
+  )
+})
+
+test('capture and Dreaming need separate consent and server support', async () => {
+  await render()
+  await click('Preferences')
+  assert.doesNotMatch(body.textContent, /Save automatically|Dreaming|Memory model/)
+
+  settings = {
+    ...settings,
+    captureEnabled: false,
+    dreamingEnabled: false,
+    reviewEnabled: false,
+    lastDreamingReview: {
+      day: '2026-06-15',
+      reviewedAt: '2026-06-16T03:30:00Z',
+      reviewed: 9,
+      suggestions: 2,
+    },
+  }
+  await click('Personal')
+  await click('Preferences')
+  assert.match(body.textContent, /Memories checked: 9 · Suggestions: 2/)
+  await click('Save automatically')
+  assert.equal(button('Dreaming').getAttribute('aria-checked'), 'false')
+  await click('Dreaming')
+  assert.equal(button('Save automatically').getAttribute('aria-checked'), 'true')
+  await click('Save automatically')
+  assert.deepEqual(
+    commands.filter((cmd) => cmd.op === 'configure'),
+    [
+      { op: 'configure', revision: 0, change: { captureEnabled: true } },
+      {
+        op: 'configure',
+        revision: 1,
+        change: {
+          dreamingEnabled: true,
+          dreamingTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      },
+      { op: 'configure', revision: 2, change: { captureEnabled: false } },
+    ],
+  )
+  await click('Reviews')
+  assert.doesNotMatch(body.textContent, /New reviews are off/)
+})
 
 test('disabled provider leaves every tab accessible, with revisioned private task controls', async () => {
   await render()

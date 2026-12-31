@@ -109,7 +109,8 @@ const notice = (v: unknown) =>
 
 const job = (v: unknown) =>
   v === null ||
-  (fields(v, ['over', 'goals', 'yours', 'receiptId'], false) &&
+  (fields(v, ['over', 'goals', 'yours', 'receiptId', 'half'], false) &&
+    (!Object.hasOwn(v, 'half') || v.half === true) &&
     typeof v.over === 'boolean' &&
     typeof v.yours === 'boolean' &&
     (!Object.hasOwn(v, 'receiptId') || isReceiptId(v.receiptId)) &&

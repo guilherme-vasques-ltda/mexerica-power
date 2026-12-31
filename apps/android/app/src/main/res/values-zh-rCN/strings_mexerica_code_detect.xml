@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">消息中的代码</string>
+    <string name="mexerica_detect_code_help">识别消息中的代码和数据，并以缩进格式显示在代码块中。</string>
+    <string name="mexerica_code_show_all">全部显示</string>
+    <string name="mexerica_code_show_less">收起</string>
+    <string name="mexerica_code_code">代码</string>
+    <string name="mexerica_code_visualize">可视化</string>
+    <string name="mexerica_code_show_more">显示更多</string>
+    <string name="mexerica_code_empty">空</string>
+    <string name="mexerica_code_items">%1$d 项</string>
+    <string name="mexerica_code_open">已展开</string>
+    <string name="mexerica_code_closed">已收起</string>
+</resources>

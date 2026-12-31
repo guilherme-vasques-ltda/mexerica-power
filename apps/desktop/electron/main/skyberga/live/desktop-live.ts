@@ -37,6 +37,7 @@ import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
+import { keepTabs } from '../../mexerica/skyberga/step-tab-kept.ts'
 import { permitsLive } from './live-preferences.ts'
 import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -61,7 +62,7 @@ export function registerDesktopLive(
   const device = {
     runtime,
     binding: core.active,
-    current: core.current,
+    ...{ current: core.current, usable: core.usable },
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
@@ -130,9 +131,10 @@ export function registerDesktopLive(
       allowAct: () => core.values().allowAct,
       appsAllowed,
       checkCapture: runtime.checkCapture,
-      checkDraft: driver.checkDraft,
+      ...driver.reading,
       written: driver.written,
       knownWindow: driver.surface,
+      focus: driver.focus,
       metadata: driver.metadata,
       snapshot: driver.snapshot,
       direct,
@@ -327,7 +329,7 @@ export function registerDesktopLive(
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       ...device,
-      steps,
+      steps: keepTabs(steps, controller, driver.holdProbe),
       pointer: process.platform !== 'linux',
       showResult,
       returned: (ms) => core.work.returned(ms),
