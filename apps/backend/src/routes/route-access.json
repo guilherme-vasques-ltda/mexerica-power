@@ -2023,6 +2023,7 @@
   "POST /teams/:teamId/personal-inbox/accounts/:accountId/follow-link": "member",
   "POST /teams/:teamId/personal-inbox/complete": "member",
   "POST /teams/:teamId/personal-inbox/start": "member",
+  "PUT /teams/:teamId/personal-inbox/accounts/:accountId/gap": "member",
   "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow": "member",
   "PUT /teams/:teamId/personal-inbox/marks": "member",
   "DELETE /teams/:teamId/todoist/connections/:purpose": "member",
