@@ -11,7 +11,7 @@ import { MessageResponse } from '../MessageResponse'
 
 import { computerOutcome, parseComputerRequest } from './computerCardModel'
 import { CardConversationContext } from './connectCardContext'
-import { parseChoiceRequest } from './connectCardModel'
+import { parseChoiceRequest } from './choiceRequest'
 import { AskedCardsContext, WaitingAnswersContext } from './decisionAnswers'
 import { ownBody } from './decisionFormModel'
 import { pickedOptions } from './decisionNotice'
