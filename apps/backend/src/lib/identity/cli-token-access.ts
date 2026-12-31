@@ -49,6 +49,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/./, /^\/teams\/[^/]+\/(runtime-terminal|runtime-desktop|browser-tabs)(\/|$)/],
   // Handing the browser back is the word of whoever had it in front of them.
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/browser\/hand-back\/?$/],
+  // The person's own Chrome, linked by the extension they signed in to.
+  [/./, /^\/mexerica-chrome\/links(\/|$)/],
   // Which provider account an agent is signed in to, pending codes included.
   [/./, /^\/teams\/[^/]+\/agent-runtimes\/[^/]+\/login(\/|$)/],
   [/./, /^\/invitations(\/|$)/],
