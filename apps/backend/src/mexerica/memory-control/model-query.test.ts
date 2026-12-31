@@ -18,11 +18,16 @@ const prefs = {
   ignoredSources: [],
   temporaryTasks: [],
   reviewEnabled: false,
+  memoryModel: { routeId: muse.id, effort: 'low' as const },
 }
 
-test('recommend Muse low only when its configured route exists', () => {
+test('stay local until the person chooses a configured route', () => {
   expect(catalog.map((row) => row.id)).toEqual(['other', muse.id])
-  expect(selectMemoryModel(undefined, catalog)).toMatchObject({ id: muse.id, effort: 'low' })
+  expect(selectMemoryModel(undefined, catalog)).toBeUndefined()
+  expect(selectMemoryModel({ routeId: muse.id, effort: 'low' }, catalog)).toMatchObject({
+    id: muse.id,
+    effort: 'low',
+  })
   expect(selectMemoryModel(null, catalog)).toBeUndefined()
   expect(selectMemoryModel(undefined, [])).toBeUndefined()
   expect(selectMemoryModel({ routeId: 'other', effort: 'high' }, catalog)).toBeUndefined()
@@ -56,11 +61,19 @@ test('keep code, negation, destination and names out of the reformulation path',
 
 test('the guarded fallback sends only the search phrase once and uses gateway reasoning', async () => {
   const complete = mock(async () => 'anotar projetos da Aurora')
-  const deps = { catalog: async () => catalog, saved: async () => prefs, complete }
+  let mayLeave = false
+  const deps = {
+    catalog: async () => catalog,
+    saved: async () => prefs,
+    mayLeave: async () => mayLeave,
+    complete,
+  }
   const question = 'onde prefiro anotar projetos da Aurora'
   const query = (id: string, allow = true) =>
     memoryQueryFallback(owner, 'private', id, question, async () => allow, deps)
 
+  expect(await query('kept here')).toBeUndefined()
+  mayLeave = true
   expect(await query('denied', false)).toBeUndefined()
   expect(complete).not.toHaveBeenCalled()
   expect(await query('one')).toBe('anotar projetos da Aurora')

@@ -24,7 +24,11 @@ export function searchDeliverables(
 export const byTitle = (a: DeliverableSummary, b: DeliverableSummary) =>
   a.title.localeCompare(b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
-const time = (item: DeliverableSummary) => Date.parse(item.updatedAt) || 0
+/** When the title or text last changed; an older server only says when it was last saved. */
+export const changedAt = (item: Pick<DeliverableSummary, 'updatedAt' | 'textChangedAt'>) =>
+  item.textChangedAt ?? item.updatedAt
+
+const time = (item: DeliverableSummary) => Date.parse(changedAt(item)) || 0
 
 /** The newest change first. */
 export const byLastChange = (a: DeliverableSummary, b: DeliverableSummary) =>
