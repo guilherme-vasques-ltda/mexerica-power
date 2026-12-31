@@ -9,6 +9,7 @@ import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
 import { LoadFailed } from '../../../views/settings/shared'
+import { itemCount } from '../../drive/listing'
 import { useProjectPageHome } from '../../projects/page-home'
 import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
@@ -262,9 +263,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           </p>
         ))}
       <p role="status" className="sr-only">
-        {list.isSuccess && searching && visible.length > 0
-          ? t('{n} results', { n: String(visible.length) })
-          : ''}
+        {list.isSuccess && searching && visible.length > 0 ? itemCount(visible.length) : ''}
       </p>
       {list.isSuccess && visible.length > 0 && (
         <DeliverableTree

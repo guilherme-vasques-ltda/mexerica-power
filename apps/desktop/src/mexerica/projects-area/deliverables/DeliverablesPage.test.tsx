@@ -387,7 +387,7 @@ test('searches title and folder over the loaded list, with the filters, and clea
     assert.deepEqual(titles(view), ['Especificação da API'])
     await type(view, searchField, 'revisoes')
     assert.equal(titles(view).length, 3)
-    assert.match(view.container.textContent ?? '', /3 resultados/)
+    assert.match(view.container.textContent ?? '', /3 itens/)
     assert.equal(ops.length, reads)
 
     await choose(view, 'Tipo', 'task')
