@@ -9,12 +9,14 @@ import { externalLinks } from '@/mexerica/internal-audience'
 import { entries } from '@/mexerica/notebooks/store'
 
 import { canEditProject, canSeeProject } from './access'
+import { inert } from './inert'
 import { othersTalkTo } from './conversation'
 import { confirmedDecisionLines } from './decision-prompt'
 import { noteTarget } from './notes'
 import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
+import { projectWikiContext } from './wiki/prompt'
 import { withheldDecisions } from './withheld'
 
 import type { Sharing } from './conversation'
@@ -33,6 +35,7 @@ type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
       | 'generalAccess'
       | 'public'
       | 'projectBotId'
+      | 'projectBotOf'
     >
   > & {
     mexericaProjectId?: string
@@ -44,8 +47,7 @@ export type ProjectNote = { kind: 'note' | 'decision'; text: string }
 /** The most the notes add to a turn, newest decisions first. */
 export const NOTES_BUDGET = 6_000
 
-/** Team-written text cannot open or close the project block. */
-export const inert = (text: string) => text.replace(/<(\/?\s*mexerica_project)/giu, '&lt;$1')
+export { inert }
 
 export function renderProjectBlock(
   project: ProjectDoc,
@@ -55,6 +57,7 @@ export function renderProjectBlock(
   companyWiki = config.wikiReferences &&
     config.mexericaBotStorage.enabled &&
     config.mexericaBotStorage.shared,
+  wiki = '',
 ): string {
   const root = workspacePath ? '.' : `~/${homeFolder(project.folder)}`
   const where = workspacePath ? 'your working directory' : `\`${root}\``
@@ -89,6 +92,7 @@ export function renderProjectBlock(
         ]
       : []),
     ...renderNotes(notes, companyWiki),
+    ...(wiki ? ['', wiki] : []),
     '</mexerica_project>',
   ].join('\n')
 }
@@ -220,6 +224,7 @@ export async function projectPrompt(
     if (project.visibility !== 'team' && othersTalkTo(conversation)) return null
 
     const { notes } = await readNotes(conversation, project).catch(() => ({ notes: [] }))
+    const wiki = await projectWikiContext(conversation, project).catch(() => '')
 
     const rules =
       mode === 'receipt-startup'
@@ -227,7 +232,7 @@ export async function projectPrompt(
         : eligibleRules(project, clock()).filter((rule) => mode === 'turn' || !rule.expiry)
 
     return {
-      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules)}`,
+      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki)}`,
       project,
       rules,
     }

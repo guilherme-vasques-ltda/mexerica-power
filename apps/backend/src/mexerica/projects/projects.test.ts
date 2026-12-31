@@ -89,6 +89,7 @@ function harness(
   workflows = false,
   drive = false,
   area = false,
+  wiki = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -119,10 +120,12 @@ function harness(
       deliverableComments: () => comments,
       workflows: () => workflows,
       drive: () => drive,
+      wiki: () => wiki,
       removeNotes: async () => {},
       renameBot: async () => {},
       keepAreaOfViewers: async () => {},
       releaseBot: async () => {},
+      wikiDue: async () => {},
       deletions: memoryDeletions(),
       move: async (move) => {
         moves.push(move)

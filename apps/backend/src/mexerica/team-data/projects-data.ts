@@ -23,6 +23,8 @@ const HELD = [
   'mexerica_deliverable_corrections',
   'mexerica_deliverable_versions',
   'mexerica_project_deliverables',
+  'mexerica_project_wikis',
+  'mexerica_project_wiki_versions',
 ]
 
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
