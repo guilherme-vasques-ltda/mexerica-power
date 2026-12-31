@@ -8,7 +8,7 @@ import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
-import { GAVE_UP, refusalCheck } from './step-retry.ts'
+import { gaveUpWith, refusalCheck, type Refused } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
@@ -42,6 +42,7 @@ type Job = RecordOfWork & {
   steps: WorkStep[]
   finished: Promise<void>
   lookupClosed: boolean
+  refused?: Refused
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -274,6 +275,7 @@ export function createStepWork(deps: Deps) {
             retrying = true
             continue
           }
+          current.refused = { step, window: target?.window }
 
           return fail(failure)
         }
@@ -314,7 +316,8 @@ export function createStepWork(deps: Deps) {
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
-    const missing = ending === 'failed' && reason ? GAVE_UP[reason] : undefined
+    const missing =
+      ending === 'failed' && reason ? gaveUpWith(reason, current.refused, sight || null) : undefined
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
