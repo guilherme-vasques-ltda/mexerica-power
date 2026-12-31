@@ -193,6 +193,13 @@ describe.skipIf(!database)('corrections of deliverables in Mongo', () => {
       ['confirmed', 2],
       ['reopened', 3],
     ])
+    // Reopened on version 3: an earlier one no longer proves that it is fixed.
+    const old = await post(anaLoja, `${at}/confirm`, { revision: 2, expectedSequence: 3 })
+
+    expect(old.code).toBe('version_before_problem')
+    expect(
+      (await post(anaLoja, `${at}/confirm`, { revision: 3, expectedSequence: 3 })).status,
+    ).toBe(200)
   })
 
   test('of decisions made at once, one counts', async () => {

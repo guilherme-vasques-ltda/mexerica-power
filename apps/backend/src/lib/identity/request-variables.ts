@@ -10,6 +10,8 @@ export type AuthVariables = {
   userName: string
   user: NuphosUser
   authToken: string
+  /** `signInTime()` from before the bearer was checked: what this request issues is dated so. */
+  signedInAt?: Date
   /** Scoped Claude-runtime token metadata; absent for normal user sessions. */
   previewConversationOwnerUserId?: string
   /** Immutable turn key and origin bound to the caller's preview MCP token. */

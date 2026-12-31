@@ -196,6 +196,7 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
     const join = await deps.issueJoinToken(c.get('userId'), {
       ...(label ? { label } : {}),
       expiresInSec,
+      signedInAt: c.get('signedInAt'),
     })
 
     return c.json(joinTokenResponse(join, deps.publicUrl(), deps.cliInstallUrl?.()), 201)
