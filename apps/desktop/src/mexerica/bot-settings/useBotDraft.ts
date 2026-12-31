@@ -39,6 +39,7 @@ type Edits = {
 export function useBotDraft(teamId: string, bot: string, title: string, savedInstructions: string) {
   const [edits, setEdits] = useState<Edits>({})
   const [saving, setSaving] = useState(false)
+  const [instructionSaves, setInstructionSaves] = useState(0)
   const inFlight = useRef(false)
   const currentAvatar = useAgentAvatarPick(bot)
   const photo = trustedAvatarURL(currentAvatar)
@@ -59,13 +60,14 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
   const avatar = edits.avatar ?? savedAvatar ?? undefined
   const background = edits.background ?? savedBackground
   const instructions = edits.instructions ?? savedInstructions
+  const instructionsDirty = instructions !== savedInstructions
   const isPublic = edits.isPublic ?? savedPublic
   const teammatesMcp = edits.teammatesMcp ?? savedTeammatesMcp
   const dirty =
     (edits.name !== undefined && name.trim() !== title) ||
     avatar !== (savedAvatar ?? undefined) ||
     background !== savedBackground ||
-    instructions !== savedInstructions ||
+    instructionsDirty ||
     isPublic !== savedPublic ||
     teammatesMcp !== savedTeammatesMcp
 
@@ -113,11 +115,12 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
           },
         },
       )
-      if (instructions !== savedInstructions) {
+      if (instructionsDirty) {
         const result = await api.agentSetBotInstructions(bot, instructions, teamId)
 
         await setChatInstructions(queryClient, teamId, bot, result.instructions)
         saved('instructions')
+        setInstructionSaves((count) => count + 1)
       }
       if (isPublic !== undefined && isPublic !== savedPublic) {
         await api.agentSetBotPublic(bot, teamId, isPublic)
@@ -154,6 +157,8 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
     avatar,
     background,
     instructions,
+    instructionsDirty,
+    instructionSaves,
     isPublic: publicBots ? isPublic : undefined,
     teammatesMcp,
     photo,

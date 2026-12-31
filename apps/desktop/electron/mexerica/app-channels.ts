@@ -40,6 +40,7 @@ import { responseStyleChannels } from './response-style'
 import { botInterviewChannels } from './bot-interview'
 import { teamNoticeChannels } from './team-notice'
 import { instructionReviewChannels } from './instruction-review'
+import { instructionCompareChannels } from './instruction-compare'
 import { instructionVersionsChannels } from './instruction-versions'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
@@ -121,6 +122,7 @@ export const mexericaAppChannels = {
   ...teamNoticeChannels,
   ...instructionReviewChannels,
   ...botInterviewChannels,
+  ...instructionCompareChannels,
   ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
