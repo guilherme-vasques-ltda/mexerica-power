@@ -2124,6 +2124,7 @@ test('the next request fills the page as shown, though the browser changed aroun
   controls.unshift({ role: 'AXWebArea', label: 'Test site' })
   for (const control of controls.slice(1)) control.inside = 0
   controls.push({ role: 'AXButton', label: 'Reload this page' })
+  mac.windows.Safari!.tab = '100:0/helper:1'
   assert.equal((await all([site]))?.status, 'done')
   controls.at(-1)!.label = 'Stop loading'
 
@@ -2159,6 +2160,29 @@ test('the same form in another tab, about someone else, is not the page that was
   assert.equal(window.controls[1]!.value, 'Someone else')
   assert.deepEqual(mac.sent, [])
 })
+
+for (const around of ['nothing else moved', 'a button of the browser renamed'])
+  test('the same form about someone else, in another tab or record: ' + around, async () => {
+    const { all, mac } = await rig()
+    const window = mac.windows.Safari!
+    const { controls } = window
+
+    controls.unshift({ role: 'AXWebArea', label: 'Edit customer' })
+    for (const control of controls.slice(1)) control.inside = 0
+    controls.push({ role: 'AXButton', label: 'Reload this page' })
+    window.tab = '100:0/helper:1'
+    assert.equal((await all([site]))?.status, 'done')
+    // What the helper says for another tab, or for another address in the same one.
+    window.tab = '100:0/helper:2'
+    controls[1]!.value = 'Someone else'
+    if (around !== 'nothing else moved') controls.at(-1)!.label = 'Stop loading'
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(controls[1]!.value, 'Someone else')
+    assert.deepEqual(mac.sent, [])
+  })
 
 test('work stopped by a window that changed says so, not that something was not found', async () => {
   const { all, mac, controller } = await rig()

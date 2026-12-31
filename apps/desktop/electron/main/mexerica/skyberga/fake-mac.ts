@@ -39,6 +39,8 @@ export type FakeWindow = {
   bundle: string
   title: string
   site?: string
+  /** The number the Mac helper gives the tab in front. */
+  tab?: string
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -211,6 +213,7 @@ export async function fakeSession(
       bundleId: window.bundle,
       windowTitle: window.title,
       site: window.site,
+      ...(window.tab && { tab: window.tab }),
       nodes: window.controls.map(
         ({ label, title, value, inside, row, frame, ...facts }, index) => ({
           ...facts,

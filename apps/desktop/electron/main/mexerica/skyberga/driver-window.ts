@@ -23,7 +23,8 @@ type Metadata = Pick<
   | 'appName'
   | 'surfaceIdentity'
   | 'bundleId'
->
+  | 'tab'
+> & { startTime?: string }
 export { windowSelector } from './window-selector.ts'
 
 type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress; readFields?: boolean }
@@ -116,10 +117,12 @@ export function decodeDriverAx(
   }
   const { frontmost, displayId, scale, windowFrame, windowTitle, appName, surfaceIdentity } =
     metadata
+  const tab = metadata.tab && metadata.startTime && `${metadata.startTime}/${metadata.tab}`
 
   const state = {
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     ...(metadata.site && { site: metadata.site }),
+    ...(tab && { tab }),
     frontmost,
     observedAt,
     surfaceIdentity,
@@ -189,7 +192,8 @@ async function readDriverWindow(
     ? decodeDriverAx(
         result,
         target,
-        after,
+        // A tab changed during the reading, so nobody can say which one was read.
+        before.tab === after.tab ? after : { ...after, tab: undefined },
         'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
         'probe' in only ? only.probe : undefined,
         'readFields' in only && only.readFields,

@@ -6,7 +6,15 @@ import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
-import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
+import {
+  goesOnIn,
+  openedOrigin,
+  reader,
+  refreshedForm,
+  safariForm,
+  settledPage,
+} from './step-retry.ts'
+import { otherTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, needsPlace } from './work-step.ts'
 
@@ -17,7 +25,7 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
-export type Shown = Place & { form?: string | null }
+export type Shown = Place & { form?: string | null; tab?: string }
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -34,9 +42,6 @@ type Deps = {
   /** False once there is no point in waiting. */
   wait: () => Promise<boolean>
 }
-
-/** A conversation just asked for, or a window still being drawn, may take this long to be read. */
-const OPENS_MS = 3000
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
@@ -81,16 +86,7 @@ export function createStepPlace({
     return form && sameWindow(front, from) && !!from.site && front.site === from.site
   }
 
-  /** Reads again while the window cannot be read, or does not show yet what it should. */
-  async function read(ready: (sight: Sight) => boolean = () => true) {
-    const until = performance.now() + OPENS_MS
-    let sight = await look()
-
-    while (!(sight && ready(sight)) && performance.now() < until && (await wait()))
-      sight = await look()
-
-    return sight
-  }
+  const read = reader(look, wait)
 
   return {
     /** Typing left this step with no known place: what is open now may be somewhere else. */
@@ -209,6 +205,7 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
+      if (otherTab(place.tab, sight.tab)) return 'changed'
       if (place.content && sight.content !== place.content) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
@@ -234,6 +231,7 @@ export function createStepPlace({
           ? { name: recipient.name, before: sight.sentItems }
           : null
       place.content = sight.content
+      place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
       return sight.scrollTo?.(step) ?? 'here'
@@ -309,6 +307,7 @@ export function createStepPlace({
           if (
             sight &&
             sameSurface(sight.window, place.window) &&
+            !otherTab(place.tab, sight.tab) &&
             (!linked || sight.around === around)
           ) {
             place.content = sight.content
@@ -322,6 +321,8 @@ export function createStepPlace({
       }
       if (unsettled) {
         around = null
+        // What comes next may be another page, so another number.
+        delete place?.tab
         if (place) delete place.draft
       }
     },

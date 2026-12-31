@@ -37,6 +37,8 @@ export type Sight = {
   around: string
   /** The tabs of a browser: the same form may be open in another one, about someone else. */
   tabs?: string
+  /** The helper's number for the tab and address in front. Compared here, never sent. */
+  tab?: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>
@@ -222,6 +224,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),
+    tab: snapshot.tab,
     names: openNames(snapshot),
     get sentItems() {
       return messageItems(snapshot, typed, probe)

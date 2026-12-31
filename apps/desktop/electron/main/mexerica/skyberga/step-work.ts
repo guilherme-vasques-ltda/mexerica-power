@@ -308,10 +308,10 @@ export function createStepWork(deps: Deps) {
       }))
 
     if (sight) {
-      const { screen, window, content } = sight
+      const { screen, window, content, tab } = sight
 
       current.report.screen = screen
-      shown = { turnId: current.turnId, place: { window, content, form: safariForm(sight) } }
+      shown = { turnId: current.turnId, place: { window, content, form: safariForm(sight), tab } }
     }
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
