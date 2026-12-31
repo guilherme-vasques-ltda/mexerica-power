@@ -757,6 +757,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Berga tells you when a step is waiting for the specialist’s required skill or account.",
+        "pt-BR": "O Berga avisa quando uma etapa depende de uma habilidade ou conta do especialista que ainda falta.",
+        "pt-PT": "O Berga avisa quando um passo depende de uma competência ou conta do especialista que ainda falta.",
+        "es": "Berga avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "es-AR": "Berga te avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "fr": "Berga vous indique quand une étape attend une compétence ou un compte qui manque au spécialiste.",
+        "it": "Berga ti avvisa quando un passaggio attende una competenza o un account che manca allo specialista.",
+        "de": "Berga sagt dir, wenn für einen Schritt eine Fähigkeit oder ein Konto des Spezialisten fehlt.",
+        "pl": "Berga informuje, gdy krok czeka na brakującą umiejętność lub konto specjalisty.",
+        "ru": "Berga сообщает, если для шага специалисту не хватает навыка или учётной записи.",
+        "uk": "Berga повідомляє, коли для кроку фахівцеві бракує навички або облікового запису.",
+        "id": "Berga memberi tahu jika langkah menunggu keahlian atau akun yang belum dimiliki spesialis.",
+        "ja": "専門エージェントに必要なスキルやアカウントがなく、手順が待機しているときは Berga がお知らせします。",
+        "ko": "전문가에게 필요한 스킬이나 계정이 없어 단계가 대기 중이면 Berga가 알려 줍니다.",
+        "zh-CN": "如果某个步骤在等待专家缺少的技能或账号，Berga 会告诉你。",
+        "zh-TW": "如果某個步驟正在等待專家缺少的技能或帳號，Berga 會告訴你。",
+        "th": "Berga จะแจ้งเมื่อขั้นตอนหนึ่งต้องรอทักษะหรือบัญชีที่ผู้เชี่ยวชาญยังไม่มี",
+        "hi": "जब कोई चरण विशेषज्ञ की ज़रूरी स्किल या खाते के इंतज़ार में हो, तो Berga आपको बताता है।",
+        "bn": "কোনো ধাপ বিশেষজ্ঞের প্রয়োজনীয় দক্ষতা বা অ্যাকাউন্টের জন্য অপেক্ষা করলে Berga জানায়।",
+        "ur": "جب کوئی مرحلہ ماہر کی درکار مہارت یا اکاؤنٹ کا انتظار کرے تو Berga بتاتا ہے۔",
+        "gn": "Berga he’i peteĩ tembiapo oha’arõramo peteĩ katupyry térã kuenta pe experto ndoguerekóiva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "If an Agent repeats the same simple question in one private request, answer it on the card that’s already open.",
         "pt-BR": "Se um Agente repetir a mesma pergunta simples num pedido privado, responda no cartão que já está aberto.",
         "pt-PT": "Se um Agente repetir a mesma pergunta simples num pedido privado, responde no cartão que já está aberto.",
@@ -963,6 +989,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "With **Full Access** on, the Agent now asks you before sending something to an e-mail address it only found in a text written by someone else. Approve it once and that address does not ask again.",
+        "pt-BR": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo a um endereço de e-mail que ele só achou em um texto de outra pessoa. Aprove uma vez e esse endereço não pergunta de novo.",
+        "pt-PT": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo para um endereço de e-mail que só encontrou num texto de outra pessoa. Aprove uma vez e esse endereço não volta a perguntar.",
+        "es": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Apruébala una vez y no vuelve a preguntar.",
+        "es-AR": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Aprobala una vez y no vuelve a preguntar.",
+        "fr": "Avec l’**Accès complet** activé, l’Agent vous demande maintenant avant d’envoyer quelque chose à une adresse e-mail trouvée seulement dans un texte écrit par quelqu’un d’autre. Approuvez-la une fois et il ne redemande plus.",
+        "it": "Con l’**Accesso completo** attivo, l’Agente ora ti chiede prima di inviare qualcosa a un indirizzo e-mail trovato solo in un testo scritto da altri. Approvalo una volta e non lo chiede più.",
+        "de": "Mit **Voller Zugriff** fragt dich der Agent jetzt, bevor er etwas an eine E-Mail-Adresse sendet, die er nur in einem fremden Text gefunden hat. Genehmige sie einmal, dann fragt er nicht mehr danach.",
+        "pl": "Przy włączonym **Pełnym dostępie** Agent pyta teraz, zanim wyśle coś na adres e-mail znaleziony tylko w cudzym tekście. Zatwierdź go raz, a więcej o niego nie zapyta.",
+        "ru": "При включённом **Полном доступе** Агент теперь спрашивает, прежде чем отправить что-то на адрес, который нашёл только в чужом тексте. Одобрите его один раз, и больше он не спросит.",
+        "uk": "З увімкненим **Повним доступом** Агент тепер питає, перш ніж надіслати щось на адресу, яку знайшов лише в чужому тексті. Схваліть її один раз, і більше він не питатиме.",
+        "id": "Saat **Akses Penuh** aktif, Agen kini bertanya sebelum mengirim sesuatu ke alamat email yang hanya ditemukannya dalam teks orang lain. Setujui sekali dan alamat itu tidak ditanyakan lagi.",
+        "ja": "**フルアクセス** がオンのとき、ほかの人が書いた文章だけで見つけたメールアドレスに何かを送る前に、エージェントが確認するようになりました。一度承認すれば、そのアドレスは再び確認されません。",
+        "ko": "**전체 권한**이 켜져 있을 때, 다른 사람이 쓴 글에서만 찾은 이메일 주소로 무언가를 보내기 전에 에이전트가 이제 먼저 묻습니다. 한 번 승인하면 그 주소는 다시 묻지 않습니다.",
+        "zh-CN": "开启 **完全访问** 后，如果某个邮箱地址只出现在别人写的内容里，智能体在向它发送之前会先问你。批准一次后，该地址不再询问。",
+        "zh-TW": "開啟 **完整存取** 後，如果某個電子郵件地址只出現在別人寫的內容裡，智慧體在傳送給它之前會先問你。核准一次後，該地址不再詢問。",
+        "th": "เมื่อเปิด **สิทธิ์เต็ม** เอเจนต์จะถามคุณก่อนส่งสิ่งใดไปยังอีเมลที่พบในข้อความของคนอื่นเท่านั้น อนุมัติครั้งเดียวแล้วจะไม่ถามถึงที่อยู่นั้นอีก",
+        "hi": "**पूर्ण प्रवेश** चालू होने पर, एजेंट अब ऐसे ईमेल पते पर कुछ भेजने से पहले आपसे पूछता है जो उसे केवल किसी और के लिखे पाठ में मिला हो। एक बार मंज़ूरी दें और वह पता दोबारा नहीं पूछा जाता।",
+        "bn": "**সম্পূর্ণ অ্যাক্সেস** চালু থাকলে, শুধু অন্য কারও লেখায় পাওয়া ইমেইল ঠিকানায় কিছু পাঠানোর আগে এজেন্ট এখন আপনাকে জিজ্ঞাসা করে। একবার অনুমোদন দিলে সেই ঠিকানা নিয়ে আর জিজ্ঞাসা করে না।",
+        "ur": "**مکمل رسائی** آن ہونے پر، ایجنٹ اب کسی ایسے ای میل پتے پر کچھ بھیجنے سے پہلے آپ سے پوچھتا ہے جو اسے صرف کسی اور کی تحریر میں ملا ہو۔ ایک بار منظوری دیں تو اس پتے کے بارے میں دوبارہ نہیں پوچھتا۔",
+        "gn": "**Ojeikepaite** hendýramo, Agente ko’ág̃a oporandu ndéve omondo mboyve oimeraẽ mba’e peteĩ correo-pe ojuhúva ambue tapicha ohaivaʼekuépe añoite. Emoneĩ peteĩ jey ha noporanduvéima upévare."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
@@ -986,6 +1038,32 @@
         "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
         "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
         "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
+        "pt-BR": "O Grok agora é avisado da mensagem que chega bem quando o aviso anterior termina.",
+        "pt-PT": "O Grok passa a ser avisado da mensagem que chega precisamente quando o aviso anterior termina.",
+        "es": "Grok ahora recibe aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "es-AR": "Grok ahora recibe el aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "fr": "Grok est désormais prévenu d’un message qui arrive au moment où l’avis précédent se termine.",
+        "it": "Ora Grok viene avvisato del messaggio che arriva proprio mentre si chiude l’avviso precedente.",
+        "de": "Grok wird jetzt auch über eine Nachricht benachrichtigt, die genau beim Abschluss der vorherigen Benachrichtigung eintrifft.",
+        "pl": "Grok dostaje teraz powiadomienie o wiadomości, która przychodzi akurat w chwili zakończenia poprzedniego powiadomienia.",
+        "ru": "Теперь Grok получает уведомление о сообщении, пришедшем в момент завершения предыдущего уведомления.",
+        "uk": "Тепер Grok отримує сповіщення про повідомлення, що надходить саме тоді, коли завершується попереднє сповіщення.",
+        "id": "Grok kini diberi tahu tentang pesan yang masuk tepat saat pemberitahuan sebelumnya selesai.",
+        "ja": "前の通知が終わる瞬間に届いたメッセージも、Grok に通知されるようになりました。",
+        "ko": "이전 알림이 끝나는 순간에 도착한 메시지도 이제 Grok에 알려집니다.",
+        "zh-CN": "在上一条提醒结束的瞬间到达的消息，现在也会提醒 Grok。",
+        "zh-TW": "在上一則通知結束的瞬間送達的訊息，現在也會通知 Grok。",
+        "th": "ตอนนี้ Grok จะได้รับแจ้งเตือนข้อความที่เข้ามาพอดีตอนที่การแจ้งเตือนก่อนหน้าสิ้นสุด",
+        "hi": "पिछली सूचना ख़त्म होते ही आने वाले संदेश की ख़बर भी अब Grok को मिलती है।",
+        "bn": "আগের বিজ্ঞপ্তি শেষ হওয়ার মুহূর্তে আসা বার্তার খবরও এখন Grok পায়।",
+        "ur": "پچھلی اطلاع ختم ہوتے وقت آنے والے پیغام کی خبر بھی اب Grok کو ملتی ہے۔",
+        "gn": "Ko’ág̃a Grok oikuaa avei marandu og̃uahẽva oñemohu’ãvo jave aviso mboyvegua."
       }
     },
     {
@@ -1925,29 +2003,29 @@
       }
     },
     {
-      "kind": "new",
+      "kind": "fixed",
       "text": {
-        "en": "With **Full Access** on, the Agent now asks you before sending something to an e-mail address it only found in a text written by someone else. Approve it once and that address does not ask again.",
-        "pt-BR": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo a um endereço de e-mail que ele só achou em um texto de outra pessoa. Aprove uma vez e esse endereço não pergunta de novo.",
-        "pt-PT": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo para um endereço de e-mail que só encontrou num texto de outra pessoa. Aprove uma vez e esse endereço não volta a perguntar.",
-        "es": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Apruébala una vez y no vuelve a preguntar.",
-        "es-AR": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Aprobala una vez y no vuelve a preguntar.",
-        "fr": "Avec l’**Accès complet** activé, l’Agent vous demande maintenant avant d’envoyer quelque chose à une adresse e-mail trouvée seulement dans un texte écrit par quelqu’un d’autre. Approuvez-la une fois et il ne redemande plus.",
-        "it": "Con l’**Accesso completo** attivo, l’Agente ora ti chiede prima di inviare qualcosa a un indirizzo e-mail trovato solo in un testo scritto da altri. Approvalo una volta e non lo chiede più.",
-        "de": "Mit **Voller Zugriff** fragt dich der Agent jetzt, bevor er etwas an eine E-Mail-Adresse sendet, die er nur in einem fremden Text gefunden hat. Genehmige sie einmal, dann fragt er nicht mehr danach.",
-        "pl": "Przy włączonym **Pełnym dostępie** Agent pyta teraz, zanim wyśle coś na adres e-mail znaleziony tylko w cudzym tekście. Zatwierdź go raz, a więcej o niego nie zapyta.",
-        "ru": "При включённом **Полном доступе** Агент теперь спрашивает, прежде чем отправить что-то на адрес, который нашёл только в чужом тексте. Одобрите его один раз, и больше он не спросит.",
-        "uk": "З увімкненим **Повним доступом** Агент тепер питає, перш ніж надіслати щось на адресу, яку знайшов лише в чужому тексті. Схваліть її один раз, і більше він не питатиме.",
-        "id": "Saat **Akses Penuh** aktif, Agen kini bertanya sebelum mengirim sesuatu ke alamat email yang hanya ditemukannya dalam teks orang lain. Setujui sekali dan alamat itu tidak ditanyakan lagi.",
-        "ja": "**フルアクセス** がオンのとき、ほかの人が書いた文章だけで見つけたメールアドレスに何かを送る前に、エージェントが確認するようになりました。一度承認すれば、そのアドレスは再び確認されません。",
-        "ko": "**전체 권한**이 켜져 있을 때, 다른 사람이 쓴 글에서만 찾은 이메일 주소로 무언가를 보내기 전에 에이전트가 이제 먼저 묻습니다. 한 번 승인하면 그 주소는 다시 묻지 않습니다.",
-        "zh-CN": "开启 **完全访问** 后，如果某个邮箱地址只出现在别人写的内容里，智能体在向它发送之前会先问你。批准一次后，该地址不再询问。",
-        "zh-TW": "開啟 **完整存取** 後，如果某個電子郵件地址只出現在別人寫的內容裡，智慧體在傳送給它之前會先問你。核准一次後，該地址不再詢問。",
-        "th": "เมื่อเปิด **สิทธิ์เต็ม** เอเจนต์จะถามคุณก่อนส่งสิ่งใดไปยังอีเมลที่พบในข้อความของคนอื่นเท่านั้น อนุมัติครั้งเดียวแล้วจะไม่ถามถึงที่อยู่นั้นอีก",
-        "hi": "**पूर्ण प्रवेश** चालू होने पर, एजेंट अब ऐसे ईमेल पते पर कुछ भेजने से पहले आपसे पूछता है जो उसे केवल किसी और के लिखे पाठ में मिला हो। एक बार मंज़ूरी दें और वह पता दोबारा नहीं पूछा जाता।",
-        "bn": "**সম্পূর্ণ অ্যাক্সেস** চালু থাকলে, শুধু অন্য কারও লেখায় পাওয়া ইমেইল ঠিকানায় কিছু পাঠানোর আগে এজেন্ট এখন আপনাকে জিজ্ঞাসা করে। একবার অনুমোদন দিলে সেই ঠিকানা নিয়ে আর জিজ্ঞাসা করে না।",
-        "ur": "**مکمل رسائی** آن ہونے پر، ایجنٹ اب کسی ایسے ای میل پتے پر کچھ بھیجنے سے پہلے آپ سے پوچھتا ہے جو اسے صرف کسی اور کی تحریر میں ملا ہو۔ ایک بار منظوری دیں تو اس پتے کے بارے میں دوبارہ نہیں پوچھتا۔",
-        "gn": "**Ojeikepaite** hendýramo, Agente ko’ág̃a oporandu ndéve omondo mboyve oimeraẽ mba’e peteĩ correo-pe ojuhúva ambue tapicha ohaivaʼekuépe añoite. Emoneĩ peteĩ jey ha noporanduvéima upévare."
+        "en": "**OpenCode**: a new Agent now shows a model only after you choose it, and your choice is no longer lost before the first message when the connection is slow.",
+        "pt-BR": "**OpenCode**: um Agente novo agora só mostra um modelo depois que você o escolhe, e a escolha não se perde mais antes da primeira mensagem quando a conexão está lenta.",
+        "pt-PT": "**OpenCode**: um Agente novo agora só mostra um modelo depois de o escolher, e a escolha já não se perde antes da primeira mensagem quando a ligação está lenta.",
+        "es": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo eliges, y tu elección ya no se pierde antes del primer mensaje si la conexión es lenta.",
+        "es-AR": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo elegís, y tu elección ya no se pierde antes del primer mensaje si la conexión es lenta.",
+        "fr": "**OpenCode** : un nouvel Agent n’affiche désormais un modèle qu’une fois que vous l’avez choisi, et votre choix n’est plus perdu avant le premier message si la connexion est lente.",
+        "it": "**OpenCode**: un nuovo Agente ora mostra un modello solo dopo che lo hai scelto e la scelta non va più persa prima del primo messaggio se la connessione è lenta.",
+        "de": "**OpenCode**: Ein neuer Agent zeigt jetzt erst dann ein Modell an, wenn du es gewählt hast, und deine Wahl geht bei langsamer Verbindung vor der ersten Nachricht nicht mehr verloren.",
+        "pl": "**OpenCode**: nowy Agent pokazuje teraz model dopiero po jego wybraniu, a wybór nie ginie już przed pierwszą wiadomością przy wolnym połączeniu.",
+        "ru": "**OpenCode**: новый Агент теперь показывает модель только после того, как вы её выберете, и выбор больше не теряется перед первым сообщением при медленном соединении.",
+        "uk": "**OpenCode**: новий Агент тепер показує модель лише після того, як ви її виберете, і вибір більше не губиться перед першим повідомленням за повільного з’єднання.",
+        "id": "**OpenCode**: Agen baru kini hanya menampilkan model setelah Anda memilihnya, dan pilihan Anda tidak lagi hilang sebelum pesan pertama saat koneksi lambat.",
+        "ja": "**OpenCode**: 新しいエージェントには、選択したモデルだけが表示されるようになりました。接続が遅いときも、最初のメッセージの前に選択が失われなくなりました。",
+        "ko": "**OpenCode**: 이제 새 에이전트에는 직접 선택한 모델만 표시되며, 연결이 느려도 첫 메시지 전에 선택이 사라지지 않습니다.",
+        "zh-CN": "**OpenCode**：新智能体现在只在您选择模型后才显示模型，网络较慢时，您的选择也不会在第一条消息之前丢失。",
+        "zh-TW": "**OpenCode**：新智慧體現在只在您選擇模型後才顯示模型，網路較慢時，您的選擇也不會在第一則訊息之前遺失。",
+        "th": "**OpenCode**: ตอนนี้เอเจนต์ใหม่จะแสดงโมเดลหลังจากที่คุณเลือกแล้วเท่านั้น และตัวเลือกของคุณจะไม่หายไปก่อนข้อความแรกเมื่อการเชื่อมต่อช้า",
+        "hi": "**OpenCode**: नया एजेंट अब मॉडल तभी दिखाता है जब आप उसे चुन लेते हैं, और धीमे कनेक्शन पर भी आपकी पसंद पहले संदेश से पहले नहीं खोती।",
+        "bn": "**OpenCode**: নতুন এজেন্ট এখন আপনি মডেল বেছে নেওয়ার পরেই তা দেখায়, আর সংযোগ ধীর হলেও প্রথম বার্তার আগে আপনার পছন্দ হারিয়ে যায় না।",
+        "ur": "**OpenCode**: نیا ایجنٹ اب ماڈل صرف تب دکھاتا ہے جب آپ اسے چن لیں، اور کنکشن سست ہونے پر بھی پہلے پیغام سے پہلے آپ کا انتخاب ضائع نہیں ہوتا۔",
+        "gn": "**OpenCode**: Agente pyahu ohechauka ko’ág̃a peteĩ modelo reiporavo rire añoite, ha pe reiporavóva noñehundivéima marandu peteĩha mboyve conexión imbegue jave."
       }
     }
   ]

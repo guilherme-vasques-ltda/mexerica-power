@@ -3,6 +3,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
 import { stepField, stopTask } from './dispatch-deps'
+import { checkStepMethod, holdMethod, stopHeldMethod } from './dispatch-method'
 import { parkPaused } from './dispatch-slots'
 import { checkProgress, startStep } from './dispatch-step'
 import {
@@ -45,35 +46,45 @@ async function expire(doc: BergaRequestDoc) {
 }
 
 /** Moves one step as far as it can go now; returns whether anything changed. */
-async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
+async function moveStep(doc: BergaRequestDoc, step: StoredStep, inline = false) {
   if (await endIfOverdue(doc, step)) return true
   const after = dependenciesOf(doc, step)
   const waiting = step.status === 'pending' || step.status === 'starting'
 
-  if (step.status === 'pending' && after.some((dep) => !isSatisfied(dep) && isSettled(dep)))
-    return setStep(doc, step, ['pending'], {
+  if (
+    (step.status === 'pending' || step.methodWait) &&
+    after.some((dep) => !isSatisfied(dep) && isSettled(dep))
+  )
+    return setStep(doc, step, [step.status], {
       status: 'skipped',
       reason: 'A step it depends on did not finish.',
     })
-  if (waiting && after.every(isSatisfied)) return startStep(doc, step)
+  if (step.methodWait) return stopHeldMethod(doc, step)
+  if (waiting && after.every(isSatisfied)) return startStep(doc, step, inline)
   if (
     step.status === 'running' ||
     step.status === 'waiting' ||
     isCrashed(step) ||
     isAwaitingOutcome(step)
   )
-    return checkProgress(doc, step)
+    return checkProgress(doc, step, inline)
 
   return false
 }
 
-/** While paused, a step already repeating is still checked and limited; no attempt starts. */
-async function moveRepeats(doc: BergaRequestDoc) {
+/** While paused, check limits and credentials for work already underway. */
+async function checkPausedSteps(doc: BergaRequestDoc, inline = false) {
   let changed = false
 
-  for (const step of doc.steps)
-    if (step.repeat && step.status !== 'pending' && step.status !== 'starting')
-      changed = (await moveStep(doc, step)) || changed
+  for (const step of doc.steps) {
+    if (step.repeat && step.status !== 'pending' && step.status !== 'starting') {
+      changed = (await moveStep(doc, step, inline)) || changed
+    } else if (step.method && (step.status === 'running' || step.status === 'waiting')) {
+      if (step.methodWait) changed = (await stopHeldMethod(doc, step)) || changed
+      else
+        changed = (await holdMethod(doc, step, await checkStepMethod(doc, step), inline)) || changed
+    }
+  }
 
   return changed
 }
@@ -143,7 +154,22 @@ async function claimExpiry(doc: BergaRequestDoc) {
 /** What the recovery pass moves. A pause holds the next attempt, never the checks or the limits of the one under way. */
 export const ADVANCING = {
   status: 'running' as const,
-  $or: [{ pausedAt: { $exists: false } }, { 'steps.repeat.phase': { $exists: true } }],
+  $or: [
+    { pausedAt: { $exists: false } },
+    { 'steps.repeat.phase': { $exists: true } },
+    {
+      steps: {
+        $elemMatch: {
+          method: { $exists: true },
+          $or: [
+            { status: 'running' },
+            { status: 'waiting', prepared: true, methodWait: { $exists: false } },
+            { status: 'waiting', 'methodWait.stopPending': true },
+          ],
+        },
+      },
+    },
+  ],
 }
 
 /**
@@ -157,7 +183,7 @@ export async function advance(id: string, opts: { inline?: boolean } = {}) {
     if (!doc) return
     if (doc.status !== 'running') return deliverResult(doc, opts)
     if (doc.pausedAt) {
-      if (await moveRepeats(doc)) continue
+      if (await checkPausedSteps(doc, opts.inline)) continue
 
       return parkPaused(doc)
     }
@@ -169,7 +195,7 @@ export async function advance(id: string, opts: { inline?: boolean } = {}) {
     }
     let changed = false
 
-    for (const step of doc.steps) changed = (await moveStep(doc, step)) || changed
+    for (const step of doc.steps) changed = (await moveStep(doc, step, opts.inline)) || changed
     if (!changed) return
   }
 }

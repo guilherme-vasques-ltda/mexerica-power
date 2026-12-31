@@ -173,6 +173,7 @@ final class AuthSession {
             #endif
         }
         LaunchCache.dropExpired()
+        BotWidgetSnapshot.forgetEarlierPosts()
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
         // reset would drop the cache this launch paints from.

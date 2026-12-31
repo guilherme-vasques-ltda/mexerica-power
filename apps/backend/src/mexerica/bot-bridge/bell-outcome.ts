@@ -17,15 +17,21 @@ function myClaim(link: Due) {
   return { _id: link._id, 'bell.claim': link.bell.claim, revoked: { $ne: true as const } }
 }
 
-/** Leave a test scheduled while the worker was deciding what to do. */
+/** A test scheduled or a message that arrived while the worker was deciding stays due. */
 export async function rescheduleBell(link: Due, update: UpdateFilter<Link>) {
   const mine = myClaim(link)
+  const seen = link.turns.map((turn) => turn.id)
   const saved = await bridgeLinks().updateOne(
-    { ...mine, 'bell.testResult.id': link.bell.testResult?.id ?? { $exists: false } },
+    {
+      ...mine,
+      'bell.testResult.id': link.bell.testResult?.id ?? { $exists: false },
+      turns: { $not: { $elemMatch: { id: { $nin: seen } } } },
+    },
     update,
   )
 
-  if (!saved.matchedCount) await bridgeLinks().updateOne(mine, { $unset: releaseClaim })
+  if (!saved.matchedCount)
+    await bridgeLinks().updateOne(mine, { $unset: { ...releaseClaim, 'bell.attempts': '' } })
 }
 
 export async function recordRing(

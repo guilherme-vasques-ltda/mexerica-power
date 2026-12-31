@@ -3,6 +3,8 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { packageKey, requiredMethodShape } from '../bot-packages/required-method'
+
 import { deadlineRef } from './deadline-reference'
 import { validTimeZone } from './brief-policy'
 import { untilShape } from './until/types'
@@ -32,27 +34,50 @@ const delegation = step.extend({
     .describe('Zero-based indices of earlier steps whose result is needed.'),
 })
 
-const plainRequest = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
-const repeatingRequest = noEdit.extend({
-  steps: z
-    .array(
-      delegation.extend({
-        until: untilShape
-          .optional()
-          .describe(
-            'Repeats this step until every check of an existing GitHub pull request passes. The server reads GitHub itself. All three limits are required: use the ones the owner gave, or ask.',
-          ),
-      }),
-    )
-    .min(1)
-    .max(6),
+const repeating = delegation.extend({
+  until: untilShape
+    .optional()
+    .describe(
+      'Repeats this step until every check of an existing GitHub pull request passes. The server reads GitHub itself. All three limits are required: use the ones the owner gave, or ask.',
+    ),
 })
+const allSteps = repeating.extend({ method: requiredMethodShape.optional() })
+const all = noEdit.extend({ steps: z.array(allSteps).min(1).max(6) })
 
-/** `until` is offered only where the server has it on. */
-export const request = (): typeof repeatingRequest =>
-  config.mexericaBergaUntil
-    ? repeatingRequest
-    : (plainRequest as unknown as typeof repeatingRequest)
+export function request(): typeof all {
+  const shape = config.mexericaBergaUntil ? repeating : delegation
+  const offered = config.mexericaBergaRequiredMethod
+    ? shape.extend({ method: requiredMethodShape.optional() })
+    : shape
+
+  return noEdit.extend({ steps: z.array(offered).min(1).max(6) }) as unknown as typeof all
+}
+
+export const methodAction = z.discriminatedUnion('action', [
+  z
+    .object({
+      action: z.literal('inspect'),
+      botId: text(128),
+      skill: packageKey,
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('recheck'),
+      requestId: text(128),
+      step: z.number().int().min(0).max(5),
+      receipt: z.uuid(),
+      acceptRevision: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          'Only when the owner explicitly agreed to the reported replacement version of the method.',
+        ),
+    })
+    .strict(),
+])
 export const proposedBot = noEdit.extend({
   name: text(80),
   role: text(1500),

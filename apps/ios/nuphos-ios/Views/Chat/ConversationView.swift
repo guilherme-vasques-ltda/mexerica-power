@@ -569,6 +569,7 @@ struct ConversationView: View {
                 )
                 .mexericaQueue(session, draft: text, takeBack: takeBack)
             }
+            KeptChatNote(shown: session.showsOnlyWords)
             MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
                 text: text,

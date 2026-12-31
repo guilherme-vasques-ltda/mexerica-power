@@ -180,6 +180,8 @@ export const FR: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Contrôle sûr en arrière-plan',
   onboardingFeat3Desc:
     'Des onglets séparés qui ne volent pas votre focus, avec protection sur les mots de passe et cartes.',
+  onboardingXMentionsDesc:
+    'Lorsque vous êtes connecté et que vous mentionnez @mexericabot dans une réponse sur X, l’extension garde sur cet ordinateur votre réponse et jusqu’à 12 posts du fil. Quand le panneau latéral est ouvert, elle les envoie au serveur de votre compte, pour l’Agent et l’IA qu’il utilise. Désactiver cette option ici ou vous déconnecter supprime ce qui n’a pas encore été envoyé. Vous pourrez changer ce choix dans les réglages.',
   onboardingReadyTitle: 'Tout est prêt !',
   onboardingReadyBody:
     'Votre compte Mexerica est connecté. Cliquez sur l’icône Mexerica dans la barre Chrome pour ouvrir le panneau latéral sur n’importe quel site.',
