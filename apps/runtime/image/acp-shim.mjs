@@ -181,8 +181,14 @@ export const PROVIDERS = {
     name: 'Hermes Agent',
     command: ['hermes', 'acp'],
     // A profile, and so a background daemon, of the session home's own: see hermes-session.mjs.
-    home: (runtimeHome, sessionHome) => ({
-      HERMES_HOME: hermesProfile(runtimeHome, sessionHome ?? runtimeHome),
+    home: (runtimeHome, sessionHome, runtimeEnv) => ({
+      HERMES_HOME: hermesProfile(
+        runtimeHome,
+        sessionHome ?? runtimeHome,
+        process.cwd(),
+        // Only a computer's runtime names its agent home.
+        Boolean(runtimeEnv.NUPHOS_AGENT_HOME),
+      ),
     }),
     // Hermes reads no _meta: the instructions lead the first prompt.
     instruct: null,
@@ -531,6 +537,8 @@ export function runShim({
   const transforms = new Map()
   // Why each prompt's provider refused it; the agent's answer to the cancel closes them.
   const refused = new Map()
+  // The last text each Hermes session sent in its turn.
+  const said = new Map()
   // When the agent last sent anything for each session.
   const heard = new Map()
   const activityVersion = new Map()
@@ -838,6 +846,8 @@ export function runShim({
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
     trace('agent', message)
     stalled.delete(sessionId)
+    if (provider === 'hermes' && kind === 'agent_message_chunk')
+      said.set(sessionId, message.params.update.content?.text)
     if (message.method === undefined && superseded.delete(message.id)) return
     if (message.method === undefined && turns.size > 0) {
       for (const [turnSession, turn] of turns) {
@@ -890,6 +900,15 @@ export function runShim({
         refused.get(message.id) ??
         (message.result && spec.turnError?.(agentEnvironment, promptSession))
       refused.delete(message.id)
+      // Hermes fails a turn with a bare `admitted_turn_failed`; why is the last text it sent. Only
+      // the provider's status goes in the error: the rest is reply text, which may hold the answer.
+      if (message.error?.data?.details === 'admitted_turn_failed' && said.get(promptSession)) {
+        const status = /^Provider said: (HTTP \d{3})\b/mu.exec(said.get(promptSession))?.[1]
+        const at = status ? ` (${status})` : ''
+        const details = `Hermes could not finish this turn${at}. Its reply says why.`
+        message.error = { ...message.error, data: { details } }
+      }
+      said.delete(promptSession)
       const next = queued.get(promptSession)?.shift()
       if (!next) {
         queued.delete(promptSession)
