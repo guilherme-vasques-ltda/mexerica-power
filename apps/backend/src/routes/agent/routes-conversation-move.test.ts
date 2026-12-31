@@ -51,6 +51,7 @@ type ManifestFn = (
 
 let memory = portabilityDb()
 let viewer = OWNER
+let agentRun = false
 let runtimeJobs = ['panel']
 let localPresence = new Map<string, { status?: Record<string, boolean> }>()
 let manifestImpl: ManifestFn = async (_teamId, _userId, _runtimeId, _sessionId) => ({
@@ -68,7 +69,13 @@ useDb({
 useTokenRevocation({ revokeSessionTokens: async () => {} })
 useIdentity({
   authenticateToken: async (token: string) =>
-    token.startsWith('token-') ? ({ user: { id: token.slice('token-'.length) } } as never) : null,
+    token.startsWith('token-')
+      ? ({
+          user: { id: token.slice('token-'.length) },
+          sessionId: 'login',
+          ...(agentRun ? { agentRun: true } : {}),
+        } as never)
+      : null,
   getTeamMembership: async (userId: string, teamId: string) =>
     teamId === TEAM && [OWNER, PARTICIPANT].includes(userId) ? ({ role: 'MEMBER' } as never) : null,
 })
@@ -220,6 +227,7 @@ function assertNoAbsolutePaths(value: unknown) {
 beforeEach(() => {
   memory = portabilityDb()
   viewer = OWNER
+  agentRun = false
   runtimeJobs = ['panel']
   localPresence = new Map()
   manifestImpl = async (_teamId, _userId, _runtimeId, _sessionId) => ({
@@ -543,6 +551,12 @@ test('the services of the destination are read only for a pilot team and for its
       expect.objectContaining({ state: 'unverified', reason: 'offline' }),
       expect.objectContaining({ state: 'unverified', reason: 'offline' }),
     ])
+    agentRun = true
+    const unattended = await request(path)
+
+    expect(unattended.status).toBe(200)
+    expect(((await unattended.json()) as JsonBody).services).toBeUndefined()
+    agentRun = false
     viewer = PARTICIPANT
     expect((await request(path)).status).toBe(403)
     viewer = OUTSIDER
