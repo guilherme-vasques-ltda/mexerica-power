@@ -17,7 +17,8 @@ export const root = (scope: Scope | null) =>
     scope?.connectionVersion,
   ] as const
 
-export type CapyHealth = { lastSuccessAt?: number; failure?: Reason }
+/** `failed` also covers a failure whose reason is not known. */
+export type CapyHealth = { lastSuccessAt?: number; failure?: Reason; failed?: boolean }
 
 const unread: CapyHealth = {}
 const reads = new Map<string, CapyHealth>()
@@ -99,6 +100,7 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
         forget()
       }
       reads.set(id, {
+        failed: true,
         failure,
         ...(failure === 'connection_changed' ? {} : { lastSuccessAt }),
       })
