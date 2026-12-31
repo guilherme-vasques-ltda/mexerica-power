@@ -244,7 +244,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga and the projects’ Agents
     await expect(dispatchBerga(asks(BIA), 'bia', [step(bot)])).rejects.toMatchObject({
       status: 409,
     })
-    await expect(dispatchBerga(asks(ANA, INBOX), 'inbox', [step(bot)])).rejects.toThrow('a project’s Bot')
+    await expect(dispatchBerga(asks(ANA, INBOX), 'inbox', [step(bot)])).rejects.toThrow(
+      'a project’s Bot',
+    )
     await expect(eligibleBot(ana, bot, BERGA[BIA]!)).rejects.toThrow('a project’s Bot')
     for (const flag of ['mexericaBergaProjects', 'projectsArea'] as const) {
       config[flag] = false
