@@ -689,6 +689,22 @@ Additional inherited files modified so the CLI's command is `mexerica`, with
 - apps/cli/src/shared.rs
 - apps/cli/src/update.rs
 
+Additional inherited file modified for the Mexerica passkey default:
+
+- docs/sign-in-sessions.md
+
+Additional inherited files modified so the Desktop shows and opens the
+Mexerica addresses:
+
+- apps/desktop/electron/main/updater.ts
+- apps/desktop/electron/main/updater.test.ts
+- apps/desktop/src/architecture/canvas/Inspector.tsx
+- apps/desktop/src/views/settings/signInSessionsPresentation.ts
+- apps/desktop/src/views/settings/signInSessionsPresentation.test.ts
+- apps/desktop/src/components/agent/ReplyImage.tsx
+- apps/desktop/src/components/agent/ReplyImage.test.tsx
+- apps/desktop/electron/main/browser-sessions.ts
+
 Inherited files modified so a sign-in is dated by when it was checked, adapted
 from later Nuphos changes:
 
@@ -718,22 +734,6 @@ from later Nuphos changes:
 - apps/backend/src/routes/cli-auth.ts
 - apps/backend/src/routes/device-approval.ts
 - apps/backend/src/routes/oauth/authorize.ts
-
-Additional inherited file modified for the Mexerica passkey default:
-
-- docs/sign-in-sessions.md
-
-Additional inherited files modified so the Desktop shows and opens the
-Mexerica addresses:
-
-- apps/desktop/electron/main/updater.ts
-- apps/desktop/electron/main/updater.test.ts
-- apps/desktop/src/architecture/canvas/Inspector.tsx
-- apps/desktop/src/views/settings/signInSessionsPresentation.ts
-- apps/desktop/src/views/settings/signInSessionsPresentation.test.ts
-- apps/desktop/src/components/agent/ReplyImage.tsx
-- apps/desktop/src/components/agent/ReplyImage.test.tsx
-- apps/desktop/electron/main/browser-sessions.ts
 
 Additional inherited files modified so health telemetry has no default
 collector and a Box installs only the configured Mexerica CLI installer:
