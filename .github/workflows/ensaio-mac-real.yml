@@ -2,7 +2,7 @@ name: Prova descartavel do Desktop publicado
 # Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
 on:
   push:
-    branches: [ensaio/desktop-0186]
+    branches: [ensaio/desktop-01861]
 permissions: {}
 jobs:
   mac:
@@ -93,6 +93,14 @@ jobs:
             $novo = Start-Process "$prova\site\Mexerica-$env:PARA-x64.exe" -ArgumentList '/S' -Wait -PassThru
             if ($novo.ExitCode -ne 0) { throw "installer exit: $($novo.ExitCode)" }
             if ((Versao) -ne $env:PARA) { throw "on top it is '$(Versao)'" }
+            $res = Join-Path (Split-Path $app) 'resources'
+            $dlls = foreach ($d in 'local-runtime', 'app.asar.unpacked\node_modules\@napi-rs\keyring-win32-x64-msvc') { Get-Item (Join-Path $res "$d\vcruntime140.dll") }
+            foreach ($d in $dlls) {
+              $s = Get-AuthenticodeSignature $d.FullName
+              Write-Host "DLL $($d.FullName.Substring($res.Length)) $($d.VersionInfo.FileVersion) $($s.Status) $($s.SignerCertificate.Subject.Split(',')[0]) $((Get-FileHash $d.FullName).Hash)"
+              if ($s.Status -ne 'Valid') { throw 'the runtime library is not validly signed' }
+            }
+            if (@($dlls).Count -ne 2) { throw 'the runtime library is missing' }
             $p = Start-Process $app -PassThru; Start-Sleep 30
             if (-not (Get-Process Mexerica -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })) { throw "$env:PARA did not stay open" }
             if ((Get-Content "$dados\marcador-prova.txt") -ne "de $env:DE") { throw 'the profile was not kept' }
