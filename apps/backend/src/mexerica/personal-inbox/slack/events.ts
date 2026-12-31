@@ -12,7 +12,7 @@ import { forgetContexts } from './context'
 import { changeExcerpt } from './excerpts'
 import { channelOf, sharedWith } from './lookups'
 import { memory } from './memory'
-import { addGap, markBroken } from './recovery-store'
+import { addGap } from './recovery-store'
 import { removeMessage, slackReady, slackThreads, threadsWith } from './store'
 import { mentionedIds } from './text'
 
@@ -227,7 +227,6 @@ async function handleEnded(envelope: SlackEnvelope): Promise<void> {
     .toArray()
 
   for (const account of accounts) await markReconnect(account)
-  await markBroken(accounts.map((account) => account._id.toHexString()))
 }
 
 export async function handleSlackDelivery(

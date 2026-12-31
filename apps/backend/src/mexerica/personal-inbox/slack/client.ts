@@ -94,7 +94,7 @@ export async function asAccount(
   const { workspaceId, accountId } = account
   const person = deps.background !== true
   const now = deps.now?.() ?? Date.now()
-  const until = await waitOf(workspaceId, method, now)
+  const until = await waitOf(workspaceId, method, person, now)
 
   if (until !== undefined) throw new InboxError('rate_limited', until)
   if (person) await personReads(workspaceId, method, now)

@@ -9,9 +9,9 @@ import { InboxError } from '../types'
 import { asAccount } from './client'
 import { eachInParallel } from './each'
 import { channelOf } from './lookups'
-import { claimTurn } from './pace'
+import { claimTurn, INTERVAL_MS } from './pace'
 import { WINDOW_MS } from './recovery-plan'
-import { addGap, slackRecovery } from './recovery-store'
+import { giveBack, slackRecovery } from './recovery-store'
 import { slackThreads } from './store'
 import { slackSweeps } from './sweep-store'
 import { applyPage } from './sweep-apply'
@@ -99,9 +99,9 @@ async function waiting(target: SweepRow): Promise<InboxAccountRow[]> {
 
   if (out.length > 0) {
     const ids = out.map((account) => account._id.toHexString())
-    const at = (ts: string) => new Date(Math.floor(Number(ts) * 1000))
+    const at = (ts: string) => Math.floor(Number(ts) * 1000)
 
-    await addGap(ids, { from: at(target.oldest), to: at(target.latest) })
+    await giveBack(ids, at(target.oldest), at(target.latest))
     await slackSweeps().updateOne({ _id: target._id }, { $pull: { need: { $in: ids } } })
   }
 
@@ -151,6 +151,22 @@ async function readWithAny(
   return undefined
 }
 
+/**
+ * The same page again, later and only for the accounts it could not be written for; after too many
+ * tries they are told it was not read.
+ */
+async function retryFor(target: SweepRow, missed: string[], now: number) {
+  const failures = target.failures + 1
+
+  if (failures >= MAX_FAILURES) await notReadInFull(missed)
+  else {
+    const after = new Date(now + failures * INTERVAL_MS)
+
+    await slackSweeps().insertOne({ ...target, _id: new ObjectId(), need: missed, failures, after })
+  }
+  await slackSweeps().updateOne({ _id: target._id }, { $pull: { need: { $in: missed } } })
+}
+
 /** What fell out of the day that is read back, and says so to who was waiting. */
 async function expire(queue: Queue, now: number) {
   const before = `${Math.floor((now - WINDOW_MS) / 1000)}.000000`
@@ -167,7 +183,11 @@ export async function sweepQueue(queue: Queue, deps: InboxDeps): Promise<void> {
   const now = deps.now?.() ?? Date.now()
 
   await expire(queue, now)
-  const where = { workspaceId, threadTs: thread ? { $ne: '' } : '' }
+  const where = {
+    workspaceId,
+    threadTs: thread ? { $ne: '' } : '',
+    after: { $not: { $gt: new Date(now) } },
+  }
 
   if (!(await slackSweeps().countDocuments(where, { limit: 1 }))) return
   if (!(await claimTurn(workspaceId, methodOf(thread), now))) return
@@ -199,10 +219,20 @@ export async function sweepQueue(queue: Queue, deps: InboxDeps): Promise<void> {
     .find({ accountId: { $in: target.need }, channelId: target.channelId, following: true })
     .toArray()
 
-  await applyPage(target.channelId, page.messages, accounts, followed, reader, background)
+  const missed = await applyPage(
+    target.channelId,
+    page.messages,
+    accounts,
+    followed,
+    reader,
+    background,
+  )
+
   if (page.cut) await notReadInFull(target.need)
-  if (!page.cursor) await slackSweeps().deleteOne({ _id: target._id })
-  else {
+  if (missed.length > 0) await retryFor(target, missed, now)
+  if (!page.cursor || missed.length === accounts.length) {
+    await slackSweeps().deleteOne({ _id: target._id })
+  } else {
     await slackSweeps().updateOne(
       { _id: target._id },
       { $set: { ...page.cursor, failures: 0 }, $inc: { pages: 1 } },

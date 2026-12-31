@@ -63,14 +63,17 @@ async function itemOf(
   }
 }
 
-/** Asks again about the channels that could not be confirmed when their messages arrived. */
+/**
+ * Asks again about the channels that could not be confirmed when their messages arrived. True when
+ * more are waiting than one listing asks about.
+ */
 async function confirmHeld(account: InboxAccess, deps: InboxDeps, failures: InboxError[]) {
   const held = await slackThreads()
     .find({ accountId: account.accountId, 'unconfirmed.0': { $exists: true } })
-    .limit(ROWS)
+    .limit(ROWS + 1)
     .toArray()
 
-  for (const row of held) {
+  for (const row of held.slice(0, ROWS)) {
     try {
       const channel = await channelOf(account, row.channelId, deps)
       const seen = (from: string) =>
@@ -82,9 +85,11 @@ async function confirmHeld(account: InboxAccess, deps: InboxDeps, failures: Inbo
       if (!(error instanceof InboxError) || error.kind === 'auth') throw error
       failures.push(error)
 
-      return
+      break
     }
   }
+
+  return held.length > ROWS
 }
 
 /** The newest rows the person has not put away, and one more when there are others. */
@@ -127,7 +132,7 @@ async function rowsOf(
   await slackReady()
   const failures: InboxError[] = []
 
-  await confirmHeld(account, deps, failures)
+  const unasked = await confirmHeld(account, deps, failures)
   const found = await newestRows(account.accountId, dismissed)
   const rows = found.slice(0, ROWS)
   const channels = new Map<string, SlackChannel>()
@@ -154,12 +159,14 @@ async function rowsOf(
 
   if (failure && channels.size === 0) throw failure
 
+  const over = unasked || found.length > ROWS
+
   return {
     items,
-    coverage: failure || found.length > ROWS ? 'partial' : 'complete',
+    coverage: failure || over ? 'partial' : 'complete',
     ...(failure
       ? { reason: limited ? ('rate_limited' as const) : ('unreachable' as const) }
-      : found.length > ROWS && { reason: 'limit' as const }),
+      : over && { reason: 'limit' as const }),
     ...(limited?.retryAt && { retryAt: new Date(limited.retryAt).toISOString() }),
   }
 }
