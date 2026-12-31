@@ -658,7 +658,8 @@ test('nested items are indented on the side the text starts', async () => {
 /** The same document, changed by someone else while it was clean here. */
 const outside = (content: string) => render({ ...doc, version: 2, sequence: 8, content })
 const active = () => dom.document.activeElement as unknown as Field
-const nothingFocused = () => assert.equal(active(), dom.document.body as unknown)
+/** What holds the focus when no field does. */
+const body = () => dom.document.body as unknown
 
 async function select(field: Field, start: number, end = start) {
   await act(async () => {
@@ -681,7 +682,7 @@ test('the focus is dropped when its item was removed or changed', async () => {
     await open('- a\n- b\n- c')
     await focus(named('Item 2'))
     await outside(next)
-    nothingFocused()
+    assert.equal(active(), body())
     await act(async () => root.unmount())
     dom.sessionStorage.clear()
   }
@@ -700,7 +701,7 @@ test('the focus is dropped rather than guessed between identical items', async (
   await open('- milk\n- milk')
   await focus(named('Item 2'))
   await outside('- bread\n- milk\n- milk')
-  nothingFocused()
+  assert.equal(active(), body())
 })
 
 test('a button of an item loses the focus when the items change from outside', async () => {
@@ -709,7 +710,7 @@ test('a button of an item loses the focus when the items change from outside', a
 
   await act(async () => remove.focus())
   await outside('- z\n- a\n- b')
-  nothingFocused()
+  assert.equal(active(), body())
 })
 
 test('an open text block follows its text and never writes over another block', async () => {
@@ -722,7 +723,7 @@ test('an open text block follows its text and never writes over another block', 
   assert.equal(active().selectionStart, 2)
   await outside('intro\n\n- x\n\nother notes')
   assert.equal(textFields().length, 0)
-  nothingFocused()
+  assert.equal(active(), body())
 })
 
 test('a save that returns while typing moves nothing', async () => {

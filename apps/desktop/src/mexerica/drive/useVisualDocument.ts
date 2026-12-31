@@ -36,8 +36,7 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
     setState(next)
     hold(state.blocks, next.blocks)
     // An open text block goes where its text went, and closes rather than write over another.
-    if (editing !== null)
-      setEditing(follow(state.blocks, next.blocks, editing, 'text')?.id ?? null)
+    if (editing !== null) setEditing(follow(state.blocks, next.blocks, editing, 'text')?.id ?? null)
   }
 
   useLayoutEffect(() => {

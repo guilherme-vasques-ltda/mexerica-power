@@ -42,5 +42,5 @@ export function follow(before: Block[], after: Block[], id: number, field: strin
 
   if (!found || another) return null
 
-  return { id: found.id, field: column === undefined ? found.field : `${found.field}.${column}` }
+  return { id: found.id, field: column ? `${found.field}.${column}` : found.field }
 }
