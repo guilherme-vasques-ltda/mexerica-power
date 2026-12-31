@@ -92,3 +92,69 @@ test('a process that cannot be closed leaves the preview as it is', async () => 
   remove()
   assert.equal(await one, false)
 })
+
+/** Frames stay listed for a moment after their process is closed, as in the app. */
+function lingering(extra: Frame[] = []) {
+  const closed: number[] = []
+  let held = false
+  const names = ['one', 'two', 'three']
+  const frame = (name: string): Frame => ({
+    name,
+    osProcessId: 7,
+    executeJavaScript: () => (held ? never() : Promise.resolve(0)),
+  })
+  let frames = [...names.map(frame), ...extra]
+  const page: Page = { frames: () => frames, restarted: () => {} }
+  const watch = previewWatch(
+    {
+      closeProcess: (pid) => {
+        closed.push(pid)
+        setTimeout(() => {
+          frames = []
+        }, 1)
+
+        return true
+      },
+      pages: () => [page],
+    },
+    timing,
+  )
+
+  return {
+    closed,
+    hold: () => {
+      held = true
+    },
+    add: (name: string) => {
+      frames = [...frames, frame(name)]
+
+      return watch(page, name)
+    },
+    drawn: names.map((name) => watch(page, name)),
+    leave: () => {
+      frames = []
+    },
+  }
+}
+
+test('previews that notice the same freeze together close the process once', async () => {
+  const { add, closed, drawn, hold } = lingering()
+
+  await wait(40)
+  hold()
+  assert.equal(await add('culprit'), true)
+  assert.deepEqual(await Promise.all(drawn), [false, false, false])
+  assert.deepEqual(closed, [7])
+})
+
+test('a game that holds the process beside previews already drawn is left to finish', async () => {
+  const game: Frame = { name: 'nuphos-artifact', osProcessId: 7, executeJavaScript: never }
+  const { closed, drawn, hold, leave } = lingering([game])
+
+  await wait(40)
+  hold()
+  await wait(120)
+  assert.deepEqual(closed, [])
+  leave()
+  assert.deepEqual(await Promise.all(drawn), [false, false, false])
+})

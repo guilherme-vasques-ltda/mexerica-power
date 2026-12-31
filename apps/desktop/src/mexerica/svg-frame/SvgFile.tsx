@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Image as ImageIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { isHeavyDrawing } from './heavyDrawing'
 import { SvgFrame } from './SvgFrame'
+import { useUndrawable } from './useUndrawable'
 
 /** Where an SVG file is read from: its record, not its link. */
 export type SvgSource = {
@@ -31,7 +30,6 @@ export function SvgFile({
   name: string
   className?: string
 }) {
-  const [stuck, setStuck] = useState(false)
   const { data, isPending } = useQuery(
     {
       queryKey: queryKeys.svgFile(source.teamId, source.groupId, source.fileId),
@@ -44,9 +42,9 @@ export function SvgFile({
     },
     queryClient,
   )
-  const drawable = useMemo(() => Boolean(data) && !isHeavyDrawing(data ?? ''), [data])
+  const { undrawable, onStuck } = useUndrawable('svg', data ?? '')
 
-  if (!data || !drawable || stuck)
+  if (!data || undrawable)
     return (
       <span
         role={isPending ? 'status' : 'img'}
@@ -60,7 +58,7 @@ export function SvgFile({
 
   return (
     <span aria-hidden inert className="pointer-events-none block h-full w-full">
-      <SvgFrame svg={data} title={name} className={className} onStuck={() => setStuck(true)} />
+      <SvgFrame svg={data} title={name} className={className} onStuck={onStuck} />
     </span>
   )
 }

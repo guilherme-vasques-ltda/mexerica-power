@@ -31,6 +31,7 @@ export function previewWatch(
   timing: Timing = TIMING,
 ) {
   const watched = new Set<Watched>()
+  const closing = new Set<number>()
   const find = ({ page, name }: Watched) => page.frames().find((frame) => frame.name === name)
 
   /** Any reply will do, even the refusal of a frame that runs no script. */
@@ -62,15 +63,24 @@ export function previewWatch(
     const inside = [...watched].filter((item) => find(item)?.osProcessId === pid)
 
     // Another preview of the same process already had it closed.
-    if (inside.length === 0) return
+    if (inside.length === 0 || closing.has(pid)) return
     const undrawn = inside.filter((item) => !item.drawn)
+    const names = new Set(inside.map((item) => item.name))
+    const others = pages().some((page) =>
+      page.frames().some((frame) => frame.osProcessId === pid && !names.has(frame.name)),
+    )
+
+    // Every preview was drawn: what runs in the other frames holds the process, and may still end.
+    if (undrawn.length === 0 && others) return
     const latest = inside.toSorted((a, b) => b.since - a.since).slice(0, 1)
     const touched = pages().filter((page) => page.frames().some((f) => f.osProcessId === pid))
 
     if (!closeProcess(pid)) return
+    closing.add(pid)
     for (const item of undrawn.length > 0 ? undrawn : latest) finish(item, true)
     await wait(timing.restart)
     for (const page of touched) page.restarted()
+    closing.delete(pid)
   }
 
   async function follow(item: Watched) {
