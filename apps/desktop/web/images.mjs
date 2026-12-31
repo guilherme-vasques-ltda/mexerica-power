@@ -23,7 +23,10 @@ export function webImages() {
     },
     transform(code, id) {
       if (!id.includes('/src/')) return null
-      const next = IMAGES.reduce((text, image) => text.replaceAll(`/${image}`, `/${webp(image)}`), code)
+      const next = IMAGES.reduce(
+        (text, image) => text.replaceAll(`/${image}`, `/${webp(image)}`),
+        code,
+      )
 
       return next === code ? null : { code: next, map: null }
     },

@@ -1,6 +1,5 @@
 // The Agent packages carry every file they install: they load when a screen asks for them.
-type Channels =
-  typeof import('../electron/mexerica/bot-packages/channels.ts').botPackageChannels
+type Channels = typeof import('../electron/mexerica/bot-packages/channels.ts').botPackageChannels
 
 const lazy =
   <Name extends keyof Channels>(name: Name) =>

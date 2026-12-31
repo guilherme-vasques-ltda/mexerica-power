@@ -19,7 +19,7 @@ export function MobileSimulatorPreference() {
   if (
     !hasComputer() ||
     typeof (window as { api?: Partial<WindowMobileSimulatorApi> }).api?.mobileSimulator !==
-    'function'
+      'function'
   )
     return null
 

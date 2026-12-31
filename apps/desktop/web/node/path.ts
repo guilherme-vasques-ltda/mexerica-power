@@ -47,9 +47,24 @@ export const relative = (from: string, to: string) => {
   return [...a.map(() => '..'), ...b].join('/')
 }
 export const parse = (path: string) => ({
-  root: isAbsolute(path) ? '/' : '', dir: dirname(path), base: basename(path),
-  ext: extname(path), name: basename(path, extname(path)),
+  root: isAbsolute(path) ? '/' : '',
+  dir: dirname(path),
+  base: basename(path),
+  ext: extname(path),
+  name: basename(path, extname(path)),
 })
-export const posix = { sep, delimiter, isAbsolute, normalize, join, resolve, basename, dirname, extname, relative, parse }
+export const posix = {
+  sep,
+  delimiter,
+  isAbsolute,
+  normalize,
+  join,
+  resolve,
+  basename,
+  dirname,
+  extname,
+  relative,
+  parse,
+}
 export const win32 = posix
 export default { ...posix, posix, win32 }

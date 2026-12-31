@@ -5,7 +5,12 @@ function refusal(path: string): unknown {
   })
 
   if (path.endsWith('.existsSync')) return false
-  if (/(diagnostics_channel\.subscribe|BlockList\.\w+|\.(mkdirSync|rmSync|chmodSync|unlinkSync))$/u.test(path)) return undefined
+  if (
+    /(diagnostics_channel\.subscribe|BlockList\.\w+|\.(mkdirSync|rmSync|chmodSync|unlinkSync))$/u.test(
+      path,
+    )
+  )
+    return undefined
   if (/fs[/.]promises\./u.test(path)) return Promise.reject(error)
   throw error
 }

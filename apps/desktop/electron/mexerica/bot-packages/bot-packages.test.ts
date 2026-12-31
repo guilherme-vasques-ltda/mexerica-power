@@ -22,9 +22,7 @@ test('every package folder is offered once, and its generated files are current'
       `${id}: run pack.ts`,
     )
     assert.deepEqual(
-      JSON.parse(
-        readFileSync(new URL('./descriptions.json', import.meta.url), 'utf8'),
-      )[id],
+      JSON.parse(readFileSync(new URL('./descriptions.json', import.meta.url), 'utf8'))[id],
       packageDescriptions(id),
       `${id}: run pack.ts`,
     )

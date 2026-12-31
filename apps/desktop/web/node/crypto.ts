@@ -7,7 +7,10 @@ export const randomUUID = () => globalThis.crypto.randomUUID()
 export const randomInt = (min: number, max?: number) => {
   const [low, high] = max === undefined ? [0, min] : [min, max]
 
-  return low + Math.floor((globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (high - low))
+  return (
+    low +
+    Math.floor((globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (high - low))
+  )
 }
 export const randomBytes = (size: number) => {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(size))

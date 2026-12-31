@@ -18,6 +18,21 @@ export const constants = { signals: {} }
 export const loadavg = none
 export const availableParallelism = () => 1
 export default {
-  homedir, tmpdir, hostname, platform, release, arch, type, EOL, cpus, totalmem, freemem, uptime,
-  userInfo, networkInterfaces, constants, loadavg, availableParallelism,
+  homedir,
+  tmpdir,
+  hostname,
+  platform,
+  release,
+  arch,
+  type,
+  EOL,
+  cpus,
+  totalmem,
+  freemem,
+  uptime,
+  userInfo,
+  networkInterfaces,
+  constants,
+  loadavg,
+  availableParallelism,
 }

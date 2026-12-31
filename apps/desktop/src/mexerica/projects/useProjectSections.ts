@@ -20,7 +20,8 @@ export function useSections(teamId: string): ProjectSection[] {
 
   return PROJECT_SECTIONS.filter(
     (section) =>
-      (section.id !== 'folders' || hasComputer()) && (!section.needs || check.data?.[section.needs]),
+      (section.id !== 'folders' || hasComputer()) &&
+      (!section.needs || check.data?.[section.needs]),
   )
 }
 
