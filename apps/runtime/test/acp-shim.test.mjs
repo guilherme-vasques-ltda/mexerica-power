@@ -13,9 +13,9 @@ import { mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
-  agentEnv,
   SESSION_META,
   SPAWN_ENV_META,
+  agentEnv,
   nuphosToolsProblem,
   processTree,
   runShim,

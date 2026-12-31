@@ -5,6 +5,7 @@ type Loader = () => Promise<{ default: unknown }>
 // One line per version (docs/releases/README.md). Each is its own chunk, inside the app.
 const loaders: Record<string, Loader> = {
   '0.185.0': () => import('./0.185.0.json'),
+  '0.186.0': () => import('./0.186.0.json'),
 }
 
 export const NEWS_VERSIONS = Object.keys(loaders)
