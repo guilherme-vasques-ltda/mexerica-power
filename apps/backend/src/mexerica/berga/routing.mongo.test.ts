@@ -152,6 +152,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
     await pickBergaRoute(scope, b, step, { key: 'next-step', now })
     const later = new Date(now.getTime() + 10 * 60_000)
 
+    // Work from before runs were recorded says nothing, and holds nothing.
+    await pickBergaRoute(scope, b, step, { key: 'next-step', now: later })
+    await pickBergaRoute(
+      scope,
+      b,
+      { ...step, sessionId: task.sessionId },
+      { key: 'next-step', now },
+    )
+
     expect(
       (await refusalOf(pickBergaRoute(scope, b, step, { key: 'later', now: later }))).details
         .reason,

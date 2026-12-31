@@ -4,13 +4,14 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 
-import { monthStart, planTasks } from './routing-policy'
+import { monthStart, recordedTasks } from './routing-policy'
 
 import type { BergaScope } from './routing-policy'
 
 export type BergaSpend = {
   measuredCostUsd?: number
-  /** Charged turns with no trusted cost, and finished Tasks that recorded no usage at all. */
+  /** Charged turns with no trusted cost, and finished Tasks that recorded no usage at all.
+   * A Task from before runs were recorded only counts by the usage it has. */
   unmeasuredTurns: number
   /** There were more Tasks than are read here, so the sum is not the whole month. */
   incomplete?: true
@@ -47,7 +48,7 @@ export async function spendThisMonth(
     )
     .limit(MAX_TASKS + 1)
     .toArray()
-  const plan = await planTasks(
+  const { recorded, plan } = await recordedTasks(
     scope,
     botId,
     tasks.map((task) => task.sessionId),
@@ -95,6 +96,7 @@ export async function spendThisMonth(
   const known = new Set([...(row?.sessions ?? []), ...plan])
   const silent = tasks.filter(
     ({ sessionId, taskReport }) =>
+      recorded.includes(sessionId) &&
       !known.has(sessionId) &&
       (sessionId === stoppedTask ||
         (taskReport &&

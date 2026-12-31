@@ -43,7 +43,7 @@ useDb({
   }),
 })
 
-await import('./routes-conversations-mutations')
+await import('@/routes/agent')
 const { agent } = await import('./router')
 
 beforeEach(() => {

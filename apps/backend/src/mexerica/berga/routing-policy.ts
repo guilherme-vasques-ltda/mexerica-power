@@ -203,10 +203,10 @@ export async function recordReceipt(
   return row?._id.toHexString() ?? ''
 }
 
-/** Which of these Tasks ran only on an account's plan, as their runs were recorded. */
-export async function planTasks(scope: BergaScope, botId: string, sessionIds: string[]) {
+/** These Tasks as their runs were recorded, and whether each ran only on an account's plan. */
+export async function recordedTasks(scope: BergaScope, botId: string, sessionIds: string[]) {
   const rows = await routeReceipts()
-    .aggregate<{ _id: string }>([
+    .aggregate<{ _id: string; charged: number }>([
       {
         $match: {
           teamId: scope.teamId,
@@ -216,11 +216,13 @@ export async function planTasks(scope: BergaScope, botId: string, sessionIds: st
         },
       },
       { $group: { _id: '$sessionId', charged: { $sum: { $cond: ['$accountPlan', 0, 1] } } } },
-      { $match: { charged: 0 } },
     ])
     .toArray()
 
-  return rows.map((row) => row._id)
+  return {
+    recorded: rows.map((row) => row._id),
+    plan: rows.filter((row) => !row.charged).map((row) => row._id),
+  }
 }
 
 export async function releaseReceipt(scope: BergaScope, botId: string, key: string) {
