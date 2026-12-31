@@ -226,15 +226,15 @@ test('in the panel, the person’s approval answers the card; one an agent sends
       },
     })
 
-  const byAgent = localExec().execute({ command: 'whoami' }, {})
+  const call = localExec().execute({ command: 'whoami' }, {})
+  const card = await pendingCard()
 
-  await answer(await pendingCard(), true)
-  expect(await byAgent).toEqual({ error: NOT_APPROVED })
+  expect(await answer(card, true)).toBeNull()
+  expect(ran).toEqual([])
+  expect((await pendingCard()).waitId).toBe(card.waitId)
 
-  const byPerson = localExec().execute({ command: 'whoami' }, {})
-
-  await answer(await pendingCard(), false)
-  expect(await byPerson).toMatchObject({ exitCode: 0 })
+  await answer(card, false)
+  expect(await call).toMatchObject({ exitCode: 0 })
   expect(ran).toEqual(['whoami'])
 })
 

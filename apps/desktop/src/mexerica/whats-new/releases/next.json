@@ -939,6 +939,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Add a shortcut to a project deliverable in your **Drive**. It always opens the current original and disappears from view if you lose access.",
+        "pt-BR": "Adicione ao seu **Drive** um atalho para um entregável do projeto. Ele abre sempre o original atual e para de mostrar os dados se você perder o acesso.",
+        "pt-PT": "Adicione ao seu **Drive** um atalho para um entregável do projeto. Abre sempre o original atual e deixa de mostrar os dados se perder o acesso.",
+        "es": "Añade a tu **Drive** un acceso directo a un entregable del proyecto. Siempre abre el original actual y deja de mostrar los datos si pierdes el acceso.",
+        "es-AR": "Agregá a tu **Drive** un acceso directo a un entregable del proyecto. Siempre abre el original actual y deja de mostrar los datos si perdés el acceso.",
+        "fr": "Ajoutez à votre **Drive** un raccourci vers un livrable du projet. Il ouvre toujours l’original actuel et n’affiche plus rien si vous perdez l’accès.",
+        "it": "Aggiungi al tuo **Drive** un collegamento a un elaborato del progetto. Apre sempre l’originale attuale e non mostra più i dati se perdi l’accesso.",
+        "de": "Füge deinem **Drive** eine Verknüpfung zu einem Projektergebnis hinzu. Sie öffnet immer das aktuelle Original und zeigt nichts mehr an, wenn du den Zugriff verlierst.",
+        "pl": "Dodaj do swojego **Drive** skrót do rezultatu projektu. Zawsze otwiera aktualny oryginał i przestaje pokazywać dane, gdy stracisz dostęp.",
+        "ru": "Добавьте в свой **Drive** ярлык результата проекта. Он всегда открывает текущий оригинал и перестаёт показывать данные, если вы потеряете доступ.",
+        "uk": "Додайте до свого **Drive** ярлик результату проєкту. Він завжди відкриває поточний оригінал і перестає показувати дані, якщо ви втратите доступ.",
+        "id": "Tambahkan pintasan ke hasil kerja proyek di **Drive** Anda. Pintasan selalu membuka dokumen asli terkini dan berhenti menampilkan data jika Anda kehilangan akses.",
+        "ja": "プロジェクトの成果物へのショートカットを自分の**Drive**に追加できます。常に最新の元データを開き、アクセス権を失うと内容は表示されなくなります。",
+        "ko": "프로젝트 산출물의 바로가기를 내 **Drive**에 추가하세요. 항상 현재 원본을 열며, 접근 권한을 잃으면 내용이 더 이상 표시되지 않습니다.",
+        "zh-CN": "可在你的 **Drive** 中添加项目交付物的快捷方式。它始终打开当前原件，若你失去访问权限，就不再显示其内容。",
+        "zh-TW": "可在你的 **Drive** 中新增專案交付物的捷徑。它一律開啟目前的原件，若你失去存取權，就不再顯示其內容。",
+        "th": "เพิ่มทางลัดไปยังผลงานของโปรเจกต์ใน **Drive** ของคุณ ทางลัดจะเปิดต้นฉบับปัจจุบันเสมอ และหยุดแสดงข้อมูลหากคุณไม่มีสิทธิ์เข้าถึงแล้ว",
+        "hi": "अपने **Drive** में प्रोजेक्ट के किसी डिलीवरेबल का शॉर्टकट जोड़ें। यह हमेशा मौजूदा मूल खोलता है और पहुँच हटने पर जानकारी दिखाना बंद कर देता है।",
+        "bn": "আপনার **Drive**-এ প্রকল্পের কোনো ডেলিভারেবলের শর্টকাট যোগ করুন। এটি সবসময় বর্তমান মূলটি খোলে, আর প্রবেশাধিকার হারালে তথ্য দেখানো বন্ধ করে।",
+        "ur": "اپنی **Drive** میں پروجیکٹ کے کسی ڈیلیوریبل کا شارٹ کٹ شامل کریں۔ یہ ہمیشہ موجودہ اصل کھولتا ہے، اور رسائی ختم ہونے پر معلومات دکھانا بند کر دیتا ہے۔",
+        "gn": "Embojuaju nde **Drive**-pe mbykyha peteĩ proyecto rembiapokuépe g̃uarã. Akóinte oipe’a pe original ko’ag̃agua ha ndohechaukavéima mba’eve reperdérõ acceso."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "Choose a passage from your own correction to a specialist and share it privately with Berga.",
         "pt-BR": "Escolha um trecho da sua correção ao especialista e compartilhe em privado com o Berga.",
         "pt-PT": "Escolha um trecho da sua correção ao especialista e partilhe-o em privado com o Berga.",
@@ -1142,6 +1168,32 @@
         "bn": "স্ক্রিনে কোনো শব্দ দেখিয়ে দিতে বা ঘিরতে বললে Skyberga লেখাটি না ঢেকে বা তার ওপর দিয়ে দাগ না টেনে চিহ্নিত করে।",
         "ur": "جب آپ اسکرین پر الفاظ دکھانے یا ان کے گرد دائرہ بنانے کو کہتے ہیں، تو Skyberga انہیں اس طرح نشان زد کرتی ہے کہ نشان نہ متن کو چھپائے نہ اس پر سے گزرے۔",
         "gn": "Rejeruréramo ohechauka térã omongorávo ñe’ẽ oĩva pantállape, Skyberga omoĩ peteĩ techaukaha ojaho’i’ỹre térã ohasá’ỹre umi ñe’ẽ ári."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "If a personal **Drive** document changes elsewhere while you are editing it, you can now **Join both edits** when they are in different parts. You see the result first.",
+        "pt-BR": "Se um documento pessoal do **Drive** mudar em outro lugar enquanto você edita, agora dá para **Reunir as duas edições** quando elas estiverem em partes diferentes. Você vê o resultado antes.",
+        "pt-PT": "Se um documento pessoal do **Drive** mudar noutro lugar enquanto o edita, agora pode **Juntar as duas edições** quando estiverem em partes diferentes. Vê o resultado antes.",
+        "es": "Si un documento personal de **Drive** cambia en otro lugar mientras lo editas, ahora puedes **Unir las dos ediciones** cuando están en partes distintas. Ves el resultado antes.",
+        "es-AR": "Si un documento personal de **Drive** cambia en otro lugar mientras lo editás, ahora podés **Unir las dos ediciones** cuando están en partes distintas. Ves el resultado antes.",
+        "fr": "Si un document personnel du **Drive** change ailleurs pendant que vous le modifiez, vous pouvez désormais **Réunir les deux modifications** lorsqu’elles portent sur des parties différentes. Vous voyez le résultat avant.",
+        "it": "Se un documento personale di **Drive** cambia altrove mentre lo modifichi, ora puoi usare **Unisci le due modifiche** quando riguardano parti diverse. Prima vedi il risultato.",
+        "de": "Ändert sich ein persönliches **Drive**-Dokument anderswo, während du es bearbeitest, kannst du jetzt **Beide Bearbeitungen zusammenführen**, wenn sie verschiedene Stellen betreffen. Das Ergebnis siehst du vorher.",
+        "pl": "Gdy osobisty dokument w **Drive** zmieni się w innym miejscu podczas Twojej edycji, możesz teraz użyć opcji **Połącz obie edycje**, jeśli dotyczą różnych części. Najpierw widzisz wynik.",
+        "ru": "Если личный документ в **Drive** изменился в другом месте, пока вы его редактировали, теперь можно **Объединить обе правки**, когда они в разных частях. Результат виден заранее.",
+        "uk": "Якщо особистий документ у **Drive** змінився деінде, поки ви його редагували, тепер можна **Об’єднати обидві правки**, коли вони в різних частинах. Результат видно заздалегідь.",
+        "id": "Jika dokumen pribadi di **Drive** berubah di tempat lain saat Anda mengeditnya, kini Anda bisa memilih **Gabungkan kedua editan** bila keduanya ada di bagian berbeda. Hasilnya terlihat lebih dulu.",
+        "ja": "**Drive** の個人用ドキュメントが編集中に別の場所で変更されても、変更箇所が別々なら**両方の編集をまとめる**ことができるようになりました。結果は事前に確認できます。",
+        "ko": "편집하는 동안 **Drive**의 개인 문서가 다른 곳에서 바뀌어도, 서로 다른 부분이면 이제 **두 편집 합치기**를 할 수 있습니다. 결과는 미리 확인할 수 있습니다.",
+        "zh-CN": "编辑期间，如果 **Drive** 中的个人文档在别处发生了更改，且双方改的是不同部分，现在可以**合并两处编辑**，并事先查看结果。",
+        "zh-TW": "編輯期間，如果 **Drive** 中的個人文件在別處有所變更，且雙方改的是不同部分，現在可以**合併兩邊的編輯**，並事先查看結果。",
+        "th": "หากเอกสารส่วนตัวใน **Drive** ถูกเปลี่ยนจากที่อื่นขณะที่คุณแก้ไขอยู่ ตอนนี้คุณสามารถ**รวมการแก้ไขทั้งสอง**ได้เมื่อแก้คนละส่วนกัน โดยเห็นผลลัพธ์ก่อน",
+        "hi": "अगर आपके संपादन के दौरान **Drive** का कोई निजी दस्तावेज़ कहीं और बदल जाए, तो अलग-अलग हिस्सों में हुए बदलावों के लिए अब आप **दोनों संपादन जोड़ें** चुन सकते हैं। नतीजा पहले ही दिखता है।",
+        "bn": "আপনি সম্পাদনা করার সময় **Drive**-এর কোনো ব্যক্তিগত নথি অন্য কোথাও বদলে গেলে, পরিবর্তনগুলো আলাদা অংশে থাকলে এখন **দুটি সম্পাদনা একত্র করুন** বেছে নিতে পারেন। ফলাফল আগেই দেখা যায়।",
+        "ur": "اگر آپ کی ترمیم کے دوران **Drive** کی کوئی ذاتی دستاویز کہیں اور بدل جائے، تو تبدیلیاں الگ حصوں میں ہونے پر اب آپ **دونوں ترامیم یکجا کریں** منتخب کر سکتے ہیں۔ نتیجہ پہلے ہی نظر آتا ہے۔",
+        "gn": "Peteĩ documento nemba’etéva **Drive**-pe iñambue ramo ambue hendápe remyatyrõ aja, ko’ág̃a ikatu **Embojoaju mokõive ñemyatyrõ** oĩ ramo pehẽngue iñambuévape. Rehecha raẽ osẽva."
       }
     },
     {
@@ -2312,6 +2364,110 @@
         "bn": "**স্মৃতি ও নির্দেশনা › ব্যক্তিগত › পছন্দসমূহ**-এ দুটি বিকল্প আছে, যা শুরুতে বন্ধ থাকে: **স্বয়ংক্রিয়ভাবে সংরক্ষণ করুন** ব্যক্তিগত কথোপকথনে বলা আপনার পছন্দ রাখে, আর **রাতের পর্যালোচনা** প্রতি রাতে আপনার ব্যক্তিগত স্মৃতিতে পরিবর্তনের পরামর্শ দেয়। প্রতিটি পরামর্শে সিদ্ধান্ত আপনার।",
         "ur": "**یادداشتیں اور ہدایات › ذاتی › ترجیحات** میں دو اختیارات ہیں جو شروع میں بند ہوتے ہیں: **خود بخود محفوظ کریں** نجی گفتگو میں بتائی گئی آپ کی پسند محفوظ کرتا ہے، اور **رات کا جائزہ** ہر رات آپ کی ذاتی یادداشتوں میں تبدیلیاں تجویز کرتا ہے۔ ہر تجویز کا فیصلہ آپ کا ہے۔",
         "gn": "**Mandu’a ha tembiapoukapy › Personal › Umi mba’e ojeiporavóva**-pe oĩ mokõi mbaʼe oñepyrũva mbogue: **Eñongatu ijeheguiete** oñongatu umi mbaʼe reipotáva ereva ñemongeta ñemiguápe, ha **Ñehesa’ỹijo pyharegua** káda pyhare oikuaveʼẽ moambue ne manduʼa personal-pe. Nde rehechakuaa peteĩteĩva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Forking a teammate’s task now works and runs on your own Agent.",
+        "pt-BR": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
+        "pt-PT": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
+        "es": "Copiar la tarea de un compañero ahora funciona y usa tu propio Agente.",
+        "es-AR": "Copiar la tarea de un compañero ahora funciona y usa tu propio Agente.",
+        "fr": "La copie de la tâche d’un collègue fonctionne désormais et utilise votre propre Agent.",
+        "it": "Ora puoi duplicare l’attività di un collega, usando il tuo Agente.",
+        "de": "Das Abzweigen der Aufgabe eines Teammitglieds funktioniert jetzt und nutzt Ihren eigenen Agenten.",
+        "pl": "Kopiowanie zadania współpracownika już działa i korzysta z Twojego Agenta.",
+        "ru": "Копирование задачи коллеги теперь работает и использует вашего Агента.",
+        "uk": "Копіювання завдання колеги тепер працює та використовує вашого Агента.",
+        "id": "Menyalin tugas rekan tim kini berfungsi dan memakai Agen Anda sendiri.",
+        "ja": "チームメンバーのタスクを分岐できるようになり、自分のエージェントで実行されます。",
+        "ko": "이제 팀원의 작업을 포크할 수 있으며 내 에이전트로 실행됩니다.",
+        "zh-CN": "现在可以复制同事的任务分支，并使用你自己的智能体运行。",
+        "zh-TW": "現在可以分支同事的任務，並使用你自己的智慧體執行。",
+        "th": "ตอนนี้แยกสำเนางานของเพื่อนร่วมทีมได้แล้ว โดยใช้เอเจนต์ของคุณเอง",
+        "hi": "अब साथी के कार्य की फ़ोर्क बन सकती है और वह आपके अपने एजेंट पर चलती है।",
+        "bn": "এখন সহকর্মীর কাজ ফর্ক করা যায় এবং তা আপনার নিজের এজেন্টে চলে।",
+        "ur": "اب ساتھی کے کام کی فورک بن سکتی ہے اور وہ آپ کے اپنے ایجنٹ پر چلتی ہے۔",
+        "gn": "Ko’ág̃a ikatu emonguatia peteĩ ne irũ tembiapo ha oiporu ne Agente tee."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Sending an answer now waits for your dictation to finish, so no spoken words are lost.",
+        "pt-BR": "O envio de uma resposta agora espera o ditado terminar, para não perder o que foi falado.",
+        "pt-PT": "O envio de uma resposta agora espera que o ditado termine, para não se perder o que foi dito.",
+        "es": "El envío de una respuesta ahora espera a que termine el dictado, para no perder lo hablado.",
+        "es-AR": "El envío de una respuesta ahora espera a que termine el dictado, para no perder lo dicho.",
+        "fr": "L’envoi d’une réponse attend désormais la fin de la dictée, pour ne rien perdre.",
+        "it": "L’invio di una risposta ora attende la fine della dettatura, senza perdere parole.",
+        "de": "Eine Antwort wird erst nach Ende des Diktats gesendet, damit nichts verloren geht.",
+        "pl": "Wysłanie odpowiedzi czeka teraz na koniec dyktowania, więc żadne słowa nie giną.",
+        "ru": "Отправка ответа теперь ждёт окончания диктовки, чтобы слова не терялись.",
+        "uk": "Надсилання відповіді тепер чекає завершення диктування, щоб слова не губилися.",
+        "id": "Pengiriman jawaban kini menunggu dikte selesai, sehingga tidak ada ucapan yang hilang.",
+        "ja": "音声入力が終わってから回答を送信するようになり、話した内容が失われなくなりました。",
+        "ko": "이제 받아쓰기가 끝난 뒤 답변이 전송되어 말한 내용이 사라지지 않습니다.",
+        "zh-CN": "发送回答现在会等听写完成，不会丢失说过的话。",
+        "zh-TW": "傳送回答現在會等聽寫完成，不會遺失說過的話。",
+        "th": "การส่งคำตอบจะรอให้การพูดพิมพ์เสร็จก่อน คำที่พูดจึงไม่หาย",
+        "hi": "जवाब भेजना अब बोलकर लिखने के पूरा होने तक रुकता है, ताकि कोई शब्द न छूटे।",
+        "bn": "উত্তর পাঠানো এখন ডিকটেশন শেষ হওয়া পর্যন্ত অপেক্ষা করে, তাই কোনো কথা হারায় না।",
+        "ur": "جواب بھیجنا اب ڈکٹیشن مکمل ہونے تک رکتا ہے تاکہ کوئی بات ضائع نہ ہو۔",
+        "gn": "Ñembohovái ñemondo ko’ág̃a oha’arõ opa peve ne ñe’ẽ, ani hag̃ua ohundi mba’eve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A sent file that has expired now says so in the conversation.",
+        "pt-BR": "Um arquivo enviado que venceu agora aparece como expirado na conversa.",
+        "pt-PT": "Um ficheiro enviado que expirou aparece agora como expirado na conversa.",
+        "es": "Un archivo enviado que caducó ahora lo indica en la conversación.",
+        "es-AR": "Un archivo enviado que venció ahora lo indica en la conversación.",
+        "fr": "Un fichier envoyé qui a expiré l’indique désormais dans la conversation.",
+        "it": "Un file inviato e scaduto ora lo indica nella conversazione.",
+        "de": "Eine gesendete, abgelaufene Datei wird jetzt im Gespräch so gekennzeichnet.",
+        "pl": "Wysłany plik, który wygasł, jest teraz tak oznaczony w rozmowie.",
+        "ru": "Если срок отправленного файла истёк, это теперь видно в разговоре.",
+        "uk": "Якщо термін надісланого файлу минув, це тепер видно в розмові.",
+        "id": "File terkirim yang sudah kedaluwarsa kini ditandai di percakapan.",
+        "ja": "送信したファイルの有効期限が切れると、会話にそのことが表示されます。",
+        "ko": "보낸 파일이 만료되면 이제 대화에 표시됩니다.",
+        "zh-CN": "已发送的文件过期后，对话中现在会说明。",
+        "zh-TW": "已傳送的檔案過期後，對話中現在會說明。",
+        "th": "ไฟล์ที่ส่งและหมดอายุแล้วจะแจ้งให้เห็นในการสนทนา",
+        "hi": "भेजी गई फ़ाइल की अवधि खत्म होने पर अब बातचीत में यह दिखता है।",
+        "bn": "পাঠানো ফাইলের মেয়াদ শেষ হলে এখন কথোপকথনে তা দেখা যায়।",
+        "ur": "بھیجی گئی فائل کی میعاد ختم ہونے پر اب گفتگو میں یہ بتایا جاتا ہے۔",
+        "gn": "Marandurenda oñemondóva ha oparamóva ko’ág̃a ojekuaa ñemongetápe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Fixes for your own AI provider’s full address, Claude Code installed with Yarn on Windows and cluster connection errors.",
+        "pt-BR": "Correções para o endereço completo do seu provedor de IA, o Claude Code instalado pelo Yarn no Windows e os erros de conexão com clusters.",
+        "pt-PT": "Correções para o endereço completo do seu fornecedor de IA, o Claude Code instalado pelo Yarn no Windows e os erros de ligação a clusters.",
+        "es": "Correcciones para la dirección completa de tu proveedor de IA, Claude Code instalado con Yarn en Windows y los errores de conexión a clústeres.",
+        "es-AR": "Correcciones para la dirección completa de tu proveedor de IA, Claude Code instalado con Yarn en Windows y los errores de conexión a clústeres.",
+        "fr": "Corrections pour l’adresse complète de votre fournisseur d’IA, Claude Code installé avec Yarn sous Windows et les erreurs de connexion aux clusters.",
+        "it": "Corretti l’indirizzo completo del tuo provider di IA, Claude Code installato con Yarn su Windows e gli errori di connessione ai cluster.",
+        "de": "Korrekturen für die vollständige Adresse Ihres KI-Anbieters, mit Yarn installiertes Claude Code unter Windows und Verbindungsfehler bei Clustern.",
+        "pl": "Poprawki dotyczące pełnego adresu Twojego dostawcy AI, Claude Code zainstalowanego przez Yarn w systemie Windows i błędów połączenia z klastrami.",
+        "ru": "Исправления для полного адреса вашего провайдера ИИ, Claude Code, установленного через Yarn в Windows, и ошибок подключения к кластерам.",
+        "uk": "Виправлення для повної адреси вашого провайдера ШІ, Claude Code, встановленого через Yarn у Windows, та помилок з’єднання з кластерами.",
+        "id": "Perbaikan untuk alamat lengkap penyedia AI Anda, Claude Code yang dipasang lewat Yarn di Windows, dan galat koneksi klaster.",
+        "ja": "独自の AI プロバイダーの完全なアドレス、Windows で Yarn からインストールした Claude Code、クラスター接続エラーを修正しました。",
+        "ko": "내 AI 제공업체의 전체 주소, Windows에서 Yarn으로 설치한 Claude Code, 클러스터 연결 오류를 수정했습니다.",
+        "zh-CN": "修复了自有 AI 提供商的完整地址、Windows 上用 Yarn 安装的 Claude Code 以及集群连接错误。",
+        "zh-TW": "修正了自有 AI 供應商的完整位址、Windows 上以 Yarn 安裝的 Claude Code，以及叢集連線錯誤。",
+        "th": "แก้ไขที่อยู่เต็มของผู้ให้บริการ AI ของคุณ, Claude Code ที่ติดตั้งด้วย Yarn บน Windows และข้อผิดพลาดการเชื่อมต่อคลัสเตอร์",
+        "hi": "आपके AI प्रदाता के पूरे पते, Windows पर Yarn से इंस्टॉल Claude Code और क्लस्टर कनेक्शन त्रुटियों के सुधार।",
+        "bn": "আপনার AI প্রোভাইডারের পুরো ঠিকানা, Windows-এ Yarn দিয়ে ইনস্টল করা Claude Code এবং ক্লাস্টার সংযোগ ত্রুটির সংশোধন।",
+        "ur": "آپ کے AI فراہم کنندہ کے مکمل پتے، Windows پر Yarn سے نصب Claude Code اور کلسٹر کنکشن کی خرابیوں کی اصلاحات۔",
+        "gn": "Oñemyatyrõ ne IA me’ẽhára kundaharape henyhẽva, Claude Code oñemohendáva Yarn rupive Windows-pe ha cluster joaju jejavy."
       }
     }
   ]
