@@ -1122,7 +1122,7 @@
       "kind": "improved",
       "text": {
         "en": "In the **Calendar**, a Google event now shows its account and guests, and you can join the meeting, copy its link or open it in Google Calendar.",
-        "pt-BR": "Na **Agenda**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
+        "pt-BR": "No **Calendário**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
         "pt-PT": "Na **Agenda**, um evento do Google mostra agora a conta e os convidados, e pode entrar na reunião, copiar a ligação ou abrir no Google Calendar.",
         "es": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y puedes unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
         "es-AR": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y podés unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
@@ -1376,6 +1376,32 @@
         "bn": "**ক্যালেন্ডার** থেকে অটোমেশন তৈরির সময় **উদাহরণ ব্যবহার করুন** খালি বিবরণে একটি সম্পাদনাযোগ্য অনুরোধ বসিয়ে দেয়। কিছুই নির্ধারিত বা পাঠানো হয় না।",
         "ur": "**کیلنڈر** سے آٹومیشن بناتے وقت **مثال استعمال کریں** خالی تفصیل میں ایک قابلِ ترمیم درخواست بھر دیتا ہے۔ کچھ بھی شیڈول یا بھیجا نہیں جاتا۔",
         "gn": "Embosako jave peteĩ automatización **Calendario** guive, **Eipuru techapyrã** omyenyhẽ pe ñemombe’u nandíva peteĩ mba’ejerure emoambue kuaávape. Ndaipóri mba’eve oñeprograma térã oñemondóva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Saving a new time for a Google event no longer holds the window: the calendar shows it at once and tells you if it could not be saved or confirmed.",
+        "pt-BR": "Salvar um novo horário de um evento do Google não prende mais a janela: o calendário já mostra a mudança e avisa se ela não foi salva ou confirmada.",
+        "pt-PT": "Guardar um novo horário de um evento do Google já não prende a janela: o calendário mostra logo a alteração e avisa se não foi guardada ou confirmada.",
+        "es": "Guardar un nuevo horario de un evento de Google ya no bloquea la ventana: el calendario lo muestra al instante y avisa si no se pudo guardar o confirmar.",
+        "es-AR": "Guardar un horario nuevo de un evento de Google ya no traba la ventana: el calendario lo muestra al instante y avisa si no se pudo guardar o confirmar.",
+        "fr": "Enregistrer un nouvel horaire d’un évènement Google ne bloque plus la fenêtre : l’agenda l’affiche aussitôt et signale s’il n’a pas pu être enregistré ou confirmé.",
+        "it": "Salvare un nuovo orario di un evento Google non blocca più la finestra: il calendario lo mostra subito e avvisa se non è stato possibile salvarlo o confermarlo.",
+        "de": "Eine neue Zeit für einen Google-Termin blockiert das Fenster nicht mehr: Der Kalender zeigt sie sofort und meldet, wenn sie nicht gespeichert oder bestätigt werden konnte.",
+        "pl": "Zapisywanie nowej godziny wydarzenia Google nie blokuje już okna: kalendarz od razu ją pokazuje i informuje, gdy nie udało się jej zapisać lub potwierdzić.",
+        "ru": "Сохранение нового времени события Google больше не блокирует окно: календарь сразу показывает его и сообщает, если сохранить или подтвердить не удалось.",
+        "uk": "Збереження нового часу події Google більше не блокує вікно: календар одразу показує його й повідомляє, якщо зберегти або підтвердити не вдалося.",
+        "id": "Menyimpan waktu baru acara Google tidak lagi menahan jendela: kalender langsung menampilkannya dan memberi tahu jika tidak bisa disimpan atau dikonfirmasi.",
+        "ja": "Google の予定の新しい時間を保存しても画面が待たされなくなりました。カレンダーにすぐ反映され、保存や確認ができなかった場合はお知らせします。",
+        "ko": "Google 일정의 새 시간을 저장할 때 창에서 기다릴 필요가 없습니다. 캘린더에 바로 표시되고, 저장하거나 확인하지 못하면 알려 줍니다.",
+        "zh-CN": "保存 Google 活动的新时间时不再需要停在窗口等待：日历会立即显示新时间，并在无法保存或确认时提醒你。",
+        "zh-TW": "儲存 Google 活動的新時間時不必再停在視窗等待：日曆會立即顯示新時間，並在無法儲存或確認時提醒您。",
+        "th": "การบันทึกเวลาใหม่ของกิจกรรม Google ไม่ต้องรออยู่ที่หน้าต่างอีกต่อไป ปฏิทินจะแสดงทันทีและแจ้งหากบันทึกหรือยืนยันไม่ได้",
+        "hi": "Google इवेंट का नया समय सहेजते समय अब विंडो पर रुकना नहीं पड़ता: कैलेंडर उसे तुरंत दिखाता है और सहेजा या पुष्टि न हो पाने पर बताता है।",
+        "bn": "Google ইভেন্টের নতুন সময় সংরক্ষণ করতে আর উইন্ডোতে অপেক্ষা করতে হয় না: ক্যালেন্ডার সঙ্গে সঙ্গে তা দেখায় এবং সংরক্ষণ বা নিশ্চিত করা না গেলে জানায়।",
+        "ur": "Google ایونٹ کا نیا وقت محفوظ کرتے وقت اب ونڈو پر رکنا نہیں پڑتا: کیلنڈر اسے فوراً دکھاتا ہے اور محفوظ یا تصدیق نہ ہو سکنے پر بتاتا ہے۔",
+        "gn": "Oñeñongatúvo aravo pyahu peteĩ mba’e Google-pegua ndopytái ovetã: agénda ohechauka pya’e ha omombe’u ndaikatúiramo oñongatu térã omoneĩ."
       }
     },
     {
