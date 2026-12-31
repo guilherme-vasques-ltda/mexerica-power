@@ -82,6 +82,7 @@ import {
   lostToRevocation,
   stopWhenRevoked,
 } from './chat-preview-handoff'
+import { reportLostPrompt } from './chat-preview-lost'
 import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
@@ -603,6 +604,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
+      // A held send has its own receipt (computer-wait).
+      if (!compact && !wait)
+        await reportLostPrompt(args, handOff, {
+          id: executionId,
+          sentAt: new Date(startedAt),
+          carried: prepared.carried,
+        })
       await clearActiveTurn({ preserveHandoff: true })
       state.finish()
 
