@@ -33,7 +33,7 @@ import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
-import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
+import { chromeConnected } from '@/mexerica/chrome-extension/links'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -289,7 +289,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         { teamId, userId, turnKey: executionId },
         Boolean(args.resume) ||
           prepared.carried.length > 0 ||
-          hasActiveExtensionLink(userId, teamId) ||
+          (await chromeConnected(userId, teamId)) ||
           turnInputMessages(args.messages).some(({ parts }) =>
             parts.some(({ type }) => type !== 'text' && type !== 'data-sticker'),
           ),

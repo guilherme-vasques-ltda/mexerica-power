@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { authenticateUserFromCookies } from '@/lib/cookie-auth'
+import { authenticateFromCookies } from '@/lib/cookie-auth'
 import { errorHandler } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity/auth'
 import { cliTokenDenied } from '@/lib/identity/cli-token-access'
@@ -97,10 +97,12 @@ describe('a bot or task never gives its person’s say-so', () => {
   })
 
   test('the OAuth consent page takes a sign-in session cookie, not a run token', async () => {
-    const as = (token: string) => authenticateUserFromCookies(`nuphos_token=${token}`)
+    const as = (token: string) => authenticateFromCookies(`nuphos_token=${token}`)
 
     expect(await as(signNuphosToken(USER, 60))).toBeNull()
-    expect((await as(await createUserSession(USER.toHexString())))?.id).toBe(USER.toHexString())
+    expect((await as(await createUserSession(USER.toHexString())))?.user.id).toBe(
+      USER.toHexString(),
+    )
   })
 })
 
