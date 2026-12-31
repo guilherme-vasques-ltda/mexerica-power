@@ -869,9 +869,13 @@ export function ChannelPane({
                   placeholder={t('Message {name}', { name: title })}
                   runtimeControl={controls.runtimeControl}
                   modelSession={controls.modelSession}
-                  readOnlyReason={
+                  readOnlyNotice={
                     wearsChannelMark(chat) && !detail?.archivedAt
-                      ? t('You can read this channel. To reply, ask someone in it to add you.')
+                      ? {
+                          reason: t(
+                            'You can read this channel. To reply, ask someone in it to add you.',
+                          ),
+                        }
                       : undefined
                   }
                   hint={

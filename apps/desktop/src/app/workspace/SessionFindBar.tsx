@@ -251,7 +251,6 @@ export function SessionFindBar({
   rootRef,
   active,
 }: {
-  /** Opens the search from a button, as ⌘F does. */
   ref?: Ref<{ open: () => void }>
   rootRef: RefObject<HTMLElement | null>
   /** Whether this is the pane keyboard input currently belongs to. */
@@ -260,12 +259,12 @@ export function SessionFindBar({
   const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useImperativeHandle(ref, () => ({
-    open: () => {
-      setOpen(true)
-      inputRef.current?.focus()
-    },
-  }))
+  const show = () => {
+    setOpen(true)
+    inputRef.current?.focus()
+  }
+
+  useImperativeHandle(ref, () => ({ open: show }))
 
   useEffect(() => {
     if (!active) return
@@ -286,8 +285,7 @@ export function SessionFindBar({
 
       if (!root.contains(centre)) return
       event.preventDefault()
-      setOpen(true)
-      inputRef.current?.focus()
+      show()
       inputRef.current?.select()
     }
 

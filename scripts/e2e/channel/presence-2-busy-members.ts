@@ -3,7 +3,8 @@
 import { agentEvents } from '../agent-log.ts'
 import { pickRuntime } from '../channel-helpers.ts'
 import { artifacts, until } from '../processes.ts'
-import { newTask, openMembers, send } from '../ui.ts'
+import { openMembers } from '../members.ts'
+import { newTask, send } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'

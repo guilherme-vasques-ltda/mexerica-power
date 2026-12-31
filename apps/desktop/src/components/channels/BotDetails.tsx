@@ -12,11 +12,10 @@ import {
   useBotDetailsOpen,
 } from '../../lib/botDetailsPanel'
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
-import { wearsChannelMark } from '../../mexerica/channels/channel'
+import { ChannelName } from '../../mexerica/channels/ChannelName'
 import { BotSettingsSections } from '../../mexerica/bot-settings/BotSettingsSections'
 import { BotGoals } from '../../mexerica/goals/BotGoals'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
-import { EditableConversationTitle } from '../agent/panel/ConversationTitleEditor'
 import { useBypassControl } from '../agent/panel/sessionBypass'
 import { sessionDesktopsOf } from '../agent/panel/shells'
 import { ChatSummaryPanel } from '../agent/summary/ChatSummaryPanel'
@@ -31,14 +30,13 @@ import { BotAccessSection } from './BotAccessSection'
 import { botOfChannel } from './botChats'
 import { BotDetailsCard } from './BotDetailsCard'
 import { ChatHeaderIcon } from './channelParts'
-import { canChangeGroupPhoto } from './canChangeGroupPhoto'
-import { GroupPhotoButton } from './GroupPhotoButton'
 import { useNoRoomBeside } from './useNoRoomBeside'
 
-import type { AgentConversation, ChannelAgent, ChannelFace } from '../../api'
+import type { ChannelAgent, ChannelFace } from '../../api'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 import type { CredentialSelectorControl } from '../agent/panel/credentialSections'
 import type { RuntimeControl } from '../agent/panel/RuntimeSelector'
+import type { NamedChat } from '../../mexerica/channels/ChannelName'
 import type { ReactNode } from 'react'
 
 /** A Bot chat's face and name: one button for the Bot's details beside the chat, as ⌘I is. */
@@ -111,57 +109,15 @@ export function ChannelHeading({
   /** A quiet line under a channel's name. */
   detail?: ReactNode
   /** Undefined while the chat loads. */
-  chat:
-    | {
-        sessionId: string
-        isOwner?: boolean
-        faces?: ChannelFace[]
-        group?: true
-        groupPhoto?: string
-        external?: AgentConversation['external']
-        externalBotDirect?: true
-      }
-    | undefined
+  chat: NamedChat | undefined
   title: string
   visible: boolean
 }) {
   const bot = botOfChannel(chat)
-  const mark = wearsChannelMark(chat)
 
   if (bot) return <BotDetailsToggle bot={bot} faces={chat?.faces} title={title} visible={visible} />
 
-  return (
-    <>
-      {chat && canChangeGroupPhoto(chat) ? (
-        <GroupPhotoButton
-          key={chat.sessionId}
-          teamId={teamId}
-          chat={chat}
-          title={title}
-          mark={mark}
-        />
-      ) : (
-        <ChatHeaderIcon
-          faces={chat?.faces}
-          groupPhoto={chat?.groupPhoto}
-          title={title}
-          loading={!chat}
-          mark={mark}
-        />
-      )}
-      <span className="flex min-w-0 flex-col">
-        <span className="flex min-w-0 text-[15px] font-semibold leading-5 text-main [&_button]:text-start [&_button_svg]:opacity-100">
-          <EditableConversationTitle
-            sessionId={chat?.sessionId ?? null}
-            teamId={teamId}
-            title={title}
-            canRename={chat?.isOwner === true}
-          />
-        </span>
-        {detail}
-      </span>
-    </>
-  )
+  return <ChannelName {...{ teamId, chat, title, detail }} />
 }
 
 /** The Task summary panel of the Bot's own session, led by a card of the Bot. `loading`: the chat has not loaded yet. */

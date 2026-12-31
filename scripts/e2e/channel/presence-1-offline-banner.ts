@@ -12,7 +12,7 @@ import {
   pickRuntime,
 } from '../channel-helpers.ts'
 import { artifacts, until } from '../processes.ts'
-import { openMembers } from '../ui.ts'
+import { openMembers } from '../members.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'

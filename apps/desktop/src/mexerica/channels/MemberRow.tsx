@@ -11,13 +11,16 @@ export function MemberRow({
   person,
   name,
   detail,
+  dot,
   dim,
   menu,
   onClosed,
 }: {
   person: Pickable
   name: ReactNode
-  detail?: ReactNode
+  detail?: string
+  /** The colour of the dot before `detail`. */
+  dot?: string
   dim?: boolean
   menu?: ReactNode
   /** After the menu gave the focus back, for a choice that moves it elsewhere. */
@@ -35,8 +38,9 @@ export function MemberRow({
           <bdi>{name}</bdi>
         </span>
         {detail && (
-          <span className="block truncate text-[12px] text-secondary">
-            <bdi>{detail}</bdi>
+          <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-secondary">
+            {dot && <span aria-hidden className={clsx('size-1.5 shrink-0 rounded-full', dot)} />}
+            <bdi className="truncate">{detail}</bdi>
           </span>
         )}
       </span>

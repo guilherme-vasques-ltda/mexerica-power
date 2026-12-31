@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Bot's background, picked in Change avatar and saved through the real backend.
 import { client, must } from './binding-access-scenarios.ts'
+import { openMembers } from './members.ts'
 import { artifacts, until } from './processes.ts'
 
-import { openMembers } from './ui.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 

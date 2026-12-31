@@ -1,5 +1,5 @@
 import { ChevronDown, Link2, Plus, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 
 import { memberPresenceNote, presenceLook } from '../../components/agent/presenceReason'
 import { useSessionParticipants } from '../../components/agent/SessionParticipants'
@@ -23,22 +23,17 @@ import type { ParticipantsProps } from '../../components/agent/SessionParticipan
 import type { ReactNode } from 'react'
 
 /** The second line of an Agent's row: what keeps it from answering first, then what it does. */
-function agentLine(agent: ChannelAgent) {
-  if (agent.inactiveGuest) return `${t('Inactive')} · ${t('Private')}`
-  if (agent.groupPause?.paused) return t('Paused in this channel')
-  if (runtimeTurnActive(agent.runtimeState)) return t('Answering now')
+function agentLine(agent: ChannelAgent): { detail?: string; dot?: string } {
+  if (agent.inactiveGuest) return { detail: `${t('Inactive')} · ${t('Private')}` }
+  if (agent.groupPause?.paused) return { detail: t('Paused in this channel') }
+  if (runtimeTurnActive(agent.runtimeState)) return { detail: t('Answering now') }
   if (agent.presence && agent.presence.state !== 'online') {
     const { color, label } = presenceLook(agent.presence)
 
-    return (
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${color}`} />
-        {label}
-      </span>
-    )
+    return { detail: label, dot: color }
   }
 
-  return agent.role
+  return { detail: agent.role }
 }
 
 function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
@@ -97,15 +92,11 @@ export function ChannelMembers({
   const [review, setReview] = useState<ChannelAgent>()
   const url = agentSessionUrl(teamId, sessionId)
   // The menu gives the focus back to its row as it closes; the mention then takes it to the box.
-  const called = useRef<() => void>(undefined)
-  const call =
-    onMention &&
-    ((name: string, id: string) => {
-      called.current = () => onMention(name, id)
-    })
+  const [called, setCalled] = useState<{ name: string; id: string }>()
+  const call = onMention && ((name: string, id: string) => setCalled({ name, id }))
   const onClosed = () => {
-    called.current?.()
-    called.current = undefined
+    if (called) onMention?.(called.name, called.id)
+    setCalled(undefined)
   }
 
   const header = (
@@ -150,7 +141,7 @@ export function ChannelMembers({
                   key={agent.sessionId}
                   person={face}
                   name={agent.title}
-                  detail={agentLine(agent)}
+                  {...agentLine(agent)}
                   dim={agent.groupPause?.paused || agent.inactiveGuest}
                   onClosed={onClosed}
                   menu={

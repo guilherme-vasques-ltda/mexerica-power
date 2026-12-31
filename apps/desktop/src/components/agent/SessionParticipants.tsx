@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; sharing its state with a channel adds a few lines */
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -61,6 +62,7 @@ export type ParticipantsProps = {
 }
 
 /** Who is in the session and what this viewer may change; null until the whole list is here. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook and its card live together
 export function useSessionParticipants({
   sessionId,
   teamId,

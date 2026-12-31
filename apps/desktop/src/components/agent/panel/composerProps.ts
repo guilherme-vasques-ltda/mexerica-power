@@ -29,10 +29,8 @@ export type ComposerProps = {
   queueWhileAwaitingApproval?: boolean
   executing?: boolean
   readOnly?: boolean
-  /** While `readOnly`: the viewer's way on, beside the read-only copy. */
-  readOnlyNotice?: ViewOnlyNotice
-  /** While `readOnly`: why, in place of the read-only copy. */
-  readOnlyReason?: string
+  /** While `readOnly`: why, and the viewer's way on, beside the read-only copy. */
+  readOnlyNotice?: Partial<ViewOnlyNotice> & { reason?: string }
   activitySource?: AgentConversation['activitySource']
   slackThread?: AgentSlackThread | null
   credentialSelector?: CredentialSelectorControl

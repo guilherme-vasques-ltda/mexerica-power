@@ -3,7 +3,8 @@ import { joinTeam } from './dashboard-scenarios.ts'
 import { rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 
-import { openBots, openMembers } from './ui.ts'
+import { openMembers } from './members.ts'
+import { openBots } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
