@@ -106,7 +106,7 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 mock.module('../agent/panel/useVoiceDictation', () => ({
-  useVoiceDictation: () => ({ available: false, phase: { kind: 'idle' }, start: () => undefined }),
+  useVoiceDictation: () => ({ available: false, phase: { kind: 'idle' }, start: () => {} }),
 }))
 
 const { toast, toastManager } = await import('./toast')
@@ -289,7 +289,7 @@ async function sendInChannel() {
       channelId="a"
       user={{ id: 'me', name: 'Me' } as UserInfo}
       dockOpen={false}
-      onOpenSession={() => undefined}
+      onOpenSession={() => {}}
     />,
   )
   await act(async () => {
@@ -473,7 +473,7 @@ async function changeRole() {
       teamId: 'team',
       currentUserId: 'me',
       actingRowKey: null,
-      setActingRowKey: () => undefined,
+      setActingRowKey: () => {},
       setMembers: () => assert.fail('the role stays as it was'),
     } as unknown as Parameters<typeof useMemberActions>[0])
     const menu = buildRowMenu({ kind: 'member', member } as unknown as Parameters<
@@ -597,7 +597,7 @@ test('any change says so once without a connection, and a failed read stays quie
       onError: (error) => toast.apiError('Could not save', error, { fallback }),
     })
       .mutate()
-      .catch(() => undefined)
+      .catch(() => {})
 
   try {
     wifi(false)
@@ -620,7 +620,7 @@ test('any change says so once without a connection, and a failed read stays quie
 })
 
 test('sharing a Vault item says to check the connection, and the item stays as it was', async () => {
-  const { VaultItems } = await import('../../views/settings/VaultItems')
+  const { VaultItemDetail } = await import('../../views/settings/VaultItems')
   const device = (id: string, name: string) => ({
     id,
     name,
@@ -629,15 +629,13 @@ test('sharing a Vault item says to check the connection, and the item stays as i
     fingerprint: id,
   })
 
-  calls.vaultItems = () =>
-    Promise.resolve([
-      { name: 'github-token', updatedAt: '2026-12-01T00:00:00.000Z', deviceIds: ['mac'] },
-    ])
   await mount(
-    <VaultItems
+    <VaultItemDetail
       userId="me"
       thisDeviceId="mac"
       devices={[device('mac', 'This Mac'), device('studio', 'Studio Mac')]}
+      item={{ name: 'github-token', updatedAt: '2026-12-01T00:00:00.000Z', deviceIds: ['mac'] }}
+      onReplace={() => {}}
     />,
   )
   const pickers = document.body.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]')
@@ -691,7 +689,7 @@ test('a Vault key this computer could not make says so, and what was typed stays
     <VaultPasswordForm
       changing={false}
       onDone={() => assert.fail('nothing was saved')}
-      onCancel={() => undefined}
+      onCancel={() => {}}
     />,
   )
   await type(fields()[0], 'typed before')
