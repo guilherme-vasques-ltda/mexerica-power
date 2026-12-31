@@ -21,6 +21,7 @@ import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
+import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
@@ -159,6 +160,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = BrowserProfilesApi &
+  UsageDataWindowApi &
   SealedWindowApi &
   PluginComponentsWindowApi &
   MailWindowApi &

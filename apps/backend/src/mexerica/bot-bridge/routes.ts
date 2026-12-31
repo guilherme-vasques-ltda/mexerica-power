@@ -17,6 +17,7 @@ import { capyLinks } from './personal-capy-links'
 import { withoutBridgeTelemetry } from './privacy'
 import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
+import { requestReceipts } from './receipts'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
 
@@ -94,7 +95,7 @@ export function createBotBridge({
       try {
         return await connector(token, room, { global, allowed, disabledTeams, fromAddress })
       } catch (error) {
-        if (error instanceof AppError && error.status < 500) return undefined
+        if (error instanceof AppError && error.status < 500) return
         throw error
       }
     }, mcpPath)
@@ -130,7 +131,7 @@ export function createBotBridge({
         headers,
         body: c.req.raw.body,
         duplex: 'half',
-      } as RequestInit),
+      }),
     )
   }
 
@@ -225,6 +226,8 @@ export function createBotBridge({
       await ensureIndexes()
 
       if (op.kind === 'list') return c.json(await list(scope))
+      if (op.kind === 'receipts')
+        return c.json(await requestReceipts(scope, op.channel, op.requestIds))
       if (op.kind === 'capabilities')
         return c.json({
           ...bridgeCapabilities(offProviders, privateAddress),
@@ -279,7 +282,7 @@ export function createBotBridge({
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)
-      if (op.kind === 'bell-test') await testBell(scope, op.id)
+      if (op.kind === 'bell-test') return c.json(await testBell(scope, op.id))
       if (op.kind === 'agent-status') return c.json(await agentStatus(scope))
       if (op.kind === 'agent-connect') await connectAgent(scope, op.provider, op.key, op.org)
       if (op.kind === 'agent-remotes') return c.json(await agentRemotes(scope, op.provider))

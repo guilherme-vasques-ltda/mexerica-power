@@ -2,10 +2,17 @@
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
 
+import { CheckInSchedule, ManualCheckIn } from './CheckInSetup'
 import { bridgeState, connectorUrl } from './connectionState'
 import { privateConnectorName } from './dotsState'
 import { CONNECTOR_NAME } from './grokSetup'
-import { MUSE_EVERY_MINUTES, museSetupMessage, museStateText } from './museState'
+import {
+  MUSE_EVERY_MINUTES,
+  museManualMessage,
+  museScheduleMessage,
+  museStateText,
+} from './museState'
+import { PendingRequests } from './PendingRequests'
 import { PrivateAddress } from './PrivateAddress'
 import { stateTone, useNow } from './stateText'
 import { CopyButton, Step } from './steps'
@@ -30,6 +37,8 @@ export function MuseSection({
   const now = useNow()
   const state = bridgeState(bot, channel, now)
   const text = museStateText(state, now)
+  const connector = byLink ? privateConnectorName(bot) : CONNECTOR_NAME
+  const manual = <ManualCheckIn service="Muse" message={museManualMessage(connector)} />
 
   return (
     <div className="space-y-6">
@@ -39,15 +48,7 @@ export function MuseSection({
           <StatusDot tone={stateTone(state)} label={text} />
           {text}
         </p>
-        <p className="text-[13px] text-secondary">
-          {t('Muse keeps running in Muse; Mexerica only carries the conversation to it.')}
-        </p>
-        <p className="text-[12px] text-tertiary">
-          {t(
-            'Muse has no way to be notified: it comes by every {n} minutes, so answers take a while.',
-            { n: MUSE_EVERY_MINUTES },
-          )}
-        </p>
+        <PendingRequests bots={[bot]} channel={channel} />
       </header>
       <div className="space-y-3">
         <h2 className="text-[16px] font-semibold text-main">{t('How to connect')}</h2>
@@ -56,7 +57,7 @@ export function MuseSection({
             <Step n={1}>
               <p>
                 {t('In Muse, add a custom connector named “{name}” with this address:', {
-                  name: privateConnectorName(bot),
+                  name: connector,
                 })}
               </p>
               <PrivateAddress
@@ -68,13 +69,7 @@ export function MuseSection({
                 credential={credential}
               />
             </Step>
-            <Step n={2}>
-              <p>{t('Paste this message in your chat with Muse, so it comes by on its own:')}</p>
-              <CopyButton
-                value={museSetupMessage(privateConnectorName(bot))}
-                label={t('Copy message for Muse')}
-              />
-            </Step>
+            <Step n={2}>{manual}</Step>
           </ol>
         ) : (
           <ol className="space-y-4 text-[13px] text-main">
@@ -103,16 +98,17 @@ export function MuseSection({
                 </p>
               )}
             </Step>
-            <Step n={3}>
-              <p>{t('Paste this message in your chat with Muse, so it comes by on its own:')}</p>
-              <CopyButton
-                value={museSetupMessage(CONNECTOR_NAME)}
-                label={t('Copy message for Muse')}
-              />
-            </Step>
+            <Step n={3}>{manual}</Step>
           </ol>
         )}
       </div>
+      <CheckInSchedule service="Muse" message={museScheduleMessage(connector)}>
+        <p>
+          {t('Suggested check-in times: {when}.', {
+            when: t('Every {n} minutes', { n: MUSE_EVERY_MINUTES }),
+          })}
+        </p>
+      </CheckInSchedule>
     </div>
   )
 }

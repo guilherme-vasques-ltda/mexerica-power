@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -6,6 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
+import { BellTestStatus } from './BellTestStatus'
 import { grokRoutineInstruction, grokSetupMessage } from './grokSetup'
 import { CopyButton, Step } from './steps'
 import { bridgeCall } from './useExternalBots'
@@ -15,10 +17,6 @@ import type { BellView } from '../../../shared/mexerica/bot-bridge'
 type Shared = { teamId: string; id: string; refresh: () => Promise<unknown> }
 type Saved = Extract<BellView, { configured: true }>
 
-/**
- * The routine Mexerica notifies when a message waits. While setting up, steps 4 and 5; once Grok
- * came and the routine is saved, only its switch and test, with the setup tucked away.
- */
 export function GrokBell({
   bell,
   ready,
@@ -42,15 +40,13 @@ export function GrokBell({
     <div className="space-y-3">
       <h2 className="text-[16px] font-semibold text-main">{t('Notify Grok automatically')}</h2>
       <p className="text-[13px] text-secondary">
-        {t(
-          'When you write here, Mexerica notifies Grok, without the text, and Grok comes to fetch the message and answer.',
-        )}
+        {t('Mexerica can notify Grok that a message is waiting without sharing the text.')}
       </p>
       {ready ? (
         <div className="space-y-3 text-[13px] text-main">{controls ?? form}</div>
       ) : (
-        <ol start={4} className="space-y-4 text-[13px] text-main">
-          <Step n={4}>
+        <ol start={5} className="space-y-4 text-[13px] text-main">
+          <Step n={5}>
             <p>
               {t(
                 'Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.',
@@ -58,10 +54,18 @@ export function GrokBell({
             </p>
             <SetupMessage />
           </Step>
-          <Step n={5}>{controls ?? form}</Step>
+          <Step n={6}>{controls ?? form}</Step>
         </ol>
       )}
-      <details className="text-[13px] text-secondary" open={missed || Boolean(saved?.failed)}>
+      <details
+        className="text-[13px] text-secondary"
+        open={
+          missed ||
+          Boolean(saved?.failed) ||
+          saved?.test?.status === 'rejected' ||
+          saved?.test?.status === 'unreachable'
+        }
+      >
         <summary className="cursor-pointer text-main">
           {t('Grok said no, or is not answering?')}
         </summary>
@@ -112,21 +116,25 @@ function BellOn({
   onChange,
 }: Shared & { bell: Saved; missed: boolean; onChange: () => void }) {
   const [busy, setBusy] = useState<'switch' | 'test'>()
+  const running = useRef(false)
   const run = async (op: 'on' | 'off' | 'test') => {
+    if (running.current) return
+    running.current = true
     setBusy(op === 'test' ? 'test' : 'switch')
     try {
       await bridgeCall(
         teamId,
         op === 'test' ? { kind: 'bell-test', id } : { kind: 'bell-switch', id, on: op === 'on' },
       )
+      if (op === 'test') toast.success(t('Test scheduled'))
       await refresh()
-      if (op === 'test') toast.success(t('Grok was notified. The answer comes back to this chat.'))
     } catch (error) {
       toast.apiError(
-        op === 'test' ? t('Could not notify Grok. Try again.') : t('Could not update the Bot'),
+        op === 'test' ? t('Could not schedule the test') : t('Could not update the Bot'),
         error,
       )
     } finally {
+      running.current = false
       setBusy(undefined)
     }
   }
@@ -134,16 +142,17 @@ function BellOn({
   return (
     <>
       <p>{t('Grok routine saved.')}</p>
+      {bell.test && <BellTestStatus test={bell.test} />}
       {missed && (
         <p className="text-[12px] text-status-warning" role="status">
           {t('Grok did not come to fetch the last message. See below what to check.')}
         </p>
       )}
-      {bell.failed && (
+      {bell.failed && !bell.testOnlyFailure && (
         <p className="text-[12px] text-status-warning" role="status">
           {bell.failed === 'rejected'
             ? t('Grok refused the last notice. Check the routine’s key, or that it is not paused.')
-            : t('Could not reach Grok on the last notice. Mexerica tries again.')}
+            : t('Could not notify Grok. Try again.')}
         </p>
       )}
       <label className="flex items-center justify-between gap-3 rounded-lg border border-line-control px-3 py-2">
@@ -163,7 +172,7 @@ function BellOn({
           disabled={busy !== undefined || !bell.on}
           onClick={() => void run('test')}
         >
-          {busy === 'test' ? t('Notifying…') : t('Test now')}
+          {busy === 'test' ? t('Scheduling…') : t('Test now')}
         </Button>
         <Button
           type="button"

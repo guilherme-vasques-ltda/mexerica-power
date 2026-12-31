@@ -21,6 +21,14 @@ No Desktop, **Buscar atualizações** no menu da conta abre um `Modal` de 440 px
 - **O que a máscara não cobre:** terminal, páginas incorporadas, navegador, prévias em quadro, texto dentro de imagens e vídeos, dicas nativas (`title`), `<select>` nativo, título da janela, notificações do sistema e texto desenhado por CSS (`content`). Por isso a frase sugerida no campo de mensagem some com o modo ligado. Também escapam um termo escrito de outro jeito ("STRASSE" para "Straße"), dividido entre texto e código em linha ou entre caixas separadas, e o que ainda está incompleto. Texto selecionado vira uma barra opaca.
 - **Indicador ativo:** pílula flutuante discreta (`BroadcastModeHost`, `z-floating`, `bottom-4 right-4`) em `surface.raised` com borda `line.control` (elevação única), ícone Lucide `EyeOff`, texto `text-xs` ("Modo transmissão ativado") e `Button` `ghost` `xs` ("Desativar"), respeitando `motion-reduce:transition-none`.
 
+## 5.12 Dados de uso (Configurações → Privacidade)
+
+`mexerica/usage-data/*` (Desktop). Só existe quando a montagem do app tem para onde enviar.
+
+- **Pergunta:** um cartão no canto inferior (`surface.raised`, 348 px, raio 14), uma vez por conta em cada computador, depois de três dias de uso, nunca por cima de um diálogo nem numa janela sem foco. Uma Mexeriquinha de 104 px senta na borda de cima (`mexerica/SeatedMexeriquinha.tsx`), com as pernas para fora, e pisca; com movimento reduzido, fica parada. O texto diz primeiro por que a ajuda importa e depois o que vai e o que nunca vai, sem culpa nem pressão. "Ver tudo o que é enviado" vem logo abaixo do texto. Os botões não usam o bolso: **Quero ajudar** é o primário e **Agora não**, o `secondary`, lado a lado e do mesmo tamanho. Fechar o app sem responder vale como não. A resposta de uma conta nunca vale para outra no mesmo computador.
+- **Ajuste:** um `Switch` próprio, separado do de relatórios de falha. Aceitar um nunca liga o outro.
+- **Lista completa:** um `Modal` de 560 px, aberto pela pergunta e pelo ajuste, desenhado da mesma lista que o envio obedece (`shared/mexerica/usage-data.ts`). Diz também o que vai junto, o que nunca vai, quem recebe que o endereço IP é visto por quem recebe e que a hora exata da chegada fica guardada. Cada código sai em palavras de leigo (`usage-data/words.ts`), e os códigos exatos só com "Ver nomes técnicos". Não use a palavra "anônimo" nem prometa que ninguém descobre quem é a pessoa.
+
 ## 5.17 Sobre (Ajuda → Sobre)
 
 Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plataforma. Os destinos vêm do catálogo `packages/mexerica-about` (cópias nativas geradas por `scripts/mexerica/sync-about-links.mjs`); nenhuma tela monta link à mão nem mostra dado da conta.

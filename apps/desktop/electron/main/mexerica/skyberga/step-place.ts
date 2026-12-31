@@ -8,7 +8,7 @@ import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut } from './work-step.ts'
+import { editsDraft, goesOut, needsPlace } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -62,13 +62,10 @@ export function createStepPlace({
   let firstForm: string | null = null
   let sending: Sending | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
+  const afterTyping = (index: number) => steps.slice(index).find(moves)
 
   /** Whether this step sends, or types what is about to be sent. */
-  const feeds = (index: number) => {
-    const after = steps.slice(index).find(moves)
-
-    return after !== undefined && (goesOut(after) || editsDraft(after))
-  }
+  const feeds = (index: number) => needsPlace(afterTyping(index))
 
   /**
    * Whether this window is what the step before brought up: a page that went on to the next one, or
@@ -194,6 +191,7 @@ export function createStepPlace({
       }
 
       if (!sight) return 'unreadable'
+      if (afterTyping(index)?.chooseDesktop && !sight.saveSheet) return 'changed'
       if (recipient?.form && sight.page) {
         const wanted = openedOrigin(steps, index)
 

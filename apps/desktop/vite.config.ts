@@ -21,7 +21,6 @@ export const electronMainBuild = {
       '@napi-rs/keyring',
       'electron-updater',
       'ws',
-      'posthog-node',
       'archiver',
       'electron-chrome-extensions',
       'electron-log',
@@ -112,9 +111,10 @@ export default defineConfig(({ command, mode }) => ({
         onstart: ({ startup }) =>
           startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),
         vite: {
-          // The usage-analytics project key is a build option; without it none is sent.
+          // Where usage data goes is a build option; without both, none is asked for or sent.
           define: {
             'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
+            'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST ?? ''),
           },
           build: {
             ...electronMainBuild,
