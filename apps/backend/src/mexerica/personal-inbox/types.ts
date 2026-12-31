@@ -69,6 +69,9 @@ export type InboxContext = {
   partial: boolean
 }
 
+/** Whether the person already put this version of an item away. */
+export type InboxDismissed = (ref: string, version: number) => boolean
+
 /** Why a pasted link was refused, or the item it now follows. */
 export type InboxLinkResult =
   | { refused: 'invalid' | 'workspace' | 'private' | 'missing' }
@@ -98,7 +101,8 @@ export type InboxProvider = {
   refresh?(grant: InboxGrant, deps: InboxDeps): Promise<InboxGrant>
   /** Whether the source confirmed that the authorization ended. */
   revoke(grant: InboxGrant, deps: InboxDeps): Promise<boolean>
-  list(account: InboxAccess, deps: InboxDeps): Promise<InboxListing>
+  /** `dismissed` lets a source with a cap leave those out before cutting. */
+  list(account: InboxAccess, deps: InboxDeps, dismissed?: InboxDismissed): Promise<InboxListing>
   context(account: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext>
   /** Follows the thread of one item, or stops. */
   follow?(accountId: string, ref: string, following: boolean, deps: InboxDeps): Promise<void>

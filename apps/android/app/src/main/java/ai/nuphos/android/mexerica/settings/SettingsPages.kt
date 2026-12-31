@@ -16,20 +16,24 @@ enum class SettingsPage(val icon: Int, val title: Int, val tag: String) {
     Pages(R.drawable.dock_lucide_globe, R.string.mexerica_pages_title, "settings-pages"),
     Computers(R.drawable.bot_access_laptop, R.string.composer_computers, "settings-computers"),
     Team(R.drawable.home_lucide_users, R.string.profile_workspace, "settings-team"),
-    Security(R.drawable.chat_lucide_shield, R.string.mexerica_look_security, "settings-security"),
-    Privacy(R.drawable.settings_lucide_lock, R.string.profile_group_privacy, "settings-privacy"),
+    Security(R.drawable.chat_lucide_shield, R.string.mexerica_settings_security, "settings-security"),
     About(R.drawable.mexerica_lucide_circle_help, R.string.mexerica_about_title, "settings-about"),
     Deletion(R.drawable.box_delete_trash, R.string.account_delete_account, "settings-deletion");
 
     companion object {
+        /** The same headings as on the computer. */
         val groups = listOf(
-            listOf(Appearance, Notifications, Voice, Conversation),
-            listOf(Connectors, Vault, Pages, Computers, Team),
-            listOf(Security, Privacy, About),
-            listOf(Deletion),
+            SettingsGroup(R.string.mexerica_settings_you, listOf(Appearance, Notifications)),
+            SettingsGroup(R.string.mexerica_settings_agents, listOf(Conversation, Voice, Connectors, Vault, Pages)),
+            SettingsGroup(R.string.mexerica_settings_team, listOf(Team, Computers, Security)),
+            SettingsGroup(R.string.mexerica_settings_help, listOf(About)),
+            SettingsGroup(null, listOf(Deletion)),
         )
     }
 }
+
+/** Pages under one heading of the list. */
+class SettingsGroup<T>(val title: Int?, val rows: List<T>)
 
 /** A page as the list shows it: its name and [holds], the settings in it, which a search finds too. */
 class SettingsRow(val page: SettingsPage, val title: String, val holds: List<String>) {
@@ -38,6 +42,8 @@ class SettingsRow(val page: SettingsPage, val title: String, val holds: List<Str
 
 /** The rows of [offered], each with the names of the settings it holds, grouped as the list draws them. */
 @Composable
-fun settingsRows(offered: Map<SettingsPage, List<Int>>): List<List<SettingsRow>> = SettingsPage.groups.map { group ->
-    group.filter { it in offered }.map { page -> SettingsRow(page, stringResource(page.title), offered.getValue(page).map { stringResource(it) }) }
-}.filter { it.isNotEmpty() }
+fun settingsRows(offered: Map<SettingsPage, List<Int>>): List<SettingsGroup<SettingsRow>> = SettingsPage.groups.map { group ->
+    SettingsGroup(group.title, group.rows.filter { it in offered }.map { page ->
+        SettingsRow(page, stringResource(page.title), offered.getValue(page).map { stringResource(it) })
+    })
+}

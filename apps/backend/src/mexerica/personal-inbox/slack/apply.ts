@@ -1,7 +1,7 @@
 // One Slack message read for one account. Live deliveries and recovered pages both come through
 // here, so a repeat or an older message changes nothing whichever way it arrives.
 import { keepExcerpt } from './excerpts'
-import { recordActivity } from './store'
+import { holdActivity, recordActivity } from './store'
 import { mentionedIds, versionOf } from './text'
 
 import type { InboxAccountRow } from '../store'
@@ -57,6 +57,8 @@ export async function applyMessage(
   message: Message,
   followed: boolean,
   now: number,
+  /** The delivering workspace, when the account's access could not be checked. */
+  heldFrom?: string,
 ): Promise<void> {
   const { channelId, threadTs, ts, version, authorId } = message
 
@@ -66,9 +68,10 @@ export async function applyMessage(
 
   // A bot's message concerns them only when it names them.
   if (!mention && (!followed || message.bot)) return
-  const activity = { channelId, threadTs, ts, version, authorId, mention }
+  const activity = { channelId, threadTs, ts, version, authorId, mention, create: mention }
 
-  if (!(await recordActivity(account, activity, now))) return
+  if (heldFrom) await holdActivity(account, { ...activity, from: heldFrom }, now)
+  else if (!(await recordActivity(account, activity, now))) return
   const accountId = account._id.toHexString()
 
   keepExcerpt(accountId, `${channelId}:${threadTs}`, ts, message.text, now)

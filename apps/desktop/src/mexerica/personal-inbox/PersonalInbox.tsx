@@ -78,14 +78,22 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
       action,
       ...(until && { until: until.toISOString() }),
     })
-  /** Takes the row off the list and keeps the keyboard beside where it was. */
-  const leave = (item: InboxItem, action: 'dismiss' | 'snooze', until?: Date) => {
+  /** Keeps the keyboard beside where a row was, once it leaves the list. */
+  const aside = (item: InboxItem) => {
     const at = items.findIndex(({ key }) => key === item.key)
     const to = (items[at + 1] ?? items[at - 1])?.key
 
     setLeaving({ gone: item.key, to })
     setAtTitle(!to)
+  }
+  const leave = (item: InboxItem, action: 'dismiss' | 'snooze', until?: Date) => {
+    aside(item)
     send(item, action, until)
+  }
+  const toggleFollow = (item: InboxItem) => {
+    // Followed and nothing else: unfollowing takes the row away.
+    if (item.following && !item.reasons.includes('mention')) aside(item)
+    follow.mutate(item, { onError: () => setLeaving(undefined) })
   }
   const dismiss = (item: InboxItem) => {
     leave(item, 'dismiss')
@@ -167,7 +175,7 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
             onRead={(seen) => send(item, seen ? 'read' : 'unread')}
             onSnooze={(until) => leave(item, 'snooze', until)}
             onDismiss={() => dismiss(item)}
-            onFollow={() => follow.mutate(item)}
+            onFollow={() => toggleFollow(item)}
           />
         ))}
       </ul>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">आप</string>
+    <string name="mexerica_settings_agents">आपके एजेंट</string>
+    <string name="mexerica_settings_team">टीम और डिवाइस</string>
+    <string name="mexerica_settings_help">मदद</string>
+    <string name="mexerica_settings_security">गोपनीयता और सुरक्षा</string>
+    <string name="mexerica_settings_mode">सेटिंग्स कितना दिखाएँ</string>
+    <string name="mexerica_settings_simple">सरल</string>
+    <string name="mexerica_settings_complete">पूरा</string>
+    <string name="mexerica_settings_simple_hint">सिर्फ़ वही जो ज़्यादातर लोग इस्तेमाल करते हैं।</string>
+    <string name="mexerica_settings_complete_hint">सब कुछ सामने। कुछ भी जगह नहीं बदलता।</string>
+    <string name="mexerica_settings_more">और विकल्प दिखाएँ</string>
+</resources>

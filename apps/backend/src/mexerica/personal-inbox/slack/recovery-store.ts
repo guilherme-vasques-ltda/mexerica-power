@@ -55,6 +55,10 @@ export type RecoveryRow = Owner & {
   nextHistoryAt?: Date
   nextRepliesAt?: Date
   lease?: { id: string; until: Date }
+  /** When the account last had its turn: the longest waiting goes first. */
+  sweptAt?: Date
+  /** When the token was last asked about, for an account with nothing else to ask. */
+  checkedAt?: Date
 }
 
 export const slackRecovery = (): Collection<RecoveryRow> =>
@@ -137,9 +141,13 @@ export async function beat(now: number, accountId?: string): Promise<void> {
       },
     },
   ])
-  // A finished recovery stops being news on its own.
+  // A recovery that read everything stops being news on its own.
   await slackRecovery().updateMany(
-    { gaps: { $size: 0 }, 'plan.finishedAt': { $lte: new Date(now - NOTICE_MS) } },
+    {
+      gaps: { $size: 0 },
+      'plan.truncated': false,
+      'plan.finishedAt': { $lte: new Date(now - NOTICE_MS) },
+    },
     { $unset: { plan: '' } },
   )
 }

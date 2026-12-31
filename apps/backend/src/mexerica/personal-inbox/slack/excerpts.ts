@@ -22,6 +22,21 @@ export function excerptFor(accountId: string, ref: string, ts: string, now: numb
   return kept?.ts === ts ? kept.text : undefined
 }
 
+/** The message was edited at Slack, or deleted when there is no text. */
+export function changeExcerpt(
+  accountId: string,
+  ref: string,
+  ts: string,
+  text: string | undefined,
+  now: number,
+) {
+  const key = `${accountId}:${ref}`
+
+  if (excerpts.get(key, now)?.ts !== ts) return
+  if (text === undefined) excerpts.delete(key)
+  else excerpts.set(key, { ts, text: text.slice(0, KEPT_CHARS) }, now)
+}
+
 export const forgetExcerpts = (accountId: string) => excerpts.forget(`${accountId}:`)
 
 /** What a restart leaves, for the suites. */
