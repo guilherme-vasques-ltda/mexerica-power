@@ -12,6 +12,7 @@ import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/Lif
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
 import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
+import { ProjectsSidebarSection } from '../../mexerica/projects/sidebar-section/ProjectsSidebarSection'
 import { useBotSections } from '../../mexerica/home/useBotSections'
 import { SkeletonReveal } from '../SkeletonReveal'
 import { IconButton } from '../ui/icon-button'
@@ -81,6 +82,9 @@ export function SidebarPageList({
   const loading = source.some((section) => section.loading)
   const showUnreadFilter = !lifecycle?.enabled || lifecycle.filter === 'active'
   const filtered = showUnreadFilter && unreadOnly
+  // Delayed and settled lists show conversations only; Projects stay on Active.
+  const showProjects =
+    page === 0 && !filtered && (!lifecycle?.enabled || lifecycle.filter === 'active')
   const unread = filtered
     ? unreadSidebarItems(
         sections,
@@ -249,25 +253,36 @@ export function SidebarPageList({
         {filtered ? (
           content(t('Nothing to read'), unread.length > 0)
         ) : page === 0 ? (
-          <SidebarBotPins
-            bots={source.flatMap((section) => section.items)}
-            order={listProps.botPins?.order}
-            onPlace={listProps.botPins?.place}
-            pinned={pinned}
-            toggle={listProps.toggleFavorite}
-            onItemMenu={listProps.onItemMenu}
-            onSelect={listProps.onSelect}
-            teamId={listProps.scope.teamId}
-            visible={activePage && sidebarVisible}
-          >
-            {!capyArranged && capy}
-            {content(
-              lifecycle?.enabled && lifecycle.filter !== 'active'
-                ? t('No conversations to show.')
-                : t('No Bots yet'),
-              hasItems,
+          <>
+            {showProjects && (
+              <ProjectsSidebarSection
+                teamId={listProps.scope.teamId}
+                currentHref={listProps.currentHref}
+                onSelect={listProps.onSelect}
+                isGroupCollapsed={props.isGroupCollapsed}
+                toggleGroup={props.toggleGroup}
+              />
             )}
-          </SidebarBotPins>
+            <SidebarBotPins
+              bots={source.flatMap((section) => section.items)}
+              order={listProps.botPins?.order}
+              onPlace={listProps.botPins?.place}
+              pinned={pinned}
+              toggle={listProps.toggleFavorite}
+              onItemMenu={listProps.onItemMenu}
+              onSelect={listProps.onSelect}
+              teamId={listProps.scope.teamId}
+              visible={activePage && sidebarVisible}
+            >
+              {!capyArranged && capy}
+              {content(
+                lifecycle?.enabled && lifecycle.filter !== 'active'
+                  ? t('No conversations to show.')
+                  : t('No Bots yet'),
+                hasItems,
+              )}
+            </SidebarBotPins>
+          </>
         ) : (
           <div className="shrink-0">
             <PersonalCapy teamId={listProps.scope.teamId} active={activePage} tasks />

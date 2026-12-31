@@ -1,6 +1,7 @@
 import { openInApp } from '../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { driveFolderFilter } from '../drive/contract'
+import { projectPlaceFilter } from '../projects-area/home/address'
 
 const PAGE = 'settings'
 const NEW = 'new'
@@ -36,6 +37,10 @@ export const openProjectPage = (teamId: string, projectId?: string) =>
 
 export const openProjectConversation = (teamId: string, projectId: string) =>
   go(teamId, 'team.projects', projectId)
+
+/** Opens one of a project's Trabalhos inside the project, where its Bot's chat lives. */
+export const openProjectWork = (teamId: string, projectId: string, sessionId: string) =>
+  go(teamId, 'team.projects', projectPlaceFilter(projectId, { screen: 'work', sessionId }))
 
 /** Opens a project's folder in the read-only Drive, which checks the person's own access. */
 export const openProjectDriveFolder = (teamId: string, folder: string) =>
