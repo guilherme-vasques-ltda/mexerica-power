@@ -14,9 +14,9 @@ export function createWebApp(config: WebServerConfig) {
   const files = pageFiles(config.files)
   const store = createStore(config.redisUrl, config.secret)
   const sessions = createSessions(store, config.apiUrl)
-  const api = createApi({ config, sessions })
+  const api = createApi({ config, sessions, store })
   const retry = setInterval(() => {
-    void sessions.retryPending().catch(() => undefined)
+    void sessions.retryPending().catch(() => {})
   }, RETRY_MS)
 
   return {

@@ -37,6 +37,7 @@ type WebDocument = {
 type WebLocation = {
   readonly href: string
   reload(): void
+  assign(url: string): void
 }
 
 type WebWindow = {

@@ -11792,6 +11792,7 @@
   "The Task started": "ภารกิจเริ่มแล้ว",
   "The Todoist project is now shared with other people, so the sync stopped. My tasks kept everything.": "ตอนนี้โปรเจกต์ Todoist แชร์กับคนอื่นแล้ว การซิงค์จึงหยุดลง งานของฉันยังเก็บทุกอย่างไว้",
   "The Todoist project was deleted or archived. My tasks kept everything.": "โปรเจกต์ Todoist ถูกลบหรือเก็บถาวร งานของฉันยังเก็บทุกอย่างไว้",
+  "The Vault opens in the computer app.": "ตู้นิรภัยเปิดได้ในแอปบนคอมพิวเตอร์",
   "The Wiki page changed. Select the text again.": "หน้า Wiki เปลี่ยนไป โปรดเลือกข้อความใหม่",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "แท็บ YAML แสดงข้อมูลที่จัดเก็บของ Helm สำหรับรีวิชันนี้ของ Release แบบอ่านอย่างเดียว",
   "The account could not be checked. Nothing was sent.": "ตรวจสอบบัญชีไม่ได้ ไม่มีการส่งอะไร",

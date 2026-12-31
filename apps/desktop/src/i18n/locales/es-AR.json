@@ -11792,6 +11792,7 @@
   "The Task started": "El trabajo empezó",
   "The Todoist project is now shared with other people, so the sync stopped. My tasks kept everything.": "El proyecto de Todoist ahora está compartido con otras personas, así que la sincronización se detuvo. Mis tareas conservó todo.",
   "The Todoist project was deleted or archived. My tasks kept everything.": "El proyecto de Todoist se eliminó o se archivó. Mis tareas conservó todo.",
+  "The Vault opens in the computer app.": "La bóveda se abre en la aplicación de computadora.",
   "The Wiki page changed. Select the text again.": "La página de la Wiki cambió. Volvé a seleccionar el texto.",
   "The YAML tab shows the read-only Helm storage record for this release revision.": "La pestaña YAML muestra el registro de almacenamiento de Helm de esta revisión de la release, en solo lectura.",
   "The account could not be checked. Nothing was sent.": "No se pudo comprobar la cuenta. No se envió nada.",

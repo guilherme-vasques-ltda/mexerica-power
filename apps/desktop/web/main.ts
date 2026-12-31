@@ -28,6 +28,13 @@ const webChannels = {
   'app:openExternal': (_e: unknown, url: string) => {
     if (/^https?:/u.test(url)) window.open(url, '_blank', 'noopener,noreferrer')
   },
+  // A provider signs in through the page's own server, which brings the browser back here.
+  'auth:login': (_e: unknown, provider: string) => {
+    location.assign(`/api/web-auth/start?provider=${encodeURIComponent(provider)}`)
+
+    return new Promise(() => {})
+  },
+  'auth:cancelLogin': () => undefined,
   ...windowSurfaceChannels,
   'window:take-page': () => null,
   // No page of the computer's own browser to show.

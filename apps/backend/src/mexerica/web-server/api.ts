@@ -1,14 +1,17 @@
 // Everything under `/api`.
-import { signVisitor, WEB_CLIENT_HEADER } from '@/mexerica/web-client-channel'
-
 import { apiPath, isPassed } from './allowed'
+import { apiHeaders } from './api-call'
 import { clearCookie, readCookie } from './cookies'
-import { forward, sentHeaders } from './forward'
+import { createEntry } from './entry'
+import { forward } from './forward'
 import { isFromThisPage } from './guard'
 import { DATA_HEADERS, refusal } from './headers'
 import { SESSION_COOKIE } from './sessions'
+import { createSignIn, SIGN_INS } from './sign-in'
+import { createSocial } from './social'
 
 import type { Sessions } from './sessions'
+import type { Store } from './store'
 import type { WebServerConfig } from '@/config/web'
 import type { Visitor } from '@/mexerica/web-client-channel'
 
@@ -16,11 +19,16 @@ import type { Visitor } from '@/mexerica/web-client-channel'
 const OPEN = new Set(['GET /auth/social/login', 'POST /auth/email/request-code'])
 
 export type ApiDeps = {
-  config: Pick<WebServerConfig, 'apiUrl' | 'origin' | 'ipKey'>
+  config: Pick<WebServerConfig, 'apiUrl' | 'apiPublicUrl' | 'origin' | 'ipKey'>
   sessions: Sessions
+  store: Store
 }
 
-export function createApi({ config, sessions }: ApiDeps) {
+export function createApi({ config, sessions, store }: ApiDeps) {
+  const entry = createEntry(store, sessions)
+  const signIn = createSignIn(config, entry)
+  const social = createSocial({ config, store, entry })
+
   /** Whether the API itself no longer takes the token, told apart from a refusal of one route. */
   async function refused(token: string) {
     const me = await fetch(`${config.apiUrl}/auth/me`, {
@@ -33,13 +41,9 @@ export function createApi({ config, sessions }: ApiDeps) {
     return me?.status === 401
   }
 
-  const signed = (headers: Headers, method: string, target: URL, visitor: Visitor) =>
-    headers.set(
-      WEB_CLIENT_HEADER,
-      signVisitor(config.ipKey, method, `${target.pathname}${target.search}`, visitor),
-    )
-
   return async (request: Request, url: URL, visitor: Visitor): Promise<Response> => {
+    // Navigations, to and from a provider: no header of the page's script can come with them.
+    if (url.pathname.startsWith('/api/web-auth/')) return social(request, url, visitor)
     if (!isFromThisPage(request, config.origin))
       return refusal(403, 'forbidden_origin', 'This request did not come from Mexerica')
     if (request.headers.has('upgrade'))
@@ -47,6 +51,8 @@ export function createApi({ config, sessions }: ApiDeps) {
     const path = apiPath(url.pathname)
     const id = readCookie(request, SESSION_COOKIE)
 
+    if (path !== null && request.method === 'POST' && Object.hasOwn(SIGN_INS, path))
+      return signIn(request, path, visitor)
     if (path === '/auth/sessions/current' && request.method === 'DELETE') {
       if (id) await sessions.end(id)
 
@@ -64,10 +70,9 @@ export function createApi({ config, sessions }: ApiDeps) {
       return refusal(401, 'unauthorized', 'Sign in to continue', {
         'set-cookie': clearCookie(SESSION_COOKIE),
       })
-    const headers = sentHeaders(request.headers)
     const target = new URL(`${config.apiUrl}${path}${url.search}`)
+    const headers = apiHeaders(config, request, visitor, request.method, target)
 
-    signed(headers, request.method, target, visitor)
     if (token) headers.set('authorization', `Bearer ${token}`)
     const answer = await forward(request, target.href, headers)
 

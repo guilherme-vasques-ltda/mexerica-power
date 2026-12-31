@@ -43,7 +43,14 @@ export function createSessions(store: Store, apiUrl: string, now: () => number =
     if (await endInApi(stored.token)) await store.release(digest(stored.token))
   }
 
+  /** Ends in the API a token this server is about to stop holding. */
+  async function revoke(token: string) {
+    await store.hold(token, now())
+    if (await endInApi(token)) await store.release(digest(token))
+  }
+
   return {
+    revoke,
     async start(token: string): Promise<string> {
       const id = newId()
       const at = now()
