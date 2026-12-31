@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Tarik</string>
     <string name="profile_group_accounts">Akun</string>
     <string name="profile_group_app_icon">Ikon aplikasi</string>
-    <string name="profile_group_privacy">Privasi</string>
     <string name="profile_withdraw_action">Tarik persetujuan berbagi AI</string>
     <string name="profile_ai_sharing_off">Berbagi data AI nonaktif. Tutup Akun untuk membaca pemberitahuan.</string>
     <string name="profile_edit_image_unreadable">Gambar ini tidak dapat dibaca.</string>

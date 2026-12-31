@@ -40,6 +40,7 @@ export async function uploadFetch(url, options) {
             resolve({
               ok: response.statusCode >= 200 && response.statusCode < 300,
               json: async () => JSON.parse(Buffer.concat(chunks).toString('utf8')),
+              text: async () => Buffer.concat(chunks).toString('utf8'),
             }),
           )
         },

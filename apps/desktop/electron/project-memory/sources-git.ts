@@ -65,7 +65,7 @@ async function repositoryRoot(folder: string) {
 // an existing project's identity. A subfolder keeps its own scope in a monorepo.
 function currentWorktree(list: string, top: string) {
   for (const entry of list.split('\0\0')) {
-    const [worktree, ...fields] = entry.split('\0')
+    const [worktree = '', ...fields] = entry.split('\0')
 
     if (!worktree.startsWith('worktree ') || path.resolve(worktree.slice(9)) !== top) continue
     const branch = fields.find((line) => line.startsWith('branch refs/heads/'))?.slice(18)
@@ -93,7 +93,7 @@ async function trackedFiles(root: string) {
 
   for (const item of raw.split('\0')) {
     // Regular files only. Skip symlinks, submodules and conflicted paths.
-    const [header, file, ...extra] = item.split('\t')
+    const [header = '', file, ...extra] = item.split('\t')
 
     if (file && extra.length === 0 && /^100(?:644|755) [0-9a-f]{40,64} 0$/u.test(header))
       tracked.push(file)
@@ -131,10 +131,10 @@ export async function committedBlobs(root: string, head: string | null, files: s
   const listing = await git(root, '--literal-pathspecs', 'ls-tree', '-z', head, '--', ...paths)
 
   for (const entry of listing.split('\0')) {
-    const [header, file, ...extra] = entry.split('\t')
+    const [header = '', file, ...extra] = entry.split('\t')
     const fields = /^100(?:644|755) blob ([a-f0-9]{40,64})$/u.exec(header)
 
-    if (file && extra.length === 0 && fields) blobs.set(file, fields[1])
+    if (file && extra.length === 0 && fields?.[1]) blobs.set(file, fields[1])
   }
 
   return blobs

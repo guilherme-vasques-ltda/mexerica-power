@@ -42,6 +42,7 @@ const payloadSchema = z.object({
       .optional(),
   }),
   action: z.string().max(100).optional(),
+  reason: z.string().max(100).optional(),
   sender: z.object({ type: z.string(), login: z.string() }).optional(),
   pull_request: pr
     .extend({
@@ -85,7 +86,7 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
   const commitNumbers = commitPulls.map((key) => Number(key.split('/').pop()))
   let numbers: number[] = []
   let actor: { login: string; repository: string } | undefined
-  const summary = `GitHub ${event}.${action}.`
+  const summary = `GitHub ${event}.${action}${body.reason ? ' (' + body.reason + ')' : ''}.`
   let ci = false
 
   if (
@@ -106,6 +107,8 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
     ['opened', 'reopened', 'closed', 'synchronize', 'ready_for_review'].includes(action)
   ) {
     if (body.pull_request) numbers = [body.pull_request.number]
+  } else if (event === 'pull_request' && action === 'dequeued' && body.reason !== 'MANUAL') {
+    if (body.pull_request?.state === 'open') numbers = [body.pull_request.number]
   } else if (event === 'pull_request_review' && ['submitted', 'dismissed'].includes(action)) {
     if (body.pull_request && body.sender?.type === 'Bot') {
       // Review Apps (council bots, Copilot) have no repository permission to check.

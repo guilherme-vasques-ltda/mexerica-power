@@ -272,14 +272,14 @@ function chipIcon(target: MentionTarget): string {
     const photo = trustedAvatarURL(avatar)
 
     if (photo)
-      return `<img src="${photo}" alt="" draggable="false" class="atlas-mention-icon atlas-mention-avatar rounded-full">`
+      return `<img src="${photo}" alt="" draggable="false" data-public-media="" class="atlas-mention-icon atlas-mention-avatar rounded-full">`
     // The Mexeriquinha AgentAvatar draws, at its still free frame as next to a sent message
     // (a chip in text does not follow the turn), on the Bot's tint when it has one.
     const face = mexeriquinhaUrl(mexeriquinhaArt(target.sessionId, avatar), 'livre-1', 16)
     const tint = botAvatarBackground(agentAvatarBackground(target.sessionId))
     const disc = tint === 'none' ? '' : ` style="background:${botAvatarBackgroundColor(tint)}"`
 
-    return `<img src="${face}" alt="" draggable="false" class="atlas-mention-icon atlas-mention-avatar${disc ? ' rounded-full' : ''}"${disc}>`
+    return `<img src="${face}" alt="" draggable="false" data-public-media="" class="atlas-mention-icon atlas-mention-avatar${disc ? ' rounded-full' : ''}"${disc}>`
   }
 
   return svg(iconNameForType(target))

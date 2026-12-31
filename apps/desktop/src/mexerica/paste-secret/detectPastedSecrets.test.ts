@@ -213,3 +213,10 @@ test('savePastedSecretBatch handles partial failures and intra-batch duplicates 
   assert.ok(!JSON.stringify(result).includes(openRouterKey))
   assert.ok(!JSON.stringify(result).includes(stripeKey))
 })
+
+test('extracts a PGP private key block', () => {
+  const label = 'PGP PRIVATE KEY BLOCK'
+  const key = `-----BEGIN ${label}-----\nc3VwZXI=\n-----END ${label}-----`
+
+  assert.equal(detectPastedSecrets(`before\n${key}\nafter`)?.secrets[0].value, key)
+})

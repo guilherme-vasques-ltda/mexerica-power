@@ -27,6 +27,7 @@ import { ChartPlot } from '../components/ChartPlot'
 import { EmptyState } from '../components/EmptyState'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
 import {
   isFilePreviewId,
   readFilePreview,
@@ -91,6 +92,8 @@ export function ArtifactView({
   const report = useReportMode(conversationId, file ? undefined : current, picked, setView)
   const [errors, setErrors] = useState<FrameErrors | null>(null)
   const [addingToDesign, setAddingToDesign] = useState(false)
+  // Adding to a design writes it.
+  const canEdit = useCanEditTeam(teamId)
   const Icon = current ? KIND_ICONS[current.kind] : Shapes
   const [pane, width] = usePaneWidth()
   const { undrawable, onStuck } = useUndrawable(current?.kind ?? 'code', current?.content ?? '')
@@ -128,7 +131,7 @@ export function ArtifactView({
       iconKey={current?.kind ?? 'none'}
     >
       {current ? (
-        <div ref={pane} className="@container flex min-h-0 flex-1 flex-col">
+        <div ref={pane} data-private-area="" className="@container flex min-h-0 flex-1 flex-col">
           <ArtifactToolbar
             report={report}
             active={isActive}
@@ -150,7 +153,9 @@ export function ArtifactView({
             }}
             onAskAgent={onAskAgent}
             // A design runs its screens' scripts; a file's preview never does.
-            onAddToDesign={onOpenDesign && !file ? () => setAddingToDesign(true) : undefined}
+            onAddToDesign={
+              canEdit && onOpenDesign && !file ? () => setAddingToDesign(true) : undefined
+            }
             onSaveToBoards={
               file ? undefined : () => void saveToBoards(api.boardsCreate, teamId, current)
             }

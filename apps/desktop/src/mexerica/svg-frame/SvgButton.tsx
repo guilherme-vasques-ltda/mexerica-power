@@ -1,6 +1,8 @@
 import clsx from 'clsx'
 
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 
 import { SvgFile } from './SvgFile'
 
@@ -19,18 +21,22 @@ export function SvgButton({
   className: string
   onOpen: () => void
 }) {
+  const covered = usePrivateMediaCovered(source.fileId)
+
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      title={name}
-      aria-label={t('Preview {name}', { name })}
-      className={clsx(
-        'block cursor-zoom-in overflow-hidden rounded-lg border border-line-control bg-surface-sheet',
-        className,
-      )}
-    >
-      <SvgFile source={source} name={name} className="h-full w-full" />
-    </button>
+    <PrivateMedia itemKey={source.fileId} className={clsx('block', className)}>
+      <button
+        type="button"
+        onClick={onOpen}
+        title={covered ? undefined : name}
+        aria-label={t('Preview {name}', { name })}
+        className={clsx(
+          'block cursor-zoom-in overflow-hidden rounded-lg border border-line-control bg-surface-sheet',
+          className,
+        )}
+      >
+        <SvgFile source={source} name={name} className="h-full w-full" />
+      </button>
+    </PrivateMedia>
   )
 }

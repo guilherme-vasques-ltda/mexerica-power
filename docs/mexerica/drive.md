@@ -25,6 +25,16 @@ Na biblioteca completa de Drive, Documentos e Wiki:
 5. Confira todo o documento e confirme **Publicar na Wiki**. A equipe inteira poderá ler a versão atual. Para publicar uma versão antiga, restaure, confira e publique. A busca considera o título e o texto publicados, ignora caixa e acentos e reconhece flexões comuns em português. Exige todas as palavras consultadas.
 6. Continue editando. A Wiki mantém o texto aprovado até nova publicação. **Retirar da Wiki** ou **Arquivar** remove a publicação. Restaurar o documento não o republica. Cópias e mensagens já enviadas permanecem com seus destinatários. Exporte individualmente o Markdown para guardar uma cópia fora do Power.
 
+## Salvar um arquivo de um Capitão do Capy
+
+No Desktop, na conversa com um Capitão pela sua própria conexão do Capy, cada arquivo que ele entregou aparece embaixo da mensagem, com nome, tamanho e **Salvar no Drive**. A janela mostra o nome, de quem veio, a versão quando o Capy informa uma e a pasta do seu Drive pessoal. Escolher **Salvar** é a confirmação. A cópia vai só para o seu Drive: não há destino de equipe, grupo ou Agente, nem link público.
+
+Salvar de novo a mesma entrega devolve o mesmo arquivo, com **Já está no seu Drive**. Uma cópia na lixeira não impede salvar outra. Se o nome, o tamanho ou a versão mudaram desde que a janela abriu, nada é salvo: a janela mostra os dados novos e pergunta de novo.
+
+Nos detalhes do arquivo aparecem o nome do Capitão, a versão e quando foi salvo. **Abrir conversa** só aparece enquanto a sua conexão ainda alcança aquele Capitão. A cópia é sua e continua abrindo mesmo sem acesso à origem.
+
+A função precisa do armazenamento dos Bots ligado e compartilhado. O operador pode desligá-la com `MEXERICA_CAPY_FILES=false`. Em servidor antigo, a conversa fica como antes.
+
 ## Públicos e limites de autoridade
 
 - **Pessoal.** O dono compartilha com pessoas da equipe e seus próprios bots como leitores ou editores. Humanos com acesso veem o histórico e os comentários. Apenas editores humanos comentam. Publicar exige que o dono possa escrever na equipe. A saída ou remoção da pessoa retira suas publicações pessoais, limpa suas concessões e revoga o acesso que outros donos lhe deram.

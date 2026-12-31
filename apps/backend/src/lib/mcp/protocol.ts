@@ -10,6 +10,7 @@
 
 import { logError } from '@/lib/observability'
 import { wikiGone } from '@/mexerica/drive/tool-copy'
+import { acceptedTools } from '@/mexerica/tool-schema'
 
 import {
   fail,
@@ -170,7 +171,7 @@ export async function handleMcpMessage(
       case 'ping':
         return isNotification ? null : ok(id, {})
       case 'tools/list':
-        return isNotification ? null : ok(id, { tools: surface.toolDefinitions })
+        return isNotification ? null : ok(id, { tools: acceptedTools(surface.toolDefinitions) })
       case 'tools/call': {
         if (isNotification) return null
         const callParams = (params ?? {}) as { name?: unknown; arguments?: unknown }

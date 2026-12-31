@@ -5,6 +5,7 @@ import { GUEST_TURN_ENV, GUEST_TURN_MARK, GUEST_TURN_SERVER } from '../guest-tur
 import { onlyTools, runRestrictedTurn, turnTransportOk } from '../whatsapp/wake-turn'
 
 import { ROUTINE_CATALOG_TOOL } from './routine-catalog'
+import { finalText, tellOwner } from './routine-result'
 
 import type { PromptTurnArgs } from '@/lib/claude-code-preview/prompt-turn-args'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
@@ -33,6 +34,7 @@ export const runsPackageRoutines = ({ provider = 'claude-code' }: TeamRuntimeEnd
 export async function runPackageRoutinePrompt(
   args: PromptTurnArgs,
   connect?: RestrictedTurn['connect'],
+  tell = tellOwner,
 ): Promise<PreviewPromptResult> {
   const { endpoint, locale, signal } = args
   const server = args.mcpServers?.[0]
@@ -50,6 +52,7 @@ export async function runPackageRoutinePrompt(
     throw unsupportedRoutineRuntime(locale)
 
   let delivered = false
+  const said = finalText()
   const result = await runRestrictedTurn({
     event: 'bot_packages.routine',
     mark: GUEST_TURN_MARK,
@@ -73,12 +76,20 @@ export async function runPackageRoutinePrompt(
       return [args.systemPrompt, args.text].filter(Boolean).join('\n\n')
     },
     signal,
-    onText: args.onTextDelta,
+    onText: (delta) => {
+      said.add(delta)
+      args.onTextDelta(delta)
+    },
+    onUpdate: (update) => said.observe(update),
     permission: onlyTools(tools),
   })
 
   if (result === 'refused') throw unsupportedRoutineRuntime(locale)
-  if (result === 'done') return { stopReason: 'end_turn' }
+  if (result === 'done') {
+    if (said.read()) await tell(args, said.read())
+
+    return { stopReason: 'end_turn' }
+  }
   if (!delivered) return { stopReason: 'cancelled', unsent: true }
   if (result === 'lost') return { stopReason: 'cancelled' }
   throw new AppError(502, 'package_routine_failed', 'This routine could not finish.')

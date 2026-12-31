@@ -13,6 +13,8 @@ import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './logi
 import { claimNonce as claimSharedNonce, requiresWriteNonce } from './nonces'
 import { operationScope } from './operation-scope'
 import { createOperations, termHmacFor } from './operations'
+import { NO_STORE } from './entry-headers'
+import { createRefusal } from './refusal'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
 import { WindowLimit } from './window-limit'
@@ -49,12 +51,6 @@ type Deps = {
 }
 
 type Vars = { correlationId: string }
-
-const NO_STORE = {
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-}
 
 export function createGestaoApp(deps: Deps) {
   const authorize = deps.authorize ?? authorizeGestao
@@ -98,23 +94,7 @@ export function createGestaoApp(deps: Deps) {
 
   const app = new Hono<{ Variables: Vars }>()
 
-  const refuse = async (
-    c: Context<{ Variables: Vars }>,
-    status: 400 | 401 | 403 | 409 | 429 | 503,
-    entry: Omit<GestaoAuditEntry, 'at' | 'correlationId' | 'outcome'>,
-    code: string,
-  ) => {
-    await record({
-      ...entry,
-      at: now(),
-      correlationId: c.get('correlationId'),
-      outcome: 'refused',
-    }).catch((error: unknown) => {
-      logError('gestao.audit.refusal_not_recorded', error)
-    })
-
-    return c.json({ error: { code } }, status)
-  }
+  const refuse = createRefusal(record, now)
 
   app.use('*', async (c, next) => {
     c.set('correlationId', crypto.randomUUID())
@@ -219,9 +199,24 @@ export function createGestaoApp(deps: Deps) {
       )
     const who = { operatorId: decision.operator.id, role: decision.operator.role }
 
-    if (operator && (operator !== decision.operator.userId || decision.operator.role !== 'owner'))
-      return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
-    decision.capabilities = scope.capabilities(decision.capabilities)
+    decision.capabilities = scope.capabilities(
+      decision.capabilities,
+      decision.operator.userId,
+      decision.operator.role,
+    )
+    const scopeRefusal = scope.refusal(
+      decision.operator.userId,
+      decision.operator.role,
+      operation.capability,
+    )
+
+    if (scopeRefusal)
+      return refuse(
+        c,
+        scopeRefusal,
+        { ...base, ...who, reason: 'capability' },
+        scopeRefusal === 404 ? 'not_found' : 'forbidden',
+      )
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
     if (requiresWriteNonce(operation.capability, tickets)) {
