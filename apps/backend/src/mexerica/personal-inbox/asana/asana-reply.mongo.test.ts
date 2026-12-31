@@ -1,136 +1,33 @@
 // Commenting on a task: one comment for each operation, nothing else written, and what is concluded
 // when the answer does not come back.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { describe, expect, test } from 'bun:test'
 
-import { config } from '@/config'
-import { closeDb, connectDb } from '@/lib/db'
-import { teams } from '@/lib/identity/shared'
-
-import { completeSignIn, finishCallback, startSignIn } from '../flow'
 import { contextOf, inboxOf } from '../list'
-import { registerInboxProvider } from '../providers'
-import { checkReply, GRACE_MS, sendReply } from '../replies'
-import { inboxReplies, repliesReady } from '../reply-store'
-import { inboxAccounts, inboxMarks, inboxPending, ready } from '../store'
+import { GRACE_MS } from '../replies'
+import { inboxReplies } from '../reply-store'
+import { inboxAccounts } from '../store'
 
-import { fakeAsana, fakeTask, ME } from './fake-asana.fixture'
-import { APP, configure } from './harness.fixture'
-import { forgetAll } from './memory'
-import { asanaProvider } from './provider'
-
-import type { Owner } from '../store'
-import type { InboxDeps, InboxFetch } from '../types'
+import { comment, fakeTask, ME } from './fake-asana.fixture'
+import {
+  asana,
+  check,
+  deps,
+  held,
+  now,
+  operation,
+  owner,
+  pass,
+  posts,
+  send,
+  signIn,
+  task,
+  useReplySuite,
+} from './reply-suite.fixture'
 
 const testUri = process.env.TEST_MONGODB_URI
-const teamId = new ObjectId().toHexString()
-const userId = new ObjectId().toHexString()
-const owner: Owner = { teamId, userId, membership: 0 }
-const initiator = 'i'.repeat(43)
-const saved = {
-  inbox: config.mexericaPersonalInbox,
-  calendar: config.mexericaGoogleCalendar,
-  url: config.agent.publicBackendUrl,
-}
-
-let asana: ReturnType<typeof fakeAsana>
-let off = () => {}
-let clock = Date.now()
-const deps = (): InboxDeps => ({ fetch: asana.fetch, now: () => clock })
-
-async function signIn(extra: { write?: boolean; accountId?: string } = { write: true }) {
-  const started = await startSignIn(
-    { teamId, userId, source: 'asana', initiator, ...extra },
-    deps(),
-  )
-  const url = new URL(started.authorizeUrl)
-  const state = url.searchParams.get('state')!
-  const back = await finishCallback({ state, code: 'código' }, deps())
-
-  if ('error' in back) throw new Error(back.error)
-  const { accountId } = await completeSignIn({ teamId, userId, initiator, ...back }, deps())
-
-  return { accountId, asked: url.searchParams.get('scope')!.split(' ') }
-}
-
-/** An account that allowed comments, with its one task open. */
-async function task() {
-  const { accountId } = await signIn()
-
-  return { accountId, key: `${accountId}:1:11` }
-}
-
-let operations = 0
-const operation = () => `operation-${String(++operations).padStart(12, '0')}`
-
-const send = (
-  input: { accountId: string; key: string; operationId?: string; text?: string },
-  using = deps(),
-) => sendReply(owner, { operationId: operation(), text: 'Feito, segue amanhã', ...input }, using)
-
-const check = (operationId: string) => checkReply(owner, operationId, deps())
-const posts = () => asana.posts().length
-
-/** A fetch that holds one request until released. */
-function held(method: 'GET' | 'POST', piece: string) {
-  const gate = Promise.withResolvers<void>()
-  const arrived = Promise.withResolvers<void>()
-  const fetch: InboxFetch = async (url, init) => {
-    if ((init.method ?? 'GET') === method && url.includes(piece)) {
-      arrived.resolve()
-      await gate.promise
-    }
-
-    return asana.fetch(url, init)
-  }
-
-  return { deps: { ...deps(), fetch }, arrived: arrived.promise, release: gate.resolve }
-}
 
 describe.skipIf(!testUri)('personal Inbox: commenting on Asana', () => {
-  beforeAll(async () => {
-    if (config.mongoUri !== testUri || !/^nuphos_test(?:_|$)/u.test(config.mongoDb))
-      throw new Error('Use an isolated nuphos_test database')
-    await connectDb()
-    config.mexericaGoogleCalendar = {
-      ...saved.calendar,
-      encryptionKey: 'b'.repeat(64),
-      encryptionKeyPrevious: undefined,
-      encryptionKeyId: 'k1',
-    }
-    config.agent.publicBackendUrl = 'https://api.example.test'
-    configure(APP)
-    off = registerInboxProvider(asanaProvider)
-    await ready()
-    await repliesReady()
-  })
-  afterAll(async () => {
-    off()
-    config.mexericaGoogleCalendar = saved.calendar
-    config.agent.publicBackendUrl = saved.url
-    config.mexericaPersonalInbox = saved.inbox
-    await closeDb()
-  })
-  beforeEach(async () => {
-    for (const each of [inboxAccounts(), inboxPending(), inboxMarks()]) await each.deleteMany({})
-    await inboxReplies().deleteMany({})
-    await teams().deleteOne({ _id: new ObjectId(teamId) })
-    await teams().insertOne({
-      _id: new ObjectId(teamId),
-      name: 'Equipe Exemplo',
-      avatarUrl: '',
-      ownerID: new ObjectId(),
-      contactEmails: [],
-      members: [{ userId: new ObjectId(userId), role: 'MEMBER', joinedAt: new Date(0) }],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    } as never)
-    forgetAll()
-    clock = Date.now()
-    asana = fakeAsana()
-    asana.now = () => clock
-    asana.tasks.set('1', [fakeTask('11', { projects: [{ name: 'Entregas' }] })])
-  })
+  useReplySuite(testUri)
 
   test('posts one comment in plain text and keeps the operation without it', async () => {
     const { accountId, key } = await task()
@@ -173,7 +70,7 @@ describe.skipIf(!testUri)('personal Inbox: commenting on Asana', () => {
     asana.posting = 'network'
     expect((await send({ accountId, key, operationId })).state).toBe('unknown')
     expect((await check(operationId)).state).toBe('unknown')
-    clock += GRACE_MS
+    pass(GRACE_MS)
     expect(await check(operationId)).toMatchObject({ state: 'failed', reason: 'not_found' })
     asana.posting = undefined
     expect((await send({ accountId, key })).state).toBe('sent')
@@ -189,13 +86,13 @@ describe.skipIf(!testUri)('personal Inbox: commenting on Asana', () => {
     await expect(send({ accountId, key })).rejects.toMatchObject({
       code: 'personal_inbox_reply_busy',
     })
-    clock += GRACE_MS
+    pass(GRACE_MS)
     expect((await check(operationId)).state).toBe('sent')
     expect(posts()).toBe(1)
     const look = asana.calls.at(-1)!.url.searchParams
 
     expect(look.get('resource_subtype')).toBe('comment_added')
-    expect(Date.parse(look.get('created_after')!)).toBeLessThan(clock - GRACE_MS)
+    expect(Date.parse(look.get('created_after')!)).toBeLessThan(now() - GRACE_MS)
   })
 
   test('an error of Asana’s side after the post stays unknown', async () => {
@@ -210,13 +107,46 @@ describe.skipIf(!testUri)('personal Inbox: commenting on Asana', () => {
     const { accountId, key } = await task()
 
     await send({ accountId, key })
-    clock += 60_000
+    pass(60_000)
     const operationId = operation()
 
     asana.posting = 'network'
     await send({ accountId, key, operationId })
-    clock += GRACE_MS
+    pass(GRACE_MS)
     expect(await check(operationId)).toMatchObject({ state: 'failed', reason: 'not_found' })
+  })
+
+  test('a link Asana gives back rewritten leaves the comment unconfirmed', async () => {
+    const { accountId, key } = await task()
+    const operationId = operation()
+
+    asana.posting = 'lost'
+    await send({ accountId, key, operationId, text: 'Ver https://app.asana.com/0/0/11' })
+    asana.stories.get('11')![0]!.text = 'Ver Tarefa 11'
+    for (const wait of [GRACE_MS, 60 * 60_000]) {
+      pass(wait)
+      expect((await check(operationId)).state).toBe('unknown')
+    }
+    const looks = asana.calls.filter(({ url }) => url.searchParams.has('created_after'))
+
+    expect(new Set(looks.map(({ url }) => url.searchParams.get('created_after'))).size).toBe(1)
+    expect(posts()).toBe(1)
+  })
+
+  test('a comment of theirs made straight in Asana leaves it unconfirmed', async () => {
+    const { accountId, key } = await task()
+    const operationId = operation()
+
+    asana.posting = 'network'
+    await send({ accountId, key, operationId })
+    pass(30_000)
+    asana.stories.set('11', [
+      comment('2001', new Date(now()).toISOString(), { created_by: { gid: ME, name: 'Ana' } }),
+    ])
+    pass(GRACE_MS)
+
+    expect((await check(operationId)).state).toBe('unknown')
+    expect((await inboxReplies().findOne({ operationId }))!.scannedTo).toBeUndefined()
   })
 
   test('aceite: conta trocada', async () => {

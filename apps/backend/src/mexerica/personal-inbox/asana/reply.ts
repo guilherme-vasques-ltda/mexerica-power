@@ -82,13 +82,17 @@ export const asanaReplies: InboxReplies = {
       pages: PAGES,
       after: from ?? new Date(start).toISOString(),
     })
-    const found = stories.rows.some(
+    const own = stories.rows.filter(
       (story) =>
         story.kind === 'comment_added' &&
         story.by?.gid === account.externalUserId &&
-        Date.parse(story.at) >= start &&
-        matches(story.text),
+        Date.parse(story.at) >= start,
     )
+    const found = own.some((story) => matches(story.text))
+
+    // Asana may give a text back changed, so any comment of theirs since then could be this one.
+    // With no `from`, the next look starts where this one did and sees it again.
+    if (!found && own.length) return { found, complete: false }
     const last = stories.rows.at(-1)
 
     // Asana's filter gives the last one read again, so nothing of that second is skipped.
