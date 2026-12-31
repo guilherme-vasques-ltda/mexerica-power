@@ -963,6 +963,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Where live calls are on, tap the name on the call bar to go back to that conversation without hanging up.",
+        "pt-BR": "Onde a ligação ao vivo está disponível, toque no nome na barra da ligação para voltar àquela conversa sem desligar.",
+        "pt-PT": "Onde a chamada ao vivo está disponível, toque no nome na barra da chamada para voltar a essa conversa sem desligar.",
+        "es": "Donde las llamadas en vivo estén disponibles, toca el nombre en la barra de la llamada para volver a esa conversación sin colgar.",
+        "es-AR": "Donde las llamadas en vivo estén disponibles, tocá el nombre en la barra de la llamada para volver a esa conversación sin cortar.",
+        "fr": "Là où les appels en direct sont disponibles, touchez le nom dans la barre d’appel pour revenir à cette conversation sans raccrocher.",
+        "it": "Dove le chiamate dal vivo sono disponibili, tocca il nome nella barra della chiamata per tornare a quella conversazione senza riagganciare.",
+        "de": "Wo Live-Anrufe verfügbar sind, führt ein Klick auf den Namen in der Anrufleiste zurück zu dieser Unterhaltung, ohne aufzulegen.",
+        "pl": "Tam, gdzie działają rozmowy na żywo, kliknij nazwę na pasku połączenia, aby wrócić do tej rozmowy bez rozłączania.",
+        "ru": "Там, где доступны звонки, нажмите название на панели звонка, чтобы вернуться к этому разговору, не завершая звонок.",
+        "uk": "Там, де доступні дзвінки, натисніть назву на панелі дзвінка, щоб повернутися до цієї розмови, не завершуючи дзвінок.",
+        "id": "Jika panggilan langsung tersedia, ketuk nama di bilah panggilan untuk kembali ke percakapan itu tanpa menutup panggilan.",
+        "ja": "ライブ通話が使える環境では、通話バーの名前を押すと、通話を切らずにその会話へ戻れます。",
+        "ko": "실시간 통화를 사용할 수 있는 곳에서는 통화 막대의 이름을 눌러 통화를 끊지 않고 해당 대화로 돌아갈 수 있습니다.",
+        "zh-CN": "在支持实时通话的环境中，点按通话栏上的名称即可返回该对话，无需挂断。",
+        "zh-TW": "在支援即時通話的環境中，點一下通話列上的名稱即可返回該對話，不必掛斷。",
+        "th": "ในที่ที่ใช้การโทรสดได้ แตะชื่อบนแถบการโทรเพื่อกลับไปยังการสนทนานั้นโดยไม่ต้องวางสาย",
+        "hi": "जहाँ लाइव कॉल उपलब्ध है, वहाँ कॉल बार पर नाम पर टैप करके बिना कॉल काटे उस बातचीत पर लौटें।",
+        "bn": "যেখানে লাইভ কল চালু আছে, সেখানে কল বারের নামে ট্যাপ করে কল না কেটেই সেই কথোপকথনে ফিরে যান।",
+        "ur": "جہاں لائیو کال دستیاب ہو، کال بار میں نام پر ٹیپ کر کے کال کاٹے بغیر اس گفتگو پر واپس جائیں۔",
+        "gn": "Umi henda oĩhápe ñehenói oikovéva, epoko téra rehe ñehenói rendápe rejevy hag̃ua upe ñemongetápe reikytĩ’ỹre ñehenói."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When you ask where words are or ask to circle them, Skyberga marks them without covering or cutting across the text.",
