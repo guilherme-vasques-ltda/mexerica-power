@@ -48,10 +48,10 @@ export function TaskHeader({
             className="sr-only"
             max={progress.total}
             value={progress.done}
-            aria-label={t('Today’s progress')}
+            aria-label={t('Progress of what is due today')}
           />
           <span>
-            {t('{done} of {total} done today', {
+            {t('{done} of {total} due today done', {
               done: String(progress.done),
               total: String(progress.total),
             })}
