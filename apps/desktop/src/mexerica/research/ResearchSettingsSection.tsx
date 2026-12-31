@@ -125,6 +125,9 @@ function ServiceCard({
           teamId={teamId}
           picked={state.bots[service]}
           disabled={change.isPending}
+          hint={t(
+            'In messages you send to the Bot yourself, and in the routines a complete Bot brought.',
+          )}
           onToggle={(botId, on) =>
             change.mutate({ kind: 'bot', botId, services: { [service]: on } })
           }
