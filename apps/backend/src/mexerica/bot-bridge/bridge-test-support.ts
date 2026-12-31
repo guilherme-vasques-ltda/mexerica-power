@@ -77,8 +77,9 @@ async function connect(provider: BridgeProvider, credential: string) {
   }
 }
 
-export async function bridgeFixture() {
-  if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
+/** `testUri` is the disposable database the suite was told to use; any other one is refused. */
+export async function bridgeFixture(testUri: string | undefined) {
+  if (!testUri || config.mongoUri !== testUri || !config.mongoDb.includes('test'))
     throw new Error('Disposable Mongo required')
   await connectDb()
   const user = await seedUser(`${randomUUID()}@example.invalid`)

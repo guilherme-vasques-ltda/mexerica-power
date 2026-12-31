@@ -55,7 +55,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one visit of an external Agent',
   let bridge: BridgeFixture
 
   beforeAll(async () => {
-    bridge = await bridgeFixture()
+    bridge = await bridgeFixture(process.env.TEST_MONGODB_URI)
   })
   afterAll(() => bridge.clean())
 
