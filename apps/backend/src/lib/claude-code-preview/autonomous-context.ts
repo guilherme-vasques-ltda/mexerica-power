@@ -12,6 +12,8 @@ export type ClaudeCodeAutonomousContext = {
   provider?: string
   handedOffTurnKey?: string
   handoffAdoptionId?: string
+  /** Its connection dropped and came back here, so a call it asks about may have an open card. */
+  reattached?: true
 }
 
 export function autonomousContext(session: TeamSession): ClaudeCodeAutonomousContext {
@@ -24,5 +26,6 @@ export function autonomousContext(session: TeamSession): ClaudeCodeAutonomousCon
     ...(session.endpoint.provider ? { provider: session.endpoint.provider } : {}),
     ...(session.turnKey ? { handedOffTurnKey: session.turnKey } : {}),
     ...(session.handoffAdoptionId ? { handoffAdoptionId: session.handoffAdoptionId } : {}),
+    ...(session.reattached ? { reattached: true } : {}),
   }
 }

@@ -282,7 +282,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
     // is owner-scoped, so both identities are passed.
     permission: (permission: ClaudeCodeAutonomousPermission): Promise<OpenAbPermissionOutcome> => {
       const turn = openTurn(permission)
-      const { request } = permission
+      const { request, handedOffTurnKey, handoffAdoptionId, reattached } = permission
       const call = { request, knownTool: turn.knownTool?.(request.toolCall.toolCallId) }
 
       // Mexerica: after a plugin read, native and MCP calls ask the person here too (MEP-593).
@@ -293,7 +293,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         ...(turn.asked?.(call) ?? call),
         emit: turn.emit,
         handleTool: turn.handleTool,
-        handedOff: Boolean(permission.handedOffTurnKey ?? permission.handoffAdoptionId),
+        handedOff: Boolean(handedOffTurnKey ?? handoffAdoptionId ?? reattached),
       })
     },
   }
