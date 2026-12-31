@@ -15,9 +15,11 @@ const PLAIN = new Set<string>([
   'snoozedUntil',
   'explain',
 ] satisfies (keyof AgentInputRequest)[])
+/** Sent along by the server for its own use: no card shows them. */
+const UNSEEN = new Set(['about', 'channelId', 'expiresAt', 'privateClarificationKey'])
 
 export const isQuickQuestion = (request: AgentInputRequest) =>
   request.category === 'preference' &&
   (request.options?.length ?? 0) > 0 &&
   request.explain?.status !== 'used' &&
-  Object.entries(request).every(([key, value]) => PLAIN.has(key) || !value)
+  Object.entries(request).every(([key, value]) => PLAIN.has(key) || UNSEEN.has(key) || !value)

@@ -150,7 +150,15 @@ async function mount(nodes: WorkNode<Subject>[]) {
 
 test('a question is answered in the tree, and its branch stays open', async () => {
   const list = await mount(
-    branch(node('photos', 'done'), [node('cover', 'waiting', 'photos', asks())]),
+    branch(node('photos', 'done'), [
+      node(
+        'cover',
+        'waiting',
+        'photos',
+        // As the server sends it, with a key it keeps for itself.
+        asks({ explain: { status: 'available' }, privateClarificationKey: 'k' }),
+      ),
+    ]),
   )
 
   assert.ok(list.box.textContent?.includes('Which photo?'))
