@@ -432,6 +432,44 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     )
   })
 
+  test('a renewal pass between deliveries keeps the turn of the other units', async () => {
+    const purchase = await makePurchase(3)
+    const [first, second, third] = purchase.orders
+    const sessions = {
+      bus: { publish: async () => undefined },
+      presence: {
+        get: async (_userId: string, deviceId: string) =>
+          deviceId === first!.deviceId ? true : null,
+      },
+      timeoutMs: 0,
+    } as unknown as SessionDeps
+    const attempts: string[] = []
+
+    for (let minute = 1; minute <= 4; minute++) {
+      const now = at(minute)
+
+      expect(
+        await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, now),
+      ).toBe(true)
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        async (command) => {
+          attempts.push(command.orderId)
+          await applyRenewalAccess(command, now, sessions)
+        },
+        now,
+        30_000,
+      ).catch((error: { code?: string }) => expect(error.code).toBe('revocation_unconfirmed'))
+    }
+
+    expect(attempts).toEqual([first!._id, second!._id, third!._id, first!._id])
+    const orders = await stockOrders()
+      .find({ _id: { $in: [second!._id, third!._id] } })
+      .toArray()
+
+    expect(orders.every((order) => order.access?.suspendedAt)).toBe(true)
+  })
+
   test('a newer machine generation waits for only that unit during suspend and resume', async () => {
     const purchase = await makePurchase(3)
     const [first, waiting, third] = purchase.orders

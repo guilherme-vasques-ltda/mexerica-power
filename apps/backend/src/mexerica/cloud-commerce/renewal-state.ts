@@ -248,5 +248,7 @@ export function renewalRecord(
     checkedAt: now,
     revision,
     pending,
+    // The next delivery starts after the last one tried, so a new pass keeps every unit's turn.
+    ...(previous?.delivery ? { delivery: previous.delivery } : {}),
   }
 }
