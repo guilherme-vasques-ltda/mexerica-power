@@ -1770,9 +1770,9 @@ export class SkybergaSessionController {
       const checked = stopped() ? undefined : await review()
 
       if (stopped() || !allowed(checked)) return false
-      const changed = job.place !== undefined && (await observed.still?.(signal)) === false
+      const still = job.place === undefined || (await observed.still?.(signal, job.moved)) !== false
 
-      if (!allowed(checked) || changed || job.moved?.(observed.tab?.())) {
+      if (!allowed(checked) || !still || job.moved?.(observed.tab?.())) {
         rejection ??= 'target_changed'
 
         return false

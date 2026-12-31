@@ -167,16 +167,15 @@ export function createActionRunner(options: Options) {
       redactedSummary,
       place: () => placeOf(state),
       tab: () => preparedIn.get(updated) ?? state.tab,
-      still: (signal) => {
+      still: (signal, moved) => {
         const same = (front: Front | null | undefined) => {
-          // Another tab since the preparation is what the step compares next. A new address alone
+          // This look answers beside the preparation's, never in its place. A new address alone
           // is the page's own doing, and the preparation already compared it.
           const tab = tabOf(front)
           const before = preparedIn.get(updated) ?? state.tab
+          const another = !before || otherTab(before, tab)
 
-          if (tab && (!before || otherTab(before, tab))) preparedIn.set(updated, tab)
-
-          return stillThere(state, front)
+          return stillThere(state, front) && !(another && moved?.(tab))
         }
 
         return options.look ? options.look(signal).then(same) : same(options.front?.())

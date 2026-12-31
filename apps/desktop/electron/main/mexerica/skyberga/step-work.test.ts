@@ -2273,6 +2273,34 @@ for (const action of ['typed into', 'clicked'])
     assert.deepEqual(mac.sent, [])
   })
 
+// The preparation saw it: neither a new helper nor the first tab back takes that away.
+for (const [later, tab] of [
+  ['a new helper numbered it again', '100:0/another:2:1'],
+  ['the first tab is back in front', TAB],
+])
+  test('a twin tab seen by the preparation stops the send even if ' + later, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+    let looked = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    mac.marking = () => {
+      if (counted) window.tab = looked ? tab : OTHER_TAB
+    }
+    mac.looking = () => {
+      if (!counted) return
+      looked = true
+      window.tab = tab
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(mac.sent, [])
+  })
+
 test('a look without the number of the tab keeps the one of the preparation', async () => {
   const { all, mac, window } = await shownTab()
 
