@@ -40,6 +40,7 @@ import {
   needsModelChoice,
   NO_MODEL_CHOSEN,
   shareModelList,
+  withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
@@ -816,6 +817,11 @@ export function runShim({
         },
       }
     }
+    if (kind === 'config_option_update' && awaitingModel.has(sessionId))
+      message = {
+        ...message,
+        params: { ...message.params, update: withoutModel(message.params.update) },
+      }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
       if (Number.isFinite(used) && used >= 0) {
@@ -1199,7 +1205,11 @@ export function runShim({
       return {
         ...reply,
         result:
-          provider === 'pi' ? piReportedConfiguration(result, piConfirmed.get(sessionId)) : result,
+          provider === 'pi'
+            ? piReportedConfiguration(result, piConfirmed.get(sessionId))
+            : awaitingModel.has(sessionId)
+              ? withoutModel(result)
+              : result,
       }
     })
     send({ ...message, params })
@@ -1325,6 +1335,11 @@ export function runShim({
         })
       }
     }
+    if (message.method === 'session/set_config_option' && awaitingModel.has(sessionId))
+      transforms.set(message.id, async (reply) => ({
+        ...reply,
+        ...(reply.result ? { result: withoutModel(reply.result) } : {}),
+      }))
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({

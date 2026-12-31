@@ -56,6 +56,20 @@ export function needsModelChoice(params, result) {
   return typeof model === 'string' && model !== saved && model.startsWith(OWN_PROVIDER)
 }
 
+/**
+ * What a session waiting for a choice reports: no current model. OpenCode names its own default
+ * there, which the apps would show as chosen while the first message is still refused.
+ */
+export function withoutModel(result) {
+  if (!result?.configOptions) return result
+  return {
+    ...result,
+    configOptions: result.configOptions.map((entry) =>
+      entry.category === 'model' || entry.id === 'model' ? { ...entry, currentValue: '' } : entry,
+    ),
+  }
+}
+
 /** A request that sets the session's model: the person's choice, so the session may run. */
 export function choosesModel(message) {
   if (message.method === 'session/set_model') return true

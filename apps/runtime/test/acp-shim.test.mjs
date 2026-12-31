@@ -2111,6 +2111,26 @@ test('an OpenCode session on a model somebody chose is never held', async () => 
   }
 })
 
+test('an OpenCode session waiting for a choice names no current model until one is picked', async () => {
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      const model = (reply) => reply.result.configOptions[0].currentValue
+      const set = (configId, value) =>
+        call('session/set_config_option', { sessionId: 'ses_1', configId, value })
+      await call('initialize', { protocolVersion: 1 })
+
+      assert.equal(model(await call('session/new', session('Be Nuphos.'))), '')
+      assert.equal(model(await set('mode', 'plan')), '')
+      assert.equal(model(await set('model', 'opencode/free-one')), 'opencode/free-one')
+      const answered = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(answered.error, undefined)
+    },
+    opencodeOn('opencode/free-one'),
+  )
+})
+
 // An OpenCode stand-in that lists the models of its cache, or its built-in ones without it, as
 // OpenCode does until its download ends.
 const OPENCODE_WITH_CACHE = `
