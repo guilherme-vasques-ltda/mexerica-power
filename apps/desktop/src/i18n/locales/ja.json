@@ -12618,6 +12618,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "この会話は非公開です。抜粋を Wiki に保存するには、チームと共有してください。",
   "This conversation is resolved. Write here to open it again.|support chat": "この会話は解決済みです。ここに書くと再開できます。",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "この会話はモデルにとって長すぎます。新しい会話を始めるか、より長い会話に対応したモデルを選んでください。",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "この会話はモデルにとって長すぎます。次のメッセージは最近の部分から続きます。また起きた場合は、短いメッセージを送るか、より長い会話に対応したモデルを選んでください。",
   "This conversation keeps working as it does today.": "この会話はこれまでどおり使えます。",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "この会話のファイルは移動の上限を超えています。移動するのは会話だけです。ファイルは一緒に移動しません。",
   "This conversation’s model can no longer be used. Choose another.": "この会話のモデルは使えなくなりました。別のモデルを選んでください。",

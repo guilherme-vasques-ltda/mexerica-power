@@ -12618,6 +12618,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "Esta conversa é privada. Partilhe-a com a equipa para guardar excertos na Wiki.",
   "This conversation is resolved. Write here to open it again.|support chat": "Esta conversa está resolvida. Escreva aqui para a reabrir.",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "Esta conversa ficou longa demais para o modelo. Comece uma nova ou escolha um modelo que aceite conversas mais longas.",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "Esta conversa ficou longa demais para o modelo. A sua próxima mensagem continua a partir da parte recente. Se voltar a acontecer, envie uma mensagem mais curta ou escolha um modelo que aceite conversas mais longas.",
   "This conversation keeps working as it does today.": "Esta conversa continua a funcionar como hoje.",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "Os ficheiros desta conversa estão acima do limite para mover. Só a conversa é movida; os ficheiros dela não vão consigo.",
   "This conversation’s model can no longer be used. Choose another.": "O modelo desta conversa já não pode ser usado. Escolha outro.",

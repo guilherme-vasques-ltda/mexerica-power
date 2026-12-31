@@ -29,6 +29,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "When a conversation is too long for the AI even after it is shortened, your next message now continues in it from its recent part, instead of failing every time.",
+        "pt-BR": "Quando uma conversa é longa demais para a IA mesmo depois de resumida, sua próxima mensagem agora continua nela a partir da parte recente, em vez de falhar sempre.",
+        "pt-PT": "Quando uma conversa é demasiado longa para a IA mesmo depois de resumida, a sua próxima mensagem continua agora nela a partir da parte recente, em vez de falhar sempre.",
+        "es": "Cuando una conversación es demasiado larga para la IA incluso después de resumirla, tu próximo mensaje ahora continúa en ella desde la parte reciente, en lugar de fallar siempre.",
+        "es-AR": "Cuando una conversación es demasiado larga para la IA incluso después de resumirla, tu próximo mensaje ahora sigue en ella desde la parte reciente, en lugar de fallar siempre.",
+        "fr": "Quand une conversation est trop longue pour l’IA même une fois raccourcie, votre prochain message la poursuit désormais à partir de sa partie récente, au lieu d’échouer à chaque fois.",
+        "it": "Quando una conversazione è troppo lunga per l’IA anche dopo essere stata riassunta, il tuo prossimo messaggio ora continua dalla parte recente, invece di fallire ogni volta.",
+        "de": "Wenn eine Unterhaltung auch gekürzt noch zu lang für die KI ist, geht sie mit deiner nächsten Nachricht jetzt ab dem letzten Teil weiter, statt jedes Mal zu scheitern.",
+        "pl": "Gdy rozmowa jest za długa dla AI nawet po skróceniu, Twoja następna wiadomość kontynuuje ją teraz od ostatniej części, zamiast za każdym razem kończyć się błędem.",
+        "ru": "Если беседа слишком длинная для ИИ даже после сокращения, следующее сообщение теперь продолжает её с недавней части, а не завершается ошибкой каждый раз.",
+        "uk": "Якщо розмова задовга для ШІ навіть після скорочення, ваше наступне повідомлення тепер продовжує її з недавньої частини, а не завершується помилкою щоразу.",
+        "id": "Saat percakapan terlalu panjang untuk AI meski sudah diringkas, pesan Anda berikutnya kini melanjutkannya dari bagian terbaru, bukan selalu gagal.",
+        "ja": "要約しても AI にとって長すぎる会話では、毎回失敗する代わりに、次のメッセージが最近の部分から会話を続けるようになりました。",
+        "ko": "요약한 뒤에도 AI가 처리하기에 너무 긴 대화에서는 이제 매번 실패하는 대신 다음 메시지가 최근 부분부터 대화를 이어 갑니다.",
+        "zh-CN": "对话即使压缩后对 AI 来说仍然太长时，您的下一条消息现在会从最近的部分继续对话，而不是每次都失败。",
+        "zh-TW": "對話即使壓縮後對 AI 來說仍然太長時，您的下一則訊息現在會從最近的部分繼續對話，而不是每次都失敗。",
+        "th": "เมื่อการสนทนายาวเกินไปสำหรับ AI แม้จะย่อแล้ว ข้อความถัดไปของคุณจะสนทนาต่อจากส่วนล่าสุด แทนที่จะล้มเหลวทุกครั้ง",
+        "hi": "जब कोई बातचीत छोटी करने के बाद भी AI के लिए बहुत लंबी हो, तो आपका अगला संदेश अब हर बार विफल होने के बजाय उसके हाल के हिस्से से आगे बढ़ता है।",
+        "bn": "সংক্ষিপ্ত করার পরেও কোনো কথোপকথন AI-এর জন্য খুব দীর্ঘ হলে, আপনার পরের বার্তা এখন প্রতিবার ব্যর্থ না হয়ে সাম্প্রতিক অংশ থেকে সেটি চালিয়ে যায়।",
+        "ur": "جب کوئی گفتگو مختصر کرنے کے بعد بھی AI کے لیے بہت لمبی ہو تو آپ کا اگلا پیغام اب ہر بار ناکام ہونے کے بجائے اس کے حالیہ حصے سے جاری رہتا ہے۔",
+        "gn": "Peteĩ ñemongeta ipukuetereírõ IA-pe g̃uarã oñemombyky rire jepe, nde marandu oúva oku’e jey ko’ág̃a pe ñemongetápe ipahague guive, ofalla rangue tapiaite."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "The notice that a pull request’s checks finished now counts all of them, and a failed check is no longer hidden by another one with the same name.",
         "pt-BR": "O aviso de que as verificações de um pull request terminaram agora conta todas, e uma que falhou não fica mais escondida por outra com o mesmo nome.",
         "pt-PT": "O aviso de que as verificações de um pull request terminaram conta agora todas, e uma que falhou já não fica escondida por outra com o mesmo nome.",

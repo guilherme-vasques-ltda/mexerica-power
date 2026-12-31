@@ -12618,6 +12618,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "이 대화는 비공개입니다. 발췌문을 Wiki에 저장하려면 팀과 공유하세요.",
   "This conversation is resolved. Write here to open it again.|support chat": "해결된 대화입니다. 다시 열려면 여기에 작성하세요.",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "이 대화는 모델에 비해 너무 깁니다. 새 대화를 시작하거나 더 긴 대화를 지원하는 모델을 선택하세요.",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "이 대화는 모델에 비해 너무 깁니다. 다음 메시지는 최근 부분부터 이어집니다. 다시 발생하면 더 짧은 메시지를 보내거나 더 긴 대화를 지원하는 모델을 선택하세요.",
   "This conversation keeps working as it does today.": "이 대화는 지금처럼 계속 작동합니다.",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "이 대화의 파일이 이동 한도를 넘습니다. 대화만 이동하며 파일은 함께 이동하지 않습니다.",
   "This conversation’s model can no longer be used. Choose another.": "이 대화의 모델은 더 이상 사용할 수 없습니다. 다른 모델을 선택하세요.",
