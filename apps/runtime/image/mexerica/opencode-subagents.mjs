@@ -2,7 +2,9 @@
 // is dropped, and the subagent then waits for good, with the turn. Its event stream has the
 // request, so it is asked here under the conversation's own session, and the answer handed back.
 //
-// 2.x does ask over ACP, but titles the call with the words the model described the subagent by.
+// 2.x does ask over ACP, but titles the call with the words the model described the subagent by. Its
+// subagents work on after the turn that started them, when the runtime takes requests only from a
+// session that says it is active.
 
 import {
   openCodeEvents,
@@ -42,7 +44,8 @@ function askedCall(asked, input) {
 
 /**
  * `write` sends a message to the client, `isOpen` says whether a session is one the client opened,
- * `isWorking` whether a turn runs in it, and `active` marks it as heard from.
+ * `isWorking` whether a turn runs in it, `active` marks it as heard from, and `state`
+ * reports it active or idle.
  */
 export function openCodeSubagents({
   write,
@@ -50,11 +53,14 @@ export function openCodeSubagents({
   isOpen,
   isWorking,
   active,
+  state,
   watch = openCodeEvents,
 }) {
   const asks = new Map()
   const streams = new Map()
   const reported = new Map()
+  // What 2.x subagents asked and nobody answered yet, by request, with its session.
+  const waits = new Map()
   let nextId = 0
 
   const root = async (endpoint, directory, child) => {
@@ -128,8 +134,25 @@ export function openCodeSubagents({
         },
       )
     },
+    /** A 2.x subagent's request goes to the client: its session is active until the answer. */
+    asked(message) {
+      const { sessionId, toolCall } = message.params
+      if (!toolCall?._meta?.['opencode/child-session']) return
+      waits.set(message.id, sessionId)
+      if (!isWorking(sessionId)) state(sessionId, 'active')
+    },
+    waiting: (sessionId) => [...waits.values()].includes(sessionId),
     /** Whether `message` answers one of these requests, which is then handed to OpenCode. */
     answered(message) {
+      const late = message.method === undefined && waits.get(message.id)
+      if (late) {
+        waits.delete(message.id)
+        // After the answer itself has gone to OpenCode.
+        setImmediate(() => {
+          if (!isWorking(late) && !this.waiting(late)) state(late, 'idle')
+        })
+        return false
+      }
       const waiting = message.method === undefined && asks.get(message.id)
       if (!waiting) return false
       asks.delete(message.id)
@@ -149,6 +172,7 @@ export function openCodeSubagents({
       const open = [...streams.values()]
       streams.clear()
       asks.clear()
+      waits.clear()
       for (const { stop } of open) stop?.()
     },
   }

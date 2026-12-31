@@ -145,6 +145,42 @@ test('a working subagent keeps its turn active, and a lost stream is followed ag
   await until(() => streams.size === 1)
 })
 
+test('what a 2.x subagent asks keeps its session active until it is answered, with or without a turn', async () => {
+  const states = []
+  const working = new Set()
+  const subagents = openCodeSubagents({
+    isWorking: (sessionId) => working.has(sessionId),
+    state: (...said) => states.push(said),
+  })
+  const ask = (id, meta = { 'opencode/child-session': { title: 'Helper' } }) =>
+    subagents.asked({ id, params: { sessionId: 'root', toolCall: { _meta: meta } } })
+  const settled = () => new Promise((resolve) => setImmediate(resolve))
+
+  ask(0, {})
+  assert.deepEqual([states, subagents.waiting('root')], [[], false], 'the turn’s own request')
+  ask(1)
+  ask(2)
+  assert.equal(subagents.answered(answer(1, 'once')), false, 'OpenCode takes the answer itself')
+  await settled()
+  assert.deepEqual(states, [
+    ['root', 'active'],
+    ['root', 'active'],
+  ])
+  subagents.answered(answer(2, 'reject'))
+  await settled()
+  assert.deepEqual(states.at(-1), ['root', 'idle'])
+
+  // Asked while the turn runs, it outlives the turn.
+  states.length = 0
+  working.add('root')
+  ask(3)
+  working.delete('root')
+  assert.equal(subagents.waiting('root'), true)
+  subagents.answered(answer(3, 'once'))
+  await settled()
+  assert.deepEqual(states, [['root', 'idle']])
+})
+
 test('a 2.x subagent’s call is titled as the call, not as the model named the subagent', () => {
   const call = (title, name) => ({
     params: {

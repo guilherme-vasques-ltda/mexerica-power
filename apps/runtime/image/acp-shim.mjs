@@ -616,6 +616,7 @@ export function runShim({
     log,
     isOpen: (sessionId) => sessionDirectories.has(sessionId),
     isWorking: (sessionId) => prompting(sessionId),
+    state: (sessionId, state) => write(sessionState(sessionId, state)),
     active: (sessionId, report) => {
       heard.set(sessionId, Date.now())
       const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
@@ -895,6 +896,8 @@ export function runShim({
       if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
+    if (provider === 'opencode' && message.method === 'session/request_permission')
+      subagents.asked(message)
     trace('agent', message)
     stalled.delete(sessionId)
     if (message.method === undefined && superseded.delete(message.id)) return
@@ -955,7 +958,8 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession)) write(sessionState(promptSession, 'idle'))
+        if (!prompting(promptSession) && !subagents.waiting(promptSession))
+          write(sessionState(promptSession, 'idle'))
       }
       const reply =
         turn?.usage && message.result
