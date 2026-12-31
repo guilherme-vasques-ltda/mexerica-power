@@ -85,6 +85,7 @@ export const createBody = z
     projectId: id.optional(),
     dueDate: dueDate.optional(),
     estimate: estimate.optional(),
+    parentId: id.optional(),
   })
   .strict()
 
@@ -100,15 +101,25 @@ export const patchBody = z
     projectId: id.nullable().optional(),
     dueDate: dueDate.nullable().optional(),
     estimate: estimate.nullable().optional(),
+    parentId: id.nullable().optional(),
+    subIssueSortOrder: z.number().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Nothing to change')
 
-export const commentBody = z
-  .object({ id: clientId, body: z.string().trim().min(1).max(20_000) })
+const text = z.string().trim().min(1).max(20_000)
+
+export const childrenQuery = z
+  .object({ after: cursor.optional(), limit: z.coerce.number().int().min(1).max(50).default(50) })
   .strict()
+
+export const commentBody = z.object({ id: clientId, body: text, parentId: id.optional() }).strict()
+export const commentEdit = z.object({ body: text }).strict()
+/** An emoji by its Linear name, such as +1 or thumbsup, or the character itself. */
+export const reactionBody = z.object({ id: clientId, emoji: z.string().min(1).max(64) }).strict()
 
 export type LinkInput = z.infer<typeof linkBody>
 export type CreateInput = z.infer<typeof createBody>
 export type PatchInput = z.infer<typeof patchBody>
 export type CommentInput = z.infer<typeof commentBody>
+export type ReactionInput = z.infer<typeof reactionBody>

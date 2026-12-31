@@ -56,6 +56,7 @@ export const Sidebar = memo(function Sidebar({
   scopeChipForPath,
   kubeconfigContext = null,
   user,
+  onLogout,
   grafanaInstance,
   teamSegment,
   identitySegment,
@@ -208,6 +209,7 @@ export const Sidebar = memo(function Sidebar({
       agentSessionId,
       chatShown,
       user,
+      onLogout,
       ...teamMenu,
     },
     {
@@ -239,6 +241,7 @@ export const Sidebar = memo(function Sidebar({
     teamId: scope?.teamId,
     ...teamMenu,
     onCreateTeam,
+    onLogout,
   })
 
   useSuspendTitlebarDrag(collapsed && showSidebar)

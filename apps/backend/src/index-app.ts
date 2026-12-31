@@ -63,6 +63,7 @@ import {
   startProjectDeletionSweeper,
   stopProjectDeletionSweeper,
 } from '@/mexerica/projects/deletion'
+import { startProjectWikiJobs, stopProjectWikiJobs } from '@/mexerica/projects/wiki/due'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
 import { createExternalMcp } from '@/mexerica/external-mcp/routes'
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
@@ -86,6 +87,8 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { availableProvider } from '@/mexerica/personal-inbox/availability'
+import { startSlackRecovery } from '@/mexerica/personal-inbox/slack/recovery'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
@@ -384,6 +387,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopComputerWaitSweep = startComputerWaitSweep()
   await startOwedWakesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
+  if (availableProvider('slack')) startSlackRecovery()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
@@ -399,6 +403,7 @@ export async function startMexericaJobs(): Promise<void> {
   startInitiativeSweeper()
   startWorkflowSweeper()
   startProjectDeletionSweeper(projectDataDeps)
+  startProjectWikiJobs()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
@@ -424,6 +429,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopInitiativeSweeper()
   stopWorkflowSweeper()
   stopProjectDeletionSweeper()
+  stopProjectWikiJobs()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined

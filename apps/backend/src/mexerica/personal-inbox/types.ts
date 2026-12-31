@@ -4,11 +4,16 @@ export const INBOX_SOURCES = ['slack', 'asana'] as const
 export type InboxSource = (typeof INBOX_SOURCES)[number]
 export type InboxCoverage = 'complete' | 'partial' | 'unavailable'
 /** Why a read is not complete. `changed`: the account changed while it was being read. */
-export type InboxReason = 'rate_limited' | 'unreachable' | 'limit' | 'access' | 'changed'
+export type InboxReason = 'rate_limited' | 'unreachable' | 'limit' | 'access' | 'changed' | 'gap'
 export type InboxDue = { date: string } | { at: string }
 
 export type InboxFetch = (url: string, init: RequestInit) => Promise<Response>
-export type InboxDeps = { fetch?: InboxFetch; now?: () => number }
+export type InboxDeps = {
+  fetch?: InboxFetch
+  now?: () => number
+  /** Nobody is waiting on a screen for this call. */
+  background?: true
+}
 
 export type InboxGrant = {
   accessToken: string
@@ -58,7 +63,11 @@ export type InboxListing = {
   coverage: InboxCoverage
   reason?: InboxReason
   retryAt?: string
+  gap?: InboxGap
 }
+
+/** An interval in which the source did not reach this server. */
+export type InboxGap = { from: string; to: string; recovering: boolean; truncated: boolean }
 
 export type InboxContext = {
   entries: { id: string; person?: string; text: string; at: string }[]
@@ -104,6 +113,8 @@ export type InboxProvider = {
   follow?(accountId: string, ref: string, following: boolean, deps: InboxDeps): Promise<void>
   /** Follows the thread of a message from its link at the source. */
   followLink?(account: InboxAccess, link: string, deps: InboxDeps): Promise<InboxLinkResult>
+  /** The person saw the notice of an interval that ends at `until` or before. */
+  acknowledgeGap?(accountId: string, until: Date): Promise<void>
   /** Drops what the source keeps about an account that is being removed. */
   forget?(accountId: string): Promise<void>
 }

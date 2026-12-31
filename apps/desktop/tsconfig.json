@@ -8,6 +8,9 @@
       "path": "./tsconfig.node.json"
     },
     {
+      "path": "./web/tsconfig.json"
+    },
+    {
       "path": "./chrome-extension/tsconfig.json"
     }
   ]
