@@ -5,7 +5,7 @@ import { REQUIRED_MODEL_REFUSED, topicModelUnavailable } from '@/mexerica/bot-to
 
 import { OpenAbConnectError } from './openab-acp-connect'
 import { acpErrorCode, OpenAbRpcError } from './openab-acp-errors'
-import { chatModelRefusal } from './plain-failure'
+import { chatModelRefusal, historyBeyondCompaction } from './plain-failure'
 import { refusal } from './runtime-refusal'
 
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -29,7 +29,8 @@ export function agentLostSession(error: unknown): boolean {
 /**
  * What a failed prompt throws. The runtime's own busy rejection means another turn won the race
  * since admission was checked. A runtime before 0.1.62 keeps prompting a session its agent lost,
- * so every later message would fail the same way: forget it, and the next one opens a new session.
+ * and a history too large to compact never gets smaller, so every later message would fail the same
+ * way: forget the session, and the next one opens a new one from the recent history.
  */
 export async function promptFailure(
   error: unknown,
@@ -56,7 +57,7 @@ export async function promptFailure(
 
   if (incompatible) return incompatible
   // A failed write must not replace the agent's error; the next message forgets it again.
-  if (agentLostSession(error))
+  if (agentLostSession(error) || historyBeyondCompaction(error))
     await forgetConversationPreviewSession(
       session.conversationId,
       session.teamId,
