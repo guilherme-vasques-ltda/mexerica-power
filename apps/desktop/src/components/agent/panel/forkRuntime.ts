@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 
+import type { AgentConversationDetail } from '../../../api'
 import type { RuntimeInstance } from '../../../types/runtime'
 import type { PanelCtx } from './ctx'
+import type { Tab } from './model'
 
 /** What a new task would start on right now, as the home page picks it. */
 export type NewTaskRuntime = Pick<
@@ -29,4 +32,29 @@ export async function callersRuntime(
     return { refusal: t('Could not load runtimes') }
 
   return { refusal: t('Connect a runtime in Settings → Computers to get started.') }
+}
+
+export type ForkRuntime = Pick<Tab, 'agentRuntime' | 'runtimeId' | 'runtimeLabel'>
+
+/** The source's runtime when it is the caller's own; otherwise the one their new task starts on. */
+export async function forkRuntime(
+  detail: AgentConversationDetail,
+  newTaskRuntime: () => NewTaskRuntime,
+): Promise<ForkRuntime | { refusal: string }> {
+  if (detail.isOwner !== false) {
+    return {
+      agentRuntime: detail.agentRuntime,
+      runtimeId: detail.runtimeId,
+      runtimeLabel: detail.runtimeLabel,
+    }
+  }
+  const own = await callersRuntime(newTaskRuntime)
+
+  if ('refusal' in own) return own
+
+  return {
+    agentRuntime: own.runtime.provider,
+    runtimeId: own.runtime.id,
+    runtimeLabel: own.runtime.label,
+  }
 }

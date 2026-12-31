@@ -15,7 +15,7 @@ import {
   defaultCredentialAccess,
   normalizeCredentialAccess,
 } from './credentialAccess.ts'
-import { callersRuntime } from './forkRuntime.ts'
+import { forkRuntime } from './forkRuntime.ts'
 import { fromPersistedMessages } from './persistence.ts'
 import { canStopTurn } from './queuedAutoSend.ts'
 import { INTERRUPTED_TOOL_MESSAGE, uid } from './stall.ts'
@@ -25,7 +25,7 @@ import { toPersistedMessages } from './toUiMessages.ts'
 import type { AgentConversationDetail } from '../../../api'
 import type { PermissionMode } from '../../../lib/permissionMode'
 import type { PanelCtx } from './ctx'
-import type { NewTaskRuntime } from './forkRuntime'
+import type { ForkRuntime, NewTaskRuntime } from './forkRuntime'
 import type { Tab } from './model'
 
 export type EditResend = { tabId: string; text: string; sourceSessionId: string }
@@ -89,31 +89,6 @@ function inheritedPermissionMode(
   if (detail.isOwner === false || typeof sourceBypass !== 'boolean') return undefined
 
   return sourceBypass ? 'bypass' : 'auto'
-}
-
-type ForkRuntime = Pick<Tab, 'agentRuntime' | 'runtimeId' | 'runtimeLabel'>
-
-/** The source's runtime when it is the caller's own; otherwise the one their new task starts on. */
-async function forkRuntime(
-  detail: AgentConversationDetail,
-  newTaskRuntime: () => NewTaskRuntime,
-): Promise<ForkRuntime | { refusal: string }> {
-  if (detail.isOwner !== false) {
-    return {
-      agentRuntime: detail.agentRuntime,
-      runtimeId: detail.runtimeId,
-      runtimeLabel: detail.runtimeLabel,
-    }
-  }
-  const own = await callersRuntime(newTaskRuntime)
-
-  if ('refusal' in own) return own
-
-  return {
-    agentRuntime: own.runtime.provider,
-    runtimeId: own.runtime.id,
-    runtimeLabel: own.runtime.label,
-  }
 }
 
 function buildForkTab(
