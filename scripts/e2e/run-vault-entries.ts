@@ -104,13 +104,14 @@ try {
   await page.locator('input[placeholder="000000"]').fill(signInCode(email) ?? '')
   await openVault(page)
   await page.getByRole('button', { name: 'Add this computer' }).click()
-  await page.getByRole('heading', { name: 'Entries' }).waitFor()
+  await page.getByRole('button', { name: 'Add', exact: true }).waitFor()
   const mine = ((await ok('GET', '/vault/devices')).devices as Json[])[0]!.id as string
 
   nameDevice(mongoUri, 'nuphos_e2e_vault_entries', mine, 'This Mac (Desktop)')
 
   // Read the vault again, so the screenshots show the fixed name and never the host's.
   await openVault(page, true)
+  await page.getByRole('button', { name: /^Devices and security/ }).click()
   await page.getByText('This Mac (Desktop)').first().waitFor()
 
   // One entry of each type the screens offer.
@@ -175,24 +176,24 @@ try {
   await shot('03-lista')
 
   // Search and filter.
-  await page.getByRole('textbox', { name: 'Search by title' }).fill('banco')
+  await page.getByRole('searchbox', { name: 'Search the Vault' }).fill('banco')
   await page.getByText('Pagamentos · testes', { exact: true }).waitFor({ state: 'hidden' })
   check(
     'search keeps the matching entry',
     await page.getByText('Banco X', { exact: true }).isVisible(),
   )
   await shot('04-busca')
-  await page.getByRole('textbox', { name: 'Search by title' }).fill('')
-  await page.getByRole('combobox', { name: 'Filter by type' }).click()
-  await page.getByRole('option', { name: 'Identity' }).click()
+  await page.getByRole('searchbox', { name: 'Search the Vault' }).fill('')
+  const filters = page.getByRole('group', { name: 'Filter by type' })
+
+  await filters.getByRole('button', { name: /^Personal data/ }).click()
   await page.getByText('Banco X', { exact: true }).waitFor({ state: 'hidden' })
   check(
     'the type filter keeps the identity only',
     await page.getByText('Perfil pessoal', { exact: true }).isVisible(),
   )
   await shot('05-filtro-identidade')
-  await page.getByRole('combobox', { name: 'Filter by type' }).click()
-  await page.getByRole('option', { name: 'All types' }).click()
+  await filters.getByRole('button', { name: /^All/ }).click()
 
   // Reveal a masked field, and see it hide again after 20 s.
   await page.getByRole('button', { name: /Banco X/ }).click()
@@ -223,12 +224,11 @@ try {
   await pause(31_000)
   check('the clipboard is cleared after 30 s', (await clipboard()) === '')
 
-  // Edit, leaving the password blank: it keeps its value.
+  // Edit, leaving the password blank: it keeps its value, and the entry stays open.
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByLabel(/^Title/).fill('Banco X (conta PJ)')
   await shot('08-editar-senha-em-branco')
   await save(page, 'Banco X (conta PJ)')
-  // A saved entry stays open.
   await page.getByRole('button', { name: 'Show', exact: true }).click()
   check(
     'an edit with the password left blank keeps it',

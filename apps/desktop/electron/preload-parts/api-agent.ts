@@ -52,6 +52,7 @@ export const agentApi = {
     runtimeId: string,
     grantComputerUse?: boolean,
     carryFiles?: boolean,
+    options?: { whenIdle?: true; undo?: true },
   ) =>
     ipcRenderer.invoke(
       'agent:moveConversationRuntime',
@@ -60,6 +61,7 @@ export const agentApi = {
       runtimeId,
       grantComputerUse,
       carryFiles,
+      options,
     ),
   agentCheckConversationMove: (sessionId: string, teamId: string, runtimeId: string) =>
     ipcRenderer.invoke('agent:checkConversationMove', sessionId, teamId, runtimeId),
