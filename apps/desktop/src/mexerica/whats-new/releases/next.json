@@ -2339,6 +2339,32 @@
         "ur": "ایجنٹ کی بنائی ہوئی بہت پیچیدہ تصویر اب گفتگو کھولنے پر ایپ کو نہیں روکتی۔ اگر اسے بننے میں بہت دیر لگتی تو اس کی جگہ اس کا کوڈ نظر آتا ہے۔",
         "gn": "Peteĩ ta’anga hasyetereíva Agente ojapova’ekue nombotyvéima aplicación reipe’a jave ñemongeta. Hi’aretereítaramo ojehechauka hag̃ua, ojehecha hendaguépe ikódigo."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "An SVG file sent in a conversation, a page or a drawing that takes too long no longer holds the app: the preview closes by itself. A table with many columns shows them a part at a time.",
+        "pt-BR": "Um arquivo SVG enviado na conversa, uma página ou um desenho que demora demais não prende mais o aplicativo: a visualização se fecha sozinha. Uma tabela com muitas colunas as mostra por partes.",
+        "pt-PT": "Um ficheiro SVG enviado na conversa, uma página ou um desenho que demora demasiado já não prende a aplicação: a pré-visualização fecha-se sozinha. Uma tabela com muitas colunas mostra-as por partes.",
+        "es": "Un archivo SVG enviado en la conversación, una página o un dibujo que tarda demasiado ya no bloquea la aplicación: la vista previa se cierra sola. Una tabla con muchas columnas las muestra por partes.",
+        "es-AR": "Un archivo SVG enviado en la conversación, una página o un dibujo que tarda demasiado ya no traba la aplicación: la vista previa se cierra sola. Una tabla con muchas columnas las muestra por partes.",
+        "fr": "Un fichier SVG envoyé dans une conversation, une page ou un dessin trop long à afficher ne bloque plus l’application : l’aperçu se ferme tout seul. Un tableau avec beaucoup de colonnes les affiche par parties.",
+        "it": "Un file SVG inviato in una conversazione, una pagina o un disegno troppo lento non blocca più l’app: l’anteprima si chiude da sola. Una tabella con molte colonne le mostra un po’ alla volta.",
+        "de": "Eine SVG-Datei in einer Unterhaltung, eine Seite oder eine Zeichnung, die zu lange braucht, blockiert die App nicht mehr: Die Vorschau schließt sich von selbst. Eine Tabelle mit vielen Spalten zeigt sie nach und nach.",
+        "pl": "Plik SVG wysłany w rozmowie, strona lub rysunek, które rysują się zbyt długo, nie blokują już aplikacji: podgląd sam się zamyka. Tabela z wieloma kolumnami pokazuje je partiami.",
+        "ru": "Файл SVG в беседе, страница или рисунок, которые рисуются слишком долго, больше не подвешивают приложение: предпросмотр закрывается сам. Таблица с большим числом столбцов показывает их по частям.",
+        "uk": "Файл SVG у розмові, сторінка або малюнок, що малюються надто довго, більше не блокують застосунок: попередній перегляд закривається сам. Таблиця з багатьма стовпцями показує їх частинами.",
+        "id": "File SVG yang dikirim dalam percakapan, halaman, atau gambar yang terlalu lama tidak lagi menahan aplikasi: pratinjau menutup sendiri. Tabel dengan banyak kolom menampilkannya sebagian demi sebagian.",
+        "ja": "会話で送られた SVG ファイルやページ、図の描画に時間がかかりすぎても、アプリが止まらなくなりました。プレビューは自動で閉じます。列の多い表は少しずつ表示されます。",
+        "ko": "대화에 보낸 SVG 파일이나 페이지, 그림을 그리는 데 너무 오래 걸려도 앱이 멈추지 않습니다. 미리보기가 저절로 닫힙니다. 열이 많은 표는 조금씩 나누어 표시됩니다.",
+        "zh-CN": "对话中发送的 SVG 文件、页面或图形绘制时间过长时，不会再让应用卡住：预览会自动关闭。列数很多的表格会分批显示各列。",
+        "zh-TW": "對話中傳送的 SVG 檔案、頁面或圖形繪製時間過長時，不會再讓應用程式卡住：預覽會自動關閉。欄數很多的表格會分批顯示各欄。",
+        "th": "ไฟล์ SVG ที่ส่งในการสนทนา หน้าเว็บ หรือภาพวาดที่ใช้เวลานานเกินไปจะไม่ทำให้แอปค้างอีกต่อไป ตัวอย่างจะปิดเอง ตารางที่มีหลายคอลัมน์จะแสดงทีละส่วน",
+        "hi": "बातचीत में भेजी गई SVG फ़ाइल, पेज या चित्र बनने में बहुत समय ले, तो भी ऐप नहीं अटकता: प्रीव्यू अपने आप बंद हो जाता है। बहुत सारे कॉलम वाली तालिका उन्हें थोड़ा-थोड़ा करके दिखाती है।",
+        "bn": "কথোপকথনে পাঠানো SVG ফাইল, পেজ বা আঁকা দেখাতে খুব বেশি সময় লাগলেও অ্যাপ আর আটকে যায় না: প্রিভিউ নিজে থেকেই বন্ধ হয়। অনেক কলামের টেবিল সেগুলো ভাগে ভাগে দেখায়।",
+        "ur": "گفتگو میں بھیجی گئی SVG فائل، صفحہ یا تصویر بننے میں بہت دیر لگے تب بھی ایپ نہیں رکتی: پیش منظر خود بند ہو جاتا ہے۔ بہت سے کالموں والی جدول انہیں تھوڑا تھوڑا کر کے دکھاتی ہے۔",
+        "gn": "Peteĩ archivo SVG oñemondóva ñemongetápe, peteĩ página térã ta’anga hi’areterei jave ndojokovéima aplicación: pe jehechapy oñemboty ijehegui. Peteĩ tabla hetaiterei columna reheve ohechauka umíva michĩmichĩme."
+      }
     }
   ]
 }

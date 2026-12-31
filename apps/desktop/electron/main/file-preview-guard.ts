@@ -1,6 +1,6 @@
 // An HTML file preview (src/components/agent/artifacts/filePreviewSandbox.ts)
 // runs no script and loads nothing, but a plain link could still navigate its
-// frame to a page on the web. A frame by this name only ever shows its srcdoc.
+// frame to a page on the web. A frame whose name starts with this only ever shows its srcdoc.
 
 import type { WebContents } from 'electron'
 
@@ -15,7 +15,7 @@ export function blocksFilePreviewNavigation(details: {
 }): boolean {
   return (
     !details.isMainFrame &&
-    details.frameName === FILE_PREVIEW_FRAME_NAME &&
+    details.frameName?.startsWith(FILE_PREVIEW_FRAME_NAME) === true &&
     !OWN_DOCUMENT.has(details.url)
   )
 }

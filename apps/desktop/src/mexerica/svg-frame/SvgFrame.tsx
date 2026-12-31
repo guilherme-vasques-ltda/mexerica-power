@@ -11,12 +11,14 @@ export function SvgFrame({
   svg,
   title,
   className,
+  onStuck,
 }: {
   svg: string
   title: string
   className?: string
+  onStuck?: () => void
 }) {
   const html = useMemo(() => `${STYLE}<img alt="" src="${svgDataUrl(svg)}">`, [svg])
 
-  return <FilePreviewFrame html={html} title={title} className={className} />
+  return <FilePreviewFrame html={html} title={title} className={className} onStuck={onStuck} />
 }

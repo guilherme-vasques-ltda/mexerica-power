@@ -82,6 +82,7 @@ import {
   mobileSimulatorChannels,
   stopMobileSimulator,
 } from './main/mexerica/mobile-simulator/channels.ts'
+import { previewWatchChannels } from './main/mexerica/preview-watch/channels'
 import { resourceMonitorChannels } from './main/mexerica/resource-monitor/channels'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
@@ -358,6 +359,7 @@ const channels = {
   ...mexericaChannels,
   ...mexericaAgentChannels,
   ...localDiagnosticsChannels,
+  ...previewWatchChannels,
   ...resourceMonitorChannels,
   ...localTerminalChannels,
   ...projectWorkspaceChannels,

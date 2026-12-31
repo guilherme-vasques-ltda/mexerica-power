@@ -137,6 +137,19 @@ test('a long table is drawn a part at a time', async () => {
   assert.equal(container.querySelectorAll('tbody tr').length, 300)
 })
 
+test('a wide table is drawn a part at a time, and says how many columns are left', async () => {
+  const row = Array.from({ length: 130 }, (_, i) => `c${String(i)}`).join(',')
+  const container = await preview(`\`\`\`csv\n${row}\n${row}\n\`\`\``)
+  const more = [...container.querySelectorAll('button')].find((b) =>
+    b.textContent?.startsWith('Show more columns'),
+  )
+
+  assert.equal(container.querySelectorAll('th').length, 50)
+  assert.equal(more?.textContent, 'Show more columns (80 left)')
+  await act(async () => more?.click())
+  assert.equal(container.querySelectorAll('td').length, 130)
+})
+
 test('a very long block goes around Markdown and arrives whole', () => {
   const body = `nome,total\n${'Ana,1\n'.repeat(12_000)}x \`\`\`\nfim,2`
   const text = `Antes **a**\n\n\`\`\`csv\n${body}\n\`\`\`\n\nDepois\n\n\`\`\`ts\nconst a = 1\n\`\`\`\n`
