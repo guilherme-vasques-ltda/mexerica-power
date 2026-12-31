@@ -72,4 +72,8 @@ export const message = z.object({
   source: z.string(),
   sender: z.unknown().optional(),
   text: z.string(),
+  // Read only when the app asks for files, and each entry on its own.
+  attachments: z.unknown().optional(),
+  references: z.unknown().optional(),
+  createdAt: z.unknown().optional(),
 })

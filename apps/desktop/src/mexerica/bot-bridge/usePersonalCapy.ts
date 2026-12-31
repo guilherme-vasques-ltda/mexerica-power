@@ -28,6 +28,13 @@ export function usePersonalCapyScope(teamId: string, active: boolean) {
   return { scope, capability, supported, changing: change.pending > 0 }
 }
 
+/** Whether this server saves a Captain's files to the person's Drive; an older one never says. */
+export function useCapyFiles(scope: Scope) {
+  const capability = useCapy<unknown>(scope, { kind: 'capabilities' })
+
+  return capability.isSuccess && readCapabilities(capability.data).capyFiles === 1
+}
+
 /** The Captains chosen for the sidebar, read again so a lost one disappears. */
 export function useChosenCaptains(scope: Scope, revision: string) {
   const session = `${scope.teamId}:${scope.userId}:${scope.epoch}:${revision}`
