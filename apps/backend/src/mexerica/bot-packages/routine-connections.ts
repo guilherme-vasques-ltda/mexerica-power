@@ -62,9 +62,7 @@ export async function broughtByPackage({
 
   if (!key) return false
 
-  return Boolean(
-    (await mongoPackageStore.read({ botId, teamId, ownerId }))?.routines.includes(key),
-  )
+  return Boolean((await mongoPackageStore.read({ botId, teamId, ownerId }))?.routines.includes(key))
 }
 
 export function assertPackageRoutineCaller(

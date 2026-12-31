@@ -54,7 +54,8 @@ export function routineResearch(own: PreviewToolModule, read: PublicWords): Prev
 
           return toolError(`${error.code}: ${error.message}`)
         }
-        const result = (await handlers[name]?.(args)) ?? toolError('research_off: No research here.')
+        const result =
+          (await handlers[name]?.(args)) ?? toolError('research_off: No research here.')
         const [block] = result.content
         const said = result.isError && block?.type === 'text' ? block.text : ''
 
@@ -87,7 +88,11 @@ export async function routineWebModule(ctx: PreviewToolContext): Promise<Preview
   if (config.mexericaResearch.enabled) {
     const { researchRunDeps } = await import('../research/wiring')
     // A followed page belongs to the private chat; the routine is its owner's by its own record.
-    const deps = { ...researchRunDeps(), sources: undefined, ownerPost: () => Promise.resolve(true) }
+    const deps = {
+      ...researchRunDeps(),
+      sources: undefined,
+      ownerPost: () => Promise.resolve(true),
+    }
 
     return routineResearch(await researchToolModuleWith(ctx, deps), publicWords(ctx))
   }

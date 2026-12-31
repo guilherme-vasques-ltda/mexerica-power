@@ -35,9 +35,7 @@ const ROUTINES = Object.entries(GENERAL).flatMap(([id, general]) => {
   })
   const { bots } = read(`${id}/manifest.json`) as { bots: { schedules: { name: string }[] }[] }
 
-  return bots.flatMap((bot) =>
-    bot.schedules.map(({ name }) => ({ id, name, general, words })),
-  )
+  return bots.flatMap((bot) => bot.schedules.map(({ name }) => ({ id, name, general, words })))
 })
 
 async function routine(words: ReadonlySet<string>, ready = true) {
@@ -47,7 +45,12 @@ async function routine(words: ReadonlySet<string>, ready = true) {
     await research.choices.setActive(BOT.userId, 'exa')
     await research.choices.allowBot(BOT.userId, 'exa', BOT.sessionId, true)
   }
-  const ctx = makerTurn({ turnOrigin: 'trigger', turnHuman: false, packageTurn: true })
+  const ctx = makerTurn({
+    turnKey: crypto.randomUUID(),
+    turnOrigin: 'trigger',
+    turnHuman: false,
+    packageTurn: true,
+  })
   const own = await researchToolModuleWith(ctx, {
     ...research.deps,
     ownerPost: () => Promise.resolve(true),
