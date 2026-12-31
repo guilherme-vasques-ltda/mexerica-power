@@ -41,6 +41,8 @@ class AgentStore(
     context: Context,
     private val launchLists: LaunchLists = LaunchLists.preferences(context),
     private val launchChats: LaunchChats = LaunchChats.cache(context),
+    /** Whose permission pick this reads and keeps. */
+    accountId: String = "",
 ) {
     enum class Phase { Idle, Loading, Loaded, Failed }
 
@@ -1164,7 +1166,7 @@ class AgentStore(
     val credentialSelection: CredentialSelection get() = credentials.selection
     /** Mexerica (MEP-1429): the mode new conversations start in when nobody picked one. */
     val approvalDefault = ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultModel(
-        ai.nuphos.android.mexerica.approvaldefault.PrefsModeStorage(prefs),
+        ai.nuphos.android.mexerica.approvaldefault.PrefsModeStorage(prefs, accountId),
     ) {
         ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token)
             // The first chat then opens without asking for the same answer. Nothing here is read back for the mode.
