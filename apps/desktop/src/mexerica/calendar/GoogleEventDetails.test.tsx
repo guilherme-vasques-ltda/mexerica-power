@@ -214,7 +214,7 @@ test('HTML from the invitation stays text', async () => {
   await card.close()
 })
 
-test('the three actions are native buttons, reached by Tab in the order shown', async () => {
+test('the three actions are focusable native buttons, in the order shown', async () => {
   const card = await open()
 
   assert.deepEqual(card.labels(), ACTIONS)
@@ -252,5 +252,22 @@ test('an older server without the new fields, or odd values, keeps the event', a
   const card = await open({ ...parsed, meetingLink: parsed.meetingLink })
 
   assert.deepEqual(card.labels(), [ACTIONS[2]])
+  await card.close()
+})
+
+test('the actions come before the guest list, so a long one does not push them away', async () => {
+  const card = await open()
+  const last = card.buttons()[ACTIONS.length - 1]
+  const guests = card.mount.querySelector('ul')
+
+  assert.ok(guests && last.compareDocumentPosition(guests) & Node.DOCUMENT_POSITION_FOLLOWING)
+  await card.close()
+})
+
+test('an account that is not on the list leaves only the calendar name', async () => {
+  const card = await open({ accountId: 'gone' })
+  const lines = [...card.mount.querySelectorAll('p')].map((line) => line.textContent)
+
+  assert.ok(lines.includes('Equipe'))
   await card.close()
 })

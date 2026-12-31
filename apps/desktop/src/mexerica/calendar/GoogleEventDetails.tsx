@@ -66,21 +66,24 @@ export function GoogleEventDetails({
       <p>
         <time dateTime={span.start.toISOString()}>
           {dayFormat.format(span.start)}
-          {google.allDay
-            ? ` · ${t('All day')}`
-            : ` · ${timeFormat.format(span.start)} – ${timeFormat.format(span.end)}`}
+          {' · '}
+          {google.allDay ? (
+            t('All day')
+          ) : (
+            <bdi>
+              {timeFormat.format(span.start)} – {timeFormat.format(span.end)}
+            </bdi>
+          )}
         </time>
         {!google.allDay && <> · {zoneLabel(timeZone, span.start)}</>}
       </p>
       {google.recurring && <p>{t('Repeats')}</p>}
       <p className="break-words">{origin.filter(Boolean).join(' · ')}</p>
-      {!google.busyOnly && (
-        <>
-          {google.location && <p className="whitespace-pre-wrap break-words">{google.location}</p>}
-          <GoogleEventGuests guests={google.attendees} />
-        </>
+      {!google.busyOnly && google.location && (
+        <p className="whitespace-pre-wrap break-words">{google.location}</p>
       )}
       <GoogleEventLinks event={google} />
+      {!google.busyOnly && <GoogleEventGuests guests={google.attendees} />}
       {readOnly ? (
         <p className="text-xs text-tertiary">{readOnly}</p>
       ) : (
