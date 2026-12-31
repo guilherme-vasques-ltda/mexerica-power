@@ -2430,6 +2430,34 @@ test('a page opened by the request itself is filled with nothing sent', async ()
   assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
 })
 
+// A step with no tab of its own yet may first see the page that is still leaving.
+for (const before of ['the site is opened', 'Next is clicked'])
+  test(
+    'a page that arrives during the first try at a field is filled after ' + before,
+    async () => {
+      const { all, mac } = await rig()
+      const window = mac.windows.Safari!
+      const next = before === 'Next is clicked'
+      const arrives = () => {
+        window.tab = OTHER_TAB
+      }
+
+      window.tab = TAB
+      if (next)
+        window.controls.push({
+          role: 'AXButton',
+          label: 'Next',
+          press: () => void (mac.marking = arrives),
+        })
+      else mac.marking = arrives
+      const report = await all([site, ...(next ? [click('Next')] : []), ...fields])
+
+      assert.equal(window.tab, OTHER_TAB)
+      assert.equal(report?.status, 'done')
+      assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+    },
+  )
+
 test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
   const { begin, work, window } = await shownTab()
   let pages = 0
