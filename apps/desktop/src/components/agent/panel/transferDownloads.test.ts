@@ -264,6 +264,7 @@ test('an inline preview adds PDFs, which the chat squares hold back as rows', ()
   assert.equal(viewerKind('x.png', 'text/plain'), null)
   assert.equal(viewerKind('x.pdf', 'text/plain'), null)
   assert.equal(viewerKind('x.log', 'image/png'), 'image')
+  assert.equal(viewerKind('x.png', 'image/png;x, image/svg+xml'), 'svg')
   assert.equal(previewKind(file({ fileName: 'report.pdf' })), null)
 })
 

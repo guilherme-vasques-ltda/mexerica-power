@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
-import { noteHeld } from './step-held.ts'
+import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
@@ -33,7 +33,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 export type { StepReport, WorkReport } from './step-left.ts'
 
 type Deps = ReturnType<typeof createStepHands> & {
-  work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
+  work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused' | 'pausedByPerson'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
@@ -47,6 +47,7 @@ type Job = RecordOfWork & {
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
   tabs?: Tabs
+  heldAt?: number
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -143,6 +144,7 @@ export function createStepWork(deps: Deps) {
 
         if (!go) return 'stopped'
         if (go.lookAgain) countedUntil.clear()
+        if (go.lookAgain && !go.dropped) current.heldAt = current.report.steps.length
         current.grant = go.grant
         if (
           step.selector?.role === 'AXSecureTextField' ||
@@ -173,7 +175,7 @@ export function createStepWork(deps: Deps) {
           return fail('screen_unavailable')
         }
         const run = (action: WorkStep) =>
-          deps.run(action, current.grant, current.turnId, signal, target)
+          runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
         if (still === 'up' || still === 'down') {
           if (scrolled || paused || current.grant.mode !== 'act') return fail('target_changed')
@@ -188,14 +190,9 @@ export function createStepWork(deps: Deps) {
         }
         if (step.ends && (countedUntil.get(step.ends) ?? 0) <= index) {
           const kind = step.ends
+          const sending = { paused, signal, place: target }
 
-          if (
-            kind === 'send' &&
-            current.grant.mode === 'act' &&
-            target?.draft &&
-            (paused || current.steps[index - 1]?.step?.action !== 'type_text') &&
-            !(await deps.matchesDraft(step, current.grant, signal, target))
-          ) {
+          if (kind === 'send' && (await changedBeforeSend(deps, current, index, sending))) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'

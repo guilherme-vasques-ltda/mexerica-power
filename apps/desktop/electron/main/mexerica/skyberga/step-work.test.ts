@@ -6,7 +6,7 @@ import { fakeMac, fakeSession } from './fake-mac.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { stepsLeft } from './step-left.ts'
 import { textFingerprint } from './step-draft.ts'
-import { keepTabs } from './step-tab.ts'
+import { keepTabs } from './step-tab-kept.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -3196,6 +3196,17 @@ for (const [which, before, after] of [
     assert.equal(report.fieldsBeforePause, true)
     assert.deepEqual(session.mac.sent, [])
   })
+
+test('a form button alone is refused where no field can be read back', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  mac.readsNoFields = true
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
 
 test('a button refused for a changed field says nothing of a pause', async () => {
   const { all, window } = await splitForm()

@@ -53,6 +53,8 @@ export type FakeWindow = {
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  /** As a computer whose helper has no way to read a field back: it answers that none matches. */
+  readsNoFields?: boolean
   focusRole?: () => string
   /** Whether the window in front is the field where Finder edits a name. */
   nameField?: () => boolean
@@ -388,7 +390,8 @@ export async function fakeSession(
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
     focus,
-    checkDraft: async (_, draft) => mac.checkDraft?.(draft) !== false,
+    readsBack: !mac.readsNoFields,
+    checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
     checkCapture,

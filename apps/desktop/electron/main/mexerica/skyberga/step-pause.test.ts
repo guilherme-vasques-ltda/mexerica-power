@@ -7,6 +7,7 @@ import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { isBarUpdate } from './host-wire.ts'
 import { desktopRequest } from './session-link.ts'
+import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -48,11 +49,12 @@ const until = async (ready: () => boolean) => {
 const statuses = (report: WorkReport | null) => report?.steps.map(({ status }) => status)
 
 /** A computer asked as the server asks it, where a pause takes the grant away as on the Mac. */
-async function rig(holdMs = 5) {
+async function rig(holdMs = 5, change: (mac: FakeMac) => void = () => {}) {
   const mac = fakeMac()
 
   mac.actMs = 20
   mac.readMs = 20
+  change(mac)
   const session = await fakeSession(mac, { holdMs, bar: true })
   const { controller, owner, steps, work } = session
   let allowed = true
@@ -102,15 +104,18 @@ function after(steps: Awaited<ReturnType<typeof rig>>['steps'], over: number, th
   return () => done
 }
 
-/** Runs `then` as soon as the first field gets its text: the step is still going out. */
-function midTyping(mac: FakeMac, then: () => void) {
+/**
+ * Runs `then` as soon as the first field gets its text: the step is still going out. `keeps` is what
+ * of that text the field is left with.
+ */
+function midTyping(mac: FakeMac, then: () => void, keeps = (text: string) => text) {
   let value: string | undefined
   let done = false
 
   Object.defineProperty(mac.windows.Safari!.controls[0]!, 'value', {
     get: () => value,
     set: (next: string) => {
-      value = next
+      value = done ? next : keeps(next)
       if (done) return
       done = true
       then()
@@ -119,6 +124,16 @@ function midTyping(mac: FakeMac, then: () => void) {
 
   return () => done
 }
+
+/** Fields read back as what they hold now, as the helper of a computer does. */
+function reading(mac: FakeMac) {
+  mac.checkDraft = ({ bounds, text }) =>
+    textFingerprint(mac.windows.Safari!.controls[(bounds.y - 10) / 30]!.value ?? '') === text
+}
+
+const half = (text: string) => text.slice(0, 1)
+const typedName = (mac: FakeMac) =>
+  mac.acted.filter((one) => one === 'Safari:type_text:Name').length
 
 function countingReads(mac: FakeMac) {
   let reads = 0
@@ -152,22 +167,507 @@ test('while paused a wait answers paused, with no screen and no reading', async 
   assert.deepEqual(mac.sent, [])
 })
 
-test('a list cut by the pause answers paused, and only after Continue says what ran', async () => {
+for (const [left, keeps, status, ran, sent] of [
+  ['the whole text goes on', undefined, 'done', ['done', 'done', 'done', 'done'], SENT],
+  ['half the text is in doubt', half, 'uncertain', ['done', 'uncertain'], []],
+  [
+    'text that was there before is in doubt',
+    (text: string) => 'old ' + text,
+    'uncertain',
+    ['done', 'uncertain'],
+    [],
+  ],
+] as const)
+  test('a field cut by the pause and left with ' + left + ', typed once', async () => {
+    const { begin, ask, work, mac } = await rig()
+
+    reading(mac)
+    const paused = midTyping(mac, () => work.pause(), keeps)
+    const id = begin()
+
+    await until(paused)
+    const during = await ask(id)
+
+    assert.equal(during?.status, 'paused')
+    assert.equal(during?.screen, null)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, status)
+    assert.equal(report?.resumed, true)
+    assert.deepEqual(statuses(report), ran)
+    assert.equal(typedName(mac), 1)
+    assert.deepEqual(mac.sent, sent)
+  })
+
+for (const [name, change] of [
+  [
+    'the field was changed',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.controls[0]!.value = 'Zeca'
+    },
+  ],
+  [
+    'another window is open',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.title = 'Another record'
+    },
+  ],
+  [
+    'another record is in the same tab',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.tab = '100:0/helper:1:2'
+    },
+  ],
+] as const)
+  test(`a cut field stays in doubt when ${name} during the pause`, async () => {
+    const { begin, ask, work, mac } = await rig()
+
+    mac.windows.Safari!.tab = '100:0/helper:1:1'
+    reading(mac)
+    const paused = midTyping(mac, () => work.pause())
+    const id = begin()
+
+    await until(paused)
+    await ask(id)
+    change(mac)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'uncertain')
+    assert.deepEqual(statuses(report), ['done', 'uncertain'])
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a second pause while the cut field is read back still ends in one send', async () => {
   const { begin, ask, work, mac } = await rig()
+
+  reading(mac)
   const paused = midTyping(mac, () => work.pause())
   const id = begin()
 
   await until(paused)
-  const during = await ask(id)
-
-  assert.equal(during?.status, 'paused')
-  assert.equal(during?.screen, null)
+  mac.readMs = 1000
+  assert.equal(await work.resume(), true)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  work.pause()
+  await new Promise((resolve) => setTimeout(resolve, 2000))
   assert.equal(await work.resume(), true)
   const report = await ask(id)
 
+  assert.deepEqual(statuses(report), ['done', 'done', 'done', 'done'])
+  assert.equal(typedName(mac), 1)
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('a field cut by a lost connection stays in doubt', async () => {
+  const { begin, ask, work, controller, mac } = await rig()
+
+  reading(mac)
+  const lost = midTyping(mac, () => controller.revokeOnDisconnect())
+  const id = begin()
+
+  await until(lost)
+  await work.comeBack()
+  const report = await ask(id)
+
   assert.equal(report?.status, 'uncertain')
-  assert.equal(report?.resumed, true)
   assert.deepEqual(statuses(report), ['done', 'uncertain'])
+  assert.deepEqual(mac.sent, [])
+})
+
+const changed = (mac: FakeMac) => {
+  mac.windows.Safari!.controls[0]!.value = 'Zeca'
+}
+
+for (const [name, over] of [
+  ['the first field', 2],
+  ['the last field', 3],
+] as const)
+  test(`a field changed during a pause after ${name} keeps the send back`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    reading(mac)
+    const paused = after(steps, over, () => work.pause())
+    const id = begin()
+
+    await until(paused)
+    changed(mac)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'failed')
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(report?.fieldsBeforePause, true)
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a field changed during a pause in the countdown keeps the send back', async () => {
+  const { begin, ask, work, mac, hold } = await rig(400)
+
+  reading(mac)
+  const id = begin()
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  changed(mac)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a field that cannot be read back after a pause keeps the send back', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+
+  mac.checkDraft = ({ bounds }) => bounds.y !== 40
+  const paused = after(steps, 3, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+const mail = (mark: object) => [
+  { action: 'open_app', app: 'Messenger' },
+  type('To', 'bia at lab'),
+  type('Message', 'Draft'),
+  { action: 'click', role: 'AXButton', label: 'Deliver', ends: 'send', ...mark },
+]
+
+/** A mail window where the address typed for who it goes to turns into a tag with their name. */
+async function mailRig() {
+  const made = await rig(400, (mac) => {
+    const { controls } = mac.windows.Messenger!
+    let address: string | undefined
+
+    controls.push({ role: 'AXTextField', label: 'To' })
+    Object.defineProperty(controls.at(-1)!, 'value', {
+      get: () => address,
+      set: (next: string) => {
+        address = next && 'Bia'
+      },
+    })
+  })
+  const window = made.mac.windows.Messenger!
+  const field = (label: string) => window.controls.find((one) => one.label === label)!
+
+  made.mac.checkDraft = ({ text }) => textFingerprint(field('Message').value ?? '') === text
+
+  return { ...made, field }
+}
+
+for (const [how, mark] of [
+  ['who it is for', { to: 'Bia' }],
+  ['what it is and who for', { to: 'Bia', what: 'message' }],
+] as const)
+  test(`a mail that says ${how} goes out once after a pause in the countdown`, async () => {
+    const { begin, ask, work, mac, hold } = await mailRig()
+    const id = begin(mail(mark))
+
+    await until(() => hold.current() !== null)
+    const first = hold.current()
+
+    work.pause()
+    assert.equal(await work.resume(), true)
+    await until(() => hold.current() !== null)
+    assert.notDeepEqual(hold.current(), first)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'done', JSON.stringify(report))
+    assert.deepEqual(mac.sent, ['message:Draft'])
+  })
+
+test('a mail draft changed during a pause in the countdown is not sent', async () => {
+  const { begin, ask, work, mac, hold, field } = await mailRig()
+  const id = begin(mail({ to: 'Bia' }))
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  field('Message').value = 'Something else'
+  assert.equal(await work.resume(), true)
+
+  assert.equal((await ask(id))?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+})
+
+/** A field with a mask, as for a phone or a tax number: it rewrites itself once it is left. */
+function masked(mac: FakeMac) {
+  const [name, email] = mac.windows.Safari!.controls
+  let value: string | undefined
+
+  Object.defineProperty(name!, 'value', {
+    get: () => value,
+    set: (next: string) => {
+      value = next
+    },
+  })
+  Object.defineProperty(email!, 'value', {
+    get: () => 'ana at lab',
+    set: () => {
+      value = '(' + value + ')'
+    },
+  })
+  reading(mac)
+}
+
+for (const [when, pause, status, held] of [
+  ['with no pause goes out', false, 'done', undefined],
+  ['after a pause is left for the person to send', true, 'failed', true],
+] as const)
+  test(`a form with a field that a mask rewrote ${when}`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    masked(mac)
+    const paused = pause ? after(steps, 3, () => work.pause()) : () => true
+    const id = begin()
+
+    if (pause) {
+      await until(paused)
+      assert.equal(await work.resume(), true)
+    }
+    const report = await ask(id)
+
+    assert.equal(report?.status, status)
+    assert.equal(report?.fieldsBeforePause, held)
+    assert.equal(mac.sent.length, pause ? 0 : 1)
+  })
+
+const straight = [type('Name', 'Ana'), type('Email', 'ana at lab'), send]
+
+/** Lists that write on the page in front, with nothing opened or looked at before in their turn. */
+const unopened = [
+  ['typing', straight],
+  ['a click', [{ action: 'click', role: 'AXButton', label: 'Start' }, ...straight]],
+] as const
+
+async function onForm(holdMs = 400, looked?: string) {
+  const made = await rig(holdMs, (mac) => {
+    mac.front = 'Safari'
+    mac.windows.Safari!.controls.push({ role: 'AXButton', label: 'Start', press: () => {} })
+  })
+
+  if (looked) {
+    made.steps.start(made.controller.grant()!, looked, 'look', [])
+    await made.steps.wait('look', 20_000)
+  }
+  reading(made.mac)
+
+  return made
+}
+
+const pauses = {
+  'in a field': (made: Awaited<ReturnType<typeof rig>>) =>
+    midTyping(made.mac, () => made.work.pause()),
+  'between fields': (made: Awaited<ReturnType<typeof rig>>, list: readonly object[]) =>
+    after(made.steps, list.length - 2, () => made.work.pause()),
+  'in the countdown': (made: Awaited<ReturnType<typeof rig>>) => () => {
+    if (!made.hold.current()) return false
+    made.work.pause()
+
+    return true
+  },
+}
+
+for (const [start, list, looked] of [
+  ...unopened.map(([name, steps]) => [name, steps, undefined] as const),
+  ['typing, looked at in another turn', straight, 'earlier'],
+] as const)
+  for (const [where, arm] of Object.entries(pauses))
+    test(`a list that starts with ${start} is sent once after a pause ${where}`, async () => {
+      const made = await onForm(400, looked)
+      const paused = arm(made, list)
+      const id = made.begin([...list])
+
+      await until(paused)
+      assert.equal(await made.work.resume(), true)
+      const report = await made.ask(id)
+
+      assert.equal(report?.status, 'done', JSON.stringify(report))
+      assert.deepEqual(made.mac.sent, SENT)
+    })
+
+for (const [what, change] of [
+  ['a field', changed],
+  [
+    'the site',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.site = 'https://other.test'
+    },
+  ],
+] as const)
+  test(`a list that starts typing keeps the send back when ${what} changed in a pause`, async () => {
+    const { begin, ask, work, mac, steps } = await onForm()
+    const paused = after(steps, 2, () => work.pause())
+    const id = begin(straight)
+
+    await until(paused)
+    change(mac)
+    assert.equal(await work.resume(), true)
+
+    assert.equal((await ask(id))?.status, 'failed')
+    assert.deepEqual(mac.sent, [])
+  })
+
+for (const [when, over] of [
+  ['before it is typed again', 2],
+  ['after it is typed again', 3],
+] as const)
+  test(`a field typed twice is read as last typed, with a pause ${when}`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    reading(mac)
+    const paused = after(steps, over, () => work.pause())
+    const id = begin([form[0]!, type('Name', 'Bob'), form[1]!, form[2]!, send])
+
+    await until(paused)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'done', JSON.stringify(report))
+    assert.deepEqual(mac.sent, SENT)
+  })
+
+test('a pause asked while the connection is already down keeps a changed field back', async () => {
+  const { begin, ask, work, mac, steps, controller } = await rig()
+
+  reading(mac)
+  const paused = after(steps, 3, () => {
+    controller.revokeOnDisconnect()
+    work.pause()
+  })
+  const id = begin()
+
+  await until(paused)
+  changed(mac)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a pause while the fields are read before the send is waited out', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+
+  reading(mac)
+  const asItIs = mac.checkDraft!
+  let cut = false
+
+  mac.checkDraft = (draft) => {
+    if (cut) return asItIs(draft)
+    cut = true
+    work.pause()
+
+    return false
+  }
+  const paused = after(steps, 3, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  await until(() => cut)
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  const during = await ask(id)
+
+  assert.equal(during?.status, 'paused')
+  assert.equal(during?.fieldsBeforePause, undefined)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.status, 'done')
+  assert.equal(report?.fieldsBeforePause, undefined)
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('a field of an earlier page of a form cannot be read, so a pause keeps the send back', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+  const window = mac.windows.Safari!
+  const next = { role: 'AXButton', label: 'Next' }
+
+  window.controls.splice(1, 0, {
+    ...next,
+    press: () => {
+      window.controls.splice(0, 2)
+    },
+  })
+  reading(mac)
+  const paused = after(steps, 4, () => work.pause())
+  const id = begin([form[0]!, form[1]!, { action: 'click', ...next }, form[2]!, send])
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const [name, list] of [
+  ['a field typed again', [form[0]!, type('Name', 'Bia'), form[1]!, form[2]!, send]],
+  ['a search box', [form[0]!, type('Search', 'forms'), form[1]!, form[2]!, send]],
+] as const)
+  test(`after a pause, a form with ${name} is sent once`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    mac.windows.Safari!.controls.push({ role: 'AXTextField', label: 'Search' })
+    reading(mac)
+    const paused = after(steps, list.length - 1, () => work.pause())
+    const id = begin([...list])
+
+    await until(paused)
+    if (name === 'a search box') mac.windows.Safari!.controls.at(-1)!.value = 'other'
+    assert.equal(await work.resume(), true)
+
+    assert.equal((await ask(id))?.status, 'done')
+    assert.equal(mac.sent.length, 1)
+  })
+
+test('with no pause, no field is read back before the send', async () => {
+  const { begin, ask, mac } = await rig()
+  let reads = 0
+
+  mac.checkDraft = () => {
+    reads++
+
+    return false
+  }
+  const id = begin()
+
+  assert.equal((await ask(id))?.status, 'done')
+  assert.equal(reads, 0)
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('where no field can be read back, a form is sent after a pause as before', async () => {
+  const { begin, ask, work, mac, steps } = await rig(5, (made) => {
+    made.readsNoFields = true
+  })
+  const paused = after(steps, 3, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  assert.equal((await ask(id))?.status, 'done')
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('where no field can be read back, a cut one is in doubt before Continue', async () => {
+  const { begin, ask, work, mac, steps } = await rig(5, (made) => {
+    made.readsNoFields = true
+  })
+  const paused = midTyping(mac, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  await until(() => statuses(steps.current())?.length === 2)
+  assert.equal(await work.resume(), true)
+  assert.deepEqual(statuses(await ask(id)), ['done', 'uncertain'])
   assert.deepEqual(mac.sent, [])
 })
 
@@ -290,13 +790,16 @@ test('a lost connection is not told as a pause of the person', async () => {
 })
 
 test('a field cut while being typed is on the bar as not confirmed', async () => {
-  const { begin, work, mac, steps, controller } = await rig()
-  const paused = midTyping(mac, () => work.pause())
+  const { begin, ask, work, mac, steps, controller } = await rig()
+
+  reading(mac)
+  const paused = midTyping(mac, () => work.pause(), half)
   const id = begin()
 
   await until(paused)
   await steps.wait(id, 5000)
   assert.equal(await work.resume(), true)
+  await ask(id)
   const job = steps.onBar(controller.grant()!.sessionId)
 
   assert.equal(job?.half, true)
