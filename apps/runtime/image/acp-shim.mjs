@@ -45,6 +45,13 @@ import {
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
+import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
+import {
+  dshPagePatch,
+  grokPageHook,
+  grokTakesPlugins,
+  searchAsks,
+} from './mexerica/search-asks.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -78,6 +85,8 @@ const SESSION_ENV = new Set([
   'NUPHOS_PLAN_API_TOKEN',
   // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
   'MEXERICA_AI_MODELS',
+  // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
+  'MEXERICA_WEB_SEARCH_ASKS',
   // The backend clears these for a selected connector, so the runtime's own do
   // not beat it. Codex needs none of them: its shells inherit nothing.
   'AWS_ACCESS_KEY_ID',
@@ -107,7 +116,17 @@ export const PROVIDERS = {
     name: 'Grok Build',
     // --no-leader keeps tools in this process, so they run with this session's env
     // rather than in a leader shared by every conversation.
-    command: ['grok', 'agent', '--no-leader', 'stdio'],
+    command: (env) => [
+      'grok',
+      'agent',
+      '--no-leader',
+      ...(searchAsks(env) && env.GROK_WEB_FETCH !== '0'
+        ? ['--plugin-dir', grokPageHook(env.GROK_HOME)]
+        : []),
+      'stdio',
+    ],
+    // Grok reads its plugins as it starts.
+    boundTo: (session) => String(searchAsks(session)),
     home: (runtimeHome) => ({
       GROK_HOME: join(runtimeHome, '.grok'),
       GROK_DISABLE_AUTOUPDATER: '1',
@@ -158,11 +177,13 @@ export const PROVIDERS = {
           ),
           env,
           servers,
+          searchAsks(session),
         ),
       }
     },
-    // OpenCode reads hidden skills and MCP permissions only at startup.
-    boundTo: (session, servers) => JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers]),
+    // OpenCode reads hidden skills and permissions only at startup.
+    boundTo: (session, servers) =>
+      JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers, searchAsks(session)]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -181,16 +202,29 @@ export const PROVIDERS = {
     name: 'Hermes Agent',
     command: ['hermes', 'acp'],
     // A profile, and so a background daemon, of the session home's own: see hermes-session.mjs.
-    home: (runtimeHome, sessionHome) => ({
-      HERMES_HOME: hermesProfile(runtimeHome, sessionHome ?? runtimeHome),
+    home: (runtimeHome, sessionHome, _env, session) => ({
+      HERMES_HOME: hermesProfile(
+        runtimeHome,
+        sessionHome ?? runtimeHome,
+        undefined,
+        searchAsks(session),
+      ),
     }),
+    // Hermes reads its hooks as it starts.
+    boundTo: (session) => String(searchAsks(session)),
     // Hermes reads no _meta: the instructions lead the first prompt.
     instruct: null,
     serialPrompts: true,
   },
   dsh: {
     name: 'DeepSeek Harness',
-    command: ['dsh', '--profile', 'acp'],
+    command: (env) => [
+      'dsh',
+      '--profile',
+      'acp',
+      ...(searchAsks(env) ? ['--patch', dshPagePatch(env.DSH_HOME)] : []),
+    ],
+    boundTo: (session) => String(searchAsks(session)),
     // Its login (.credentials.yaml), profiles and sessions, in the runtime home.
     home: (runtimeHome) => ({ DSH_HOME: join(runtimeHome, '.dsh') }),
     instruct: null,
@@ -571,6 +605,18 @@ export function runShim({
   }
   let initialize
   let agent
+  // Mexerica: what OpenCode 1.x's subagents ask and do (mexerica/opencode-subagents.mjs).
+  const subagents = openCodeSubagents({
+    write,
+    log,
+    isOpen: (sessionId) => sessionDirectories.has(sessionId),
+    isWorking: (sessionId) => prompting(sessionId),
+    active: (sessionId, report) => {
+      heard.set(sessionId, Date.now())
+      const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
+      if (call) write(toolUpdate(sessionId, call[0], 'in_progress'))
+    },
+  })
   const compatibleBridge =
     provider === 'opencode' ? runtimeEnv.MEXERICA_COMPATIBLE_BRIDGE : undefined
   const initializeCache =
@@ -608,6 +654,7 @@ export function runShim({
     piConfirmed.clear()
     piSettingModel.clear()
     previous?.kill('SIGTERM')
+    subagents.stop()
     let endpoint
     const originalEnv = env
     const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
@@ -649,6 +696,12 @@ export function runShim({
       configHome?.close()
     }
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
+    if (
+      provider === 'grok' &&
+      searchAsks(env) &&
+      !(await grokTakesPlugins(env.NUPHOS_AGENT_EXECUTABLE || 'grok', env))
+    )
+      env = { ...env, GROK_WEB_FETCH: '0' }
     // A computer running the agent locally names its own CLI, which may be off PATH.
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
     // An adapter runs the CLI itself, named to it in its home's environment.
@@ -738,7 +791,8 @@ export function runShim({
       if (agent === child) fromAgent(message)
     }
     // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
-    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
+    const callFirst = openCodeCallFirst(relay)
+    const deliver = provider === 'opencode' ? (message) => callFirst(subagentTitle(message)) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -874,6 +928,7 @@ export function runShim({
     if (message.method === undefined && prompts.has(message.id)) {
       const promptSession = prompts.get(message.id)
       prompts.delete(message.id)
+      subagents.ended(promptSession)
       const turn = turns.get(promptSession)
       turns.delete(promptSession)
       const replyId = turn?.clientId ?? message.id
@@ -967,7 +1022,11 @@ export function runShim({
       }
     const status = message.params?.update?.status
     if (kind === 'tool_call')
-      tools.set(toolCallId, { kind: message.params.update.kind, started: Date.now() })
+      tools.set(toolCallId, {
+        kind: message.params.update.kind,
+        started: Date.now(),
+        session: sessionId,
+      })
     if ((status === 'completed' || status === 'failed') && tools.has(toolCallId)) {
       const tool = tools.get(toolCallId)
       tools.delete(toolCallId)
@@ -1218,6 +1277,7 @@ export function runShim({
   const handle = async (message) => {
     trace('client', message)
     if (restarting) await restarting
+    if (subagents.answered(message)) return
     if (message.method === 'initialize') {
       // OpenAB offers to run terminals itself, in the gateway's environment rather
       // than this session's. The agent runs its own commands, as Claude and Codex do.
@@ -1369,6 +1429,7 @@ export function runShim({
     // Not waited for: a stop must not wait behind it. The agent reads its skills from disk.
     void globalThis.nuphosRefreshSkills?.()
     if (spec.refusal) watchRefusal(message.id, sessionId)
+    subagents.follow(agentEndpoint, sessionDirectories.get(sessionId), sessionId)
     write(sessionState(sessionId, 'active'))
     // Mexerica (MEP-1981): a compaction goes alone, or the agent reads its command as text.
     const { prompt } = message.params
@@ -1412,7 +1473,7 @@ export function runShim({
   let startupError
   let queue = initializeCache?.has()
     ? Promise.resolve()
-    : start(agentEnv(provider, undefined, runtimeEnv)).catch((error) => {
+    : (async () => start(agentEnv(provider, undefined, runtimeEnv)))().catch((error) => {
         startupError = error
       })
   createInterface({ input }).on('line', (line) => {

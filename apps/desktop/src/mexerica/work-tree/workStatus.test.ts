@@ -155,3 +155,36 @@ test('a waiting approval card counts when the live request is gone or stale', ()
   assert.equal(workStatusOf(card('waiting', true), undefined), 'waiting')
   assert.equal(workStatusOf(card('answered', true), asking), 'running')
 })
+
+const done = {
+  checkpoint: { status: 'done' as const, summary: 's', updatedAt: '2026-12-31T00:00:00Z' },
+}
+const lastTurn = (ended: 'normal' | 'interrupted' | 'failed', at: string) => ({
+  workExecution: { lastTurn: { at, ended, models: null } },
+})
+
+test('a turn that failed or stopped after the record wins over done', () => {
+  const later = '2026-12-31T00:05:00Z'
+
+  assert.equal(workStatusOf({ ...done, ...lastTurn('failed', later) }, undefined), 'failed')
+  assert.equal(
+    workStatusOf({ ...done, ...lastTurn('interrupted', later) }, undefined),
+    'unconfirmed',
+  )
+  assert.equal(workStatusOf({ ...done, ...lastTurn('normal', later) }, undefined), 'done')
+  const report = { taskReport: { status: 'done' as const, at: '2026-12-31T00:00:00Z' } }
+
+  assert.equal(workStatusOf({ ...report, ...lastTurn('failed', later) }, idle), 'failed')
+})
+
+test('a turn record older than the report changes nothing', () => {
+  const earlier = '2026-12-30T23:00:00Z'
+
+  assert.equal(workStatusOf({ ...done, ...lastTurn('failed', earlier) }, undefined), 'done')
+  assert.equal(workStatusOf({ ...done, ...lastTurn('interrupted', earlier) }, ended), 'done')
+})
+
+test('without the field from the server the rule stays as it was', () => {
+  assert.equal(workStatusOf(done, undefined), 'done')
+  assert.equal(workStatusOf(done, { ...idle, state: 'interrupted' }), 'unconfirmed')
+})

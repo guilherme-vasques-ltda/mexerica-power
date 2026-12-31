@@ -17,6 +17,7 @@ import { composioConnections } from '../composio-connections'
 import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
+import { OWED_WAKES_TEAM_DATA } from '../owed-wakes/store'
 import { ROUTINE_NOTICE_DATA } from '../routine-notices/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 import { memberBlocks } from '../moderation/blocks'
@@ -153,6 +154,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...SKYBERGA_TEAM_DATA,
   ...SPECIALISTS_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
+  ...OWED_WAKES_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...PLUGIN_PLATFORM_DATA,
   ...MAIL_TEAM_DATA,

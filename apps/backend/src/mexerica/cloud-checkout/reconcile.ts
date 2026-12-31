@@ -6,8 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { createCommerceReader } from '../cloud-commerce/reading'
 import { covers } from '../cloud-stock/commerce'
-import { linkPaidOrder, releaseReservation } from '../cloud-stock/orders'
-import { stockOrders } from '../cloud-stock/store'
+import { linkPaidPurchase, ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
@@ -70,6 +69,7 @@ async function activate(
   found: ProviderCheckout,
   now: Date,
 ) {
+  let coveredThisPass = false
   const load = createCommerceReader(async () => {
     if (!cycle) return null
 
@@ -90,19 +90,31 @@ async function activate(
   const read: ReadCommerce = async (order) => {
     const reading = await load(order)
 
-    if (covers(reading, order.quote, now))
+    if (covers(reading, order.quote, now)) {
+      coveredThisPass = true
       await cloudCheckouts().updateOne(
         { _id: record._id, confirmedAt: { $exists: false } },
         { $set: { confirmedAt: now } },
       )
+    }
 
     return reading
   }
 
   try {
-    const order = await linkPaidOrder(record._id, read, now)
+    const orders = await linkPaidPurchase(record._id, read, now)
 
-    if (order.status === 'linked') return await linked(record._id, now)
+    if (orders.length && orders.every((order) => order.status === 'linked'))
+      return await linked(record._id, now)
+    const waitingForMachine = orders.some(
+      (order) => order.status === 'reserved' && order.linkIssue === 'machine_unavailable',
+    )
+
+    if (coveredThisPass && waitingForMachine) {
+      if ((record.quote.units ?? 1) === 1) return await flag(record._id, 'machine_unavailable')
+
+      return
+    }
   } catch (error) {
     if (!(error instanceof AppError)) throw error
 
@@ -122,10 +134,11 @@ async function watchReleased(record: CheckoutRecord, ports: SalePorts) {
 
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
   if (record.phase === 'released') return watchReleased(record, ports)
-  const order = await stockOrders().findOne({ _id: record._id })
+  const orders = await ordersInPurchase(record._id)
+  const order = orders[0]
 
   if (!order) return
-  if (order.status === 'linked') return linked(record._id, order.linkedAt ?? now)
+  if (orders.every((unit) => unit.status === 'linked')) return linked(record._id, now)
   if (record.phase === 'pending') {
     // Never sent, so no session can exist: the window closing is proof enough.
     if (order.expiresAt && order.expiresAt <= now) await release(record._id, 'pending', now)

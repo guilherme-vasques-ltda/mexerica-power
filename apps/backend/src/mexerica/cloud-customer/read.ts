@@ -27,6 +27,7 @@ const unavailable = (reason: 'permission' | 'region' | 'ai' | 'stock' | 'offer')
 export async function readCloudCustomer(
   viewer: { teamId: string; canPurchase: boolean },
   settings: CustomerReadSettings,
+  interval: 'month' | 'year' = 'month',
 ) {
   const { teamId, canPurchase } = viewer
   const now = settings.now?.() ?? new Date()
@@ -43,13 +44,13 @@ export async function readCloudCustomer(
   const { verifiedOffer, market } = context
 
   if (verifiedOffer?.offerId !== STOCK_OFFER.id) return unavailable('offer')
-  const resolved = resolveCloudOffer(verifiedOffer, market, true)
+  const resolved = resolveCloudOffer(verifiedOffer, market, true, interval)
 
   if (!('quote' in resolved)) return unavailable('offer')
   const currency = resolved.quote.billingCountry === 'BR' ? 'BRL' : 'USD'
 
   if (resolved.quote.currency.toUpperCase() !== currency) return unavailable('offer')
-  if (!(await offerAvailable(now))) return unavailable('stock')
+  if (!(await offerAvailable(now, resolved.quote.units ?? 1))) return unavailable('stock')
 
   return {
     kind: 'offer',
@@ -57,6 +58,8 @@ export async function readCloudCustomer(
       revision: String(resolved.quote.version),
       currency,
       amountMinor: resolved.quote.amountMinor,
+      ...(resolved.quote.units && resolved.quote.units > 1 ? { units: resolved.quote.units } : {}),
+      ...(interval === 'year' ? { interval } : {}),
       region: STOCK_OFFER.region.toUpperCase(),
       vcpus: STOCK_OFFER.vcpus,
       memoryGiB: STOCK_OFFER.memoryGb,

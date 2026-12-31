@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { ana, bia, caio, issueHarness } from './project-issues.harness.fixture'
+import { ana, bia, caio, issueHarness } from './tests/project-issues.harness.fixture'
 
 import type { FakeIssue, fakeWorkspace } from './project-issues.fixture'
 

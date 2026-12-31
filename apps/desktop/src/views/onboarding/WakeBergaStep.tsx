@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 import { BergaError, openBergaChat } from '../../mexerica/berga/client'
 import { markNeedsComputer, rememberBergaSession } from '../../mexerica/berga/shell'
+import { hasComputer } from '../../mexerica/computer/here'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { useMexericaAiModels } from '../../mexerica/connect-ai/mexerica-ai-offer'
 import { useEngineCapability } from '../../mexerica/engine/useEngineEnabled'
@@ -193,11 +194,19 @@ export function WakeBergaStep({
             <h2 className="text-[18px] font-semibold text-primary">
               {t('Connect an AI to wake up Berga')}
             </h2>
-            <p className="text-[13px] leading-relaxed text-secondary">
-              {t(
-                'Use your existing Claude or ChatGPT plan, or paste an API key. You can change this anytime.',
-              )}
-            </p>
+            {hasComputer() || ai ? (
+              <p className="text-[13px] leading-relaxed text-secondary">
+                {t(
+                  'Use your existing Claude or ChatGPT plan, or paste an API key. You can change this anytime.',
+                )}
+              </p>
+            ) : (
+              <p className="text-[13px] leading-relaxed text-secondary">
+                {t(
+                  'Connect your AI in the Mexerica app on a computer, then come back here to create your Agents.',
+                )}
+              </p>
+            )}
           </div>
 
           {error && (
@@ -212,28 +221,32 @@ export function WakeBergaStep({
             </div>
           )}
 
-          {computer !== 'ready' && <ComputerRow link={computer} />}
+          {hasComputer() && computer !== 'ready' && <ComputerRow link={computer} />}
 
-          <div className="space-y-2">
-            <h3 className="text-[12px] font-medium text-tertiary">
-              {t('Your Claude or ChatGPT subscription')}
-            </h3>
-            <LocalAgentSetupCards teamId={teamId} />
-          </div>
+          {hasComputer() && (
+            <>
+              <div className="space-y-2">
+                <h3 className="text-[12px] font-medium text-tertiary">
+                  {t('Your Claude or ChatGPT subscription')}
+                </h3>
+                <LocalAgentSetupCards teamId={teamId} />
+              </div>
 
-          <div className="space-y-2">
-            <h3 className="text-[12px] font-medium text-tertiary">{t('Or another AI')}</h3>
-            <ConnectAiSection
-              teamId={teamId}
-              bare
-              onConnected={(runtimeId) => {
-                const key = newChatChoiceKey(teamId, 'bot')
+              <div className="space-y-2">
+                <h3 className="text-[12px] font-medium text-tertiary">{t('Or another AI')}</h3>
+                <ConnectAiSection
+                  teamId={teamId}
+                  bare
+                  onConnected={(runtimeId) => {
+                    const key = newChatChoiceKey(teamId, 'bot')
 
-                saveNewChatChoice(key, chooseAgent(readNewChatChoice(key), runtimeId))
-                setConnectedHere(true)
-              }}
-            />
-          </div>
+                    saveNewChatChoice(key, chooseAgent(readNewChatChoice(key), runtimeId))
+                    setConnectedHere(true)
+                  }}
+                />
+              </div>
+            </>
+          )}
 
           {!managedOffered && <ManagedAiComingSoon />}
         </div>

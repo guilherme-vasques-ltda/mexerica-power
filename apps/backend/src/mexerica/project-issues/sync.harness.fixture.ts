@@ -5,11 +5,11 @@ import { beforeEach } from 'bun:test'
 
 import { agentConversations } from '@/lib/agent/db'
 
-import { at, team } from './project-issues.harness.fixture'
+import { at, team } from './tests/project-issues.harness.fixture'
 import { issueConsents, taskLinks } from './sync-store'
 import { sweepIssueSync } from './sync-sweeper'
 
-import type { issueHarness } from './project-issues.harness.fixture'
+import type { issueHarness } from './tests/project-issues.harness.fixture'
 import type { SessionResource } from '@/lib/agent/session-resources'
 
 export const MUTATIONS = new Set([
@@ -74,6 +74,7 @@ export function syncHarness(h: ReturnType<typeof issueHarness>) {
       teamId: team,
       mexericaProjectId: projectId,
       title: 'Fix the checkout',
+      titleNamed: 'Fix the checkout',
       firstMessage: 'private words of the conversation',
       messageCount: 1,
       createdAt: now,
