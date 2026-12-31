@@ -51,7 +51,7 @@ class CodeViewTest {
         assertEquals(listOf(listOf("a", "b"), listOf("1,5", "2")), parseTable("a;b\n1,5;2"))
         val table = asTable((parseJson("[{\"a\":1,\"b\":2},{\"b\":3,\"a\":4}]") as Items).items)!!
         assertEquals(listOf("a", "b") to listOf(listOf(bare("1"), bare("2")), listOf(bare("4"), bare("3"))), table.columns to table.rows)
-        assertNull(asTable((parseJson("[{\"a\":1},{\"b\":3}]") as Items).items))
+        assertNull(asTable((parseJson("[{\"a\":1},{\"b\":3},{\"c\":3}]") as Items).items))
     }
 
     @Test fun onlyWhatHelpsHasAView() {

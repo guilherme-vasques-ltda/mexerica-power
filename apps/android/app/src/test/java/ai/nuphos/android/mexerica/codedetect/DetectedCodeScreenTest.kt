@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import java.io.File
 import org.junit.After
@@ -177,6 +179,7 @@ class DetectedCodeScreenTest {
         shot("$name-codigo")
         repeat(messages.size) { compose.onAllNodesWithText("Visualizar")[it].performClick() }
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("code-view").fetchSemanticsNodes().size == messages.size }
+        if (notes in messages) compose.waitUntil(10_000) { compose.onAllNodesWithText("Lista de compras").fetchSemanticsNodes().isNotEmpty() }
         shot("$name-visualizar")
     }
 
@@ -205,7 +208,7 @@ class DetectedCodeScreenTest {
         compose.onNodeWithText("Visualizar").performClick()
         compose.onNodeWithText("Pessoa 50").assertExists()
         compose.onNodeWithText("Pessoa 51").assertDoesNotExist()
-        compose.onNodeWithTag("code-view-more").performClick()
+        compose.onNodeWithTag("code-view-more").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Pessoa 150").assertExists()
     }
 

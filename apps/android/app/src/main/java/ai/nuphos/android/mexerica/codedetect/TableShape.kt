@@ -24,17 +24,21 @@ private fun cells(line: String, separator: Char): List<String>? {
     return out
 }
 
+private fun readRow(written: String?, separator: Char): List<String>? {
+    val line = written?.removeSuffix("\r") ?: return null
+    // A sentence puts a space after its commas; a table does not.
+    if (line.isBlank() || line.length > MAX_LINE) return null
+    if (separator != '\t' && SENTENCE_COMMA.isIn(QUOTED.replace(line, "\"\""))) return null
+    return cells(line, separator)
+}
+
+private fun headerOf(line: String, separator: Char): List<String>? = readRow(line, separator)?.takeIf { header ->
+    header.size >= (if (separator == '\t') 2 else 3) && header.all { HEADER_CELL.isIn(it) } && header.toSet().size == header.size
+}
+
 private fun rowsOf(lines: List<String>, from: Int, separator: Char): Int {
-    fun read(i: Int): List<String>? {
-        val line = lines.getOrNull(i)?.removeSuffix("\r") ?: return null
-        // A sentence puts a space after its commas; a table does not.
-        if (line.isBlank() || line.length > MAX_LINE) return null
-        if (separator != '\t' && SENTENCE_COMMA.isIn(QUOTED.replace(line, "\"\""))) return null
-        return cells(line, separator)
-    }
-    val header = read(from) ?: return 0
-    if (header.size < (if (separator == '\t') 2 else 3)) return 0
-    if (!header.all { HEADER_CELL.isIn(it) } || header.toSet().size < header.size) return 0
+    fun read(i: Int) = readRow(lines.getOrNull(i), separator)
+    val header = headerOf(lines[from], separator) ?: return 0
     val first = listOf(read(from + 1), read(from + 2)).map { if (it?.size == header.size) it else return 0 }
     // Decided by the first rows alone, so a table being written never goes back to text.
     val typed = header.indices.any { column -> first.all { TYPED.isIn(it[column]) } }
@@ -51,7 +55,7 @@ private fun tableLines(lines: List<String>, from: Int, separators: String): Line
         if (count > 0) return LineScan(count, from + count)
     }
     // While its first rows are still being written, a header alone is not yet decided.
-    val undecided = lines.size - from < 4 && separators.any { it in lines[from] }
+    val undecided = lines.size - from < 4 && separators.any { headerOf(lines[from], it) != null }
     return LineScan(0, if (undecided) lines.size else from + 1)
 }
 
