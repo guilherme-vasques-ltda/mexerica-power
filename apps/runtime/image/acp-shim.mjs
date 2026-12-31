@@ -14,6 +14,7 @@
 //   the patched adapters apply them.
 // - Nuphos's instructions, in whatever form the agent accepts them.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { homedir } from 'node:os'
@@ -632,6 +633,14 @@ export function runShim({
   // A prompt's turn can end before its answer reaches the client, and a wakeup can
   // start in between; until the answer, the session's later updates wait here.
   const held = new Map()
+  // The names given to `autonomousTurns` prompts, and whose each one is, until
+  // its turn ends.
+  const promptIds = new Map()
+  const release = (sessionId) => {
+    const later = held.get(sessionId)
+    held.delete(sessionId)
+    for (const update of later ?? []) fromAgent(update)
+  }
   const queued = new Map()
   // Grok's background commands, by task: shown as the running terminal of the
   // tool that started them until the task itself reports how it ended.
@@ -1092,8 +1101,8 @@ export function runShim({
       const later = held.get(promptSession)
       if (later)
         setTimeout(() => {
-          held.delete(promptSession)
-          for (const update of later) fromAgent(update)
+          // A newer prompt may have released it already and started its own.
+          if (held.get(promptSession) === later) release(promptSession)
         }, settleMs)
       return
     }
@@ -1149,7 +1158,13 @@ export function runShim({
         write(message)
         return write(sessionState(sessionId, 'idle'))
       }
-      if (kind === 'turn_completed' && prompting(sessionId)) held.set(sessionId, [])
+      // Only the prompt's own turn: one the agent started itself can end while the
+      // prompt waits behind it, and holding then would keep back the whole answer.
+      if (kind === 'turn_completed') {
+        const promptId = message.params.update.prompt_id
+        if (prompts.get(promptIds.get(promptId)) === sessionId) held.set(sessionId, [])
+        promptIds.delete(promptId)
+      }
       // Output no prompt asked for opens a turn the agent started on its own: a
       // wakeup's reminder, its first thought or text, or a new tool. A tool update
       // alone is a background command reporting, not a turn.
@@ -1593,6 +1608,8 @@ export function runShim({
       return next && sendPrompt(next)
     }
     failedPrompts.delete(sessionId)
+    // The client has the last answer by now; holding on would catch this prompt's turn.
+    if (!prompting(sessionId)) release(sessionId)
     prompts.set(message.id, sessionId)
     if (spec.promptSteering)
       turns.set(sessionId, {
@@ -1620,17 +1637,15 @@ export function runShim({
         text,
         used: contextUsed.get(sessionId),
       })
-    send(
-      text
-        ? {
-            ...message,
-            params: {
-              ...message.params,
-              prompt: [instructionsBlock(text), ...message.params.prompt],
-            },
-          }
-        : message,
-    )
+    const params = text
+      ? { ...message.params, prompt: [instructionsBlock(text), ...message.params.prompt] }
+      : { ...message.params }
+    if (spec.autonomousTurns) {
+      const promptId = `nuphos-${randomUUID()}`
+      promptIds.set(promptId, message.id)
+      params._meta = { ...params._meta, promptId }
+    }
+    send({ ...message, params })
   }
 
   // A prompt the agent has said nothing about for `stallLogMs`: what it was last doing.
