@@ -106,7 +106,9 @@ const steps = createStepWork({
     allowAct: () => core.values().allowAct,
     appsAllowed: core.appsAllowed,
     checkCapture: runtime.checkCapture,
-    checkDraft: driver.checkDraft,
+    ...driver.reading,
+    written: driver.written,
+    focus: driver.focus,
     knownWindow: driver.surface,
     metadata: driver.metadata,
     snapshot: driver.snapshot,
@@ -322,9 +324,23 @@ const recado = async () => {
 }
 const aberto = () => until(() => ver(EDITOR).some((n) => n.role === 'AXWindow' && String(n.title).includes('recado')))
 const abre = [{ action: 'keys', keys: 'cmd+o' }]
-await conta('abrir com dois cliques', recado, [abre, [{ action: 'double_click', role: 'AXTextField', label: 'recado.txt' }]], aberto, 'recado')
-await conta('abrir com clique e botão', recado, [abre, [{ action: 'click', role: 'AXTextField', label: 'recado.txt' }], [{ action: 'click', role: 'AXButton', label: 'Abrir' }]], aberto, 'recado')
-await conta('abrir com clique e return', recado, [abre, [{ action: 'click', role: 'AXTextField', label: 'recado.txt' }], [{ action: 'keys', keys: 'return' }]], aberto, 'recado')
+for (const modo of ['1', '2', '3']) {
+  const pronto = async () => {
+    for (const chave of ['NSNavPanelFileListModeForOpenMode2', 'NSNavPanelFileLastListModeForOpenModeKey', 'NSNavPanelFileListModeForOpenMode']) {
+      sh('/usr/bin/defaults', 'write', 'com.apple.TextEdit', chave, '-int', modo)
+      sh('/usr/bin/defaults', 'write', '-g', chave, '-int', modo)
+    }
+    await recado()
+    writeFileSync(DOCS + '/outro.txt', 'outro')
+  }
+  const alvo = (action = 'click') => {
+    const s = ver(EDITOR)
+    return [{ action, role: s.some((n) => n.role === 'AXTextField' && [n.value, n.title, n.desc].includes('recado.txt')) ? 'AXTextField' : 'AXImage', label: 'recado.txt' }]
+  }
+  await conta('abrir dois cliques modo ' + modo, pronto, [abre, () => alvo('double_click')], aberto, 'recado')
+  await conta('abrir clique e botão modo ' + modo, pronto, [abre, () => alvo(), [{ action: 'click', role: 'AXButton', label: 'Abrir' }]], aberto, 'recado')
+  await conta('abrir clique e return modo ' + modo, pronto, [abre, () => alvo(), [{ action: 'keys', keys: 'return' }]], aberto, 'recado')
+}
 const novo = 'compras' + Date.now()
 await conta('menu Onde', async () => { await recado(); olho('esc') }, [
   [{ action: 'keys', keys: 'cmd+n' }],
