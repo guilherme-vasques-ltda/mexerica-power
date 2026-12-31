@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Знаходить код і дані в повідомленнях та показує їх із відступами в блоці коду.</string>
     <string name="mexerica_code_show_all">Показати все</string>
     <string name="mexerica_code_show_less">Показувати менше</string>
+    <string name="mexerica_code_code">Код</string>
+    <string name="mexerica_code_visualize">Перегляд</string>
+    <string name="mexerica_code_show_more">Показати більше</string>
+    <string name="mexerica_code_empty">Порожній</string>
+    <string name="mexerica_code_items">Елементів: %1$d</string>
+    <string name="mexerica_code_open">Відкрито</string>
+    <string name="mexerica_code_closed">Закрито</string>
 </resources>

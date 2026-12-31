@@ -153,6 +153,11 @@ export const GN: Record<MessageKey, string> = {
   showLess: 'Ehechauka sa’ive',
   copyCode: 'Kopia rehegua',
   codeCopied: 'Ojekopia',
+  viewCode: 'Código',
+  viewVisualize: 'Hecha',
+  showMore: 'Ehechaukave',
+  emptyValue: 'Nandi',
+  itemsCount: '{n} mba’e',
   detectCodeLabel: 'Código marandu ryepýpe',
   detectCodeDesc:
     'Ohechakuaa código ha dato marandu ryepýpe ha ohechauka hendapeguáicha peteĩ bloque de código-pe.',
