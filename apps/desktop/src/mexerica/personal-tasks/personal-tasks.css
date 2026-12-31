@@ -381,6 +381,15 @@ details.personal-task-group > summary {
   align-items: center;
   white-space: nowrap;
 }
+.personal-task-row-meta .personal-task-row-reserved {
+  flex-wrap: wrap;
+  justify-content: inherit;
+  column-gap: 0.5rem;
+  color: var(--pt-ink);
+}
+.personal-task-row-reserved svg {
+  color: var(--pt-action);
+}
 .personal-task-row-meta [data-priority='high'] {
   color: var(--pt-ink);
   font-weight: 600;

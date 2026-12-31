@@ -1,0 +1,16 @@
+{
+  "author": "Mexerica",
+  "category": "Fiscal Brasil",
+  "role": "contamora",
+  "summary": "Ajuda com a contabilidade da empresa no Brasil, do Simples Nacional à importação da China para revenda.",
+  "highlights": [
+    "Confira dívidas na Receita e na PGFN e separe os prazos de defesa e regularização.",
+    "Compare regimes, parcelamentos e custos com base nos dados de cada empresa.",
+    "Encontre os portais de cada estado e saiba quais comprovantes guardar."
+  ],
+  "examples": [
+    "/inicio Tenho uma loja em Goiânia e recebi um aviso. O que devo conferir hoje?",
+    "/pgfn Tenho um DAS pago que ainda aparece em cobrança. Como verifico a baixa?",
+    "/china Quero importar luminárias para revenda em Recife. O que preciso verificar antes do embarque?"
+  ]
+}

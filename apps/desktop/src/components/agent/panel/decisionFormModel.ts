@@ -1,10 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseOptionDetails } from '../../../mexerica/option-images/model.ts'
 import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText.ts'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types.ts'
+import type { OptionDetail } from '../../../mexerica/option-images/model.ts'
 
 /** One question of a decision card: its choices, and whether several may be picked. */
-export type DecisionQuestion = { question: string; options: string[]; multiSelect: boolean }
+export type DecisionQuestion = {
+  question: string
+  options: string[]
+  multiSelect: boolean
+  optionDetails?: OptionDetail[]
+}
 
 /** A card's own questions as the agent sent them. */
 export type DecisionFormInput = {
@@ -12,6 +19,7 @@ export type DecisionFormInput = {
   options: string[]
   multiSelect?: boolean
   questions?: DecisionQuestion[]
+  optionDetails?: OptionDetail[]
 }
 
 /** The questions a card answers: its own `questions`, or the one it asks. */
@@ -19,18 +27,26 @@ export function formQuestions(card: DecisionFormInput): DecisionQuestion[] {
   if (card.questions?.length) return card.questions
 
   return [
-    { question: card.question, options: card.options, multiSelect: card.multiSelect === true },
+    {
+      question: card.question,
+      options: card.options,
+      multiSelect: card.multiSelect === true,
+      ...(card.optionDetails && { optionDetails: card.optionDetails }),
+    },
   ]
 }
 
 /**
  * The options a click answers, which keys choose: those of one question with one answer, read
- * from the question itself; none for a multi-select or several questions, which Send answers.
+ * from the question itself; none for a multi-select or several questions, which Send answers,
+ * nor for one with a picture to look at before answering.
  */
 export function clickOptions(questions: readonly DecisionQuestion[]): string[] | undefined {
   const [first] = questions
 
-  return questions.length === 1 && first && !first.multiSelect ? first.options : undefined
+  const one = questions.length === 1 && first && !first.multiSelect
+
+  return one && !first.optionDetails?.some((detail) => detail.image) ? first.options : undefined
 }
 
 /** Text on one line, as the written-out list has it. */
@@ -201,7 +217,8 @@ export function parseDecisionQuestions(value: unknown): DecisionQuestion[] | und
   if (!Array.isArray(value)) return undefined
   const questions = value.flatMap((entry: unknown) => {
     if (!entry || typeof entry !== 'object') return []
-    const { question, options, multiSelect } = entry as Record<string, unknown>
+    const { question, options, multiSelect, optionDetails } = entry as Record<string, unknown>
+    const details = parseOptionDetails(optionDetails)
 
     if (typeof question !== 'string' || !question.trim()) return []
 
@@ -212,6 +229,7 @@ export function parseDecisionQuestions(value: unknown): DecisionQuestion[] | und
           ? options.filter((o): o is string => typeof o === 'string' && o.trim() !== '')
           : [],
         multiSelect: multiSelect === true,
+        ...(details && { optionDetails: details }),
       },
     ]
   })

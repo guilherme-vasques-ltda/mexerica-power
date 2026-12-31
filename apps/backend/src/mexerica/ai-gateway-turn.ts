@@ -10,6 +10,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { verifyAgentForActor } from '@/lib/agents/identity'
@@ -147,7 +148,9 @@ export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string,
   enabled = config.mexericaAiGateway.enabled,
   routes: readonly MexericaAiRoute[] = config.mexericaAiGateway.routes,
 ): Promise<T> {
-  if (!enabled || !access.runtimeEnv) return access
+  const chats = chatRoutes(routes)
+
+  if (!enabled || !access.runtimeEnv || (routes.length && !chats.length)) return access
   const token = await mintMexericaAiTurnToken(turn).catch(() => null)
 
   return token
@@ -156,7 +159,7 @@ export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string,
         runtimeEnv: {
           ...access.runtimeEnv,
           [MEXERICA_AI_TOKEN_ENV]: token,
-          [MEXERICA_AI_MODELS_ENV]: routes.map((r) => r.id).join(','),
+          [MEXERICA_AI_MODELS_ENV]: chats.map((r) => r.id).join(','),
         },
       }
     : access

@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- The native Linear resource hook bridges the origin lookup to the Mexerica module. */
 import { ObjectId } from 'mongodb'
 
-import { canPrincipalsUseAllowList } from '@/lib/byos/access'
+import { canPrincipalsUseAllowList, canUseBinding } from '@/lib/byos/access'
 import { findGithubInstallation, findGitlabBinding, findLinearWorkspace } from '@/lib/byos/account'
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
@@ -29,6 +30,7 @@ import type { z } from 'zod'
 /** What a provider says about a resource now, before it is linked. */
 export type ResolvedResource = Omit<SessionResource, 'id' | 'key' | 'linkedAt'>
 
+/** Reads the roles each time, so a link stops updating once its owner may not use the binding. */
 export async function resourceCredentialAllowed(
   conversation: AgentConversation,
   resource: Pick<SessionResource, 'provider' | 'integrationId'>,
@@ -51,10 +53,17 @@ export async function resourceCredentialAllowed(
   if (!selected?.includes(resource.integrationId)) return false
   const binding = await findResourceBinding(new ObjectId(conversation.teamId), resource)
 
-  return Boolean(
-    binding &&
-    canPrincipalsUseAllowList(binding.access?.memberAllowList, [actorId, conversation.userId]),
-  )
+  const principals = [...new Set([actorId, conversation.userId])]
+
+  if (!binding || !canPrincipalsUseAllowList(binding.access?.memberAllowList, principals))
+    return false
+  for (const userId of principals) {
+    const role = (await getTeamMembership(userId, conversation.teamId))?.role
+
+    if (!role || !canUseBinding(binding.access, userId, role)) return false
+  }
+
+  return true
 }
 
 export async function* linkedConversations(key: string) {

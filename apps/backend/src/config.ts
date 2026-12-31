@@ -26,6 +26,8 @@ import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
   mexericaDeliverableApprovalsEnabled,
   mexericaDeliverableCommentsEnabled,
+  mexericaDeliverableCorrectionsConfig,
+  mexericaDeliverableShortcutsConfig,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
@@ -47,6 +49,7 @@ import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-accou
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
+import { mexericaMoveServicesConfig } from './config/mexerica-move-services'
 import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import {
@@ -146,6 +149,7 @@ export const config = {
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
   mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
@@ -176,6 +180,7 @@ export const config = {
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaBotData: mexericaBotDataEnabled(),
   mexericaKeptChats: mexericaKeptChatsEnabled(),
+  mexericaMoveServices: mexericaMoveServicesConfig(),
   mexericaUsageImage: mexericaUsageImageConfig(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
@@ -201,6 +206,8 @@ export const config = {
   mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
+  mexericaDeliverableShortcuts: mexericaDeliverableShortcutsConfig(),
+  mexericaDeliverableCorrections: mexericaDeliverableCorrectionsConfig(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
   mexericaRoutineEmails: mexericaRoutineEmailsEnabled(),

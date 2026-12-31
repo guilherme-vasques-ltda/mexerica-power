@@ -65,6 +65,28 @@ final class ChatSessionLoadTests: XCTestCase {
         XCTAssertTrue(chat.messages.isEmpty, "the kept words would be sent back as the whole conversation")
     }
 
+    /// A first message waiting for a paused Box is only in the queue: the chat shows no messages, and
+    /// still has to pick up the turn once the Box wakes.
+    @MainActor
+    func testAFirstMessageWaitingInTheQueueShowsItsAnswer() async {
+        let chat = makeBot()
+        URLProtocol.registerClass(BotDetail.self)
+        defer { URLProtocol.unregisterClass(BotDetail.self) }
+
+        BotDetail.set(.queued)
+        await chat.load()
+        for _ in 0..<50 where chat.serverQueued.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertEqual(chat.serverQueued.map(\.id), ["u"])
+        XCTAssertFalse(chat.isNew)
+
+        BotDetail.set(.answered)
+        let poll = Task { await chat.pollWhileIdle() }
+        defer { poll.cancel() }
+        for _ in 0..<100 where chat.messages.isEmpty || !chat.serverQueued.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertEqual(chat.messages.map(\.id), ["u", "a"])
+        XCTAssertTrue(chat.serverQueued.isEmpty)
+    }
+
     @MainActor
     private func makeBot(_ token: String = UUID().uuidString) -> ChatSession {
         XCTAssertTrue(NuphosAPI.rememberOrigin("https://\(BotDetail.host)", token: token))
@@ -72,7 +94,7 @@ final class ChatSessionLoadTests: XCTestCase {
     }
 
     private final class BotDetail: URLProtocol, @unchecked Sendable {
-        enum Reply { case cancelled, failed, success }
+        enum Reply { case cancelled, failed, success, queued, answered }
 
         static let host = "bot-load.fixture.invalid"
         private static let lock = NSLock()
@@ -90,7 +112,12 @@ final class ChatSessionLoadTests: XCTestCase {
                 case .cancelled: client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
                 case .failed: send(500, #"{"error":{"message":"Synthetic failure"}}"#, url)
                 case .success: send(200, #"{"avatar":"02-leonardo","isOwner":true,"readOnly":false,"messages":[]}"#, url)
+                case .queued: send(200, #"{"agentRuntime":"claude-code","isOwner":true,"readOnly":false,"messages":[]}"#, url)
+                case .answered: send(200, #"{"agentRuntime":"claude-code","isOwner":true,"readOnly":false,"messageCount":2,"transcriptUpdatedAt":"2026-12-31T09:00:05.000Z","messages":[{"id":"u","role":"user","parts":[{"type":"text","text":"Wake up"}]},{"id":"a","role":"assistant","parts":[{"type":"text","text":"Awake"}]}]}"#, url)
                 }
+            } else if url.path == "/agent/conversations/fixture-bot/queue" {
+                let waits = Self.lock.withLock { Self.reply } == .queued
+                send(200, waits ? #"{"messages":[{"id":"u","mine":true,"text":"Wake up"}]}"# : #"{"messages":[]}"#, url)
             } else {
                 send(404, "{}", url)
             }

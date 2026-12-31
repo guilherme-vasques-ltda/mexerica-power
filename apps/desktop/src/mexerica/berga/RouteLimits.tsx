@@ -18,22 +18,32 @@ function Field({ label, children }: { label: string; children: (id: string) => R
 }
 
 /** The model, the monthly limits and the one-line summary of a Bot's rule. */
-export function RouteLimits({ draft, setDraft }: { draft: RouteDraft; setDraft: SetDraft }) {
+export function RouteLimits({
+  draft,
+  setDraft,
+  limitsOnly,
+}: {
+  draft: RouteDraft
+  setDraft: SetDraft
+  limitsOnly?: boolean
+}) {
   const input = `${fieldClass} h-8`
 
   return (
     <div className="grid grid-cols-1 gap-2 @[28rem]:grid-cols-2">
-      <Field label={t('Model')}>
-        {(id) => (
-          <input
-            id={id}
-            className={input}
-            value={draft.model}
-            placeholder={t('The Bot’s own')}
-            onChange={(event) => setDraft({ ...draft, model: event.target.value })}
-          />
-        )}
-      </Field>
+      {!limitsOnly && (
+        <Field label={t('Model')}>
+          {(id) => (
+            <input
+              id={id}
+              className={input}
+              value={draft.model}
+              placeholder={t('The Bot’s own')}
+              onChange={(event) => setDraft({ ...draft, model: event.target.value })}
+            />
+          )}
+        </Field>
+      )}
       <Field label={t('Runs per month')}>
         {(id) => (
           <input
@@ -63,17 +73,19 @@ export function RouteLimits({ draft, setDraft }: { draft: RouteDraft; setDraft: 
           />
         )}
       </Field>
-      <Field label={t('One line for Berga and teammates')}>
-        {(id) => (
-          <input
-            id={id}
-            maxLength={200}
-            className={input}
-            value={draft.summary}
-            onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
-          />
-        )}
-      </Field>
+      {!limitsOnly && (
+        <Field label={t('One line for Berga and teammates')}>
+          {(id) => (
+            <input
+              id={id}
+              maxLength={200}
+              className={input}
+              value={draft.summary}
+              onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
+            />
+          )}
+        </Field>
+      )}
     </div>
   )
 }

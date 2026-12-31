@@ -81,6 +81,9 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   const body = normalizeIncomingChat(c, input)
   const { id } = body
 
+  // Only its person's message answers a card.
+  if (isAgentCaller(c)) delete body.decisionReplyTo
+
   await refuseAgentAcrossReserved(c, id)
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 

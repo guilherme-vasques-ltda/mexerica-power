@@ -254,6 +254,18 @@ enum LocalAgentTests {
         #expect(boxes[2].agents.count == 2)
     }
 
+    @Test static func aPausedBoxCanBePickedAsItsNextMessageWakesIt() throws {
+        let agents = [agent(#"{"id":"local_u1_box","provider":"claude-code","label":"Box · Claude Code","status":"active","kind":"local","local":{"ownerUserId":"u1","deviceId":"box","deviceLabel":"Box","signedIn":true,"online":false}}"#)]
+        func devices(_ state: String) throws -> [AgentDevice] {
+            [try JSONDecoder().decode(AgentDevice.self, from: Data(#"{"deviceId":"box","label":"Work Box","online":false,"box":{"state":"\#(state)","provider":"instabox"}}"#.utf8))]
+        }
+        let paused = SelectorBox.picker(agents, devices: try devices("paused"))
+        #expect(paused.map(\.paused) == [true] && paused.map(\.offline) == [false])
+        let stopped = SelectorBox.picker(agents, devices: try devices("error"))
+        #expect(stopped.map(\.paused) == [false] && stopped.map(\.offline) == [true])
+        #expect(SelectorBox.picker(agents, devices: []).map(\.offline) == [true])
+    }
+
     private static func detectsALocalAgentWhileItsComputerIsOffline() {
         // An offline computer is missing from the runtime list, so the share sheet
         // must tell a Local Agent session from its id alone to warn before an invite.

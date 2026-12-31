@@ -118,7 +118,7 @@ export const queryKeys = {
     sessionId: string,
     groupId: string,
     fileId: string,
-    preview?: 'thumbnail',
+    preview?: 'thumbnail' | 'option',
   ) => [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId, preview] as const,
   pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
     [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,

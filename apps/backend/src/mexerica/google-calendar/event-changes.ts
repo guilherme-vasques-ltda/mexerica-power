@@ -155,7 +155,7 @@ export async function createEventFor(
     ['create'],
     deps,
   )
-  const view = (event: GoogleEvent) => eventView(event, connection, calendar)
+  const view = (event: GoogleEvent) => eventView(event, connection, calendar, actor)
   const insert = (id?: string) =>
     insertEvent(
       token,
@@ -228,7 +228,7 @@ export async function updateEventFor(
     ),
   )
 
-  return eventView(updated, connection, calendar)
+  return eventView(updated, connection, calendar, actor)
 }
 
 export async function deleteEventFor(
