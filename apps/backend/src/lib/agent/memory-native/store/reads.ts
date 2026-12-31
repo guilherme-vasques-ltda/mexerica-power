@@ -1,9 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
-import { limitedToProject, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
-
-import { availableTo, playbookScope } from './availability'
+import { availableTo, notHidden, playbookScope } from './availability'
 import {
   agentMemories,
   LIVE_RECORD_FILTER,
@@ -19,23 +17,7 @@ import type { Filter } from 'mongodb'
 // Keep derived vectors inside the search index even when callers fetch raw rows.
 const view = { projection: { hybridVector: 0 } }
 
-/** Mexerica (MEP-1574): a private record of a conversation reserved from the calling agent is not there for it. */
-export const notHidden = (filter: Filter<AgentMemoryRecord>): Filter<AgentMemoryRecord> => {
-  const hidden = withoutHiddenSessions('conversationId').$nor
-
-  if (!hidden) return filter
-  // MEP-1974: nor any of the person's own, for a project's Bot, but what was saved for it alone.
-  const own = limitedToProject()
-    ? [{ scope: 'personal' as const, restrictedToSessionId: { $exists: false } }]
-    : []
-
-  return {
-    $and: [
-      filter,
-      { $nor: [...hidden.map((one) => ({ scope: 'personal' as const, ...one })), ...own] },
-    ],
-  }
-}
+export { notHidden } from './availability'
 
 export const recordRows = (filter: Filter<AgentMemoryRecord>) =>
   agentMemories().find(notHidden(filter), view)
@@ -66,11 +48,13 @@ export async function getMemoryRecord(
   userId: string,
   teamId: string | null | undefined,
   sessionId?: string,
+  scope?: AgentMemoryRecord['scope'],
 ): Promise<AgentMemoryRecord | null> {
   if (!ObjectId.isValid(memoryId)) return null
 
   return recordRow({
     _id: new ObjectId(memoryId),
+    ...(scope ? { scope } : {}),
     $and: [
       memoryRecordAccessFilter(userId, teamId),
       memorySessionAccessFilter(sessionId),
@@ -78,4 +62,36 @@ export async function getMemoryRecord(
     ],
     ...LIVE_RECORD_FILTER,
   })
+}
+
+/** Current guidance for a conversation, with the same recall scope as playbook search. */
+export async function listPublishedGuidance({
+  teamId,
+  userId,
+  conversationId,
+  limit,
+}: {
+  teamId: string
+  userId: string
+  conversationId: string
+  limit: number
+}) {
+  const viewer = await playbookScope(teamId, { userId, conversationId })
+  const rows = await playbookRows({ ...viewer, status: 'active' })
+    .project<Pick<AgentTeamMemory, '_id' | 'gene' | 'revision'>>({ gene: 1, revision: 1 })
+    .sort({ updatedAt: -1 })
+    .limit(limit)
+    .toArray()
+
+  return rows.map(({ _id, gene, revision }) => ({
+    id: _id.toHexString(),
+    revision,
+    clauses: [
+      gene.title,
+      ...gene.triggerSignals,
+      ...gene.investigationPath.flatMap(({ action, check }) => [action, check]),
+      ...gene.traps,
+      ...gene.doNotUseWhen,
+    ],
+  }))
 }

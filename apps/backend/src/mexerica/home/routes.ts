@@ -13,12 +13,17 @@ import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
 import { areaOn } from '../personal-areas-tools/gate'
+import { hasPersonalReadRoutines } from '../automation-permissions/personal-context'
+import { createPersonalReadRoutes } from '../automation-permissions/personal-routes'
 import { createAutomationPermissionRoutes } from '../automation-permissions/routes'
 import { createHeldMessageRoutes } from '../held-messages/routes'
+import { createRoutineNoticeRoutes } from '../routine-notices/routes'
+import { createGoalRoutes } from '../goals/routes'
 import { createLoopRoutes } from '../loops/routes'
 import { createPlaceAutomationRoutes } from '../place-automations/routes'
 import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
 import { createGateReadsRoutes } from '../scheduled-gate/reads/routes'
+import { createSavingsTrialRoutes } from '../scheduled-gate/trial/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
 import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
@@ -111,9 +116,16 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
-  app.get('/capabilities', (c) =>
+  app.get('/capabilities', async (c) =>
     c.json({
       ...homeCapabilities(loops, gateReads, scheduledChecks, places),
+      ...(config.mexericaGateReads.personalRoutineReads ||
+      (c.get('sessionId') &&
+        c.get('teamId') &&
+        c.get('userId') &&
+        (await hasPersonalReadRoutines(c.get('teamId'), c.get('userId')).catch(() => false)))
+        ? { personalRoutineReads: 1 }
+        : {}),
       ...(gateReads &&
       c.get('teamId') &&
       c.get('userId') &&
@@ -128,10 +140,18 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   )
   app.route('/held-messages', createHeldMessageRoutes())
   app.route('/automation-permissions', createAutomationPermissionRoutes())
-  if (loops) app.route('/loops', createLoopRoutes())
+  app.route('/personal-reads', createPersonalReadRoutes())
+  app.route('/routine-notice', createRoutineNoticeRoutes())
+  if (loops) {
+    app.route('/loops', createLoopRoutes())
+    app.route('/goals', createGoalRoutes())
+  }
   if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (places) app.route('/place-automations', createPlaceAutomationRoutes())
-  if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())
+  if (gateReads) {
+    app.route('/trigger-gate-reads', createGateReadsRoutes())
+    app.route('/trigger-gate-reads', createSavingsTrialRoutes())
+  }
 
   app.get('/sections', async (c) =>
     c.json(serializeSections(await store.read(c.get('teamId'), c.get('userId')))),

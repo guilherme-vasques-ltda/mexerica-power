@@ -57,6 +57,7 @@ import {
   requestOwner,
 } from './decision-requests'
 import { awaitDecisionOnce } from './decision-wait'
+import { privateClarification } from './private-clarification'
 
 import type { PreviewClientToolCall } from '../decision-waiter'
 import type {
@@ -198,6 +199,10 @@ function requestHandler(
         : undefined
 
     if (typeof desktop === 'string') return toolError(desktop)
+
+    const clarification = await privateClarification(ctx, tool, args)
+
+    if (clarification) return clarification
 
     return presentedByRuntime(options.publish, ctx, REQUEST, card, async (toolCallId) => {
       const output = (await tool.execute!(card, {

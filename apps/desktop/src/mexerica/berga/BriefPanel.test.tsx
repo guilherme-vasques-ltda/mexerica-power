@@ -4,6 +4,8 @@ import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { MailOp } from '../../../shared/mexerica/mail-contract'
+import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
 import type { BergaOperation, BergaResponse } from './contract'
 
 const dom = new Window()
@@ -23,6 +25,9 @@ let saved = true
 let calls: BergaOperation[] = []
 let extra: Record<string, unknown> = {}
 let refuse: BergaResponse | undefined
+let email = false
+let followUpsAvailable = true
+let commitments: FollowUpCard[] = []
 
 const brief = () => ({
   items: [
@@ -53,7 +58,7 @@ const brief = () => ({
   ],
   preferences: {
     calendar: true,
-    email: false,
+    email,
     git: false,
     quietStart: 1320,
     quietEnd: 480,
@@ -71,6 +76,13 @@ const brief = () => ({
 
 Object.assign(dom, {
   api: {
+    mexericaMail: async (_user: string, _team: string, op: MailOp) => {
+      if (op.kind === 'state') return { active: true, mail: { followUps: followUpsAvailable } }
+      assert.equal(op.kind, 'followUps')
+      assert.equal(op.body.action, 'list')
+
+      return { items: commitments }
+    },
     mexericaBerga: (_team: string, op: BergaOperation): Promise<BergaResponse> => {
       calls.push(op)
       if (refuse && op.kind !== 'brief') return Promise.resolve(refuse)
@@ -97,6 +109,9 @@ beforeEach(() => {
   saved = true
   extra = {}
   refuse = undefined
+  email = false
+  followUpsAvailable = true
+  commitments = []
   dom.document.body.innerHTML = ''
 })
 
@@ -139,6 +154,40 @@ test('quiet hours are minutes after midnight, every half hour plus the saved one
   assert.ok(options.some((option) => option.value === '1320' && option.label === '22:00'))
   assert.ok(options.some((option) => option.value === '1325' && option.label === '22:05'))
   assert.equal(options.length, 49)
+})
+
+test('written notice replies ask about the subject and require a distinct confirmation', async () => {
+  const id = 's.mail.n1'
+  const revision = 'f'.repeat(64)
+  const token = '15779a96-1ac8-4f4f-9b0e-a1be2e6df213'
+
+  extra = {
+    items: [{ id, title: 'New mail', answers: ['never'], replyRevision: revision }],
+  }
+  const panel = await render(BriefPanel)
+  const text = () => panel.container.textContent ?? ''
+
+  await panel.press('Reply')
+  const input = panel.container.querySelector('input')
+
+  assert.equal(dom.document.activeElement, input)
+  assert.ok(input)
+  extra.noticeReply = { status: 'confirm', token, subject: { kind: 'mail', name: 'Newsletter' } }
+  const inputSetter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+  assert.ok(inputSetter)
+  await act(() => {
+    inputSetter.call(input, "I don't want this")
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  await panel.press('Send reply')
+  assert.deepEqual(calls.at(-1), { kind: 'noticeReply', id, revision, text: "I don't want this" })
+  assert.match(text(), /Stop showing optional notices about Email · Newsletter/)
+  assert.ok(calls.every(({ kind }) => kind !== 'confirmNoticeReply'))
+  await panel.press('Cancel')
+  assert.deepEqual(calls.at(-1), { kind: 'confirmNoticeReply', id, token, accept: false })
+  assert.equal(dom.document.activeElement, panel.find('Reply'))
+  await panel.unmount()
 })
 
 test('notices show what was checked, mark it opened and open the conversation', async () => {
@@ -347,4 +396,48 @@ test('without a connection an answer fails at once, and a notice opened is told 
   )
   queryClient.unmount()
   await panel.unmount()
+})
+
+test('the Tower shows commitments without a conflicting empty notice', async () => {
+  email = true
+  extra = { items: [] }
+  commitments = [
+    {
+      accountId: 'account',
+      address: 'me@example.org',
+      messageId: 'message',
+      version: 'v1',
+      mode: 'reply',
+      state: 'scheduled',
+      dueAt: '2031-01-01T12:00:00Z',
+      nextAt: '2031-01-01T12:00:00Z',
+      timeZone: 'UTC',
+    },
+  ]
+  const panel = await render(BriefPanel)
+
+  await settle()
+  assert.match(panel.container.textContent ?? '', /Email commitments/)
+  assert.match(panel.container.textContent ?? '', /Waiting for a response/)
+  assert.doesNotMatch(panel.container.textContent ?? '', /Nothing new for you/)
+  await panel.unmount()
+
+  queryClient.clear()
+  commitments = []
+  const empty = await render(BriefPanel)
+
+  await settle()
+  assert.match(empty.container.textContent ?? '', /No email follow-ups/)
+  assert.doesNotMatch(empty.container.textContent ?? '', /Nothing new for you/)
+  await empty.unmount()
+
+  queryClient.clear()
+  followUpsAvailable = false
+
+  const unavailable = await render(BriefPanel)
+
+  await settle()
+  assert.match(unavailable.container.textContent ?? '', /Nothing new for you/)
+  assert.doesNotMatch(unavailable.container.textContent ?? '', /Email commitments/)
+  await unavailable.unmount()
 })

@@ -10,6 +10,7 @@ import { uniqueUsername } from '@/lib/identity/auth'
 import { discoverOidc, verifyOidcIdToken } from '@/lib/identity/oidc'
 import { mapUser, users } from '@/lib/identity/shared'
 import { safeEqualStr } from '@/lib/oauth/tokens'
+import { keepAppleGrant, ownAppleGrant } from '@/mexerica/apple-grants'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertGoogleMaySignUp } from '@/mexerica/google-signup'
 import { importedProfileName, publicationReviewEnabled } from '@/mexerica/publication-review/names'
@@ -155,7 +156,7 @@ export async function exchangeSocialCode(
     }),
     signal: AbortSignal.timeout(10_000),
   })
-  const result = (await response.json()) as { id_token?: string }
+  const result = (await response.json()) as { id_token?: string; refresh_token?: string }
 
   if (!response.ok || typeof result.id_token !== 'string')
     throw new AppError(
@@ -215,12 +216,16 @@ export async function exchangeSocialCode(
   )
     throw new AppError(401, 'invalid_identity', 'Invalid provider signature')
 
-  return validateClaims(
+  const claims = validateClaims(
     JSON.parse(Buffer.from(payloadPart, 'base64url').toString()),
     settings.issuer,
     settings.clientId,
     nonce,
   )
+
+  if (provider === 'apple') await keepAppleGrant(claims.sub, result.refresh_token)
+
+  return claims
 }
 
 export const SOCIAL_ID_FIELDS = { google: 'googleID', apple: 'appleID', oidc: 'oidcID' } as const
@@ -273,6 +278,8 @@ export async function signInSocial(provider: SocialProvider, claims: SocialClaim
         )
     }
   }
+
+  if (provider === 'apple') await ownAppleGrant(claims.sub, user._id.toHexString())
 
   return { user: mapUser(user) }
 }

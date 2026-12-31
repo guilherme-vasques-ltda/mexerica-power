@@ -150,6 +150,37 @@ test('filters rows case-insensitively and paginates in chunks of 50', () => {
   assert.equal(page3.end, 125)
 })
 
+test('finds accented names and links with plain or pasted text and preserves original cells', () => {
+  const rows = [
+    {
+      ...ROWS[0]!,
+      name: 'São Paulo',
+      doc: { label: 'Condição de entrega', url: 'https://docs.example.com/ship' },
+    },
+    { ...ROWS[1]!, name: 'Sa\u0303o Bento' },
+    ROWS[2]!,
+  ]
+  const filter = (query: string) => filterDataTableRows(rows, COLUMNS, query, 'BRL', 'pt-BR')
+
+  for (const query of [
+    ' SAO PAULO ',
+    'Sa\u0303o Paulo',
+    'condicao',
+    '/ship',
+    '1.250,50',
+    '1250.5',
+  ]) {
+    assert.deepEqual(filter(query), [rows[0]])
+  }
+  assert.deepEqual(filter('São Bento'), [rows[1]])
+  assert.deepEqual(filter('  '), rows)
+
+  const csv = exportDataTable(COLUMNS, filter('sao'), 'csv', 'BRL', 'pt-BR')
+
+  assert.match(csv, /São Paulo/)
+  assert.match(csv, /Sa\u0303o Bento/)
+})
+
 test('CSV export neutralizes formula prefixes and keeps raw unformatted numbers', () => {
   const csv = exportDataTable(COLUMNS, ROWS, 'csv', 'BRL', 'pt-BR')
 

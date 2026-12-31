@@ -3,6 +3,10 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { packageKey, requiredMethodShape } from '../bot-packages/required-method'
+
+import { deadlineRef } from './deadline-reference'
+import { validTimeZone } from './brief-policy'
 import { untilShape } from './until/types'
 
 export const noEdit = z.object({ label: z.string().max(200).optional() }).strict()
@@ -15,6 +19,11 @@ const step = z
   })
   .strict()
 const delegation = step.extend({
+  projectDeadline: deadlineRef
+    .optional()
+    .describe(
+      'Only when the owner asks you to use a confirmed two-draft check. Use the same projectId, decisionId and version from the live decision card on exactly two independent steps for the two draft authors. Do not include decision text in the prompt. The server supplies just the approved deadline.',
+    ),
   model: text(500).optional(),
   runtimeId: text(256).optional(),
   effort: text(100).optional(),
@@ -25,27 +34,50 @@ const delegation = step.extend({
     .describe('Zero-based indices of earlier steps whose result is needed.'),
 })
 
-const plainRequest = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
-const repeatingRequest = noEdit.extend({
-  steps: z
-    .array(
-      delegation.extend({
-        until: untilShape
-          .optional()
-          .describe(
-            'Repeats this step until every check of an existing GitHub pull request passes. The server reads GitHub itself. All three limits are required: use the ones the owner gave, or ask.',
-          ),
-      }),
-    )
-    .min(1)
-    .max(6),
+const repeating = delegation.extend({
+  until: untilShape
+    .optional()
+    .describe(
+      'Repeats this step until every check of an existing GitHub pull request passes. The server reads GitHub itself. All three limits are required: use the ones the owner gave, or ask.',
+    ),
 })
+const allSteps = repeating.extend({ method: requiredMethodShape.optional() })
+const all = noEdit.extend({ steps: z.array(allSteps).min(1).max(6) })
 
-/** `until` is offered only where the server has it on. */
-export const request = (): typeof repeatingRequest =>
-  config.mexericaBergaUntil
-    ? repeatingRequest
-    : (plainRequest as unknown as typeof repeatingRequest)
+export function request(): typeof all {
+  const shape = config.mexericaBergaUntil ? repeating : delegation
+  const offered = config.mexericaBergaRequiredMethod
+    ? shape.extend({ method: requiredMethodShape.optional() })
+    : shape
+
+  return noEdit.extend({ steps: z.array(offered).min(1).max(6) }) as unknown as typeof all
+}
+
+export const methodAction = z.discriminatedUnion('action', [
+  z
+    .object({
+      action: z.literal('inspect'),
+      botId: text(128),
+      skill: packageKey,
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('recheck'),
+      requestId: text(128),
+      step: z.number().int().min(0).max(5),
+      receipt: z.uuid(),
+      acceptRevision: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          'Only when the owner explicitly agreed to the reported replacement version of the method.',
+        ),
+    })
+    .strict(),
+])
 export const proposedBot = noEdit.extend({
   name: text(80),
   role: text(1500),
@@ -54,3 +86,19 @@ export const proposedBot = noEdit.extend({
 })
 export const consult = noEdit.extend(step.shape)
 export const stop = noEdit.extend({ requestId: text(128) })
+
+export const emailFollowUp = z
+  .object({
+    action: z.enum(['list', 'prepare']),
+    mode: z.enum(['mine', 'reply', 'approval']).optional(),
+    localTime: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
+      .optional(),
+    timeZone: z.string().max(80).refine(validTimeZone).optional(),
+    reference: z
+      .string()
+      .regex(/^\d{1,16}$/u)
+      .optional(),
+  })
+  .strict()

@@ -51,6 +51,11 @@ final class ChatSession {
     private(set) var fromDevice = false
     /// Mexerica (MEP-725): the server could not be read, so a send over the kept read waits on this device.
     private(set) var readFailed = false
+    /// Mexerica: on screen are only the words this device kept, and the server could not be read.
+    var showsOnlyWords: Bool { fromDevice && readFailed && cut }
+    private var cut = false
+    /// Mexerica: nothing of it is kept here, so it opens once the connection is back.
+    private var waitsForConnection = false
     private(set) var loadError: String?
     /// The user asked for the stream to stop; suppresses error copy.
     private(set) var stoppedByUser = false
@@ -417,6 +422,7 @@ final class ChatSession {
         // The chat opens on its last read, as a messaging app does; `load()` reads it again.
         if let cached = NuphosAPI.cachedConversationDetail(token: token, sessionId: sessionId) {
             adopt(cached)
+            cut = cached.mexericaCut
             messages = cached.messages
             loaded = true
             fromDevice = true
@@ -471,6 +477,7 @@ final class ChatSession {
             try Task.checkCancellation()
             if let shown, streaming || signature() != shown { return }
             loadError = nil
+            waitsForConnection = false
             fromDevice = false
             serverTail = ServerTail(detail)
             adopt(detail)
@@ -507,8 +514,16 @@ final class ChatSession {
         } catch {
             // A failed reread keeps the transcript already shown.
             readFailed = !Task.isCancelled
+            // Except one only this device still has, of a chat the server refuses.
+            if fromDevice, NuphosAPI.refusesChat(error) {
+                fromDevice = false
+                loaded = false
+                messages = []
+                lastSyncedSignature = signature()
+            }
             guard !loaded, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
-            loadError = error.localizedDescription
+            loadError = KeptChats.unread(error)
+            waitsForConnection = KeptChats.needsConnection(error)
             loaded = true
         }
     }
@@ -613,7 +628,7 @@ final class ChatSession {
         // Mexerica (MEP-725): on disk before it goes, under the id every try uses.
         var message = ChatMessage(role: .user, parts: parts)
         let kept = keepCopy(message, submission)
-        let streamId = kept ? message.id : newId()
+        let streamId = kept ? KeptSend.turnId(message.id) : newId()
         let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: action)
         sending?.task = Task {
             do {
@@ -925,7 +940,7 @@ final class ChatSession {
     private func dispatch(_ text: String) async {
         let message = ChatMessage.user(text)
         let submission = ComposerSubmission(text: text, attachments: [])
-        let streamId = keepCopy(message, submission) ? message.id : newId()
+        let streamId = keepCopy(message, submission) ? KeptSend.turnId(message.id) : newId()
         let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: .send)
         await dispatch(message, title: text, submission: submission, streamId: streamId, timing: timing)
     }
@@ -1337,6 +1352,11 @@ final class ChatSession {
 
     private func adoptTranscript(from detail: AgentConversationDetail, observedAt: TimeInterval) {
         serverTail = ServerTail(detail)
+        // Mexerica: what this device kept is only words, so the server's messages replace it whole.
+        if fromDevice {
+            rewound = true
+            if detail.messages.isEmpty { messages = []; baseIndex = 0 }
+        }
         fromDevice = false
         followRewinds(detail)
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
@@ -1428,6 +1448,7 @@ final class ChatSession {
         if !isNew { Task { await turnPause.read() } }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(3))
+            if waitsForConnection, !Task.isCancelled { await load() }
             guard !Task.isCancelled, loaded, loadError == nil, !messages.isEmpty, !submitting else { continue }
             Task { await turnPause.read(olderThan: TurnPauses.sessionLifetime) }
             let observedAt = ProcessInfo.processInfo.systemUptime
@@ -1437,7 +1458,7 @@ final class ChatSession {
             // tail (hundreds of KB, decoded on the main thread) is read only
             // when the conversation moved or a run is live.
             guard let head = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId, tail: 1, displayed: false) else { continue }
-            let moved = (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail || rewound || rewinder.differs(from: head.rewinds)
+            let moved = fromDevice || (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail || rewound || rewinder.differs(from: head.rewinds)
             guard let detail = moved ? try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) : head else { continue }
             guard !Task.isCancelled else { return }
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
@@ -1910,7 +1931,7 @@ final class ChatSession {
     }
 
     func syncTranscriptNow() async {
-        guard ownsChat, !messages.isEmpty, !transcriptOwnedByServer else { return }
+        guard ownsChat, !fromDevice, !messages.isEmpty, !transcriptOwnedByServer else { return }
         // The server keeps its first `baseIndex` messages and makes the rest what's
         // sent, so writing this list back would delete a message this app can't read.
         guard !messages.contains(where: \.isUnreadable) else { return }

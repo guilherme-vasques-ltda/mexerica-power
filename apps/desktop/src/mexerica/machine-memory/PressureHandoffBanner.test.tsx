@@ -22,6 +22,16 @@ mock.module('../../components/ui/toast', () => ({
   },
 }))
 
+const cachesAsked: string[] = []
+
+mock.module('../../views/settings/ComputerNotices', () => ({
+  ClearCachesConfirm: ({ device, open }: { device: AgentDevice; open: boolean }) => {
+    if (open) cachesAsked.push(device.label)
+
+    return null
+  },
+}))
+
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
@@ -164,6 +174,8 @@ test('shows info-only notice without move button when no healthy target exists',
   })
 
   assert.match(view.container.textContent ?? '', /No other healthy machine/)
+  // Where the open details of an Agent end, so they never cover it in a narrow window.
+  assert.ok(view.container.querySelector('[role=region][data-composer-overlay]'))
   assert.equal(findButton(view.container, 'Move to'), undefined)
   await view.unmount()
 })
@@ -197,6 +209,47 @@ test('offers one-click move to healthy target without auto-migrating on render',
   })
   assert.deepEqual(calls, [['rt-b', 'owner']])
   await view.unmount()
+})
+
+test('a cloud computer you manage offers to free its full disk beside the move', async () => {
+  const full = (over: Partial<AgentDevice>) =>
+    makeDevice({
+      label: 'Cloud A',
+      metrics: { ...makeDevice().metrics!, disk: { used: 93 * GB, total: 100 * GB } },
+      box: { provider: 'instabox', state: 'running' } as unknown as AgentDevice['box'],
+      ...over,
+    })
+  const show = (device: AgentDevice) =>
+    mount({
+      active: true,
+      sessionId: 's-free',
+      device,
+      devices: [device, healthyDevice()],
+      runtimeControl: {
+        sessionId: 's-free',
+        teamId: 'team',
+        value: { id: 'rt-a', provider: 'claude-code', label: 'A' },
+        options: [runtime('rt-a', 'mac-a', 'Cloud A'), runtime('rt-b', 'mac-b', 'Mac B')],
+        onSelect: () => {},
+      } as RuntimeControl,
+    })
+  const managed = await show(full({ access: 'owner' }))
+
+  assert.ok(findButton(managed.container, 'Move to Mac B'))
+  const free = findButton(managed.container, 'Free space')
+
+  assert.ok(free)
+  await act(() => {
+    free.click()
+  })
+  assert.equal(cachesAsked.at(-1), 'Cloud A')
+  await managed.unmount()
+
+  const shared = await show(full({ access: 'use' }))
+
+  assert.ok(findButton(shared.container, 'Move to Mac B'))
+  assert.equal(findButton(shared.container, 'Free space'), undefined)
+  await shared.unmount()
 })
 
 test('requires explicit confirmation before moving when local files are unsynced', async () => {

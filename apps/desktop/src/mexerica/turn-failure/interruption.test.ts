@@ -51,3 +51,47 @@ test('OpenCode that did not open gets a next step, never its own output', () => 
     said,
   )
 })
+
+test('a failure the person can fix says how, never the server’s English', () => {
+  assert.equal(
+    interruptionText(
+      "This computer couldn't reach the model provider's API. Check its network, proxy or VPN, then resend your message.",
+    ),
+    'Este computador não conseguiu falar com o provedor do modelo. Confira a internet, o proxy ou a VPN dele e envie sua mensagem de novo.',
+  )
+  assert.match(
+    interruptionText(
+      'This conversation is too long for the model. Start a new Task, or switch to a model with a larger context.',
+    ) ?? '',
+    /Comece uma nova/u,
+  )
+  assert.match(
+    interruptionText(
+      "This model isn't available through the agent's current API endpoint or key. Pick another model, or check the endpoint's model list.",
+    ) ?? '',
+    /Escolha outro modelo/u,
+  )
+})
+
+test('an outdated app names its computer and how to update it', () => {
+  const failed = 'The agent failed before it could answer. Nuphos Desktop on '
+
+  assert.match(
+    interruptionText(
+      `${failed}Mac da Ana is out of date. The downloaded update is ready. Quit Nuphos fully (⌘Q on a Mac) and reopen it to install it. If it doesn't close, quit it again.`,
+    ) ?? '',
+    /Mac da Ana está desatualizado.*Feche o .* por completo nele/u,
+  )
+  assert.match(
+    interruptionText(
+      `${failed}Mac da Ana is out of date. Open Settings → Updates to get the update, then quit Nuphos fully (⌘Q on a Mac) and reopen it. If it doesn't close, quit it again.`,
+    ) ?? '',
+    /deixe a atualização baixar/u,
+  )
+  assert.match(
+    interruptionText(
+      `**Agent Output** fail.\n\nNuphos on this computer is out of date. Update it there, then try again.`,
+    ) ?? '',
+    /Atualize nele/u,
+  )
+})

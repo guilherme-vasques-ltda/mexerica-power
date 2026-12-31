@@ -59,9 +59,13 @@ type SelectableAgent = NamedAgent & {
   provider?: string
 }
 
+/** What an agent out of reach is called: one with a reason is on a connected computer. */
+export const awayWord = (local: { agentUnavailable?: boolean } | undefined) =>
+  local?.agentUnavailable ? t('Unavailable') : t('Offline')
+
 /** Why an agent cannot take a turn now: listed greyed out with this, never chosen. */
 export function unavailable(agent: NamedAgent): string | null {
-  if (agent.local?.online === false) return t('Offline')
+  if (agent.local?.online === false) return awayWord(agent.local)
   if (agent.local?.signedIn === false) return t('Signed out')
 
   return null
@@ -75,6 +79,17 @@ function listable(agent: SelectableAgent): boolean {
 export function usable(agent: SelectableAgent): boolean {
   return listable(agent) && !unavailable(agent)
 }
+
+/**
+ * On an instabox Box that is not connected: a message wakes it, so it can start a conversation.
+ * One with a reason is connected, so there is nothing to wake.
+ */
+export const pausedOnBox = (local: LocalRuntimeSummary | undefined): boolean =>
+  local?.online === false && !local.agentUnavailable && local.box?.provider === 'instabox'
+
+/** Whether a new conversation's first message can go to this agent, waking its Box if needed. */
+export const startable = (agent: SelectableAgent): boolean =>
+  usable(agent) || (listable(agent) && pausedOnBox(agent.local) && agent.local?.signedIn !== false)
 
 /** The picker lists these; the unavailable ones it shows but does not offer. */
 export function listedAgents<T extends SelectableAgent>(agents: readonly T[]): T[] {
@@ -112,6 +127,22 @@ export function defaultAgent<T extends SelectableAgent & { id: string }>(
   }
 
   return best
+}
+
+/**
+ * The agent on a paused Box a new chat starts on: the last one picked, or any when nothing is on.
+ * Someone's other computer that is on never stands in silently for the Box they picked.
+ */
+export function pausedBoxAgent<T extends SelectableAgent & { id: string; deletion?: unknown }>(
+  agents: readonly T[],
+  lastPickedId: string | undefined,
+): T | undefined {
+  const paused = agents.filter(
+    (agent) => !agent.deletion && startable(agent) && pausedOnBox(agent.local),
+  )
+  const last = paused.find((agent) => agent.id === lastPickedId)
+
+  return last ?? (agents.some(usable) ? undefined : paused[0])
 }
 
 /** The agent a new chat starts on: the last one picked while it can still run, else the default. */

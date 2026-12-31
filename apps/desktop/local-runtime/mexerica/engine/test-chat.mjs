@@ -163,6 +163,19 @@ async function chat(t, file, kind, scenario) {
       body.tools.map((tool) => tool.name ?? tool.function.name),
       Object.keys(actions),
     )
+    const actionCase = scenario?.action
+    if (actionCase) {
+      if (providerRequests === 1 && actionCase.prior)
+        return speak(res, anth, 'channel_read', false, actions.channel_read, actionCase.first)
+      if (actionCase.first || (actionCase.correctField && providerRequests === 3)) {
+        if (actionCase.correctField) {
+          const parts = body.messages.flatMap(({ content }) => content)
+          assert.ok(parts.some((part) => part?.type === 'tool_result' && part.is_error === true))
+        }
+        return speak(res, anth)
+      }
+      return speak(res, anth, 'channel_post', false, actionCase.input, actionCase)
+    }
     if (checkRefusals && !models) {
       // A malformed argument and a declined call must both leave this turn usable.
       assert.ok(!raw.includes('internal refusal details'))
@@ -221,6 +234,28 @@ async function chat(t, file, kind, scenario) {
   }
   const result = await client.call('session/prompt', message(sessionId, 'chat ' + channelId, meta))
   if (failed) throw failed
+  if (scenario?.action) {
+    const { prior, correctField, first } = scenario.action
+    if (correctField || first) {
+      assert.deepEqual(result.result, { stopReason: 'end_turn' })
+      assert.equal(result.error, undefined)
+    } else {
+      assert.equal(result.result, undefined)
+      const warning = prior
+        ? ' An earlier action may already have run. Check the conversation before sending again.'
+        : ''
+      assert.deepEqual(result.error, {
+        code: -32003,
+        message: `The AI returned an incomplete or invalid action.${warning}`,
+        data: { kind: prior ? 'invalid_messages_action_after_tool' : 'invalid_messages_action' },
+      })
+    }
+    assert.equal(providerRequests, correctField ? 3 : prior ? 2 : 1)
+    assert.equal(calls, prior ? 1 : 0)
+    assert.ok(watch.clean(JSON.stringify(client.updates)))
+    watch.verify()
+    return
+  }
   assert.deepEqual(result.result, { stopReason: 'end_turn' })
   assert.equal(calls, 4)
   assert.equal(models, 5)
@@ -256,6 +291,36 @@ async function chat(t, file, kind, scenario) {
 export const flowTimeout = process.platform === 'darwin' && process.arch === 'x64' ? 180000 : 30000
 
 export function chatSessions(file) {
+  for (const action of [
+    { label: 'fails once for truncated JSON', input: '{"channelId":"example","text":"hi"' },
+    { label: 'fails once if the stream cuts mid-action', input: actions.channel_post, stop: null },
+    {
+      label: 'fails once if the token limit cuts the action',
+      input: actions.channel_post,
+      stop: 'max_tokens',
+    },
+    {
+      label: 'fails once on provider schema failure',
+      input: actions.channel_post,
+      stop: 'schema_enforcement_failed',
+    },
+    { label: 'warns about a prior action on failure', prior: true, input: '{"text":"short"' },
+    {
+      label: 'can recover from a missing field after a valid action',
+      prior: true,
+      input: { channelId },
+      correctField: true,
+    },
+    {
+      label: 'accepts end_turn and a late block close from a compatible service',
+      prior: true,
+      first: { stop: 'end_turn', lateBlock: true },
+    },
+  ])
+    test(`Messages ${action.label}`, { timeout: flowTimeout }, (t) =>
+      chat(t, file, 'direct', { protocol: 'anthropic-messages', action }),
+    )
+
   for (const kind of ['direct', 'card', 'managed'])
     test(
       'ACP ' + kind + ' streams with exactly four text actions and a credential renewal',

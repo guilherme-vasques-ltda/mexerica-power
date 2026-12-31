@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 620] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 640] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -11,8 +11,10 @@ import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
 import { isWindowInput, keyOf } from './live-keys.ts'
+import { unreadName } from './step-name.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
+import { tabOf } from './step-tab.ts'
 
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
@@ -191,10 +193,10 @@ export function createSkybergaRuntime(options: Options) {
     return (guard?.isAvailable() ? guard : launchGuard()).recover()
   }
 
-  function checkCapture(grant: SkybergaGrant) {
+  function checkCapture(grant: SkybergaGrant, seen?: Surface | null) {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.capture(grant) : denied
+    return options.grantAllowed(grant) ? gate.capture(grant, seen) : denied
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
@@ -316,6 +318,7 @@ export function createSkybergaRuntime(options: Options) {
     capturePointing: options.capturePointing,
     previewLost: options.previewLost,
     confirmCrop: options.confirmCrop,
+    look: options.look,
     pointPinCapture: options.pointPinCapture,
     pointReplyActions: {
       copy:
@@ -466,32 +469,44 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   /** Whether a Live key may go to the front window, by the rules for typed text. */
-  function checkKey(grant: SkybergaGrant, keys: string, target: PointWindow): CuaGateResult {
+  function checkKey(
+    grant: SkybergaGrant,
+    keys: string,
+    target: PointWindow,
+    seen?: Surface | null,
+  ): CuaGateResult {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.key(grant, keys, target) : denied
+    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen) : denied
   }
 
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
     input: WindowInput,
-    target: PointWindow,
+    target: PointWindow & import('./step-tab.ts').TabWatch,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
-    const allowed = () =>
-      !signal.aborted &&
-      isExecutionMode(grant.mode) &&
-      (input.action === 'live_keys' || input.action === 'menu'
-        ? checkKey(grant, keyOf(input)!, target)
-        : checkCapture(grant)
-      ).kind === 'allowed'
+    /** Every rule again over a new look, which does not hold the process. */
+    const allowed = async () => {
+      if (signal.aborted || !isExecutionMode(grant.mode)) return false
+      const seen = options.probe && (await options.probe(signal))
+      const keys = keyOf(input)
+
+      return (
+        !signal.aborted &&
+        // A step's key asks about its tab with every look, the last one right before the key.
+        !target.moved?.(tabOf(seen)) &&
+        (keys ? checkKey(grant, keys, target, seen) : checkCapture(grant, seen)).kind === 'allowed'
+      )
+    }
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
-    // The caller waits before it reads the locks: a wait in here would outlast them.
-    if (controller.sharedInput.active() || !allowed()) return 'refused'
+    // Every look below waits, so what may change meanwhile is read again after each one.
+    if (controller.sharedInput.active() || !(await allowed())) return 'refused'
+    if (controller.sharedInput.active() || activeExecutor) return 'refused'
     const clearPrevious = controller.clearOnNextInput()
     const keys = keyOf(input)
     const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
@@ -500,7 +515,7 @@ export function createSkybergaRuntime(options: Options) {
     if (!pending) return 'refused'
     const eventTag = pending.eventTag
 
-    if (eventTag === undefined || activeExecutor || !allowed()) {
+    if (eventTag === undefined || !(await allowed()) || activeExecutor) {
       pending.discard()
 
       return 'refused'
@@ -515,7 +530,12 @@ export function createSkybergaRuntime(options: Options) {
     }
 
     armed = await watchdog.arm(grant, pending.child, eventTag, true, target)
-    if (!armed || !allowed() || controller.sharedInput.active() || pending.canWrite?.() === false) {
+    if (
+      !armed ||
+      !(await allowed()) ||
+      controller.sharedInput.active() ||
+      pending.canWrite?.() === false
+    ) {
       await release()
 
       return 'refused'
@@ -529,7 +549,7 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && result.evidence.via) {
+    if (typeof result === 'object' && result.evidence.via && !unreadName(input, result)) {
       record(true)
       await release()
       clearPrevious()

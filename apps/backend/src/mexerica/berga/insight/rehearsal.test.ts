@@ -88,8 +88,10 @@ describe('the rehearsal', () => {
       'mexerica/berga/insight/proofs.ts',
       'mexerica/berga/insight/rehearsal.ts',
       'mexerica/berga/insight/repeat.ts',
+      'mexerica/outside-signals/addressed.ts',
       'mexerica/outside-signals/detect.ts',
       'mexerica/outside-signals/disguised.ts',
+      'mexerica/outside-signals/phrase-parts.ts',
       'mexerica/outside-signals/phrases.ts',
       'mexerica/strict-json.ts',
     ])

@@ -68,7 +68,7 @@
     <string name="mexerica_home_open_chat">打开对话</string>
     <string name="mexerica_home_toggle_failed">无法更改自动化</string>
     <string name="mexerica_home_automation_of">%1$s 的自动化</string>
-    <string name="mexerica_home_drop_here">把智能体拖到这里</string>
+    <string name="mexerica_home_drop_here">将智能体拖到这里</string>
     <string name="mexerica_home_all_in_sections">所有智能体都已在会话中</string>
     <string name="mexerica_home_rule_daily">每天 %1$s</string>
     <string name="mexerica_home_rule_weekdays">工作日 %1$s</string>

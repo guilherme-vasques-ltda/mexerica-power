@@ -9,6 +9,11 @@
 // records surface dual-emits `extra: { gene, playbook }` during the rename
 // window to keep today's wire byte-compatible.
 
+import {
+  personalMessageDraft,
+  personalMessageTask,
+} from '@/mexerica/memory-control/personal-message'
+
 import { DEFAULT_SHELF_LIFE_DAYS } from '../memory-native/freshness'
 import {
   deleteMemoryItem,
@@ -23,6 +28,7 @@ import {
   setPersonalRecall,
 } from '../memory-native/store/personal-recall'
 import { retiredPlaybooks } from '../memory-native/store/playbook-lifecycle'
+import { listPublishedGuidance } from '../memory-native/store/reads'
 import { controls } from '../memory-native/store/reviews'
 import { searchMemoryRows } from '../memory-native/store/word-search'
 import { createTeamMemoryTools } from '../memory-native/tools'
@@ -177,9 +183,34 @@ export const nativeMemoryProvider: MemoryProvider = {
 
   records: {
     controls,
+    // Loaded on use: the capture reaches areas that themselves resolve this provider.
+    captureOwnerTurn: async (message, typed) => {
+      const { captureOwnerTurn } = await import('../memory-native/store/owner-capture')
+
+      return captureOwnerTurn(message, typed)
+    },
+    personalMessage: {
+      eligible: personalMessageTask,
+      draft: personalMessageDraft,
+      save: async ({ userId, teamId, sessionId, text, messageId, fingerprint }) => {
+        const result = await createMemoryRecord({
+          scope: 'personal',
+          ownerUserId: userId,
+          teamId,
+          type: 'fact',
+          text,
+          source: 'save_memory',
+          conversationId: sessionId,
+          ownerConfirmation: { messageId, fingerprint },
+        })
+
+        return result.ok ? { memoryId: result.memoryId, existing: result.existing } : null
+      },
+    },
     shelfLifeDays: DEFAULT_SHELF_LIFE_DAYS,
     hasPersonalRecall,
     personalRecall,
+    publishedGuidance: listPublishedGuidance,
     retiredPlaybooks,
     search: searchMemoryRows,
     setPersonalRecall,

@@ -53,4 +53,5 @@
     <string name="mex_team_call">呼叫</string>
     <string name="mex_team_local_language">語言僅儲存在此裝置上。</string>
     <string name="mex_team_admin_rule">只有現任管理員可以授予管理員權限。</string>
+    <string name="mex_guest_notice">智慧體在這個聊天中時，它的擁有者可以閱讀這裡發布的內容。 在這裡它只能回覆和回應表情，不會使用擁有者的帳號、檔案或工具。</string>
 </resources>

@@ -5,13 +5,74 @@ import { failureText } from './reason.ts'
 const OPENCODE_START =
   /(?:^OpenCode could not start\.)|(?:\bStandalone server exited before reporting readiness\b)/u
 
-/** Its next step is worth saying even on a line the server gives no cause. */
-export function openCodeStartText(message: string): string | undefined {
-  return OPENCODE_START.test(message)
-    ? t(
-        'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
+const OUTDATED_DESKTOP =
+  /Nuphos Desktop on (?<computer>[^\n]{1,120}?) is out of date\. (?<ready>The downloaded update is ready\.)?/u
+
+function outdatedDesktopText(message: string): string | undefined {
+  const { computer, ready } = OUTDATED_DESKTOP.exec(message)?.groups ?? {}
+
+  if (!computer) return undefined
+  const outdated =
+    computer === 'the computer running this agent'
+      ? t('Nuphos on this computer is out of date. Update it there, then send your message again.')
+      : t('Nuphos on {box} is out of date. Bots and tasks on it may fail.', { box: computer })
+  const step = ready
+    ? t('Quit Nuphos fully on it (⌘Q on a Mac) and reopen it. If it doesn’t close, quit it again.')
+    : t(
+        'Open Nuphos on it and let the update download, then quit it fully (⌘Q on a Mac) and reopen it.',
       )
-    : undefined
+
+  return `${outdated} ${step}`
+}
+
+// The server's own sentences for a failure the person can fix, whole, so a raw error never matches.
+const NEXT_STEPS: [RegExp, () => string][] = [
+  [
+    /^The AI returned an incomplete or invalid action\.$/u,
+    () => t('The AI returned an incomplete or invalid action.'),
+  ],
+  [
+    /^The AI returned an incomplete or invalid action\. An earlier action may already have run\. Check the conversation before sending again\.$/u,
+    () =>
+      `${t('The AI returned an incomplete or invalid action.')} ${t('An earlier action may already have run. Check the conversation before sending again.')}`,
+  ],
+  [
+    /Nuphos on this computer is out of date\. Update it there, then try again\.$/u,
+    () =>
+      t('Nuphos on this computer is out of date. Update it there, then send your message again.'),
+  ],
+  [
+    OPENCODE_START,
+    () =>
+      t(
+        'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
+      ),
+  ],
+  [
+    /^This computer couldn't reach the model provider's API\./u,
+    () =>
+      t(
+        'This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.',
+      ),
+  ],
+  [
+    /^This conversation is too long for the model\./u,
+    () =>
+      t(
+        'This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.',
+      ),
+  ],
+  [
+    /^This model isn't available through the agent's current API endpoint or key\./u,
+    () => t('This model isn’t available with the current key or address. Choose another model.'),
+  ],
+]
+
+/** What the person can do about it: worth saying even on a line the server gives no cause. */
+export function nextStepText(message: string): string | undefined {
+  return (
+    outdatedDesktopText(message) ?? NEXT_STEPS.find(([pattern]) => pattern.test(message))?.[1]()
+  )
 }
 
 // The server's and the runtime's own English lines for a turn that ended without an answer or a
@@ -52,5 +113,5 @@ const LINES: [RegExp, () => string][] = [
 ]
 
 export function interruptionText(message: string): string | undefined {
-  return openCodeStartText(message) ?? LINES.find(([pattern]) => pattern.test(message))?.[1]()
+  return nextStepText(message) ?? LINES.find(([pattern]) => pattern.test(message))?.[1]()
 }

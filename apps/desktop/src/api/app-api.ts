@@ -19,7 +19,7 @@ import type {
   MacPermission,
   PastedAttachmentPayload,
 } from '../../shared/types/app-types.ts'
-import type { SkillScope } from '../../shared/types/plan-types.ts'
+import type { GithubSkillUpdateInput, SkillScope } from '../../shared/types/plan-types.ts'
 import type { MapPatch, MapContents } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
@@ -143,9 +143,6 @@ export const appApi = {
   authSignOutAllAccounts: () => window.api.authSignOutAllAccounts(),
   authEmailRequestCode: (email: string) => window.api.authEmailRequestCode(email),
   authEmailVerifyCode: (email: string, code: string) => window.api.authEmailVerifyCode(email, code),
-  analyticsIdentify: (userId: string, props?: Record<string, unknown>) =>
-    window.api.analyticsIdentify(userId, props),
-  analyticsSetTeam: (teamId: string | null) => window.api.analyticsSetTeam(teamId),
   sendDiagnostics: () => window.api.sendDiagnostics(),
   setSendDiagnostics: (send: boolean) => window.api.setSendDiagnostics(send),
   appGetVersion: () => window.api.appGetVersion(),
@@ -315,13 +312,10 @@ export const appApi = {
   teamSkillsDeleteSkill: (teamId: string, name: string, scope?: SkillScope) =>
     window.api.teamSkillsDeleteSkill(teamId, name, scope),
   teamSkillsPromote: (teamId: string, name: string) => window.api.teamSkillsPromote(teamId, name),
-  teamSkillsGithubUpdates: (teamId: string, scope?: SkillScope) =>
-    window.api.teamSkillsGithubUpdates(teamId, scope),
-  teamSkillsGithubUpdate: (
-    teamId: string,
-    input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
-    scope?: SkillScope,
-  ) => window.api.teamSkillsGithubUpdate(teamId, input, scope),
+  teamSkillsGithubUpdates: (teamId: string, scope?: SkillScope, review?: string) =>
+    window.api.teamSkillsGithubUpdates(teamId, scope, review),
+  teamSkillsGithubUpdate: (teamId: string, input: GithubSkillUpdateInput, scope?: SkillScope) =>
+    window.api.teamSkillsGithubUpdate(teamId, input, scope),
   teamSkillsGithubPreview: (teamId: string, source: string, scope?: SkillScope) =>
     window.api.teamSkillsGithubPreview(teamId, source, scope),
   teamSkillsGithubInstall: (

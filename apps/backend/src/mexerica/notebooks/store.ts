@@ -1,60 +1,26 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the notebook store plus quoted channel posts */
 import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
-import { z } from 'zod'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { redactSecrets } from '@/lib/secrets/scan'
 import { digest, lockMemoryPreferences } from '@/mexerica/memory-control/settings'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
-import { singularPortuguese } from '@/mexerica/portuguese-terms'
+import { focusedResults } from '@/mexerica/memory-question'
+import { notebookQuestion } from './question'
+import { normalize, terms } from './terms'
 
 import { audienceOffer, confirmed, unavailable, visible } from './access'
 
-import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
 import type { Grant, Resolve } from './access'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
+import type { Input, NotebookEntry } from './entry'
 
-export const inputSchema = z
-  .object({
-    kind: z.enum(['note', 'decision', 'summary', 'deadline', 'responsibility', 'pending']),
-    text: z.string().trim().min(1).max(2000),
-    expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
-  })
-  .strict()
-type Input = z.infer<typeof inputSchema>
+export { inputSchema } from './entry'
+export type { NotebookEntry } from './entry'
 type State = 'active' | 'expired' | 'forgotten'
-
-export type NotebookEntry = Pick<
-  Grant,
-  'teamId' | 'target' | 'readers' | 'invited' | 'publicEpoch' | 'source'
-> & {
-  _id: string
-  conversationObjectId?: NonNullable<Grant['conversationObjectId']>
-  authorId: string
-  editorId?: string
-  origin: 'bot' | 'human'
-  hashes: string[]
-  words: string[]
-  kind: Input['kind']
-  text: string
-  createdAt: Date
-  updatedAt: Date
-  expiresAt: Date | null
-  forgottenAt: Date | null
-  version: number
-  purged?: boolean
-  hybridVector?: HybridVector
-  /** A project's notebook (MEP-501), read by the project; "me" is sealed by the author's device. */
-  audience?: 'project' | 'me'
-  projectId?: string
-  sealed?: true
-  /** Someone else's channel post the owner copied in: data, never the owner's words. */
-  quote?: { sessionId: string; messageId: string }
-} & Partial<Record<'ciphertext' | 'nonce' | 'keyId' | 'alg', string>>
 
 export const entries = () => db().collection<NotebookEntry>('mexerica_notebook_entries')
 let ready: Promise<unknown> | undefined
@@ -66,6 +32,20 @@ export function indexes() {
     .createIndexes([
       { key: { hashes: 1 }, unique: true },
       { key: { teamId: 1, target: 1, updatedAt: -1 } },
+      {
+        key: { teamId: 1, projectId: 1, decisionSubject: 1 },
+        unique: true,
+        partialFilterExpression: {
+          kind: 'decision',
+          audience: 'project',
+          forgottenAt: null,
+          decisionSubject: { $type: 'string' },
+        },
+      },
+      {
+        key: { teamId: 1, 'deadlineCheck.approvedBy': 1, 'deadlineCheck.approvedAt': -1, _id: 1 },
+        partialFilterExpression: { 'deadlineCheck.approvedBy': { $exists: true } },
+      },
     ])
     .catch((error: unknown) => {
       ready = undefined
@@ -75,18 +55,8 @@ export function indexes() {
   return ready
 }
 
-export const normalize = (text: string) =>
-  text
-    .normalize('NFKD')
-    .replace(/[\p{Cf}\p{M}]/gu, '')
-    .toLowerCase()
-export const terms = (text: string) => [
-  ...new Set(
-    (normalize(text).match(/[\p{L}\p{N}]+/gu) ?? []).map(
-      (word) => singularPortuguese(word) ?? word,
-    ),
-  ),
-]
+export { normalize, terms } from './terms'
+
 const conflict = (): never => {
   throw new AppError(409, 'conflict', 'Duplicate, forgotten or changed notebook entry')
 }
@@ -174,20 +144,32 @@ export async function search(resolve: Resolve, query = '', state: State = 'activ
     query: state === 'active' ? query : '',
     fields: { text: 1 },
     text: (row) => row.text,
-    lexical: (filter) =>
-      entries()
-        .find(
-          { ...filter, ...(query.trim() ? { words: { $all: terms(query) } } : {}) },
-          { projection: { hybridVector: 0 } },
-        )
-        .sort({ updatedAt: -1 })
-        .limit(limit)
-        .toArray(),
+    lexical: async (filter) => {
+      const find = (condition: Filter<NotebookEntry>) =>
+        entries()
+          .find({ $and: [filter, condition] }, { projection: { hybridVector: 0 }, maxTimeMS: 3000 })
+          .sort({ updatedAt: -1 })
+          .limit(limit)
+          .toArray()
+      const literal = await find(query.trim() ? { words: { $all: terms(query) } } : {})
+
+      if (literal.length || !grant.source) return literal
+      const question = notebookQuestion(query)
+
+      return question ? find(question) : []
+    },
   })
 
   await confirmed(resolve, grant)
 
-  return found
+  // Once all requested terms match, don't fill the tool response with looser neighbours.
+  const precise =
+    grant.source && query.trim() ? found.filter((row) => row.matchedBy !== 'meaning') : []
+  const ranked = grant.source
+    ? focusedResults(query, precise.length ? precise : found, (row) => row.text)
+    : found
+
+  return ranked
     .filter((row) => state !== 'active' || !row.expiresAt || row.expiresAt.getTime() > Date.now())
     .map((row) => summary(grant, row))
 }

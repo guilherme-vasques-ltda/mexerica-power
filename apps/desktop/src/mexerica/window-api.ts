@@ -3,6 +3,7 @@
 import type { BrowserProfilesApi } from '../../shared/mexerica/browser-profiles'
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
+import type { VideoFrameWindowApi } from '../../shared/mexerica/video-frame'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
@@ -20,6 +21,7 @@ import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
+import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
@@ -28,6 +30,8 @@ import type { InstructionReviewWindowApi } from '../../shared/mexerica/instructi
 import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
+import type { KeptChatsWindowApi } from '../../shared/mexerica/kept-chats'
+import type { OpeningWindowApi } from '../../shared/mexerica/opening'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
@@ -42,6 +46,7 @@ import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silenc
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
+import type { PreviewWatchApi } from '../../shared/mexerica/preview-watch'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
@@ -156,6 +161,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = BrowserProfilesApi &
+  UsageDataWindowApi &
   SealedWindowApi &
   PluginComponentsWindowApi &
   MailWindowApi &
@@ -171,10 +177,13 @@ export type MexericaWindowApi = BrowserProfilesApi &
   ResearchWindowApi &
   OutsideCheckWindowApi &
   ImagesWindowApi &
+  VideoFrameWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
   LegalConsentWindowApi &
+  OpeningWindowApi &
+  KeptChatsWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(
@@ -190,6 +199,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
     ): Promise<{ minutes: number }>
   } & GmailReviewWindowApi &
   ShowOnScreenWindowApi &
+  PreviewWatchApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   BotInitiativeWindowApi &
@@ -402,6 +412,7 @@ type MexericaBridge = AiBridge & {
     direction?: { tone?: Tone; pace?: Pace },
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaStopLiveCallPreview(requestId: string): Promise<void>
+  mexericaVoiceRequests(sessionId: string, teamId?: string, remove?: true): Promise<unknown>
   /** Opens a call through the server; its events come back under `callKey`. */
   mexericaLiveCallStart(callKey: string, request: RelayCallRequest): Promise<void>
   mexericaLiveCallSend(callKey: string, message: RelayAppMessage): Promise<void>

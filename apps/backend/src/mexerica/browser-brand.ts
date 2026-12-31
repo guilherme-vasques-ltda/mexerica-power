@@ -27,13 +27,19 @@ export const browserCopy = {
     instructions:
       'Abra o Mexerica na área de trabalho e entre com o e-mail que recebeu o convite. Se ainda não tiver o app, peça o instalador a quem enviou o convite.',
   },
+  conversation: {
+    title: 'Abrir conversa · Mexerica',
+    heading: 'Abrindo a conversa no Mexerica…',
+    instructions:
+      'Se o app não abriu, use o botão abaixo. Você precisa ter o Mexerica instalado neste aparelho e entrar com a sua conta.',
+  },
   oauth: {
     title: 'Autorizar · Mexerica',
     heading: 'Autorizar acesso',
     appFallback: 'Um app',
     wantsAccess: (app: string) => `<b>${app}</b> quer se conectar à sua conta do Mexerica.`,
     scope: (scope: string) =>
-      `Permissão: <b>${scope}</b> — conversar com o agente do Mexerica em seu nome.`,
+      `Permissão: <b>${scope}</b> — conversar com o Agente, responder a perguntas, aprovar ações em seu nome e iniciar trabalhos que podem agir sem pedir confirmação.`,
     returnsHere: 'O código volta para um app <b>neste computador</b>.',
     returnsTo: (host: string) => `O código vai para <b>${host}</b>.`,
     unverified: 'App não verificado. Só continue se você iniciou esta conexão.',

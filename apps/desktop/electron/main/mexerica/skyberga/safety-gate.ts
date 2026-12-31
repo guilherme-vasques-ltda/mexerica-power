@@ -25,6 +25,12 @@ import {
   systemApps,
 } from './surface-policy.ts'
 import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
+import {
+  blocksBrowserWrite,
+  browserNavigationKey,
+  browserTextRisk,
+  isExecutionSurface,
+} from './browser-execution.ts'
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
@@ -53,7 +59,13 @@ export type Surface = SurfaceIdentity & {
   windowTitle: string
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
+  pageTakesExecution?: boolean
   pageTimedOut?: boolean
+  /** The helper proved this run of the app is Apple's Notes or TextEdit: its titles are the person's words. */
+  noteApp?: boolean
+  /** When its app started, and the helper's number for the tab in it, for crops. */
+  startTime?: string
+  tab?: string
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
@@ -148,12 +160,12 @@ export class SafetyGate {
     this.deps = deps
   }
   private restricted(surface: Surface) {
+    const page = isBrowserApp(surface) ? this.deps.browserPage?.(surface) : undefined
+
     return {
+      page,
       systemForbidden:
-        isOwnSurface(
-          surface,
-          isBrowserApp(surface) ? this.deps.browserPage?.(surface) : undefined,
-        ) ||
+        isOwnSurface(surface, page) ||
         surface.category !== 'ordinary' ||
         matchesProtectedApp(systemApps, surface) ||
         matchesProtectedApp(this.deps.mandatoryApps?.() ?? [], surface) ||
@@ -172,7 +184,7 @@ export class SafetyGate {
       ![secureInput, tapActive, human, surface.focused].every((value) => typeof value === 'boolean')
     )
       return null
-    const { systemForbidden, userForbidden } = this.restricted(surface)
+    const { systemForbidden, userForbidden, page } = this.restricted(surface)
 
     return {
       currentWindow: {
@@ -180,7 +192,11 @@ export class SafetyGate {
         windowId: surface.windowId,
         surfaceIdentity: surface.identity,
       },
-      targetProtected: systemForbidden || userForbidden || isTerminal(surface),
+      targetProtected:
+        systemForbidden ||
+        userForbidden ||
+        isTerminal(surface) ||
+        isExecutionSurface(surface, page),
       sensitiveInput: secureInput,
       allowed: this.deps.enabled() && tapActive && !human && surface.focused,
     }
@@ -227,11 +243,7 @@ export class SafetyGate {
     )
   }
 
-  private inspect(
-    grant: SkybergaGrant,
-    backgroundTarget?: WindowAddress,
-    seen?: Surface | null,
-  ): { kind: 'allowed'; surface: Surface } | Exclude<CuaGateResult, { kind: 'allowed' }> {
+  private inspect(grant: SkybergaGrant, backgroundTarget?: WindowAddress, seen?: Surface | null) {
     try {
       const current = this.deps.currentGrant()
 
@@ -245,13 +257,12 @@ export class SafetyGate {
 
       if (!isSurfaceIdentity(surface)) return OFFLINE
       if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
-      if (
-        (!backgroundTarget && !surface.focused) ||
-        !canCapture({ ...this.restricted(surface), secureInput, tapActive })
-      )
-        return DENIED
+      if (!backgroundTarget && !surface.focused) return DENIED
+      const { page, ...restrictions } = this.restricted(surface)
 
-      return { kind: 'allowed', surface }
+      if (!canCapture({ ...restrictions, secureInput, tapActive })) return DENIED
+
+      return { ...ALLOWED, surface, page }
     } catch {
       return OFFLINE
     }
@@ -281,14 +292,18 @@ export class SafetyGate {
       const admitted = this.inspect(value.grant, target, seen)
 
       if (admitted.kind !== 'allowed') return admitted
-      const { surface } = admitted
+      const { surface, page } = admitted
 
       if (surface.appPid !== value.target.appPid || surface.windowId !== value.target.windowId)
         return DENIED
       if (isTerminal(surface) && value.action !== 'show') return DENIED
+      if (blocksBrowserWrite(value, surface, page)) return DENIED
+      const typing = value.action === 'type_text' || value.action === 'browser_type'
+      const textRisk = page && !value.browser ? browserTextRisk : destructive
+
       if (
-        (value.action === 'type_text' || value.action === 'browser_type') &&
-        this.typedLine.isDenied(value.target, value.args.text, destructive, isShellSurface(surface))
+        typing &&
+        this.typedLine.isDenied(value.target, value.args.text, textRisk, isShellSurface(surface))
       )
         return DENIED
       if (
@@ -315,19 +330,26 @@ export class SafetyGate {
   }
 
   /** A Live key for the front window follows the same rules as text typed there. */
-  key(grant: SkybergaGrant, keys: string, target: WindowAddress): CuaGateResult {
+  key(
+    grant: SkybergaGrant,
+    keys: string,
+    target: WindowAddress,
+    seen?: Surface | null,
+  ): CuaGateResult {
     try {
-      const admitted = this.inspect(grant)
+      const admitted = this.inspect(grant, undefined, seen)
 
       if (admitted.kind !== 'allowed') return admitted
-      const { surface } = admitted
+      const { surface, page } = admitted
 
       if (surface.appPid !== target.appPid || surface.windowId !== target.windowId) return DENIED
       if (isTerminal(surface)) return isQuickShortcut(keys) ? ALLOWED : DENIED
+      if (isExecutionSurface(surface, page)) return browserNavigationKey(keys) ? ALLOWED : DENIED
       const { types } = keyEffect(keys)
+      const textRisk = page ? browserTextRisk : destructive
 
       return types !== undefined &&
-        this.typedLine.isDenied(target, types, destructive, isShellSurface(surface))
+        this.typedLine.isDenied(target, types, textRisk, isShellSurface(surface))
         ? DENIED
         : ALLOWED
     } catch {

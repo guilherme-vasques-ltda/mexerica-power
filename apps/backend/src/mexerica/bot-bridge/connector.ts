@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { claimInbox } from './consultation'
+import { pendingRooms } from './pending-rooms'
+import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
+import { requestMessageId, saveReceipts } from './receipts'
 import {
   activeClock,
   bridgeLinks,
@@ -16,12 +19,9 @@ import {
   turnActive,
   unavailable,
 } from './store'
-import { pendingRooms } from './pending-rooms'
-import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
-import { canFetch, checkout } from './turn-deadline'
-import { append, touch } from './turns'
+import { append } from './turns'
 
-import type { Grant, Link, Scope, Turn } from './store'
+import type { Grant, Scope } from './store'
 
 export async function connector(
   secret: string,
@@ -66,19 +66,17 @@ export async function connector(
         : item.kind === 'direct'),
   )
 
-  const view = async (waiting: { id: string; question: string }[]) => {
-    const rooms = room ? [] : await pendingRooms(scope, binding)
-
-    return checkInView(binding.name, owner, grant?.kind, waiting, rooms)
-  }
+  const availableRooms = () => (room ? Promise.resolve<string[]>([]) : pendingRooms(scope, binding))
 
   if (!grant)
     return room
       ? undefined
       : {
+          rooms: availableRooms,
           pull: () => null,
           reply: () => 'rejected',
-          checkIn: () => view([]),
+          checkIn: async () =>
+            checkInView(binding.name, owner, undefined, [], await availableRooms()),
         }
   const filter = () => ({
     ...live(scope),
@@ -90,75 +88,10 @@ export async function connector(
     ...filter(),
     $expr: { $and: [activeClock, turnActive(id, grant.epoch)] },
   })
-  const recordFetched = async (ids: string[]) => {
-    if (!track || !ids.length) return true
-    const saved = await bridgeLinks().updateOne(
-      {
-        ...filter(),
-        $expr: { $and: [activeClock, ...ids.map((id) => turnActive(id, grant.epoch, 'claimed'))] },
-      },
-      { $currentDate: { 'turns.$[target].fetchedAt': true } },
-      {
-        arrayFilters: [
-          { 'target.id': { $in: ids }, 'target.epoch': grant.epoch, 'target.state': 'claimed' },
-        ],
-      },
-    )
-
-    return saved.modifiedCount > 0
-  }
-
-  const claim = async () => {
-    const guard = await channelGuard(scope, grant.channel)
-    let job: Turn | undefined
-
-    await withTransaction(async (session) => {
-      job = undefined
-      await member(scope, session)
-      await touch(guard, session)
-      const current = await bridgeLinks()
-        .aggregate<Link & { mongoNow: Date }>(
-          [{ $match: filter() }, { $set: { mongoNow: '$$NOW' } }],
-          { session },
-        )
-        .next()
-
-      if (!current) return
-      const turn = current.turns.find(
-        (item) => item.epoch === grant.epoch && canFetch(item, current.mongoNow),
-      )
-
-      if (!turn) return
-      const claimed = await bridgeLinks().updateOne(
-        {
-          ...validTurn(turn.id),
-          turns: {
-            $elemMatch: { id: turn.id, state: turn.state },
-          },
-        },
-        checkout(current, turn, current.mongoNow),
-        {
-          session,
-          arrayFilters: [
-            { 'target.id': turn.id, 'target.epoch': grant.epoch, 'target.state': turn.state },
-          ],
-        },
-      )
-
-      if (claimed.matchedCount) job = turn
-    })
-    const opened = job
-
-    if (!opened || !(await bridgeLinks().findOne(validTurn(opened.id)))) return null
-    await member(scope)
-
-    return { id: opened.id, question: opened.text }
-  }
   const inbox = {
+    rooms: availableRooms,
     async pull() {
-      const job = await claim()
-
-      return job && (await recordFetched([job.id])) ? job : null
+      return (await claimInbox(scope, binding, grant, 1))[0] ?? null
     },
     async reply(id: string, text: string) {
       const guard = await channelGuard(scope, grant.channel)
@@ -184,7 +117,7 @@ export async function connector(
             },
             sentAt: new Date().toISOString(),
             replyTo: {
-              id: `bridge-request-${turn.id}`,
+              id: requestMessageId(turn.id),
               authorName: 'Mexerica',
               text: channelText(turn.text),
             },
@@ -193,7 +126,7 @@ export async function connector(
           async (session) => {
             if (await dueDeletion(scope.userId, session)) throw unavailable()
             await member(scope, session)
-            const changed = await bridgeLinks().updateOne(
+            const changed = await bridgeLinks().findOneAndUpdate(
               {
                 ...validTurn(id),
                 turns: {
@@ -210,13 +143,17 @@ export async function connector(
               },
               {
                 session,
+                returnDocument: 'after',
                 arrayFilters: [
                   { 'target.id': id, 'target.epoch': grant.epoch, 'target.state': 'claimed' },
                 ],
               },
             )
 
-            if (!changed.matchedCount) throw conflict()
+            if (!changed) throw conflict()
+            const answered = changed.turns.find((item) => item.id === id)
+
+            if (track && answered) await saveReceipts(scope, binding._id, [answered], session)
           },
           async (session) => {
             if (!(await bridgeLinks().findOne(validTurn(id), { session, projection: { _id: 1 } })))
@@ -237,18 +174,10 @@ export async function connector(
       }
     },
     async checkIn() {
-      const waiting: { id: string; question: string }[] = []
+      const rooms = await availableRooms()
+      const waiting = await claimInbox(scope, binding, grant, CHECK_IN_LIMIT)
 
-      while (waiting.length < CHECK_IN_LIMIT) {
-        const next = await claim()
-
-        if (!next) break
-        waiting.push(next)
-      }
-
-      const handedOver = await recordFetched(waiting.map(({ id }) => id))
-
-      return view(handedOver ? waiting : [])
+      return checkInView(binding.name, owner, grant.kind, waiting, rooms)
     },
   }
 
@@ -260,7 +189,7 @@ export const CHECK_IN_LIMIT = 10
 
 /**
  * Everything an external Bot needs in one call: who it is, who it answers to, the house rules and
- * every message waiting for it. The rules are ours, not the owner's text, so a message can never
+ * up to ten waiting messages. The rules are ours, not the owner's text, so a message can never
  * rewrite them.
  */
 export function checkInView(
@@ -282,7 +211,9 @@ export function checkInView(
       'A request may return after an interruption. Reuse its answer. Never repeat an outside action.',
       'Answer each request with return_directed_reply using its request_id and the same room_id if present. Keep conversations separate.',
       ...(rooms.length
-        ? ['For each pending_rooms entry, call check_in with that room_id separately.']
+        ? [
+            'For each pending_rooms entry, call check_in with that room_id separately, even if waiting is empty.',
+          ]
         : []),
     ],
     waiting: waiting.map(({ id, question }) => ({

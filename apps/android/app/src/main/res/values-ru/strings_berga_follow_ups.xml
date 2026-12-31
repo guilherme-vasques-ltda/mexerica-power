@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Обязательства в почте</string>
+    <string name="berga_no_email_follow_ups">Нет писем для отслеживания</string>
+    <string name="berga_your_reply">Ваш ответ</string>
+    <string name="berga_waiting_for_approval">Ожидание одобрения</string>
+    <string name="berga_waiting_for_response">Ожидание ответа</string>
+    <string name="berga_follow_up_paused">Отслеживание приостановлено</string>
+    <string name="berga_follow_up_unavailable">Не удалось проверить переписку.</string>
+    <string name="berga_follow_up_review">Обзор</string>
+    <string name="berga_follow_up_scheduled">Запланировано</string>
+    <string name="berga_enable_email_notices">Сначала включите почту в уведомлениях Berga.</string>
+    <string name="berga_follow_up_busy">Почта сейчас занята. Повторите через минуту.</string>
+    <string name="berga_next_check">Следующая проверка</string>
+    <string name="berga_last_check">Проверено</string>
+    <string name="berga_check_deadline">Проверить срок</string>
+</resources>

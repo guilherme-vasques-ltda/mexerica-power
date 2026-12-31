@@ -129,3 +129,64 @@ test('a Task that ended without an answer shows the line the server wrote for th
     renderToStaticMarkup(createElement(TurnInterruptedPartView, { part })).includes(message),
   )
 })
+
+test('a model that may not read this conversation shows why, and opens the model list', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const message = 'Este modelo gratuito pode usar seus dados para melhorar ou treinar a IA.'
+  const stored = {
+    type: 'turn-interrupted',
+    id: 'm2:interrupted',
+    reason: 'error',
+    message,
+    createdAt: '2026-12-31T08:00:00Z',
+    code: 'no_reply',
+    fix: 'choose_model',
+  }
+  const shown = renderToStaticMarkup(
+    createElement(TurnInterruptedPartView, { part: normalizeTurnInterruptedPart(stored)! }),
+  )
+
+  assert.ok(shown.includes(message))
+  assert.match(shown, />Choose another model</u)
+})
+
+test('a failure without a cause says its next step, and hides an unknown raw error', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const shown = (message: string) =>
+    renderToStaticMarkup(
+      createElement(TurnInterruptedPartView, {
+        part: normalizeTurnInterruptedPart({
+          type: 'turn-interrupted',
+          id: 'r3:interrupted',
+          reason: 'error',
+          message,
+          createdAt: '2026-12-29T08:00:00Z',
+        })!,
+      }),
+    )
+
+  assert.match(
+    shown('The AI returned an incomplete or invalid action.'),
+    /The AI returned an incomplete or invalid action\./u,
+  )
+  assert.match(
+    shown(
+      'The AI returned an incomplete or invalid action. An earlier action may already have run. Check the conversation before sending again.',
+    ),
+    /An earlier action may already have run\./u,
+  )
+  assert.match(
+    shown(
+      "This computer couldn't reach the model provider's API. Check its network, proxy or VPN, then resend your message.",
+    ),
+    /Check its internet, proxy or VPN/u,
+  )
+  // A computer's own name never picks another reason.
+  assert.match(
+    shown(
+      "The agent failed before it could answer. Nuphos Desktop on offline Mac is out of date. The downloaded update is ready. Quit Nuphos fully (⌘Q on a Mac) and reopen it to install it. If it doesn't close, quit it again.",
+    ),
+    /offline Mac is out of date/u,
+  )
+  assert.doesNotMatch(shown('Unable to connect to API (EPROTO)'), /EPROTO/u)
+})

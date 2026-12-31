@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
+import { deadlineOf } from '@/mexerica/agent-journal/chain'
+
 import { buildAuditEvent } from './event'
 import { toStorableJson } from './normalize'
 
@@ -17,7 +21,12 @@ export const JOURNAL_COLLECTION = 'agent_journal'
  * segments carry hashes only. payload.contentHash is what makes it trustworthy:
  * recompute-and-compare at read time.
  */
-export type JournalDoc = AuditEvent & { sessionId: string; contentHot?: JsonValue }
+export type JournalDoc = AuditEvent & {
+  sessionId: string
+  contentHot?: JsonValue
+  /** When the TTL index removes the row (AGENT_JOURNAL_RETENTION_DAYS). */
+  expiresAt?: Date
+}
 
 /** The audit event a row stores, without its storage-side extras. */
 export function eventFromDoc(doc: JournalDoc): AuditEvent {
@@ -25,6 +34,7 @@ export function eventFromDoc(doc: JournalDoc): AuditEvent {
     sessionId: _sessionId,
     _id,
     contentHot: _contentHot,
+    expiresAt: _expiresAt,
     ...event
   } = doc as JournalDoc & { _id?: unknown }
 
@@ -46,6 +56,7 @@ export async function ensureJournalIndexes(collection: Collection<JournalDoc>): 
   // exactly what a browse index should sort by.
   await collection.createIndex({ 'actor.teamId': 1, ts: -1 }, { name: 'team_ts' })
   await collection.createIndex({ 'actor.userId': 1, ts: -1 }, { name: 'user_ts' })
+  await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'expires_at_ttl' })
 }
 
 export class JournalAppendError extends Error {
@@ -118,13 +129,14 @@ export class JournalWriter {
       const sessionId = input.session.conversationId
       const tail = await this.collection.findOne(
         { sessionId },
-        { sort: { seq: -1 }, projection: { seq: 1, entryHash: 1 } },
+        { sort: { seq: -1 }, projection: { seq: 1, entryHash: 1, expiresAt: 1 } },
       )
 
+      const now = this.now()
       const event = buildAuditEvent({
         eventId: input.eventId,
         seq: (tail?.seq ?? 0) + 1,
-        ts: this.now().toISOString(),
+        ts: now.toISOString(),
         type: input.type,
         actor: input.actor,
         session: input.session,
@@ -137,6 +149,7 @@ export class JournalWriter {
           ...event,
           sessionId,
           ...(contentHot !== undefined ? { contentHot } : {}),
+          ...deadlineOf(now, config.journal.hotRetentionDays, tail?.expiresAt),
         } as JournalDoc)
 
         return { event, deduped: false }

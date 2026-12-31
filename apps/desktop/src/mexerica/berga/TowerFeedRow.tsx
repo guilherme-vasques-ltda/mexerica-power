@@ -1,5 +1,6 @@
 import clsx from 'clsx'
-import { ExternalLink, GitPullRequest, MessageSquareReply } from 'lucide-react'
+import { ExternalLink, GitPullRequest, ListTree, MessageSquareReply } from 'lucide-react'
+import { useId } from 'react'
 
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { api } from '../../api'
@@ -20,12 +21,14 @@ export type FeedRow = {
   model?: string
   /** A short note beside the title, as a request's progress. */
   note?: string
+  activity?: string
   /** Who asked for it, with their picture when the server has one. */
   requester?: { name: string; avatarUrl?: string }
   project?: string
   prs?: TowerPullRequest[]
   updatedAt: string
   onOpen?: () => void
+  onInspect?: () => void
   onAnswer?: () => void
 }
 
@@ -79,10 +82,15 @@ function Chip({ children }: { children: string }) {
 }
 
 export function TowerFeedRow({ row }: { row: FeedRow }) {
+  const activityId = useId()
+
   return (
     <li
       data-feed-row={row.key}
-      className="group relative flex h-9 items-center gap-2 rounded-lg px-2 hover:bg-state-hover"
+      className={clsx(
+        'group relative flex min-h-9 items-center gap-x-2 rounded-lg px-2 py-1 hover:bg-state-hover',
+        row.activity && 'flex-wrap',
+      )}
     >
       <Face row={row} />
       <StatusIcon status={row.status} labelled />
@@ -90,10 +98,19 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
         type="button"
         onClick={row.onOpen}
         disabled={!row.onOpen}
-        className="min-w-0 flex-1 truncate text-left text-[13px] text-primary disabled:cursor-default"
+        aria-describedby={row.activity ? activityId : undefined}
+        className="min-w-0 flex-1 truncate text-start text-[13px] text-primary disabled:cursor-default"
       >
         {row.title}
       </button>
+      {row.onInspect && (
+        <IconButton
+          size="sm"
+          label={t('View details')}
+          icon={<ListTree aria-hidden />}
+          onClick={row.onInspect}
+        />
+      )}
       {row.note && <Chip>{row.note}</Chip>}
       {row.prs?.map((pr) => (
         <button
@@ -115,6 +132,14 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
       <span className="w-16 shrink-0 text-right text-[11px] tabular-nums text-tertiary group-hover:invisible">
         {relativeTimeFromNow(row.updatedAt)}
       </span>
+      {row.activity && (
+        <span
+          id={activityId}
+          className="ms-12 mt-0.5 min-w-0 grow basis-full break-words text-[12px] tabular-nums text-secondary"
+        >
+          {row.activity}
+        </span>
+      )}
       <span
         className={clsx(
           'absolute right-2 hidden items-center gap-0.5 rounded-md bg-surface-raised group-focus-within:flex group-hover:flex',

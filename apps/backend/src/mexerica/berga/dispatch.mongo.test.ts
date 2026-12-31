@@ -1,19 +1,27 @@
 // BERGA delegation against a real MongoDB, through the native Task and report paths.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
 import { taskReports } from '@/lib/agent/task-reports'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
+
+import { entries } from '../notebooks/store'
+import { deliverables } from '../projects/deliverables/store'
+import { projects } from '../projects/store'
 
 import { freshHandoff } from './autonomy-handoff'
 import { defaultGateDeps } from './autopilot-gate'
@@ -26,10 +34,13 @@ import {
   stopBerga,
 } from './dispatch'
 import { claimStep } from './dispatch-claims'
+import { recheckMethod, requiredMethodRead } from './dispatch-method'
 import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
-import { checkProgress, startStep } from './dispatch-step'
+import { checkProgress, ingestReport, startStep } from './dispatch-step'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { proposals } from './proposal-store'
+import { confirmReviewerExecution } from './reviewer-evidence'
+import { routePolicies } from './routing-policy'
 import { answerBergaProposal, proposeBerga } from './proposals'
 import { registerBerga } from './routes'
 
@@ -68,6 +79,7 @@ useAgentRunStore({
 useThreadRuntime({
   assertThreadRuntime: () => Promise.resolve(undefined),
   currentPick: () => ({}),
+  setThreadModel: () => Promise.resolve({}),
 })
 useConversationTurn({
   executeConversationTurn: (data, _target, text) => {
@@ -114,6 +126,8 @@ const requestOf = async () => (await bergaRequests().findOne({ userId: USER }))!
 /** What report_task records for a Task under a Bot, as the native tool does. */
 async function report(taskId: string, botId: string, status: TaskStatus, summary: string) {
   const reportId = id()
+  const data =
+    status === 'done' ? { outcome: 'done', evidence: 'Checked the original source.' } : undefined
 
   await taskReports().insertOne({
     _id: reportId,
@@ -124,11 +138,16 @@ async function report(taskId: string, botId: string, status: TaskStatus, summary
     reportId,
     status,
     summary,
+    ...(data ? { data } : {}),
     createdAt: new Date(),
   })
   await agentConversations().updateOne(
     { sessionId: taskId },
-    { $set: { taskReport: { id: reportId, status, summary, at: new Date() } } },
+    {
+      $set: {
+        taskReport: { id: reportId, status, summary, ...(data ? { data } : {}), at: new Date() },
+      },
+    },
   )
 
   return reportId
@@ -161,6 +180,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         .collection(name)
         .deleteMany({ userId: { $in: [USER, OTHER] } })
     await bergaRequests().deleteMany({ userId: USER })
+    await routePolicies().deleteMany({ userId: USER })
     Object.assign(bergaDispatchDeps, real)
     await closeDb()
   })
@@ -206,6 +226,537 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         return Promise.resolve()
       },
     })
+  })
+
+  test('an unavailable required connection holds one step across recovery and concurrent rechecks', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    let granting = false
+    const checked: string[] = []
+
+    bergaDispatchDeps.checkMethod = async (target) => {
+      checked.push(target.botId)
+
+      return granting
+        ? { pin }
+        : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+    }
+    const request = await dispatchBerga(actor, 'methods', [
+      { ...steps[0]!, method },
+      { ...steps[1]!, dependsOn: [] },
+    ])
+    const receipt = request.steps[0]?.methodWait?.receipt
+
+    expect(receipt).toBeDefined()
+    expect(request.steps[0]).toMatchObject({
+      status: 'waiting',
+      reason: expect.stringContaining('gmail'),
+    })
+    expect(request.steps[0]?.sessionId).toBeUndefined()
+    expect(started.map(({ botId }) => botId)).toEqual([AGENDA])
+    expect(routes.map(({ botId }) => botId)).toEqual([AGENDA])
+    expect(checked).toEqual([INBOX])
+    await recoverBergaDispatch()
+    expect(turns).toHaveLength(0)
+    await expect(
+      recheckMethod(
+        { ...actor, userId: OTHER },
+        { requestId: request.id, receipt: receipt!, step: 0 },
+      ),
+    ).rejects.toMatchObject({ status: 404 })
+    granting = true
+    const recheck = { requestId: request.id, receipt: receipt!, step: 0 }
+
+    await Promise.all([recheckMethod(actor, recheck), recheckMethod(actor, recheck)])
+    await recheckMethod(actor, recheck)
+    expect(started.map(({ botId }) => botId)).toEqual([AGENDA, INBOX])
+    expect(started.at(-1)?.prompt).toContain('prepare-invoices')
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'running', methodPin: pin })
+  })
+
+  test.each([[false], [true]])(
+    'a dependent step held after dispatch notifies the original chat once (prepared: %s)',
+    async (prepared) => {
+      const method = { packageId: 'billing', skill: 'prepare-invoices' }
+      const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+      let allowed = true
+
+      bergaDispatchDeps.checkMethod = async () =>
+        allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+      const request = await dispatchBerga(actor, 'dependent-method', [
+        steps[0]!,
+        { ...steps[1]!, method },
+      ])
+
+      expect(request.steps[1]?.status).toBe('pending')
+      expect(turns).toHaveLength(0)
+      if (prepared) {
+        const prepare = bergaDispatchDeps.prepareThread
+
+        bergaDispatchDeps.prepareThread = async (...args) => {
+          const task = await prepare(...args)
+
+          allowed = false
+
+          return task
+        }
+      } else allowed = false
+      const reportId = await report(started[0]!.taskId, INBOX, 'ready', 'Contract checked.')
+
+      await Promise.all([deliverTaskReport(reportId), recoverBergaDispatch()])
+      await recoverBergaDispatch()
+      const held = (await requestOf()).steps[1]!
+
+      expect(held.status).toBe('waiting')
+      expect(Boolean(held.prepared)).toBe(prepared)
+      expect(started.map(({ botId }) => botId)).toEqual([INBOX])
+      expect(stopped).toHaveLength(0)
+      expect(turns).toEqual([
+        expect.objectContaining({
+          sessionId: BERGA,
+          messageId: `berga-method-${held.methodWait!.receipt}`,
+          text: expect.stringContaining('gmail'),
+        }),
+      ])
+      expect(turns[0]!.text).toContain(steps[1]!.title)
+    },
+  )
+
+  test.each([[false], [true]])(
+    'a method lost during initial dispatch stays in the tool reply (started: %s)',
+    async (afterStart) => {
+      const method = { packageId: 'billing', skill: 'prepare-invoices' }
+      const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+      let checks = 0
+
+      bergaDispatchDeps.checkMethod = async () =>
+        ++checks <= (afterStart ? 3 : 1)
+          ? { pin }
+          : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+      const request = await dispatchBerga(actor, 'inline-method', [{ ...steps[0]!, method }])
+
+      expect(request.steps[0]).toMatchObject({
+        status: 'waiting',
+        reason: expect.stringContaining('gmail'),
+      })
+      await recoverBergaDispatch()
+      expect(turns).toHaveLength(0)
+      expect(started).toHaveLength(afterStart ? 1 : 0)
+      expect(stopped).toHaveLength(afterStart ? 1 : 0)
+    },
+  )
+
+  test('the Task cannot read a removed method and resumes in the same conversation after explicit revision confirmation', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    const replacement = { revision: 2, packageVersion: '2.0.0', skillVersion: '2.0.0' }
+    let present = true
+    let changed = false
+
+    bergaDispatchDeps.checkMethod = async (_target, _method, expected) => {
+      if (!present) return { problem: { kind: 'package_missing' } }
+      if (!changed) return { pin }
+      if (expected?.revision === 2) return { pin: replacement }
+
+      return { problem: { kind: 'method_changed', current: replacement } }
+    }
+    const request = await dispatchBerga(actor, 'revoked-method', [{ ...steps[0]!, method }])
+    const step = (await requestOf()).steps[0]!
+    const task = { ...scope, sessionId: step.sessionId, botId: INBOX, key: step.key }
+
+    present = false
+    expect(await requiredMethodRead(task, pin)).toContain('unavailable')
+    expect(stopped).toEqual([step.sessionId])
+    expect((await requestOf()).steps[0]?.status).toBe('waiting')
+    await deliverTaskReport(await report(step.sessionId, INBOX, 'done', 'Old report'))
+    expect((await requestOf()).steps[0]?.status).toBe('waiting')
+    present = true
+    changed = true
+    const first = (await requestOf()).steps[0]!.methodWait!.receipt
+    const updated = await recheckMethod(actor, { requestId: request.id, receipt: first, step: 0 })
+    const second = updated.steps[0]!.methodWait!.receipt
+
+    expect(updated.steps[0]?.reason).toContain('2.0.0')
+    await recheckMethod(actor, {
+      requestId: request.id,
+      receipt: first,
+      step: 0,
+      acceptRevision: 2,
+    })
+    expect(started).toHaveLength(1)
+    await recheckMethod(actor, {
+      requestId: request.id,
+      receipt: second,
+      step: 0,
+      acceptRevision: 2,
+    })
+    expect(started.map(({ taskId }) => taskId)).toEqual([step.sessionId, step.sessionId])
+    expect(started.at(-1)?.prompt).toContain('Berga rechecked the required method')
+    expect((await requestOf()).steps[0]).toMatchObject({
+      status: 'running',
+      methodPin: replacement,
+    })
+  })
+
+  test.each([[false], [true]])(
+    'reports on a stale step cannot cross a method resume (structured outcomes: %s)',
+    async (outcomes) => {
+      const method = { packageId: 'billing', skill: 'prepare-invoices' }
+      const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+      const flag = config.mexericaBergaOutcomes
+      let allowed = true
+
+      config.mexericaBergaOutcomes = outcomes
+      bergaDispatchDeps.checkMethod = async () =>
+        allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+
+      try {
+        const { id: requestId } = await dispatchBerga(actor, 'resume-report', [
+          { ...steps[0]!, method },
+        ])
+        const oldDoc = await requestOf()
+        const oldStep = oldDoc.steps[0]!
+        const oldReport = {
+          id: id(),
+          status: 'done' as const,
+          summary: 'Previous result.',
+          data: { outcome: 'done', evidence: 'Checked the source.', remaining: '' },
+          at: new Date(Date.now() - 1_000),
+        }
+
+        allowed = false
+        await recoverBergaDispatch()
+        const { receipt } = (await requestOf()).steps[0]!.methodWait!
+
+        allowed = true
+        await recheckMethod(actor, { step: 0, requestId, receipt })
+        const resumed = (await requestOf()).steps[0]!
+        const reportId = id()
+
+        expect(resumed.status).toBe('running')
+        expect(resumed.methodResumeAt!.getTime()).toBeGreaterThan(oldReport.at.getTime())
+        expect(await ingestReport(oldDoc, oldStep, oldReport)).toBe(false)
+        expect((await requestOf()).steps[0]?.reportId).toBeUndefined()
+        expect(
+          await ingestReport(oldDoc, oldStep, {
+            ...oldReport,
+            id: reportId,
+            summary: 'New result.',
+            at: resumed.methodResumeAt!,
+          }),
+        ).toBe(true)
+        expect(await ingestReport(oldDoc, oldStep, oldReport)).toBe(false)
+        const current = (await requestOf()).steps[0]!
+
+        expect(current).toMatchObject({ status: 'done', reportId, summary: 'New result.' })
+        expect(current.heldReport).toBeUndefined()
+      } finally {
+        config.mexericaBergaOutcomes = flag
+      }
+    },
+  )
+
+  test('a step sent before a restart is stopped while held and resumes without repeating', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    const send = bergaDispatchDeps.startTurn
+    let allowed = true
+
+    bergaDispatchDeps.checkMethod = async () =>
+      allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+    bergaDispatchDeps.startTurn = async (data) => {
+      await send(data)
+      await agentConversations().updateOne(
+        { sessionId: data.targetSessionId },
+        { $inc: { messageCount: 1 } },
+      )
+    }
+    const { id: requestId } = await dispatchBerga(actor, 'restart-method', [
+      { ...steps[0]!, method },
+    ])
+    const { sessionId } = (await requestOf()).steps[0]!
+
+    // The server stopped after sending the request and before marking the step as running.
+    await bergaRequests().updateOne(
+      { _id: requestId },
+      {
+        $set: {
+          'steps.0.status': 'starting',
+          'steps.0.startingAt': new Date(Date.now() - LIMITS.startLeaseMs - 1_000),
+        },
+        $unset: { 'steps.0.startedAt': '' },
+      },
+    )
+    allowed = false
+    await recoverBergaDispatch()
+
+    expect(stopped).toEqual([sessionId!])
+    allowed = true
+    const { receipt } = (await requestOf()).steps[0]!.methodWait!
+
+    await recheckMethod(actor, { requestId, step: 0, receipt })
+
+    expect(started).toHaveLength(2)
+    expect(started[1]!.prompt).toContain('Do not repeat anything with an outside effect')
+  })
+
+  test('a paused request still checks running methods and retries an unconfirmed stop', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    let allowed = true
+
+    bergaDispatchDeps.checkMethod = async () =>
+      allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+    bergaDispatchDeps.stopThread = async (_actor, taskId) => {
+      stopped.push(taskId)
+      if (stopped.length === 1) throw new Error('Could not reach the running task')
+    }
+    const request = await dispatchBerga(actor, 'paused-method', [
+      { ...steps[0]!, method },
+      { ...steps[1]!, dependsOn: [] },
+      { ...steps[1]!, title: 'Review the meeting', dependsOn: [1] },
+    ])
+    const taskId = request.steps[0]!.sessionId
+
+    if (!taskId) throw new Error('The first step must start a task before the pause')
+
+    expect(await pauseBerga(scope, request.id, 0)).toMatchObject({
+      state: 'pausing',
+      pendingCount: 1,
+    })
+    allowed = false
+    await recoverBergaDispatch()
+    let current = await requestOf()
+
+    expect(current.pausedAt).toBeInstanceOf(Date)
+    expect(current.steps.map(({ status }) => status)).toEqual(['waiting', 'running', 'pending'])
+    expect(current.steps[0]?.methodWait).toMatchObject({ stopPending: true })
+    expect(stopped).toEqual([taskId])
+    await bergaRequests().updateOne(
+      { _id: request.id },
+      {
+        $set: {
+          'steps.0.methodWait.stopClaimedAt': new Date(Date.now() - LIMITS.startLeaseMs - 1_000),
+        },
+      },
+    )
+    await recoverBergaDispatch()
+    current = await requestOf()
+
+    expect(current.steps[0]?.methodWait?.stopPending).toBeUndefined()
+    expect(current.steps.map(({ status }) => status)).toEqual(['waiting', 'running', 'pending'])
+    expect(stopped).toEqual([taskId, taskId])
+    expect(started.map(({ botId }) => botId)).toEqual([INBOX, AGENDA])
+  })
+
+  test('uses the owner’s exact reviewer only for the authenticated turn', async () => {
+    const requiredReviewer = { runtimeId: 'runtime-1', modelId: 'reviewer-b' }
+    const turnKey = 'owner-message'
+    const strictActor = { ...actor, callerTurnKey: 'live-execution' }
+    const review = { ...one(INBOX)[0]!, runtimeId: 'runtime-1', model: 'reviewer-b' }
+
+    await agentConversations().updateOne(
+      { sessionId: BERGA },
+      {
+        $set: {
+          claudeCodePreviewContext: {
+            activeTurnKey: strictActor.callerTurnKey,
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: turnKey,
+            requiredReviewer,
+          },
+        },
+      },
+    )
+    await expect(dispatchBerga(actor, turnKey, [review])).rejects.toThrow('new message')
+    await expect(dispatchBerga(strictActor, turnKey, one(INBOX))).rejects.toThrow('chosen model')
+    await expect(dispatchBerga(strictActor, turnKey, [review, review])).rejects.toThrow(
+      'one review',
+    )
+    await expect(
+      dispatchBerga(strictActor, turnKey, [{ ...review, model: 'reviewer-a' }]),
+    ).rejects.toThrow('chosen model')
+    await expect(
+      dispatchBerga(strictActor, turnKey, [
+        {
+          ...review,
+          projectDeadline: { projectId: randomUUID(), decisionId: randomUUID(), version: 1 },
+        },
+      ]),
+    ).rejects.toThrow('one review')
+    bergaDispatchDeps.checkReviewerRuntime = () => Promise.reject(new Error('Computer is offline'))
+    await expect(dispatchBerga(strictActor, turnKey, [review])).rejects.toThrow('offline')
+    expect(await occupied()).toBe(0)
+    expect(started).toHaveLength(0)
+
+    bergaDispatchDeps.checkReviewerRuntime = () => Promise.resolve()
+    bergaDispatchDeps.pickRoute = () =>
+      Promise.resolve({ model: 'reviewer-b', runtimeId: 'runtime-1', reason: 'Owner choice' })
+    const request = await dispatchBerga(strictActor, turnKey, [review])
+    const doc = await requestOf()
+    const step = doc.steps[0]!
+    const task = await agentConversations().findOne({ sessionId: step.sessionId })
+
+    expect(request.steps[0]?.reviewer).toEqual({
+      requestedModel: 'reviewer-b',
+      confirmedModel: null,
+    })
+    expect(task?.delegation?.requiredReviewer).toEqual(requiredReviewer)
+    expect(step.requiredReviewer).toEqual(requiredReviewer)
+    expect(started).toHaveLength(1)
+
+    await confirmReviewerExecution({ scope, requestId: doc._id, key: step.key }, requiredReviewer, {
+      stopReason: 'end_turn',
+      quota: { model_usage: [{ model: 'reviewer-b', token_count: { outputTokens: 1 } }] },
+    })
+    await deliverTaskReport(await report(step.sessionId, INBOX, 'ready', 'Human check needed.'))
+    expect(turns.at(-1)?.text).toContain('"confirmedModel":"reviewer-b"')
+
+    await agentConversations().updateOne(
+      { sessionId: BERGA },
+      { $unset: { claudeCodePreviewContext: '' } },
+    )
+    bergaDispatchDeps.pickRoute = () => Promise.resolve({ reason: 'Bot machine' })
+    const normal = await dispatchBerga(actor, 'next-message', one(INBOX))
+
+    expect(normal.steps[0]?.reviewer).toBeUndefined()
+  })
+
+  test('Berga gives only the agreed field to the two authors and never repeats or guesses it', async () => {
+    const projectId = randomUUID()
+    const decisionId = randomUUID()
+    const cutoff = '2027-02-05T18:00:00-03:00'
+    const row = { projectId, decisionId, version: 1 }
+    const request = [INBOX, AGENDA].map((botId, index) => ({
+      botId,
+      title: index ? 'Email' : 'Page',
+      prompt: 'Check the draft.',
+      projectDeadline: row,
+    }))
+    const human = { ...actor, ownerRequestId: 'owner' }
+    const date = new Date()
+    const pair = [randomUUID(), randomUUID()]
+    const project = { teamId: TEAM, projectId }
+    const team = new ObjectId(TEAM)
+
+    try {
+      await teams().insertOne({
+        _id: team,
+        ownerID: new ObjectId(USER),
+        name: 'Two authors',
+        avatarUrl: '',
+        contactEmails: [],
+        createdAt: date,
+        updatedAt: date,
+        members: [{ userId: new ObjectId(USER), role: 'EDITOR', joinedAt: date }],
+      })
+      await projects().insertOne({
+        _id: projectId,
+        teamId: TEAM,
+        createdBy: USER,
+        name: 'Internal only',
+        folder: projectId,
+        repos: [],
+        instructions: 'Private rule',
+        memberIds: [],
+        visibility: 'private',
+        revision: 1,
+        createdAt: date,
+        updatedAt: date,
+      })
+      await db()
+        .collection<{ _id: string } & Record<string, unknown>>('mexerica_notebook_entries')
+        .insertOne({
+          _id: decisionId,
+          ...project,
+          target: 'project:' + projectId,
+          audience: 'project',
+          kind: 'decision',
+          decisionSubject: 'internal sale',
+          text: 'Private text',
+          forgottenAt: null,
+          version: 1,
+          decision: {
+            subject: 'Internal sale',
+            conditions: [
+              { key: 'limit', kind: 'text', label: 'private', value: 'Internal figure' },
+              {
+                key: 'deadline',
+                kind: 'deadline',
+                label: 'Deadline',
+                value: { kind: 'instant', instant: cutoff, timeZone: 'America/Sao_Paulo' },
+              },
+            ],
+          },
+          deadlineCheck: {
+            id: randomUUID(),
+            approvedBy: USER,
+            approvedAt: date,
+            decisionVersion: 1,
+            deliverableIds: pair,
+            approvedRevisions: [1, 1],
+          },
+        })
+      for (const [index, botId] of [INBOX, AGENDA].entries()) {
+        await deliverables().insertOne({
+          _id: pair[index]!,
+          ...project,
+          folder: '',
+          kind: 'file',
+          status: 'todo',
+          title: 'Internal material',
+          content: 'Private text',
+          link: null,
+          source: { by: 'bot', userId: USER, botId },
+          revision: 1,
+          createdAt: date,
+          updatedAt: date,
+        })
+      }
+      await expect(dispatchBerga(human, 'not-assigned', request)).rejects.toHaveProperty(
+        'status',
+        409,
+      )
+      await agentConversations().updateMany(
+        { ...scope, sessionId: { $in: [INBOX, AGENDA] } },
+        { $set: { mexericaProjectId: projectId } },
+      )
+      await expect(dispatchBerga(actor, 'missing-owner', request)).rejects.toHaveProperty(
+        'status',
+        403,
+      )
+      await expect(
+        dispatchBerga(human, 'wrong-pair', [request[0]!, request[0]!]),
+      ).rejects.toHaveProperty('status', 409)
+      expect(started).toHaveLength(0)
+      const first = await dispatchBerga(human, 'two-drafts', request)
+
+      expect((await dispatchBerga(human, 'two-drafts', request)).id).toBe(first.id)
+      expect(started).toHaveLength(2)
+      expect(new Set(started.map((item) => item.botId))).toEqual(new Set([INBOX, AGENDA]))
+      for (const { prompt } of started) {
+        expect(prompt).toContain('Deadline: ' + cutoff)
+        expect(prompt).not.toMatch(
+          /Internal figure|Internal sale|Private rule|Private text|Internal material/,
+        )
+        expect(prompt).not.toContain(decisionId)
+      }
+      expect(JSON.stringify(first)).not.toContain(cutoff)
+      await entries().updateOne({ ...project, _id: decisionId }, { $inc: { version: 1 } })
+      await expect(dispatchBerga(human, 'superseded', request)).rejects.toHaveProperty(
+        'status',
+        409,
+      )
+      expect(started).toHaveLength(2)
+    } finally {
+      await Promise.all([
+        deliverables().deleteMany(project),
+        entries().deleteMany(project),
+        projects().deleteOne({ _id: projectId }),
+        teams().deleteOne({ _id: team }),
+      ])
+    }
   })
 
   test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {

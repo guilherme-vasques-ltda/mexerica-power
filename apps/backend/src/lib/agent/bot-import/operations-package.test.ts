@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A complete package goes through the same import, but what it brings stays with the new Bot.
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
@@ -33,6 +34,7 @@ useAgentDb({
   },
   upsertConversationShell: (shell) => {
     created.add(shell.sessionId)
+    updates.push({ instructions: shell.instructions })
 
     return Promise.resolve()
   },
@@ -75,7 +77,6 @@ test('every element lands in the new Bot, routines off and nothing in the person
     batch,
     { digest: 'digest', manifest, files, expandedBytes: 0 },
     async () => {},
-    true,
   ).bot(manifest.bots[0]!, item, true)
 
   expect(updates).toContainEqual({ instructions: 'You help a small shop answer people.' })
@@ -86,4 +87,31 @@ test('every element lands in the new Bot, routines off and nothing in the person
   expect(installs[0]?.installed.memories).toHaveLength(2)
   expect(triggers).toMatchObject([{ name: 'Daily', enabled: false }])
   expect(personalSkills).not.toHaveBeenCalled()
+})
+
+test('import keeps explicit empty and named scopes without changing old routines', async () => {
+  const original = packageArchive().manifest.bots[0]!.schedules[0]!
+  const { manifest, files } = packageArchive({
+    bot: {
+      greeting: undefined,
+      schedules: [
+        original,
+        { ...original, key: 'public', name: 'Public', connections: [] },
+        { ...original, key: 'email', name: 'Email', connections: ['gmail'] },
+      ],
+    },
+  })
+  const batch = newImportBatch(owner, 'digest', manifest)
+
+  await importOperations(
+    batch,
+    { digest: 'digest', manifest, files, expandedBytes: 0 },
+    async () => {},
+  ).bot(manifest.bots[0]!, batch.items[0]!, true)
+
+  expect(triggers[0]).not.toHaveProperty('packageConnections')
+  expect(triggers.slice(1)).toMatchObject([
+    { name: 'Public', enabled: false, packageConnections: [] },
+    { name: 'Email', enabled: false, packageConnections: ['gmail'] },
+  ])
 })

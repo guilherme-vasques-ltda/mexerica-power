@@ -38,7 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -87,8 +87,8 @@ class SearchActions(
     val openInbox: (BotQuestion) -> Unit,
     val openMessage: (MessageHit) -> Unit,
     val openProject: (ServerProject) -> Unit = {},
-    /** Opens Berga with this in the composer, for the person to send. */
-    val askBerga: (String) -> Unit = {},
+    /** Opens the private conversation and prepares a draft for the person to review. */
+    val askBerga: suspend (String, () -> Boolean) -> BergaSearchDraft? = { _, _ -> null },
 )
 
 private sealed interface TaskResults {
@@ -100,7 +100,7 @@ private sealed interface TaskResults {
 
 /**
  * The Search tab (MEP-413): one field for Bots, jobs, projects, messages, Inbox questions and the app's own areas, with
- * filters; with nothing typed, the recent searches and conversations. What finds nothing can go to Berga.
+ * filters; with nothing typed, the recent searches and conversations. A general search can go to Berga.
  * Bots, projects, areas and questions are matched here, without accents or case; Tasks through the conversation listing's `search`, and
  * messages through the server's own search, which only looks where the person can read (MEP-1743).
  */
@@ -145,6 +145,14 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SearchFilter.entries.filter { (it != SearchFilter.Messages || messages.available) && (it != SearchFilter.Projects || projectsOffered) }.forEach { f -> Chip(filterLabel(f), filter == f) { filter = f } }
+        }
+        key(home, q, filter) {
+            BergaSearchAction(home, q.takeIf { filter == SearchFilter.All }.orEmpty(), actions.askBerga, isCurrent = { text ->
+                filter == SearchFilter.All && query.trim() == text
+            }) {
+                remember(q)
+                keyboard?.hide()
+            }
         }
         LazyColumn(Modifier.fillMaxSize()) {
             if (q.isEmpty()) {
@@ -227,7 +235,7 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                     remember(q); keyboard?.hide(); actions.openMessage(hit)
                 }
             }
-            if (shown == 0) item { Empty(q, messages.available, if (home.berga.enabled) ({ keyboard?.hide(); actions.askBerga(q) }) else null) }
+            if (shown == 0) item { Empty(q, messages.available) }
             if (messages.available && messages.indexing && (filter == SearchFilter.All || filter == SearchFilter.Messages)) item {
                 Text(stringResource(R.string.mexerica_search_indexing), Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -399,15 +407,12 @@ private fun Skeleton(fraction: Float) {
 }
 
 @Composable
-private fun Empty(query: String, messages: Boolean, askBerga: (() -> Unit)?) {
+private fun Empty(query: String, messages: Boolean) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp).testTag("mexerica-search-empty"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(painterResource(R.drawable.mexerica_home_search), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.mexerica_home_nothing), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(stringResource(if (messages) R.string.mexerica_home_nothing_body_messages else R.string.mexerica_home_nothing_body, query), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        if (askBerga != null) Button(onClick = askBerga, modifier = Modifier.heightIn(min = 48.dp).testTag("search-berga")) {
-            Text(stringResource(R.string.mexerica_look_ask_berga))
-        }
     }
 }

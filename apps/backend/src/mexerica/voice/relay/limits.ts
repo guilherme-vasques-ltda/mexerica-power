@@ -18,6 +18,9 @@ export type CallTicket = {
   sessionId: string
   /** The team the conversation was checked in, checked again when the socket opens. */
   teamId?: string
+  /** The original project and its label, resolved on the server. A moved Bot needs a new call. */
+  projectId?: string
+  destination?: string
   provider: VoiceProvider
   model: string
   voice: string

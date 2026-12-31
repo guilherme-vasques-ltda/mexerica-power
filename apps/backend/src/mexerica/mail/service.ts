@@ -25,6 +25,7 @@ import { createMailbox } from './messages'
 import { dialPublic } from './network'
 import { createOutlookConnection } from './outlook-direct'
 import { createOutlookMailbox } from './outlook-mailbox'
+import { cancelUploads } from './outlook-uploads'
 import { createOutlookSender } from './outlook-sender'
 import { runMail } from './plugin'
 import { completeSignIn, leaveDirect, startSignIn } from './sign-in/flow'
@@ -128,7 +129,8 @@ export function createMailService(
 
   return {
     ...createDraftService(mailbox, sender),
-    followUps: (scope: MailScope, action: FollowUpAction) => followUps(scope, action, connection),
+    followUps: (scope: MailScope, action: FollowUpAction) =>
+      followUps(scope, action, connection, undefined, mailbox.message),
 
     accounts: (scope: MailScope): Promise<MailAccount[]> =>
       runMail(scope, async () => views(scope, await listAccounts(scope))),
@@ -178,6 +180,7 @@ export function createMailService(
 
     remove: (scope: MailScope, id: string): Promise<void> =>
       runMail(scope, async () => {
+        await cancelUploads(scope, id, outlook)
         const removed = await removeAccount(scope, id)
 
         pool.drop(id)

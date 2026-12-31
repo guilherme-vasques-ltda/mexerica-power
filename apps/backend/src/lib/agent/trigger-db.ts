@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -33,6 +34,15 @@ export function isRetiredTriggerShape(trigger: AgentTrigger): boolean {
   return !TRIGGER_TYPES.includes(trigger.triggerType) || 'databaseAlert' in trigger
 }
 
+/** Older rows cannot tell a schedule change from any other edit. */
+export function triggerScheduleSince(
+  trigger: Pick<AgentTrigger, 'createdAt' | 'updatedAt' | 'scheduleEffectiveAt'>,
+): Date {
+  const since = trigger.scheduleEffectiveAt ?? trigger.updatedAt
+
+  return since > trigger.createdAt ? since : trigger.createdAt
+}
+
 /** Mongo selector that treats legacy triggers without a revision as zero. */
 export function triggerConfigRevisionFilter(
   revision: number,
@@ -60,6 +70,20 @@ export async function setupTriggerIndexes(): Promise<void> {
       { background: true, name: 'trigger_team_createdAt' },
     )
     await c.createIndex({ triggerType: 1, enabled: 1 }, { background: true })
+    await c.createIndex(
+      { 'reserveWait.until': 1 },
+      {
+        name: 'trigger_reserve_due',
+        partialFilterExpression: { 'reserveWait.until': { $exists: true } },
+      },
+    )
+    await c.createIndex(
+      { 'routineReconnect.dispatchAfter': 1 },
+      {
+        name: 'trigger_reconnect_dispatch',
+        partialFilterExpression: { 'routineReconnect.dispatchAfter': { $exists: true } },
+      },
+    )
     // Idempotent automation: one trigger per dedupeKey. Partial so the vast
     // majority of rows (no key) stay out of the index.
     await c.createIndex(

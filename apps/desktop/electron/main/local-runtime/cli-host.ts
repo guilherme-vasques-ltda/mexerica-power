@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { setGlobalDispatcher } from 'undici'
+
 import { MEXERICA_ENGINE_VPS_ENABLED } from '../../../src/mexerica/availability.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
@@ -21,6 +23,7 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
+import { toolPilot } from '../mexerica/tool-pilot.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
 import { probeAgentCli } from './agent-cli.ts'
@@ -49,6 +52,7 @@ import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
+import { envProxy } from './env-proxy.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
@@ -64,6 +68,10 @@ import { brandText } from '../../../src/mexerica/brand.ts'
 import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
+
+const proxy = envProxy(process.env)
+
+if (proxy) setGlobalDispatcher(proxy)
 
 const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
 const cli = process.argv[2]
@@ -148,6 +156,11 @@ if (!bundle()) {
 const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
+const pilot = toolPilot(
+  dataDir,
+  ownsMachine(deviceCredential) && !!process.env.NUPHOS_CLI_EXE && process.platform !== 'win32',
+  process.env.MEXERICA_TOOL_UPDATES,
+)
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   bundle,
   ownsMachine: ownsMachine(deviceCredential),
@@ -155,7 +168,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   nodeExecPath: process.execPath,
   backendUrl: apiUrl(),
   ...agentHostDeps(deviceCredential, vaultCli),
-  probeCli: probeAgentCli,
+  probeCli: (provider, env, home) =>
+    probeAgentCli(provider, pilot.environment(provider, env), home),
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir, userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir, userId, cli),
@@ -267,8 +281,16 @@ const macScreen = enableMacScreen(
 )
 const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
-const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, process.env, undefined, async (idle) => {
+  await pilot
+    .check(
+      async () => (await idle()) && !agentUpdates.updating(),
+      (provider) => !!controller.state().agents[provider].cli?.installed,
+      deps.userEnv,
+    )
+    .catch(() => log('Tool update deferred'))
+})
 const whatsappProgram = cliWhatsappProgram({
   enabled: () => readCliAutoInstall(dataDir).enabled,
 })

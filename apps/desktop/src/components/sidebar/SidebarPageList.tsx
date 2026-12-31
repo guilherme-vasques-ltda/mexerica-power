@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { UnreadDirections } from '../../mexerica/home/UnreadDirections'
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -35,6 +36,7 @@ export function SidebarPageList({
   onScroll,
   lifecycle,
   activePage = true,
+  sidebarVisible = true,
 }: {
   page: 0 | 1
   sections: Section[]
@@ -44,6 +46,7 @@ export function SidebarPageList({
   onScroll: UIEventHandler<HTMLElement>
   lifecycle?: SidebarLifecycle
   activePage?: boolean
+  sidebarVisible?: boolean
 }) {
   const taskList = useRef<HTMLElement | null>(null)
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -213,6 +216,7 @@ export function SidebarPageList({
               </button>
             ))}
           </div>
+          <UnreadDirections list={taskList} />
         </div>
       )}
       <nav
@@ -236,6 +240,7 @@ export function SidebarPageList({
             onItemMenu={listProps.onItemMenu}
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
+            visible={activePage && sidebarVisible}
           >
             {!capyArranged && capy}
             {content(

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { DESKTOP_STREAM_LEFT } from './backend-log.ts'
+import { DESKTOP_STREAM_LEFT, FORGOTTEN_COMPUTER_READ } from './backend-log.ts'
 import { heldMisfit } from './computer-card-fit.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
@@ -135,7 +135,10 @@ export const computerCardScenarios: Scenario[] = [
   {
     name: 'a computer card shows its desktop live, Take over hands the person its input, and I’m done hands it back and answers',
     // The card's view may ask before the computer reports the screen it just opened.
-    expected: /\/runtime-desktop\/[^"]+","status":404/u,
+    expected: new RegExp(
+      `/runtime-desktop/[^"]+","status":404|${FORGOTTEN_COMPUTER_READ.source}`,
+      'u',
+    ),
     run: async (page, stack) => {
       writeFileSync(
         HOST,
@@ -230,15 +233,17 @@ export const computerCardScenarios: Scenario[] = [
           'New Agent to be offered',
           async () => (await firstBot.isVisible()) || add.isVisible(),
         )
-        if (await firstBot.isVisible()) await firstBot.click()
-        else {
+        if (await firstBot.isVisible()) {
+          await firstBot.click()
+          await page.getByRole('button', { name: /^Create from scratch/ }).click()
+        } else {
           await add.click()
           await page.getByRole('menuitem', { name: 'New Agent' }).click()
         }
         await page.getByRole('textbox', { name: 'Agent name' }).fill('E2E Card Bot')
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await transcriptPost(page, 'POSTED E2E_DELIVERY:missing').waitFor({ timeout: 60_000 })
-        await (await settingButton(page, /^AI/u)).click()
+        await (await settingButton(page, /^AI:/u)).click()
         await pickInRow(page, LABEL, /^Claude Code/u)
         await send(
           page,

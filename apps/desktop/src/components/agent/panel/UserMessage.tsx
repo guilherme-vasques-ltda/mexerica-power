@@ -2,11 +2,13 @@
 import { FileText } from 'lucide-react'
 import { memo, useCallback, useMemo, useState } from 'react'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { useCodeFences } from '../../../mexerica/code-detect/preference'
 
 import { t } from '../../../i18n'
 import { parseAtlasLink } from '../../../lib/atlasLinkMention'
 import { trustedAvatarURL } from '../../../lib/avatarUrl'
 import { pastedTextLabel, splitPastedText } from '../../../lib/pastedText'
+import { SavePersonalMessage } from '../../../mexerica/memory-center/PersonalMessageMemory'
 import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { AddReactionButton, ReactionChips } from '../../reactions/MessageReactions'
@@ -67,8 +69,10 @@ export const UserMessage = memo(
     onEdit,
     teamId,
     reactTo,
+    correction,
   }: {
     message: Message
+    correction?: ReactNode
     /** Where the viewer reacts; absent where they may not. */
     reactTo?: ReactionTarget
     /** Lets uploaded images and videos preview inline. */
@@ -78,6 +82,7 @@ export const UserMessage = memo(
     onEdit?: (messageId: string, text: string) => void
   }) => {
     useClockPresentation()
+    const withCodeFences = useCodeFences()
     const sendMotionRef = useSentMessageMotion(message.id)
     const [preview, setPreview] = useState<number | null>(null)
     const [editing, setEditing] = useState(false)
@@ -221,7 +226,7 @@ export const UserMessage = memo(
                             renderLink={renderLink}
                             onLinkClick={onOpenNuphosLink}
                           >
-                            {linkMentions(segment.text, message.metadata?.mentions)}
+                            {linkMentions(withCodeFences(segment.text), message.metadata?.mentions)}
                           </MessageResponse>
                         )
                       ),
@@ -247,7 +252,9 @@ export const UserMessage = memo(
                     className="h-7 w-7 rounded-md"
                   />
                 )}
+                {correction}
                 {canEdit && <EditMessageButton onClick={() => setEditing(true)} />}
+                <SavePersonalMessage message={message} />
                 {copyableText && (
                   <CopyMessageButton text={copyableText} label={t('Copy message')} />
                 )}

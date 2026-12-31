@@ -20,9 +20,10 @@ import type {
   SignInInput,
   UpdateAccountBody,
 } from '../../../shared/mexerica/mail-contract.ts'
-
 import type { FollowUpCard, FollowUpAction } from '../../../shared/mexerica/mail-follow-ups.ts'
+
 export type MailScope = { userId: string; teamId: string }
+export type FollowUpList = { items: FollowUpCard[]; emailNotices?: boolean }
 
 export function mailClient({ userId, teamId }: MailScope) {
   const run = <T>(op: MailOp) => window.api.mexericaMail(userId, teamId, op) as Promise<T>
@@ -33,10 +34,25 @@ export function mailClient({ userId, teamId }: MailScope) {
     state: () => run<MailState | null>({ kind: 'state' }),
     activate: () => run<MailState>({ kind: 'activate' }),
     deactivate: () => run<MailState>({ kind: 'deactivate' }),
-    reminders: async () =>
-      (await run<{ items: FollowUpCard[] }>({ kind: 'followUps', body: { action: 'list' } })).items,
+    reminders: () =>
+      run<FollowUpList>({
+        kind: 'followUps',
+        body: { action: 'list' },
+      }),
     changeReminder: (body: Exclude<FollowUpAction, { action: 'list' }>) =>
-      run<{ ok: true }>({ kind: 'followUps', body }),
+      run<
+        Pick<FollowUpCard, 'linkedDecision' | 'decisionNeedsReview'> & {
+          ok: true
+          current?: boolean
+          busy?: boolean
+          reviewedCheck?: string
+          source?: Message
+          state?: FollowUpCard['state']
+        }
+      >({
+        kind: 'followUps',
+        body,
+      }),
     accounts: async () => (await run<{ accounts: MailAccount[] }>({ kind: 'accounts' })).accounts,
     connect: async (body: ConnectBody) =>
       (await run<{ account: MailAccount }>({ kind: 'connect', body })).account,

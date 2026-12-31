@@ -45,6 +45,8 @@ class LiveCall(
     /** The speaking pace of the call: [current] is the one the voice confirmed, [asked] the one it was asked for. */
     data class Pace(val current: String, val asked: String? = null, val refused: Boolean = false)
 
+    var destination by mutableStateOf<String?>(null)
+        private set
     var phase by mutableStateOf(Phase.Connecting)
         private set
     /** Why the call could not start or broke; null when it ended normally. */
@@ -185,6 +187,7 @@ class LiveCall(
         audio = opened
         if (!opened.start()) { fail(LiveCallProblem.AudioFailed); return false }
         live = true
+        destination = message.destination
         pace = message.pace?.let { Pace(it) }
         phase = Phase.Live
         return true

@@ -19,13 +19,15 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { authenticateToken, getNuphosUserForCredential } from '@/lib/identity'
+import { authenticateToken } from '@/lib/identity'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { answerMcp } from '@/lib/mcp/http-answer'
 import { fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
 import { mcpResourceUrl } from '@/lib/oauth/metadata'
-import { getClient } from '@/lib/oauth/store'
+import { isConnectionLive } from '@/lib/oauth/connections'
+import type { McpGrantRef } from '@/lib/oauth/connections'
+import { getClient, getGrantUser } from '@/lib/oauth/store'
 import { verifyAccessToken } from '@/lib/oauth/tokens'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { botIsLive } from '@/routes/mcp/bot-scope'
@@ -36,7 +38,7 @@ import type { AgentClientMeta } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
-type McpVariables = AuthVariables & { mcpOauthClientId: string | undefined }
+type McpVariables = AuthVariables & { mcpGrant: McpGrantRef | undefined }
 
 // MCP resource-server auth. On a missing/invalid token we emit the RFC 9728
 // `WWW-Authenticate` challenge pointing at our Protected Resource Metadata, so
@@ -69,12 +71,24 @@ const requireMcpAuth: MiddlewareHandler<{ Variables: McpVariables }> = async (c,
   const userId = claims?.sub ?? result?.user.id
   const cliToken = result && 'cliToken' in result ? result.cliToken : undefined
 
+  const grant = claims
+    ? {
+        userId: claims.sub,
+        clientId: claims.client_id,
+        grantId: claims.grant,
+        issuedAt: new Date(claims.iat * 1000),
+      }
+    : undefined
   const oauthAccount =
     claims && userId && ObjectId.isValid(userId)
-      ? await getNuphosUserForCredential(userId, new Date(claims.iat * 1000))
+      ? await getGrantUser(userId, new Date((claims.auth_time ?? claims.iat) * 1000))
       : null
 
-  if (!userId || !ObjectId.isValid(userId) || (claims && !oauthAccount)) {
+  if (
+    !userId ||
+    !ObjectId.isValid(userId) ||
+    (grant && (!oauthAccount || !(await isConnectionLive(grant))))
+  ) {
     c.header('WWW-Authenticate', `${challenge}, error="invalid_token"`)
 
     return c.json({ error: 'invalid_token', error_description: 'Invalid or expired token' }, 401)
@@ -105,7 +119,7 @@ const requireMcpAuth: MiddlewareHandler<{ Variables: McpVariables }> = async (c,
   }
 
   c.set('userId', userId)
-  c.set('mcpOauthClientId', claims?.client_id)
+  c.set('mcpGrant', grant)
   if (result && 'agentRun' in result && result.agentRun) c.set('agentRun', true)
   if (cliToken) {
     c.set('cliToken', cliToken)
@@ -136,7 +150,7 @@ export function createMcpRoutes(quietMs?: number) {
   mcp.post('/', async (c) => {
     // Attribute the caller: OAuth registration name (Claude Code, Codex, …) is
     // the strongest signal; User-Agent covers the raw-token path.
-    const oauthClientId = c.get('mcpOauthClientId')
+    const oauthClientId = c.get('mcpGrant')?.clientId
     const oauthClient = oauthClientId ? await getClient(oauthClientId).catch(() => null) : null
     const userAgent = c.req.header('User-Agent')
     const clientMeta: AgentClientMeta = {

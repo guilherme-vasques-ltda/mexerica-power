@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isEventTemplateField } from '@/mexerica/trigger-event-values'
 
+import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
+import type { AgentTrigger } from './trigger-db'
 import type { OutsideSpan } from '@/mexerica/outside-content'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 
 /** `spans`, when given, collects where each value that came from the event landed in the result. */
 export function resolveMessageTemplate(
@@ -57,4 +60,102 @@ export function readReportedStatus(payload: unknown): string | undefined {
   }
 
   return undefined
+}
+
+export type TriggerFireOptions = {
+  /**
+   * How this fire came about. Required — only the caller knows, and the run
+   * list on the Trigger page exists to tell a scheduled fire apart from a
+   * webhook and from someone pressing Run now. Defaulting it here would
+   * mislabel runs silently.
+   */
+  runKind: ConversationTriggerRunKind
+  deliveryId?: string
+  deliveryIds?: string[]
+  webhookSource?: string
+  webhookEvent?: string
+  /** Stable per fire (the BullMQ job id), so a redelivered fire is not delivered twice. */
+  fireId?: string
+  /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
+  scheduledFor?: Date
+  /** Mexerica (MEP-1790): the owner watches this run, so what it asks waits for them. The `permissionBasis` it runs. */
+  rehearsal?: string
+  /** Set exclusively by the worker for a BullMQ repeat job belonging to this schedule. */
+  cronJob?: true
+  reservedFire?: ReservedFire
+  /** Owner accepted the single recovery option after reconnecting. */
+  routineRecovery?: string
+}
+
+export type TriggerDelivery = Pick<
+  TriggerFireOptions,
+  'fireId' | 'scheduledFor' | 'rehearsal' | 'reservedFire' | 'routineRecovery'
+> & {
+  outside: OutsideSpan[]
+  trigger: ConversationTriggerRun
+  gateConsent?: string
+  heldMessage?: true
+}
+
+/** The message a fire delivers, and where the event's values landed in it. */
+export function renderTriggerMessage(
+  trigger: AgentTrigger,
+  webhookPayload: unknown,
+  options: TriggerFireOptions,
+): { text: string; outside: OutsideSpan[] } {
+  const outside: OutsideSpan[] = []
+  const context = templateContext(
+    trigger,
+    trigger._id!.toHexString(),
+    webhookPayload,
+    options,
+    readReportedStatus(webhookPayload),
+  )
+  const text = resolveMessageTemplate(trigger.messageTemplate, context, outside)
+
+  return { text, outside }
+}
+
+/**
+ * Stable template context: `trigger.*` is always present; `payload.*` is the
+ * webhook body (or undefined for cron). This way `{{payload.foo}}` resolves
+ * for webhook triggers and templates don't have to special-case the source.
+ */
+function templateContext(
+  trigger: AgentTrigger,
+  triggerId: string,
+  webhookPayload: unknown,
+  options: TriggerFireOptions,
+  reportedStatus: ReturnType<typeof readReportedStatus>,
+) {
+  const hasWebhookMeta = Boolean(
+    options.webhookSource ??
+    options.webhookEvent ??
+    options.deliveryId ??
+    options.deliveryIds?.length,
+  )
+
+  return {
+    trigger: {
+      id: triggerId,
+      name: trigger.name,
+      firedAt: new Date().toISOString(),
+      ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
+      ...(options.deliveryIds?.length ? { deliveryIds: options.deliveryIds } : {}),
+      ...(options.webhookSource ? { source: options.webhookSource } : {}),
+      ...(options.webhookEvent ? { event: options.webhookEvent } : {}),
+      ...(reportedStatus ? { reportedStatus } : {}),
+    },
+    ...(hasWebhookMeta
+      ? {
+          webhook: {
+            ...(options.webhookSource ? { source: options.webhookSource } : {}),
+            ...(options.webhookEvent ? { event: options.webhookEvent } : {}),
+            ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
+            ...(options.deliveryIds?.length ? { deliveryIds: options.deliveryIds } : {}),
+          },
+        }
+      : {}),
+    ...(webhookPayload !== undefined ? { payload: webhookPayload } : {}),
+  }
 }

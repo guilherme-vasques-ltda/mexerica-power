@@ -20,6 +20,7 @@ import { appCallbackUrl } from './app-callback.ts'
 
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
+  TodoistDraftAccess,
   TodoistEffect,
   TodoistProjectChoice,
   TodoistPurpose,
@@ -115,7 +116,7 @@ export async function completeTodoistUrl(rawUrl: string): Promise<TodoistReturn 
   if (error || !state || !code) {
     pending = null
 
-    return { teamId, error: error ?? 'todoist_not_found' }
+    return { teamId, error: error ?? 'todoist_not_found', sourcePurpose: purpose }
   }
   entry.busy = true
   try {
@@ -128,7 +129,7 @@ export async function completeTodoistUrl(rawUrl: string): Promise<TodoistReturn 
 
     return { teamId, purpose }
   } catch (err) {
-    return { teamId, error: atlasErrorInfo(err).code ?? 'complete_failed' }
+    return { teamId, error: atlasErrorInfo(err).code ?? 'complete_failed', sourcePurpose: purpose }
   } finally {
     if (pending === entry) pending = null
   }
@@ -160,6 +161,11 @@ export const todoistChannels = {
         }),
       ),
     ),
+  'mexerica:todoistSaveDraftAccess': async (
+    _e: unknown,
+    teamId: string,
+    choice: TodoistDraftAccess,
+  ) => parsed(parseTodoistAccount(await call('PUT', path(teamId, 'draft-access'), choice, WRITE))),
   'mexerica:todoistSetProjects': async (
     _e: unknown,
     teamId: string,

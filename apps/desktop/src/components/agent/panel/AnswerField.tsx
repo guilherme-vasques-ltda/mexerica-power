@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
+import { AnswerPhotoInput } from '../../../mexerica/decision-answer-files/AnswerPhotoInput'
+import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
+import { offerSpoken, sameAsked } from '../../../mexerica/question-drafts/dictated'
 import { isMac } from '../../../lib/platform'
 import { Button } from '../../ui/button'
 import { InputGroupInput } from '../../ui/input-group'
@@ -10,6 +14,10 @@ import { ComposerVoiceButton } from './ComposerVoiceButton'
 import { DictationBar } from './DictationBar'
 import { useVoiceDictation } from './useVoiceDictation'
 import { dictationInsert, isVoiceShortcut } from './voiceDictation'
+
+import type { PhotoField } from '../../../mexerica/decision-answer-files/AnswerPhotoInput'
+import type { Asked } from '../../../mexerica/question-drafts/dictated'
+import type { KeyboardEvent } from 'react'
 
 /**
  * A question answered in words: a field and "Send", opened by "Other…"; in a form,
@@ -33,9 +41,13 @@ export function AnswerField({
   autoFocus = true,
   asked,
   onDictating,
+  onCutOff,
+  onReview,
+  photos,
 }: {
   text: string
-  onText: (text: string) => void
+  /** `earlier` for words dictated before the question last changed. */
+  onText: (text: string, earlier?: boolean) => void
   onSend: (text: string) => void
   onClose: () => void
   /** The field's name, shown while it is empty. */
@@ -50,22 +62,40 @@ export function AnswerField({
   voiceTeamId?: string
   /** It takes the caret as it opens; false for one shown from the start, as a form's "Reply…". */
   autoFocus?: boolean
-  /** Which question it answers: ↑ pressed for an earlier one leaves its transcript in the field. */
-  asked?: number
+  /**
+   * Which question it answers: words dictated for another one do not enter it, and ↑ pressed
+   * before it changed leaves its transcript in the field.
+   */
+  asked?: Asked
   /** Words started, or stopped, being dictated in it. */
   onDictating?: (on: boolean) => void
+  /** It went away with words being dictated for `asked`. */
+  onCutOff?: (asked: Asked) => void
+  onReview?: () => void
+  photos?: PhotoField
 }) {
   const field = useRef<HTMLInputElement>(null)
-  const sendFor = useRef(asked)
+  const editable = useRef<HTMLDivElement>(null)
+  const visible = photos ? text : stripPhotoMarkers(text)
+  const sendFor = useRef<{ times?: number }>(undefined)
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
     retry: true,
-    onText: (spoken, { send }) => {
-      const next = text + dictationInsert(spoken, text)
+    about: asked,
+    onText: (spoken, { send, about }) => {
+      const requested = sendFor.current
 
-      onText(next)
-      if (send && sendFor.current === asked && next.trim()) onSend(next.trim())
+      sendFor.current = undefined
+      if (!sameAsked(about, asked)) {
+        offerSpoken(spoken)
+
+        return
+      }
+      const next = visible + dictationInsert(spoken, visible)
+
+      onText(next, about && about.times !== asked?.times)
+      if (send && requested && requested.times === asked?.times && next.trim()) onSend(next.trim())
     },
   })
 
@@ -76,7 +106,7 @@ export function AnswerField({
 
   useEffect(() => {
     if (!idle) focusNext.current = true
-    else if (focusNext.current) field.current?.focus()
+    else if (focusNext.current) (editable.current ?? field.current)?.focus()
   }, [idle])
 
   const dictating = useStableCallback((on: boolean) => onDictating?.(on))
@@ -88,6 +118,25 @@ export function AnswerField({
     return () => dictating(false)
   }, [idle, dictating])
 
+  const cutOff = useStableCallback(() => {
+    if (!idle && asked) onCutOff?.(asked)
+  })
+
+  useEffect(() => () => cutOff(), [cutOff])
+
+  function keyDown(event: KeyboardEvent<HTMLElement>) {
+    if (voice.available && isVoiceShortcut(event.nativeEvent, isMac)) {
+      event.preventDefault()
+      voice.toggle()
+
+      return
+    }
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    onClose()
+  }
+
   if (!idle)
     return (
       <DictationBar
@@ -97,7 +146,7 @@ export function AnswerField({
         onCancel={voice.cancel}
         onStop={() => voice.stop()}
         onSend={() => {
-          sendFor.current = asked
+          sendFor.current = { times: asked?.times }
           voice.stop({ send: true })
         }}
       />
@@ -108,31 +157,34 @@ export function AnswerField({
       className="surface-raised composer-surface flex min-w-0 items-center gap-1 rounded-[14px] bg-composer py-2 pl-3 pr-2"
       onSubmit={(event) => {
         event.preventDefault()
-        if (optional || text.trim()) onSend(text.trim())
+        if (optional || visible.trim()) onSend(visible.trim())
       }}
     >
-      <InputGroupInput
-        ref={field}
-        type="text"
-        value={text}
-        maxLength={maxLength}
-        onChange={(event) => onText(event.target.value)}
-        onKeyDown={(event) => {
-          if (voice.available && isVoiceShortcut(event.nativeEvent, isMac)) {
-            event.preventDefault()
-            voice.toggle()
-
-            return
-          }
-          if (event.key !== 'Escape') return
-          event.preventDefault()
-          event.stopPropagation()
-          onClose()
-        }}
-        aria-label={label}
-        placeholder={label}
-        className="h-7 text-[14.5px] text-main placeholder:text-secondary"
-      />
+      {photos ? (
+        <AnswerPhotoInput
+          key={asked?.times}
+          field={editable}
+          text={visible}
+          label={label}
+          photos={photos}
+          onText={onText}
+          onClick={onReview}
+          onKeyDown={keyDown}
+        />
+      ) : (
+        <InputGroupInput
+          ref={field}
+          type="text"
+          value={visible}
+          maxLength={maxLength}
+          onClick={onReview}
+          onChange={(event) => onText(event.target.value)}
+          onKeyDown={keyDown}
+          aria-label={label}
+          placeholder={label}
+          className="h-7 text-[14.5px] text-main placeholder:text-secondary"
+        />
+      )}
       {voice.available && <ComposerVoiceButton hero={false} onStart={() => void voice.start()} />}
       {action !== null && (
         <Button

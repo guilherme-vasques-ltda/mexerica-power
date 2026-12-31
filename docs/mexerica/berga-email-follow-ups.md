@@ -2,14 +2,22 @@
 
 ## Escopo e limites
 
-MEP-2306 e MEP-2324. A opção MEXERICA_MAIL_FOLLOW_UPS vem desligada e deve permanecer assim nas contas reais. O piloto cobre o computador e o Gmail conectado diretamente com acesso de leitura. Não há varredura da caixa, ferramenta para Bots, pedido automático por texto, mensagem persistente no chat, alerta de sistema, cálculo por assunto semelhante, acesso a projetos nem envio. Antes de liberar, conferir a leitura real dos enviados sob consentimento e decidir como vincular o combinado vigente da MEP-2305 sem mudar a promessa ao cliente.
+MEP-2306 e MEP-2324. A opção MEXERICA_MAIL_FOLLOW_UPS vem desligada e deve permanecer assim nas contas reais. O piloto usa Gmail conectado diretamente com permissão de leitura. A configuração e a edição ficam no computador. A Torre do iPhone e do Android lê os mesmos compromissos. Cada acompanhamento começa com a escolha da mensagem e o consentimento para consultar sua conversa, inclusive Enviados. Antes de liberar, conferir a leitura real de Enviados com uma conta de teste autorizada.
 
 ## Ensaio reproduzível com caixa fictícia
 
 1. A pessoa ativa os avisos de e-mail no Berga, abre uma mensagem individual e escolhe Lembrete. Confirma conta, pessoa, prazo e fuso. A autorização dos enviados vale só para a conversa escolhida.
-2. Ana pede resposta até 17h. Com a Torre ou a conversa lateral privada aberta, às 16h a conferência busca a conversa pelo identificador. Uma resposta direta da própria conta, inclusive enviada por outro aparelho, encerra o acompanhamento. Mensagem parcial pede revisão. Abrir permite editar, adiar por uma hora ou dispensar.
+2. Ana pede resposta até 17h. O formulário mostra a próxima conferência às 16h. Mudar prazo, fuso, pessoa ou condição exige nova autorização. Com managedFollowUps, fechar o aplicativo e confirmar a consulta pelo identificador às 16h ou logo depois. Enquanto pendente, a próxima leitura automática é agendada para 15 minutos depois. Em caso de falha, o intervalo aumenta e após a sexta falha é necessário tentar manualmente. Na versão anterior, a consulta depende da Torre ou da conversa privada aberta. Uma resposta direta da própria conta, inclusive enviada por outro aparelho, encerra o acompanhamento. Mensagem parcial pede revisão. Abrir permite editar, adiar por uma hora ou dispensar.
 3. No sentido inverso, enviar a proposta 42 e escolher resposta ou aprovação. Às 17h, “vou olhar” basta para resposta. Para aprovação, fica a pendência com sugestão editável. “Aprovo a 42” na resposta direta da pessoa esperada encerra. Citação, encaminhamento, outra pessoa ou número divergente não encerram.
 4. Sem confirmação, mostrar a limitação sem redigir cobrança. Ao entrar em foco ou no horário de silêncio, suspender leituras. Desligar os avisos ou o e-mail ou sair da conta elimina os acompanhamentos.
+
+## Ensaio conjunto com duas entregas internas
+
+1. Publique a decisão de entregar na sexta às 17h. Escolha dois rascunhos internos, um de página e um de e-mail, com a mesma data em seus respectivos textos. Vincule a decisão no formulário do lembrete para responder à cliente até sexta às 17h.
+2. Na decisão, confirme a entrega para segunda às 17h. A comparação anterior fica desatualizada. Uma nova conferência mostra a divergência nos dois rascunhos. Se o e-mail continuar aberto na conferência das 16h de sexta, o cartão privado mostra **Conferir prazo** uma vez. O prazo do e-mail continua sexta às 17h.
+3. Repita com uma resposta direta em Enviados às 15h40. A conferência das 16h encerra o compromisso. Em outra repetição, retire a pessoa do projeto durante a consulta. O cartão mantém o prazo privado e perde o vínculo com a decisão.
+
+A suíte `follow-ups.mongo.test.ts` reúne essas verificações com mensagens e rascunhos fictícios. A conferência das entregas e a do e-mail usam a mesma revisão publicada. O projeto guarda apenas a comparação dos rascunhos. A pessoa gerencia o vínculo no computador e pode removê-lo em **Editar**. O cliente com servidor anterior continua oferecendo o lembrete de resposta própria.
 
 ## Contrato de privacidade e operação
 

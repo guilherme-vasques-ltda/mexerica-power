@@ -106,10 +106,10 @@ systemctl --user enable podman-restart.service
 
 ## 3. Código e configuração
 
-O servidor só precisa de `apps/backend` e `deploy/`. Gere um pacote a partir da `main` no seu computador e envie para `/home/mexerica/mexerica-power`:
+Inclua `packages/` junto com `apps/backend` e `deploy/`. O Dockerfile instala dependências locais e copia os módulos compartilhados para a imagem. Confira a revisão da `main`, gere o pacote no seu computador e envie para `/home/mexerica/mexerica-power`.
 
 ```sh
-git archive --format=tar.gz -o mexerica-servidor.tar.gz origin/main apps/backend deploy LICENSE NOTICE
+git archive --format=tar.gz -o mexerica-servidor.tar.gz origin/main apps/backend packages deploy LICENSE NOTICE
 ```
 
 No servidor, como `mexerica`:
@@ -296,6 +296,7 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
    - `MEXERICA_AI_GATEWAY=true`;
    - `MEXERICA_AI_GATEWAY_URL` com o endereço `.../compat` do gateway e `MEXERICA_AI_GATEWAY_TOKEN` com o token;
    - `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica` (à esquerda, o nome que o app mostra; à direita, a rota);
+   - para oferecer o modelo de memória recomendado, acrescente uma rota direta depois da principal, separada por vírgula: `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica,memoria=openrouter/meta/muse-ember-1.1`. O gateway precisa ter o OpenRouter configurado. Em **Configurações → Memórias e instruções → Pessoal → Preferências**, o Muse Ember 1.1 aparece como recomendado, com raciocínio baixo, para as contas liberadas no passo 3. Rotas dinâmicas não entram nessa lista, porque não dizem qual é o modelo;
    - `MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK=<entrada>:<saída>`, o preço do modelo em dólares por milhão de tokens de entrada e de saída. É obrigatório: sem ele o teto de gasto não tem como ser medido e a função fica desligada.
 3. Quem pode usar: só as contas com e-mail confirmado que estejam em `MEXERICA_AI_GATEWAY_ALLOWED_USERS` (ids de usuário separados por vírgula) ou que tenham um direito próprio na coleção `mexerica_ai_access`. Vazio, ninguém usa, e o app não mostra o cartão.
 4. Tetos por dia (UTC), todos ajustáveis:

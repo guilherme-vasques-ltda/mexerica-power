@@ -1253,3 +1253,117 @@ test('writing in a chat asks once for its agent to start, and says nothing of th
     clearComposerDrafts()
   }
 })
+
+test('the local draft command preserves mixed text and bypasses the ordinary chat send', async () => {
+  const onSend = mock(() => true)
+  const onLocalCommand = mock((text: string, files: number) =>
+    text.startsWith('/acompanhar') ? text === '/acompanhar' && files === 0 : null,
+  )
+  const { host, close } = await mount(
+    <Composer {...chat} onSend={onSend} onLocalCommand={onLocalCommand} />,
+  )
+
+  try {
+    const editor = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    const submit = async (text: string) => {
+      await act(async () => {
+        editor.textContent = text
+        if (editor.firstChild) window.getSelection()?.collapse(editor.firstChild, text.length)
+        editor.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await act(async () => {
+        editor.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        )
+      })
+    }
+
+    await submit('/acompanhar amanhã')
+    assert.equal(editor.textContent, '/acompanhar amanhã')
+    await submit('/acompanhar')
+    assert.equal(editor.textContent, '')
+    assert.deepEqual(onLocalCommand.mock.calls, [
+      ['/acompanhar amanhã', 0],
+      ['/acompanhar', 0],
+    ])
+    assert.equal(onSend.mock.calls.length, 0)
+  } finally {
+    await close()
+  }
+})
+
+test('an accepted review clears a switched draft only when its model and computer still match', async () => {
+  const { modelChip } = await import('../../../mexerica/mention/modelHint')
+  let latest: {
+    state: ReturnType<typeof useComposerState>
+    actions: ReturnType<typeof useComposerActions>
+  } | null = null
+  let acceptance = Promise.withResolvers<boolean>()
+
+  function ReviewComposer({ draftKey }: { draftKey: string }) {
+    const state = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+    const actions = useComposerActions(state, {
+      draftKey,
+      readOnly: false,
+      clearStoredDraft: noop,
+      streaming: false,
+      onSend: () => acceptance.promise,
+    })
+
+    latest = { state, actions }
+
+    return <div ref={state.ref} contentEditable />
+  }
+
+  const first = 'test:review-first'
+  const second = 'test:review-second'
+  const reviewer = { model: 'model-b', label: 'Reviewer', runtimeId: 'computer-b' }
+  const draft = { text: 'Review with @Reviewer', filePaths: [], folderPaths: [], reviewer }
+
+  claimComposerDrafts('u')
+  const { render, close } = await mount(<ReviewComposer draftKey={first} />)
+
+  async function sendReview() {
+    await act(async () => {
+      latest?.state.ref.current?.replaceChildren(
+        document.createTextNode('Review with '),
+        modelChip({
+          value: reviewer.model,
+          label: reviewer.label,
+          runtimeId: reviewer.runtimeId,
+          required: true,
+          provider: '',
+        }),
+      )
+      latest?.actions.submit()
+    })
+  }
+
+  try {
+    saveComposerDraft(first, draft)
+    await sendReview()
+    await render(<ReviewComposer draftKey={second} />)
+    await act(async () => acceptance.resolve(true))
+    assert.equal(loadComposerDraft(first), null)
+
+    acceptance = Promise.withResolvers<boolean>()
+    await render(<ReviewComposer draftKey={first} />)
+    await sendReview()
+    await render(<ReviewComposer draftKey={second} />)
+    const newer = { ...draft, reviewer: { ...reviewer, runtimeId: 'computer-a' } }
+
+    saveComposerDraft(first, newer)
+    await act(async () => acceptance.resolve(true))
+    assert.deepEqual(loadComposerDraft(first), newer)
+  } finally {
+    await close()
+    clearComposerDrafts()
+  }
+})

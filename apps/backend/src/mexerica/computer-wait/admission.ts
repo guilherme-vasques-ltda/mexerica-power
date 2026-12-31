@@ -12,6 +12,7 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
 import { readyUploadParts, retainAttachments, uploadParts } from './attachments'
 import { isEligibleWaitPart } from './rules'
@@ -121,16 +122,18 @@ async function authorizedPlacement(args: WaitRequest, teamId: string, runtimeId:
 }
 
 /** A first message's conversation: an empty shell on the chosen computer, nothing to run. */
-async function openShell(
-  args: WaitRequest,
+export async function openShell(
+  args: Pick<WaitRequest, 'body' | 'userId' | 'context' | 'credentialAccess'>,
   teamId: string,
   runtimeId: string,
   runtimeLabel: string | undefined,
   text: string,
-  session: ClientSession,
+  session?: ClientSession,
 ): Promise<AgentConversation> {
   const provider = parseLocalRuntimeId(runtimeId)!.provider as AgentConversation['agentRuntime']
+  const { workspace } = args.body
 
+  if (workspace) await assertFolderSeparate(args.body.id, teamId, workspace.path, runtimeId)
   await upsertConversationShell(
     {
       sessionId: args.body.id,
@@ -144,10 +147,15 @@ async function openShell(
       agentRuntime: provider,
       runtimeId,
       runtimeLabel,
+      credentialAccess: args.credentialAccess,
+      ...(workspace ? { workspace: { kind: 'folder', path: workspace.path, runtimeId } } : {}),
     },
     session,
   )
-  const shell = await agentConversations().findOne({ sessionId: args.body.id }, { session })
+  const shell = await agentConversations().findOne(
+    { sessionId: args.body.id },
+    session && { session },
+  )
 
   if (shell?.userId !== args.userId || shell.teamId !== teamId || shell.runtimeId !== runtimeId)
     throw computerWaitNotEligible()

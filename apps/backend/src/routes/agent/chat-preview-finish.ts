@@ -15,6 +15,7 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
+import { isChromeModelRefused, REFUSED_PART } from '@/mexerica/chrome-extension/model-refusal'
 import {
   LOCAL_TURN_DISCONNECT_NOTICE,
   localTurnDisconnectNotice,
@@ -24,6 +25,7 @@ import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/s
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
+import { replyMessageId } from '@/mexerica/chat-receipts/reply-id'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -36,16 +38,6 @@ import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcri
 import type { TurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import type { CompletedCompactionTurn } from '@/mexerica/auto-compaction/schedule'
 import type { UIMessage } from 'ai'
-
-/**
- * The id a run's reply is stored under: its stream's, which every client that
- * streamed the turn already knows. A client gives its live reply the same id, so
- * the stored transcript replaces it as the same message and nothing drawn in it
- * is thrown away. A turn handed on to another run stores one reply per run.
- */
-function replyMessageId(run: AgentRun): string {
-  return run.streamId
-}
 
 type StoredTurn = Record<
   'sessionId' | 'teamId' | 'userId' | 'firstMessage' | 'locale' | 'provider',
@@ -89,6 +81,7 @@ export async function finishPreviewTurn(args: {
   memory: PreviewTurnMemory | null
   emit: (frame: Record<string, unknown>) => void
   onRuntimeComplete?: () => void
+  bergaCorrectionReceipt?: UIMessage['parts'][number]
   compaction?: Pick<CompletedCompactionTurn, 'turnId' | 'lastTurnText' | 'synthetic' | 'snapshot'>
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
@@ -99,21 +92,27 @@ export async function finishPreviewTurn(args: {
   })
   const { parts, steered } = completedTurnOutput(args.orderedParts ?? fallbackParts, args.steered)
 
+  const replyId = replyMessageId(run.streamId, [...args.messages, ...steered])
+  const decorated = await withTurnSticker(
+    { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
+    parts,
+  ).catch(() => parts)
+  const recallNotice = await args.memory?.personalRecallNotice?.()
+  const replyParts = recallNotice ? [recallNotice, ...decorated] : decorated
   const tail = [
     ...steered,
     // Preserve the completion boundary even when there is no visible output:
     // thread-delivery replay deduplicates messages before the last assistant.
     {
-      id: replyMessageId(run),
+      id: replyId,
       role: 'assistant' as const,
-      parts: await withTurnSticker(
-        { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
-        parts,
-      ).catch(() => parts),
+      parts: args.bergaCorrectionReceipt
+        ? [...replyParts, args.bergaCorrectionReceipt]
+        : replyParts,
     },
   ]
   const transcript = uiMessagesToTranscript([...args.messages, ...tail])
-  const transcriptMessages = await withRunTurnKey(run, { sessionId, userId }, transcript)
+  const transcriptMessages = await withRunTurnKey(run, { sessionId, userId, replyId }, transcript)
 
   try {
     const stored = await storeTurn(args, transcriptMessages)
@@ -126,7 +125,7 @@ export async function finishPreviewTurn(args: {
         sessionId,
         userId,
         teamId,
-        replyId: replyMessageId(run),
+        replyId,
         completedAt: new Date(),
       })
   } catch (err) {
@@ -196,6 +195,7 @@ export async function persistInterruptedPreviewTurn(args: {
     noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
   const part = {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
+    ...(isChromeModelRefused(args.error) ? REFUSED_PART : {}),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),
   }
 
@@ -215,7 +215,11 @@ export async function persistInterruptedPreviewTurn(args: {
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
     ...args.steered,
-    { id: replyMessageId(run), role: 'assistant', parts },
+    {
+      id: replyMessageId(run.streamId, [...args.messages, ...args.steered]),
+      role: 'assistant',
+      parts,
+    },
   ])
 
   try {
@@ -255,7 +259,13 @@ export async function persistHandedOffPreviewTurn(args: {
     ...args.messages,
     ...args.steered,
     ...(args.orderedParts.length > 0
-      ? [{ id: replyMessageId(args.run), role: 'assistant' as const, parts: args.orderedParts }]
+      ? [
+          {
+            id: replyMessageId(args.run.streamId, [...args.messages, ...args.steered]),
+            role: 'assistant' as const,
+            parts: args.orderedParts,
+          },
+        ]
       : []),
     ...(disconnectNotice ? [disconnectNotice] : []),
   ])

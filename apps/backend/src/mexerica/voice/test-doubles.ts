@@ -133,6 +133,7 @@ export function fakeLiveSocket(
   answers: (sent: SentEvent) => object[],
   opening: 'open' | 'error' | 'close' = 'open',
 ) {
+  const connections: { say: (answer: object) => void; drop: () => void }[] = []
   const opened = {
     url: '',
     headers: {} as Record<string, string>,
@@ -147,6 +148,11 @@ export function fakeLiveSocket(
       url.includes('generativelanguage')
         ? new TextEncoder().encode(JSON.stringify(answer)).buffer
         : JSON.stringify(answer)
+
+    connections.push({
+      say: (answer) => emit('message', frame(answer)),
+      drop: () => emit('close'),
+    })
 
     opened.url = url
     opened.headers = headers
@@ -171,7 +177,7 @@ export function fakeLiveSocket(
     }
   }
 
-  return { open, opened }
+  return { open, opened, connections }
 }
 
 /** GPT-Live: starts the session, says `pieces` and confirms a close, as its socket documents. */

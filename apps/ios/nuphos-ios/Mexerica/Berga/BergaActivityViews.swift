@@ -119,7 +119,7 @@ struct BergaStatus: View {
         case .idle: state = String(localized: "Idle")
         case .unknown:
             if !berga.lastReadFailed, berga.waiting.count > 0 { return waitingText(berga.waiting.count) }
-            return String(localized: "Status to confirm")
+            return berga.stateUnreported ? "" : String(localized: "Status to confirm")
         }
         if berga.lastReadFailed { return state }
         if pending > 0 { return state + " · " + String(localized: "\(pending) waiting") }
@@ -132,7 +132,7 @@ struct BergaStatus: View {
             if phase == .working || phase == .responding || phase == .starting {
                 TypingDots(size: 4, color: Theme.link).accessibilityHidden(true)
             }
-            Text(summary).foregroundStyle(Theme.preview).monospacedDigit()
+            if !summary.isEmpty { Text(summary).foregroundStyle(Theme.preview).monospacedDigit() }
         }
     }
 }

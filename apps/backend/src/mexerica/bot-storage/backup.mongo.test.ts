@@ -342,6 +342,38 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     expect(copy!.schedules.map((schedule) => schedule.name)).toEqual(['Resumo diário'])
   })
 
+  test('a package routine is counted as left out rather than restored without its limit', async () => {
+    const _id = new ObjectId()
+
+    await agentTriggers().insertOne({
+      _id,
+      userId: OWNER,
+      teamId: TEAM,
+      targetSessionId: BOT,
+      name: 'Scoped routine',
+      triggerType: 'cron',
+      cronExpression: '0 9 * * *',
+      messageTemplate: 'Read public pages',
+      packageConnections: [],
+      enabled: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const response = await post('backup')
+      const { file, left } = (await response.json()) as {
+        file: { id: string }
+        left: { routines: number }
+      }
+      const [copy] = (await readBotBundle((await bytesOf(file.id)).bytes)).manifest.bots
+
+      expect(left.routines).toBe(2)
+      expect(copy!.schedules.map((schedule) => schedule.name)).toEqual(['Resumo diário'])
+    } finally {
+      await agentTriggers().deleteOne({ _id })
+    }
+  })
+
   test('no secret goes into the backup', async () => {
     const { file } = (await (await post('backup')).json()) as { file: { id: string } }
     const text = Buffer.from((await bytesOf(file.id)).bytes).toString('latin1')

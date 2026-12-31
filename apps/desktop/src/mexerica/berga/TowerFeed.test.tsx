@@ -253,6 +253,30 @@ test('Retry waits while the tower is loading again', async () => {
   }
 })
 
+test('the narrow feed shows simultaneous work and questions without hiding overall progress', async () => {
+  requests.push({
+    id: 'campaign',
+    title: 'Campaign',
+    originSessionId: 'origin',
+    status: 'attention',
+    canStop: true,
+    createdAt: '',
+    steps: [{ status: 'running' }, { status: 'attention' }, { status: 'pending' }],
+  })
+  const view = await render()
+  const row = view.q('[data-feed-row="request:campaign"]')[0]
+
+  assert.match(row.textContent ?? '', /1 in progress · 1 waiting/)
+  assert.match(row.textContent ?? '', /0 of 3 steps/)
+  const button = row.querySelector('button[aria-describedby]')
+
+  assert.ok(button)
+  assert.ok(button.getAttribute('aria-describedby'))
+  await click(button)
+  assert.deepEqual(view.opened, ['origin'])
+  await view.unmount()
+})
+
 test('one limit note on the right request, gone on resume, questions take precedence', async () => {
   const step = { status: 'running', usageHeld: true }
   const request = {
@@ -285,4 +309,30 @@ test('one limit note on the right request, gone on resume, questions take preced
   } finally {
     dom.document.documentElement.dir = 'ltr'
   }
+})
+
+test('a required review reports the evidence state on the request row', async () => {
+  requests.push(
+    ...[
+      ['Requested reviewer', 'running', null],
+      ['Reviewer not confirmed', 'done', null],
+      ['Confirmed reviewer', 'done', 'reviewer-b'],
+    ].map(([label, status, confirmedModel], index) => ({
+      id: `review-${String(index)}`,
+      status,
+      title: `Review ${String(index)}`,
+      createdAt: '2026-12-17T12:00:00Z',
+      originSessionId: 'berga',
+      steps: [{ status, reviewer: { requestedModel: 'reviewer-b', confirmedModel } }],
+      label,
+    })),
+  )
+  const view = await render()
+
+  requests.forEach(({ label, id }) =>
+    assert.ok(
+      view.q(`[data-feed-row="request:${String(id)}"]`)[0]?.textContent?.includes(String(label)),
+    ),
+  )
+  await view.unmount()
 })

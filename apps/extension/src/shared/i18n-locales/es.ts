@@ -40,6 +40,11 @@ export const ES: Record<MessageKey, string> = {
   modelLabel: 'Modelo',
   runtimeAuto: 'Motor: Automático',
   modelAuto: 'Modelo: Predeterminado',
+  modelRefused:
+    'Este modelo gratuito puede usar tus datos para mejorar o entrenar la IA. Para usar Mexerica en Chrome, elige otro modelo.',
+  modelUnknown:
+    'No se pudo confirmar el modelo de esta conversación. Elige un modelo y envía de nuevo.',
+  modelChoose: 'Elegir modelo',
   prefsToggle: 'Preferencias',
   composerPlaceholder: 'Pregunta sobre esta página o pide un trabajo en el navegador…',
   send: 'Enviar',
@@ -76,6 +81,7 @@ export const ES: Record<MessageKey, string> = {
     'El Agente seleccionado para las menciones en X no está disponible en este espacio de trabajo. Elige otro en Configuración.',
   xMentionDefaultAsk: 'Resume y analiza esta publicación y el contexto del hilo anterior.',
   xMentionReceived: 'Hilo de X enviado a Mexerica',
+  noticeClose: 'Entendido',
   xLinkLabel: 'Tu cuenta de X',
   xLinkDesc:
     '@mexericabot solo responde en X a las menciones hechas desde la cuenta de X que vincules aquí.',
@@ -119,7 +125,16 @@ export const ES: Record<MessageKey, string> = {
   bgGroupDesc: 'Mantiene los trabajos en un grupo de color en esta ventana.',
   bgWindow: 'Ventana dedicada',
   bgWindowDesc: 'Abre una ventana separada en segundo plano.',
-  bgTabsCount: '{n} pestañas en segundo plano',
+  browserTabsCount: '{n} pestañas de Chrome',
+  browserTab: 'Pestaña de Chrome',
+  takeBrowserTab: 'Tomar el control',
+  returnBrowserTab: 'Devolver al agente',
+  youControlTab: 'Tienes el control',
+  waitingForTabControl: 'Deteniendo el trabajo en esta pestaña…',
+  tabControlNotConfirmed:
+    'No se pudo confirmar el control de esta pestaña. Vuelve a intentarlo o detén el trabajo desde el panel.',
+  tabAgentUnknown: 'Agente sin confirmar',
+  tabHeldElsewhere: 'La controlas en otra conversación',
   closeBgTabs: 'Cerrar pestañas de Mexerica',
   connected: 'Navegador conectado',
   connecting: 'Conectando…',
@@ -136,6 +151,18 @@ export const ES: Record<MessageKey, string> = {
   optionsTitle: 'Ajustes',
   optionsSubtitle: 'Personaliza cómo funciona Mexerica en tu Chrome.',
   diagnosticsTitle: 'Diagnóstico técnico',
+  showAll: 'Mostrar todo',
+  showLess: 'Mostrar menos',
+  copyCode: 'Copiar',
+  codeCopied: 'Copiado',
+  viewCode: 'Código',
+  viewVisualize: 'Visualizar',
+  showMore: 'Mostrar más',
+  emptyValue: 'Vacío',
+  itemsCount: '{n} elementos',
+  detectCodeLabel: 'Código en los mensajes',
+  detectCodeDesc:
+    'Reconoce código y datos en los mensajes y los muestra con sangría en un bloque de código.',
   copyDiagnostics: 'Copiar diagnóstico',
   copied: '¡Copiado!',
   save: 'Guardar cambios',
@@ -169,6 +196,8 @@ export const ES: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Control seguro en segundo plano',
   onboardingFeat3Desc:
     'Pestañas separadas que no te quitan el foco, con protección en contraseñas y tarjetas.',
+  onboardingXMentionsDesc:
+    'Cuando tienes la sesión iniciada y mencionas a @mexericabot en una respuesta en X, la extensión guarda en este ordenador tu respuesta y hasta 12 publicaciones del hilo. Con el panel lateral abierto, las envía al servidor de tu cuenta, para el Agente y la IA que usa. Desactivarlo aquí o cerrar sesión borra lo que aún no se ha enviado. Puedes cambiarlo después en los ajustes.',
   onboardingReadyTitle: '¡Todo listo!',
   onboardingReadyBody:
     'Tu cuenta Mexerica ya está conectada. Haz clic en el icono de Mexerica en la barra de Chrome para abrir el panel lateral en cualquier sitio.',
@@ -194,6 +223,7 @@ export const ES: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Se abre en tu navegador',
   aboutLinkDocumentation: 'Documentación',
   aboutLinkWebsite: 'Sitio web',
+  aboutLinkSupport: 'Contactar con soporte',
   aboutLinkTerms: 'Términos del servicio',
   aboutLinkPrivacy: 'Política de privacidad',
   aboutLinkSecurity: 'Seguridad',

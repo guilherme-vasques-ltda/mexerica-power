@@ -7,6 +7,13 @@ import { flatParts, headerOf, peopleOf, textOf } from './gmail-message'
 
 import type { GmailMessage } from './gmail-message'
 
+const linkID = z.string().regex(/^[a-f0-9-]{36}$/u)
+const decisionLink = z
+  .object({ projectId: linkID, decisionId: linkID, version: z.number().int().positive().safe() })
+  .strict()
+
+export type DecisionLink = z.infer<typeof decisionLink>
+
 export const gmailId = /^[a-f0-9]{1,32}$/u
 const origin = { accountId: z.string().uuid(), messageId: z.string().regex(gmailId) }
 const existing = { ...origin, version: z.string().uuid() }
@@ -15,7 +22,12 @@ const shared = {
   ...origin,
   version: z.string().uuid().optional(),
   sentConsent: z.literal(true),
+  reviewedCheck: z.string().uuid().optional(),
   dueAt: date,
+  localTime: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
+    .optional(),
   timeZone: z.string().max(80).refine(validTimeZone),
   peer: z.string().email().max(254).toLowerCase(),
 }
@@ -23,8 +35,17 @@ const shared = {
 export const followUpBody = z.union([
   z.object({ action: z.literal('list') }).strict(),
   z.object({ action: z.literal('dismiss'), ...existing }).strict(),
+  z.object({ action: z.literal('retry'), ...existing }).strict(),
+  z.object({ action: z.literal('detail'), ...existing }).strict(),
   z.object({ action: z.literal('snooze'), ...existing, until: date }).strict(),
-  z.object({ action: z.literal('save'), ...shared, mode: z.enum(['mine', 'reply']) }).strict(),
+  z
+    .object({
+      action: z.literal('save'),
+      ...shared,
+      mode: z.enum(['mine', 'reply']),
+      decisionLink: decisionLink.nullable().optional(),
+    })
+    .strict(),
   z
     .object({
       action: z.literal('save'),
@@ -46,6 +67,16 @@ export type FollowUp = {
   dueAt: string
   timeZone: string
   nextAt: string
+  checkAt?: Date
+  checkedAt?: string
+  checkVersion?: string
+  decisionLink?: DecisionLink
+  deadlineEvidence?: string[]
+  deadlineVersion?: string
+  acceptedDeadlines?: string[]
+  state?: 'pending' | 'review' | 'unavailable'
+  failures?: number
+  lease?: { id: string; until: Date }
 }
 
 function direct(message: GmailMessage, name: string) {
@@ -67,7 +98,13 @@ function forward(message: GmailMessage) {
 
 /** Accept only one clearly addressed request. Always derive the peer from the original. */
 export function sourcePeer(message: GmailMessage, owner: string, mode: FollowUp['mode']) {
-  if (!valid(message) || forward(message) || !headerOf(message.payload, 'message-id')) return
+  if (
+    !valid(message) ||
+    forward(message) ||
+    automatic(message) ||
+    !headerOf(message.payload, 'message-id')
+  )
+    return
   const from = direct(message, 'from')
   const to = direct(message, 'to')
 
@@ -84,7 +121,7 @@ export function sourcePeer(message: GmailMessage, owner: string, mode: FollowUp[
   return from === owner && message.labelIds?.includes('SENT') ? to : undefined
 }
 
-/** No snippets, HTML, forwarded attachments or quoted history as proof of an approval. */
+/** Quoted text is not evidence. Interleaved unquoted text needs human review. */
 function freshText(message: GmailMessage) {
   const part = flatParts(message.payload).find(
     (item) =>
@@ -95,22 +132,26 @@ function freshText(message: GmailMessage) {
   )
   const data = part?.body?.data
 
-  if (!part || !data || data.length > 100_000) return ''
+  if (!part || !data || data.length > 100_000) return { text: '', interleaved: false }
   const plain = textOf(part, Buffer.from(data, 'base64url')).trim()
-
   const fresh = []
+  let quoted = false
 
   for (const line of plain.split(/\r?\n/u)) {
+    const value = line.trim()
+
     if (
-      /^(?:>|-+\s*(?:forwarded|original|mensagem)|on .*wrote:|em .*escreveu:|from:|de:)/iu.test(
-        line.trim(),
-      )
-    )
-      break
-    fresh.push(line)
+      value.startsWith('>') ||
+      /^(?:-+\s*(?:forwarded|original|mensagem)|on .*wrote:|em .*escreveu:|from:|de:)/iu.test(value)
+    ) {
+      quoted = true
+      continue
+    }
+    if (quoted && value) return { text: '', interleaved: true }
+    if (!quoted) fresh.push(line)
   }
 
-  return fresh.join('\n').trim()
+  return { text: fresh.join('\n').trim(), interleaved: false }
 }
 
 function automatic(message: GmailMessage) {
@@ -131,62 +172,125 @@ function approved(text: string, reference?: string) {
       text,
     )
 
-  return !!proof && proof[1] === reference
+  return proof !== null && proof[1] === reference
 }
 
-/** Use the latest relevant direct reply. Ambiguous text never settles the request. */
+const cancellation =
+  /^(?:cancelado|cancelada|pode desconsiderar|desconsidere|cancelled|canceled|please disregard)[.!]?$/iu
+const deadlineWords = /(?:prazo|entrega|data|deadline|due date|delivery)/iu
+const changedPortuguese =
+  /(?:mud(?:ei|ou|ar)|pass(?:ou|ar|amos)|adia(?:r|d[oa]|mos)|alter(?:ei|ado)|nov[oa])/iu
+const changedEnglish = /(?:change|mov(?:e|ed|ing)|postpon|reschedul|new)/iu
+const dateWord =
+  /(?:amanhã|hoje|segunda|terça|quarta|quinta|sexta|sábado|domingo|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d)/iu
+const timeRequest = /(?:até|para|by|until|\bto)\s+\S/iu
+const partial =
+  /\b(?:parcial|partial|depois|falta|later|vou|ainda|pending|aguarde|i will|working on)\b/iu
+const incompleteDelivery =
+  /\b(?:primeira parte|first (?:part|installment)|envio o restante|enviarei o restante|mando o resto|send the remainder)\b/iu
+const deliveryPortuguese =
+  /(?:^|[.,:]\s+)(?:seguem? (?:a |o |as |os |em anexo)|(?:já )?(?:enviei|encaminhei|respondi) )/iu
+const deliveryEnglish =
+  /(?:^|[.,:]\s+)(?:attached (?:is|are) |(?:i )?(?:have )?(?:sent|attached) )/iu
+const futureDelivery = /(?:amanhã|em breve|assim que|tomorrow|shortly|as soon as|next week)/iu
+const reversal =
+  /(?:retiro|retirad[ao]|retifico|não (?:aprovo|confirmo)|revog|withdraw|retract|rescind|not approv|no longer approv)/iu
+const acknowledgment = /^(?:vou (?:olhar|verificar)|i will check)[.!]?$/iu
+
+function dateChange(text: string) {
+  const changed = changedPortuguese.test(text) || changedEnglish.test(text)
+
+  return (
+    (deadlineWords.test(text) && changed) ||
+    (dateWord.test(text) &&
+      timeRequest.test(text) &&
+      (changed || deadlineWords.test(text) || /(?:precisamos|need it)/iu.test(text)))
+  )
+}
+
+/** Walk verified replies from the selected source. An unrelated later message cannot reopen a closed watch. */
 export function inspectThread(watch: FollowUp, owner: string, messages: GmailMessage[]) {
   const source = messages.find(
-    (item) => item.id === watch.messageId && item.threadId === watch.threadId,
+    (message) => message.id === watch.messageId && message.threadId === watch.threadId,
   )
   const peer = source && sourcePeer(source, owner, watch.mode)
 
-  if (!source || !peer) return { state: 'unavailable' as const }
-  const preview = { peer, excerpt: freshText(source).slice(0, 200) }
-  const answer = messages
+  if (!source || !peer) return { state: 'unavailable' as const, deadlineEvidence: [] }
+  const chain = new Set([headerOf(source.payload, 'message-id').trim()])
+  const answers = messages
     .filter(
-      (item) =>
-        item.threadId === watch.threadId &&
-        valid(item) &&
-        Number(item.internalDate) > Number(source.internalDate) &&
-        item.id !== source.id,
+      (message) =>
+        message.threadId === watch.threadId &&
+        valid(message) &&
+        Number(message.internalDate) > Number(source.internalDate),
     )
-    .sort((a, b) => Number(b.internalDate) - Number(a.internalDate))[0]
+    .sort((a, b) => Number(a.internalDate) - Number(b.internalDate))
+  let outcome: 'pending' | 'review' | 'closed' = 'pending'
+  let unverified = false
+  let contradiction = false
+  const changed = new Set<string>()
 
-  if (!answer) return { ...preview, state: 'pending' as const }
-  const review = { ...preview, state: 'review' as const }
-  const sent = answer.labelIds?.includes('SENT') === true
-  const from = direct(answer, 'from')
+  for (const answer of answers) {
+    const sent = answer.labelIds?.includes('SENT') === true
+    const messageId = headerOf(answer.payload, 'message-id').trim()
 
-  if (
-    forward(answer) ||
-    automatic(answer) ||
-    direct(answer, 'to') !== (sent ? peer : owner) ||
-    from !== (sent ? owner : peer) ||
-    headerOf(answer.payload, 'in-reply-to').trim() !== headerOf(source.payload, 'message-id').trim()
-  )
-    return review
-  const text = freshText(answer)
+    if (
+      forward(answer) ||
+      automatic(answer) ||
+      direct(answer, 'to') !== (sent ? peer : owner) ||
+      direct(answer, 'from') !== (sent ? owner : peer) ||
+      peopleOf(answer.payload, 'cc').length ||
+      peopleOf(answer.payload, 'bcc').length ||
+      !messageId ||
+      chain.has(messageId) ||
+      !chain.has(headerOf(answer.payload, 'in-reply-to').trim())
+    ) {
+      unverified = true
+      continue
+    }
 
-  if (!text) return review
-  if (
-    /^(?:cancelado|cancelada|pode desconsiderar|desconsidere|cancelled|canceled|please disregard)[.!]?$/iu.test(
-      text,
-    )
-  )
-    return { state: 'closed' as const }
-  if (sent !== (watch.mode === 'mine')) return review
-  if (watch.mode === 'approval' && /^(?:vou (?:olhar|verificar)|i will check)[.!]?$/iu.test(text))
-    return { ...preview, state: 'pending' as const }
-  if (watch.mode === 'approval')
-    return approved(text, watch.reference) ? { state: 'closed' as const } : review
-  if (
-    watch.mode === 'mine' &&
-    /\b(?:parcial|partial|depois|falta|later|vou|ainda|pending|aguarde|i will|working on)\b/iu.test(
-      text,
-    )
-  )
-    return review
+    chain.add(messageId)
+    const { text, interleaved } = freshText(answer)
 
-  return { state: 'closed' as const }
+    if (interleaved || reversal.test(text)) {
+      contradiction = true
+      continue
+    }
+    if (dateChange(text)) {
+      if (gmailId.test(answer.id) && !watch.acceptedDeadlines?.includes(answer.id))
+        changed.add(answer.id)
+      continue
+    }
+    if (cancellation.test(text)) {
+      if (watch.mode === 'approval') contradiction = true
+      else outcome = 'closed'
+      continue
+    }
+    if (sent !== (watch.mode === 'mine')) continue
+    if (watch.mode === 'approval') {
+      if (approved(text, watch.reference)) outcome = 'closed'
+      else if (!acknowledgment.test(text)) outcome = 'review'
+      continue
+    }
+    if (
+      !text ||
+      (watch.mode === 'mine' &&
+        (partial.test(text) ||
+          incompleteDelivery.test(text) ||
+          futureDelivery.test(text) ||
+          !(deliveryPortuguese.test(text) || deliveryEnglish.test(text))))
+    ) {
+      outcome = 'review'
+      continue
+    }
+    outcome = 'closed'
+  }
+
+  if (contradiction || changed.size)
+    return { state: 'review' as const, deadlineEvidence: [...changed].slice(-32) }
+
+  return {
+    state: outcome === 'pending' && unverified ? ('review' as const) : outcome,
+    deadlineEvidence: [],
+  }
 }

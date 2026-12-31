@@ -52,7 +52,7 @@ struct BergaHomePage: View {
                 }
                 .layoutPriority(-1)
                 activityPanel(jobs, detailLimit: space.size.height * 0.45)
-                write
+                write.padding(.bottom, 16)
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 18)
@@ -243,8 +243,10 @@ struct BergaHomePage: View {
             headline(String(localized: "\(pending) waiting"))
         } else if jobs.pending > 0 {
             headline(String(localized: "\(jobs.pending) waiting"))
-        } else if phase == .unknown || waiting.hasMore || jobs.uncertain || !inboxLoaded {
+        } else if (phase == .unknown && !berga.stateUnreported) || waiting.hasMore || jobs.uncertain || !inboxLoaded {
             headline(String(localized: "Status to confirm"))
+        } else if berga.stateUnreported {
+            headline(String(localized: "What do you need today?"))
         } else {
             headline(String(localized: "All caught up"), String(localized: "What do you need today?"))
         }

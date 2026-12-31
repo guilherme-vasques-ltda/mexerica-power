@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { prepareDelta, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
+import { config } from '@/config'
+import { prepareDelta, recallSubject } from '@/lib/agent/memory-slots/delta'
+import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 import {
@@ -7,6 +9,7 @@ import {
   privateTaskForTurn,
   typedTaskText,
 } from '@/lib/claude-code-preview/private-task'
+import { skipPersonalContext } from '@/mexerica/automatic-context'
 import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'
@@ -54,7 +57,7 @@ export function personalMemoryForTurn(
   const turn = { userId, teamId, sessionId, turnKey: requestId, streamId: args.run.streamId }
   const query = typedTaskText(args).trim()
 
-  if (skipAutomaticRecall(query)) return
+  if (skipPersonalContext(query)) return
 
   const matches = (session: TeamSession) =>
     session.userId === userId &&
@@ -66,25 +69,34 @@ export function personalMemoryForTurn(
     session.endpoint.local?.deviceId === endpoint.local?.deviceId &&
     (session.endpoint.local ? session.endpoint.local.userId === userId : !session.endpoint.external)
 
-  return async (session: TeamSession): Promise<string | undefined> => {
+  let failedSession: TeamSession | undefined
+  const load = async (session: TeamSession): Promise<string | undefined> => {
+    failedSession = undefined
     if (!matches(session)) return
-    const allowed = async () => {
-      const current = await check(turn)
-
-      return (
-        current?.claudeCodePreview?.openabSessionId === session.openabSessionId &&
-        !current.claudeCodePreview?.forceNew &&
-        // Mexerica (MEP-1974): the person's own memories do not reach a project's Bot or its work.
-        !projectBotAbove(current) &&
-        (!current.memoryProvider || current.memoryProvider === resolution.providerId)
-      )
-    }
-
     try {
-      if (!(await records.hasPersonalRecall?.({ userId, teamId })) || !(await allowed())) return
-      const items = await records.personalRecall?.({ userId, teamId, query })
+      if (!(await allowed(session)) || !(await records.hasPersonalRecall?.({ userId, teamId })))
+        return
+      const message = args.messages.at(-1)
+      const subject =
+        config.memoryRecallSubject && message
+          ? await recallSubject(message, turn).catch(() => undefined)
+          : undefined
+      let items: PersonalRecallItem[] | undefined
 
-      if (!items?.length || !(await allowed())) return
+      try {
+        items = await records.personalRecall?.({
+          userId,
+          teamId,
+          query,
+          ...(subject && { subject }),
+        })
+      } catch {
+        failedSession = session
+
+        return
+      }
+
+      if (!items?.length || !(await allowed(session))) return
       if (!(await records.hasPersonalRecall?.({ userId, teamId }, items)) || !matches(session))
         return
 
@@ -94,4 +106,37 @@ export function personalMemoryForTurn(
       return
     }
   }
+
+  async function allowed(session: TeamSession) {
+    const current = await check(turn)
+
+    return (
+      current?.claudeCodePreview?.openabSessionId === session.openabSessionId &&
+      !current.claudeCodePreview?.forceNew &&
+      // Mexerica (MEP-1974): personal memories do not reach a project's Bot or its work.
+      !projectBotAbove(current) &&
+      (!current.memoryProvider || current.memoryProvider === resolution?.providerId)
+    )
+  }
+
+  // Only the specific lookup above can fail this way. Revalidate at the time
+  // of writing the reply because membership, audience or consent may have changed.
+  async function failureNotice() {
+    const session = failedSession
+
+    if (!session || !matches(session)) return
+    try {
+      if (
+        (await records.hasPersonalRecall?.({ userId, teamId })) &&
+        (await allowed(session)) &&
+        matches(session) &&
+        failedSession === session
+      )
+        return PERSONAL_RECALL_UNAVAILABLE
+    } catch {
+      // An unknown audience or consent suppresses the notice.
+    }
+  }
+
+  return { load, failureNotice }
 }

@@ -3,8 +3,12 @@ import { randomUUID } from 'node:crypto'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
+import { groupBotWakeAllowed } from '@/mexerica/group-bot-pause/state'
+import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
+import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { noticeAsk } from '@/mexerica/own-request/channel'
 
+import { channelPage } from './channel-wake-page'
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
@@ -80,6 +84,8 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
+  // Its model may not get this: the notice waits for a turn of its own, which says so.
+  if (!(await mayReadChrome(agent.sessionId, [channel.sessionId]))) return false
   await ownerTyped.insertedUnsigned(agent.sessionId, channel.sessionId)
   try {
     const steer = {
@@ -179,7 +185,7 @@ export async function withChannelPosts<
   }[] = []
 
   for (const message of messages) {
-    const channelId = channelIdOf(message)
+    const channelId = wokenBy(message)
 
     if (!channelId) {
       kept.push(message)
@@ -188,10 +194,18 @@ export async function withChannelPosts<
     const channel = await agentConversations().findOne({ sessionId: channelId })
 
     if (!channel) {
+      // A bridge notice can still tell its runtime to read the external conversation.
+      if (message.metadata?.sender.id.startsWith(SLACK_CHANNEL_SENDER_PREFIX)) kept.push(message)
+      continue
+    }
+    if (channel.archivedAt || !channel.agentSessionIds?.includes(agentSessionId)) continue
+    if (lastTurnTooLong(channel, agentSessionId)) continue
+    if (!groupBotWakeAllowed(channel, agentSessionId, message.metadata?.groupPauseVersion)) continue
+    // Reminder text is already assembled when queued.
+    if (!channelIdOf(message)) {
       kept.push(message)
       continue
     }
-    if (lastTurnTooLong(channel, agentSessionId)) continue
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
@@ -266,34 +280,4 @@ async function answeredSince(
 
     return false
   }
-}
-
-function channelPage(page: Awaited<ReturnType<typeof readChannelMessages>>): string {
-  const files = page.messages.some((message) => message.uploads)
-
-  return JSON.stringify(
-    {
-      ...page,
-      messages: page.messages.map(({ uploads, ...message }) =>
-        uploads
-          ? {
-              ...message,
-              files: uploads.length,
-              getFiles: { tool: 'channel_read', before: message.index + 1, limit: 1 },
-            }
-          : message,
-      ),
-      note:
-        [
-          page.note,
-          files &&
-            'The files of these posts are not on this runtime yet: before answering, call channel_read with the getFiles arguments of each post that has files. A call without them returns only newer posts, never these files.',
-          page.more && 'More was posted: call channel_read for the rest.',
-        ]
-          .filter(Boolean)
-          .join(' ') || undefined,
-    },
-    null,
-    2,
-  )
 }

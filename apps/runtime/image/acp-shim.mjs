@@ -14,13 +14,14 @@
 //   the patched adapters apply them.
 // - Nuphos's instructions, in whatever form the agent accepts them.
 import { execFileSync, spawn } from 'node:child_process'
-import { lstatSync, mkdirSync, symlinkSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
+import { basename, dirname, join, sep } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
+import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
@@ -38,9 +39,12 @@ import {
   choosesModel,
   needsModelChoice,
   NO_MODEL_CHOSEN,
+  shareModelList,
+  withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
-import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
+import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -126,7 +130,10 @@ export const PROVIDERS = {
       '--gemini-dir',
       join(env.NUPHOS_AGENT_HOME, '.gemini'),
     ],
-    home: (runtimeHome) => ({ NUPHOS_AGENT_HOME: runtimeHome }),
+    home: (runtimeHome, _session, runtimeEnv) => {
+      refuseSchedule(runtimeHome, runtimeEnv)
+      return { NUPHOS_AGENT_HOME: runtimeHome }
+    },
     // Reuse the existing first-prompt instruction path.
     instruct: null,
     // Keep separate Nuphos turns separate: native ACP treats overlapping prompts as steering.
@@ -139,19 +146,23 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: (_, __, env, session) => ({
-      OPENCODE_DISABLE_AUTOUPDATE: '1',
-      // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
-      ...openCodeShellPolicy(
-        openCodeSessionConfig(
-          { ...env, ...openCodePermissions(env) },
-          session?.NUPHOS_HIDDEN_SKILLS,
+    home: (runtimeHome, sessionHome, env, session, servers) => {
+      if (sessionHome) shareModelList(runtimeHome, sessionHome)
+      return {
+        OPENCODE_DISABLE_AUTOUPDATE: '1',
+        // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
+        ...openCodeSessionPolicy(
+          openCodeSessionConfig(
+            { ...env, ...openCodePermissions(env) },
+            session?.NUPHOS_HIDDEN_SKILLS,
+          ),
+          env,
+          servers,
         ),
-        env,
-      ),
-    }),
-    // The hidden skills are read when OpenCode starts: another list needs another process.
-    boundTo: (session) => session?.NUPHOS_HIDDEN_SKILLS ?? '',
+      }
+    },
+    // OpenCode reads hidden skills and MCP permissions only at startup.
+    boundTo: (session, servers) => JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -266,7 +277,7 @@ export function sessionContext(params) {
   return context && typeof context === 'object' ? context : undefined
 }
 
-export function agentEnv(provider, context, runtimeEnv = process.env) {
+export function agentEnv(provider, context, runtimeEnv = process.env, servers = []) {
   const runtimeHome = runtimeEnv.HOME || homedir()
   const env = Object.fromEntries(
     Object.entries(context?.env ?? {}).filter(
@@ -287,6 +298,7 @@ export function agentEnv(provider, context, runtimeEnv = process.env) {
       sessionHome.NUPHOS_SESSION_HOME,
       runtimeEnv,
       context?.env,
+      servers,
     ),
   }
 }
@@ -294,15 +306,27 @@ export function agentEnv(provider, context, runtimeEnv = process.env) {
 /** Links `path` in the conversation's home to the same path in the runtime's home. */
 function shareFromRuntimeHome(path, sessionHome, runtimeHome) {
   const link = join(sessionHome, path)
-  mkdirSync(join(runtimeHome, path), { recursive: true, mode: 0o700 })
+  const target = join(runtimeHome, path)
+  mkdirSync(target, { recursive: true, mode: 0o700 })
   mkdirSync(dirname(link), { recursive: true, mode: 0o700 })
-  try {
-    lstatSync(link)
-    return
-  } catch {}
+  // Never redirect a shared path through a parent outside this session.
+  const parent = realpathSync(dirname(link))
+  const root = realpathSync(sessionHome)
+  if (parent !== root && !parent.startsWith(root + sep))
+    throw new Error('Shared directory is outside the session home.')
+  const existing = lstatSync(link, { throwIfNoEntry: false })
+  if (existing) {
+    if (!existing.isSymbolicLink()) return
+    try {
+      if (realpathSync(link) === realpathSync(target)) return
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    unlinkSync(link)
+  }
   try {
     // A junction on Windows, where a symlink needs Developer Mode or an administrator.
-    symlinkSync(join(runtimeHome, path), link, 'junction')
+    symlinkSync(target, link, 'junction')
   } catch (error) {
     // Unshared, the agent starts without the runtime's login there; the turn still runs.
     process.stderr.write(
@@ -710,6 +734,11 @@ export function runShim({
       superseded.clear()
       output.write('', () => onExit(1))
     })
+    const relay = (message) => {
+      if (agent === child) fromAgent(message)
+    }
+    // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
+    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -726,7 +755,7 @@ export function runShim({
           initializeCache?.write(pendingInitialize.params, message.result)
         pendingInitialize = undefined
       }
-      fromAgent(message)
+      deliver(message)
     })
   }
   const forward = (message) => {
@@ -788,6 +817,11 @@ export function runShim({
         },
       }
     }
+    if (kind === 'config_option_update' && awaitingModel.has(sessionId))
+      message = {
+        ...message,
+        params: { ...message.params, update: withoutModel(message.params.update) },
+      }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
       if (Number.isFinite(used) && used >= 0) {
@@ -1080,9 +1114,22 @@ export function runShim({
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
     // Before the agent starts under this session's home: some read their skills only then.
     const { skills: teamSkills } = await nuphosSyncRuntimeSkills(message.params)
-    const env = context?.env || spawnEnv ? agentEnv(provider, context, runtimeEnv) : undefined
+    const servers =
+      provider === 'opencode'
+        ? [
+            ...new Set(
+              (message.params?.mcpServers ?? [])
+                .map((server) => server.name)
+                .filter((name) => typeof name === 'string' && name),
+            ),
+          ].sort()
+        : []
+    const env =
+      context?.env || spawnEnv || provider === 'opencode'
+        ? agentEnv(provider, context, runtimeEnv, servers)
+        : undefined
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
-    const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env) ?? ''}`
+    const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env, servers) ?? ''}`
     if (!agent) {
       await ensureAgent(env, cwd)
       if (env) boundHome = bound
@@ -1158,7 +1205,11 @@ export function runShim({
       return {
         ...reply,
         result:
-          provider === 'pi' ? piReportedConfiguration(result, piConfirmed.get(sessionId)) : result,
+          provider === 'pi'
+            ? piReportedConfiguration(result, piConfirmed.get(sessionId))
+            : context && awaitingModel.has(sessionId)
+              ? withoutModel(result)
+              : result,
       }
     })
     send({ ...message, params })
@@ -1284,6 +1335,11 @@ export function runShim({
         })
       }
     }
+    if (message.method === 'session/set_config_option' && awaitingModel.has(sessionId))
+      transforms.set(message.id, async (reply) => ({
+        ...reply,
+        ...(reply.result ? { result: withoutModel(reply.result) } : {}),
+      }))
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({

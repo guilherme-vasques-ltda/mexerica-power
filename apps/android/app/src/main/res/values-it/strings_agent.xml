@@ -31,8 +31,8 @@
     <string name="agent_unlink">Scollega</string>
     <string name="agent_unlinking">Scollegamento…</string>
     <string name="agent_turn_into_task">Trasforma in un lavoro</string>
-    <string name="agent_make_bot">Rendilo Agente</string>
-    <string name="agent_archive_bot">Archivio Agente</string>
+    <string name="agent_make_bot">Rendilo un Agente</string>
+    <string name="agent_archive_bot">Archivia Agente</string>
     <string name="agent_collapsed">Compresso</string>
     <string name="agent_expanded">Espanso</string>
     <plurals name="agent_show_sub_agents">

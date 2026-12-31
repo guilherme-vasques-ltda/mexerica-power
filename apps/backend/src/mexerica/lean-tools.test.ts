@@ -13,7 +13,7 @@ import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/deci
 import { toolModulesForRuntime } from '@/lib/claude-code-preview/preview-tools/index'
 import { kubeconfigToolModule } from '@/lib/claude-code-preview/preview-tools/kubeconfig'
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
-import { toolResult } from '@/lib/mcp/protocol'
+import { handleMcpHttpPayload, toolResult } from '@/lib/mcp/protocol'
 
 import { BERGA_ALWAYS_LOADED } from './berga/always-loaded'
 import { leaderTools } from './berga/tools'
@@ -118,6 +118,7 @@ const leader = [
   'berga_bots',
   'berga_overview',
   'berga_delegate',
+  'berga_method',
   'berga_director_lessons',
   'berga_director_settings',
   'berga_disk_space',
@@ -274,6 +275,34 @@ describe('lean tools on Codex', () => {
     ])
     expect(lines.join('\n')).not.toMatch(/secret query|private-word|private-name/)
   })
+})
+
+test('a Wiki tool whose access ended says so, called directly or through the dispatcher', async () => {
+  const dispatch = mergeToolHandlers(toolModulesForRuntime(modules(), 'opencode'), ctx)[
+    DISPATCH_TOOL
+  ]!
+  const direct = await handleMcpHttpPayload(
+    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wiki_read', arguments: {} } },
+    {},
+    nuphosToolsSurface(modules(), 'claude-code'),
+  )
+
+  for (const answer of [await dispatch({ tool: 'wiki_read', arguments: { id: 'a' } }), direct])
+    expect(JSON.stringify(answer)).toContain('Do not guess or use earlier results')
+})
+
+test('a search for Wiki tools says when the conversation has none, and lists them when it does', async () => {
+  const search = (extra: PreviewToolModule[]) =>
+    mergeToolHandlers(toolModulesForRuntime([...modules(), ...extra], 'opencode'), ctx)[
+      DISPATCH_TOOL
+    ]!({ query: 'wiki' })
+  const wiki: PreviewToolModule = {
+    definitions: [{ name: 'wiki_search', description: 'Search the Wiki.', inputSchema: {} }],
+    handlers: () => ({}),
+  }
+
+  expect(JSON.stringify(await search([]))).toContain('say which one is missing and finish')
+  expect(JSON.stringify(await search([wiki]))).toContain('Search the Wiki.')
 })
 
 describe('the lean tools epoch', () => {

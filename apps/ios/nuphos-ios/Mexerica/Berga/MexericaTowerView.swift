@@ -184,7 +184,7 @@ struct MexericaTowerView: View {
                     }
                 }
 
-                BergaNoticesSection(model: notices, openSession: { sessionId in
+                BergaNoticesSection(model: notices, followUps: BergaFollowUps(token: token, teamId: teamId), openSession: { sessionId in
                     onClose()
                     openSession(sessionId)
                 }) { title, count in sectionTitle(title, count: count) }

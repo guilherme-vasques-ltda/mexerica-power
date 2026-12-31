@@ -176,6 +176,7 @@ struct QuestionOptions<Trailing: View>: View {
     let onSubmit: (DecisionAnswer) -> Void
     /// Off where the caller pins the footer apart, as the iPhone Inbox does.
     var footer = true
+    var dictation: InboxVoiceField? = nil
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
@@ -184,7 +185,7 @@ struct QuestionOptions<Trailing: View>: View {
                 question(index).padding(.top, index > 0 ? 24 : 0)
             }
             if footer, !form.instant {
-                QuestionFooter(form: form, onSubmit: onSubmit, trailing: trailing).padding(.top, 16)
+                QuestionFooter(form: form, onSubmit: onSubmit, trailing: trailing).disabled(dictation?.voice.busy == true).padding(.top, 16)
             }
         }
     }
@@ -213,11 +214,19 @@ struct QuestionOptions<Trailing: View>: View {
                 }
                 if form.instant { trailing() }
             }
+            .disabled(dictation?.voice.busy == true)
             if form.other[index] {
                 // Focused only when "Other…" opened it; a question with nothing to pick shows it from the
                 // start, unfocused. A form's words have no send of their own: Return sends a complete card.
-                OtherField(words: $form.words[index], focus: !options.isEmpty && !form.back, arrow: form.instant) {
-                    if form.left == 0 { onSubmit(form.answer) }
+                HStack(spacing: 4) {
+                    OtherField(words: $form.words[index], focus: !options.isEmpty && !form.back, arrow: form.instant) {
+                        if form.left == 0 && dictation?.voice.busy != true { onSubmit(form.answer) }
+                    }
+                    .disabled(dictation?.voice.busy == true)
+                    if let dictation {
+                        InboxMicrophone(voice: dictation.voice, index: index, store: dictation.store,
+                                        team: dictation.team, words: $form.words[index])
+                    }
                 }
                 .padding(.top, 10)
             }

@@ -4,9 +4,11 @@
 // its enum, so every tool can still be found and run.
 import { config } from '@/config'
 import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { toolError } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 import { BERGA_ALWAYS_LOADED, alwaysLoaded } from '@/mexerica/berga/always-loaded'
 import { leaderTools } from '@/mexerica/berga/tools'
+import { noWikiHere, wikiGone } from '@/mexerica/drive/tool-copy'
 import { CHECK_ITEMS_TOOL } from '@/mexerica/item-jobs/tool-name'
 import { NO_NEWS_TOOL } from '@/mexerica/news-only/tool-name'
 
@@ -35,6 +37,7 @@ export const EAGER_TOOLS: ReadonlySet<string> = new Set([
   'memory_get',
   'render_artifact',
   'create_thread',
+  'berga_email_follow_up',
   CHECK_ITEMS_TOOL,
   NO_NEWS_TOOL,
 ])
@@ -105,8 +108,9 @@ function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewT
               step,
               tool: tool ?? 'unlisted',
             })
+            const gone = tool ? undefined : (wikiGone(args.tool) ?? noWikiHere(args.query, listed))
 
-            return handler(args)
+            return gone ? toolError(gone) : handler(args)
           },
         ]),
       ),

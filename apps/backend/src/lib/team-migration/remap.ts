@@ -215,6 +215,9 @@ export function remapRecord(
       row.teamId = teamId
       row._id = ids.object(part, source._id)
       mapSession('targetSessionId')
+      // The destination task is imported without the originating project or its Agent.
+      // The new owner opts in once they have an eligible destination.
+      delete row.requireQuote
       row.enabled = false
       break
     case 'team.json':

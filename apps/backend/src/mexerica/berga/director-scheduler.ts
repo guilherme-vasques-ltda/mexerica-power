@@ -7,6 +7,7 @@ import { logError } from '@/lib/observability'
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { MINUTE } from './brief-policy'
+import { checkDecisionWatches } from './decision/watch'
 import { completeWake } from './director'
 import { claimDueDirector, directorKey, directors, setupDirector } from './director-store'
 import { defaultWakeDeps } from './director-wake'
@@ -40,6 +41,9 @@ async function wakeOne(claim: { doc: DirectorDoc; leaseId: string }) {
 
     return
   }
+  await checkDecisionWatches(scope, now).catch((error: unknown) =>
+    logError('mexerica.berga.decision_wake_failed', error, { team_id: scope.teamId }),
+  )
   await completeWake(scope, claim, false, 'schedule', defaultWakeDeps)
 }
 

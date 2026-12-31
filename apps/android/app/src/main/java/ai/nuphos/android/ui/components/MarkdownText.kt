@@ -15,7 +15,6 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,12 +91,12 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -118,7 +117,6 @@ import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.components.CurrentComponentsBridge
 import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
@@ -127,9 +125,6 @@ import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownListItems
-import com.mikepenz.markdown.compose.elements.MarkdownTable
-import com.mikepenz.markdown.compose.elements.MarkdownTableHeader
-import com.mikepenz.markdown.compose.elements.MarkdownTableRow
 import com.mikepenz.markdown.compose.elements.listDepth
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.elements.MarkdownCheckBox
@@ -154,9 +149,7 @@ import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
 
 /** Tracks whether we are already inside a [SelectionContainer] so nested blocks never double-wrap. */
 private val LocalInSelectionContainer = compositionLocalOf { false }
@@ -175,6 +168,8 @@ fun MarkdownText(
     selectable: Boolean = false,
     /** What a link shows in place of its words, by destination: a Nuphos object's chip (#6602). */
     chips: Map<String, InlineTextContent> = emptyMap(),
+    /** A message: code written in it without a fence shows in a code block too. */
+    detectCode: Boolean = false,
 ) {
     val fallbackHandler = LocalUriHandler.current
     val uriHandler = remember(onLink, fallbackHandler) {
@@ -191,8 +186,12 @@ fun MarkdownText(
     }
 
     // A lone `~` stays a tilde (SingleTilde); each segment is its own document, so each is escaped on its own.
-    val segments = remember(text) {
-        splitMarkdownSegments(text).map { if (it is MarkdownSegment.Markdown) MarkdownSegment.Markdown(SingleTilde.escaped(it.text)) else it }
+    val finds = detectCode && ai.nuphos.android.mexerica.codedetect.DetectCodePreference.on
+    val fenced = remember(text, streaming, finds) {
+        if (finds) ai.nuphos.android.mexerica.codedetect.fenceDetectedCode(text, streaming) else text
+    }
+    val segments = remember(fenced) {
+        splitMarkdownSegments(fenced).map { if (it is MarkdownSegment.Markdown) MarkdownSegment.Markdown(SingleTilde.escaped(it.text)) else it }
     }
     val spacing = if (compact) MarkdownSpacing.Bubble else MarkdownSpacing.Chat
     val documentModifier = modifier.fillMaxWidth()
@@ -315,16 +314,14 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
     )
     val textColor = if (bodyStyle == null) MaterialTheme.colorScheme.onSurface else bodyStyle.color.takeOrElse { LocalContentColor.current }
-    // iOS CodeBlockDefaults: 5% black in light appearance and 10% white in dark, over whatever it sits on.
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val codeShade = if (dark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f)
+    val codeShade = codeShade()
     val colors = markdownColor(text = textColor, codeBackground = codeShade, inlineCodeBackground = codeShade)
-    // Links take the accent colour without an underline, as on iOS.
-    val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary))
+    // Keep links recognizable independently of their color.
+    val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
     val heading = body.copy(fontWeight = FontWeight.SemiBold, lineHeight = if (bodyStyle == null) IosText.body.lineHeight else body.lineHeight)
     val typography = markdownTypography(
-        h1 = heading,
-        h2 = heading,
+        h1 = heading.copy(fontSize = 20.sp, lineHeight = 26.sp),
+        h2 = heading.copy(fontSize = 17.sp, lineHeight = 22.sp),
         h3 = heading,
         h4 = heading,
         h5 = heading,
@@ -334,7 +331,7 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
         ordered = body,
         bullet = body,
         list = body,
-        quote = body.copy(fontStyle = FontStyle.Italic),
+        quote = body.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         code = body.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp),
         inlineCode = body.copy(fontFamily = FontFamily.Monospace, fontSize = (body.fontSize.value * INLINE_CODE_SCALE).sp),
         table = body,
@@ -350,12 +347,14 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
     val capCenter = with(LocalDensity.current) { (body.fontSize.value * CAP_HEIGHT / 2).sp.toDp() }
     val components = markdownComponents(
         codeFence = gapped { model -> MarkdownCodeFence(model.content, model.node, model.typography.code) { code, language, style ->
-            if (language == ai.nuphos.android.mexerica.chatui.UiBlock.FENCE) {
-                ai.nuphos.android.mexerica.chatui.UiFence(code) { NuphosCodeBlock(code, language, style, codeShade, textColor) }
-            } else NuphosCodeBlock(code, language, style, codeShade, textColor)
+            if (language == ai.nuphos.android.mexerica.chatui.UiBlock.FENCE && !ai.nuphos.android.mexerica.codedetect.LocalInsideCodeView.current) {
+                ai.nuphos.android.mexerica.chatui.UiFence(code) { NuphosCodeBlock(code, language, style, textColor) }
+            } else if (language?.startsWith(ai.nuphos.android.mexerica.codedetect.DETECTED) == true) {
+                ai.nuphos.android.mexerica.codedetect.DetectedCodeBlock(code.removeSuffix("\n"), language.removePrefix(ai.nuphos.android.mexerica.codedetect.DETECTED))
+            } else NuphosCodeBlock(code, language, style, textColor)
         } },
         codeBlock = gapped { model -> MarkdownCodeBlock(model.content, model.node, model.typography.code) { code, language, style ->
-            NuphosCodeBlock(code, language, style, codeShade, textColor)
+            NuphosCodeBlock(code, language, style, textColor)
         } },
         heading1 = gapped(CurrentComponentsBridge.heading1),
         heading2 = gapped(CurrentComponentsBridge.heading2),
@@ -392,7 +391,7 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
             val raw = it.content.substring(it.node.startOffset, it.node.endOffset)
             ReadOnlyTaskCheckbox(checked = raw.contains('x', ignoreCase = true))
         },
-        table = gapped { NuphosMarkdownTable(it) },
+        table = gapped { NuphosMarkdownTable(it, codeShade) },
     )
     // Each block sets its own gap above it (markdownGapBefore), so the renderer adds none of its own.
     val padding = markdownPadding(block = 0.dp, list = 0.dp, listItemTop = 0.dp, listItemBottom = spacing.list.dp, listIndent = 0.dp)
@@ -548,14 +547,19 @@ private fun Modifier.trimBottom(amount: Dp) = layout { measurable, constraints -
     layout(placeable.width, (placeable.height - amount.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
 
+/** iOS CodeBlockDefaults: 5% black in light appearance and 10% white in dark, over whatever it sits on. */
 @Composable
-private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle, codeShade: Color, textColor: Color) {
-    if (ai.nuphos.android.mexerica.MexericaVisualize.runs(language, code) && !LocalMarkdownStreaming.current) {
+private fun codeShade(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f)
+
+@Composable
+private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle, textColor: Color) {
+    if (ai.nuphos.android.mexerica.MexericaVisualize.runs(language, code) && !LocalMarkdownStreaming.current && !ai.nuphos.android.mexerica.codedetect.LocalInsideCodeView.current) {
         DisableSelection {
-            VisualizeBlock(code) { CodeBlockBody(code, language, style, codeShade, textColor) }
+            VisualizeBlock(code) { CodeBlockBody(code, language, style, textColor) }
         }
     } else {
-        CodeBlockBody(code, language, style, codeShade, textColor)
+        CodeBlockBody(code, language, style, textColor)
     }
 }
 
@@ -566,7 +570,34 @@ private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle, c
  * 1.5s checkmark confirmation.
  */
 @Composable
-private fun CodeBlockBody(code: String, language: String?, style: TextStyle, codeShade: Color, textColor: Color) {
+private fun CodeBlockBody(code: String, language: String?, style: TextStyle, textColor: Color) {
+    ai.nuphos.android.mexerica.codedetect.SwitchingCodeBlock(code, language) {
+        val codeText: @Composable () -> Unit = {
+            Text(
+                text = code.trimEnd('\n'),
+                style = style,
+                color = textColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(12.dp),
+            )
+        }
+        OutsideSelection(codeText)
+    }
+}
+
+/** Selectable text, unless what is around it already is. */
+@Composable
+internal fun OutsideSelection(content: @Composable () -> Unit) {
+    if (LocalInSelectionContainer.current) content()
+    else SelectionContainer { CompositionLocalProvider(LocalInSelectionContainer provides true, content = content) }
+}
+
+/** The block around [content]: its shade, and the bar with the language, a [switch] and the button that copies [code]. */
+@Composable
+internal fun CodeBlockFrame(code: String, language: String?, switch: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    val codeShade = codeShade()
     val context = LocalContext.current
     val copyLabel = stringResource(R.string.markdown_copy_code)
     val copiedState = stringResource(R.string.markdown_code_copied)
@@ -601,6 +632,7 @@ private fun CodeBlockBody(code: String, language: String?, style: TextStyle, cod
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    switch()
                     IconButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -623,18 +655,7 @@ private fun CodeBlockBody(code: String, language: String?, style: TextStyle, cod
                     }
                 }
             }
-            val codeText: @Composable () -> Unit = {
-                Text(
-                    text = code.trimEnd('\n'),
-                    style = style,
-                    color = textColor,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(12.dp),
-                )
-            }
-            if (LocalInSelectionContainer.current) codeText() else SelectionContainer { codeText() }
+            content()
         }
     }
 }
@@ -806,38 +827,6 @@ private fun MarkdownImagePreviewDialog(url: String, alt: String, onDismiss: () -
                     else -> Text(stringResource(R.string.chat_image_loading), color = Color.White)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun NuphosMarkdownTable(model: MarkdownComponentModel) {
-    val dimens = LocalMarkdownDimens.current
-    val columns = model.node.findChildOfType(HEADER)?.children?.count { it.type == CELL } ?: 0
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val availableWidth = maxWidth
-        Column {
-            if (columns * dimens.tableCellWidth > availableWidth) {
-                DisableSelection {
-                    Text(
-                        stringResource(R.string.shell_table_swipe_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-            }
-            MarkdownTable(
-                content = model.content,
-                node = model.node,
-                style = model.typography.table,
-                headerBlock = { content, node, width, style ->
-                    MarkdownTableHeader(content, node, width, style, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
-                },
-                rowBlock = { content, node, width, style ->
-                    MarkdownTableRow(content, node, width, style, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
-                },
-            )
         }
     }
 }

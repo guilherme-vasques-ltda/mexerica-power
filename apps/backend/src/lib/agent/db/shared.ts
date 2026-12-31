@@ -3,8 +3,6 @@
 import { db } from '@/lib/db'
 import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
-import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
-import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { SessionResource } from '../session-resources'
 import type { GeneralAccess } from './access'
 import type { ArchiveChange } from './archive-log'
@@ -19,8 +17,12 @@ import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
+import type { StoredReceipt } from '@/mexerica/bot-bridge/receipts'
 import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
+import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
+import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
+import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
@@ -68,6 +70,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** The signed-in owner chose this reviewer for the active Berga turn. */
+  requiredReviewer?: import('@/mexerica/berga/reviewer-pick').ReviewerPick
   /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
   unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come
@@ -75,19 +79,23 @@ export type ConversationPreviewContext = {
   activeTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
+  activeLookupLimit?: string
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  activePackageConnections?: string[]
   /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
   itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
-  newsTurn?: { noNews?: string }
+  newsTurn?: { noNews?: string; fire?: { triggerId: string; messageId: string } }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
   runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
+  /** The child's server-authored outcome notice opened this exact, channel-less turn. */
+  threadReportRead?: { streamId: string; childSessionId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
-  notebookSource?: { messageId: string; channelId?: string; streamId: string }
+  notebookSource?: { messageId: string; channelId?: string; streamId: string; singlePost?: true }
   /** Whether that turn's client declared it can run local (Desktop) tools. */
   localTools?: boolean
   secretCard?: boolean
@@ -194,6 +202,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
   /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
+  /** Mexerica: when it first read, or was given, content of the person's Chrome (chrome-extension/model-lock.ts). */
+  mexericaChromeReadAt?: Date
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
@@ -240,6 +250,8 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-2387): first private request and the rule revisions that reached it. */
+  openingProjectRules?: OpeningRules
   /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
   projectBotOf?: string
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
@@ -323,6 +335,8 @@ export type AgentMessage = {
   role: 'user' | 'assistant'
   parts: unknown[]
   moderationRemovedAt?: Date
+  /** Mexerica: its author's account was deleted and its text went with it. */
+  textRemovedAt?: Date
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
@@ -338,6 +352,8 @@ export type AgentMessage = {
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string
   publicSearchPostConsumed?: true
+  /** Mexerica: server-side delivery evidence on the original external Bot request. */
+  externalBotReceipt?: StoredReceipt
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

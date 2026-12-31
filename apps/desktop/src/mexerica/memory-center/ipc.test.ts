@@ -29,6 +29,7 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
   await request({ op: 'reviews' })
   await request({ op: 'decide', id: 'r/1', revision: 8, action: 'dismiss' })
   await request({ op: 'history', ...record })
+  await request({ op: 'reviewConsultation', id: record.id, revision: 4, sessionId: 's/?' })
   await request({
     op: 'manage',
     ...record,
@@ -77,6 +78,11 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
     ['GET', '/agent/memories/m%2F%3F/history?teamId=a%2Fb&scope=team'],
     [
       'POST',
+      '/agent/memories/m%2F%3F/history/review?teamId=a%2Fb&scope=personal',
+      { revision: 4, sessionId: 's/?' },
+    ],
+    [
+      'POST',
       '/agent/memories/m%2F%3F/manage?teamId=a%2Fb&scope=team',
       { revision: 6, action: 'correct', text: 'new' },
     ],
@@ -122,6 +128,12 @@ test('unknown operations, ambiguous segments, unsafe deletes and invalid revisio
     { op: 'batch', items: [{ id: 'm', revision: 1 }], action: 'forget' },
     { op: 'batch', items: Array(51).fill({ id: 'm', revision: 1 }), action: 'remove' },
     { op: 'configure', revision: 1, change: { paused: 'false' } },
+    { op: 'configure', revision: 1, change: { captureEnabled: 1 } },
+    { op: 'configure', revision: 1, change: { dreamingEnabled: true } },
+    { op: 'configure', revision: 1, change: { dreamingEnabled: 'true' } },
+    { op: 'configure', revision: 1, change: { memoryModel: { routeId: 'a/b', effort: 'low' } } },
+    { op: 'configure', revision: 1, change: { memoryModel: { routeId: 'a', effort: 'max' } } },
+    { op: 'configure', revision: 1, change: { memoryModel: 'a' } },
     { op: 'share', sessionId: 's', id: 'n', version: 1, audience: 'fake' },
     { op: 'share', sessionId: 's', id: 'n', version: 0, audience: 'a'.repeat(64) },
     { op: 'remove', sessionId: 's', id: 'n', version: 1, purge: 'false' },
@@ -143,4 +155,44 @@ test('taking a post home sends only its three ids, and rejects ambiguous ones', 
   ])
     await assert.rejects(request({ op: 'takeHome', ...bad }), TypeError)
   assert.deepEqual(calls, [['POST', '/agent/notebooks/a%2Fb/take-home', take]])
+})
+
+test('the memory model sends only its route and effort, or null for local', async () => {
+  calls.length = 0
+  const memoryModel = { routeId: 'memoria', effort: 'low', key: 'other' } as const
+
+  await request({ op: 'configure', revision: 1, change: { memoryModel } })
+  await request({ op: 'configure', revision: 2, change: { memoryModel: null } })
+  assert.deepEqual(
+    calls.map((call) => call[2]),
+    [
+      { revision: 1, memoryModel: { routeId: 'memoria', effort: 'low' } },
+      { revision: 2, memoryModel: null },
+    ],
+  )
+})
+
+test('only enabling Dreaming sends a time zone', async () => {
+  calls.length = 0
+  const dreamingTimeZone = 'America/Sao_Paulo'
+
+  await request({
+    op: 'configure',
+    revision: 1,
+    change: { captureEnabled: true, dreamingTimeZone },
+  })
+  await request({
+    op: 'configure',
+    revision: 2,
+    change: { dreamingEnabled: true, dreamingTimeZone },
+  })
+  await request({ op: 'configure', revision: 3, change: { dreamingEnabled: false } })
+  assert.deepEqual(
+    calls.map((call) => call[2]),
+    [
+      { revision: 1, captureEnabled: true },
+      { revision: 2, dreamingEnabled: true, dreamingTimeZone },
+      { revision: 3, dreamingEnabled: false },
+    ],
+  )
 })

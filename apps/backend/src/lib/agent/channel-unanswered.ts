@@ -4,12 +4,19 @@ import { randomUUID } from 'node:crypto'
 import { logError } from '@/lib/observability'
 import { botContextOnly } from '@/mexerica/channel-mentions'
 import { REMINDER_SENDER_PREFIX, wokenBy } from '@/mexerica/own-request/woken-by'
+import {
+  groupBotMembershipField,
+  groupBotPause,
+  groupBotPauseField,
+  groupBotWakeVersion,
+} from '@/mexerica/group-bot-pause/state'
 import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
 import { ownRead } from './db/bot-guests'
 import { unansweredNotice } from './db/channel-notes'
 import { isChannel, postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
+import { notebookMemberKey } from './db/participants'
 import { parseMessageMetadata, systemSender } from './message-metadata'
 import { remindUnreportedThreads } from './thread-unreported'
 import { fenceUntrusted } from './untrusted-content'
@@ -81,21 +88,31 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
   const { sessionId } = agent
   const channel = await agentConversations().findOne({ sessionId: channelId })
 
-  if (!channel?.teamId || !isChannel(channel)) return
+  if (
+    !channel?.teamId ||
+    channel.archivedAt ||
+    !isChannel(channel) ||
+    !channel.agentSessionIds?.includes(sessionId)
+  )
+    return
+  const pause = groupBotPause(channel, sessionId)
+  const wakeVersion = groupBotWakeVersion(channel, sessionId)
+
+  if (pause?.paused) return
   // A group with a lead leaves it to the lead; one without (#6346) leaves it to each Bot that was woken.
   if (channel.leadAgentSessionId && channel.leadAgentSessionId !== sessionId) return
-  const newest = await agentMessages().findOne({
-    sessionId: channelId,
-    userId: channel.userId,
-    index: channel.messageCount - 1,
-  })
+  const [newest] = await agentMessages()
+    .find({ sessionId: channelId, userId: channel.userId })
+    .sort({ index: -1 })
+    .limit(1)
+    .toArray()
 
   // Never in its own turn where it is only a guest, judged once the post is in hand (MEP-207).
   if ((await ownRead(channel, sessionId, agent.userId, false, [], false))[1]) return
   const metadata = parseMessageMetadata(newest?.metadata)
 
   // The Bot's own post is newest once it answered.
-  if (!newest || metadata?.sender.type !== 'user') return
+  if (!newest || newest.index < (pause?.skipBefore ?? 0) || metadata?.sender.type !== 'user') return
   if (botContextOnly(metadata, sessionId)) return
   // A post it has not been shown has its own wake coming. An answer to its card it was given.
   if (!metadata.requestId && (channel.agentReadIndex?.[sessionId] ?? -1) < newest.index) return
@@ -107,6 +124,14 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
   const claimed = await agentConversations().updateOne(
     {
       sessionId: channelId,
+      teamId: channel.teamId,
+      kind: 'channel',
+      agentSessionIds: sessionId,
+      archivedAt: { $exists: false },
+      [groupBotMembershipField(sessionId)]: channel.notebookEpochs?.[
+        notebookMemberKey('bot', sessionId)
+      ] ?? { $exists: false },
+      [`${groupBotPauseField(sessionId)}.version`]: pause?.version ?? { $exists: false },
       ...(last
         ? { [`${reminded}.index`]: last.index, [`${reminded}.count`]: last.count }
         : { [reminded]: { $exists: false } }),
@@ -139,6 +164,7 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
         `/teams/${channel.teamId}/agent/${channelId}`,
       ),
       postsFrom: newest.index,
+      ...(wakeVersion ? { groupPauseVersion: wakeVersion } : {}),
     },
   )
 

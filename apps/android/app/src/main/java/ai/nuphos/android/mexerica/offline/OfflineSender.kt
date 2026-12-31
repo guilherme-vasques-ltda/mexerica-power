@@ -112,7 +112,8 @@ internal class OfflineSender(
             progress(send.id, 100)
             // Saved first: if the app ends now, the next try knows this one may have arrived.
             mark(account, send.id, KeptState.Unconfirmed)
-            val answer = ports.post(account, send, JsonValue.Obj(body.objectValue.orEmpty() + ("sendOnce" to JsonValue.Bool(true))))
+            val answer = ports.post(account, send, JsonValue.Obj(body.objectValue.orEmpty() +
+                ("sendOnce" to JsonValue.Bool(true)) + ("streamId" to JsonValue.Str(KeptSend.turnId(send.id)))))
             return when {
                 answer.status in 200..299 -> {
                     save(account) { it.without(send.id) }
@@ -160,8 +161,9 @@ internal class OfflineSender(
         /** 2 s, then twice as long each time, up to a minute. */
         fun waitMillis(tries: Int) = minOf(60_000L, 2_000L shl minOf(tries, 5))
 
-        /** Whether the same request may work later without its person doing anything. */
-        fun passing(status: Int, code: String?) = status in setOf(401, 408, 425, 429) || status >= 500 || code == "send_in_progress"
+        /** Whether the same request may work later without its person sending it again: new Terms are accepted on their own screen. */
+        fun passing(status: Int, code: String?) = status in setOf(401, 408, 425, 429) || status >= 500 ||
+            code in setOf("send_in_progress", "legal_consent_required")
 
         private fun withFiles(body: JsonValue, ready: AttachmentTransfers.Ready, structured: Boolean): JsonValue {
             val part = if (structured) ready.part

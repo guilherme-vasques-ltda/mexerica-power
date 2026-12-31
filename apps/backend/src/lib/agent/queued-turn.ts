@@ -8,9 +8,11 @@ import { conversationExecutionState } from '@/lib/claude-code-preview/session-ex
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { missingToolMessage } from '@/mexerica/computer-wait/agent-reachability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
+import { mayWaitForSlot, noteRefusedFires } from '@/mexerica/box-slot-wait/wait'
 import { mayRecoverAbandoned, recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
@@ -48,7 +50,10 @@ import type { PauseGate } from '@/mexerica/turn-pause/admission'
 async function ready(userId: string, sessionId: string, target: AgentConversation | null) {
   if (await turnRunner.hasActiveAgentRunForSession(userId, sessionId)) return false
   if (!target?.claudeCodePreview) return { detached: false }
-  const state = await conversationExecutionState(target)
+  let missingTool = false
+  const state = await conversationExecutionState(target, () => {
+    missingTool = true
+  })
 
   if (state.schemaVersion === 2 && !state.actions?.send) {
     retryQueuedTurn(userId, sessionId, 'runtime')
@@ -56,7 +61,7 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
     return false
   }
 
-  return { detached: state.state === 'disconnected' }
+  return { detached: state.state === 'disconnected', missingTool }
 }
 
 /**
@@ -64,17 +69,10 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
  * runtime to reattach, as it does for an offline computer; after the same grace its
  * senders are told. `waiting` when the head was not taken from the queue (a person's send).
  */
-const requeueWaiting = (
-  target: AgentConversation,
-  rest: PendingUserMessage[],
-  head: PendingUserMessage,
-  waiting: boolean,
-  epoch?: number,
-) => requeueTurnQueue(target.userId, target.sessionId, rest, head, undefined, waiting, epoch)
-
 async function holdForReattach(
   target: AgentConversation,
   head: PendingUserMessage[],
+  missingTool = false,
   waiting = false,
   expectedEpoch?: number,
 ) {
@@ -84,20 +82,35 @@ async function holdForReattach(
   if (waiting && (await recoverAbandonedComputerWait(target, first)) !== 'none') {
     retryQueuedTurn(target.userId, target.sessionId)
   } else if (withinOfflineGrace(first)) {
-    const held = { ...first, offlineSince: first.offlineSince ?? new Date().toISOString() }
+    const offlineSince = first.offlineSince ?? new Date().toISOString()
 
-    await requeueWaiting(target, rest, held, waiting, expectedEpoch)
+    await requeueTurnQueue(target.userId, target.sessionId, rest, first, {
+      waiting,
+      expectedEpoch,
+      offlineSince,
+    })
   } else {
     const told = waiting
       ? await takePendingUserMessages(target.userId, target.sessionId, head)
       : head
 
     if (told.length === 0) return
+    const reason = missingTool
+      ? missingToolMessage
+      : 'The computer running this agent did not reconnect.'
+
     await reportUndelivered(
       { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId },
       told,
-      'was not sent: the computer running this agent did not reconnect.',
-      new AppError(409, 'runtime_offline', 'The computer running this agent did not reconnect.'),
+      missingTool
+        ? `was not sent. ${reason}`
+        : 'was not sent: the computer running this agent did not reconnect.',
+      new AppError(
+        409,
+        'runtime_offline',
+        reason,
+        missingTool ? { cause: 'agent_unreported' } : undefined,
+      ),
     )
   }
 }
@@ -106,7 +119,8 @@ async function holdForReattach(
  * A send never waits for a Box: the queue does, while it resumes in the background. True
  * when the queue is to wait. A Box its team's plan will not start never comes back, so
  * what waits on it fails now, with the plan's reason, a head at a time: the retry that
- * follows meets the same refusal for whatever queued behind.
+ * follows meets the same refusal for whatever queued behind. What has nobody there to send it
+ * again waits a while first, for another computer to free the plan (box-slot-wait).
  */
 async function waitForBox(
   userId: string,
@@ -123,14 +137,19 @@ async function waitForBox(
       (error.code !== 'box_vcpu_limit' && error.code !== 'box_unavailable')
     )
       throw error
-    const refused = await takePendingUserMessages(userId, sessionId, queueHead(queue, userId))
+    const failing = queueHead(queue, userId).filter((item) => !mayWaitForSlot(error, item))
 
-    await reportUndelivered(
-      { userId, teamId: target?.teamId, targetSessionId: sessionId },
-      refused,
-      `did not run: ${error.message}`,
-      error,
-    )
+    if (failing.length > 0) {
+      const refused = await takePendingUserMessages(userId, sessionId, failing)
+
+      await reportUndelivered(
+        { userId, teamId: target?.teamId, targetSessionId: sessionId },
+        refused,
+        `did not run: ${error.message}`,
+        error,
+      )
+      if (target) await noteRefusedFires(error, target, refused)
+    }
   }
   retryQueuedTurn(userId, sessionId)
 
@@ -228,7 +247,8 @@ export async function startQueuedTurn(
       const epoch = send && epochs ? (epochs.get(send.id) ?? 0) : undefined
 
       if (send && target?.teamId) {
-        if (runtime.detached) await holdForReattach(target, [send], true, epoch)
+        if (runtime.detached)
+          await holdForReattach(target, [send], runtime.missingTool, true, epoch)
         else handedOff = await launchChat(target, send, release, epoch)
       } else {
         const head = await takePendingUserMessages(userId, sessionId, next, 'forTurn')
@@ -247,7 +267,7 @@ export async function startQueuedTurn(
             head,
             'did not run: the thread no longer exists.',
           )
-        } else if (runtime.detached) await holdForReattach(target, head)
+        } else if (runtime.detached) await holdForReattach(target, head, runtime.missingTool)
         else {
           queuedTurnSettled(userId, sessionId)
           await runTurn(
@@ -331,9 +351,12 @@ async function launchChat(
     if (failing ? withinOfflineGrace(item) : mayStartLater(error)) {
       // Only an unbroken run of such tries counts toward the grace.
       const offlineSince = failing ? (item.offlineSince ?? new Date().toISOString()) : undefined
-      const retry = { ...item, offlineSince }
 
-      await requeueWaiting(target, [], retry, true, expectedEpoch)
+      await requeueTurnQueue(target.userId, target.sessionId, [], item, {
+        waiting: true,
+        expectedEpoch,
+        offlineSince,
+      })
     } else if (code === 'computer_wait_conflict_pending')
       retryQueuedTurn(target.userId, target.sessionId)
     else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {

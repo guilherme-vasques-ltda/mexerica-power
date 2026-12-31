@@ -32,7 +32,7 @@ export type ConversationShellInput = {
   initialModel?: string
   parentSessionId?: string
   webhookId?: string
-  delegation?: { requestId: string; promptHash: string }
+  delegation?: NonNullable<AgentConversation['delegation']>
   originChannelIds?: string[]
   /** Mexerica (MEP-1783): the stop points a job keeps from the run that opened it. */
   jobStopPoints?: string[]
@@ -59,6 +59,8 @@ export type ConversationShellInput = {
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>
+  /** Mexerica: born with content of the person's Chrome (chrome-extension/model-lock.ts). */
+  readChrome?: boolean
   /** Mexerica (MEP-1974): opened by a project's own Bot, it is born in that project. */
   projectWork?: { projectId: string; botId: string }
 }

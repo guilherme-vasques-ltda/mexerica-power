@@ -4,12 +4,19 @@ import { z } from 'zod'
 import {
   checks,
   controls,
+  memoryModelOptions,
+  memoryModelSelection,
   preferences,
   semanticStatus,
   shelfLife,
   updatePreferences,
 } from '@/lib/agent/memory-slots/controls'
+import {
+  readCorrectionHistory,
+  reviewCorrectionConsultation,
+} from '@/lib/agent/memory-slots/correction-consultations'
 import { AppError } from '@/lib/errors'
+import { validTimeZone } from '@/mexerica/berga/brief-policy'
 
 import { agent } from './router'
 import { resolveVerifiedTeamId } from './team-scope'
@@ -26,6 +33,10 @@ const patch = z
     revision,
     paused: z.boolean().optional(),
     reviewEnabled: z.boolean().optional(),
+    captureEnabled: z.boolean().optional(),
+    dreamingEnabled: z.boolean().optional(),
+    dreamingTimeZone: z.string().min(1).max(64).refine(validTimeZone).optional(),
+    memoryModel: memoryModelSelection.nullable().optional(),
     ignoreSource: toggle.optional(),
     temporaryTask: toggle.optional(),
   })
@@ -64,6 +75,7 @@ const batch = z
   .strict()
   .refine((value) => (value.action === 'validity') === (value.validUntil !== undefined))
 const decision = z.object({ revision, action: z.enum(['accept', 'dismiss']) }).strict()
+const consultation = z.object({ revision, sessionId: z.string().min(1).max(200) }).strict()
 
 async function owner(c: Request) {
   if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
@@ -96,21 +108,47 @@ async function body<T>(c: Request, schema: z.ZodType<T>) {
 
 agent.get('/memory-settings', async (c) => {
   const account = await owner(c)
-  const [saved, counts] = await Promise.all([preferences(account), checks(account)])
+  const [saved, counts, memoryModels] = await Promise.all([
+    preferences(account),
+    checks(account),
+    memoryModelOptions(account.userId),
+  ])
 
   return c.json({
     ...saved,
+    memoryModels,
     semantic: { status: semanticStatus() },
     shelfLife: shelfLife(),
     checks: counts,
   })
 })
-agent.put('/memory-settings', async (c) =>
-  c.json(await updatePreferences(await owner(c), await body(c, patch))),
-)
-agent.get('/memories/:memoryId/history', async (c) =>
-  c.json({ history: await controls().history(await viewer(c)) }),
-)
+agent.put('/memory-settings', async (c) => {
+  const account = await owner(c)
+  const choice = await body(c, patch)
+
+  if (choice.memoryModel) {
+    const { routeId, effort } = choice.memoryModel
+    const models = await memoryModelOptions(account.userId)
+
+    if (!models.some(({ id, efforts }) => id === routeId && efforts.includes(effort)))
+      throw new AppError(400, 'invalid_request', 'Memory model is unavailable')
+  }
+
+  return c.json(await updatePreferences(account, choice))
+})
+agent.get('/memories/:memoryId/history', async (c) => {
+  c.header('Cache-Control', 'no-store')
+
+  return c.json(await readCorrectionHistory(await viewer(c)))
+})
+agent.post('/memories/:memoryId/history/review', async (c) => {
+  const target = await viewer(c)
+  const { revision: correctedRevision, sessionId } = await body(c, consultation)
+
+  await reviewCorrectionConsultation(target, correctedRevision, sessionId)
+
+  return c.json({ ok: true })
+})
 // Personal memories only: a team memory is a shared decision, one at a time.
 agent.post('/memories/batch', async (c) => {
   const account = await owner(c)

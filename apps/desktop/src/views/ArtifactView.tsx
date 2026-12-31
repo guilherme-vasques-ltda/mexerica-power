@@ -11,10 +11,8 @@ import { ReportPage } from '../mexerica/reports/ReportPage'
 import { useReportMode } from '../mexerica/reports/useReportMode'
 import type { ReportMode } from '../mexerica/reports/useReportMode'
 import { artifactSourceLanguage, fencedSource } from '../components/agent/artifacts/artifactPayload'
-import { svgDataUrl } from '../components/agent/artifacts/artifactSandbox'
 import { ArtifactToolbar } from '../components/agent/artifacts/ArtifactToolbar'
 import { FilePreviewFrame } from '../components/agent/artifacts/FilePreviewFrame'
-import { ARTIFACT_DOCUMENT_TYPE } from '../components/agent/artifacts/artifactTypography'
 import { toolbarDensity } from '../components/agent/artifacts/toolbarDensity'
 import {
   useArtifactLine,
@@ -37,7 +35,9 @@ import {
   subscribeFilePreviews,
 } from '../lib/filePreviews'
 import { ARTIFACT_PAGE, pickArtifactVersion } from '../lib/sessionArtifacts'
-import { DocumentScroll } from '../mexerica/minimap/DocumentScroll'
+import { MarkdownArtifact } from '../mexerica/minimap/MarkdownArtifact'
+import { SvgFrame } from '../mexerica/svg-frame/SvgFrame'
+import { useUndrawable } from '../mexerica/svg-frame/useUndrawable'
 
 import { PdfView } from './PdfView'
 import { SpreadsheetView } from './SpreadsheetView'
@@ -93,6 +93,8 @@ export function ArtifactView({
   const [addingToDesign, setAddingToDesign] = useState(false)
   const Icon = current ? KIND_ICONS[current.kind] : Shapes
   const [pane, width] = usePaneWidth()
+  const { undrawable, onStuck } = useUndrawable(current?.kind ?? 'code', current?.content ?? '')
+  const codeOnly = current?.kind === 'code' || undrawable
 
   const recordError = (version: number, message: string) => {
     setErrors((before) => {
@@ -133,6 +135,7 @@ export function ArtifactView({
             density={toolbarDensity(width)}
             line={line}
             current={current}
+            codeOnly={codeOnly}
             view={view}
             errors={errors?.version === current.version ? errors.messages : []}
             link={link}
@@ -166,7 +169,8 @@ export function ArtifactView({
             draftKey={conversationId ? composerDraftKey(teamId, conversationId) : undefined}
             version={current}
             report={report}
-            view={report?.pdf ? 'preview' : current.kind === 'code' ? 'source' : view}
+            view={report?.pdf ? 'preview' : codeOnly ? 'source' : view}
+            onStuck={onStuck}
             locked={Boolean(file)}
             onError={(message) => recordError(current.version, message)}
           />
@@ -196,6 +200,7 @@ function ArtifactBody({
   locked,
   report,
   onError,
+  onStuck,
 }: {
   /** Resolves the files a document shows (`_reply-images` links) with the viewer's credentials. */
   teamId: string
@@ -206,6 +211,7 @@ function ArtifactBody({
   locked: boolean
   report: ReportMode | null
   onError: (message: string) => void
+  onStuck: () => void
 }) {
   const citeRef = useRef<HTMLElement | null>(null)
 
@@ -231,7 +237,12 @@ function ArtifactBody({
   if (version.kind === 'html' && locked) {
     return (
       <div className="flex min-h-0 flex-1">
-        <FilePreviewFrame html={version.content} title={version.title} className="h-full w-full" />
+        <FilePreviewFrame
+          html={version.content}
+          title={version.title}
+          className="h-full w-full"
+          onStuck={onStuck}
+        />
       </div>
     )
   }
@@ -260,33 +271,18 @@ function ArtifactBody({
   }
   if (version.kind === 'svg') {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-white p-4 @[480px]:p-8">
-        <img
-          src={svgDataUrl(version.content)}
-          alt={version.title}
-          className="max-h-full max-w-full object-contain"
+      <div className="flex min-h-0 flex-1 bg-white p-4 @[480px]:p-8">
+        <SvgFrame
+          svg={version.content}
+          title={version.title}
+          className="h-full w-full"
+          onStuck={onStuck}
         />
       </div>
     )
   }
 
   return (
-    <DocumentScroll content={version.content}>
-      <article
-        ref={(el) => {
-          citeRef.current = el
-        }}
-        className="mx-auto w-full max-w-[72ch] px-4 pb-12 pt-6 @[480px]:px-8 @[480px]:pb-16 @[480px]:pt-10"
-      >
-        <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId}>
-          {version.content}
-        </MessageResponse>
-      </article>
-      <SelectionCiteToolbar
-        rootRef={citeRef}
-        draftKey={draftKey}
-        target={{ kind: 'file', filePath: version.title, mode: 'document' }}
-      />
-    </DocumentScroll>
+    <MarkdownArtifact teamId={teamId} draftKey={draftKey} version={version} attachment={locked} />
   )
 }

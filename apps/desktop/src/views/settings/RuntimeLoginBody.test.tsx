@@ -268,10 +268,10 @@ function type(container: Element, value: string) {
 }
 
 test('an API key is entered from the sign-in step, its prefix only a hint', async () => {
-  const sent: string[] = []
+  const sent: [string, 'key' | undefined][] = []
   const view = await setup({
     instance: claude,
-    state: { submitCode: async (code: string) => void sent.push(code) },
+    state: { submitCode: async (code: string, kind?: 'key') => void sent.push([code, kind]) },
   })
 
   try {
@@ -293,8 +293,8 @@ test('an API key is entered from the sign-in step, its prefix only a hint', asyn
       view.container.querySelector('form')?.requestSubmit()
       await Promise.resolve()
     })
-    assert.deepEqual(sent, [`sk-ant-${'x'.repeat(24)}`])
-    assert.match(view.text(), /Verifying your sign-in/)
+    assert.deepEqual(sent, [[`sk-ant-${'x'.repeat(24)}`, 'key']])
+    assert.match(view.text(), /Saving…/)
   } finally {
     await view.done()
   }

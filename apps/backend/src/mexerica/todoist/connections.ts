@@ -6,6 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { roomForBot } from '../account-bots'
 import { ownAccountBot } from '../account-bot'
 import { CONNECTION_EFFECTS } from '../connection-policy'
+import { sha256 } from '../google-calendar/store'
 
 import { isTodoistId, listProjects, openToOthers } from './api'
 import { DELETE_SCOPE, refreshTokens, revokeToken, WRITE_SCOPE } from './oauth'
@@ -31,11 +32,31 @@ export type TodoistAccountView = {
   allProjects: boolean
   projectIds: string[]
   createdAt: string
+  accountKey: string
+  accessRevision: string
+  canDelete: boolean
 }
 
 export const canWrite = (row: Pick<TodoistConnection, 'scopes'>) => row.scopes.includes(WRITE_SCOPE)
 export const canDelete = (row: Pick<TodoistConnection, 'scopes'>) =>
   row.scopes.includes(DELETE_SCOPE)
+
+// Pin the provider identity without exposing it. Reauthorizing the same account keeps its key.
+const accountKey = (row: TodoistConnection) => sha256(JSON.stringify([row._id, row.subject]))
+
+export const accessRevision = (row: TodoistConnection) =>
+  sha256(
+    JSON.stringify([
+      accountKey(row),
+      row.email,
+      row.status,
+      row.scopes,
+      row.bots,
+      row.newBots === true,
+      row.allProjects,
+      row.projectIds,
+    ]),
+  )
 
 export const accountView = (row: TodoistConnection): TodoistAccountView => ({
   email: row.email,
@@ -47,6 +68,9 @@ export const accountView = (row: TodoistConnection): TodoistAccountView => ({
   allProjects: row.allProjects,
   projectIds: row.projectIds,
   createdAt: row.createdAt.toISOString(),
+  accountKey: accountKey(row),
+  accessRevision: accessRevision(row),
+  canDelete: canDelete(row),
 })
 
 export async function connectionOf(

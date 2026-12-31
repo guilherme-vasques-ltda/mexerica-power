@@ -6,6 +6,9 @@ import { conversationSettingsHistoryResponseSchema } from '@/lib/api/conversatio
 import { conversationSessionConfig } from '@/lib/claude-code-preview/session-config'
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
+import { assertModel, limitedOptions } from '@/mexerica/ios-model-limits/guard'
+import { introduceOnceChosen } from '@/mexerica/model-config/introduce-once-chosen'
+import { pickSessionConfig } from '@/mexerica/model-config/late-pick'
 import { savedConfigView } from '@/mexerica/model-config/saved-config'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -33,14 +36,17 @@ sessionConfigRoutes.get('/conversations/:sessionId/model-config', async (c) => {
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
 
   return c.json(
-    await savedConfigView(
-      conversation,
-      await conversationSessionConfig(
+    await limitedOptions(
+      c,
+      await savedConfigView(
         conversation,
-        undefined,
-        c.get('userId'),
-        undefined,
-        c.req.query('writing') === '1',
+        await conversationSessionConfig(
+          conversation,
+          undefined,
+          c.get('userId'),
+          undefined,
+          c.req.query('writing') === '1',
+        ),
       ),
     ),
   )
@@ -72,22 +78,26 @@ sessionConfigRoutes.patch('/conversations/:sessionId/model-config', async (c) =>
     throw new AppError(400, 'invalid_request', 'configId and value must be strings')
   }
 
+  await assertModel(c, body.value)
+
   // Runtime admission orders configuration writes against prompts. A request
   // still preparing its context has not entered the runtime; a setting applied
   // then is valid for that next prompt. Redis stream ownership is not execution
   // state and may outlive runtime completion, so it cannot veto this action.
-  return c.json(
-    await conversationSessionConfig(
-      conversation,
-      { configId: body.configId, value: body.value },
-      c.get('userId'),
-      {
-        actorId: c.get('userId'),
-        via: 'picker',
-        client: requestClient((name) => c.req.header(name)),
-      },
-    ),
+  const state = await pickSessionConfig(
+    conversation,
+    { configId: body.configId, value: body.value },
+    {
+      actorId: c.get('userId'),
+      via: 'picker',
+      client: requestClient((name) => c.req.header(name)),
+    },
   )
+
+  // The introduction that waited for a model starts now; the answer does not wait for it.
+  if (body.configId === 'model') void introduceOnceChosen(conversation.sessionId, c.get('userId'))
+
+  return c.json(await limitedOptions(c, state))
 })
 
 sessionConfigRoutes.get('/conversations/:sessionId/settings-history', async (c) => {

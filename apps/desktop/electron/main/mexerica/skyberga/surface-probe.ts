@@ -30,6 +30,8 @@ export function createSurfaceProbe<T>({
   let serial = 0
   let child: Pipe | undefined
   let idle: ReturnType<typeof setTimeout> | undefined
+  let held = false
+  const holders = new Set<string>()
   const pending = new Map<number, (sample: T | null) => void>()
 
   function close() {
@@ -83,7 +85,7 @@ export function createSurfaceProbe<T>({
         clearTimeout(timer)
         pending.delete(id)
         signal?.removeEventListener('abort', abort)
-        if (child && !pending.size) {
+        if (child && !pending.size && !held) {
           idle = setTimeout(close, 2000)
           idle.unref()
         }
@@ -102,5 +104,18 @@ export function createSurfaceProbe<T>({
     })
   }
 
-  return { read, close }
+  /**
+   * While a crop waits, or steps may go on, the same process answers, because it is the one that
+   * knows the tab. What it knows goes away with it as soon as neither holds it.
+   */
+  function hold(on: boolean, by: 'crop' | 'steps' = 'crop') {
+    if (on) holders.add(by)
+    else holders.delete(by)
+    if (held === holders.size > 0) return
+    held = !held
+    if (held) clearTimeout(idle)
+    else if (!pending.size) close()
+  }
+
+  return { read, hold, close }
 }

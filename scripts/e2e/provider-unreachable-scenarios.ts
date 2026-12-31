@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A computer's own setup failing a turn, said as what to do there, never the raw error.
 // #3401: an agent that cannot reach its model API is told what to check, not EPROTO.
 import { rmSync, writeFileSync } from 'node:fs'
@@ -9,7 +10,7 @@ import { newTask, pickAgent, send } from './ui.ts'
 import type { Scenario } from './ui.ts'
 
 const SENTENCE =
-  "This computer couldn't reach the model provider's API. Check its network, proxy or VPN, then resend your message."
+  'This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.'
 const REINSTALL =
   "This runtime couldn't start on its computer. Switch this Bot to another runtime, or reinstall it there from its official installer, then resend your message."
 

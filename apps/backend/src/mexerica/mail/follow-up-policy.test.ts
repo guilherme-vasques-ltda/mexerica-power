@@ -85,3 +85,104 @@ test('explicit sent consent, a time zone, a single reference and no other action
   ])
     expect(followUpBody.safeParse({ ...save, ...wrong }).success).toBe(false)
 })
+
+test('a verified chain settles even if unrelated mail came later', () => {
+  const question = letter(true, true, 'Segue a versão atualizada.')
+  const response = letter(false, true, 'Aprovo a 42.')
+
+  response.id = 'c'
+  response.internalDate = '300'
+  response.payload!.headers!.find(({ name }) => name === 'Message-ID')!.value = '<c>'
+  response.payload!.headers!.find(({ name }) => name === 'In-Reply-To')!.value = '<b>'
+  const later = {
+    ...letter(false, true, 'Mais uma dúvida.', 'other@example.org'),
+    id: 'd',
+    internalDate: '400',
+  }
+
+  expect(inspectThread(item, owner, [later, response, question, letter(true)]).state).toBe('closed')
+  expect(inspectThread(item, owner, [response, letter(true)]).state).toBe('review')
+  expect(result('reply', letter(false, true, 'Novo prazo até amanhã.'))).toBe('review')
+})
+
+test('later retractions and interleaved unquoted corrections block approval', () => {
+  const yes = letter(false, true, 'Aprovo a 42.')
+  const no = letter(false, true, 'Retiro minha aprovação da proposta 42.')
+
+  no.id = 'c'
+  no.internalDate = '300'
+  no.payload!.headers!.find(({ name }) => name === 'Message-ID')!.value = '<c>'
+  no.payload!.headers!.find(({ name }) => name === 'In-Reply-To')!.value = '<b>'
+  expect(inspectThread(item, owner, [letter(true), yes, no]).state).toBe('review')
+  expect(
+    result('approval', letter(false, true, 'Aprovo a 42.\n> Histórico\nRetifico, não aprovo.')),
+  ).toBe('review')
+  expect(result('approval', letter(false, true, 'Aprovo a 42.\n> Histórico'))).toBe('closed')
+  expect(result('approval', letter(false, true, 'Pode desconsiderar.'))).toBe('review')
+})
+
+test('promised responses and date changes in either direction ask for review', () => {
+  for (const text of [
+    'Recebi, respondo amanhã.',
+    'Obrigada, confirmo mais tarde.',
+    'Can I send it tomorrow?',
+    'Recebi, estou verificando.',
+    'Estou preparando a resposta.',
+    'Já te retorno.',
+    'Te mando na sexta.',
+    'Respondo assim que possível.',
+    'Encaminho amanhã.',
+  ])
+    expect(result('mine', letter(true, true, text))).toBe('review')
+
+  expect(result('reply', letter(false, true, 'Mudei o prazo para segunda.'))).toBe('review')
+  expect(result('mine', letter(false, true, 'Podemos passar para segunda?'))).toBe('review')
+  expect(result('reply', letter(false, true, 'The deadline was moved to Monday.'))).toBe('review')
+  expect(result('reply', letter(false, true, 'Vou olhar.'))).toBe('closed')
+  expect(result('approval', letter(false, true, 'Vou olhar.'))).toBe('pending')
+})
+
+test('a confirmed deadline marker does not hide a later change', () => {
+  const first = letter(false, true, 'Mudei o prazo para segunda.')
+  const later = letter(false, true, 'A entrega passou para terça.')
+
+  later.id = 'c'
+  later.internalDate = '300'
+  later.payload!.headers!.find(({ name }) => name === 'Message-ID')!.value = '<c>'
+  later.payload!.headers!.find(({ name }) => name === 'In-Reply-To')!.value = '<b>'
+  expect(inspectThread(item, owner, [letter(true), first])).toEqual({
+    state: 'review',
+    deadlineEvidence: ['b'],
+  })
+  const accepted = { ...item, acceptedDeadlines: ['b'] }
+
+  expect(inspectThread(accepted, owner, [letter(true), first]).state).toBe('pending')
+  expect(inspectThread(accepted, owner, [letter(true), first, later])).toEqual({
+    state: 'review',
+    deadlineEvidence: ['c'],
+  })
+})
+
+test('quoted history after a reply header cannot hide a correction or supply approval', () => {
+  const header = 'Em 2/3, Ana escreveu:'
+
+  expect(
+    result(
+      'approval',
+      letter(false, true, `Aprovo a 42.\n${header}\n> Histórico\nRetifico, não aprovo.`),
+    ),
+  ).toBe('review')
+  expect(result('approval', letter(false, true, `Aprovo a 42.\n${header}\n> Histórico`))).toBe(
+    'closed',
+  )
+  expect(result('approval', letter(false, true, `${header}\n> Aprovo a 42.`))).toBe('review')
+})
+
+test('partial deliveries and requests to postpone a deadline stay open for review', () => {
+  expect(
+    result('mine', letter(true, true, 'Segue a primeira parte, envio o restante na sexta.')),
+  ).toBe('review')
+  expect(result('mine', letter(true, true, 'Segue o restante do material.'))).toBe('closed')
+  for (const mode of ['reply', 'mine'] as const)
+    expect(result(mode, letter(false, true, 'Podemos adiar para segunda?'))).toBe('review')
+})

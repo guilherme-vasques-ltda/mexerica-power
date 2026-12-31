@@ -87,6 +87,31 @@ describe('liveTriggerMessages', () => {
     expect(scheduledFireStamp({ id: stale, kind: 'webhook' })).toEqual({})
   })
 
+  test('an expired balance wait never runs and does not drop ordinary messages', async () => {
+    const deadline = '2027-01-02T16:00:00.000Z'
+    const held = {
+      ...event(live),
+      id: 'reserved',
+      scheduledTriggerId: live,
+      reservedFire: { account: 'owner', runtime: 'local', revision: 1, deadline },
+    }
+    const now = new Date(deadline)
+    const checks = {
+      archived: async () => false,
+      live: async () => true,
+      reserve: async (_id: string, _sessionId: string, stamp: typeof held.reservedFire) =>
+        Date.parse(stamp.deadline) > now.getTime(),
+    }
+
+    // The sender stamps each new message. Compare the original, even across a clock tick.
+    const ordinary = event(live)
+    const expected = structuredClone([ordinary, other])
+
+    expect(await liveTriggerMessages('task', [held, ordinary, other], checks)).toEqual(expected)
+    now.setTime(now.getTime() - 1)
+    expect(await liveTriggerMessages('task', [held, other], checks)).toEqual([held, other])
+  })
+
   test('a fire a reads check let through is dropped when its check no longer stands', async () => {
     const asked: string[] = []
     const gated = { ...event(live), gateConsent: 'owner:1' }

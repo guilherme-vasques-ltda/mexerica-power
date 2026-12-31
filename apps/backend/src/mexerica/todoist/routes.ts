@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -25,6 +26,7 @@ import {
   setProjects,
 } from './connections'
 import { startTodoistSweep } from './departures'
+import { saveDraftAccess } from './draft-access'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { TODOIST_PURPOSES } from './store'
 import { resolveConflict, setPaused, startSync, stopSync, syncNow, syncOf } from './sync/links'
@@ -54,6 +56,12 @@ const projectsBody = z
   .object({ allProjects: z.boolean(), projectIds: z.array(todoistId).max(MAX_PROJECTS) })
   .strict()
 const botBody = z.object({ effects: z.array(z.enum(CONNECTION_EFFECTS)).max(4) }).strict()
+const draftAccessBody = botBody.extend({
+  channelId: z.string().min(1).max(128),
+  botId: z.string().min(1).max(128),
+  projectId: todoistId,
+  revision: z.string().length(64),
+})
 const choice = { projectId: todoistId, listId: z.union([z.literal(INBOX), z.guid()]) }
 const previewBody = z.object(choice).strict()
 const syncBody = z.object({ ...choice, token: z.string().min(1).max(128) }).strict()
@@ -123,6 +131,7 @@ export function createTodoistRoutes(deps: TodoistDeps = {}) {
       /** A new account asks which Bots use it. */
       botAccess: true as const,
       openTasks: true as const,
+      ...(config.mexericaTodoist.draftAccess && { draftAccess: true as const }),
       available: true,
       bots: bots && accountView(bots),
       sync: {
@@ -170,6 +179,12 @@ export function createTodoistRoutes(deps: TodoistDeps = {}) {
   team.put('/new-bots', zv('json', newBotsChoice), async (c) =>
     c.json(await setNewBots(await owner(c), c.req.valid('json').allowed)),
   )
+
+  team.put('/draft-access', zv('json', draftAccessBody), async (c) => {
+    if (!config.mexericaTodoist.draftAccess) throw new AppError(404, 'not_found', 'Not found')
+
+    return c.json(await saveDraftAccess(await owner(c), c.req.valid('json'), deps))
+  })
 
   team.put('/bots/:botId', zv('json', botBody), async (c) =>
     c.json(await setBot(await owner(c), c.req.param('botId'), c.req.valid('json').effects)),

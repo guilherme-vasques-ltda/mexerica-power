@@ -3,16 +3,16 @@
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
 import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
+import { ordinaryWebDestination } from './browser-page.ts'
 import { createQuickScroll } from './quick-scroll.ts'
 import { clickHere } from './click-here.ts'
 import { pointAtText } from './point-text.ts'
-import { createQuickRunner } from './quick-runner.ts'
+import { createQuickRunner, refusal } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { withoutFillers } from './voice/fillers.ts'
 import { setVolume } from './volume.ts'
 
-import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { QuickInput } from './quick-input.ts'
@@ -20,13 +20,6 @@ import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { Shell } from 'electron'
-
-function refusal(kind: CuaGateResult['kind']): QuickRunError {
-  if (kind === 'busy_human') return 'quick_paused'
-  if (kind === 'comm_error') return 'quick_unsupported'
-
-  return 'quick_protected_app'
-}
 
 /** The quick command just given. Without `text` there is nothing sure to repeat. */
 type Last = {
@@ -70,11 +63,12 @@ export function createQuickHostHooks(
   ): Promise<{ ok: boolean; error?: QuickRunError }> {
     if (platform !== 'darwin' && platform !== 'win32') return unsupported
     if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
+    const seen = await core.lookInFront(signal)
     const flags = quick()
 
-    if (signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
+    if (!seen || signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
       return { ok: false, error: 'quick_stale_target' }
-    const admitted = core.runtime.checkCapture(grant)
+    const admitted = core.runtime.checkCapture(grant, seen)
 
     if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
     if (!sameSurface(surface, admitted.surface)) return { ok: false, error: 'quick_stale_target' }
@@ -123,12 +117,17 @@ export function createQuickHostHooks(
 
       return { grant, paused: snap.state === 'paused_human', screenLocked: false }
     },
-    inspectSurface: () => {
-      const sample = core.driver.surface()
+    inspectSurface: async () => {
+      const grant = core.controller.grant()
+      const signal = grant && core.controller.signalFor(grant)
+      const mine = turn
+      const seen = signal ? await core.lookInFront(signal) : null
+      // Whatever was asked meanwhile, such as "cancel", had nothing started yet to stop.
+      const sample = mine === turn ? seen : null
 
       return sample ? { kind: 'allowed', surface: sample } : { kind: 'unavailable' }
     },
-    safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
+    safetyCheck: (_intent, grant, seen) => core.runtime.checkCapture(grant, seen),
     clearInk: () => core.ink.clear('user'),
     pauseSession: pause,
     resumeSession: () => core.work.resume(),
@@ -186,14 +185,15 @@ export function createQuickHostHooks(
       const before = core.runtime.checkOpen(grant)
 
       if (before.kind !== 'allowed') return { ok: false, error: refusal(before.kind) }
-      const front = core.driver.surface()
-
+      if (!ordinaryWebDestination(url)) return { ok: false, error: 'quick_protected_app' }
       pendingUrl?.abort()
       const opening = new AbortController()
 
       pendingUrl = opening
       try {
+        const front = await core.driver.probe(signal)
         const shell = await loadShell()
+        const now = await core.driver.probe(signal)
         const flags = quick()
 
         if (
@@ -204,11 +204,11 @@ export function createQuickHostHooks(
           !flags.instant
         )
           return { ok: false, error: 'quick_stale_target' }
-        const now = core.driver.surface()
         const sameFront = front && now ? sameSurface(front, now) : front === now
 
         if (core.runtime.checkOpen(grant).kind !== 'allowed' || !sameFront)
           return { ok: false, error: 'quick_stale_target' }
+        if (!ordinaryWebDestination(url)) return { ok: false, error: 'quick_protected_app' }
         await shell.openExternal(url)
 
         return { ok: true }

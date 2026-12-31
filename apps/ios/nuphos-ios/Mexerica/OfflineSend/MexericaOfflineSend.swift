@@ -63,7 +63,7 @@ final class MexericaOfflineSend {
 
     private static func capabilityKey(_ id: String) -> String { "mexerica.offline-send.\(id)" }
 
-    private func watchNetwork() {
+    func watchNetwork() {
         guard monitor == nil else { return }
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { path in
@@ -181,7 +181,7 @@ extension AgentChatAPI {
 
     /// `POST /agent/chat` for a kept message: returns only once the server says it took it.
     static func sendOnce(token: String, send: KeptSend, body: JSONValue) async throws {
-        var request = try chatRequest(token: token, body: .init(id: send.sessionId, teamId: send.teamId, messages: [], streamId: send.id))
+        var request = try chatRequest(token: token, body: .init(id: send.sessionId, teamId: send.teamId, messages: [], streamId: KeptSend.turnId(send.id)))
         request.httpBody = try encoder.encode(body)
         request.timeoutInterval = 45
         let (bytes, response) = try await URLSession.shared.bytes(for: request)

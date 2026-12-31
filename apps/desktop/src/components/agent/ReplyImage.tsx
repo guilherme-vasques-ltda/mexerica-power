@@ -8,6 +8,7 @@ import { CitedMedia } from '../../mexerica/chat/WideReplyImage'
 import { currentImageTrust } from '../../mexerica/current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
+import { SvgButton } from '../../mexerica/svg-frame/SvgButton'
 import { toast } from '../ui/toast'
 
 import { ImageLightbox } from './panel/ImageLightbox'
@@ -27,7 +28,9 @@ function lightboxItem(
   if (kind === 'pdf')
     return { fileName: file.fileName, pdf: { ...source, fileId: file.id, size: file.size } }
 
-  return { url, fileName: file.fileName, video: kind === 'video' }
+  if (kind === 'svg') return { fileName: file.fileName, svg: { ...source, fileId: file.id } }
+
+  return { id: file.id, url, fileName: file.fileName, video: kind === 'video' }
 }
 
 /** An image from another site, which loads only when the person clicks it. */
@@ -216,13 +219,22 @@ export function ReplyImage({
 
   return (
     <span className="my-2 block">
-      <CitedMedia
-        file={file}
-        kind={kind}
-        alt={alt}
-        onOpen={() => setPreview(0)}
-        onError={() => setFailure('error')}
-      />
+      {kind === 'svg' ? (
+        <SvgButton
+          source={{ teamId, groupId, fileId: file.id }}
+          name={alt?.trim() ? alt : file.fileName}
+          className="h-72 w-full max-w-lg"
+          onOpen={() => setPreview(0)}
+        />
+      ) : (
+        <CitedMedia
+          file={file}
+          kind={kind}
+          alt={alt}
+          onOpen={() => setPreview(0)}
+          onError={() => setFailure('error')}
+        />
+      )}
       <span className="block text-xs text-tertiary">
         {t('Available until {time}.', { time: new Date(group.expiresAt).toLocaleString(locale) })}{' '}
         <button type="button" onClick={download}>

@@ -12,6 +12,7 @@ import {
   isRecord,
   occurrenceLabel,
 } from './calendarData'
+import { monthLines } from './monthLines'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -37,7 +38,7 @@ export function CalendarMonth({ days, events, empty, ...cell }: Props) {
         {days.slice(0, 7).map((date) => (
           <span
             key={dayKey(date)}
-            className="truncate px-1 py-2 text-center text-[11px] text-secondary first-letter:uppercase @2xl:px-2 @2xl:text-left"
+            className="truncate px-1 py-2 text-center text-[11px] text-secondary first-letter:uppercase @2xl:px-2 @2xl:text-start"
           >
             {weekdayFormat.format(date)}
           </span>
@@ -93,13 +94,15 @@ function MonthCell({
   const count = rows.length
   const isToday = sameDay(date, now)
   const outside = date.getMonth() !== day.getMonth()
-  const shown = count > 3 ? 2 : 3
+  const lines = monthLines(rows, now)
+  const shown = lines.length > 3 ? 2 : 3
+  const more = lines.slice(shown).reduce((total, line) => total + line.count, 0)
 
   return (
     <div
       className={clsx(
         'flex min-w-0 flex-col gap-0.5 border-b border-line-control/70 p-0.5 @2xl:p-1',
-        !lastColumn && 'border-r',
+        !lastColumn && 'border-e',
         outside && 'bg-surface-sunken/50',
         isToday && 'bg-action-primary/[0.05]',
       )}
@@ -128,54 +131,71 @@ function MonthCell({
             aria-hidden
             className="flex max-w-full flex-wrap justify-center gap-0.5 @2xl:hidden"
           >
-            {rows.slice(0, 4).map((row) => (
-              <Dot key={row.key} row={row} />
+            {lines.slice(0, 4).map(({ key, row }) => (
+              <Dot key={key} row={row} />
             ))}
-            {count > 4 && <span className="text-[9px] leading-[6px] text-secondary">+</span>}
+            {lines.length > 4 && <span className="text-[9px] leading-[6px] text-secondary">+</span>}
           </span>
         )}
       </BaseButton>
       {count > 0 && (
         <ul className="hidden min-w-0 flex-col gap-px @2xl:flex">
-          {rows.slice(0, shown).map((row) => {
-            const label = occurrenceLabel(row, botName(row))
+          {lines.slice(0, shown).map(({ key, row, count: slots }) => {
+            const grouped = slots > 1
+            const name = eventName(row)
+            const bot = botName(row)
+            const times = grouped ? t('{count} times|monthSchedule', { count: slots }) : undefined
+            const label = grouped
+              ? [name, bot, dayFormat.format(date), times, t('Open day view')]
+                  .filter(Boolean)
+                  .join(' · ')
+              : occurrenceLabel(row, bot)
 
             return (
-              <li key={row.key} className="min-w-0">
+              <li key={key} className="min-w-0">
                 <BaseButton
                   aria-label={label}
                   title={label}
-                  onClick={() => openOccurrence(row.key)}
-                  className="flex w-full min-w-0 items-center gap-1.5 rounded px-1 text-left text-[11px] leading-5 outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
+                  onClick={() => (grouped ? openDay(date) : openOccurrence(row.key))}
+                  className="flex w-full min-w-0 items-center gap-1.5 rounded px-1 text-start text-[11px] leading-5 outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
                 >
                   <Dot row={row} />
-                  <time
-                    dateTime={row.start.toISOString()}
-                    className="shrink-0 tabular-nums text-secondary"
-                  >
-                    {eventTime(row)}
-                  </time>
-                  <span
+                  {!grouped && (
+                    <time
+                      dateTime={row.start.toISOString()}
+                      className="shrink-0 tabular-nums text-secondary"
+                    >
+                      {eventTime(row)}
+                    </time>
+                  )}
+                  <bdi
                     className={clsx(
-                      'min-w-0 flex-1 truncate',
+                      'min-w-0 truncate',
+                      !grouped && 'flex-1',
                       row.status === 'scheduled' ? 'font-medium text-primary' : 'text-secondary',
                     )}
                   >
-                    {eventName(row)}
-                  </span>
-                  <StatusMark row={row} />
+                    {name}
+                  </bdi>
+                  {grouped ? (
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-secondary">
+                      · {times}
+                    </span>
+                  ) : (
+                    <StatusMark row={row} />
+                  )}
                 </BaseButton>
               </li>
             )
           })}
-          {count > shown && (
+          {more > 0 && (
             <li>
               <BaseButton
-                aria-label={`${t('Show more')} · ${dayFormat.format(date)} · ${t('Occurrences: {count}', { count: count - shown })}`}
+                aria-label={`${t('Show more')} · ${dayLabel(date, more)}`}
                 onClick={() => openDay(date)}
-                className="w-full rounded px-1 text-left text-[11px] font-medium leading-5 text-secondary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus"
+                className="w-full rounded px-1 text-start text-[11px] font-medium leading-5 text-secondary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus"
               >
-                {t('+{count} more', { count: count - shown })}
+                {t('+{count} more', { count: more })}
               </BaseButton>
             </li>
           )}

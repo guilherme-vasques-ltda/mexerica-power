@@ -2,9 +2,7 @@
 // SPI file-set member (see types.ts): records wire surface, attribution
 // feedback, storage manifest. Import discipline: boundaries.test.ts rule (b).
 
-import type { MemoryScope } from './types'
-
-// --- Slot 4 — Records (desktop /memories* wire surface) ---------------------
+import type { MemoryScope, OwnerTurnCapture } from './types'
 
 export type MemoryViewer = {
   userId: string
@@ -80,6 +78,22 @@ export type PersonalRecallItem = {
 }
 
 type Owner = { userId: string; teamId: string }
+type PersonalMemoryTask = Owner & { sessionId: string }
+type PersonalMemoryMessage = PersonalMemoryTask & { messageId: string }
+type PersonalMemoryDraft = { text: string; fingerprint: string }
+
+export const PERSONAL_MEMORY_TEXT_LIMIT = 2000
+
+/** Explicit owner confirmation from a signed-in private conversation. Never an agent tool. */
+export type PersonalMessageMemory = {
+  eligible(task: PersonalMemoryTask): Promise<boolean>
+  draft(message: PersonalMemoryMessage): Promise<PersonalMemoryDraft | undefined>
+  save(input: PersonalMemoryMessage & PersonalMemoryDraft): Promise<{
+    memoryId: string
+    existing: boolean
+  } | null>
+}
+
 export type ControlViewer = Owner & { scope: MemoryScope; memoryId: string }
 export type MemoryChange = { revision: number } & (
   | { action: 'correct'; text: string }
@@ -108,13 +122,20 @@ export type MethodCandidate = Pick<ReviewItem, 'memoryId' | 'revision' | 'eviden
   text: string
 }
 export type ScanFence = {
+  dreamClaim?: Date
   revision?: number
   reviewSeq?: number
 }
+export type MemoryHistoryItem = {
+  revision: number
+  text: string
+  at: string
+  origin: string
+  /** Internal bounds recorded by the correction. The public route strips them. */
+  consultationWindow?: { from: Date; until: Date }
+}
 export type MemoryControls = {
-  history(
-    viewer: ControlViewer,
-  ): Promise<{ revision: number; text: string; at: string; origin: string }[]>
+  history(viewer: ControlViewer): Promise<MemoryHistoryItem[]>
   manage(viewer: ControlViewer, change: MemoryChange): Promise<void>
   manageMany(owner: Owner, batch: MemoryBatch): Promise<MemoryBatchResult>
   /** Live personal memories past their period, and those close to it. */
@@ -147,7 +168,21 @@ export type FoundMemory = {
   updatedAt: string // ISO
 }
 
+export type PublishedGuidance = {
+  id: string
+  revision: number
+  clauses: string[]
+}
+
 export type RecordsSurface = {
+  /** Read-only recall for a verified conversation. Returns only current published guidance
+   * visible to this reader under their recall preferences. No conversation content is passed. */
+  publishedGuidance?(input: {
+    teamId: string
+    userId: string
+    conversationId: string
+    limit: number
+  }): Promise<PublishedGuidance[]>
   /** Optional word search over what `list` serves this person in this team, newest first.
    * Every word must match; a memory restricted to one conversation is never returned. */
   search?(input: {
@@ -157,6 +192,8 @@ export type RecordsSurface = {
     limit: number
   }): Promise<FoundMemory[]>
   controls?: MemoryControls
+  personalMessage?: PersonalMessageMemory
+  captureOwnerTurn?: OwnerTurnCapture
   /** Days without confirmation after which each type asks for a check. */
   shelfLifeDays?: Record<'fact' | 'artifact' | 'episode', number>
   /** Server maintenance only. Return method IDs whose source is definitively retired. */
@@ -178,6 +215,8 @@ export type RecordsSurface = {
     userId: string
     teamId: string
     query: string
+    /** An unambiguous subject from the preceding private human turn, for lexical ranking. */
+    subject?: string
   }): Promise<PersonalRecallItem[]>
   /** Import reviewed summaries into a private conversation pool, without promoting them to team facts. */
   importFacts?(input: {

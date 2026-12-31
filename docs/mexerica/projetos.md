@@ -11,6 +11,8 @@ Esta página trata do projeto da equipe, que fica no servidor. A [memória de pr
 
 ## Criar e editar
 
+No Desktop, selecione um trecho em uma conversa particular sua e escolha **Criar projeto**. Dê nome ao projeto, descreva o objetivo e revise as decisões. **Adicionar outro** volta à conversa para marcar mais um trecho, e **Remover** tira uma decisão do rascunho. Confira **Só eu** antes de criar. A conversa do novo Agente abre com o objetivo e as decisões confirmadas. O histórico, os anexos e os participantes ficam na conversa de origem.
+
 - **Desktop:** em **Tarefas → Adicionar projeto → Projeto do GitHub**, ou na engrenagem do grupo do projeto.
 - **Android e iPhone:** em **Tarefas → Projetos**.
 
@@ -93,6 +95,12 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+Na Caixa de entrada, **Precisa de atenção** indica **Resultado retido** quando a aprovação revisa uma etapa cujo resultado foi retido. Use **Abrir fluxo de trabalho** para conferir a execução.
+
+## Preservar um comentário na revisão
+
+Em **Gerenciar worktree → O que o Agente mudou**, clique em uma linha para comentar. Com Shift, estenda a seleção sem limpar o que você já escreveu. **Atualizar** preserva o campo quando a comparação continua igual. Se o trecho ficar indisponível ou a comparação mudar, copie o texto em **Rascunhos** e escolha em qual linha quer colá-lo. O texto fica no painel aberto. Use **Adicionar comentário** para colocar o comentário no campo de mensagem antes de enviar.
+
 ## Pela CLI
 
 ```bash
@@ -119,3 +127,13 @@ O servidor anuncia os projetos em `GET /teams/:teamId/mexerica-projects/capabili
   - Quando uma conta é apagada, somem os projetos privados e só de membros criados por ela, o nome dela sai das listas de membros, e os projetos da equipe ficam, sem o autor.
 - Os nomes dos repositórios, as branches e as instruções entram no contexto do agente das tarefas e dos Bots do projeto. Não ponha segredos nas instruções.
 - O token do GitHub não fica no projeto. O agente pede um token curto ao servidor, pelo mesmo caminho de sempre.
+
+### Esperar uma confirmação assinada
+
+Em **Fluxos de trabalho**, use **Aguardar confirmação** quando a função estiver ativa no servidor. Escolha uma automação por webhook assinado da pessoa que criou o Fluxo, informe o acontecimento esperado e defina o prazo. Ao iniciar, informe a referência exata do pedido. A integração inclui, além da referência, a execução, a etapa e a tentativa informadas no detalhe da execução.
+
+Por exemplo, o pedido fictício 482 começa a esperar às 9h. Você pausa e retoma às 9h10. A confirmação antiga que chega às 9h12 fica registrada na primeira tentativa. A espera iniciada às 9h10 continua com seu próprio prazo. Quando chega o aviso da tentativa atual, a etapa avança uma vez, ainda que o aviso seja reenviado.
+
+O histórico mostra quando o aviso chegou e, se foi usado, quando liberou a etapa. Um aviso antecipado pode ser guardado para a espera correspondente desde que ainda seja válido quando a etapa começa. Se faltar a identificação de uma tentativa, a etapa pausa para conferência. Use **Retomar** para iniciar outra espera. Para continuar por decisão sua, pause a etapa e selecione **Pular etapa**. **Cancelar execução** encerra a espera. Um aviso tardio ainda pode aparecer no histórico, mas a decisão permanece. Se houver outra etapa de aprovação humana, uma pessoa ainda precisa respondê-la.
+
+A entrega usa a autenticação do webhook assinado já configurado. O corpo da confirmação identifica o tipo `mexerica.workflow.confirmation.v1` e contém `deliveryId`, `event`, `request`, `runId`, `stageKey`, `attempt`, `round` e `expiresAt` em formato ISO com fuso UTC. Use o mesmo `deliveryId` ao reenviar. A primeira tentativa e a primeira rodada usam zero nesse contrato. Nenhuma parte do conteúdo bruto de um aviso aparece no histórico.

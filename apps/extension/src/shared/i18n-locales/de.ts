@@ -40,6 +40,11 @@ export const DE: Record<MessageKey, string> = {
   modelLabel: 'Modell',
   runtimeAuto: 'Engine: Automatisch',
   modelAuto: 'Modell: Standard',
+  modelRefused:
+    'Dieses kostenlose Modell kann deine Daten verwenden, um KI zu verbessern oder zu trainieren. Wähle ein anderes Modell, um Mexerica in Chrome zu nutzen.',
+  modelUnknown:
+    'Das Modell dieser Unterhaltung konnte nicht bestätigt werden. Wähle ein Modell und sende erneut.',
+  modelChoose: 'Modell wählen',
   prefsToggle: 'Einstellungen',
   composerPlaceholder: 'Frag etwas zu dieser Seite oder gib einen Auftrag im Browser…',
   send: 'Senden',
@@ -77,6 +82,7 @@ export const DE: Record<MessageKey, string> = {
   xMentionDefaultAsk:
     'Fasse diesen Beitrag und den Thread darüber kurz zusammen und analysiere sie.',
   xMentionReceived: 'X-Thread an Mexerica gesendet',
+  noticeClose: 'Verstanden',
   xLinkLabel: 'Dein X-Konto',
   xLinkDesc:
     '@mexericabot antwortet auf X nur auf Erwähnungen von dem X-Konto, das du hier verknüpfst.',
@@ -120,7 +126,16 @@ export const DE: Record<MessageKey, string> = {
   bgGroupDesc: 'Hält Aufträge in einer farbigen Tab-Gruppe in diesem Fenster.',
   bgWindow: 'Eigenes Fenster',
   bgWindowDesc: 'Öffnet ein separates Fenster im Hintergrund.',
-  bgTabsCount: '{n} Hintergrund-Tabs',
+  browserTabsCount: '{n} Chrome-Tabs',
+  browserTab: 'Chrome-Tab',
+  takeBrowserTab: 'Übernehmen',
+  returnBrowserTab: 'An Agenten zurückgeben',
+  youControlTab: 'Du hast die Kontrolle',
+  waitingForTabControl: 'Arbeit in diesem Tab wird gestoppt…',
+  tabControlNotConfirmed:
+    'Die Kontrolle über diesen Tab konnte nicht bestätigt werden. Versuche es erneut oder stoppe die Arbeit in der Seitenleiste.',
+  tabAgentUnknown: 'Agent nicht bestätigt',
+  tabHeldElsewhere: 'In einer anderen Unterhaltung von dir übernommen',
   closeBgTabs: 'Mexerica-Tabs schließen',
   connected: 'Browser verbunden',
   connecting: 'Verbindet…',
@@ -137,6 +152,18 @@ export const DE: Record<MessageKey, string> = {
   optionsTitle: 'Einstellungen',
   optionsSubtitle: 'Passe an, wie Mexerica in Chrome arbeitet.',
   diagnosticsTitle: 'Technische Diagnose',
+  showAll: 'Alle anzeigen',
+  showLess: 'Weniger anzeigen',
+  copyCode: 'Kopieren',
+  codeCopied: 'Kopiert',
+  viewCode: 'Code',
+  viewVisualize: 'Ansicht',
+  showMore: 'Mehr anzeigen',
+  emptyValue: 'Leer',
+  itemsCount: '{n} Elemente',
+  detectCodeLabel: 'Code in Nachrichten',
+  detectCodeDesc:
+    'Erkennt Code und Daten in Nachrichten und zeigt sie eingerückt in einem Codeblock.',
   copyDiagnostics: 'Diagnose kopieren',
   copied: 'Kopiert!',
   save: 'Änderungen speichern',
@@ -170,6 +197,8 @@ export const DE: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Sichere Steuerung im Hintergrund',
   onboardingFeat3Desc:
     'Separate Tabs, die keinen Fokus stehlen, mit Schutz bei Passwörtern und Karten.',
+  onboardingXMentionsDesc:
+    'Wenn du angemeldet bist und @mexericabot in einer Antwort auf X erwähnst, speichert die Erweiterung deine Antwort und bis zu 12 Beiträge des Threads auf diesem Computer. Bei geöffneter Seitenleiste sendet sie alles an den Server deines Kontos, für den Agenten und die KI, die er nutzt. Wenn du das hier ausschaltest oder dich abmeldest, wird gelöscht, was noch nicht gesendet wurde. Du kannst es später in den Einstellungen ändern.',
   onboardingReadyTitle: 'Alles bereit!',
   onboardingReadyBody:
     'Dein Mexerica-Konto ist verbunden. Klicke auf das Mexerica-Symbol in der Chrome-Leiste, um die Seitenleiste überall zu öffnen.',
@@ -196,6 +225,7 @@ export const DE: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Öffnet sich im Browser',
   aboutLinkDocumentation: 'Dokumentation',
   aboutLinkWebsite: 'Website',
+  aboutLinkSupport: 'Support kontaktieren',
   aboutLinkTerms: 'Nutzungsbedingungen',
   aboutLinkPrivacy: 'Datenschutzerklärung',
   aboutLinkSecurity: 'Sicherheit',

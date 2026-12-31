@@ -129,10 +129,10 @@ final class BotsAndTasksListUITests: XCTestCase {
         let lead = app.staticTexts["Release Lead"].firstMatch
         XCTAssertTrue(lead.waitForExistence(timeout: 10), "The Bot's chat is not named after the Bot")
         XCTAssertFalse(app.staticTexts["release-lead-old"].exists, "The Bot's chat kept its own name")
-        // The question stays in the Inbox; the row keeps previewing the newest post, on one line.
+        // The question's words stay in the Inbox; the row counts what waits and what runs, on one line.
         XCTAssertFalse(app.staticTexts["Needs your input: Retry the flaky iOS job?"].exists, "A dispatched question took over the Bot's preview")
-        let preview = app.staticTexts[Self.longPost].firstMatch
-        XCTAssertTrue(preview.exists, "The Bot's chat row hides its newest post while a question is open")
+        let preview = app.staticTexts["1 waiting for you · 1 working"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5), "The Bot's chat row does not say what waits and what runs")
         // Every preview holds one line, so each row keeps the same pitch.
         XCTAssertLessThan(preview.frame.height, lead.frame.height * 1.5, "The preview runs past one line")
         XCTAssertEqual(app.staticTexts["On it."].firstMatch.frame.height, preview.frame.height, accuracy: 1, "A short preview does not hold one line")
@@ -228,17 +228,17 @@ final class BotsAndTasksListUITests: XCTestCase {
         let lead = app.staticTexts["Release Lead"].firstMatch
         XCTAssertTrue(lead.waitForExistence(timeout: 10), "Bots did not load")
         let docs = app.staticTexts["Docs Bot"].firstMatch
-        XCTAssertEqual(lead.frame.minX, 77, accuracy: 2, "A Bot's title does not start after the gutter and avatar")
-        XCTAssertEqual(docs.frame.minY - lead.frame.minY, 66.67, accuracy: 8, "Bot rows do not keep their pitch")
+        XCTAssertEqual(lead.frame.minX, 67, accuracy: 2, "A Bot's title does not start after the gutter and avatar")
+        XCTAssertEqual(docs.frame.minY - lead.frame.minY, 57, accuracy: 4, "Bot rows do not keep their pitch")
 
         app.terminate()
         launch(page: "agent")
         let ops = app.staticTexts["Release ops"].firstMatch
         XCTAssertTrue(ops.waitForExistence(timeout: 10), "Tasks did not load")
         let rollout = app.staticTexts["Roll out to staging"].firstMatch
-        XCTAssertEqual(ops.frame.minX, 77, accuracy: 2, "A Task's title does not start after the gutter and avatar")
+        XCTAssertEqual(ops.frame.minX, 67, accuracy: 2, "A Task's title does not start after the gutter and avatar")
         XCTAssertEqual(rollout.frame.minX - ops.frame.minX, 32, accuracy: 2, "A thread is not indented one level")
-        XCTAssertEqual(rollout.frame.minY - ops.frame.minY, 66.67, accuracy: 8, "Task rows do not keep their pitch")
+        XCTAssertEqual(rollout.frame.minY - ops.frame.minY, 57, accuracy: 4, "Task rows do not keep their pitch")
     }
 
     func testTasksLeaveOutBotsAndWhatTheyFinished() throws {
@@ -304,7 +304,7 @@ final class BotsAndTasksListUITests: XCTestCase {
         for (question, list) in [("Ship 2.4 today?", "Conversations"), ("Retry the flaky iOS job?", "Conversations"), ("Scale the staging pool?", "Jobs")] {
             launch(page: "inbox")
             // The home tabs show over a list and leave the screen when a chat is open on top of it.
-            let menu = app.buttons.matching(NSPredicate(format: "label == 'Jobs' AND identifier != 'BackButton'")).firstMatch
+            let menu = app.buttons["home.dock.bots"]
             let row = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "inbox.row", question)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "\(question) is not in the Inbox")
@@ -319,8 +319,7 @@ final class BotsAndTasksListUITests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(menu.waitForExistence(timeout: 5), "No list after going back from \(question)")
             shot("back-from-\(list)-\(question.prefix(5))")
-            let tab = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'BackButton'", list)).firstMatch
-            XCTAssertTrue(tab.isSelected, "\(question) did not go back to \(list)")
+            XCTAssertTrue(app.navigationBars[list].waitForExistence(timeout: 5), "\(question) did not go back to \(list)")
             app.terminate()
         }
     }

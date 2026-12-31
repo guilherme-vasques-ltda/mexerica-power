@@ -7,6 +7,16 @@ import type {
   TodoistProblem,
 } from '../../../shared/mexerica/todoist.ts'
 
+import type { EffectHints } from '../ConnectionPolicyConfirm'
+
+/** What each action does in Todoist; deleting asks again in the conversation. */
+export const todoistHints = (): EffectHints => ({
+  read: t('Sees the tasks and sections of the chosen projects, completed ones too.'),
+  create: t('Creates tasks and subtasks.'),
+  edit: t('Changes, moves, completes and reopens tasks. Completing one completes its subtasks.'),
+  delete: t('Deletes tasks for good. The Bot always asks you in the conversation first.'),
+})
+
 export const todoistDescription = () =>
   t('Your Bots look after your Todoist tasks. You can also keep a project equal to My tasks.')
 

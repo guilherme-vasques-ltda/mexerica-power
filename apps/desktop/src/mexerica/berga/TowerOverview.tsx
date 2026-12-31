@@ -4,14 +4,19 @@ import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
 
+import { DeadlineAlerts } from './DeadlineAlerts'
+import { GoalsPanel } from '../goals/GoalsPanel'
+
 import { AutonomyPanel } from './AutonomyPanel'
 import { AutopilotPanel } from './AutopilotPanel'
 import { botPresence, isTeammateBot } from './bot-presence'
 import { BriefPanel } from './BriefPanel'
+import { MissedRequestsPanel } from './MissedRequestsPanel'
 import { ProposalCard } from './ProposalCard'
 import { RouteEditor } from './RouteEditor'
 
 import type { Autonomy, BergaBot, BergaProposal } from './contract'
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { ReactNode } from 'react'
 
 export { ProposalCard } from './ProposalCard'
@@ -24,6 +29,7 @@ type Props = {
   proposals: BergaProposal[]
   refresh: () => Promise<unknown>
   onOpenSession: (sessionId: string) => void
+  onOpenDraft?: OpenAdjustmentDraft
   onShowWork: (botId: string) => void
 }
 
@@ -151,6 +157,16 @@ function BotCard({
 export function TowerOverview(props: Props) {
   return (
     <div className="flex flex-col gap-6">
+      <DeadlineAlerts teamId={props.teamId} userId={props.userId} />
+      <GoalsPanel
+        attentionOnly
+        teamId={props.teamId}
+        userId={props.userId}
+        sessions={props.bots
+          .filter((bot) => !isTeammateBot(bot))
+          .map((bot) => ({ sessionId: bot.botId, title: bot.name }))}
+        onOpen={props.onOpenSession}
+      />
       {props.autonomy && (
         <AutonomyPanel
           autonomy={props.autonomy}
@@ -166,6 +182,13 @@ export function TowerOverview(props: Props) {
         onOpenSession={props.onOpenSession}
       />
       <BriefPanel teamId={props.teamId} userId={props.userId} onOpenSession={props.onOpenSession} />
+      <MissedRequestsPanel
+        key={`${props.teamId}:${props.userId}`}
+        teamId={props.teamId}
+        userId={props.userId}
+        onOpen={props.onOpenSession}
+        onOpenDraft={props.onOpenDraft}
+      />
       {props.proposals.length > 0 && (
         <Section title={t('Proposals')} count={props.proposals.length}>
           <ul className="flex flex-col gap-2">

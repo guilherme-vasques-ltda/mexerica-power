@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Código en los mensajes</string>
+    <string name="mexerica_detect_code_help">Reconoce código y datos en los mensajes y los muestra con sangría en un bloque de código.</string>
+    <string name="mexerica_code_show_all">Mostrar todo</string>
+    <string name="mexerica_code_show_less">Mostrar menos</string>
+    <string name="mexerica_code_code">Código</string>
+    <string name="mexerica_code_visualize">Visualizar</string>
+    <string name="mexerica_code_show_more">Mostrar más</string>
+    <string name="mexerica_code_empty">Vacío</string>
+    <string name="mexerica_code_items">%1$d elementos</string>
+    <string name="mexerica_code_open">Abierto</string>
+    <string name="mexerica_code_closed">Cerrado</string>
+</resources>

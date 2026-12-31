@@ -3,7 +3,8 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {existsSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from 'node:fs';
 import {dirname,extname,join,resolve} from 'node:path';
-import {acompanhar,pedir,simularPedido} from './pedidos.mjs';
+import {conferirPasse} from './fal.mjs';
+import {acompanhar,avisoCartao,conexao as acesso,pedir,simularPedido} from './pedidos.mjs';
 import {lerJSON,local} from './plano.mjs';
 import {planejarProducao} from './producao.mjs';
 
@@ -100,7 +101,7 @@ function preparar(ativo,ctx){
   const entradas=imagens.map(({arquivo,sha256,pendente})=>pendente?{pendente}:{arquivo,sha256});
   const info={ativo:id,modelo,tipo,custo,provedor:resumo.provedor,pedido,entradas};
   if(aguarda.length)return {...info,status:'revisar-imagem',aguarda};
-  return {...info,id:resumo.id,registro:resumo.registro,...estado(ctx.dir,resumo)};
+  return {...info,envio:resumo.envio,bytes:resumo.bytes,id:resumo.id,registro:resumo.registro,...estado(ctx.dir,resumo)};
 }
 
 // A decisão cobre só os pedidos novos da prévia. Se um recibo sumir, não
@@ -128,6 +129,10 @@ function marcar(dir,diario,id){
   writeFileSync(tmp,JSON.stringify(log),{flag:'wx',mode:0o600});
   renameSync(tmp,destino);
 }
+
+const abrirDiario=(diario,novos)=>writeFileSync(diario,JSON.stringify({
+  aprovados:novos.map(p=>p.id),iniciados:[],
+}),{flag:'wx',mode:0o600});
 
 function simular(arquivo){
   const briefing=lerJSON(arquivo);
@@ -159,6 +164,10 @@ function conexao(item,opcoes){
   const fal=item.provedor==='fal.ai';
   const nome=fal?'FAL_KEY':'ELEVENLABS_API_KEY';
   const op=(fal?opcoes?.fal:opcoes?.eleven)??opcoes;
+  if(fal&&!op?.key){
+    const {passe}=acesso(true,op);
+    if(passe)return {passe,fetchImpl:op?.fetchImpl};
+  }
   const key=op?.key??process.env[nome];
   exigir(typeof key==='string'&&key.trim()&&!/\s/.test(key.trim()),'Configure '+nome+' antes do lote.');
   return {key,fetchImpl:op?.fetchImpl};
@@ -188,10 +197,14 @@ export async function lote(arquivo,aprovacao,opcoes){
   if(opcoes?.key)exigir(new Set(trabalho.map(p=>p.provedor)).size===1,
     'Use conexões separadas para a fal.ai e a ElevenLabs.');
   const config=new Map(trabalho.map(item=>[item.id,conexao(item,opcoes)]));
+  const novosFal=novos.filter(p=>p.provedor==='fal.ai');
+  if(novosFal.length&&!await conferirPasse(novosFal,config.get(novosFal[0].id))){
+    // Se a aprovação chegar no meio, só a próxima execução envia.
+    for(const item of novosFal)await enviar(dir,item,{...config.get(item.id),soMostrar:true});
+    return {...simular(caminho),status:'aguardando-aprovacao',aviso:avisoCartao};
+  }
   const diario=join(dir,plano.diario);
-  if(!existsSync(diario))writeFileSync(diario,JSON.stringify({
-    aprovados:novos.map(p=>p.id),iniciados:[],
-  }),{flag:'wx',mode:0o600});
+  if(!existsSync(diario))abrirDiario(diario,novos);
   let envios=0,consultas=0;
   for(const item of trabalho){
     const op=config.get(item.id);

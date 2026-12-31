@@ -99,7 +99,8 @@
 .project-home-one[data-covered='true'] {
   visibility: hidden;
 }
-.project-home-one > .project-home-empty {
+.project-home-one > .project-home-empty,
+.project-home-one > details {
   flex: none;
 }
 /* Two classes, to win over the button's own display. */

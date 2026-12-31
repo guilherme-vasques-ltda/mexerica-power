@@ -154,6 +154,11 @@ struct MexericaBergaTests {
         check(store.phase(responding: false) == .unknown, "invalid chat state is not read as replying or idle")
         await read(#"{"items":[],"requests":[]}"#)
         check(store.phase(responding: false) == .unknown, "an older server cannot certify an idle chat")
+        check(store.stateUnreported, "an older server with no doubtful work has no state to confirm")
+        await read(#"{"items":[],"requests":[{"id":"r","status":"running","steps":[{"status":"?"}]}]}"#)
+        check(!store.stateUnreported, "doubtful work on an older server still needs confirming")
+        await read(#"{"items":[],"chat":{"sessionId":"private","responding":1},"requests":[]}"#)
+        check(!store.stateUnreported, "an invalid chat state still needs confirming")
         await read(#"{"items":[],"chat":null}"#)
         check(store.waiting.activity?.counts == nil && store.phase(responding: false) == .unknown, "missing requests are not a zero")
         await read("""
@@ -178,7 +183,7 @@ struct MexericaBergaTests {
         check(store.waiting.count == 1 && store.phase(responding: false) == .starting, "decisions are separate from delegated work")
         fake.failRead = true
         await store.refresh()
-        check(store.phase(responding: false) == .unknown && store.lastReadFailed, "a network failure does not leave a stale running signal")
+        check(store.phase(responding: false) == .unknown && store.lastReadFailed && !store.stateUnreported, "a network failure does not leave a stale running signal")
         fake.failRead = false
         await read(#"{"items":[],"requests":[{"id":"r","status":"running","steps":[{"status":"running","usageHeld":true}]}]}"#)
         check(store.phase(responding: false) == .waiting, "a held job is not shown as working")

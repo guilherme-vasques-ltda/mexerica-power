@@ -12,6 +12,7 @@ import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
 import { useBotTopicName } from '../../../mexerica/bot-topics/topics'
 import { ReplyAnnouncement } from '../../../mexerica/chat/ReplyAnnouncement'
+import { runtimeConfirmedStop, stopAnnouncement } from '../../../mexerica/chat/stopAnnouncement'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -21,6 +22,7 @@ import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { continueReply, ContinueReplyContext } from '../../../mexerica/cut-reply/continueReply'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
+import { useFollowUpCommands } from '../../../mexerica/mail/follow-up-intent'
 import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
@@ -47,7 +49,7 @@ import { composerDraftKey } from './composerDrafts'
 import { sentHistory } from './composerRecall'
 import { ConnectCardContext } from './connectCardContext'
 import { unconfirmedChatNotice } from './conversationCatchUp'
-import { RetainedConversations } from './Conversation'
+import { RetainedConversations } from './RetainedConversations'
 import { ConversationPlaceholder } from './ConversationPlaceholder'
 import { useConversationRuntimeControl } from './conversationRuntimeControl'
 import { DelayedPanelReveal } from './homeAnimation'
@@ -314,6 +316,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       sessionId={shown.sessionId}
       teamId={teamId}
       items={waiting}
+      composerHasFocus={() => {
+        const focused = composer?.ownerDocument.activeElement
+
+        return Boolean(composer?.contains(focused ?? null) && focused?.matches('.atlas-composer'))
+      }}
       approval={signInHold ?? usageHold}
       canSteer={runtimeAllows(shown.runtimeState, 'steer')}
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}
@@ -395,11 +402,27 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     teamId ? shown?.botTopicOf : undefined,
     shown?.sessionId ?? null,
   )
+  const followUp = useFollowUpCommands(
+    shown?.berga &&
+      !shown.foreign &&
+      !shown.readOnly &&
+      !shown.unsaved &&
+      !shown.slackThread &&
+      !shown.botTopicOf &&
+      teamId &&
+      currentUserId &&
+      c.visible &&
+      c.showingConversationPage
+      ? { teamId, userId: currentUserId }
+      : undefined,
+    shown?.sessionId,
+  )
   const composerProps = shown && {
     outbox: localDelivery,
     placeholder: shown.berga ? t('Ask Berga') : undefined,
     aboveStatus,
     onSend: quote.sendWithQuote,
+    onLocalCommand: followUp,
     onStop: stopActive,
     onSendFirstQueued: sendFirstQueued,
     autoFocus: focusComposerOnOpen,
@@ -427,7 +450,13 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationLabel: shown.berga ? t('Berga') : topicName || shown.title || t('New conversation'),
     voiceVisible: c.visible && !c.homeShown,
     onOpenConversation: () => void c.openConversation(shown.sessionId, shown.title),
-    mentionScope: teamId ? { teamId, sessionId: inviteSessionId } : undefined,
+    mentionScope: teamId
+      ? {
+          teamId,
+          sessionId: inviteSessionId,
+          berga: shown.berga && !shown.foreign && !shown.readOnly,
+        }
+      : undefined,
     imageScope,
   }
 
@@ -435,7 +464,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     <div className="flex min-h-0 flex-1">
       {!shown && (
         <ConversationPlaceholder
+          key={c.openingConversation?.sessionId}
           unavailable={c.openingConversation?.unavailable === true}
+          kept={c.openingConversation?.kept}
           onNewChat={c.startNewChat}
         />
       )}
@@ -499,9 +530,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   <ReplyAnnouncement
                     name={composerProps.conversationLabel}
                     running={Boolean(running)}
+                    stop={stopAnnouncement(shown)}
                     reply={
                       latest?.role === 'assistant' &&
                       !latest.stoppedByUser &&
+                      !runtimeConfirmedStop(shown.runtimeState) &&
                       !shown.error &&
                       shown.runtimeState?.phase !== 'failed' &&
                       latest.parts.some((part) => part.type === 'text' && part.text.trim())
@@ -534,7 +567,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     />
                   </>
                 )}
-                <MexericaLiveCall tab={shown} panel={c} />
+                <MexericaLiveCall tab={shown} panel={c} teamId={teamId} />
                 <TurnPauseSlot
                   streamId={shown.streamId}
                   sessionId={shown.sessionId}

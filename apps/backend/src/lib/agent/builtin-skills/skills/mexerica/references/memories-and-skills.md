@@ -11,17 +11,26 @@ On iPhone, open **You → Skill packs** when available to see the skills availab
 ## Memories and instructions (`Desktop → Settings → Memories and instructions`)
 Memories are what Agents remember. Instructions are rules they should follow. The settings are in one place, but memories and instructions keep their own access and controls.
 
+On Desktop, open either instruction list to switch directly between personal and team instructions. Each card shows whether the rule is active or paused. Active rules apply from the next turn. A team administrator can pause both lists with the team switch. Personal choices stay saved and take effect again when the team resumes instructions.
+
 - **Personal → Memories:** private facts and preferences used for you in this team. **Personal instructions** are your own rules for your Agents and jobs in this team. If you use **Sync my setup**, the instructions from `CLAUDE.md` also appear here; a later sync can update them. Account information is still in **Profile**.
+  - In a private job on Desktop, choose **Save to personal memory** on a message you wrote. Edit it into a complete fact, then save to open the memory. It belongs to you in the selected team. This action uses native memory and follows the team switch, your pause and source restrictions. Use the memory detail to select automatic recall or correct a fact you previously saved.
 - **Personal → Preferences:** **Pause personal memory** stops recording, recall, and reviews in this team (also pauses Autopilot operational rule suggestions). **Periodic reviews** toggles suggestions in **Reviews**. **Private jobs** supports up to **100 blocked sources** and **100 temporary jobs** that neither read nor save memories.
   - **Memory health** shows whether **Search by meaning** is **Working normally**, **Getting ready**, **Off on this server** or **Unavailable right now**. In every state except the first, Agents only find memories with matching words; nothing is lost. Whoever runs the server turns it on. **When to check** explains the default periods below and says how many memories need a check now. Older servers do not show these lines.
 - **Team → Memories:** knowledge visible to the team; who can change a memory depends on their access. Members can read **Team instructions**, but only administrators and editors can change them.
-- **Notebooks:** structured private Agent notebooks or shared channel notebooks (`Note`, `Decision`, `Summary`, `Deadline`, `Responsibility`, `Pending item`). States: `Active`, `Expired`, `Forgotten` (supports Restore or Erase permanently). Channel notebooks let you share with current members and show reader count.
+- **Notebooks:** structured private Agent notebooks or shared channel notebooks (`Note`, `Decision`, `Summary`, `Deadline`, `Responsibility`, `Pending item`). States: `Active`, `Expired`, `Forgotten` (supports Restore or Erase permanently). Channel notebooks let you share with current members and show reader count. If the Agent finds no exact word match, it can retry a short question using key terms in the same notebook. Include the full name or ticket code. Check that the entry answers the question before using it.
 - **Reviews:** personal cleanup suggestions (`stale`, `duplicate`, `conflict`, `correction`, `recurring`). Nothing changes until you explicitly accept or dismiss each suggestion.
 - **Methods:** reusable personal workflows from Team Playbooks, repeated patterns accepted in Reviews, or a way of working kept from a chat. Requires **3 confirmations on completed private jobs** before approval, after which you can turn a Method into a **Personal Skill** (or revoke it later).
   - **Keep this way of working?** (Desktop): in a private job or your private chat with your own Agent, the Agent may offer to keep a way of working you settled together. The question appears above the message box with its rules open and does not stop the answer. If the Agent adds a rule before you answer, the question says it changed. **Remember** only adds a candidate to **Methods**, which still needs the 3 confirmations and your approval; **No** discards it and the same rules are not offered again. An unanswered offer expires in 14 days. Use **Remove** in Methods to take a kept one out. Not available while memory is paused, in temporary jobs, or in shared conversations and channels. The question is not on iPhone or Android yet.
 - **Projects:** project memories synced across devices with explicit owner/reader controls and manual selection of what text goes to the server.
 
 In **Personal → Memories** and **Team → Memories**, switch from **Active** to **Removed** to find removed memories in that scope. Older clients may still show separate settings entries.
+
+### When an answer depends on context
+
+- Use the last relevant message to understand a follow-up. A preference about one audience or document does not establish what you want for every other one. If the requested detail is missing, the Agent should say what it could not verify.
+- If you ask the Agent to use only an attachment, include the file. When it is missing the Agent should ask for it, leaving other workspace sources alone.
+- For a company rule, check the current publication and its dates, amount boundaries and exceptions. Cite a project decision separately. If both apply and disagree, pause and ask their owners to reconcile them before acting. Reviewing an expense does not itself authorize payment.
 
 ### Why a memory appeared in the chat (Desktop)
 Under a reply, **Looked up N memories** lists the memories the Agent searched or opened. Each one can say why it appeared:
@@ -32,8 +41,21 @@ Under a reply, **Looked up N memories** lists the memories the Agent searched or
 
 A memory the Agent opened directly, or one from an older conversation or server, has no search reason. Click a memory to open its details in **Memories and instructions**. If it was removed or you do not have access, the app says so and does not open it. Facts pinned to your profile are also given to the Agent automatically in private jobs; that automatic use is not listed in the chat. The iOS and Android apps and the CLI do not show these reasons yet.
 
+In private jobs, a clearly named client, project or campaign can guide automatic personal memory. In Portuguese, name the campaign first, for example “Vamos falar da campanha aurora norte”. Then ask “Quem toca isso?”, “Até quando precisamos entregar?” or “Quanto temos de verba?”. A full name in lowercase also works when its boundaries are clear. A name in your current message takes priority. If several subjects could fit, name the one you want to use. Memories pinned to your profile remain eligible. The server operator can turn subject matching off.
+
+### If personal memories could not be looked up
+
+In a private job on Desktop, iPhone or Android, **I couldn’t look up your personal memories this time.** appears above the affected reply when its authorized automatic lookup fails. It stays with that reply when you reopen the conversation. You can repeat an important detail in your next message. A successful search with no matches, a paused or disabled memory setting, or unavailable authorization leaves the reply without this notice.
+
+In **Personal → Preferences**, **Save automatically** and **Dreaming** are independent and off by default. When supported, automatic capture can save a short, clear preference or recurring habit from your own eligible private message. A private Agent’s memory stays with that Agent. Do not infer permanent preferences from a one-off request. Use the current message first. Skip lookup for a self-contained task. Check published policies before using team memory to fill gaps, and stop once the question is answered.
+
+**Dreaming** checks a sample of the previous local day against a rotating set of personal memories after midnight while the server is running. It can suggest corrections in **Reviews**. You decide whether to apply them. It does not create a memory from every message, read private Agent memories, or publish to a Wiki.
+
+**Memory model** (Desktop, **Personal → Preferences**) sets the **Provider**, **Model** and **Reasoning** used when a private search of personal memories finds nothing. The model receives only the search phrase and shortens it for one more try. It never receives saved memories. Team, group and automated turns do not use it, and it does not change the model that writes replies. **Local** turns it off. Where the server offers Muse Ember 1.1, it is recommended with **Low** reasoning and used until you choose otherwise. The section appears only when the server offers a model to your account.
+
 ### Memory governance
-On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).
+For a personal or team text memory you can manage, mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 characters), set a future **Validity** date, view **Version history**, **Remove** reversibly or **Forget permanently**. Correcting a personal memory turns off automatic recall for it. Check its validity date and select automatic recall again if wanted. Permanent forgetting clears the stored text and history and blocks automatic re-entry of the same text in that scope. Earlier messages and independent copies in other areas have their own controls.
+- **Review earlier conversations** in the Desktop version history lists recorded consultations in the owner's active private app conversations, while memory is enabled and the owner still has access. Each correction has a separate review. Open a conversation to check what the reply says and mark it as reviewed. A consultation confirms a recorded lookup. Verify the wording and use in the original conversation. An absent list leaves the effect of the correction unknown.
 - **Default freshness flags:** memories are never deleted automatically, but older records without a manual validity date are flagged as **stale** so you and Agents know to re-verify them first — **facts: 90 days**, **artifacts: 30 days**, **episodes: 14 days**. Pinned profile memories and preference/rule/policy memories never go stale by default. In the Desktop app these memories show **Needs a check** in the list, with an explanation when opened. Marking one **Useful** confirms it and restarts the period without changing its edit date; unmarking takes the confirmation back. Correcting it or setting a new validity also clears the flag. Before that, the **Validity** column shows a small bar that empties as the check gets closer (hover it for the days left, or the date you set); memories that never ask for a check keep it full, **Useful** adds a check mark, and expired or incorrect ones say so. The bar is only time, not a score of how true or used a memory is.
 - **Checking several at once (Desktop, Personal → Memories):** filter the active list by **All memories**, **Need a check** or **Due in 15 days** (each with a count), tick the ones you want (up to 50 at a time) and pick **Still holds** (same as marking each one **Useful**), **Set validity** (one future date for all) or **Remove** (asks first; restore them from **Removed**). Erasing permanently stays one at a time. A memory that changed in the meantime is left as it was, and a message says how many. **Due in 15 days** covers memories close to the default period or to the validity date you set; for short periods it starts halfway through. Older servers do not show the filters, and Team memories do not have them.
 
@@ -42,11 +64,13 @@ On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its
 ## Skills (`Settings → Skills`)
 Reusable instruction packages that teach Agents how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what an Agent already has.
 - **Scopes:** **Team** (shared with everyone; overrides a Personal skill with the same name) and **Personal** (used only in your own turns on your Agents and Jobs). Requires skills storage configured on the server.
+- If storage is slow, a skill may be missing. Mexerica waits up to three seconds for a refresh and checks saved copies before use. If you need a missing skill, wait and try again.
 - **Ways to add skills:**
   - Ask an Agent (**Create a skill for me**) or upload/edit files in the detail panel.
   - **Import from this computer** (or mirror continuously via **Settings → Sync my setup**).
   - **Install & update from GitHub.**
   - **Link to GitHub** (when enabled, on by default): links a skill to a GitHub repo/branch/folder, tracks commits, lets you pick **Tell me and wait for my review** or **Do not check**, review changed/executable files, skip a version, or unlink.
+    - To compare your version with a new one, see “Review a skill update on Desktop” below.
   - **Skill packs** (on by default; the server can turn it off): official curated packs downloaded from reviewed GitHub commits (up to **50 skills** per install/update; locally edited skills are never overwritten). Current packs:
     - **Matt Pocock skills** (MIT): engineering and productivity skills for coding agents.
     - **Cinetic** (MIT, by Leonxlnx): motion design for launch films, product demos and explainer videos rendered from code. Pick **cinetic-studio** for new films; it needs Python 3.10+ with NumPy (the Agent installs NumPy in the film's own Python environment) and FFmpeg with ffprobe. On a server or self-hosted Agent computer, FFmpeg installs by itself the first time the Agent runs it (about 430 MB, needs network access). On a Mac, Windows or Linux computer running Mexerica Desktop, install FFmpeg there first (for example `brew install ffmpeg` on a Mac). The older **cinetic** skill renders with Remotion and Node 22+; Remotion has its own license, paid for companies with more than 3 people.
@@ -66,7 +90,15 @@ Reusable instruction packages that teach Agents how your team works. Skills guid
   - **Incomplete:** binary/non-UTF-8 files (including PDF/GIF), missing/empty `SKILL.md`, or size/timeout limits.
 - **Readiness check (non-blocking warnings):** when a skill passes the security scan, the skill upload and GitHub preview/install APIs and Agent skill create/update tools also return advisory warnings (not yet shown as a card in the Desktop UI) if `SKILL.md` is missing YAML frontmatter (`name` and `description`), its `name` does not match the skill folder, its `description` exceeds **100 characters**, or its body references a `scripts/<file>` helper missing from the skill package. Warnings never block saving, installing, or delivering legacy skills.
 
+### Review a skill update on Desktop
+
+On Desktop, open the linked skill and choose **Review skill update**. **Your version** and **New version** show changed instructions side by side, including the description. If the installation can be verified, **Your edits since installing** shows your changes separately. **Keep my version** keeps the installed files and hides that update until you choose **Review again** or the skill's files change on GitHub.
+
+Other files changed here are listed by name, because updating replaces or removes them. To replace edited files, confirm after comparing. A skill linked before this review existed is treated as edited unless its files came from GitHub, so it also asks first. While a member's or an Agent's change to the skill waits for approval, updating is blocked until an administrator decides on that change. Changes made to the source or installed files during the review require a fresh check. The team's approval policy still applies.
+
 ## Connections and skills per Agent
+
+If a team skill set to **On request** is unavailable, the owner sees a notice in **Skills** and in chat details in an updated Desktop app. An older one does not show this notice. Select **Try again** to refresh the list without changing access or saved choices.
 The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code.
 
 The Agent's own package lists its installed skills and required connections separately. The built-in AI does not load these skills. The choices below configure what a compatible AI is offered. They take effect for this Agent as soon as you choose. They also appear for services under **Connections**. In chat details look for **Connections and skills**.
@@ -81,3 +113,67 @@ Choosing a state never gives the Agent new access: it can only narrow what it al
 ### Team controls
 
 In Settings → Memories and instructions → Team → Team instructions, an administrator can turn off memory and standing instructions independently. This keeps saved content. The instructions switch covers team and personal snippets, not the Agent's own identity or its project rules. Each member can turn off personal instructions separately. Turning the team switch back on preserves personal choices. New turns follow the settings. Older messages remain in history.
+
+## Como escolher a fonte
+
+Comece pelo pedido atual, a equipe aberta e quem vai ler a resposta. Se o pedido já traz o necessário, responda. Se a pessoa pediu uma fonte específica, respeite esse limite mesmo quando a busca vier vazia. Consulte uma fonte por vez e pare quando o trecho responder à pergunta.
+
+| Pergunta | Onde verificar | O que conferir |
+| --- | --- | --- |
+| “Como prefiro receber o resumo?” | Instruções pessoais e, se faltar um detalhe, memória pessoal disponível no privado | Preferência declarada, assunto e exceções |
+| “O que combinei com a Ana?” | Pessoas, no privado | Contato certo, assunto e data do acordo |
+| “Onde anotei o plano?” ou “O que falta fazer?” | Notas para o plano, Minhas tarefas para pendências pessoais | Texto completo antes de substituir, tarefa ainda aberta |
+| “Quem está na equipe? Quem pode aprovar?” | Diretório da equipe para identificar a pessoa, permissões atuais do recurso para a ação | Um cargo citado em conversa ou um contato salvo não comprova acesso |
+| “O que ficou acertado aqui?” | Caderno do Agente ou do grupo atual, se disponível | Quem podia ler a entrada e quem vai receber a resposta |
+| “Vale só para este projeto ou para a empresa?” | Wiki do projeto e publicação vigente da Wiki da equipe, se a comparação estiver disponível | Alcance, exceções, revisão e origem de cada texto |
+| “Como repetimos o fechamento?” | Método pessoal aprovado no privado ou Playbook da equipe para um procedimento compartilhado | Quando usar, quando parar e como conferir o resultado |
+
+Procure pelo nome completo e pelo detalhe em questão. Se uma busca autorizada vier vazia, tente um sinônimo concreto quando houver. Identifique a diferença entre “não encontrei o prazo”, “só consegui ler parte da nota” e “não pude consultar essa fonte”. Se faltar um dado essencial que só a pessoa pode esclarecer, faça uma pergunta específica. Não peça que ela cole material restrito ou ensine tudo de novo.
+
+Em Pessoas, se dois nomes coincidirem, peça a empresa, o projeto ou outra pista antes de abrir o histórico. Preserve os contatos. Se só a ficha corresponder e faltar o acordo, tente uma vez o código ou nome do negócio da própria ficha para a pessoa confirmada. Em Notas, procure o código completo. Uma prévia longa com reticências pode omitir o meio da nota. Pare se ela já trouxer a resposta. Se só o assunto coincidir, informe qual detalhe ainda falta.
+
+Para comparar políticas, confira a versão, a vigência e as exceções de cada empresa. No valor exato, “acima de” exclui o limite e “a partir de” o inclui. Uma revisão concluída não autoriza um pagamento. Se uma decisão do projeto dispensar uma revisão exigida pela empresa, cite as duas fontes e suspenda a ação até esclarecer a divergência.
+
+## Como lembrar uma preferência
+
+“Hoje, só os números” vale para este pedido. “Guarde que prefiro o resumo semanal em três linhas” identifica uma preferência duradoura. Em conversa privada autorizada, confira se já existe uma lembrança sobre o mesmo resumo. Guarde uma única frase com o contexto e as exceções que a pessoa indicou. Uma resposta de esclarecimento só vira lembrança permanente com confirmação explícita.
+
+Para uma regra que deve valer sempre, indique **Instruções pessoais** na equipe certa. O idioma da conta, o estilo de resposta da equipe e as preferências privadas do Berga têm controles próprios. Um pedido em outro idioma pode ser atendido naquela língua sem alterar esses controles.
+
+Adapte o tom ao pedido. Evite deduzir gostos, traços pessoais ou rotinas a partir de gírias, horários, ditado, mensagens citadas ou falas de terceiros. A opção de combinar o estilo nas respostas sugeridas usa padrões agregados de escrita em conversas privadas da mesma equipe. Veja **Suggested replies in Agent chats** no guia de Conversas. Esse recurso não cria uma memória pessoal.
+
+## Como revisar uma lembrança
+
+1. Identifique o fato exato e seu alcance. Em “a revisão agora é quinta”, confira qual revisão mudou e se a mudança é permanente. Uma exceção desta semana preserva o dia habitual.
+2. Quando o Agente puder substituir uma lembrança que ele registrou, corrija a existente no mesmo escopo. Para algo que a própria pessoa escreveu ou aprovou, oriente a correção em **Memórias e instruções**. Evite criar uma segunda versão solta.
+3. Uma lembrança antiga pode aparecer com aviso de revisão. Confira o fato antes de usá-lo. **Útil** registra a confirmação. Uma lembrança incorreta ou com validade vencida fica fora da consulta do Agente. O simples uso da lembrança não a confirma.
+4. Diferencie pausar, remover e esquecer definitivamente. Pausar conserva o conteúdo. Remover permite restaurar. O esquecimento definitivo de uma memória de texto não altera o histórico da conversa, uma nota independente ou uma página publicada. Só anuncie a mudança que o aplicativo confirmou.
+
+## Da rotina ao Método, à skill ou ao Playbook
+
+“Toda sexta reviso os pedidos” descreve uma rotina. Criar um lembrete ou uma automação exige um pedido próprio. “Primeiro compare os totais, verifique as devoluções e pare se houver diferença” descreve um procedimento. Identifique o resultado esperado e confira se o procedimento funcionou.
+
+- **Método pessoal.** Em conversa privada compatível, o Agente pode oferecer um procedimento acertado com a pessoa. Aceitar a oferta cria um candidato. Em **Métodos**, a pessoa confirma o uso em três trabalhos privados distintos e concluídos, depois aprova o Método. Cada trabalho elegível precisa conter o procedimento exato no pedido que antecedeu a conclusão. Três mensagens na mesma conversa não bastam.
+- **Skill pessoal criada a partir de um Método.** A promoção é uma escolha separada. A skill consulta a versão aprovada quando necessária. Se o Método ficar indisponível ou for retirado, interrompa o uso. O texto de uma cópia antiga não atesta aprovação.
+- **Playbook da equipe.** Registre somente uma solução verificada que possa ser compartilhada com toda a equipe. Confira se já existe uma para o mesmo problema. Abra a revisão aplicável e confira sinais, passos, exceções e evidência do resultado. Um caso antigo não garante o estado atual. Um Playbook ativo também pode servir de origem a um candidato pessoal.
+
+Nenhuma dessas escolhas concede acesso, inicia uma automação, publica uma regra na Wiki ou substitui a aprovação exigida para a ação.
+
+## Memória em grupos e projetos
+
+Em grupo interno elegível, o Agente pode consultar o caderno daquele grupo e o conhecimento de equipe permitido. O Agente não grava no caderno do grupo. Uma pessoa com permissão pode registrar uma decisão ali. Se entrar um novo leitor ou Agente, uma entrada antiga pode ficar indisponível para uma resposta coletiva até que alguém autorizado revise o compartilhamento. Uma citação conserva a autoria original.
+
+No privado, o dono pode pedir uma entrada no caderno daquele Agente. Um tópico separado do Agente usa apenas o próprio histórico e não lê nem grava memória persistente. O Berga só consulta memórias pessoais na ferramenta de memória. As áreas pessoais e a Wiki têm permissões próprias. Ao mudar de empresa ou equipe, confirme o contexto atual antes de responder e mantenha separados os registros de cada uma.
+
+## Decisão do projeto e orientação da empresa
+
+A decisão coletiva fica na Wiki do projeto e segue as permissões atuais desse projeto. Cite a fonte e a versão vigente quando disponíveis. Se o resultado trouxer só o texto, identifique o projeto e diga que a revisão não veio na consulta. Confira a publicação da empresa na Wiki da equipe. Uma sugestão, um rascunho ou um trecho de Playbook não comprova o que está publicado. Ao comparar empresas, comece pelo assunto comum na Wiki. Leia as páginas pertinentes e confira em cada publicação a data de vigência, se o limite inclui o valor exato e quais exceções se aplicam. Se faltar uma regra e a pessoa permitir outras fontes, consulte a memória da equipe com os nomes das empresas pendentes juntos. Apresente o que encontrar como pista, sem consultar dados pessoais para deduzir regras. Uma exigência de revisão não concede aprovação.
+
+Se duas orientações aplicáveis divergirem, exponha os trechos incompatíveis e as duas fontes, peça revisão e aguarde antes da ação em conflito. Uma revisão substituída da empresa não é orientação vigente. Mantenha o texto do projeto no projeto e use o histórico da própria Wiki para desfazer uma mudança. Consulte **Two separate Wikis on Desktop** no guia de projetos para conferir a disponibilidade.
+
+### Finding the right evidence
+
+- Use the subject from the conversation and look up only the missing detail. For a restricted request, stay with the permitted sources. Ask for a missing attachment. A general preference does not establish a preference for a particular audience, document or project.
+- For a comparison in team memory, ask the full question with both company names and the subject. Confirm evidence for each company separately. A full page can miss the second company. The server may make one focused lookup and recheck access before returning results. A missing side remains unknown.
+- Check published company rules, versions and effective dates before relying on a remembered rule. Compare the project decision when relevant. If both apply and disagree, cite both and ask the owners to reconcile them before action.
+- A search preview may mark adjacent identical passages with their repeat count. Use the original for a verbatim quote. Within one request, an unchanged record already visible above may be referenced instead of repeated. Stop when the answer is supported. After one focused retry, identify the missing detail instead of repeating the same lookup.

@@ -9,7 +9,7 @@
     <string name="mexerica_team_member_count">सदस्य जो इसका उपयोग कर सकते हैं: %1$d</string>
     <string name="mexerica_team_members">सदस्य</string>
     <string name="mexerica_team_members_title">%1$s का उपयोग कौन कर सकता है?</string>
-    <string name="mexerica_team_members_body">केवल यहां चुने गए सदस्य ही एजेंट के माध्यम से इस कनेक्शन का उपयोग करते हैं, जिसकी वे अनुमति देते हैं।</string>
+    <string name="mexerica_team_members_body">केवल यहां चुने गए सदस्य इस कनेक्शन का उपयोग करते हैं, उन एजेंटों के ज़रिए जिन्हें वे अनुमति देते हैं।</string>
     <string name="mexerica_team_make_private">निजी बनाओ</string>
     <string name="mexerica_team_make_private_title">इस कनेक्शन को निजी बनाएं?</string>
     <string name="mexerica_team_make_private_body">%1$s उस सदस्य के पास वापस जाता है जिसने इसे साझा किया था। अन्य सदस्य तुरंत इसका उपयोग बंद कर देते हैं।</string>

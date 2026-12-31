@@ -205,6 +205,8 @@ function answer(op: MailOp): unknown {
       return state()
     case 'accounts':
       return { accounts: linked }
+    case 'followUps':
+      return op.body.action === 'list' ? { items: [] } : { ok: true }
     case 'gmailChoices':
       return { addresses: scene === 'gmail' ? ['ana@example.com', 'loja@example.com'] : [] }
     case 'connectGmail':

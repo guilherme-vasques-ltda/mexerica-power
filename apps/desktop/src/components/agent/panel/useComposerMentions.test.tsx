@@ -6,6 +6,31 @@ import { Window } from 'happy-dom'
 import { act, createElement, createRef } from 'react'
 
 let offline = false
+let todoistState: unknown
+let todoistReads = 0
+const todoistScope = {
+  teamId: 'team',
+  userId: 'u1',
+  channelId: 'here',
+  botId: 'bot-todoist',
+  botName: 'Tarefas',
+}
+
+mock.module('../../../mexerica/todoist/TodoistDraftPanel', () => ({
+  TodoistDraftPanel: ({
+    onApply,
+    onClose,
+  }: {
+    onApply: (text: string) => void
+    onClose: () => void
+  }) =>
+    createElement(
+      'aside',
+      null,
+      createElement('button', { onClick: () => onApply('Todoist project [proj-2]') }, 'Apply'),
+      createElement('button', { onClick: onClose }, 'Cancel'),
+    ),
+}))
 const reads = { members: 0, chats: 0 }
 const modelConfigCalls: string[] = []
 const runtimeList = [
@@ -102,6 +127,7 @@ const DELIVERABLE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 
 mock.module('../../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'u1' }) }))
 mock.module('../../../api.ts', () => ({
+  decideErrorToast: () => null,
   api: {
     atlasListTeamMembers: async () => {
       reads.members++
@@ -165,9 +191,11 @@ mock.module('./composerMentionOptions', () => ({
                 ? `${(option.model as { label: string; provider: string }).label} · ${(option.model as { provider: string }).provider}`
                 : option.kind === 'deliverable'
                   ? `Deliverable: ${(option.deliverable as { title: string }).title}`
-                  : [(option.session as { title: string }).title, option.detail]
-                      .filter(Boolean)
-                      .join(' '),
+                  : option.kind === 'todoist'
+                    ? `Todoist ${option.action}`
+                    : [(option.session as { title: string }).title, option.detail]
+                        .filter(Boolean)
+                        .join(' '),
         ),
       ),
     ),
@@ -186,13 +214,15 @@ async function wait(ms: number) {
 async function inComposer(
   scope: Parameters<typeof import('./useComposerMentions').useComposerMentions>[2],
   check: (
-    type: (text: string) => Promise<string>,
+    type: (text: string, offset?: number) => Promise<string>,
     composer: {
       selectFirst: () => Promise<void>
       /** Presses a key; true when the menu took it. */
       keys: (name: string) => Promise<boolean>
       send: (text: string) => Promise<unknown>
       editor: HTMLDivElement
+      click: (label: string) => Promise<void>
+      composingEnter: () => Promise<boolean>
     },
   ) => Promise<void>,
   beforeMount?: (dom: Window) => void,
@@ -204,10 +234,21 @@ async function inComposer(
     document: dom.document,
     Node: dom.Node,
     HTMLElement: dom.HTMLElement,
+    MutationObserver: dom.MutationObserver,
     Element: dom.Element,
     localStorage: dom.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true,
   }
+
+  Object.assign(dom, {
+    api: {
+      mexericaTodoistList: async () => {
+        todoistReads++
+
+        return todoistState
+      },
+    },
+  })
   const original = Object.keys(values).map(
     (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
   )
@@ -221,6 +262,8 @@ async function inComposer(
   const document = dom.document as unknown as Document
   const container = document.createElement('div')
   const editor = document.createElement('div')
+
+  editor.contentEditable = 'true'
 
   document.body.append(container, editor)
   const editorRef = createRef<HTMLDivElement>() as { current: HTMLDivElement | null }
@@ -244,7 +287,7 @@ async function inComposer(
     return mentions.ui
   }
   /** Types `text` into the composer, caret at its end. */
-  const type = async (text: string) => {
+  const type = async (text: string, offset = text.length) => {
     // As typing does, keep the caret's own text node while there is only one.
     const only = editor.childNodes.length === 1 && editor.firstChild?.nodeType === Node.TEXT_NODE
 
@@ -252,7 +295,7 @@ async function inComposer(
     else editor.textContent = text
     const node = editor.firstChild as Text
 
-    window.getSelection()?.collapse(node, text.length)
+    window.getSelection()?.collapse(node, offset)
     await act(async () => onInput())
 
     return document.body.textContent ?? ''
@@ -272,6 +315,24 @@ async function inComposer(
 
     await act(async () => {
       taken = onKeyDown(key(name))
+    })
+
+    return taken
+  }
+
+  async function click(label: string) {
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (row) => row.textContent === label,
+    )
+
+    assert.ok(button)
+    await act(async () => button.click())
+  }
+  async function composingEnter() {
+    let taken = false
+
+    await act(async () => {
+      taken = onKeyDown({ ...key('Enter'), nativeEvent: { isComposing: true } })
     })
 
     return taken
@@ -305,7 +366,7 @@ async function inComposer(
     )
     // The composer reads what the menu offers as it opens, before any @.
     await wait(200)
-    await check(type, { selectFirst, keys, send, editor })
+    await check(type, { selectFirst, keys, send, editor, click, composingEnter })
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()
@@ -553,5 +614,66 @@ test('a failed member read can be retried without clearing the mention', async (
     })
   } finally {
     offline = false
+  }
+})
+
+test('Todoist requires an explicit prefix and replaces only the original mention after approval', async () => {
+  todoistState = { available: true, openTasks: true, draftAccess: true, bots: null }
+  try {
+    await inComposer(
+      { teamId: 'team', sessionId: 'here', todoist: todoistScope },
+      async (type, { keys, editor, click, composingEnter, send }) => {
+        assert.doesNotMatch(await type('@to'), /Todoist connect/u)
+        const draft = 'Liste @tod para hoje'
+
+        assert.match(await type(draft, 10), /Todoist connect/u)
+        const reads = todoistReads
+
+        assert.equal(await composingEnter(), false)
+        assert.equal(editor.textContent, draft)
+        assert.equal(await keys('Tab'), true)
+        assert.equal(editor.textContent, draft)
+        assert.equal(await send(draft), undefined)
+        await click('Cancel')
+        assert.equal(editor.textContent, draft)
+        await type('@')
+        assert.match(await type(draft, 10), /Todoist connect/u)
+        await keys('Enter')
+        await click('Apply')
+        assert.equal(editor.textContent, 'Liste Todoist project [proj-2] para hoje')
+        assert.equal(todoistReads, reads)
+      },
+    )
+  } finally {
+    todoistState = undefined
+  }
+})
+
+test('Todoist keeps a newer draft and hides from servers without the pilot', async () => {
+  todoistState = { available: true, openTasks: true, draftAccess: true, bots: null }
+  try {
+    await inComposer(
+      { teamId: 'team', sessionId: 'here', todoist: todoistScope },
+      async (type, { keys, editor, click }) => {
+        assert.match(await type('@tod'), /Todoist connect/u)
+        await keys('Enter')
+        editor.textContent = '@tod edit in this window'
+        await click('Apply')
+        assert.equal(editor.textContent, '@tod edit in this window')
+        await click('Cancel')
+        await type('New @tod')
+        await keys('Enter')
+        document.defaultView?.dispatchEvent(new window.StorageEvent('storage', { key: null }))
+        await click('Apply')
+        assert.equal(editor.textContent, 'New @tod')
+      },
+    )
+    todoistState = { available: true, openTasks: true, bots: null }
+    await inComposer(
+      { teamId: 'team', sessionId: 'here', todoist: { ...todoistScope, teamId: 'new-team' } },
+      async (type) => assert.doesNotMatch(await type('@tod'), /Todoist/u),
+    )
+  } finally {
+    todoistState = undefined
   }
 })

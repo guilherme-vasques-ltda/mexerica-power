@@ -100,9 +100,9 @@ export const HUD_PT_BR = {
     'Para escolher entre botões parecidos, preciso enviar os nomes dos botões da tela. Sem isso, decido só com o que este Mac resolve.',
   'The approval expired': 'A aprovação expirou',
   'The approval is no longer valid': 'A aprovação não vale mais',
-  'The screen changed': 'A tela mudou',
-  'The screen changed after the approval. Nothing was done.':
-    'A tela mudou depois da aprovação. Nada foi feito.',
+  'I could not go on': 'Não consegui continuar',
+  'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+    'Neste passo a janela não estava como eu esperava, então parei ali. Confira no app antes de pedir de novo.',
   'Action cancelled': 'Ação cancelada',
   'I stopped before finishing. Check in the app whether something was left half done.':
     'Parei antes de terminar. Confira no app se algo ficou pela metade.',
@@ -163,7 +163,6 @@ export const HUD_PT_BR = {
 
   'You pointed at “{target}”.': 'Você apontou para “{target}”.',
   'You pointed at an area of the screen.': 'Você apontou para uma área da tela.',
-  'Local crop': 'Recorte local',
   'Crop of what you pointed at, with the covered parts hidden':
     'Recorte do que você apontou, com os trechos cobertos escondidos',
   'Loading the crop…': 'Carregando o recorte…',
@@ -176,9 +175,7 @@ export const HUD_PT_BR = {
   'Skyberga is not available here': 'O Skyberga não está disponível aqui',
   'This window is not connected to Mexerica on this Mac. Nothing is running.':
     'Esta janela não está ligada ao Mexerica neste Mac. Nada está em execução.',
-  'It has not left this Mac yet.': 'Ainda não saiu deste Mac.',
-  'It only goes to {name} if you send it.': 'Só vai para {name} se você enviar.',
-  'No part needed covering.': 'Nenhum trecho precisou ser coberto.',
+  'It only goes to {name} if you send it.': 'Só vai para a {name} se você enviar.',
   '1 part covered.': '1 trecho coberto.',
   '{n} parts covered.': '{n} trechos cobertos.',
   'Erased in {n} s': 'Apagado em {n} s',

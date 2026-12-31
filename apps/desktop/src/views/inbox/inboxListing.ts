@@ -6,6 +6,8 @@ import { onInputRequestsRefresh } from '../../lib/inputRequestRefresh.ts'
 import { queryClient } from '../../lib/query/client.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { pruneClosedDrafts } from '../../mexerica/question-drafts/closed.ts'
+import { keptSnapshot } from '../../mexerica/question-drafts/kept.ts'
 
 import type { AgentConversation } from '../../api/agent-types'
 
@@ -13,18 +15,17 @@ import type { AgentConversation } from '../../api/agent-types'
 const MAX_PAGES = 10
 
 /** Every page of the team's readable conversations with an open question. */
-async function listPending(
-  teamId: string,
-  includeOnboarding: boolean,
-): Promise<AgentConversation[]> {
+async function listPending(teamId: string, signal: AbortSignal): Promise<AgentConversation[]> {
   const conversations: AgentConversation[] = []
+  const kept = keptSnapshot()
   let cursor: string | undefined
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const listed = await api.agentListConversations(teamId, {
       scope: 'team',
       pendingDecision: true,
-      includeOnboarding,
+      // A chat answers its Bot's setup questions too; the Inbox sets those aside itself.
+      includeOnboarding: true,
       archived: 'exclude',
       limit: 100,
       cursor,
@@ -33,19 +34,29 @@ async function listPending(
     conversations.push(...listed.conversations)
     const next = listed.nextCursor ?? undefined
 
-    if (!next || next === cursor) break
+    if (!next) {
+      if (kept && !listed.hasMore)
+        void pruneClosedDrafts(
+          kept,
+          teamId,
+          conversations,
+          (sessionId) =>
+            api.agentGetConversation(sessionId, teamId, { messages: 'omit', runtimeState: 'omit' }),
+          signal,
+        ).catch(() => {})
+      break
+    }
+    if (next === cursor || signal.aborted) break
     cursor = next
   }
 
   return conversations
 }
 
-export const inboxListingQuery = (teamId: string, includeOnboarding = false) =>
+export const inboxListingQuery = (teamId: string) =>
   queryOptions({
-    queryKey: includeOnboarding
-      ? [...queryKeys.inbox(teamId), 'onboarding']
-      : queryKeys.inbox(teamId),
-    queryFn: () => listPending(teamId, includeOnboarding),
+    queryKey: queryKeys.inbox(teamId),
+    queryFn: ({ signal }) => listPending(teamId, signal),
     staleTime: 0,
   })
 

@@ -217,6 +217,22 @@ class ChannelTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun retryKeepsPeopleAndAgentModes() = runTest {
+        val transport = FakeTransport().apply { failPost = true }
+        val session = ChannelSession("team", "chat-release", "Chat", transport)
+        session.refresh(force = true)
+        val draft = ComposerSubmission("@Ana @Ops", mentions = listOf(ai.nuphos.android.model.PersonMention("ana", "Ana")),
+            botMentions = mapOf("@Ops" to ("ops" to "wake")))
+        session.send(draft, "me", "Me", null, this) { "client-1" }
+        testScheduler.advanceUntilIdle()
+        assertEquals(draft, session.unsent)
+        transport.failPost = false
+        session.send(checkNotNull(session.unsent), "me", "Me", null, this) { "client-2" }
+        testScheduler.advanceUntilIdle()
+        assertEquals(List(2) { listOf("ops" to "wake") to listOf("ana") }, transport.targets)
+        assertEquals(listOf("client-1", "client-1"), transport.posts.map { it.second })
+    }
+
     private class FakeTransport : ChannelSession.Transport {
         companion object {
             const val POST = """{"id":"m1","role":"user","metadata":{"version":1,"sender":{"type":"user","id":"d","displayName":"D"},"sentAt":"2026-11-03T09:20:00Z"},"parts":[{"type":"text","text":"hi"}]}"""
@@ -248,6 +264,12 @@ class ChannelTest {
         }
         val uploads = mutableListOf<List<String>>()
         val posts = mutableListOf<Triple<String, String, String?>>()
+        val targets = mutableListOf<Pair<List<Pair<String, String>>, List<String>>>()
+        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?,
+                                  bots: List<Pair<String, String>>, mentions: List<String>) {
+            targets.add(bots to mentions)
+            post(text, id, upload, replyTo)
+        }
         var failPost = false
         var landed: String? = null
         var heldUpload: kotlinx.coroutines.CompletableDeferred<Unit>? = null

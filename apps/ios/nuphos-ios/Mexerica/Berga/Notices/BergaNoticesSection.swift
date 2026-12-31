@@ -3,6 +3,7 @@ import SwiftUI
 /// The Tower's private notices: answer, dismiss, what waits for the summary and what Berga learned.
 struct BergaNoticesSection<Header: View>: View {
     let model: BergaNoticesModel
+    var followUps: BergaFollowUps? = nil
     let openSession: (String) -> Void
     @ViewBuilder let header: (LocalizedStringKey, Int) -> Header
     @State private var keptShown = false
@@ -25,6 +26,7 @@ struct BergaNoticesSection<Header: View>: View {
                     .padding(.horizontal, 4)
             }
             ForEach(notices.items) { row($0, answers: $0.answers) }
+            followUps
             if !notices.later.isEmpty { kept(notices.later) }
             // The summary on screen already offers it.
             if let pace = notices.pace, !notices.items.contains(where: \.offersDaily) { dailySwitch(pace) }

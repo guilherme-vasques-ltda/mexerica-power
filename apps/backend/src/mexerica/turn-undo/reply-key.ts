@@ -42,17 +42,17 @@ type Scope = { sessionId: string; userId: string }
  */
 export async function withRunTurnKey<M extends Reply>(
   run: { streamId: string },
-  scope: Scope,
+  /** `replyId`: what the reply is stored under, when that is not its stream's id. */
+  { replyId = run.streamId, ...scope }: Scope & { replyId?: string },
   messages: M[],
   taken: (scope: Scope, messageId: string) => Promise<boolean> = replyIdTaken,
 ): Promise<M[]> {
   const turnKey = keys.get(run)
-  const at = messages.findIndex((message) => message.id === run.streamId)
+  const at = messages.findIndex((message) => message.id === replyId)
 
-  if (!turnKey || at < 0 || messages.findLastIndex((m) => m.id === run.streamId) !== at)
-    return messages
+  if (!turnKey || at < 0 || messages.findLastIndex((m) => m.id === replyId) !== at) return messages
   keys.delete(run)
-  if (await taken(scope, run.streamId).catch(() => true)) return messages
+  if (await taken(scope, replyId).catch(() => true)) return messages
 
   return messages.map((message, index) =>
     index === at

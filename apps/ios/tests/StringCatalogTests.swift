@@ -37,22 +37,25 @@ var translated = 0
 let cloudComputer = try NSRegularExpression(
     pattern: "cloud[ -]?(computer|machine)|(computer|machine)s? in the cloud|雲端電腦|雲電腦|云电脑|云端电脑|クラウドコンピュータ|클라우드 컴퓨터|(computadoras?|ordenador(es)?|máquinas?)( Linux)? en la nube|(ordinateurs?|machines?)( \\p{L}+)? (cloud|dans le cloud)|komputer cloud|คอมพิวเตอร์คลาวด์",
     options: [.caseInsensitive])
-// Users meet Bots, Tasks and runtimes, never "agents" (#3250, #4145).
-let agent = try NSRegularExpression(
-    pattern: "\\b(sub-?)?agen(ts?|tes?)?\\b|代理|エージェント|에이전트|เอเจนต์",
-    options: [.caseInsensitive])
-// The home of the assistants is "My Agents" / "Agents" in the navigation (DESIGN.md §7).
-let agentNavigation: Set = ["My Agents", "Agents"]
+// Mexerica's assistants are Agents on every screen (AGENTS.md); "Bot" stays in the keys only.
+let bot = try NSRegularExpression(pattern: "\\bbots?\\b", options: [.caseInsensitive])
+func shown(_ node: Any?) -> [String] {
+    guard let node = node as? [String: Any] else { return [] }
+    return [node["value"] as? String].compactMap { $0 } + node.values.flatMap { shown($0) }
+}
 for (key, entry) in strings {
-    let comment = entry["comment"] as? String ?? ""
     let text = key + (String(data: try JSONSerialization.data(withJSONObject: entry), encoding: .utf8) ?? "")
     precondition(
         cloudComputer.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil,
         "\"\(key)\" calls a computer a cloud computer; every machine in Nuphos is a computer")
-    // Consent text keeps "AI agents" until its reviewed rewording lands (#3031).
-    precondition(
-        comment.contains("Legal text") || agentNavigation.contains(key) || agent.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil,
-        "\"\(key)\" says agent; use Bot, Task or runtime (#4145)")
+    if file.lastPathComponent == "Localizable.xcstrings" {
+        let english = shown((entry["localizations"] as? [String: Any])?["en"])
+        for value in english.isEmpty ? [key] : english {
+            precondition(
+                bot.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)) == nil,
+                "\"\(key)\" says Bot; the app says Agent")
+        }
+    }
     let present = languages.intersection((entry["localizations"] as? [String: Any] ?? [:]).keys)
     if entry["shouldTranslate"] as? Bool == false { continue }
     precondition(present == languages, "\"\(key)\" is missing \(languages.subtracting(present).sorted())")

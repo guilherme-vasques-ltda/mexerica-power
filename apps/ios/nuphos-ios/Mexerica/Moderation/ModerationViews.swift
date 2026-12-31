@@ -42,7 +42,18 @@ final class ModerationState {
     var direct: DirectMemberBlock?
     var prompt: ModerationPrompt?
 
+    @ObservationIgnored private var loading: Task<Void, Never>?
+
+    /// SwiftUI can cancel a pushed chat's tasks while it stays on screen, and does not start them again.
+    /// The read outlives that, and only a newer one replaces it.
     func load(_ api: ModerationAPI, teamId: String?, directId: String?) async {
+        loading?.cancel()
+        let read = Task { await self.read(api, teamId: teamId, directId: directId) }
+        loading = read
+        await read.value
+    }
+
+    private func read(_ api: ModerationAPI, teamId: String?, directId: String?) async {
         features = ModerationFeatures()
         direct = nil
         prompt = nil

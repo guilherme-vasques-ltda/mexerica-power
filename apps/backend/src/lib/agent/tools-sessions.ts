@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { config } from '@/config'
 import { chatSettingsAvailable } from '@/mexerica/chat-settings/catalog-base'
 import { tool } from 'ai'
 import { z } from 'zod'
@@ -7,10 +8,18 @@ import { z } from 'zod'
 import { isBergaSession } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
+import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
 import { isReserved, projectBotOfSession, reservedRootOf } from '@/mexerica/reserved-bots/boundary'
 import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 import { ownersWordMissing } from '@/mexerica/owners-word'
+import {
+  confirmConversationListing,
+  conversationAudienceFilter,
+  discloseCompactConversation,
+  discloseConversation,
+} from '@/mexerica/search/conversation-excerpt-audience'
+import { excerptArguments } from '@/mexerica/search/conversation-excerpt-page'
 
 import { getSessionBypass } from './auto-mode/store'
 import { botInstructions } from './bot-instructions'
@@ -28,6 +37,9 @@ import { renameConversationTool } from './tools-rename'
 import { conversationSummary } from './tools-session-summary'
 import { withLabel } from './tools-skilled/labeling'
 
+import type { ConversationAudience } from '@/mexerica/search/conversation-excerpt-audience'
+import type { ExcerptArguments } from '@/mexerica/search/conversation-excerpt-page'
+
 const LIST_DESCRIPTION =
   'List the most recent conversations in this workspace (newest first), optionally filtered by a substring of their title or first message. ' +
   'Pages with cursor — pass the returned next_cursor to continue. ' +
@@ -37,11 +49,16 @@ const LIST_DESCRIPTION =
 const READ_DESCRIPTION =
   "Read one conversation's transcript in compact form: one line per message (`#index role: text`), tool calls summarized as `[tool: name]`. " +
   'A Mexerica session link (`/teams/<team>/agent/<session_id>` or `mexerica://thread/<session_id>`) in a message names a conversation; pass its last segment as session_id. ' +
-  'Pages by message index — pass the returned next_index to continue. Read only the window you need. ' +
+  'Plain transcript pages use the message index — pass the returned next_index to continue. Read only the window you need. ' +
   'A turn still running is the last line of the last page, marked in progress with its start and last update times, and returned in in_progress; once it ends it is replaced by the stored message. ' +
   "A Bot's current standing instructions are returned in full in instructions, whatever its transcript shows. " +
   'Turn termination records are returned separately in turn_diagnostics, even when transcript text is truncated; timestamps describe backend observations and missing fields were not recorded. ' +
   'Tool inputs/outputs are omitted by default to keep the transcript small; set include_tool_details only when the exact command or result matters.'
+
+const FIND_DESCRIPTION =
+  ' Set find to search stored message text in this conversation, newest first by the time each message was written. Use period with start and end timestamps with explicit UTC offsets for a date range. Include start and exclude end. ' +
+  'Pass next_cursor as cursor with the same find and period to continue, even if a page has no hits. Use the returned passage in another call to read more around the match and nearby messages, where a condition may appear without the search words. ' +
+  'Access and the matching message version are checked again when opening a passage. Search again if the message changed. If the messages disagree, say so and cite the conversation link and message times.'
 
 const UPDATE_SELF_DESCRIPTION =
   'Change who you are, when this conversation is a Bot: your name, your face, or your standing instructions. ' +
@@ -59,6 +76,7 @@ export function createSessionTools(
   userId: string,
   conversationId: string,
   teamId: string | null | undefined,
+  readAudience?: (use?: 'list') => Promise<ConversationAudience | null>,
 ): Record<string, ReturnType<typeof withLabel>> {
   if (!teamId) return {}
 
@@ -89,6 +107,9 @@ export function createSessionTools(
       inputSchema: z.object(listShape),
       execute: async ({ limit, search, scope, cursor, children, bots }) => {
         if (await isBotTopicSession(conversationId)) return { conversations: [], next_cursor: null }
+        const audience = await readAudience?.('list')
+
+        if (audience === null) return { conversations: [], next_cursor: null }
         const { conversations, nextCursor } = await getConversations(userId, {
           teamId,
           limit: limit ?? 15,
@@ -100,16 +121,45 @@ export function createSessionTools(
           ...(children ? { parentSessionId: conversationId } : {}),
           // Mexerica (MEP-1574): what is inside another Bot's reserved boundary is not listed.
           reservedFrom: conversationId,
+          ...(audience ? { audienceFilter: conversationAudienceFilter(audience) } : {}),
         })
-        const own = conversations.some(isReserved) ? await reservedRootOf(conversationId) : null
+        const confirmed = audience
+          ? await confirmConversationListing(
+              conversations,
+              userId,
+              teamId,
+              conversationId,
+              audience,
+              Boolean(search?.trim()),
+            )
+          : conversations
+        const own = confirmed.some(isReserved) ? await reservedRootOf(conversationId) : null
+        const latest = await readAudience?.('list')
+        const visible =
+          latest === undefined
+            ? confirmed
+            : confirmed.filter((row) => discloseConversation(row, latest))
+
+        const told = await mayReadChrome(
+          conversationId,
+          visible.flatMap((c) => (c.checkpoint ? [c.sessionId] : [])),
+        )
 
         return {
-          conversations: conversations.map((c) =>
+          conversations: visible.map((c) =>
             isReserved(c) && c.sessionId !== own
               ? reservedStub(c)
-              : conversationSummary(c, userId, conversationId),
+              : conversationSummary(
+                  told ? c : { ...c, checkpoint: undefined },
+                  userId,
+                  conversationId,
+                  latest?.kind !== 'shared',
+                ),
           ),
-          next_cursor: nextCursor,
+          next_cursor:
+            visible.length === conversations.length && latest?.kind === audience?.kind
+              ? nextCursor
+              : null,
         }
       },
     }),
@@ -123,18 +173,50 @@ export function createSessionTools(
       .int()
       .min(0)
       .optional()
-      .describe('Message index to start from (default 0).'),
+      .describe('Message index for plain transcript pages (default 0). Use cursor for find.'),
     limit: z.number().int().min(1).max(60).optional().describe('Messages per page (default 40).'),
     include_tool_details: z
       .boolean()
       .optional()
       .describe('Include tool call inputs and outputs (clipped). Default false.'),
   }
+  const excerptSearch = config.mexericaSearch.conversationExcerpts
+  const readArguments = excerptSearch ? { ...readShape, ...excerptArguments } : readShape
+  const schema = z.object(readArguments)
   const read_conversation = withLabel(
     tool({
-      description: READ_DESCRIPTION,
-      inputSchema: z.object(readShape),
-      execute: async ({ session_id, from_index, limit, include_tool_details }) => {
+      description: READ_DESCRIPTION + (excerptSearch ? FIND_DESCRIPTION : ''),
+      inputSchema: schema,
+      execute: async (args) => {
+        const {
+          session_id,
+          from_index,
+          limit,
+          include_tool_details,
+          find,
+          period,
+          cursor,
+          passage: reference,
+        } = args as z.output<typeof schema> & ExcerptArguments
+
+        if (!(await mayReadChrome(conversationId, [session_id]))) return { error: REFUSED_READ }
+        if (excerptSearch && (find || reference || period || cursor)) {
+          if (reference ? find || period || cursor || from_index !== undefined : !find)
+            return { error: 'Use find with search options or open a passage on its own.' }
+          const { readConversationExcerpts } =
+            await import('@/mexerica/search/conversation-excerpts')
+
+          return readConversationExcerpts(
+            {
+              viewer: userId,
+              teamId,
+              fromSession: conversationId,
+              sessionId: session_id,
+              audience: readAudience ?? (async () => null),
+            },
+            reference ?? { find: find!, fromIndex: from_index, limit, period, cursor },
+          )
+        }
         // A person's BERGA chat is theirs alone: no other agent reads it.
         if (
           session_id !== conversationId &&
@@ -148,6 +230,12 @@ export function createSessionTools(
           fromIndex: from_index,
           limit: limit ?? 40,
           includeToolDetails: include_tool_details,
+          ...(readAudience
+            ? {
+                canDisclose: async (target) =>
+                  discloseCompactConversation(target, await readAudience()),
+              }
+            : {}),
         })
 
         if (!page) return { error: 'Conversation not found or not readable in this workspace.' }
@@ -196,7 +284,7 @@ export function createSessionTools(
         }
       },
     }),
-    readShape,
+    readArguments,
   )
 
   const updateSelfShape = {

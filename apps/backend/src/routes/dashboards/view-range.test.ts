@@ -288,7 +288,14 @@ for (const query of ['', '?preset=thisMonth']) {
       scriptVersion: 1,
       ...resolveParams(prior, panel),
       status: 'complete',
-      output: { kind: 'scalar', title: 'Cost', value: 42, unit: 'usd' },
+      output: {
+        kind: 'scalar',
+        title: 'Cost',
+        value: 42,
+        unit: 'usd',
+        deltaPct: -8,
+        betterWhen: 'lower',
+      },
       requestedAt: end,
       createdAt: end,
       expiresAt: new Date('2027-01-01'),
@@ -300,6 +307,7 @@ for (const query of ['', '?preset=thisMonth']) {
     expect(response.status).toBe(200)
     expect(result.panels[0]?.currentSnapshot).toBeNull()
     expect(result.panels[0]?.lastSuccessfulSnapshot?.paramsHash).toBe(expectedHash)
+    expect(result.panels[0]?.lastSuccessfulSnapshot?.output).toEqual(successfulSnapshot.output)
     expect(dashboardWrites).toBe(0)
   })
 }

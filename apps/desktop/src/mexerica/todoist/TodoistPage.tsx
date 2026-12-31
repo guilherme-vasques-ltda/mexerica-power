@@ -8,7 +8,8 @@ import { useEffectsAccess } from '../connector-accounts/use-effects-access'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { NewAccountBots } from '../composio/NewAccountBots'
 
-import { todoistDescription, todoistErrorText } from './copy'
+import { todoistAccountLabel } from './access'
+import { todoistDescription, todoistErrorText, todoistHints } from './copy'
 import { TodoistLogo } from './TodoistLogo'
 import { TodoistProjects } from './TodoistProjects'
 import { TodoistSync } from './TodoistSync'
@@ -22,15 +23,6 @@ import {
 
 import type { TodoistAccount, TodoistState } from '../../../shared/mexerica/todoist'
 import type { AccountView } from '../connector-accounts/types'
-import type { EffectHints } from '../ConnectionPolicyConfirm'
-
-/** What each action does in Todoist; deleting asks again in the conversation. */
-const todoistHints = (): EffectHints => ({
-  read: t('Sees the tasks and sections of the chosen projects, completed ones too.'),
-  create: t('Creates tasks and subtasks.'),
-  edit: t('Changes, moves, completes and reopens tasks. Completing one completes its subtasks.'),
-  delete: t('Deletes tasks for good. The Bot always asks you in the conversation first.'),
-})
 
 /**
  * Todoist's page in Connectors: the person's account for their Bots, with its projects and what each
@@ -66,7 +58,7 @@ export function TodoistPage({
     return {
       key: 'bots',
       name: 'Todoist',
-      detail: [account.name, account.email].filter(Boolean).join(' · '),
+      detail: todoistAccountLabel(account),
       status: reconnect
         ? { text: todoistErrorText('reconnect'), attention: true }
         : { text: t('Connected') },

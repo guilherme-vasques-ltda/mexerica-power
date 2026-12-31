@@ -22,6 +22,9 @@ export type TodoistAccount = {
   status: 'active' | 'reconnect'
   /** The person chose read-only access in Todoist: nothing can be written. */
   readOnly: boolean
+  accountKey?: string
+  accessRevision?: string
+  canDelete?: boolean
   bots: { botId: string; effects: TodoistEffect[] }[]
   /** Whether Bots made later get in; absent on a server that does not keep it. */
   newBots?: boolean
@@ -36,6 +39,14 @@ export type TodoistProject = {
   shared: boolean
   inbox: boolean
 }
+export type TodoistDraftAccess = {
+  channelId: string
+  botId: string
+  projectId: string
+  revision: string
+  effects: TodoistEffect[]
+}
+
 export type TodoistProjectChoice = { allProjects: boolean; projectIds: string[] }
 
 export const TODOIST_FIELDS = ['title', 'notes', 'priority', 'due'] as const
@@ -99,6 +110,7 @@ export type TodoistState = {
   /** The server takes which Bots use a new account with the sign-in. */
   botAccess?: true
   openTasks?: true
+  draftAccess?: true
   bots: TodoistAccount | null
   sync: {
     /** My tasks is on for this person here. */
@@ -130,7 +142,8 @@ export type TodoistPreview = {
 
 /** What came back from Todoist's page in the browser. */
 export type TodoistReturn =
-  { teamId: string; purpose: TodoistPurpose } | { teamId?: string; error: string }
+  | { teamId: string; purpose: TodoistPurpose }
+  | { teamId?: string; error: string; sourcePurpose?: TodoistPurpose }
 
 /** Todoist's own consent page; nothing else is opened in the browser. */
 export function isTodoistAuthorizeUrl(value: unknown): value is string {
@@ -153,6 +166,7 @@ const ERRORS = {
   todoist_not_found: 'expired',
   todoist_not_ready: 'expired',
   todoist_read_only: 'read_only',
+  todoist_bot_invalid: 'changed',
   todoist_other_account: 'other_account',
   todoist_reconnect: 'reconnect',
   todoist_not_connected: 'reconnect',

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, test } from 'bun:test'
+import { stepsToolDefinition } from './steps-tool'
 import { skybergaModules } from './wiring'
 
 const owner = { userId: 'owner', deviceId: 'computer', conversationId: 'chat' }
@@ -70,7 +71,7 @@ test('starts the steps once with the session grant and waits until they end', as
   expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'steps-wait'])
   expect(calls[1]!.fields).toMatchObject({ grant, turnId: 'turn', steps })
   expect(calls[1]!.fields!.asked).toBeNumber()
-  expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work })
+  expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work, turnId: ctx.turnKey })
 })
 
 test('only a person’s own turn connects to the computer for steps, reads and follow-ups', async () => {
@@ -113,6 +114,30 @@ test('a pause answers at once, and the work is picked up again by its id', async
   expect((await run({ steps })).structuredContent).toMatchObject({ status: 'paused' })
   expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'done' })
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+})
+
+test('wait requests keep the same context across transport retries', async () => {
+  const { run, calls } = await setup({
+    drops: { op: 'steps-wait', times: 1 },
+  })
+
+  expect((await run({ work: 'work' })).structuredContent).toMatchObject({ status: 'done' })
+  expect(calls.filter(({ op }) => op === 'steps-wait')).toEqual([
+    { op: 'steps-wait', fields: { work: 'work', turnId: ctx.turnKey } },
+    { op: 'steps-wait', fields: { work: 'work', turnId: ctx.turnKey } },
+  ])
+})
+
+test('a lookup accepts only the documented arguments', async () => {
+  const open = mock(async () => null)
+  const module = await skybergaModules(() => true, open)[0]!()
+  const run = module.handlers(ctx).skyberga_steps!
+
+  expect(await run({ work: 'work', turnId: ctx.turnKey })).toEqual({
+    isError: true,
+    content: [{ type: 'text', text: 'invalid_command' }],
+  })
+  expect(open).not.toHaveBeenCalled()
 })
 
 for (const reason of [undefined, 'notice_unavailable']) {
@@ -226,6 +251,18 @@ test('steps lost on the way are never started a second time', async () => {
 
   expect(JSON.stringify(reply.content)).toContain('may have run')
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+})
+
+test('the Agent is told to prefer one call for a page form, and never to type it twice', () => {
+  const { description } = stepsToolDefinition
+
+  expect(description).toContain('Prefer to type the fields of a page form and click its button in')
+  expect(description).toContain('do not type them again')
+  expect(description).toContain('try the button once more')
+  expect(description).toContain('what: form is never for a message')
+  expect(description).toContain('Opening the site again usually gives an empty form')
+  expect(description).toContain('trying again does not send it: the person presses it')
+  expect(description).not.toContain('ask the person to press it')
 })
 
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {

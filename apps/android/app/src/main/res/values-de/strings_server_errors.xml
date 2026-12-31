@@ -20,7 +20,7 @@
     <string name="mx_server_error_invalid_user_code">Dieser Code ist falsch oder abgelaufen</string>
     <string name="mx_server_error_email_not_configured">Die E-Mail-Anmeldung ist auf diesem Server nicht verfügbar</string>
     <string name="mx_server_error_session_required">Melde dich erneut an, um fortzufahren</string>
-    <string name="mx_server_error_ai_consent_required">Lesen und akzeptiere den aktuellen Hinweis zur KI-Datenfreigabe in der App, bevor du KI-Funktionen nutzen</string>
+    <string name="mx_server_error_ai_consent_required">Lies und akzeptiere den aktuellen Hinweis zur KI-Datenfreigabe in der App, bevor du KI-Funktionen nutzt</string>
     <string name="mx_server_error_forbidden_roles">Erfordert eine der Rollen: %1$s.</string>
     <string name="mx_server_error_bad_request">Prüfe die Angaben und versuche es erneut.</string>
     <string name="mx_server_error_unauthorized_status">Melde dich erneut an.</string>

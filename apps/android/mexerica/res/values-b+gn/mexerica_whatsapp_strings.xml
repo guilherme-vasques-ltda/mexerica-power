@@ -9,7 +9,7 @@
     <string name="mexerica_whatsapp_state_needs_reconnect">Teléfono oipe’a ko Agente. Embojoaju jey.</string>
     <string name="mexerica_whatsapp_state_unknown">Ndojekuaái mba’éichapa oĩ</string>
     <string name="mexerica_whatsapp_risk_title">Rembojoaju mboyve</string>
-    <string name="mexerica_whatsapp_risk_body">Oiporu WhatsApp Web. Nda’ofisiálri; WhatsApp ikatu ojoko número. Eiporu número mokõiha.</string>
+    <string name="mexerica_whatsapp_risk_body">Ko joaju oipuru WhatsApp Web. Ndaha’éi WhatsApp integración oficial, ha WhatsApp ikatu ojoko térã omombyky número. Eipuru peteĩ número ikatúva rekañy, ani ne número principal. Umi marandu og̃uahẽva oñeñongatu ko servidor-pe, Agente ikatu hag̃uáicha omoñe’ẽ.</string>
     <string name="mexerica_whatsapp_risk_accept">Aikuaa</string>
     <string name="mexerica_whatsapp_risk_newer">Embopyahu app rembojoaju hag̃ua número.</string>
     <string name="mexerica_whatsapp_pair_title">Embojoaju código ndive</string>
@@ -52,7 +52,7 @@
     <string name="mexerica_whatsapp_transcription_not_ready">Emboheko transcripción clave voz-pe.</string>
     <string name="mexerica_whatsapp_transcription_pending">Ojejerure WhatsApp-pe...</string>
     <string name="mexerica_whatsapp_transcription_notice">Audio oheja nde servidor transcripción proveedor-pe g̃uarã ko’ã ñemongeta-gui añoite, ha oñembogue upépe 7 ára ryepýpe.</string>
-    <string name="mexerica_whatsapp_refusal_title">Pe Agente ndaikatúi ombohovái WhatsApp -pe.</string>
+    <string name="mexerica_whatsapp_refusal_title">Pe Agente ndaikatúi ombohovái WhatsApp-pe.</string>
     <string name="mexerica_whatsapp_refusal_bot_gone">Ko Agente ndoikovéima</string>
     <string name="mexerica_whatsapp_refusal_runtime_unpinned">Eiporavo moõpa omba’apo ko Agente</string>
     <string name="mexerica_whatsapp_refusal_runtime_unavailable">Ko Agente computadora ndaipóri</string>
@@ -64,7 +64,7 @@
     <string name="mexerica_whatsapp_refusal_other">Ehecha moõpa omba’apo ko Agente</string>
     <string name="mexerica_whatsapp_disconnect">Ojedesconecta haguã</string>
     <string name="mexerica_whatsapp_disconnect_title">Ojedesconecta WhatsApp?</string>
-    <string name="mexerica_whatsapp_disconnect_body">Agente opytáta omoñe’ẽ’ỹre ko número.</string>
+    <string name="mexerica_whatsapp_disconnect_body">Agente ndomoñe’ẽvéima ha nombohovaivéima ko número.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Ojepe’a ápe. Ojechauka gueteri ramo, eipe’a WhatsApp-pe.</string>
     <string name="mexerica_whatsapp_disconnect_content_left">Oĩ gueteri WhatsApp dato Agente komputadórape. Eñeha’ã jey hag̃ua embogue, embojoaju WhatsApp ha eipe’a jey peteĩ jey.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp ndaipóri ko’ág̃a. Eha’ã upéi.</string>

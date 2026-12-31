@@ -110,6 +110,7 @@ struct ProfileSheet: View {
             #else
             false
             #endif
+        case .voice: !VoiceOffer.shared.cannotDictate(for: session.token) || VoiceSettingsLink.leadsSomewhere(session)
         default: true
         }
     }
@@ -266,6 +267,7 @@ struct ProfileSheet: View {
         .listRowBackground(Theme.surface)
 
         ClockFormatSection()
+        DetectCodeSection()
     }
 
     @ViewBuilder
@@ -273,20 +275,28 @@ struct ProfileSheet: View {
         Section { VoiceSettingsLink() }
             .listRowBackground(Theme.surface)
         #if os(iOS)
-        Section {
-            TextField("Transcription prompt", text: $whisperPrompt, axis: .vertical)
-                .lineLimit(2...6)
-                .accessibilityIdentifier("voice.prompt")
-            if whisperPrompt != Whisper.defaultPrompt {
-                Button("Reset prompt") { whisperPrompt = Whisper.defaultPrompt }
+        if VoiceOffer.shared.onlyDevice(for: session.token) {
+            if !VoiceOffer.shared.cannotDictate(for: session.token) {
+                Section {} header: { Text("Voice input") } footer: {
+                    Text("This iPhone turns your voice into text by itself. The recording never leaves it.")
+                }
             }
-        } header: {
-            Text("Voice input")
-        } footer: {
-            Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
-            DictationProviderNote()
+        } else {
+            Section {
+                TextField("Transcription prompt", text: $whisperPrompt, axis: .vertical)
+                    .lineLimit(2...6)
+                    .accessibilityIdentifier("voice.prompt")
+                if whisperPrompt != Whisper.defaultPrompt {
+                    Button("Reset prompt") { whisperPrompt = Whisper.defaultPrompt }
+                }
+            } header: {
+                Text("Voice input")
+            } footer: {
+                Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
+                DictationProviderNote()
+            }
+            .listRowBackground(Theme.surface)
         }
-        .listRowBackground(Theme.surface)
         #endif
     }
 

@@ -1,4 +1,6 @@
-import { expect, test } from 'bun:test'
+import { randomUUID } from 'node:crypto'
+
+import { expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
@@ -8,6 +10,7 @@ import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
 import { withBergaFullAccess } from './full-access-test-support'
 import { bergaInstructions, withoutQuestionIds } from './prompt'
+import * as turn from './private-turn'
 import { coordinatorRole } from './role'
 import { leaderTools, specialistTools, withoutRequestId } from './tools'
 
@@ -35,6 +38,35 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
 const coordinator = () =>
   withBergaFullAccess(false, () => nuphosToolsMcp({ ...ctx, bergaRole: 'leader' }))
 
+test('both Berga roles describe only available method checks and require an explicit choice', async () => {
+  const previous = config.mexericaBergaRequiredMethod
+
+  try {
+    for (const enabled of [true, false]) {
+      Object.assign(config, { mexericaBergaRequiredMethod: enabled })
+      const { tools, surface } = await coordinator()
+
+      expect('berga_method' in tools).toBe(enabled)
+      expect(
+        surface.toolDefinitions.some(
+          (definition) => (definition as { name: string }).name === 'berga_method',
+        ),
+      ).toBe(enabled)
+      for (const full of [true, false]) {
+        const instructions = bergaInstructions(full)
+
+        expect(instructions.includes('berga_method')).toBe(enabled)
+        if (enabled) {
+          expect(instructions).toContain('Never substitute a method or account')
+          expect(instructions).toContain('only after the owner explicitly agrees to that version')
+        }
+      }
+    }
+  } finally {
+    Object.assign(config, { mexericaBergaRequiredMethod: previous })
+  }
+})
+
 test('with full access off, the coordinator MCP offers and handles the coordination tools, loops and docs included, and the person’s own areas only', async () => {
   const { surface, tools } = await coordinator()
   const coordination = [
@@ -43,6 +75,7 @@ test('with full access off, the coordinator MCP offers and handles the coordinat
     'berga_director_lessons',
     'berga_director_settings',
     'berga_disk_space',
+    'berga_method',
     'berga_overview',
     'berga_propose_bot',
     'berga_propose_loop_action',
@@ -56,6 +89,8 @@ test('with full access off, the coordinator MCP offers and handles the coordinat
     'mexerica_docs',
     'one_time_check_propose',
     'request_user_decision',
+    'workflow_list',
+    'workflow_save_draft',
     'workflow_stage_report',
     'workflow_start',
   ]
@@ -253,5 +288,43 @@ test('the role follows the switch: full access does the work, the coordinator de
   for (const rule of ['Authority.', 'Truthfulness.', 'Names, never ids.', 'give you Full Access']) {
     expect(full).toContain(rule)
     expect(roleWhenOff).toContain(rule)
+  }
+})
+
+test('no deadline delegation from a nonhuman or nested turn, even with a valid owner request id', async () => {
+  const actor = {
+    ...ctx,
+    turnKey: 'turn',
+    ownerRequestId: 'request',
+    bergaRole: 'leader' as const,
+    turnOrigin: 'user' as const,
+    turnHuman: true,
+  }
+  const audience = spyOn(turn, 'privateTurn').mockResolvedValue(true)
+  const projectDeadline = { projectId: randomUUID(), decisionId: randomUUID(), version: 1 }
+  const args = {
+    steps: ['page', 'mail'].map((botId) => ({
+      botId,
+      title: botId,
+      prompt: 'Review',
+      projectDeadline,
+    })),
+  }
+  const module = leaderTools().find((t) => 'berga_delegate' in t.handlers(actor))!
+
+  try {
+    for (const caller of [
+      { turnHuman: false },
+      { callerTurnKey: 'previous' },
+      { callerTurnOrigin: 'trigger' as const },
+      { conversationOwnerUserId: 'other' },
+    ]) {
+      const response = await module.handlers({ ...actor, ...caller }).berga_delegate!(args)
+
+      expect(response).toMatchObject({ isError: true })
+      expect(JSON.stringify(response)).toContain('Ask Berga in a private turn.')
+    }
+  } finally {
+    audience.mockRestore()
   }
 })

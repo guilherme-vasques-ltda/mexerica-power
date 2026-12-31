@@ -153,6 +153,7 @@ Object.assign(dom, {
 const { locale } = await import('../../i18n')
 const { TowerCompactFilters } = await import('./TowerCompactFilters')
 const { TowerView } = await import('./TowerView')
+const { TowerFeed } = await import('./TowerFeed')
 const { bergaKeys } = await import('./queries')
 const { shortTime } = await import('./labels')
 const { queryClient } = await import('../../lib/query/client')
@@ -172,28 +173,38 @@ beforeEach(() => {
   dom.document.body.innerHTML = ''
 })
 
-async function render() {
+async function render(feed = false) {
   const opened: string[] = []
+  const drafts: { id: string; team: string; text: string }[] = []
   let inbox = 0
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() =>
-    root.render(
-      createElement(TowerView, {
-        teamId: 'team1',
-        userId: 'u1',
-        onOpenConversation: (id: string) => opened.push(id),
-        onOpenInbox: () => {
-          inbox += 1
-        },
-      }),
-    ),
-  )
-  await settle()
-  await settle()
+  async function show(teamId: string, userId: string) {
+    const props = {
+      teamId,
+      userId,
+      onOpenConversation: (id: string) => opened.push(id),
+      onOpenAdjustment: (id: string, team: string, text: string) => drafts.push({ id, team, text }),
+      onOpenInbox: () => {
+        inbox += 1
+      },
+    }
+
+    await act(() =>
+      root.render(
+        feed
+          ? createElement(TowerFeed, { ...props, expanded: false })
+          : createElement(TowerView, props),
+      ),
+    )
+    await settle()
+    await settle()
+  }
+
+  await show('team1', 'u1')
 
   const text = () => container.textContent ?? ''
   const button = (name: string) =>
@@ -211,8 +222,168 @@ async function render() {
     await settle()
   }
 
-  return { container, text, button, click, opened, inbox: () => inbox, root }
+  return { container, text, button, click, opened, drafts, inbox: () => inbox, root, show }
 }
+
+test('the Tower asks for review consent and resumes only with an unsent draft', async () => {
+  const item = {
+    id: 'pending-review',
+    conversationId: 'private-agent-chat',
+    quote: 'Compare preços e multas.',
+    missing: 'multas',
+  }
+  let enabled = false
+  let dismissed = false
+  const review = () => ({
+    ok: true as const,
+    value: { enabled, items: enabled && !dismissed ? [item] : [] },
+  })
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, missedRequests: 1 } }
+    if (op.kind === 'missedRequests') return review()
+    if (op.kind !== 'changeMissedRequests') return serve(op)
+    if ('enabled' in op.change) {
+      enabled = op.change.enabled
+
+      return review()
+    }
+    if (op.change.choice === 'resume') return { ok: true, value: { selected: item } }
+    dismissed = true
+
+    return review()
+  }
+  const ui = await render()
+
+  try {
+    assert.ok(!ui.text().includes(item.quote))
+    await ui.click('Review earlier requests')
+    assert.ok(ui.text().includes(item.quote))
+    assert.ok(ui.text().includes('May still be missing: multas'))
+    await ui.click('Resume')
+    assert.deepEqual(ui.drafts, [
+      {
+        id: item.conversationId,
+        team: 'team1',
+        text: 'Please cover multas from my previous request.',
+      },
+    ])
+    assert.deepEqual(ui.opened, [])
+    await ui.click('Already resolved')
+    assert.ok(!ui.text().includes(item.quote))
+    await ui.click('Review earlier requests')
+    assert.ok(!ui.text().includes(item.quote))
+  } finally {
+    await act(() => ui.root.unmount())
+  }
+})
+
+function adjustmentTower(): BergaResponse {
+  const original = tower.requests[0]
+
+  return {
+    ok: true,
+    value: {
+      ...tower,
+      requests: [
+        {
+          ...original,
+          status: 'done',
+          canStop: false,
+          canInspectAdjustments: true,
+          steps: [
+            { ...original.steps[0], index: 0, status: 'done' },
+            { ...original.steps[0], index: 1, status: 'done', sessionId: 'namesake' },
+          ],
+        },
+      ],
+    },
+  }
+}
+
+test('the usual tower opens the precise step for editing and ignores a double click', async () => {
+  const checked = Promise.withResolvers<BergaResponse>()
+
+  answer = (operation) => {
+    if (operation.kind === 'tower') return adjustmentTower()
+    if (operation.kind === 'readAdjustments')
+      return { ok: true, value: { steps: [{ index: 1, sessionId: 'namesake' }] } }
+    if (operation.kind === 'confirmAdjustment') return checked.promise
+
+    return serve(operation)
+  }
+  const ui = await render(true)
+
+  await ui.click('Contrato da Aurora')
+  assert.deepEqual(ui.opened, ['berga-chat'])
+  await ui.click('View details')
+  const button = ui.button('Request adjustment')
+
+  assert.ok(button)
+  const step = button.closest('li')
+
+  assert.ok(step?.textContent?.includes('Conferir contrato'))
+  await act(() => {
+    button.click()
+    button.click()
+  })
+  assert.equal(calls.filter((op) => op.kind === 'confirmAdjustment').length, 1)
+  assert.deepEqual(
+    calls.find((op) => op.kind === 'confirmAdjustment'),
+    {
+      kind: 'confirmAdjustment',
+      id: 'req-1',
+      index: 1,
+      sessionId: 'namesake',
+    },
+  )
+  assert.deepEqual(ui.drafts, [])
+  await act(() => checked.resolve({ ok: true, value: { index: 1, sessionId: 'namesake' } }))
+  assert.deepEqual(ui.drafts, [{ id: 'namesake', team: 'team1', text: 'Please adjust this work.' }])
+  await act(() => ui.root.unmount())
+})
+
+test('a refused or late adjustment never opens a draft', async () => {
+  let offered = true
+  let response: BergaResponse | Promise<BergaResponse> = {
+    ok: false,
+    status: 409,
+    message: 'Unavailable',
+  }
+
+  answer = (operation) => {
+    if (operation.kind === 'tower') return adjustmentTower()
+    if (operation.kind === 'readAdjustments')
+      return { ok: true, value: { steps: offered ? [{ index: 0, sessionId: 'step-1' }] : [] } }
+    if (operation.kind === 'confirmAdjustment') {
+      offered = false
+
+      return response
+    }
+
+    return serve(operation)
+  }
+  const denied = await render(true)
+
+  await denied.click('View details')
+  await denied.click('Request adjustment')
+  assert.deepEqual(denied.drafts, [])
+  assert.equal(denied.button('Request adjustment'), undefined)
+  await act(() => denied.root.unmount())
+  queryClient.clear()
+  offered = true
+  const checked = Promise.withResolvers<BergaResponse>()
+
+  response = checked.promise
+  const late = await render(true)
+
+  await late.click('View details')
+  await late.click('Request adjustment')
+  await late.show('team2', 'u2')
+  await act(() => checked.resolve({ ok: true, value: { index: 0, sessionId: 'step-1' } }))
+  assert.deepEqual(late.drafts, [])
+  await act(() => late.root.unmount())
+})
 
 test('groups work by state and lists a request once, with its steps inside', async () => {
   const view = await render()
@@ -246,6 +417,34 @@ test('the request detail shows the route and the owned Task report without dupli
   assert.equal(view.container.querySelector('ol[id^="berga-request-steps"]'), null)
   assert.match(view.text(), /Assinatura conferida/)
   assert.match(view.text(), /Mac da equipe por regra do bot/)
+  await act(() => view.root.unmount())
+})
+
+test('the request list and compact rail show what is active and what waits for an answer', async () => {
+  const base = tower.requests[0]
+  const steps = [
+    { botId: 'inbox', title: 'Read the contract', status: 'running' },
+    { botId: 'inbox', title: 'Check the totals', status: 'running' },
+    { botId: 'agenda', title: 'Choose the date', status: 'waiting' },
+    { botId: 'agenda', title: 'Book the meeting', status: 'pending' },
+  ]
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [{ ...base, steps }] } }
+      : serve(op)
+  const view = await render()
+  const row = () =>
+    [...view.container.querySelectorAll('[data-tower-row]')].find((entry) =>
+      entry.textContent?.includes('Contrato da Aurora'),
+    )
+
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
+  assert.match(row()?.textContent ?? '', /0 of 4 steps/)
+  await view.click('Contrato da Aurora')
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
+  assert.doesNotMatch(row()?.textContent ?? '', /0 of 4 steps/)
+  assert.ok(view.button('Open origin conversation'))
   await act(() => view.root.unmount())
 })
 
@@ -2079,6 +2278,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
         botId: 'agenda',
         title: 'Conferir valores',
         status: 'done',
+        reviewer: { requestedModel: 'reviewer-b', confirmedModel: 'reviewer-b' },
         outcome: {
           kind: 'done',
           summary: 'Os valores conferem.',
@@ -2091,6 +2291,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
         botId: 'agenda',
         title: 'Separar horários',
         status: 'ready',
+        reviewer: { requestedModel: 'reviewer-a', confirmedModel: null },
         reasonCode: 'missing_outcome',
       },
     ],
@@ -2128,6 +2329,9 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.match(view.text(), /Ready for review/)
   assert.match(view.text(), /It finished without evidence\./)
   assert.match(view.text(), /Incomplete · Agent Inbox/)
+  assert.match(view.text(), /Requested reviewer reviewer-a/)
+  assert.match(view.text(), /Reviewer not confirmed/)
+  assert.match(view.text(), /Confirmed reviewer reviewer-b/)
 
   const icon = (label: string) => {
     const node = view.container.querySelector(`svg[aria-label="${label}"]`)

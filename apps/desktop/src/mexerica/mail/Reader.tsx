@@ -156,6 +156,7 @@ export function Reader({
   scope,
   open,
   followUps,
+  managedFollowUps,
   accounts,
   busy,
   onBack,
@@ -165,6 +166,7 @@ export function Reader({
 }: {
   scope: MailScope
   followUps?: true
+  managedFollowUps?: boolean
   open: OpenMessage
   accounts: MailAccount[]
   busy: boolean
@@ -213,7 +215,12 @@ export function Reader({
         account?.provider === 'gmail' &&
         account.direct?.includes('read') &&
         !account.off && (
-          <FollowUpButton scope={scope} address={account.address} message={message} />
+          <FollowUpButton
+            scope={scope}
+            address={account.address}
+            message={message}
+            managed={managedFollowUps === true}
+          />
         )}
       <header className="shrink-0 space-y-1">
         <h2 dir="auto" className="text-[22px] font-semibold break-words text-primary">

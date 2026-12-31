@@ -3,10 +3,12 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withAskedBy } from '@/mexerica/own-request/mark'
+import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
+import { holdSignedOutRoutine, reconnectTarget } from '@/mexerica/routine-reconnect/state'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
-import { openNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
@@ -14,36 +16,24 @@ import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
 import { startTriggerOrConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
-import { isRetiredTriggerShape } from './trigger-db'
+import { agentTriggers, isRetiredTriggerShape, triggerConfigRevisionFilter } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
-import { readReportedStatus, resolveMessageTemplate } from './trigger-executor-context'
-import { TRIGGER_SENDER_PREFIX, recordTriggerRan, runDeps } from './trigger-missed-runs'
+import { renderTriggerMessage } from './trigger-executor-context'
+import {
+  TRIGGER_SENDER_PREFIX,
+  recordDroppedFire,
+  recordTriggerRan,
+  runDeps,
+} from './trigger-missed-runs'
 
-import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
+import type { ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { TriggerDelivery, TriggerFireOptions } from './trigger-executor-context'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
-type TriggerFireOptions = {
-  /**
-   * How this fire came about. Required — only the caller knows, and the run
-   * list on the Trigger page exists to tell a scheduled fire apart from a
-   * webhook and from someone pressing Run now. Defaulting it here would
-   * mislabel runs silently.
-   */
-  runKind: ConversationTriggerRunKind
-  deliveryId?: string
-  deliveryIds?: string[]
-  webhookSource?: string
-  webhookEvent?: string
-  /** Stable per fire (the BullMQ job id), so a redelivered fire is not delivered twice. */
-  fireId?: string
-  /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
-  scheduledFor?: Date
-  /** Mexerica (MEP-1790): the owner watches this run, so what it asks waits for them. The `permissionBasis` it runs. */
-  rehearsal?: string
-}
+export { renderTriggerMessage } from './trigger-executor-context'
 
 export async function executeTrigger(
   trigger: AgentTrigger,
@@ -65,13 +55,51 @@ export async function fireTrigger(
   trigger: AgentTrigger,
   webhookPayload: unknown,
   options: TriggerFireOptions,
-): Promise<{ sessionId: string; run: Promise<unknown> }> {
+): Promise<{ sessionId: string; run: Promise<unknown>; skipped?: true }> {
   if (!trigger._id) throw new Error('Cannot execute a trigger without an id')
   if (isRetiredTriggerShape(trigger)) {
     throw new Error(`Trigger ${trigger._id.toHexString()} is a retired database alert`)
   }
   const triggerId = trigger._id.toHexString()
   const { target } = await resolveExecutionAuthorization(trigger)
+
+  // Mexerica (MEP-1660): a consented schedule never falls through to a normal Bot turn.
+  if (trigger.personalReads && options.runKind === 'scheduled') {
+    const slot = options.scheduledFor
+    const run =
+      slot && options.cronJob && options.fireId
+        ? import('@/mexerica/automation-permissions/personal-run').then(
+            async ({ runPrivatePersonalFire }) => {
+              const outcome = await runPrivatePersonalFire(trigger, slot).catch(
+                () => 'failed' as const,
+              )
+
+              if (outcome === 'failed')
+                throw new AppError(
+                  503,
+                  'personal_read_failed',
+                  'Private automation could not finish',
+                )
+              if (outcome === 'expired')
+                await recordDroppedFire(
+                  triggerId,
+                  { firedAt: new Date(), dueAt: slot, scheduled: true },
+                  runDeps(),
+                  'late-window-expired',
+                )
+              if (outcome === 'read') {
+                await recordTriggerRan(triggerId, runDeps(), slot)
+                await recordGoodRun(triggerId, slot)
+                await enqueueCompletionNotice(triggerId, target.sessionId, slot)
+              }
+            },
+          )
+        : Promise.resolve()
+
+    return { sessionId: target.sessionId, run }
+  }
+  if (!(await scheduledModeStands(trigger, options))) return skippedFire(target.sessionId)
+
   // Mexerica (MEP-1207): zero-token gate runs only for scheduled fires, after authorization.
   const reads = options.runKind === 'scheduled' && trigger.scheduledGate?.kind === 'reads'
   const fireId = options.fireId || (reads ? randomUUID() : undefined)
@@ -91,6 +119,16 @@ export async function fireTrigger(
     ...(options.fireId ? { fireId: options.fireId } : {}),
   })
 
+  if (!(await scheduledModeStands(trigger, options))) return skippedFire(target.sessionId)
+
+  if (
+    options.runKind === 'scheduled' &&
+    options.cronJob &&
+    options.scheduledFor &&
+    (await holdSignedOutRoutine(trigger, target, options.scheduledFor))
+  )
+    return skippedFire(target.sessionId)
+
   // Unbound Triggers never get here: authorization pauses them.
   const { run } = await deliverToTargetSession(trigger, target, withGateNote(text, gateOutcome), {
     outside,
@@ -101,33 +139,40 @@ export async function fireTrigger(
       : {}),
     ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
     ...(options.rehearsal ? { rehearsal: options.rehearsal } : {}),
+    ...(options.reservedFire ? { reservedFire: options.reservedFire } : {}),
+    ...(options.routineRecovery ? { routineRecovery: options.routineRecovery } : {}),
   })
 
   return { sessionId: target.sessionId, run }
 }
 
+const skippedFire = (sessionId: string) => ({
+  sessionId,
+  run: Promise.resolve(),
+  skipped: true as const,
+})
+
+/** A worker holding an ordinary fire may not deliver it across the change to private execution. */
+async function scheduledModeStands(trigger: AgentTrigger, options: TriggerFireOptions) {
+  if (options.runKind !== 'scheduled' || !options.cronJob) return true
+
+  return Boolean(
+    await agentTriggers().findOne(
+      {
+        _id: trigger._id,
+        targetSessionId: trigger.targetSessionId,
+        personalReads: { $ne: true },
+        enabled: true,
+        ...triggerConfigRevisionFilter(trigger.configRevision ?? 0),
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
 /** The id of the message a fire delivers: the same fire is the same message. */
 export const fireMessageId = (triggerId: string, fireId: string) =>
   createHash('sha256').update(`${triggerId}:${fireId}`).digest('hex')
-
-/** The message a fire delivers, and where the event's values landed in it. */
-export function renderTriggerMessage(
-  trigger: AgentTrigger,
-  webhookPayload: unknown,
-  options: TriggerFireOptions,
-): { text: string; outside: OutsideSpan[] } {
-  const outside: OutsideSpan[] = []
-  const context = templateContext(
-    trigger,
-    trigger._id!.toHexString(),
-    webhookPayload,
-    options,
-    readReportedStatus(webhookPayload),
-  )
-  const text = resolveMessageTemplate(trigger.messageTemplate, context, outside)
-
-  return { text, outside }
-}
 
 /** Mexerica (MEP-1558): delivers a webhook message its owner released, already rendered. */
 export async function fireHeldMessage(
@@ -189,29 +234,19 @@ export async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
-  delivery: {
-    outside: OutsideSpan[]
-    fireId?: string
-    trigger: ConversationTriggerRun
-    scheduledFor?: Date
-    gateConsent?: string
-    heldMessage?: true
-    rehearsal?: string
-  },
+  delivery: TriggerDelivery,
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
 
+  if (delivery.routineRecovery && !reconnectTarget(trigger, target))
+    return { run: Promise.resolve() }
   const messageId = delivery.fireId ? fireMessageId(triggerId, delivery.fireId) : randomUUID()
 
   if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))
     return dropOutsideFire(triggerId, messageId, delivery.scheduledFor)
   const open = () =>
-    openNewsRun(trigger, {
-      id: messageId,
-      at: delivery.scheduledFor ?? new Date(),
-      ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
-    })
+    openDeliveryNewsRun(trigger, messageId, delivery.trigger.kind, delivery.scheduledFor)
 
   if (!delivery.gateConsent) await open()
   if (target.kind === 'channel') {
@@ -243,8 +278,12 @@ export async function deliverToTargetSession(
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent, beforeRun: open } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
+        ...(delivery.reservedFire ? { reservedFire: delivery.reservedFire } : {}),
         // Alone, so nothing else that waits joins a run its owner is answering.
         ...(delivery.rehearsal ? { rehearsal: delivery.rehearsal, ownTurn: true as const } : {}),
+        ...(delivery.routineRecovery
+          ? { routineRecovery: delivery.routineRecovery, ownTurn: true as const }
+          : {}),
       },
       target,
       text,
@@ -252,48 +291,4 @@ export async function deliverToTargetSession(
       withTriggerEventSpans(triggerMetadata(trigger, delivery.trigger.kind), delivery.outside),
     ),
   )
-}
-
-/**
- * Stable template context: `trigger.*` is always present; `payload.*` is the
- * webhook body (or undefined for cron). This way `{{payload.foo}}` resolves
- * for webhook triggers and templates don't have to special-case the source.
- */
-function templateContext(
-  trigger: AgentTrigger,
-  triggerId: string,
-  webhookPayload: unknown,
-  options: TriggerFireOptions,
-  reportedStatus: ReturnType<typeof readReportedStatus>,
-) {
-  const hasWebhookMeta = Boolean(
-    options.webhookSource ??
-    options.webhookEvent ??
-    options.deliveryId ??
-    options.deliveryIds?.length,
-  )
-
-  return {
-    trigger: {
-      id: triggerId,
-      name: trigger.name,
-      firedAt: new Date().toISOString(),
-      ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
-      ...(options.deliveryIds?.length ? { deliveryIds: options.deliveryIds } : {}),
-      ...(options.webhookSource ? { source: options.webhookSource } : {}),
-      ...(options.webhookEvent ? { event: options.webhookEvent } : {}),
-      ...(reportedStatus ? { reportedStatus } : {}),
-    },
-    ...(hasWebhookMeta
-      ? {
-          webhook: {
-            ...(options.webhookSource ? { source: options.webhookSource } : {}),
-            ...(options.webhookEvent ? { event: options.webhookEvent } : {}),
-            ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
-            ...(options.deliveryIds?.length ? { deliveryIds: options.deliveryIds } : {}),
-          },
-        }
-      : {}),
-    ...(webhookPayload !== undefined ? { payload: webhookPayload } : {}),
-  }
 }

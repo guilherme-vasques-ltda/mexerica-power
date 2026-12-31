@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">ईमेल की प्रतिबद्धताएँ</string>
+    <string name="berga_no_email_follow_ups">किसी ईमेल पर कार्रवाई बाकी नहीं है</string>
+    <string name="berga_your_reply">आपका उत्तर</string>
+    <string name="berga_waiting_for_approval">मंजूरी का इंतजार है</string>
+    <string name="berga_waiting_for_response">प्रतिक्रिया की प्रतीक्षा में</string>
+    <string name="berga_follow_up_paused">ईमेल की जाँच रोकी गई</string>
+    <string name="berga_follow_up_unavailable">इस बातचीत की पुष्टि नहीं हो सकी।</string>
+    <string name="berga_follow_up_review">समीक्षा</string>
+    <string name="berga_follow_up_scheduled">अनुसूचित</string>
+    <string name="berga_enable_email_notices">पहले Berga की सूचनाओं में ईमेल चालू करें।</string>
+    <string name="berga_follow_up_busy">ईमेल अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="berga_next_check">अगली जांच</string>
+    <string name="berga_last_check">जाँच की गई</string>
+    <string name="berga_check_deadline">समय-सीमा जाँचें</string>
+</resources>

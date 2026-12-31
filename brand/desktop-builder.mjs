@@ -80,7 +80,7 @@ export default {
   // The installed app ignores Node's --inspect flags and the signal that opens the inspector.
   // RunAsNode stays on: the app runs its own helpers with it.
   electronFuses: { enableNodeCliInspectArguments: false, resetAdHocDarwinSignature: true },
-  files: unusedModuleFiles,
+  files: [...unusedModuleFiles, '!test-fixtures/galeria{,/**}'],
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
   extraMetadata: {
     name: identity.diskSlug,

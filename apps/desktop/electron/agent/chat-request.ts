@@ -1,6 +1,8 @@
 // What every chat POST from this app carries, whether its answer is read as a stream
 // (chat-attempt.ts) or the message was kept while offline (mexerica/offline-delivery.ts).
 import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
+import { DECISION_UI } from '../../shared/mexerica/project-decisions.ts'
+import { FOLLOW_UP_UI } from '../../shared/mexerica/mail-follow-ups'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 
@@ -24,7 +26,7 @@ export const CLIENT_CAPABILITIES = {
   actionUndo: true,
   taskUndo: true,
   chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
-  uiCatalog: [...DESKTOP_UI_CATALOG],
+  uiCatalog: [...DESKTOP_UI_CATALOG, FOLLOW_UP_UI, DECISION_UI],
   // The card of a paused turn, with Continue, Reassign and Cancel (MEP-1574).
   turnPause: true,
 }

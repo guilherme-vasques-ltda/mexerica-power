@@ -114,6 +114,13 @@ describe('agentBasePrompt', () => {
     expect(prompt).toContain('You work on whatever the team hands you.')
   })
 
+  test('exact record requests stop on a miss before broadening to a nearby ID', async () => {
+    const { prompt } = await agentBasePrompt('pt-BR')
+
+    expect(prompt).toContain('Search it intact, alone. On a miss, stop and say so.')
+    expect(prompt).toContain('Never shorten or suggest similar IDs')
+  })
+
   test('branded with a Bot identity behind it, no origin name and every identifier kept', async () => {
     const { prompt } = await agentBasePrompt('en-US')
     const branded = brandSystemPrompt(`${prompt}\n\n${botIdentity}`)
@@ -126,8 +133,14 @@ describe('agentBasePrompt', () => {
     expect(branded).toContain('starting with `nuphos`')
     expect(brandForModel('`nuphos-agent-skills-prod`')).toBe('`nuphos-agent-skills-prod`')
     expect(branded).toContain('`mexerica-capacidades`')
+    expect(branded).toContain('`project_wiki_search`')
     expect(branded).toContain('`wiki_search`')
+    expect(branded).toContain('do not reuse earlier results or ask for a pasted copy')
+    expect(branded).toContain('No `project_wiki_search`? Never hunt or delegate')
     expect(branded).toContain('references/conexoes.md')
+    expect(branded).toContain('For external research, search allowed sources first')
+    expect(branded).not.toContain('Before you answer, search:')
+    expect(branded).toContain('Stop per answered fact')
     expect(branded).not.toContain('credentials:[{provider:"personal",id:"gmail"}]')
     expect(branded).toContain('honor the requested path')
     expect(branded).not.toContain('Save it the moment')

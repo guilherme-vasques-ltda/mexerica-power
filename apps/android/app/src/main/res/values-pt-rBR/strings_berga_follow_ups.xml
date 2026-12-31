@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Compromissos por e-mail</string>
+    <string name="berga_no_email_follow_ups">Nenhum compromisso por e-mail</string>
+    <string name="berga_your_reply">Sua resposta</string>
+    <string name="berga_waiting_for_approval">Aguardando aprovação</string>
+    <string name="berga_waiting_for_response">Aguardando resposta</string>
+    <string name="berga_follow_up_paused">Acompanhamento pausado</string>
+    <string name="berga_follow_up_unavailable">Não foi possível conferir esta conversa.</string>
+    <string name="berga_follow_up_review">Revisar</string>
+    <string name="berga_follow_up_scheduled">Agendado</string>
+    <string name="berga_enable_email_notices">Ative E-mail nos avisos do Berga primeiro.</string>
+    <string name="berga_follow_up_busy">O e-mail está ocupado. Tente de novo em instantes.</string>
+    <string name="berga_next_check">Próxima verificação</string>
+    <string name="berga_last_check">Verificado</string>
+    <string name="berga_check_deadline">Conferir prazo</string>
+</resources>

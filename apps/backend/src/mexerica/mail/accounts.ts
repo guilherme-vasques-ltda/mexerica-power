@@ -48,6 +48,7 @@ export type ImapRow = CommonRow & {
 }
 /** What the provider gave when the person signed in here. */
 export type DirectGrant = {
+  uploads?: { id: string; until: Date }[]
   /** The provider's own id for the account, never its address. */
   subject: string
   access: MailAccess[]
@@ -75,6 +76,7 @@ function indexes() {
     mailAccounts().createIndex({ teamId: 1, ownerUserId: 1, address: 1 }, { unique: true }),
     mailAccounts().createIndex({ ownerUserId: 1 }),
     mailAccounts().createIndex({ 'direct.subject': 1 }, { sparse: true }),
+    mailAccounts().createIndex({ provider: 1, status: 1, 'followUps.checkAt': 1 }),
   ]).catch((error: unknown) => {
     ready = undefined
     throw error

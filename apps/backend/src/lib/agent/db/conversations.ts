@@ -3,6 +3,7 @@
 // From the registry-free stamp module, NOT runtime.ts — runtime pulls the
 // provider registry, whose native adapter reaches identity.ts and back into
 // this file (import cycle).
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
@@ -38,6 +39,7 @@ export {
 export async function upsertConversationShell(
   data: ConversationShellInput,
   session?: import('mongodb').ClientSession,
+  inserted?: (row: Record<string, unknown>) => void,
 ): Promise<{ isNew: boolean }> {
   // Mexerica: the id of a deleted Bot, or of what went with it, is never used again (MEP-1606).
   if (await wasDeletedWithBot(data.sessionId))
@@ -96,6 +98,7 @@ export async function upsertConversationShell(
     ...(data.botStarter ? { botStarter: data.botStarter } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.readChrome ? { mexericaChromeReadAt: now } : {}),
     ...(data.projectWork
       ? {
           mexericaProjectId: data.projectWork.projectId,
@@ -113,27 +116,17 @@ export async function upsertConversationShell(
   }
 
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
+  const fields = {
+    lastActiveAt: now,
+    ...(data.teamId ? { teamId: data.teamId } : {}),
+    ...(data.title ? { title: data.title } : {}),
+    ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
+  }
   const result = await agentConversations().updateOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    data.delegation || data.bot?.migratedBot || data.importedGroup
-      ? {
-          $setOnInsert: {
-            ...setOnInsert,
-            lastActiveAt: now,
-            ...(data.teamId ? { teamId: data.teamId } : {}),
-            ...(data.title ? { title: data.title } : {}),
-            ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
-          },
-        }
-      : {
-          $setOnInsert: setOnInsert,
-          $set: {
-            lastActiveAt: now,
-            ...(data.teamId ? { teamId: data.teamId } : {}),
-            ...(data.title ? { title: data.title } : {}),
-            ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
-          },
-        },
+    data.delegation || data.bot?.migratedBot || data.importedGroup || inserted
+      ? { $setOnInsert: { ...setOnInsert, ...fields } }
+      : { $setOnInsert: setOnInsert, $set: fields },
     // Only a group chat is stored without a runtime; anything else updates an existing one.
     { upsert: Boolean(data.agentRuntime) || data.kind === 'channel', session },
   )
@@ -146,6 +139,10 @@ export async function upsertConversationShell(
     throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
   }
 
+  if (inserted) {
+    if (!result.upsertedId) throw new Error('Import destination already exists')
+    inserted({ _id: result.upsertedId, ...setOnInsert, ...fields })
+  }
   if (result.upsertedCount > 0 && data.webhookId)
     queueWebhookEvents(data.sessionId, 'session.started')
 
@@ -347,5 +344,9 @@ export async function getConversationWithMessages(
       ? []
       : await getConversationMessages(sessionId, conversation.userId, { tail: options?.tail })
 
-  return { conversation, messages }
+  return {
+    conversation,
+    messages:
+      viewerUserId === conversation.userId ? messages : messages.map(withoutPersonalRecallNotice),
+  }
 }

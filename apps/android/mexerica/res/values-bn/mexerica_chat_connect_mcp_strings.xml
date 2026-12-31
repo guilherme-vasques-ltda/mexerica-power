@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">আপনার নিজস্ব সংযোগকারী (MCP)</string>
     <string name="mexerica_chat_connect_mcp_admin_only">টিম অ্যাডমিন সেটিংসে MCP সার্ভার যোগ করেন।</string>
     <string name="mexerica_chat_connect_mcp_add">নিজস্ব সংযোগকারী যোগ করুন</string>
-    <string name="mexerica_chat_connect_mcp_blocked">এই সার্ভারটি চ্যাট থেকে এজেন্ট এর জন্য সক্ষম করা যাবে না৷</string>
+    <string name="mexerica_chat_connect_mcp_blocked">এই সার্ভারটি চ্যাট থেকে এজেন্টের জন্য সক্ষম করা যাবে না৷</string>
     <string name="mexerica_chat_connect_mcp_all_actions">নতুন সহ এই সার্ভারের সমস্ত ক্রিয়াকলাপ</string>
     <string name="mexerica_chat_connect_mcp_new">নতুন MCP সার্ভার</string>
     <string name="mexerica_chat_connect_mcp_name">নাম</string>

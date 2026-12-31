@@ -109,8 +109,13 @@ let nativeTasks = new Map([[P, tasks]])
 mock.module('../useAreaData', () => ({
   linkedConnections: () => [],
   areaKeys: { area: () => ['area'], external: () => ['external'] },
-  useNativeTasks: () => nativeTasks,
-  useExternalTasks: () => ({ byProject: new Map(), failed: false, behindSince: undefined }),
+  useNativeTasks: () => ({ byProject: nativeTasks, settled: true }),
+  useExternalTasks: () => ({
+    settled: true,
+    byProject: new Map(),
+    failed: false,
+    behindSince: undefined,
+  }),
   useProjectArea: () => ({
     area: { groups: [], placements: [] },
     refetch: () => Promise.resolve(),
@@ -121,9 +126,10 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 const { ProjectsPage } = await import('../ProjectsPage')
+const { WorkListMemory, createWorkListMemory } = await import('./work-list-memory')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 
-async function open(filter: string, userId = 'ana') {
+async function open(filter: string, userId = 'ana', memory = createWorkListMemory()) {
   queryClient.clear()
   ops.length = 0
   const container = dom.document.createElement('div')
@@ -140,16 +146,20 @@ async function open(filter: string, userId = 'ana') {
         createElement(
           CurrentUserContext.Provider,
           { value: { id: userId, name: 'Ana' } as never },
-          createElement(ProjectsPage, {
-            teamId: 'team',
-            filter: at,
-            onFilterChange: (next: string) => {
-              at = next
-            },
-            onOpenConversation: () => undefined,
-            onOpenAgentChat: () => undefined,
-            chatHost: { onOpenSettingsSection: (section: string) => settings.push(section) },
-          }),
+          createElement(
+            WorkListMemory.Provider,
+            { value: memory },
+            createElement(ProjectsPage, {
+              teamId: 'team',
+              filter: at,
+              onFilterChange: (next: string) => {
+                at = next
+              },
+              onOpenConversation: () => undefined,
+              onOpenAgentChat: () => undefined,
+              chatHost: { onOpenSettingsSection: (section: string) => settings.push(section) },
+            }),
+          ),
         ),
       ),
     )
@@ -277,6 +287,92 @@ test('Back always changes something, whatever the panel beside the chat shows', 
       await view.click('Back', '.project-home-side')
       assert.equal(view.at(), above)
     }
+  } finally {
+    await view.close()
+  }
+})
+
+test('a rule being written stays when the person looks at the tasks or another part', async () => {
+  const view = await open(`${P}/context/rules/new`)
+
+  try {
+    await view.write('.project-home-side textarea', 'Ask before deleting.')
+    for (const away of ['Jobs', 'Overview']) {
+      await view.click(away, '.project-home-side')
+      assert.notEqual(view.at(), `${P}/context/rules/new`)
+      await view.click(away === 'Jobs' ? 'Context' : 'Rules', '.project-home-side .projects-switch')
+      assert.equal(view.at(), `${P}/context/rules/new`)
+      assert.equal(
+        view.container.querySelector<HTMLTextAreaElement>('.project-home-side textarea')?.value,
+        'Ask before deleting.',
+      )
+    }
+  } finally {
+    await view.close()
+  }
+})
+
+test('what was typed in a rule waits after leaving the project, until it is cancelled', async () => {
+  const field = '.project-home-side textarea'
+  const address = `${P}/context/rules/${RULE}`
+  const typed = (view: Awaited<ReturnType<typeof open>>) =>
+    view.container.querySelector<HTMLTextAreaElement>(field)?.value
+  const first = await open(address)
+
+  try {
+    await first.write(field, 'Run every test first.')
+    for (const away of ['', Q, `${P}/context/rules`]) {
+      await first.go(away)
+      assert.equal(typed(first), undefined)
+      await first.go(address)
+      assert.equal(typed(first), 'Run every test first.')
+    }
+    assert.doesNotMatch(first.text(), /changed elsewhere/)
+  } finally {
+    await first.close()
+  }
+  const before = projects
+
+  projects = [project(P, { createdBy: 'eva' })]
+  const other = await open(address, 'eva')
+
+  try {
+    assert.equal(typed(other), 'Run the tests first.')
+  } finally {
+    await other.close()
+  }
+  projects = [
+    project(P, { rules: [{ id: RULE, text: 'Run the lint first.', active: true }], revision: 6 }),
+  ]
+  const back = await open(address)
+
+  try {
+    assert.equal(typed(back), 'Run every test first.')
+    assert.match(
+      back.container.querySelector('.project-home-side [role=status]')?.textContent ?? '',
+      /This rule changed elsewhere.*Run the lint first\./,
+    )
+    await back.click('Cancel', '.project-home-side')
+    await back.go(address)
+    assert.equal(typed(back), 'Run the lint first.')
+  } finally {
+    await back.close()
+    projects = before
+  }
+})
+
+test('a saved rule leaves nothing typed behind', async () => {
+  const view = await open(`${P}/context/rules/new`)
+
+  try {
+    await view.write('.project-home-side textarea', 'Ask before publishing.')
+    await view.click('Save draft', '.project-home-side')
+    assert.equal(view.at(), `${P}/context/rules`)
+    await view.go(`${P}/context/rules/new`)
+    assert.equal(
+      view.container.querySelector<HTMLTextAreaElement>('.project-home-side textarea')?.value,
+      '',
+    )
   } finally {
     await view.close()
   }
@@ -490,4 +586,31 @@ test('a colleague and an older server keep the groups page, and no Bot is asked 
     await groups.close()
   }
   projects = [project(P), project(Q)]
+})
+
+test('scroll input cancels a pending restoration in the project list without taking focus', async () => {
+  const memory = createWorkListMemory()
+  const location = `${P}/work`
+
+  memory.write('team', P, { position: { top: 100, anchor: { ref: 'task:w1', offset: -40 } } })
+  const h = await open(location, 'ana', memory)
+
+  try {
+    const viewport = h.container.querySelector<HTMLElement>('.project-home-scroll')
+    const search = h.container.querySelector<HTMLInputElement>('input[type="search"]')
+
+    assert.ok(viewport)
+    assert.ok(search)
+    Object.defineProperty(viewport, 'clientHeight', { value: 100 })
+    Object.defineProperty(viewport, 'scrollHeight', { value: 300 })
+    await act(() => {
+      search.focus()
+      viewport.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true }))
+    })
+    await h.go(location)
+    assert.equal(viewport.scrollTop, 0)
+    assert.equal(dom.document.activeElement, search)
+  } finally {
+    await h.close()
+  }
 })

@@ -77,6 +77,7 @@ test('canceling in Todoist is told as such and ends the sign-in', async () => {
   assert.deepEqual(await completeTodoistUrl(`${callback}?error=access_denied`), {
     teamId: 'team',
     error: 'access_denied',
+    sourcePurpose: 'bots',
   })
   assert.equal(calls.length, 1)
 })

@@ -1,9 +1,12 @@
 import { FileText, Film, Image as ImageIcon, Music } from 'lucide-react'
 
+import type { SvgSource } from '../../../mexerica/svg-frame/useSvgFile'
 import type { PdfSource } from './MediaPreview'
 
 export type LightboxImage =
   | {
+      /** The stored file, whose signed `url` changes. */
+      id?: string
       url: string
       fileName: string
       /** Played with controls instead of shown as a still. */
@@ -14,6 +17,12 @@ export type LightboxImage =
       fileName: string
       /** Framed full size; its bytes are read through the main process. */
       pdf: PdfSource
+    }
+  | {
+      id?: string
+      fileName: string
+      /** Drawn in the isolated frame; read like a PDF. */
+      svg: SvgSource
     }
 
 /** One entry of the viewer's group, as its bar and side panel list it. */
@@ -28,6 +37,7 @@ export const KIND_ICON = { image: ImageIcon, video: Film, audio: Music, pdf: Fil
 
 function kindOf(image: LightboxImage): ViewerItem['kind'] {
   if ('pdf' in image) return 'pdf'
+  if ('svg' in image) return 'image'
   if (image.video) return 'video'
   if (image.audio) return 'audio'
 

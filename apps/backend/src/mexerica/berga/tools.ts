@@ -4,21 +4,27 @@ import { config } from '@/config'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
-import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { overviewQueues } from './agent-queues'
 import { SPACE_TOOL } from '../specialists/berga-tool'
 
 import { alwaysLoaded } from './always-loaded'
+import { invalidDeadlineTurn } from './deadline-reference'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
+import { captureRequestSource } from './request-source'
 import { ownerAsked } from './owner-asked'
+import { privateTurn } from './private-turn'
+
+export { offeredEmailFollowUp } from './email-follow-up-tool'
+export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { METHOD_TOOL, runMethodAction } from './tools-method'
+import { toldRequests } from './told-requests'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
@@ -26,6 +32,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { RequestSource } from './request-source'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const LEADER_READS = new Set([
@@ -34,24 +41,6 @@ const LEADER_READS = new Set([
   TOWER_TOOL.name,
   MEXERICA_DOCS_TOOL.name,
 ])
-
-async function privateTurn(ctx: PreviewToolContext) {
-  // The owner's one-to-one Bot channel is a resource event. memoryAudience verifies that channel.
-  const ownerChannel = ctx.bergaRole === 'specialist' && ctx.turnOrigin === 'trigger'
-
-  if (
-    !ctx.turnKey ||
-    (!ownerChannel && ctx.turnOrigin !== 'user') ||
-    ctx.slackThread ||
-    (ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId)
-  )
-    return false
-
-  return (
-    (await memoryAudience(ctx)) === 'private' &&
-    Boolean(await getTeamMembership(ctx.userId, ctx.teamId))
-  )
-}
 
 type Input = {
   scope: { teamId: string; userId: string }
@@ -62,6 +51,8 @@ type Input = {
     locale: string
     originChannelId?: string
     ownerRequestId?: string
+    callerTurnKey?: string
+    requestSource?: RequestSource
   }
   turnKey: string
 }
@@ -90,12 +81,18 @@ function tool<T extends z.ZodType>(
               'A new request from the owner is required. Check the existing request instead.',
             )
           }
+          if (name === 'berga_delegate' && invalidDeadlineTurn(ctx, data.data))
+            return toolError('Ask Berga in a private turn.')
           const scope = { teamId, userId }
           const originChannelId =
             ctx.turnOrigin === 'trigger' ? await ownerBotChat(sessionId, userId) : undefined
 
           if (ctx.turnOrigin === 'trigger' && !originChannelId)
             return toolError('The private chat changed.')
+          const requestSource =
+            name === 'berga_delegate' || name === 'berga_consult'
+              ? await captureRequestSource(ctx, originChannelId)
+              : undefined
           const result = await run(
             {
               scope,
@@ -104,6 +101,8 @@ function tool<T extends z.ZodType>(
                 sessionId,
                 locale,
                 originChannelId,
+                requestSource,
+                ...(ctx.callerTurnKey ? { callerTurnKey: ctx.callerTurnKey } : {}),
                 ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
               },
               turnKey,
@@ -147,14 +146,14 @@ async function overview({ scope, actor }: Input) {
     towerPage(scope, undefined, true),
     catalogBerga(scope, { forAgent: true }),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
-    bergaBrief(scope),
+    bergaBrief(scope, { forAgent: true }),
     berga().delegationGuide?.(scope) ?? null,
   ])
 
   return {
     bots,
     queues: await overviewQueues(scope, bots),
-    requests: requests.slice(0, 12),
+    requests: await toldRequests(actor.sessionId, requests.slice(0, 12)),
     recent: page.items.slice(0, 16).map(({ sessionId, title, status, botName, updatedAt }) => ({
       sessionId,
       title,
@@ -213,6 +212,9 @@ export function leaderTools() {
       request(),
       ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
+    ...(config.mexericaBergaRequiredMethod
+      ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]
+      : []),
     tool(
       'berga_propose_bot',
       'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',

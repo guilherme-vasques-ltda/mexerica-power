@@ -13,8 +13,8 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import type { SessionConfigSelection } from '@/lib/claude-code-preview/session-config-options'
 
-const SESSION_NOT_RUNNING = -32004
-const SESSION_BUSY = -32005
+export const SESSION_NOT_RUNNING = -32004
+export const SESSION_BUSY = -32005
 
 /** The runtime could not put the session on `dev.openab/requiredModel`; nothing was sent to it. */
 export const REQUIRED_MODEL_REFUSED = -32011
@@ -63,13 +63,33 @@ export async function topicModelRuntime(
   return instance
 }
 
-export async function readTopicModel(scope: Scope & { sessionId: string }) {
+export async function readPromptModel(scope: Scope & { sessionId: string }) {
   const conversation = await agentConversations().findOne(
-    { ...scope, botTopicOf: { $exists: true }, botTopicModel: { $exists: true } },
-    { projection: { _id: 0, botTopicModel: 1 } },
+    {
+      ...scope,
+      $or: [
+        { botTopicOf: { $exists: true }, botTopicModel: { $exists: true } },
+        { 'delegation.requiredReviewer': { $exists: true } },
+        { mexericaChromeReadAt: { $exists: true } },
+      ],
+    },
+    {
+      projection: {
+        _id: 0,
+        botTopicOf: 1,
+        botTopicModel: 1,
+        delegation: 1,
+        mexericaChromeReadAt: 1,
+      },
+    },
   )
+  const reviewer = conversation?.delegation?.requiredReviewer
 
-  return conversation?.botTopicModel
+  return {
+    pick: reviewer ?? (conversation?.botTopicOf ? conversation.botTopicModel : undefined),
+    strict: Boolean(reviewer),
+    readChrome: Boolean(conversation?.mexericaChromeReadAt),
+  }
 }
 
 /** A restore context whose session may only be started on `modelId`. */
@@ -140,10 +160,19 @@ export async function confirmTopicPromptModel(
   sessionId: string,
   scope: Scope,
   pick: ModelPick,
-  { restore, prepare }: { restore: () => Promise<Record<string, unknown>>; prepare?: boolean },
+  {
+    restore,
+    prepare,
+    strict,
+  }: {
+    restore: () => Promise<Record<string, unknown>>
+    prepare?: boolean
+    strict?: boolean
+  },
 ) {
   const { modelId } = pick
 
+  if (strict && !client.supportsRequiredModel) throw topicRuntimeOutdated()
   if (await onRunningAgent(client, sessionId, modelId)) return
   // No agent to ask: the connection says whether the model can still be used.
   const { provider } = await topicModelRuntime(scope, pick)

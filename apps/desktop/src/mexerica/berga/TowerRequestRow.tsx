@@ -5,20 +5,30 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 
 import { pauseLabel, requestRowLabel, stepLabel, stepReason, stepTone } from './labels'
+import { requestActivity } from './request-activity'
+import { StepWait } from './StepWait'
 import { StatusIcon } from './StatusIcon'
 import { requestDisplayStatus, stepProgress } from './tower-model'
 import { rowClass } from './tower-row-class'
 
 import type { BergaRequest } from './contract'
 
+function Activity({ text }: { text: string }) {
+  return (
+    <span className="mt-0.5 block break-words text-[12px] tabular-nums text-secondary">{text}</span>
+  )
+}
+
 function CompactRequestRow({
   request,
   selected,
   onSelect,
+  activity,
 }: {
   request: BergaRequest
   selected: boolean
   onSelect: () => void
+  activity: string
 }) {
   return (
     <li>
@@ -35,6 +45,7 @@ function CompactRequestRow({
           <span className="mt-0.5 block truncate text-[12px] text-secondary">
             {requestRowLabel(request)}
           </span>
+          {activity && <Activity text={activity} />}
         </span>
       </button>
     </li>
@@ -61,10 +72,18 @@ export function RequestRow({
   const stepsId = `berga-request-steps-${request.id}`
   const display = requestDisplayStatus(request)
   const label = requestRowLabel(request)
+  const activity = requestActivity(request)
   const expanded = open && !selected
 
   if (compact)
-    return <CompactRequestRow request={request} selected={selected} onSelect={onSelect} />
+    return (
+      <CompactRequestRow
+        request={request}
+        selected={selected}
+        onSelect={onSelect}
+        activity={activity}
+      />
+    )
 
   return (
     <li>
@@ -95,8 +114,9 @@ export function RequestRow({
           className={rowClass(selected)}
         >
           <StatusIcon status={display} />
-          <span className="min-w-0 flex-1 truncate text-primary">
-            {request.title || t('Untitled')}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-primary">{request.title || t('Untitled')}</span>
+            {activity && <Activity text={activity} />}
           </span>
           {!selected && (
             <>
@@ -135,6 +155,8 @@ export function RequestRow({
             return (
               <li
                 key={`${String(index)}-${step.sessionId ?? step.title}`}
+                data-request-step={step.index}
+                tabIndex={step.index === undefined ? undefined : -1}
                 className="flex min-h-8 items-center gap-2 py-1 text-[12.5px]"
               >
                 <StatusIcon
@@ -145,6 +167,7 @@ export function RequestRow({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-primary">{step.title || t('Untitled')}</span>
+                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
                   {stepReason(step) && (
                     <span className="block truncate text-[12px] text-secondary">
                       {stepReason(step)}

@@ -9,6 +9,8 @@ import {
   composioUserId,
   executeComposioTool,
 } from '@/lib/personal-credentials/composio'
+import { microsoftDispatch } from '@/mexerica/microsoft-dispatch'
+import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isTeamScoped } from '@/lib/personal-credentials/team-scoped'
 import { zv } from '@/lib/validate'
@@ -30,6 +32,7 @@ import {
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
+import { assertDestinations } from '@/mexerica/destinations/guard'
 import { serviceWarning } from '@/mexerica/outside-check/service-reply'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
 import { personalCredentials } from '@/models'
@@ -111,7 +114,7 @@ const executeSchema = z
     tool: z.string().max(100),
     arguments: z.record(z.string(), z.unknown()).default({}),
     // Which of the member's connected accounts to run as; optional only while there is one.
-    connectionId: z.string().max(40).optional(),
+    connectionId: z.string().min(1).max(40).optional(),
   })
   .strict()
 
@@ -147,6 +150,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
+  if (!readOnly) await assertDestinations(claims, tool, args)
   const cUserId = composioUserId(claims.tid, claims.own)
   const provenance = readOnly ? null : await resolveProvenanceForClaims(claims)
   const enforced = provenance
@@ -156,6 +160,15 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
     provenance && provenance.kind !== 'owner_direct' ? gmailReplyTarget(tool, args) : null
   const connectedAccountId = credential.composioAccountId
 
+  const microsoft = isMicrosoftProvider(provider)
+    ? microsoftDispatch(
+        c.req.header('Authorization') ?? '',
+        provider,
+        claims,
+        credential._id.toHexString(),
+        connectedAccountId,
+      )
+    : undefined
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await countConnectorCall(
     { userId: claims.own, origin: 'plugins', connector: provider },
@@ -181,18 +194,20 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
                   }),
                 ),
               })
-          : undefined,
+          : microsoft?.check,
       }),
     (answer) => answer.successful,
   ).catch((error: unknown) => {
     throw mailDispatchError(source, error)
   })
+
+  if (raw.successful) await microsoft?.succeeded()
   const result = sanitizeMailResult(source, raw)
 
   return c.json({
     ...result,
     error: typeof result.error === 'string' ? pluginsBrandText(result.error) : result.error,
-    ...(readOnly ? await serviceWarning(result.data, claims) : {}),
+    ...(readOnly ? await serviceWarning(result.data, claims, tool) : {}),
   })
 })
 

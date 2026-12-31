@@ -5,6 +5,7 @@ import {
 } from '../../../../packages/context-budget/src/weights.ts'
 
 import { isObject, shortenToolResult } from './context-budget-content'
+import { memoryReferences } from './memory-references'
 
 export const L2_PRESSURE_BYTES = 96 * 1_024
 const MAX_MESSAGES = 8_192
@@ -95,7 +96,7 @@ function pairResults(
   return { kind: 'complete', step: results }
 }
 
-function completeSteps(
+export function completeSteps(
   messages: unknown[],
 ): { steps: Step[] } | { reason: 'ambiguous_history' | 'analysis_limit' } {
   const steps: Step[] = []
@@ -235,16 +236,25 @@ export function prepareChatPayload<T extends Json>(payload: T, policy: Policy) {
 
     return unchanged(Array.isArray(messages) ? 'analysis_limit' : 'ambiguous_history')
   }
-  if (pressureBytes(messages, size) < L2_PRESSURE_BYTES) return unchanged('below_threshold')
+  const pressure = pressureBytes(messages, size) >= L2_PRESSURE_BYTES
+
+  if (!pressure && !body.includes('memory_get')) return unchanged('below_threshold')
   const analysis = completeSteps(messages)
 
   if ('reason' in analysis) return unchanged(analysis.reason)
   const { steps } = analysis
+  const cuts = pressure ? acceptBatches(messages, steps) : undefined
+  const refs = memoryReferences(cuts?.edited ?? messages, steps)
+  const edited = refs?.edited ?? cuts?.edited
 
-  if (steps.length <= PROTECTED_STEPS) return unchanged('protected', steps.length)
-  const { edited, gain, changed, batches } = acceptBatches(messages, steps)
+  if (!edited) {
+    if (!pressure) return unchanged('below_threshold')
 
-  if (!edited) return unchanged('no_batch', steps.length)
+    return unchanged(steps.length <= PROTECTED_STEPS ? 'protected' : 'no_batch', steps.length)
+  }
+  const gain = (cuts?.gain ?? 0) + (refs?.gain ?? 0)
+  const changed = (cuts?.changed ?? 0) + (refs?.changed ?? 0)
+  const batches = (cuts?.batches ?? 0) + (refs ? 1 : 0)
   const reduced = { ...payload, messages: edited }
   const reducedBody = JSON.stringify(reduced)
   const after = Buffer.byteLength(reducedBody)

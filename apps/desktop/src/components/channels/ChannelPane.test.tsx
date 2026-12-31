@@ -1,11 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
-import { QueryClientProvider } from '@tanstack/react-query'
+import { notifyManager, QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { AgentConversation } from '../../api'
+import {
+  forgetFreshCredential,
+  freshCredential,
+  keepFreshCredential,
+} from '../../mexerica/bot-bridge/freshCredential'
+
+import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+import type { AgentConversation, AgentPersistedMessage } from '../../api'
 import type { UserInfo } from '../../types'
 import type { RuntimeInstance, RuntimeQuota } from '../../types/runtime'
 import type { Composer } from '../agent/panel/Composer'
@@ -16,12 +24,13 @@ type ComposerProps = ComponentProps<typeof Composer>
 
 // What the composer was handed, one entry per render.
 const frames: ComposerProps[] = []
+let showComposerStatus = false
 
 mock.module('../agent/panel/Composer', () => ({
   Composer: (props: ComposerProps) => {
     frames.push(props)
 
-    return null
+    return showComposerStatus ? props.aboveStatus : null
   },
 }))
 
@@ -38,12 +47,24 @@ const renames: unknown[][] = []
 const conversations = new Map<string, unknown>()
 // Model settings a test lets load, by conversation; every other one stays pending.
 const sessionConfigs = new Map<string, unknown>()
+const topicReadCalls: unknown[][] = []
+const channelPostCalls: unknown[][] = []
+let readTopicResults: ((ids: string[]) => unknown) | undefined
 const pending = new Proxy(
   {},
   {
     get:
       (_target, key) =>
       (...args: unknown[]) => {
+        if (key === 'apiUrlSync') return 'https://api.example.invalid'
+        if (key === 'mexericaListBotTopics' && args[1] === 'topic-bot')
+          return Promise.resolve({ topics: [], capabilities: ['quote_results'] })
+        if (key === 'mexericaReadTopicResults') {
+          topicReadCalls.push(args)
+
+          return Promise.resolve(readTopicResults?.(args[3] as string[]))
+        }
+        if (key === 'agentPostChannelMessage') channelPostCalls.push(args)
         if (key === 'agentListTriggers') {
           triggerQueries.push(args)
 
@@ -114,6 +135,76 @@ const row = (fields: Partial<AgentConversation> & { sessionId: string }): AgentC
   createdAt: '2026-01-01T00:00:00.000Z',
   lastActiveAt: '2026-01-01T00:00:00.000Z',
   ...fields,
+})
+
+test('the conversation breadcrumb closes a newly opened connection and clears its credential', async () => {
+  const teamId = 'external-team'
+  const channelId = 'new-external-chat'
+  const id = 'new-external-link'
+  const title = 'Grok'
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const breadcrumb = () =>
+    container.querySelector<HTMLButtonElement>(`nav[aria-label="${title}"] button`)
+
+  queryClient.setQueryData<AgentConversation[]>(queryKeys.agentSessions(teamId), [
+    row({ sessionId: channelId, kind: 'channel', title }),
+  ])
+  queryClient.setQueryData<BridgeLink[]>(
+    [...queryKeys.team(teamId), 'external-bots', ''],
+    [
+      {
+        id,
+        name: title,
+        account: title,
+        provider: 'Grok Bot',
+        activation: 'manual',
+        conversations: [{ channel: channelId, kind: 'direct' }],
+      },
+    ],
+  )
+  keepFreshCredential(channelId, id, 'test-credential')
+  try {
+    await act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(ChannelPane, {
+            teamId,
+            channelId,
+            user: { id: 'me', name: 'Me' } as UserInfo,
+            dockOpen: false,
+            onOpenSession: () => {},
+          }),
+        ),
+      ),
+    )
+    const back = breadcrumb()
+
+    assert.ok(back)
+    assert.match(container.textContent ?? '', /Copy value/)
+    await act(() => back.click())
+    assert.ok(!breadcrumb(), 'the breadcrumb closes the connection on the first click')
+    assert.equal(freshCredential(channelId), undefined)
+
+    const connection = container.querySelector<HTMLButtonElement>(
+      'button[title="Connection with Grok"]',
+    )
+
+    assert.ok(connection)
+    await act(() => connection.click())
+    assert.ok(breadcrumb())
+    assert.doesNotMatch(container.textContent ?? '', /Copy value/)
+  } finally {
+    await act(() => root.unmount())
+    frames.length = 0
+    forgetFreshCredential(channelId)
+    queryClient.clear()
+    container.remove()
+  }
 })
 
 test('a listed Bot chat opens with its name, runtime and credentials before it loads', async () => {
@@ -665,26 +756,23 @@ test("a named chat the backend asks a Bot's questions in shows its question card
       revision: '1',
     })
 
-  queryClient.setQueryData(
-    [...queryKeys.inbox('team'), 'onboarding'],
-    [
-      row({
-        sessionId: 'cto-bot',
-        title: 'CTO Bot',
-        canManage: true,
-        inputRequests: [
-          {
-            id: 'q-cto',
-            category: 'preference',
-            question: 'Which release train should ship first?',
-            options: ['Mobile', 'Desktop'],
-            status: 'open',
-            askedAt: '2026-12-01T00:00:00.000Z',
-          },
-        ],
-      } as Partial<AgentConversation> & { sessionId: string }),
-    ],
-  )
+  queryClient.setQueryData(queryKeys.inbox('team'), [
+    row({
+      sessionId: 'cto-bot',
+      title: 'CTO Bot',
+      canManage: true,
+      inputRequests: [
+        {
+          id: 'q-cto',
+          category: 'preference',
+          question: 'Which release train should ship first?',
+          options: ['Mobile', 'Desktop'],
+          status: 'open',
+          askedAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    } as Partial<AgentConversation> & { sessionId: string }),
+  ])
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -929,4 +1017,170 @@ test("#6996: a Task just made a Bot leads its empty chat back to the Task's mess
   assert.deepEqual(opened, ['helper'], "the link opens the Bot's own Task")
   await act(() => root.unmount())
   container.remove()
+})
+
+test('adds only reviewed topic results to the main draft and cancels a pending review on scope changes', async () => {
+  const bot = 'topic-bot'
+  const viewer = { id: 'topic-owner', name: 'Owner' } as UserInfo
+  const source = 'originating-topic'
+  const notes = [
+    {
+      messageId: 'topic-note-' + 'a'.repeat(64),
+      title: 'Prices',
+      text: 'Estimate ready.\nIncludes support.',
+    },
+    { messageId: 'topic-note-' + 'b'.repeat(64), title: 'Contracts', text: 'Annual renewal.' },
+    { messageId: 'topic-note-' + 'c'.repeat(64), title: 'Design', text: 'Mockup approved.' },
+  ]
+  const messages: AgentPersistedMessage[] = [
+    ...notes,
+    {
+      messageId: 'topic-note-' + 'd'.repeat(64),
+      title: 'Question',
+      text: 'Which version?',
+    },
+  ].map(({ messageId, title, text }, index) => ({
+    id: messageId,
+    role: 'user',
+    parts: [{ type: 'text', text }],
+    metadata: {
+      version: 1,
+      source: 'agent.thread',
+      sourceSessionId: source,
+      sender: { type: 'agent', id: source, displayName: title },
+      botTopicRelay: { kind: index === 3 ? 'question' : 'result' },
+      sentAt: '2026-01-01T00:00:00.000Z',
+    },
+  }))
+  const host = dom.document.createElement('div')
+
+  dom.document.body.append(host)
+  const root = createRoot(host as unknown as HTMLElement)
+  const render = async ({
+    teamId = 'topics-team',
+    channelId = 'topics-main',
+    user = viewer,
+  }: { teamId?: string; channelId?: string; user?: UserInfo } = {}) => {
+    queryClient.setQueryData(queryKeys.channel(teamId, channelId), {
+      detail: {
+        ...row({
+          sessionId: channelId,
+          kind: 'channel',
+          title: 'Agent with topics',
+          faces: [{ id: bot, name: 'Agent with topics', agent: {} }],
+        }),
+        questionsBotId: bot,
+        messages,
+      },
+      agents: [{ sessionId: bot, ownerId: user.id }],
+      revision: 'topic-results-fixture',
+    })
+    await act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(ChannelPane, {
+            teamId,
+            channelId,
+            user,
+            dockOpen: false,
+            onOpenSession: () => {},
+          }),
+        ),
+      ),
+    )
+  }
+  const button = (label: string, container: Element = dom.document.body) =>
+    [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)
+  const review = () => dom.document.body.querySelector('[role="dialog"]')
+
+  async function click(label: string, container?: Element) {
+    const item = button(label, container)
+
+    assert.ok(item && !item.disabled, label)
+    await act(async () => item.click())
+  }
+  async function choose(index: number) {
+    const checkbox = review()?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[index]
+
+    assert.ok(checkbox, 'a result checkbox')
+    await act(async () => checkbox.click())
+  }
+  const read = (ids: string[]) => ({
+    results: ids.flatMap((id) => notes.find((note) => note.messageId === id) ?? []),
+  })
+  const postsBefore = channelPostCalls.length
+
+  try {
+    notifyManager.setScheduler(queueMicrotask)
+    showComposerStatus = true
+    readTopicResults = read
+    await render()
+    await click('Quote topic results', host)
+    assert.equal(review()?.querySelectorAll('[role="checkbox"]').length, 3)
+    assert.deepEqual(
+      topicReadCalls.at(-1)?.[3],
+      notes.map((note) => note.messageId),
+    )
+    await choose(0)
+    await choose(1)
+    assert.deepEqual(
+      [...(review()?.querySelectorAll('blockquote') ?? [])].map((quote) => quote.textContent),
+      ['PricesEstimate ready.\nIncludes support.', 'ContractsAnnual renewal.'],
+    )
+    await click('Add to draft', review()!)
+    const seed = frames.at(-1)?.pendingSeed
+
+    assert.equal(seed?.autoSend, false)
+    assert.equal(
+      seed?.text,
+      '> Prices\n> Estimate ready.\n> Includes support.\n\n> Contracts\n> Annual renewal.',
+    )
+    assert.equal(review(), null)
+    await act(async () => frames.at(-1)?.onSeedConsumed?.())
+    assert.equal(frames.at(-1)?.pendingSeed, null)
+
+    await click('Quote topic results', host)
+    await choose(0)
+    await click('Cancel', review()!)
+    assert.equal(frames.at(-1)?.pendingSeed, null)
+
+    await click('Quote topic results', host)
+    await choose(0)
+    readTopicResults = () => ({ results: [] })
+    await click('Add to draft', review()!)
+    assert.equal(frames.at(-1)?.pendingSeed, null)
+    assert.ok(review(), 'a removed result requires another review')
+    await click('Cancel', review()!)
+
+    for (const next of [
+      { teamId: 'another-team' },
+      { channelId: 'another-room' },
+      {
+        user: { ...viewer, id: 'another-account' },
+      },
+    ]) {
+      readTopicResults = read
+      await render()
+      await click('Quote topic results', host)
+      await choose(0)
+      const pendingRead = Promise.withResolvers<unknown>()
+
+      readTopicResults = () => pendingRead.promise
+      await click('Add to draft', review()!)
+      await render(next)
+      assert.equal(review(), null)
+      await act(async () => pendingRead.resolve(read([notes[0].messageId])))
+      assert.equal(frames.at(-1)?.pendingSeed, null)
+    }
+    assert.equal(channelPostCalls.length, postsBefore, 'only the normal composer sends')
+  } finally {
+    await act(() => root.unmount())
+    host.remove()
+    queryClient.clear()
+    notifyManager.setScheduler((callback) => setTimeout(callback, 0))
+    readTopicResults = undefined
+    showComposerStatus = false
+  }
 })

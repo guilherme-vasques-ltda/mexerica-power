@@ -61,6 +61,8 @@ import { memoryMethodChannels } from './memory-methods'
 import { metaPdfChannels } from './meta-pdf-channels.ts'
 import { botInitiativeChannels } from './bot-initiative'
 import { noticeSilenceChannels } from './notice-silence'
+import { keptChatsChannels } from './kept-chats/channels'
+import { returnReminderChannels } from './return-reminder/channels'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -190,6 +192,8 @@ export const mexericaAppChannels = {
   ...selectedVideoHistoryChannels,
   ...metaPdfChannels,
   ...offlineOutboxChannels,
+  ...keptChatsChannels,
+  ...returnReminderChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),
   'atlas:disconnectGoogle': () => disconnectGoogle(),

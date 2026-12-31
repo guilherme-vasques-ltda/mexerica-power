@@ -32,7 +32,8 @@ export const sidebarPollScenarios: Scenario[] = [
 
         return sessionId
       }
-      const rows = page.locator('[data-sidebar-row]')
+      // Berga's own row stays above the list.
+      const rows = page.locator('[data-sidebar-row]:not([data-berga-row])')
       const row = (title: string) => rows.filter({ hasText: title })
       const firstRow = async () => (await rows.first().textContent()) ?? ''
 

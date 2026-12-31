@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Zusagen per E-Mail</string>
+    <string name="berga_no_email_follow_ups">Keine offenen E-Mail-Zusagen</string>
+    <string name="berga_your_reply">Deine Antwort</string>
+    <string name="berga_waiting_for_approval">Warten auf Genehmigung</string>
+    <string name="berga_waiting_for_response">Warte auf eine Antwort</string>
+    <string name="berga_follow_up_paused">Nachverfolgung pausiert</string>
+    <string name="berga_follow_up_unavailable">Diese Unterhaltung konnte nicht überprüft werden.</string>
+    <string name="berga_follow_up_review">Rezension</string>
+    <string name="berga_follow_up_scheduled">Geplant</string>
+    <string name="berga_enable_email_notices">Aktiviere zuerst E-Mail in Bergas Hinweisen.</string>
+    <string name="berga_follow_up_busy">E-Mail ist gerade ausgelastet. Versuche es gleich noch einmal.</string>
+    <string name="berga_next_check">Nächste Kontrolle</string>
+    <string name="berga_last_check">Geprüft</string>
+    <string name="berga_check_deadline">Frist prüfen</string>
+</resources>

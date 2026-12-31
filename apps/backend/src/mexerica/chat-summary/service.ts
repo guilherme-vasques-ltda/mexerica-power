@@ -45,7 +45,7 @@ const refusal = (code: string, message: string) =>
   new AppError(409, `chat_summary_${code}`, message)
 
 /** The conversation as this person may read it now; never one of a team they left. */
-async function readable(
+export async function readableSummaryConversation(
   { userId, teamId, sessionId }: SummaryScope,
   member: (userId: string, teamId: string) => Promise<unknown>,
 ) {
@@ -95,7 +95,7 @@ export type ChatSummaryDeps = typeof chatSummaryDeps
  * The conversation whose AI answers: itself, or in a chat one of the person's own Bots in it. Never a
  * teammate's Bot, a Bot from outside the chat, or an AI the person could not already use here.
  */
-async function answering(
+export async function answeringSummaryAgent(
   conversation: AgentConversation,
   userId: string,
   deps: ChatSummaryDeps,
@@ -165,7 +165,7 @@ export async function summarizeChat(
   signal: AbortSignal,
   deps: ChatSummaryDeps = chatSummaryDeps,
 ): Promise<ChatSummary> {
-  const conversation = await readable(scope, deps.member)
+  const conversation = await readableSummaryConversation(scope, deps.member)
 
   if (!conversation) throw notFound()
   if (!(await deps.mayTry(scope.userId)))
@@ -178,7 +178,7 @@ export async function summarizeChat(
   const sent = linesToSend(read)
 
   if (sent.length === 0) throw refusal('empty', 'This conversation has nothing to summarize yet')
-  const source = await answering(conversation, scope.userId, deps)
+  const source = await answeringSummaryAgent(conversation, scope.userId, deps)
   const { endpoint, runtime } = await deps
     .runtime(scope.teamId, source, { userId: scope.userId, purpose: 'transport' })
     .catch((error: unknown) => {
@@ -198,6 +198,7 @@ export async function summarizeChat(
       model:
         storedPick(liveAttachment(source) ?? undefined).model ?? source.initialSessionConfig?.model,
       scope: { teamId: scope.teamId, sessionId: source.sessionId },
+      about: conversation.sessionId,
       maxChars: ANSWER_CHARS,
       timeoutMs: TIMEOUT_MS,
       signal,
@@ -213,7 +214,7 @@ export async function summarizeChat(
   if (items.length === 0)
     throw new AppError(502, 'chat_summary_failed', 'The summary could not be made')
   // A message may be gone, or the person out of the conversation, since the AI read it.
-  const still = await readable(scope, deps.member)
+  const still = await readableSummaryConversation(scope, deps.member)
 
   if (!still) throw notFound()
   const kept = backed(items, read, await deps.messages(still))
@@ -236,7 +237,7 @@ export async function readableSources(
   sources: readonly SourceRevision[],
   member = chatSummaryDeps.member,
 ): Promise<string[]> {
-  const conversation = await readable(scope, member)
+  const conversation = await readableSummaryConversation(scope, member)
 
   if (!conversation) throw notFound()
   const found = await agentMessages()

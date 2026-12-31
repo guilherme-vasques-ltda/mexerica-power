@@ -10,6 +10,7 @@ import { ImageSettingsSection } from '../../mexerica/images/ImageSettingsSection
 import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsPage } from '../../mexerica/device-apps/DeviceAppsPage'
+import { SpecialistPilotSetting } from '../../mexerica/specialist-choice/SpecialistPilotSetting'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
@@ -20,7 +21,6 @@ import { NativeControlSection } from './NativeControlSection'
 import { PrivacySection } from './PrivacySection'
 import { ProfileSection } from './ProfileSection'
 import { SignedInDevicesSection } from './SignedInDevicesSection'
-import { UpdatesSection } from './UpdatesSection'
 import { VaultSection } from './VaultSection'
 import { WebhooksSection } from './WebhooksSection'
 
@@ -78,11 +78,11 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
       <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />
+      {team && <SpecialistPilotSetting teamId={team.id} userId={user.id} />}
     </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
   'device.deviceApps': ({ team }) => (team ? <DeviceAppsPage teamId={team.id} /> : null),
-  'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (
     <>

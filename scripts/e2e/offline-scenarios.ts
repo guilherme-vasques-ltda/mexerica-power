@@ -88,6 +88,7 @@ export const offlineScenarios: Scenario[] = [
         await page.getByText('Mexerica on this computer is out of date').waitFor()
         await page
           .getByText('Quit Mexerica fully on it (⌘Q on a Mac) and reopen it.', { exact: false })
+          .filter({ visible: true })
           .first()
           .waitFor()
         await page.screenshot({ path: join(artifacts, 'outdated-computer-card.png') })

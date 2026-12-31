@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { locale, t } from '../../i18n'
 import { botGuestChatQuery, botGuestChatsQuery } from '../../lib/query/team'
 import { ChatReadError } from '../../mexerica/groups/ChatReadError'
+import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
 import { SummaryRow, SummarySection } from '../agent/summary/ChatSummaryRows'
 import { Modal } from '../Modal'
 
@@ -66,6 +67,7 @@ function GuestChatDialog({
 /**
  * The chats teammates brought this Bot into without its owner, for the owner to audit (#5683).
  * Drawn only for the owner and only when there are any; chats stay listed after the Bot leaves.
+ * A server with public Bots off refuses the list, so it is not asked and nothing is drawn.
  */
 export function BotGuestChatsSection({
   teamId,
@@ -76,12 +78,13 @@ export function BotGuestChatsSection({
   bot: string
   owned: boolean
 }) {
-  const listing = useQuery({ ...botGuestChatsQuery(teamId, bot), enabled: owned })
+  const shown = usePublicBots() && owned
+  const listing = useQuery({ ...botGuestChatsQuery(teamId, bot), enabled: shown })
   const { data: chats } = listing
   const [selected, setSelected] = useState<string>()
   const open = chats?.find((chat) => chat.sessionId === selected)
 
-  if (!owned || (!listing.isError && !chats?.length)) return null
+  if (!shown || (!listing.isError && !chats?.length)) return null
 
   return (
     <SummarySection title={t('Teammates’ chats')}>

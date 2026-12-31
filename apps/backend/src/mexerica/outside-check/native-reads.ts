@@ -20,13 +20,13 @@ export function watchNativeReads(
     tool(update: ToolUpdate) {
       const { acpCall, status, rawOutput, outsideSignals } = update
 
-      if (!acpCall?.tool || !CLAUDE_WEB_TOOLS.has(acpCall.tool)) return
+      if (!check.on() || !acpCall?.tool || !CLAUDE_WEB_TOOLS.has(acpCall.tool)) return
       if (status !== 'completed' || rawOutput === undefined) return
       const known = (outsideSignals?.length ?? 0) > 0
 
       const one = check
-        .on()
-        .then((on) => on && check.suspicious(textsOf(rawOutput), known))
+        .noteAddresses(rawOutput, 'page')
+        .then(() => check.suspicious(textsOf(rawOutput), known))
         .then((found) => {
           // What the detector found is already on the call.
           if (found && !known) warn({ ...update, outsideSignals: ['model_check'] })

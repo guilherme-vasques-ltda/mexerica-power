@@ -200,6 +200,9 @@
       "signedOutBodyNone": "Conversations on it can't run until you sign it in again in Settings → Computers.",
       "signedOutBodyOne": "1 conversation on it can't run until you sign it in again in Settings → Computers.",
       "signedOutBodySome": "{count} conversations on it can't run until you sign it in again in Settings → Computers.",
+      "missingToolTitle": "Automation did not run",
+      "missingToolBody": "The computer is connected, but the tool is unavailable.",
+      "noBoxSlotNotice": "{name} did not run: the team’s plan could not turn on this computer at that time.",
       "triggerPausedTitle": "Trigger paused",
       "triggerPausedBody": "{name}: Paused after {count} runs in a row failed. {reason} Then turn the Trigger back on.",
       "gatePausedTitle": "Check before waking paused",
@@ -242,7 +245,11 @@
       "usageSpikeEstimate": "This is an estimate, not a charge. If you use a subscription, you don’t pay this amount.",
       "usageSpikeVolume": "Compared by the amount of text the AI read and wrote, not by money.",
       "replyCutNotice": "The reply was cut off because it reached the size limit.",
-      "replyCutContinue": "Continue your last reply from where it was cut off. Do not repeat what you already wrote or redo any action you already did."
+      "replyCutContinue": "Continue your last reply from where it was cut off. Do not repeat what you already wrote or redo any action you already did.",
+      "routineReadyTitle": "Your routine is complete",
+      "routineReadyLink": "Open in Mexerica",
+      "routineCodeTitle": "Routine notice code",
+      "routineCodeBody": "Use {code} to confirm your routine notice."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -253,6 +260,9 @@
       "signedOutBodyNone": "As conversas nele não rodam até você entrar de novo em Configurações → Computadores.",
       "signedOutBodyOne": "A conversa nele não roda até você entrar de novo em Configurações → Computadores.",
       "signedOutBodySome": "{count} conversas nele não rodam até você entrar de novo em Configurações → Computadores.",
+      "missingToolTitle": "Automação não executada",
+      "missingToolBody": "O computador está conectado, mas a ferramenta está indisponível.",
+      "noBoxSlotNotice": "{name} não rodou: o plano da equipe não permitiu ligar este computador naquela hora.",
       "triggerPausedTitle": "Gatilho pausado",
       "triggerPausedBody": "{name}: pausado depois de {count} falhas seguidas. {reason} Depois, ligue o gatilho de novo.",
       "gatePausedTitle": "Checagem antes de acordar pausada",
@@ -295,7 +305,11 @@
       "usageSpikeEstimate": "É uma estimativa, não uma cobrança. Se você usa assinatura, não paga esse valor.",
       "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro.",
       "replyCutNotice": "A resposta foi cortada porque chegou ao limite de tamanho.",
-      "replyCutContinue": "Continue a sua última resposta de onde ela foi cortada. Não repita o que já escreveu nem refaça nenhuma ação que já fez."
+      "replyCutContinue": "Continue a sua última resposta de onde ela foi cortada. Não repita o que já escreveu nem refaça nenhuma ação que já fez.",
+      "routineReadyTitle": "Sua rotina foi concluída",
+      "routineReadyLink": "Abrir no Mexerica",
+      "routineCodeTitle": "Código do aviso da rotina",
+      "routineCodeBody": "Use {code} para confirmar o aviso da rotina."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -306,6 +320,9 @@
       "signedOutBodyNone": "Las conversaciones en él no pueden ejecutarse hasta que inicies sesión de nuevo en Configuración → Computadoras.",
       "signedOutBodyOne": "La conversación en él no puede ejecutarse hasta que inicies sesión de nuevo en Configuración → Computadoras.",
       "signedOutBodySome": "{count} conversaciones en él no pueden ejecutarse hasta que inicies sesión de nuevo en Configuración → Computadoras.",
+      "missingToolTitle": "La automatización no se ejecutó",
+      "missingToolBody": "El ordenador está conectado, pero la herramienta no está disponible.",
+      "noBoxSlotNotice": "{name} no se ejecutó: el plan del equipo no permitió encender este ordenador en ese momento.",
       "triggerPausedTitle": "Activador pausado",
       "triggerPausedBody": "{name}: pausado después de {count} ejecuciones fallidas seguidas. {reason} Luego vuelve a activar el activador.",
       "gatePausedTitle": "Comprobación previa pausada",
@@ -348,7 +365,11 @@
       "usageSpikeEstimate": "Es una estimación, no un cobro. Si usas una suscripción, no pagas este importe.",
       "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por dinero.",
       "replyCutNotice": "La respuesta se cortó porque llegó al límite de tamaño.",
-      "replyCutContinue": "Continúa tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste."
+      "replyCutContinue": "Continúa tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste.",
+      "routineReadyTitle": "Tu rutina ha terminado",
+      "routineReadyLink": "Abrir en Mexerica",
+      "routineCodeTitle": "Código del aviso de rutina",
+      "routineCodeBody": "Usa {code} para confirmar el aviso de rutina."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -359,6 +380,9 @@
       "signedOutBodyNone": "Les conversations dessus ne peuvent pas fonctionner tant que tu ne le reconnectes pas dans Paramètres → Ordinateurs.",
       "signedOutBodyOne": "La conversation dessus ne peut pas fonctionner tant que tu ne le reconnectes pas dans Paramètres → Ordinateurs.",
       "signedOutBodySome": "{count} conversations dessus ne peuvent pas fonctionner tant que tu ne le reconnectes pas dans Paramètres → Ordinateurs.",
+      "missingToolTitle": "L’automatisation ne s’est pas exécutée",
+      "missingToolBody": "L’ordinateur est connecté, mais l’outil est indisponible.",
+      "noBoxSlotNotice": "{name} ne s’est pas exécuté : le forfait de l’équipe n’a pas permis d’allumer cet ordinateur à ce moment-là.",
       "triggerPausedTitle": "Déclencheur en pause",
       "triggerPausedBody": "{name} : mis en pause après {count} échecs consécutifs. {reason} Puis réactive le déclencheur.",
       "gatePausedTitle": "Vérification préalable en pause",
@@ -401,7 +425,11 @@
       "usageSpikeEstimate": "C’est une estimation, pas une facturation. Avec un abonnement, vous ne payez pas ce montant.",
       "usageSpikeVolume": "Comparé selon la quantité de texte lue et écrite par l’IA, pas selon l’argent.",
       "replyCutNotice": "La réponse a été coupée, car elle a atteint la limite de taille.",
-      "replyCutContinue": "Continue ta dernière réponse là où elle a été coupée. Ne répète pas ce que tu as déjà écrit et ne refais aucune action déjà effectuée."
+      "replyCutContinue": "Continue ta dernière réponse là où elle a été coupée. Ne répète pas ce que tu as déjà écrit et ne refais aucune action déjà effectuée.",
+      "routineReadyTitle": "Votre routine est terminée",
+      "routineReadyLink": "Ouvrir dans Mexerica",
+      "routineCodeTitle": "Code de notification de routine",
+      "routineCodeBody": "Utilisez {code} pour confirmer la notification de routine."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -412,6 +440,9 @@
       "signedOutBodyNone": "Percakapan di perangkat itu tidak dapat berjalan sampai kamu masuk lagi di Pengaturan → Komputer.",
       "signedOutBodyOne": "Percakapan di perangkat itu tidak dapat berjalan sampai kamu masuk lagi di Pengaturan → Komputer.",
       "signedOutBodySome": "{count} percakapan di perangkat itu tidak dapat berjalan sampai kamu masuk lagi di Pengaturan → Komputer.",
+      "missingToolTitle": "Otomatisasi tidak berjalan",
+      "missingToolBody": "Komputer terhubung, tetapi alat tidak tersedia.",
+      "noBoxSlotNotice": "{name} tidak berjalan: paket tim tidak memungkinkan komputer ini dinyalakan saat itu.",
       "triggerPausedTitle": "Pemicu dijeda",
       "triggerPausedBody": "{name}: dijeda setelah {count} kegagalan berturut-turut. {reason} Lalu aktifkan pemicu lagi.",
       "gatePausedTitle": "Pemeriksaan sebelum bangun dijeda",
@@ -454,7 +485,11 @@
       "usageSpikeEstimate": "Ini perkiraan, bukan tagihan. Jika Anda memakai langganan, Anda tidak membayar jumlah ini.",
       "usageSpikeVolume": "Dibandingkan dari banyaknya teks yang dibaca dan ditulis AI, bukan dari uang.",
       "replyCutNotice": "Jawaban terpotong karena mencapai batas panjang.",
-      "replyCutContinue": "Lanjutkan jawaban terakhirmu dari bagian yang terpotong. Jangan ulangi yang sudah kamu tulis atau tindakan yang sudah kamu lakukan."
+      "replyCutContinue": "Lanjutkan jawaban terakhirmu dari bagian yang terpotong. Jangan ulangi yang sudah kamu tulis atau tindakan yang sudah kamu lakukan.",
+      "routineReadyTitle": "Rutinitas Anda selesai",
+      "routineReadyLink": "Buka di Mexerica",
+      "routineCodeTitle": "Kode pemberitahuan rutinitas",
+      "routineCodeBody": "Gunakan {code} untuk mengonfirmasi pemberitahuan rutinitas."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -465,6 +500,9 @@
       "signedOutBodyNone": "設定 → コンピュータ から再度サインインするまで、上の会話は実行できません。",
       "signedOutBodyOne": "設定 → コンピュータ から再度サインインするまで、会話は実行できません。",
       "signedOutBodySome": "{count} 件の会話は、設定 → コンピュータ から再度サインインするまで実行できません。",
+      "missingToolTitle": "自動化は実行されませんでした",
+      "missingToolBody": "コンピュータは接続されていますが、ツールは利用できません。",
+      "noBoxSlotNotice": "{name} は実行されませんでした。その時点では、チームのプランでこのコンピュータを起動できませんでした。",
       "triggerPausedTitle": "トリガーを一時停止しました",
       "triggerPausedBody": "{name}: {count} 回連続で失敗したため一時停止しました。{reason} その後、トリガーを再度オンにしてください。",
       "gatePausedTitle": "起動前チェックを一時停止しました",
@@ -507,7 +545,11 @@
       "usageSpikeEstimate": "これは目安であり、請求ではありません。サブスクリプションをご利用の場合、この金額を支払うことはありません。",
       "usageSpikeVolume": "金額ではなく、AI が読み書きした文章の量で比べています。",
       "replyCutNotice": "回答が長さの上限に達したため、途中で切れました。",
-      "replyCutContinue": "前回の回答を、途中で切れたところから続けてください。すでに書いた内容を繰り返したり、すでに実行した操作をやり直したりしないでください。"
+      "replyCutContinue": "前回の回答を、途中で切れたところから続けてください。すでに書いた内容を繰り返したり、すでに実行した操作をやり直したりしないでください。",
+      "routineReadyTitle": "ルーチンが完了しました",
+      "routineReadyLink": "Mexericaで開く",
+      "routineCodeTitle": "ルーチン通知の確認コード",
+      "routineCodeBody": "コード {code} を入力して通知を確認してください。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -518,6 +560,9 @@
       "signedOutBodyNone": "설정 → 컴퓨터에서 다시 로그인하기 전까지 대화가 실행되지 않습니다.",
       "signedOutBodyOne": "설정 → 컴퓨터에서 다시 로그인하기 전까지 대화가 실행되지 않습니다.",
       "signedOutBodySome": "대화 {count}개가 설정 → 컴퓨터에서 다시 로그인하기 전까지 실행되지 않습니다.",
+      "missingToolTitle": "자동화가 실행되지 않았습니다",
+      "missingToolBody": "컴퓨터가 연결되어 있지만 도구를 사용할 수 없습니다.",
+      "noBoxSlotNotice": "{name}: 실행되지 않았습니다. 당시 팀 요금제로는 이 컴퓨터를 켤 수 없었습니다.",
       "triggerPausedTitle": "트리거가 일시 중지됨",
       "triggerPausedBody": "{name}: {count}회 연속 실패하여 일시 중지되었습니다. {reason} 그런 다음 트리거를 다시 켜세요.",
       "gatePausedTitle": "실행 전 확인이 일시 중지됨",
@@ -560,7 +605,11 @@
       "usageSpikeEstimate": "예상 금액이며 청구가 아닙니다. 구독을 사용 중이라면 이 금액을 내지 않습니다.",
       "usageSpikeVolume": "금액이 아니라 AI가 읽고 쓴 글의 양으로 비교했습니다.",
       "replyCutNotice": "답변이 길이 제한에 도달해 중간에 잘렸습니다.",
-      "replyCutContinue": "마지막 답변을 잘린 부분부터 이어서 써 주세요. 이미 쓴 내용을 반복하거나 이미 한 작업을 다시 하지 마세요."
+      "replyCutContinue": "마지막 답변을 잘린 부분부터 이어서 써 주세요. 이미 쓴 내용을 반복하거나 이미 한 작업을 다시 하지 마세요.",
+      "routineReadyTitle": "루틴이 완료되었습니다",
+      "routineReadyLink": "Mexerica에서 열기",
+      "routineCodeTitle": "루틴 알림 인증 코드",
+      "routineCodeBody": "루틴 알림을 확인하려면 {code}를 입력하세요."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -571,6 +620,9 @@
       "signedOutBodyNone": "แชทบนเครื่องนี้รันไม่ได้จนกว่าคุณจะเข้าสู่ระบบอีกครั้งใน การตั้งค่า → คอมพิวเตอร์",
       "signedOutBodyOne": "แชทบนเครื่องนี้รันไม่ได้จนกว่าคุณจะเข้าสู่ระบบอีกครั้งใน การตั้งค่า → คอมพิวเตอร์",
       "signedOutBodySome": "แชท {count} รายการบนเครื่องนี้รันไม่ได้จนกว่าคุณจะเข้าสู่ระบบอีกครั้งใน การตั้งค่า → คอมพิวเตอร์",
+      "missingToolTitle": "ระบบอัตโนมัติไม่ได้ทำงาน",
+      "missingToolBody": "คอมพิวเตอร์เชื่อมต่ออยู่ แต่เครื่องมือไม่พร้อมใช้งาน",
+      "noBoxSlotNotice": "{name} ไม่ได้ทำงาน: แพ็กเกจของทีมไม่สามารถเปิดคอมพิวเตอร์เครื่องนี้ได้ในเวลานั้น",
       "triggerPausedTitle": "ทริกเกอร์หยุดชั่วคราว",
       "triggerPausedBody": "{name}: หยุดชั่วคราวหลังล้มเหลวติดต่อกัน {count} ครั้ง {reason} จากนั้นเปิดทริกเกอร์อีกครั้ง",
       "gatePausedTitle": "การตรวจสอบก่อนปลุกหยุดชั่วคราว",
@@ -613,7 +665,11 @@
       "usageSpikeEstimate": "นี่เป็นค่าประมาณ ไม่ใช่การเรียกเก็บเงิน หากคุณใช้แบบสมัครสมาชิก คุณไม่ต้องจ่ายจำนวนนี้",
       "usageSpikeVolume": "เทียบจากปริมาณข้อความที่ AI อ่านและเขียน ไม่ใช่จากจำนวนเงิน",
       "replyCutNotice": "คำตอบถูกตัดเพราะยาวถึงขีดจำกัด",
-      "replyCutContinue": "เขียนคำตอบล่าสุดต่อจากจุดที่ถูกตัด อย่าเขียนซ้ำสิ่งที่เขียนไปแล้ว และอย่าทำการกระทำที่ทำไปแล้วซ้ำอีก"
+      "replyCutContinue": "เขียนคำตอบล่าสุดต่อจากจุดที่ถูกตัด อย่าเขียนซ้ำสิ่งที่เขียนไปแล้ว และอย่าทำการกระทำที่ทำไปแล้วซ้ำอีก",
+      "routineReadyTitle": "กิจวัตรของคุณเสร็จแล้ว",
+      "routineReadyLink": "เปิดใน Mexerica",
+      "routineCodeTitle": "รหัสยืนยันการแจ้งเตือน",
+      "routineCodeBody": "ใช้รหัส {code} เพื่อยืนยันการแจ้งเตือนกิจวัตร"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -624,6 +680,9 @@
       "signedOutBodyNone": "在 设置 → 电脑 中重新登录之前，上面的对话无法运行。",
       "signedOutBodyOne": "在 设置 → 电脑 中重新登录之前，其中的对话无法运行。",
       "signedOutBodySome": "{count} 个对话在 设置 → 电脑 中重新登录之前无法运行。",
+      "missingToolTitle": "自动化未运行",
+      "missingToolBody": "电脑已连接，但工具不可用。",
+      "noBoxSlotNotice": "{name} 未运行：当时团队套餐无法启动这台电脑。",
       "triggerPausedTitle": "触发器已暂停",
       "triggerPausedBody": "{name}：已连续失败 {count} 次后暂停。{reason} 然后重新开启触发器。",
       "gatePausedTitle": "唤醒前检查已暂停",
@@ -666,7 +725,11 @@
       "usageSpikeEstimate": "这是估算，不是收费。如果你使用订阅，则无需支付这笔金额。",
       "usageSpikeVolume": "按 AI 读写的文字量比较，而不是按金额。",
       "replyCutNotice": "回答达到长度上限，被截断了。",
-      "replyCutContinue": "请从被截断的地方继续你的上一条回答。不要重复已经写过的内容，也不要重做已经完成的操作。"
+      "replyCutContinue": "请从被截断的地方继续你的上一条回答。不要重复已经写过的内容，也不要重做已经完成的操作。",
+      "routineReadyTitle": "你的自动化例程已完成",
+      "routineReadyLink": "在 Mexerica 中打开",
+      "routineCodeTitle": "例程通知验证码",
+      "routineCodeBody": "使用 {code} 确认例程通知。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -677,6 +740,9 @@
       "signedOutBodyNone": "在 設定 → 電腦 中重新登入之前，上面的對話無法執行。",
       "signedOutBodyOne": "在 設定 → 電腦 中重新登入之前，其中的對話無法執行。",
       "signedOutBodySome": "{count} 個對話在 設定 → 電腦 中重新登入之前無法執行。",
+      "missingToolTitle": "自動化未執行",
+      "missingToolBody": "電腦已連線，但工具無法使用。",
+      "noBoxSlotNotice": "{name} 未執行：當時團隊方案無法啟動這台電腦。",
       "triggerPausedTitle": "觸發器已暫停",
       "triggerPausedBody": "{name}：已連續失敗 {count} 次後暫停。{reason} 然後重新開啟觸發器。",
       "gatePausedTitle": "喚醒前檢查已暫停",
@@ -719,7 +785,11 @@
       "usageSpikeEstimate": "這是估算，不是收費。如果你使用訂閱，則不需支付這筆金額。",
       "usageSpikeVolume": "依 AI 讀寫的文字量比較，而不是依金額。",
       "replyCutNotice": "回答達到長度上限，被截斷了。",
-      "replyCutContinue": "請從被截斷的地方繼續你的上一則回答。不要重複已經寫過的內容，也不要重做已經完成的操作。"
+      "replyCutContinue": "請從被截斷的地方繼續你的上一則回答。不要重複已經寫過的內容，也不要重做已經完成的操作。",
+      "routineReadyTitle": "你的自動化例程已完成",
+      "routineReadyLink": "在 Mexerica 中開啟",
+      "routineCodeTitle": "例程通知驗證碼",
+      "routineCodeBody": "使用 {code} 確認例程通知。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -730,6 +800,9 @@
       "signedOutBodyNone": "As conversas neste dispositivo não correm até iniciares sessão novamente na página de computadores.",
       "signedOutBodyOne": "1 conversa neste dispositivo não corre até iniciares sessão novamente na página de computadores.",
       "signedOutBodySome": "{count} conversas neste dispositivo não correm até iniciares sessão novamente na página de computadores.",
+      "missingToolTitle": "A automatização não foi executada",
+      "missingToolBody": "O computador está ligado, mas a ferramenta está indisponível.",
+      "noBoxSlotNotice": "{name} não foi executado: o plano da equipa não permitiu ligar este computador nessa altura.",
       "triggerPausedTitle": "Gatilho em pausa",
       "triggerPausedBody": "{name}: em pausa após {count} falhas seguidas. {reason} Depois, volta a ativar o gatilho.",
       "gatePausedTitle": "Verificação antes de acordar em pausa",
@@ -772,7 +845,11 @@
       "usageSpikeEstimate": "É uma estimativa, não uma cobrança. Se usa uma subscrição, não paga este valor.",
       "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro.",
       "replyCutNotice": "A resposta foi cortada porque atingiu o limite de tamanho.",
-      "replyCutContinue": "Continua a tua última resposta a partir do ponto em que foi cortada. Não repitas o que já escreveste nem refaças nenhuma ação que já fizeste."
+      "replyCutContinue": "Continua a tua última resposta a partir do ponto em que foi cortada. Não repitas o que já escreveste nem refaças nenhuma ação que já fizeste.",
+      "routineReadyTitle": "A sua rotina foi concluída",
+      "routineReadyLink": "Abrir no Mexerica",
+      "routineCodeTitle": "Código do aviso da rotina",
+      "routineCodeBody": "Use {code} para confirmar o aviso da rotina."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -783,6 +860,9 @@
       "signedOutBodyNone": "Las conversaciones ahí no funcionan hasta que vuelvas a iniciar sesión desde la página de computadoras.",
       "signedOutBodyOne": "1 conversación ahí no funciona hasta que vuelvas a iniciar sesión desde la página de computadoras.",
       "signedOutBodySome": "{count} conversaciones ahí no funcionan hasta que vuelvas a iniciar sesión desde la página de computadoras.",
+      "missingToolTitle": "La automatización no se ejecutó",
+      "missingToolBody": "La computadora está conectada, pero la herramienta no está disponible.",
+      "noBoxSlotNotice": "{name} no se ejecutó: el plan del equipo no permitió encender esta computadora en ese momento.",
       "triggerPausedTitle": "Disparador en pausa",
       "triggerPausedBody": "{name}: en pausa después de {count} fallas seguidas. {reason} Después volvé a activar el disparador.",
       "gatePausedTitle": "Comprobación previa en pausa",
@@ -825,7 +905,11 @@
       "usageSpikeEstimate": "Es una estimación, no un cobro. Si usás una suscripción, no pagás este monto.",
       "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por plata.",
       "replyCutNotice": "La respuesta se cortó porque llegó al límite de tamaño.",
-      "replyCutContinue": "Continuá tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste."
+      "replyCutContinue": "Continuá tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste.",
+      "routineReadyTitle": "Tu rutina terminó",
+      "routineReadyLink": "Abrir en Mexerica",
+      "routineCodeTitle": "Código del aviso de rutina",
+      "routineCodeBody": "Usá {code} para confirmar el aviso de rutina."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -836,6 +920,9 @@
       "signedOutBodyNone": "Le conversazioni qui non partono finché non accedi di nuovo dalla pagina dei computer.",
       "signedOutBodyOne": "1 conversazione qui non parte finché non accedi di nuovo dalla pagina dei computer.",
       "signedOutBodySome": "{count} conversazioni qui non partono finché non accedi di nuovo dalla pagina dei computer.",
+      "missingToolTitle": "Automazione non eseguita",
+      "missingToolBody": "Il computer è connesso, ma lo strumento non è disponibile.",
+      "noBoxSlotNotice": "{name} non è stato eseguito: il piano del team non ha permesso di accendere questo computer in quel momento.",
       "triggerPausedTitle": "Trigger in pausa",
       "triggerPausedBody": "{name}: in pausa dopo {count} errori di fila. {reason} Poi riattiva il trigger.",
       "gatePausedTitle": "Controllo prima del risveglio in pausa",
@@ -878,7 +965,11 @@
       "usageSpikeEstimate": "È una stima, non un addebito. Se usi un abbonamento, non paghi questo importo.",
       "usageSpikeVolume": "Confronto basato sulla quantità di testo letta e scritta dall’IA, non sul denaro.",
       "replyCutNotice": "La risposta è stata tagliata perché ha raggiunto il limite di lunghezza.",
-      "replyCutContinue": "Continua la tua ultima risposta dal punto in cui è stata tagliata. Non ripetere ciò che hai già scritto e non rifare azioni già eseguite."
+      "replyCutContinue": "Continua la tua ultima risposta dal punto in cui è stata tagliata. Non ripetere ciò che hai già scritto e non rifare azioni già eseguite.",
+      "routineReadyTitle": "La tua routine è terminata",
+      "routineReadyLink": "Apri in Mexerica",
+      "routineCodeTitle": "Codice di notifica della routine",
+      "routineCodeBody": "Usa {code} per confermare la notifica della routine."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -889,6 +980,9 @@
       "signedOutBodyNone": "Gespräche darauf laufen nicht, bis du dich auf der Computer-Seite neu anmeldest.",
       "signedOutBodyOne": "1 Gespräch darauf läuft nicht, bis du dich auf der Computer-Seite neu anmeldest.",
       "signedOutBodySome": "{count} Gespräche darauf laufen nicht, bis du dich auf der Computer-Seite neu anmeldest.",
+      "missingToolTitle": "Automatisierung nicht ausgeführt",
+      "missingToolBody": "Der Computer ist verbunden, aber das Werkzeug ist nicht verfügbar.",
+      "noBoxSlotNotice": "{name} lief nicht: Der Tarif des Teams ließ das Einschalten dieses Computers zu dem Zeitpunkt nicht zu.",
       "triggerPausedTitle": "Auslöser pausiert",
       "triggerPausedBody": "{name}: pausiert nach {count} Fehlern in Folge. {reason} Schalte den Auslöser danach wieder ein.",
       "gatePausedTitle": "Prüfung vor dem Aufwecken pausiert",
@@ -931,7 +1025,11 @@
       "usageSpikeEstimate": "Das ist eine Schätzung, keine Abbuchung. Mit einem Abo zahlst du diesen Betrag nicht.",
       "usageSpikeVolume": "Verglichen wird die Textmenge, die die KI gelesen und geschrieben hat, nicht der Geldbetrag.",
       "replyCutNotice": "Die Antwort wurde abgeschnitten, weil sie die Längengrenze erreicht hat.",
-      "replyCutContinue": "Setze deine letzte Antwort dort fort, wo sie abgeschnitten wurde. Wiederhole nicht, was du schon geschrieben hast, und führe keine bereits erledigte Aktion noch einmal aus."
+      "replyCutContinue": "Setze deine letzte Antwort dort fort, wo sie abgeschnitten wurde. Wiederhole nicht, was du schon geschrieben hast, und führe keine bereits erledigte Aktion noch einmal aus.",
+      "routineReadyTitle": "Deine Routine ist abgeschlossen",
+      "routineReadyLink": "In Mexerica öffnen",
+      "routineCodeTitle": "Code für Routinebenachrichtigungen",
+      "routineCodeBody": "Bestätige die Routinebenachrichtigung mit {code}."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -942,6 +1040,9 @@
       "signedOutBodyNone": "Rozmowy na nim nie ruszą, dopóki nie zalogujesz się ponownie na stronie komputerów.",
       "signedOutBodyOne": "1 rozmowa na nim nie ruszy, dopóki nie zalogujesz się ponownie na stronie komputerów.",
       "signedOutBodySome": "{count} rozmów na nim nie ruszy, dopóki nie zalogujesz się ponownie na stronie komputerów.",
+      "missingToolTitle": "Automatyzacja nie została uruchomiona",
+      "missingToolBody": "Komputer jest połączony, ale narzędzie jest niedostępne.",
+      "noBoxSlotNotice": "{name}: nie uruchomiono, bo plan zespołu nie pozwolił wtedy włączyć tego komputera.",
       "triggerPausedTitle": "Wyzwalacz wstrzymany",
       "triggerPausedBody": "{name}: wstrzymany po {count} nieudanych uruchomieniach z rzędu. {reason} Potem włącz wyzwalacz ponownie.",
       "gatePausedTitle": "Sprawdzenie przed wybudzeniem wstrzymane",
@@ -984,7 +1085,11 @@
       "usageSpikeEstimate": "To szacunek, a nie opłata. Jeśli korzystasz z subskrypcji, nie płacisz tej kwoty.",
       "usageSpikeVolume": "Porównanie według ilości tekstu przeczytanego i napisanego przez AI, a nie według pieniędzy.",
       "replyCutNotice": "Odpowiedź została ucięta, bo osiągnęła limit długości.",
-      "replyCutContinue": "Kontynuuj ostatnią odpowiedź od miejsca, w którym została ucięta. Nie powtarzaj tego, co już zostało napisane, ani nie wykonuj ponownie żadnych wykonanych działań."
+      "replyCutContinue": "Kontynuuj ostatnią odpowiedź od miejsca, w którym została ucięta. Nie powtarzaj tego, co już zostało napisane, ani nie wykonuj ponownie żadnych wykonanych działań.",
+      "routineReadyTitle": "Twoja rutyna została zakończona",
+      "routineReadyLink": "Otwórz w Mexerica",
+      "routineCodeTitle": "Kod powiadomienia o rutynie",
+      "routineCodeBody": "Użyj kodu {code}, aby potwierdzić powiadomienie."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -995,6 +1100,9 @@
       "signedOutBodyNone": "Чаты на нём не работают, пока ты снова не войдёшь на странице компьютеров.",
       "signedOutBodyOne": "1 чат на нём не работает, пока ты снова не войдёшь на странице компьютеров.",
       "signedOutBodySome": "{count} чатов на нём не работают, пока ты снова не войдёшь на странице компьютеров.",
+      "missingToolTitle": "Автоматизация не запущена",
+      "missingToolBody": "Компьютер подключён, но инструмент недоступен.",
+      "noBoxSlotNotice": "{name}: запуск не выполнен. Тариф команды не позволил включить этот компьютер в тот момент.",
       "triggerPausedTitle": "Триггер на паузе",
       "triggerPausedBody": "{name}: поставлен на паузу после {count} ошибок подряд. {reason} Потом включи триггер снова.",
       "gatePausedTitle": "Проверка перед пробуждением на паузе",
@@ -1037,7 +1145,11 @@
       "usageSpikeEstimate": "Это оценка, а не списание. Если у вас подписка, вы не платите эту сумму.",
       "usageSpikeVolume": "Сравнение по объёму текста, который ИИ прочитал и написал, а не по деньгам.",
       "replyCutNotice": "Ответ обрезан, потому что достиг предела длины.",
-      "replyCutContinue": "Продолжи свой последний ответ с того места, где он оборвался. Не повторяй уже написанное и не выполняй заново уже сделанные действия."
+      "replyCutContinue": "Продолжи свой последний ответ с того места, где он оборвался. Не повторяй уже написанное и не выполняй заново уже сделанные действия.",
+      "routineReadyTitle": "Ваша процедура завершена",
+      "routineReadyLink": "Открыть в Mexerica",
+      "routineCodeTitle": "Код уведомления о процедуре",
+      "routineCodeBody": "Введите код {code}, чтобы подтвердить уведомление."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -1048,6 +1160,9 @@
       "signedOutBodyNone": "Чати на ньому не працюють, доки ти знову не ввійдеш на сторінці комп’ютерів.",
       "signedOutBodyOne": "1 чат на ньому не працює, доки ти знову не ввійдеш на сторінці комп’ютерів.",
       "signedOutBodySome": "{count} чатів на ньому не працюють, доки ти знову не ввійдеш на сторінці комп’ютерів.",
+      "missingToolTitle": "Автоматизацію не запущено",
+      "missingToolBody": "Комп’ютер підключено, але інструмент недоступний.",
+      "noBoxSlotNotice": "{name}: запуск не виконано. Тариф команди не дозволив увімкнути цей комп’ютер у той момент.",
       "triggerPausedTitle": "Тригер на паузі",
       "triggerPausedBody": "{name}: поставлено на паузу після {count} помилок поспіль. {reason} Потім увімкни тригер знову.",
       "gatePausedTitle": "Перевірку перед пробудженням призупинено",
@@ -1090,7 +1205,11 @@
       "usageSpikeEstimate": "Це оцінка, а не списання. Якщо у вас підписка, ви не платите цю суму.",
       "usageSpikeVolume": "Порівняння за обсягом тексту, який ШІ прочитав і написав, а не за грошима.",
       "replyCutNotice": "Відповідь обрізано, бо вона досягла межі довжини.",
-      "replyCutContinue": "Продовж свою останню відповідь із місця, де вона обірвалася. Не повторюй уже написане й не виконуй знову вже зроблені дії."
+      "replyCutContinue": "Продовж свою останню відповідь із місця, де вона обірвалася. Не повторюй уже написане й не виконуй знову вже зроблені дії.",
+      "routineReadyTitle": "Вашу процедуру завершено",
+      "routineReadyLink": "Відкрити в Mexerica",
+      "routineCodeTitle": "Код сповіщення про процедуру",
+      "routineCodeBody": "Введіть код {code}, щоб підтвердити сповіщення."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -1101,6 +1220,9 @@
       "signedOutBodyNone": "जब तक आप कंप्यूटर पेज से दोबारा साइन इन नहीं करते, इस पर बातचीत नहीं चलेगी।",
       "signedOutBodyOne": "जब तक आप कंप्यूटर पेज से दोबारा साइन इन नहीं करते, इस पर 1 बातचीत नहीं चलेगी।",
       "signedOutBodySome": "जब तक आप कंप्यूटर पेज से दोबारा साइन इन नहीं करते, इस पर {count} बातचीत नहीं चलेंगी।",
+      "missingToolTitle": "ऑटोमेशन नहीं चला",
+      "missingToolBody": "कंप्यूटर जुड़ा है, लेकिन टूल उपलब्ध नहीं है।",
+      "noBoxSlotNotice": "{name} नहीं चला: उस समय टीम के प्लान से यह कंप्यूटर चालू नहीं हो सका।",
       "triggerPausedTitle": "ट्रिगर रोका गया",
       "triggerPausedBody": "{name}: लगातार {count} बार फेल होने के बाद रोका गया। {reason} फिर ट्रिगर दोबारा चालू करें।",
       "gatePausedTitle": "जगाने से पहले की जाँच रोकी गई",
@@ -1143,7 +1265,11 @@
       "usageSpikeEstimate": "यह अनुमान है, कोई शुल्क नहीं। अगर आप सब्सक्रिप्शन इस्तेमाल करते हैं, तो आप यह रकम नहीं देते।",
       "usageSpikeVolume": "तुलना AI के पढ़े और लिखे टेक्स्ट की मात्रा से है, पैसे से नहीं।",
       "replyCutNotice": "जवाब लंबाई की सीमा तक पहुँच गया, इसलिए बीच में कट गया।",
-      "replyCutContinue": "अपना पिछला जवाब वहीं से जारी रखें जहाँ वह कटा था। जो लिख चुके हैं उसे न दोहराएँ और जो काम कर चुके हैं उसे फिर से न करें।"
+      "replyCutContinue": "अपना पिछला जवाब वहीं से जारी रखें जहाँ वह कटा था। जो लिख चुके हैं उसे न दोहराएँ और जो काम कर चुके हैं उसे फिर से न करें।",
+      "routineReadyTitle": "आपकी रूटीन पूरी हो गई है",
+      "routineReadyLink": "Mexerica में खोलें",
+      "routineCodeTitle": "रूटीन सूचना का कोड",
+      "routineCodeBody": "रूटीन सूचना की पुष्टि के लिए {code} डालें।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -1154,6 +1280,9 @@
       "signedOutBodyNone": "কম্পিউটার পেজ থেকে আবার সাইন ইন না করা পর্যন্ত এতে কথোপকথন চলবে না।",
       "signedOutBodyOne": "কম্পিউটার পেজ থেকে আবার সাইন ইন না করা পর্যন্ত এতে 1টি কথোপকথন চলবে না।",
       "signedOutBodySome": "কম্পিউটার পেজ থেকে আবার সাইন ইন না করা পর্যন্ত এতে {count}টি কথোপকথন চলবে না।",
+      "missingToolTitle": "অটোমেশন চলেনি",
+      "missingToolBody": "কম্পিউটার সংযুক্ত আছে, কিন্তু টুলটি পাওয়া যাচ্ছে না।",
+      "noBoxSlotNotice": "{name} চলেনি: সেই সময়ে টিমের প্ল্যানে এই কম্পিউটারটি চালু করা যায়নি।",
       "triggerPausedTitle": "ট্রিগার বিরত রাখা হয়েছে",
       "triggerPausedBody": "{name}: পরপর {count} বার ব্যর্থ হওয়ার পর থামানো হয়েছে। {reason} তারপর ট্রিগারটি আবার চালু করুন।",
       "gatePausedTitle": "জাগানোর আগের পরীক্ষা বিরত রাখা হয়েছে",
@@ -1196,7 +1325,11 @@
       "usageSpikeEstimate": "এটি একটি অনুমান, কোনো চার্জ নয়। আপনি সাবস্ক্রিপশন ব্যবহার করলে এই টাকা দিতে হয় না।",
       "usageSpikeVolume": "তুলনা করা হয়েছে AI কতটা লেখা পড়েছে ও লিখেছে তা দিয়ে, টাকা দিয়ে নয়।",
       "replyCutNotice": "উত্তরটি দৈর্ঘ্যের সীমায় পৌঁছে মাঝপথে কেটে গেছে।",
-      "replyCutContinue": "আপনার শেষ উত্তরটি যেখানে কেটে গেছে সেখান থেকে চালিয়ে যান। যা লিখেছেন তা আবার লিখবেন না এবং যে কাজ করা হয়ে গেছে তা আবার করবেন না।"
+      "replyCutContinue": "আপনার শেষ উত্তরটি যেখানে কেটে গেছে সেখান থেকে চালিয়ে যান। যা লিখেছেন তা আবার লিখবেন না এবং যে কাজ করা হয়ে গেছে তা আবার করবেন না।",
+      "routineReadyTitle": "আপনার রুটিন শেষ হয়েছে",
+      "routineReadyLink": "Mexerica-তে খুলুন",
+      "routineCodeTitle": "রুটিন বিজ্ঞপ্তির কোড",
+      "routineCodeBody": "রুটিন বিজ্ঞপ্তি নিশ্চিত করতে {code} ব্যবহার করুন।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1207,6 +1340,9 @@
       "signedOutBodyNone": "کمپیوٹر پیج سے دوبارہ سائن ان ہونے تک اس پر گفتگو نہیں چلے گی۔",
       "signedOutBodyOne": "کمپیوٹر پیج سے دوبارہ سائن ان ہونے تک اس پر 1 گفتگو نہیں چلے گی۔",
       "signedOutBodySome": "کمپیوٹر پیج سے دوبارہ سائن ان ہونے تک اس پر {count} گفتگو نہیں چلیں گی۔",
+      "missingToolTitle": "آٹومیشن نہیں چلی",
+      "missingToolBody": "کمپیوٹر منسلک ہے، لیکن ٹول دستیاب نہیں ہے۔",
+      "noBoxSlotNotice": "{name} نہیں چلا: اس وقت ٹیم کے پلان سے یہ کمپیوٹر آن نہیں ہو سکا۔",
       "triggerPausedTitle": "ٹرگر روک دیا گیا",
       "triggerPausedBody": "{name}: مسلسل {count} بار ناکامی کے بعد روک دیا گیا۔ {reason} پھر ٹرگر کو دوبارہ آن کریں۔",
       "gatePausedTitle": "جگانے سے پہلے کی جانچ روک دی گئی",
@@ -1249,7 +1385,11 @@
       "usageSpikeEstimate": "یہ اندازہ ہے، کوئی چارج نہیں۔ اگر آپ سبسکرپشن استعمال کرتے ہیں تو آپ یہ رقم ادا نہیں کرتے۔",
       "usageSpikeVolume": "موازنہ اس متن کی مقدار سے ہے جو AI نے پڑھا اور لکھا، پیسوں سے نہیں۔",
       "replyCutNotice": "جواب لمبائی کی حد تک پہنچنے کی وجہ سے بیچ میں کٹ گیا۔",
-      "replyCutContinue": "اپنا پچھلا جواب وہیں سے جاری رکھیں جہاں وہ کٹا تھا۔ جو لکھ چکے ہیں اسے نہ دہرائیں اور جو کام کر چکے ہیں اسے دوبارہ نہ کریں۔"
+      "replyCutContinue": "اپنا پچھلا جواب وہیں سے جاری رکھیں جہاں وہ کٹا تھا۔ جو لکھ چکے ہیں اسے نہ دہرائیں اور جو کام کر چکے ہیں اسے دوبارہ نہ کریں۔",
+      "routineReadyTitle": "آپ کا معمول مکمل ہو گیا",
+      "routineReadyLink": "Mexerica میں کھولیں",
+      "routineCodeTitle": "معمول کی اطلاع کا کوڈ",
+      "routineCodeBody": "معمول کی اطلاع کی تصدیق کے لیے {code} درج کریں۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1260,6 +1400,9 @@
       "signedOutBodyNone": "Umi ñemongeta ipype ndoikói eike jey peve computadora kuatiaroguégui.",
       "signedOutBodyOne": "1 ñemongeta ipype ndoikói eike jey peve computadora kuatiaroguégui.",
       "signedOutBodySome": "{count} ñemongeta ipype ndoikói eike jey peve computadora kuatiaroguégui.",
+      "missingToolTitle": "Pe tembiapo ijeheguíva ndoikói",
+      "missingToolBody": "Pe komputadóra oñembojoaju, hákatu ndaikatúi ojeporu pe tembiporu.",
+      "noBoxSlotNotice": "{name} noñemongu’éi: equipo plan ndohejái oñemyendy ko komputadóra upe jave.",
       "triggerPausedTitle": "Trigger opyta sapy’a",
       "triggerPausedBody": "{name}: opyta {count} jey ndoikói rire. {reason} Upéi emyendy jey pe trigger.",
       "gatePausedTitle": "Jehechajey ñepyrũ mboyve opyta sapy’a",
@@ -1302,7 +1445,11 @@
       "usageSpikeEstimate": "Kóva peteĩ ñemoha’ãnga, ndaha’éi cobro. Reipurúramo suscripción, nderehepyme’ẽi ko monto.",
       "usageSpikeVolume": "Oñembojoja mboy jehaipy IA omoñe’ẽ ha ohaíva rupive, ndaha’éi pirapire rupive.",
       "replyCutNotice": "Pe ñembohovái oñekytĩ ohupytýgui tuichakue rekopyahu.",
-      "replyCutContinue": "Emboguata ne ñembohovái paha oñekytĩ haguégui. Ani erejevy rehai pe rehaíma va’ekue ha ani rejapo jey pe rejapóma va’ekue."
+      "replyCutContinue": "Emboguata ne ñembohovái paha oñekytĩ haguégui. Ani erejevy rehai pe rehaíma va’ekue ha ani rejapo jey pe rejapóma va’ekue.",
+      "routineReadyTitle": "Opa ne tembiapo",
+      "routineReadyLink": "Eipe’a Mexerica-pe",
+      "routineCodeTitle": "Código marandurã",
+      "routineCodeBody": "Eiporu {code} emoneĩ hag̃ua marandu."
     }
   }
 }

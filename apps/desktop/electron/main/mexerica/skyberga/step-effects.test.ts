@@ -70,6 +70,48 @@ test('the same request cannot restart a cancelled send with a new work id', asyn
   assert.deepEqual(mac.sent, ['message:Ticket'])
 })
 
+for (const confirmed of [true, false]) {
+  test(`the countdown counts a repeated ${confirmed ? 'confirmed' : 'uncertain'} delivery only once`, async () => {
+    const { run, mac, hold } = await rig((desktop) => {
+      if (!confirmed)
+        desktop.windows.Messenger!.controls[1]!.press = () => desktop.sent.push('attempt')
+    })
+    const counts = new Map<string, number>()
+
+    hold.subscribe((notice) => {
+      if (notice) counts.set(notice.id, notice.count)
+    })
+    const result = await run([...send, ...send.slice(1)])
+
+    assert.deepEqual([...counts.values()], [1])
+    assert.equal(result?.status, 'uncertain')
+    assert.equal((await run(send))?.steps.at(-1)?.reason, 'already_handled')
+    assert.deepEqual(mac.sent, [confirmed ? 'message:Ticket' : 'attempt'])
+  })
+}
+
+test('a shortcut that depends on the current app gets its own countdown', async () => {
+  const { run, mac, hold } = await rig((desktop) => {
+    const chat = desktop.windows.Messenger!
+
+    chat.key = (now) => chat.controls[1]!.press!(now)
+  })
+  const counts = new Map<string, number>()
+
+  hold.subscribe((notice) => {
+    if (notice) counts.set(notice.id, notice.count)
+  })
+  const result = await run([
+    ...send,
+    { ...send[1], text: 'Second ticket' },
+    { action: 'keys', keys: 'cmd+shift+d', to: 'Bia' },
+  ])
+
+  assert.equal(result?.status, 'done')
+  assert.deepEqual([...counts.values()], [1, 1])
+  assert.deepEqual(mac.sent, ['message:Ticket', 'message:Second ticket'])
+})
+
 for (const cancelled of [true, false]) {
   test(`writing in another app cannot revive a ${cancelled ? 'cancelled' : 'doubtful'} delivery`, async () => {
     const { run, mac, hold } = await rig((desktop) => {

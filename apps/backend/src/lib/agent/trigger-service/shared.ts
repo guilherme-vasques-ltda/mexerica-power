@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
+import { reserveView } from '@/mexerica/reserve-policy'
 import { newsOnlyFields } from '@/mexerica/news-only/view'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
@@ -21,7 +22,6 @@ import type {
   TriggerType,
   WebhookAuthMode,
 } from '../trigger-db'
-
 import type { NotifyMode } from '@/mexerica/news-only/mode'
 
 /** Who is performing a trigger mutation, and on whose behalf. */
@@ -45,11 +45,14 @@ export type CreateTriggerInput = {
   timeoutSeconds?: number
   stopPoints?: string[]
   itemJobs?: boolean
+  requireQuote?: boolean
   notifyMode?: NotifyMode
+  reserve?: Exclude<AgentTrigger['reserve'], undefined>
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
   enabled?: boolean
+  packageConnections?: string[]
   /** Webhook flood guard: min seconds between runs (default from config; 0 disables). */
   minIntervalSeconds?: number
   payloadFilters?: unknown
@@ -80,7 +83,9 @@ export type UpdateTriggerPatch = {
   /** An empty list removes the points. */
   stopPoints?: string[]
   itemJobs?: boolean
+  requireQuote?: boolean
   notifyMode?: NotifyMode
+  reserve?: Exclude<AgentTrigger['reserve'], undefined>
   /** An empty list removes the rules. */
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
@@ -187,6 +192,7 @@ export type SerializeTriggerOptions = {
   exposePrecheckUrl?: boolean
   /** Mexerica (MEP-1574): the owner's own view shows what a check by reads watches. */
   exposeReadsGate?: boolean
+  readableNewsDestinations?: ReadonlyMap<string, string>
 }
 
 export function serializeTrigger(
@@ -197,15 +203,26 @@ export function serializeTrigger(
   const exposePrecheckUrl =
     typeof options === 'boolean' ? options : Boolean(options.exposePrecheckUrl)
   const exposeReadsGate = typeof options === 'boolean' ? options : Boolean(options.exposeReadsGate)
+  const destinations = typeof options === 'boolean' ? undefined : options.readableNewsDestinations
   const {
     _id,
+    reserveWait: _reserveWait,
+    reserveSlot: _reserveSlot,
+    reserveOutcome: _reserveOutcome,
+    reserve: _reserve,
     webhookSecret,
     webhookSigningSecret,
+    completionEmail: _completionEmail,
+    completionEmailEpoch: _completionEmailEpoch,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
+    savingsTrial: _savingsTrial,
+    routineConnection: _routineConnection,
+    routineReconnect: _routineReconnect,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
+    newsRuns: _storedNewsRuns,
     ...rest
   } = trigger
 
@@ -238,7 +255,8 @@ export function serializeTrigger(
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
     itemJobs: rest.itemJobs ?? false,
-    ...newsOnlyFields(rest, exposeReadsGate),
+    ...newsOnlyFields(trigger, exposeReadsGate, destinations),
+    ...reserveView(trigger, exposeReadsGate),
     ...(rest.scheduledGate
       ? {
           scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {

@@ -12,9 +12,10 @@ import type {
   LinearTaskConfirmInput,
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
-import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type { OfficialMcpAccessReview, PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type {
+  TodoistDraftAccess,
   TodoistEffect,
   TodoistProjectChoice,
   TodoistPurpose,
@@ -76,6 +77,12 @@ export const catalogPreloadApi = {
     connection: string,
     name: string | null,
   ) => ipcRenderer.invoke('mexerica:officialMcpRename', teamId, provider, connection, name),
+  mexericaSaveOfficialMcpAccessReview: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    review: OfficialMcpAccessReview,
+  ) => ipcRenderer.invoke('mexerica:officialMcpAccessReview', teamId, provider, connection, review),
   mexericaSetOfficialMcpBot: (
     teamId: string,
     provider: string,
@@ -176,6 +183,8 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:todoistDisconnect', teamId, purpose),
   mexericaTodoistProjects: (teamId: string, purpose: TodoistPurpose) =>
     ipcRenderer.invoke('mexerica:todoistProjects', teamId, purpose),
+  mexericaTodoistSaveDraftAccess: (teamId: string, choice: TodoistDraftAccess) =>
+    ipcRenderer.invoke('mexerica:todoistSaveDraftAccess', teamId, choice),
   mexericaTodoistSetProjects: (teamId: string, choice: TodoistProjectChoice) =>
     ipcRenderer.invoke('mexerica:todoistSetProjects', teamId, choice),
   mexericaTodoistSetBot: (teamId: string, botId: string, effects: TodoistEffect[]) =>

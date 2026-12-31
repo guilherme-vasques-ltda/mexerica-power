@@ -9,7 +9,12 @@ import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
 import { createSurfaceProbe, isProbed } from './surface-probe.ts'
 
-export type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
+export type Sample = Surface & {
+  windowFrame: Electron.Rectangle
+  startTime: string
+  /** The helper's numbers for the page of the tab in front, for steps. */
+  stepTab?: string
+}
 /** Asks for the pages of a browser window too. */
 const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
 
@@ -26,7 +31,16 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  return { ...value, category: 'ordinary' }
+  const { tab, stepTab, pageTakesExecution, noteApp, ...sample } = value
+
+  return {
+    ...sample,
+    ...(typeof tab === 'string' && { tab }),
+    ...(typeof stepTab === 'string' && { stepTab }),
+    ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
+    ...(noteApp === true && { noteApp }),
+    category: 'ordinary',
+  }
 }
 
 export function readSurface(
@@ -135,6 +149,11 @@ export function desktopSurfaces(
   const sightSurface = (target?: WindowAddress) =>
     access('screen') ? visible(driver.surface(target)) : null
   const openAllowed = () => access('screen') && access('apps')
+  const sight = async (signal: AbortSignal) => {
+    const sample = access('screen') ? await driver.probe(signal) : null
+
+    return signal.aborted ? null : visible(sample)
+  }
 
   return {
     visible,
@@ -142,6 +161,14 @@ export function desktopSurfaces(
     openAllowed,
     surface: (target?: WindowAddress) =>
       acting() && !access('apps') ? null : sightSurface(target),
+    /** The window in front for seeing only, without holding the process. */
+    sight,
+    /** What `surface` tells of the window in front, without holding the process. */
+    lookInFront: async (signal: AbortSignal) => {
+      const sample = await sight(signal)
+
+      return acting() && !access('apps') ? null : sample
+    },
     async probe(signal: AbortSignal, target?: WindowAddress) {
       if (signal.aborted || !openAllowed()) return null
       const sample = await driver.probe(signal, target)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Registry + boot assertions + the per-provider setup loop. The ONLY file in
 // the repo that imports provider bundles (dependency rule c: call sites
 // resolve providers through here, never import an adapter directly). A new
@@ -70,25 +71,30 @@ export async function runMemoryProviderSetup(
       let timer: ReturnType<typeof setTimeout> | undefined
 
       try {
+        // Slower than the deadline, a setup that ends well still makes the provider available.
+        const ready = provider
+          .setup()
+          .catch((error: unknown) => {
+            if (!(error instanceof MongoServerError) || (error.code !== 85 && error.code !== 86))
+              throw error
+            logEvent('warn', 'backend.mongodb.index_conflict_ignored', {
+              label: `memory-provider:${id}`,
+              message: error.message,
+            })
+          })
+          .then(() => {
+            setupFailures.delete(id) // idempotent re-run recovers a past failure
+          })
+
         await Promise.race([
-          provider.setup(),
+          ready,
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
               reject(new Error(`setup() timed out after ${String(timeoutMs)}ms`))
             }, timeoutMs)
           }),
         ])
-        setupFailures.delete(id) // idempotent re-run recovers a past failure
       } catch (error) {
-        if (error instanceof MongoServerError && (error.code === 85 || error.code === 86)) {
-          logEvent('warn', 'backend.mongodb.index_conflict_ignored', {
-            label: `memory-provider:${id}`,
-            message: error.message,
-          })
-          setupFailures.delete(id)
-
-          return
-        }
         setupFailures.set(id, error instanceof Error ? error.message : String(error))
         logError('memory.provider.setup_failed', error, { provider: id })
       } finally {
