@@ -9,9 +9,9 @@ import { useArchivedChats } from '../../views/archived-chats/useArchivedChats'
 export type SidebarArchive = ReturnType<typeof useSidebarArchive>
 
 /**
- * Share the first archive page between availability (the Settings menu's
- * "Archive" item shows only with something archived, or when the read failed)
- * and the list that item opens. `shown` is whether the team's pages, which hold
+ * Share the first archive page between availability (the "Archived"
+ * button of the pages shows only with something archived, or when the read failed)
+ * and the list that button opens. `shown` is whether the team's pages, which hold
  * that list, are on screen: leaving them (for a cloud account, say) closes it.
  */
 export function useSidebarArchive(teamId: string, shown = true) {
@@ -40,7 +40,7 @@ export function useSidebarArchive(teamId: string, shown = true) {
     },
     [reload],
   )
-  // Opened from a menu item: wait for that menu to close, so its outside
+  // Wait for the press that opens it to end, so its outside
   // press and focus hand-back do not close the list as it opens.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const show = useCallback(() => {
