@@ -253,7 +253,7 @@ describe('payment and plan on one reconciled snapshot', () => {
 
     expect(await read(order)).toBeNull()
     state = { ...snapshot, autumn: null }
-    expect(await read(order)).toMatchObject({ paid: true, granted: false })
+    expect(await read(order)).toBeNull()
     state = snapshot
     const first = await read(order)
 

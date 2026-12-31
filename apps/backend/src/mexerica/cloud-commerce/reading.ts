@@ -125,13 +125,12 @@ export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerc
 
     const { link, stripe, autumn } = snapshot
 
-    const paidAt = confirmedPaymentAt(order, link, stripe, now)
-
-    if (!paidAt || !stripe) return null
+    if (!stripe || !autumn || !matchesPlan(order, link, autumn)) return null
+    if (!confirmedPaymentAt(order, link, stripe, now)) return null
 
     return {
       paid: true,
-      granted: Boolean(autumn?.granted && matchesPlan(order, link, autumn)),
+      granted: autumn.granted,
       quote: stripe.quote,
       periodStart: stripe.periodStart,
       periodEnd: stripe.periodEnd,

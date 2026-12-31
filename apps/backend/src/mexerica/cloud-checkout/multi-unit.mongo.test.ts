@@ -1266,6 +1266,37 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     })
   })
 
+  test('each reason that needs a person sends its own notice, once', async () => {
+    const machineId = await readyMachine()
+    const purchaseQuote = { ...quote, units: 1 }
+    const team = await fictitiousTeam()
+    const sale = saleSide(team.teamId, purchaseQuote)
+    const first = await reserveForCheckout(
+      { ...team, attemptKey: 'reasons-synthetic', quote: purchaseQuote, expiresAt: at(60) },
+      NOW,
+    )
+    const people = () => sale.notices.filter(({ kind }) => kind === 'needs_person')
+
+    await stockMachines().updateOne({ _id: machineId }, { $set: { healthy: false } })
+    await advanceCheckout(first._id, sale.ports, at(1))
+    sale.pay(first._id)
+    const paid = sale.sessions.get(first._id)!
+
+    sale.sessions.set(first._id, { ...paid, autumn: { ...paid.autumn!, granted: false } })
+    await advancePendingCheckouts(sale.ports, at(64))
+    await advancePendingCheckouts(sale.ports, at(65))
+    expect(people()).toHaveLength(1)
+
+    sale.sessions.set(first._id, paid)
+    await advancePendingCheckouts(sale.ports, at(66))
+    expect(sale.refundCalls).toHaveLength(1)
+    sale.sessions.set(first._id, { ...paid, stripe: { ...paid.stripe!, settlement: 'disputed' } })
+    await advancePendingCheckouts(sale.ports, at(67))
+    await advancePendingCheckouts(sale.ports, at(68))
+    expect(people()).toHaveLength(2)
+    expect(sale.refundCalls).toHaveLength(1)
+  })
+
   test('delivery and refund cannot both win the same unit', async () => {
     const machineId = await readyMachine()
     const purchaseQuote = { ...quote, units: 1 }

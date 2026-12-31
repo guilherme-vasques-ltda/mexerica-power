@@ -48,7 +48,7 @@ async function closeConfirmedRefund(orderId: string, ports: SalePorts, now: Date
 
   if (outcome === 'refunded') await notifyOnce(orderId, 'refunded', ports, undefined, now)
   if (outcome === 'partial_delivery')
-    await notifyOnce(orderId, 'needs_person', ports, undefined, now)
+    await notifyOnce(orderId, 'needs_person', ports, 'needs_person:partial_delivery', now)
 
   return outcome === 'unchanged' ? 'requested' : outcome
 }
@@ -60,7 +60,7 @@ async function holdForPerson(
   now: Date,
 ) {
   if (await holdRefundRequest(orderId, reason))
-    await notifyOnce(orderId, 'needs_person', ports, undefined, now)
+    await notifyOnce(orderId, 'needs_person', ports, `needs_person:${reason}`, now)
 }
 
 /** Read the provider both before and after a request; a refund is complete only with closed access. */
@@ -112,7 +112,7 @@ export async function requestAndProcessRefund(
 
   if (requested === 'unavailable') return requested
   if (requested === 'partial_delivery') {
-    await notifyOnce(orderId, 'needs_person', ports, undefined, now)
+    await notifyOnce(orderId, 'needs_person', ports, 'needs_person:partial_delivery', now)
 
     return requested
   }

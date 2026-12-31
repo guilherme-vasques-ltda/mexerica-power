@@ -50,7 +50,10 @@ const BLOCKS = [
   'machine_unavailable',
   'partial_delivery',
   'refund_requested',
+  'refund_disputed',
+  'refund_incomplete',
   'refunded',
+  'plan_not_granted',
   'forbidden',
 ]
 

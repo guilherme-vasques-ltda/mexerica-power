@@ -57,7 +57,7 @@ async function flag(record: CheckoutRecord, review: string, ports: SalePorts, no
       (review === 'session_unconfirmed' &&
         now.getTime() - sessionUnconfirmedAt.getTime() > SESSION_UNCONFIRMED_DELAY_MS))
   )
-    await notifyOnce(record._id, 'needs_person', ports, undefined, now)
+    await notifyOnce(record._id, 'needs_person', ports, `needs_person:${review}`, now)
 
   return result
 }
