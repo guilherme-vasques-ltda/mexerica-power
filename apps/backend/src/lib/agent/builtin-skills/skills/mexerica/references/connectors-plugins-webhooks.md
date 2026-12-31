@@ -231,5 +231,6 @@ Each person can connect their own Slack and see in the **Inbox** what waits on t
 - **Follow a thread you choose:** on **Connectors → Personal Inbox**, paste the link of a message (**Copy link** in Slack) and press **Follow thread**; with more than one account, choose which. The channel must be public and visible to that account. The thread shows as already read until something new arrives.
 - **Read, snooze and dismiss** stay in Mexerica and change nothing in Slack. New activity brings a dismissed row back.
 - **What is kept:** ids, times and the reason. The excerpt and the names are held only for a short while; without the excerpt the row shows the channel and the person.
-- Only what arrives while the account is connected shows. Older messages, and messages sent while the server could not receive them, are not brought back.
+- A new account starts from the moment it connects: older messages are not brought in.
+- **When Slack did not reach the server** (it was off, or the account was signed out), the Inbox reads back what it can: public channels where you were already mentioned or follow a thread, and the threads you follow, at most 24 hours back, slowly (about one channel a minute). The notice gives the dates and times. A mention in a channel not seen before, or a reply in a thread you do not follow, cannot be recovered: check Slack, then press **Got it** to put the notice away.
 - **Connect again** appears when the authorization was taken back in Slack or the app left the workspace.

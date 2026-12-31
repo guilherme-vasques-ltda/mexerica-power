@@ -1,6 +1,7 @@
 // The personal Inbox, for the registry: the tokens are credentials and the marks only name items
 // that stay at their source, so nothing is exported. Deleting a team or an account removes them.
 import { eraseWhere } from '../personal-inbox/accounts'
+import { slackRecovery } from '../personal-inbox/slack/recovery-store'
 import { slackThreads } from '../personal-inbox/slack/store'
 
 import type { TeamDataEntry } from './types'
@@ -45,6 +46,21 @@ export const PERSONAL_INBOX_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: async (userId: string) => {
       await eraseWhere({ userId })
       await slackThreads().deleteMany({ userId })
+    },
+  },
+  {
+    collection: 'mexerica_inbox_slack_recovery',
+    holds:
+      "When each person's Slack account was last receiving, the intervals it was not, and how far reading them back got: ids and times only",
+    why: 'It depends on a connection that is not exported',
+    exported: false,
+    eraseTeam: async (teamId: string) => {
+      await eraseWhere({ teamId })
+      await slackRecovery().deleteMany({ teamId })
+    },
+    eraseAccount: async (userId: string) => {
+      await eraseWhere({ userId })
+      await slackRecovery().deleteMany({ userId })
     },
   },
 ]

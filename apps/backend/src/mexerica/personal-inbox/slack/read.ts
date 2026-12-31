@@ -4,6 +4,7 @@ import { InboxError } from '../types'
 
 import { excerptFor } from './excerpts'
 import { channelOf, permalinkOf, personOf } from './lookups'
+import { beat, noticeOf, slackRecovery } from './recovery-store'
 import { slackReady, slackThreads } from './store'
 import { excerptOf, mentionedIds, timeOf } from './text'
 
@@ -56,7 +57,19 @@ async function itemOf(
   }
 }
 
+/** Never complete while an interval in which nothing arrived is still to be acknowledged. */
 export async function listThreads(account: InboxAccess, deps: InboxDeps): Promise<InboxListing> {
+  // So a silence shows even before the first turn after a restart.
+  await beat(deps.now?.() ?? Date.now(), account.accountId)
+  const listed = await rowsOf(account, deps)
+  const gap = noticeOf(await slackRecovery().findOne({ accountId: account.accountId }))
+
+  if (!gap) return listed
+
+  return { ...listed, gap, coverage: 'partial', reason: listed.reason ?? 'gap' }
+}
+
+async function rowsOf(account: InboxAccess, deps: InboxDeps): Promise<InboxListing> {
   await slackReady()
   const found = await slackThreads()
     .find({ accountId: account.accountId, version: { $gt: 0 } })

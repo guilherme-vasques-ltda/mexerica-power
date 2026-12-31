@@ -895,6 +895,7 @@
     "POST /teams/:teamId/personal-inbox/accounts/:accountId/follow-link",
     "POST /teams/:teamId/personal-inbox/complete",
     "POST /teams/:teamId/personal-inbox/start",
+    "PUT /teams/:teamId/personal-inbox/accounts/:accountId/gap",
     "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow",
     "PUT /teams/:teamId/personal-inbox/marks",
     "GET /teams/:teamId/todoist",

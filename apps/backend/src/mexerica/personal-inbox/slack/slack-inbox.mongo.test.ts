@@ -1,174 +1,33 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
-
-import { config } from '@/config'
-import { closeDb, connectDb } from '@/lib/db'
-import { errorHandler } from '@/lib/errors'
-import { teams } from '@/lib/identity/shared'
-
 import { PERSONAL_INBOX_TEAM_DATA } from '../../team-data/personal-inbox-data'
 import { disconnect } from '../accounts'
 import { removePersonalInboxOnDeparture } from '../departures'
-import { completeSignIn, finishCallback, startSignIn } from '../flow'
+import { startSignIn } from '../flow'
 import { followLink, setFollow } from '../follow'
 import { contextOf, inboxOf } from '../list'
 import { setMark } from '../marks'
-import { registerInboxProvider } from '../providers'
 import { createPersonalInboxRoutes } from '../routes'
-import { inboxAccounts, inboxMarks, inboxPending, ready } from '../store'
+import { inboxAccounts } from '../store'
 
 import { dropExcerpts } from './excerpts'
-import { fakeSlack, signed } from './fake-slack.fixture'
-import { slackInboxProvider } from './provider'
-import { slackReady, slackThreads } from './store'
+import { signed } from './fake-slack.fixture'
+import { ana, bia, ENV, initiator, slackSuite, teamA, teamB, who } from './slack-suite.fixture'
+import { slackThreads } from './store'
 import { versionOf } from './text'
 
 import type { Owner } from '../store'
 
 const testUri = process.env.TEST_MONGODB_URI
-const teamA = new ObjectId().toHexString()
-const teamB = new ObjectId().toHexString()
-const ana = new ObjectId().toHexString()
-const bia = new ObjectId().toHexString()
-const initiator = 'i'.repeat(43)
-const who = (userId: string, teamId = teamA): Owner => ({ teamId, userId, membership: 0 })
-const saved = { calendar: config.mexericaGoogleCalendar, url: config.agent.publicBackendUrl }
-const ENV = {
-  SLACK_INBOX_CLIENT_ID: 'inbox-client',
-  SLACK_INBOX_CLIENT_SECRET: 'inbox-secret',
-  SLACK_INBOX_SIGNING_SECRET: 'inbox-signing-secret',
-}
-
-let slack: ReturnType<typeof fakeSlack>
-let unregister = () => {}
-let clock = 0
-
-const deps = () => ({ fetch: slack.fetch })
-/** A new ts, later than every one before it. */
-const nextTs = () => `${Math.floor(Date.now() / 1000) + ++clock}.000100`
-
-async function seedTeam(teamId: string, members: string[]) {
-  await teams().deleteOne({ _id: new ObjectId(teamId) })
-  await teams().insertOne({
-    _id: new ObjectId(teamId),
-    name: 'Equipe Exemplo',
-    avatarUrl: '',
-    ownerID: new ObjectId(),
-    contactEmails: [],
-    members: members.map((userId, at) => ({
-      userId: new ObjectId(userId),
-      role: 'MEMBER',
-      joinedAt: new Date(at),
-    })),
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  } as never)
-}
-
-/** `code` is the workspace and the Slack user that approve. */
-async function connect(owner: Owner, code: string) {
-  const { teamId, userId } = owner
-  const started = await startSignIn({ teamId, userId, source: 'slack', initiator }, deps())
-  const state = new URL(started.authorizeUrl).searchParams.get('state')!
-  const back = await finishCallback({ state, code }, deps())
-
-  if ('error' in back) throw new Error(back.error)
-
-  return (await completeSignIn({ teamId, userId, initiator, ...back }, deps())).accountId
-}
-
-async function deliver(body: unknown, headers?: Record<string, string>) {
-  const raw = typeof body === 'string' ? body : JSON.stringify(body)
-  const work: Promise<void>[] = []
-  const app = createPersonalInboxRoutes({ ...deps(), onWork: (each) => work.push(each) })
-  const response = await new Hono()
-    .route('/', app.callback)
-    .onError(errorHandler)
-    .request('/slack/events', {
-      method: 'POST',
-      headers: headers ?? signed(raw),
-      body: raw,
-    })
-
-  await Promise.all(work)
-
-  return response
-}
-
-let events = 0
-const envelope = (event: object, extra: object = {}) => ({
-  type: 'event_callback',
-  team_id: 'T1',
-  event_id: `Ev${++events}`,
-  event_time: Math.floor(Date.now() / 1000),
-  event,
-  ...extra,
-})
-const message = (text: string, over: object = {}, extra: object = {}) => {
-  const ts = nextTs()
-
-  return envelope(
-    {
-      type: 'message',
-      channel_type: 'channel',
-      channel: 'C1',
-      user: 'UOTHER',
-      text,
-      ts,
-      ...over,
-    },
-    extra,
-  )
-}
-const say = async (text: string, over: object = {}, extra: object = {}) => {
-  const sent = message(text, over, extra)
-
-  await deliver(sent)
-
-  return sent.event as { ts: string; thread_ts?: string }
-}
-
-const inbox = (owner: Owner) => inboxOf(owner, deps())
-const items = async (owner: Owner) => (await inbox(owner)).items
+const suite = slackSuite(process.env)
+const { connect, deliver, envelope, message, say, inbox, items, nextTs, deps } = suite
+let slack = suite.slack
 
 describe.skipIf(!testUri)('personal Inbox: Slack', () => {
-  const env = { ...process.env }
-
-  beforeAll(async () => {
-    if (config.mongoUri !== testUri || !/^nuphos_test(?:_|$)/u.test(config.mongoDb))
-      throw new Error('Use an isolated nuphos_test database')
-    await connectDb()
-    Object.assign(process.env, ENV)
-    config.mexericaGoogleCalendar = {
-      ...saved.calendar,
-      encryptionKey: 'b'.repeat(64),
-      encryptionKeyPrevious: undefined,
-      encryptionKeyId: 'k1',
-    }
-    config.agent.publicBackendUrl = 'https://api.example.test'
-    await ready()
-    await slackReady()
-  })
-  afterAll(async () => {
-    unregister()
-    for (const name of Object.keys(ENV)) {
-      if (env[name] === undefined) delete process.env[name]
-      else process.env[name] = env[name]
-    }
-    config.mexericaGoogleCalendar = saved.calendar
-    config.agent.publicBackendUrl = saved.url
-    await closeDb()
-  })
+  beforeAll(() => suite.open())
+  afterAll(() => suite.close())
   beforeEach(async () => {
-    for (const each of [inboxAccounts(), inboxPending(), inboxMarks(), slackThreads()])
-      await each.deleteMany({} as never)
-    unregister()
-    unregister = registerInboxProvider(slackInboxProvider)
-    slack = fakeSlack()
-    slack.channels.set('C1', { name: 'entregas' })
-    await seedTeam(teamA, [ana, bia])
-    await seedTeam(teamB, [ana])
+    await suite.reset()
+    slack = suite.slack
   })
 
   test('the sign-in asks for three user scopes and no bot', async () => {
@@ -520,17 +379,16 @@ describe.skipIf(!testUri)('personal Inbox: Slack', () => {
 
   const longThread = async (accountId: string) => {
     const root = nextTs()
-
-    for (let n = 1; n < 30; n++) nextTs()
+    const before = Array.from({ length: 38 }, (_, n) => ({
+      ts: nextTs(),
+      thread_ts: root,
+      user: 'UOTHER',
+      text: `reply ${n}`,
+    }))
     const sent = await say('<@UANA> here, at the end', { thread_ts: root })
-    const replies = Array.from({ length: 39 }, (_, n) => {
-      const ts = `${root.split('.')[0]!}.${String(1000 + n * 10).padStart(6, '0')}`
+    const last = { ts: sent.ts, thread_ts: root, user: 'UOTHER', text: '<@UANA> here, at the end' }
 
-      return { ts, thread_ts: root, user: 'UOTHER', text: `reply ${n}` }
-    })
-
-    replies[38] = { ...replies[38]!, ts: sent.ts, text: '<@UANA> here, at the end' }
-    slack.threads.set(`C1:${root}`, [{ ts: root, user: 'UOTHER', text: 'root' }, ...replies])
+    slack.threads.set(`C1:${root}`, [{ ts: root, user: 'UOTHER', text: 'root' }, ...before, last])
 
     return { key: `${accountId}:C1:${root}`, sent }
   }
