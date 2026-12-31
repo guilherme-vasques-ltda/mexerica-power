@@ -7,7 +7,6 @@
 import { discoverSkills } from '@/lib/agent/skill-store/github/discover'
 import { fetchRepoArchive } from '@/lib/agent/skill-store/github/install'
 import { skillContentHash } from '@/lib/agent/skill-store/github/origin'
-import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { logError, logEvent } from '@/lib/observability'
@@ -17,6 +16,7 @@ import { leaseCheck, startHourlyWatch } from '../skill-links/hourly-watch'
 import { teamOfScope } from '../skill-links/store'
 
 import { latestCommit } from './github'
+import { packArchive } from './packs'
 import { pushSkillPackUpdate } from './push'
 import { fromPack, packRepo, SKILL_PACK_SOURCES } from './sources'
 import { storedOrigins } from './stored-origins'
@@ -136,10 +136,9 @@ async function packHashes(
   const known = cached?.commit === sha ? cached.byPath : {}
 
   if (paths.every((path) => path in known)) return known
-  const archive = await deps.download(parseGithubSource(packRepo(pack)), sha)
-  const bytes = [...archive.files.values()].reduce((sum, data) => sum + data.byteLength, 0)
+  const archive = await packArchive(pack, sha, deps.download)
 
-  if (bytes > pack.maxBytes) return null
+  if (!archive) return null
   const byPath: Record<string, string> = { ...known }
 
   for (const path of paths) {
