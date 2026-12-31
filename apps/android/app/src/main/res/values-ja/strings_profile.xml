@@ -42,7 +42,7 @@
     <string name="profile_retry">再試行</string>
     <string name="profile_devices_sign_out_all">他のすべてのデバイスからサインアウト</string>
     <string name="profile_devices_sign_out_all_confirm">他のすべてのデバイスからサインアウトしますか？</string>
-    <string name="profile_devices_sign_out_all_body">このデバイス以外のすべてのデバイスで再度サインインが必要になります。</string>
+    <string name="profile_devices_sign_out_all_body">このデバイス以外のすべてのデバイスで再度サインインが必要になります。接続済みのアプリも、このデバイスを含めて接続が解除されます。もう一度接続できます。</string>
     <string name="profile_devices_sign_out_device_body">そのデバイスで再度サインインが必要になります。</string>
     <string name="profile_devices_this_device">このデバイス</string>
     <string name="profile_devices_last_active_unknown">最終アクティブ：不明</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">撤回</string>
     <string name="profile_group_accounts">アカウント</string>
     <string name="profile_group_app_icon">アプリアイコン</string>
-    <string name="profile_group_privacy">プライバシー</string>
     <string name="profile_withdraw_action">AI 共有への同意を撤回</string>
     <string name="profile_ai_sharing_off">AI データ共有はオフです。お知らせを読むには「アカウント」を閉じてください。</string>
     <string name="profile_edit_image_unreadable">この画像を読み込めませんでした。</string>

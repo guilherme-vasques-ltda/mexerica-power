@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">آپ</string>
+    <string name="mexerica_settings_agents">آپ کے ایجنٹ</string>
+    <string name="mexerica_settings_team">ٹیم اور آلات</string>
+    <string name="mexerica_settings_help">مدد</string>
+    <string name="mexerica_settings_security">رازداری اور سلامتی</string>
+    <string name="mexerica_settings_mode">ترتیبات کتنا دکھائیں</string>
+    <string name="mexerica_settings_simple">سادہ</string>
+    <string name="mexerica_settings_complete">مکمل</string>
+    <string name="mexerica_settings_simple_hint">صرف وہی جو زیادہ تر لوگ استعمال کرتے ہیں۔</string>
+    <string name="mexerica_settings_complete_hint">سب کچھ سامنے۔ کچھ بھی جگہ نہیں بدلتا۔</string>
+    <string name="mexerica_settings_more">مزید اختیارات دکھائیں</string>
+</resources>

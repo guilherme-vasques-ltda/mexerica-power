@@ -42,7 +42,7 @@
     <string name="profile_retry">دوبارہ کوشش کریں</string>
     <string name="profile_devices_sign_out_all">دیگر تمام آلات سے سائن آؤٹ کریں</string>
     <string name="profile_devices_sign_out_all_confirm">دیگر تمام ڈیوائسز سے سائن آؤٹ کریں؟</string>
-    <string name="profile_devices_sign_out_all_body">اس کے علاوہ ہر ڈیوائس کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔</string>
+    <string name="profile_devices_sign_out_all_body">اس کے علاوہ ہر ڈیوائس کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔ منسلک ایپس بھی منقطع ہو جائیں گی، اس ڈیوائس پر بھی۔ آپ انہیں دوبارہ منسلک کر سکتے ہیں۔</string>
     <string name="profile_devices_sign_out_device_body">اس آلہ کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔</string>
     <string name="profile_devices_this_device">یہ ڈیوائس</string>
     <string name="profile_devices_last_active_unknown">آخری فعال: نامعلوم</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">واپس لیں</string>
     <string name="profile_group_accounts">اکاؤنٹس</string>
     <string name="profile_group_app_icon">ایپ کا آئیکن</string>
-    <string name="profile_group_privacy">رازداری</string>
     <string name="profile_withdraw_action">AI شیئر رضامندی واپس لیں</string>
     <string name="profile_ai_sharing_off">AI ڈیٹا شیئر بند ہے۔ نوٹس پڑھنے کے لیے اکاؤنٹ بند کریں۔</string>
     <string name="profile_edit_image_unreadable">یہ تصویر پڑھی نہیں جا سکی۔</string>

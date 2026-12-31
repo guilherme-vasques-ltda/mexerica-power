@@ -42,7 +42,7 @@
     <string name="profile_retry">Spróbuj ponownie</string>
     <string name="profile_devices_sign_out_all">Wyloguj się ze wszystkich pozostałych urządzeń</string>
     <string name="profile_devices_sign_out_all_confirm">Wylogować wszystkie inne urządzenia?</string>
-    <string name="profile_devices_sign_out_all_body">Każde urządzenie oprócz tego będzie musiało zalogować się ponownie.</string>
+    <string name="profile_devices_sign_out_all_body">Każde urządzenie oprócz tego będzie musiało zalogować się ponownie. Połączone aplikacje też zostaną odłączone, również na tym urządzeniu. Możesz połączyć je ponownie.</string>
     <string name="profile_devices_sign_out_device_body">To urządzenie będzie musiało zalogować się ponownie.</string>
     <string name="profile_devices_this_device">To urządzenie</string>
     <string name="profile_devices_last_active_unknown">Ostatnia aktywność: nieznana</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Cofnij</string>
     <string name="profile_group_accounts">Konta</string>
     <string name="profile_group_app_icon">Ikona aplikacji</string>
-    <string name="profile_group_privacy">Prywatność</string>
     <string name="profile_withdraw_action">Cofnij zgodę na udostępnianie AI</string>
     <string name="profile_ai_sharing_off">Udostępnianie danych AI jest wyłączone. Zamknij Konto, aby przeczytać informację.</string>
     <string name="profile_edit_image_unreadable">Nie udało się odczytać tego obrazu.</string>

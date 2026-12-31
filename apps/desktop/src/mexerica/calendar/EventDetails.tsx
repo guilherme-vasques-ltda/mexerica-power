@@ -39,7 +39,7 @@ export function EventDetails({
       />
     )
   if (isGoogleEvent(row))
-    return <GoogleEventDetails row={row} teamId={teamId} timeZone={timeZone} onDone={onDone} />
+    return <GoogleEventDetails {...{ row, teamId, userId, timeZone, onDone }} />
   if (isOttoEvent(row)) return <OttoPostDetails row={row} timeZone={timeZone} />
   if (isLoopEvent(row))
     return (

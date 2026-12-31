@@ -42,7 +42,7 @@
     <string name="profile_retry">ลองอีกครั้ง</string>
     <string name="profile_devices_sign_out_all">ออกจากระบบอุปกรณ์อื่นทั้งหมด</string>
     <string name="profile_devices_sign_out_all_confirm">ออกจากระบบอุปกรณ์อื่นทั้งหมดใช่ไหม</string>
-    <string name="profile_devices_sign_out_all_body">อุปกรณ์ทุกเครื่องยกเว้นเครื่องนี้จะต้องลงชื่อเข้าใช้อีกครั้ง</string>
+    <string name="profile_devices_sign_out_all_body">อุปกรณ์ทุกเครื่องยกเว้นเครื่องนี้จะต้องลงชื่อเข้าใช้อีกครั้ง แอปที่เชื่อมต่อจะถูกตัดการเชื่อมต่อด้วย รวมถึงในอุปกรณ์เครื่องนี้ คุณเชื่อมต่อใหม่ได้</string>
     <string name="profile_devices_sign_out_device_body">อุปกรณ์นั้นจะต้องลงชื่อเข้าใช้อีกครั้ง</string>
     <string name="profile_devices_this_device">อุปกรณ์นี้</string>
     <string name="profile_devices_last_active_unknown">ใช้งานล่าสุด: ไม่ทราบ</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">ถอน</string>
     <string name="profile_group_accounts">บัญชี</string>
     <string name="profile_group_app_icon">ไอคอนแอป</string>
-    <string name="profile_group_privacy">ความเป็นส่วนตัว</string>
     <string name="profile_withdraw_action">ถอนความยินยอมในการแชร์ข้อมูลกับ AI</string>
     <string name="profile_ai_sharing_off">การแชร์ข้อมูลกับ AI ปิดอยู่ ปิดหน้าบัญชีเพื่ออ่านประกาศ</string>
     <string name="profile_edit_image_unreadable">ไม่สามารถอ่านรูปภาพนี้</string>

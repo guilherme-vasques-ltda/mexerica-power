@@ -159,7 +159,7 @@ export async function selectedConversationMcpServers(
     return empty()
   }
   const found = await registrations(args.teamId, selected)
-  const leftOut = await teamMcpLeftOut(args.teamId, source.userId, args.actorUserId)
+  const leftOut = await teamMcpLeftOut(source, args.teamId, source.userId, args.actorUserId)
 
   if (leftOut) {
     if (attempt) discoveryRecovery.finish(attempt, new Map(), new Map())

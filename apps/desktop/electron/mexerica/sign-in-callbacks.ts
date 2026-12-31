@@ -2,6 +2,7 @@ import * as catalogConnection from './composio-connections'
 import * as googleCalendar from './google-calendar'
 import * as mailSignIn from './mail-sign-in'
 import * as officialMcp from './official-mcp'
+import * as personalInbox from './personal-inbox'
 import * as todoist from './todoist'
 
 // Sign-ins the main process finishes and then tells the page about.
@@ -30,6 +31,12 @@ export const SIGN_IN_CALLBACKS: [
     'deep-link:google-calendar',
   ],
   ['todoist', todoist.isTodoistUrl, todoist.completeTodoistUrl, 'deep-link:todoist'],
+  [
+    'personal_inbox',
+    personalInbox.isPersonalInboxUrl,
+    personalInbox.completePersonalInboxUrl,
+    'deep-link:personal-inbox',
+  ],
   [
     'mail_sign_in',
     mailSignIn.isMailSignInUrl,

@@ -11,7 +11,7 @@ Only what every task needs. Read the rest when you touch it:
 ## How we work
 
 - **Decide and go.** Choose, do it, open the PR and merge it yourself when CI is green. Ask first only about new spending, publishing or production, deleting data for good, sending something in someone's name, new access or keys, and real product choices.
-- **Check once, only what changed:** `bun run check:changed --fix`; CI does the rest.
+- **Check once, only what changed:** `bun run check:changed --fix`; CI does the rest. `git push` stops on a lint, type or format error; to push anyway, say why: `MEXERICA_SKIP_PUSH_CHECK="reason"`.
 - **No cross-review**, no reviewer agent and no security review unless asked.
 - **Medium reasoning effort**; lower for mechanical work.
 - **Look closer only at what a revert does not undo:** data, keys, money, permissions.

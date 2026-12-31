@@ -1,8 +1,8 @@
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
-import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
+import { callsEnding } from '@/mexerica/calm-shutdown/calls'
 import { meterVoiceCall } from '@/mexerica/metering/sources'
 import { canSeeProject } from '@/mexerica/projects/access'
 import { mongoProjectStore } from '@/mexerica/projects/store'
@@ -119,7 +119,7 @@ export const defaultRelayDeps: RelayDeps = {
 
     return { teamId, projectId, destination: (project?.name || conversation.title)?.slice(0, 200) }
   },
-  shuttingDown: isShuttingDown,
+  shuttingDown: callsEnding,
   chat: conversationBridge,
   dispatch: (path, init) => voiceApp().dispatch(path, init),
   signedIn: sessionIsLive,

@@ -35,7 +35,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
-import { withRequestReads } from '@/mexerica/request-reads/reads'
+import { onceEach, withRequestReads } from '@/mexerica/request-reads/reads'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
 import { presenceForApp } from '@/mexerica/computer-wait/older-app-presence'
 import { chatClient } from '@/mexerica/chat-ui/channel-client'
@@ -165,7 +165,7 @@ channelRoutes.get('/channels/mentions', async (c) => {
   })
 })
 
-channelRoutes.get('/conversations/:sessionId/agents', async (c) => {
+channelRoutes.get('/conversations/:sessionId/agents', onceEach, async (c) => {
   const teamId = await requireTeam(c)
 
   return c.json(

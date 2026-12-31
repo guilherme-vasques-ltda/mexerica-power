@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 
 import { AgentApiError } from './agent-clients'
 import { BellSetupError } from './bell'
+import { CapyFileError } from './personal-capy-files'
 
 import type { Context } from 'hono'
 
@@ -33,6 +34,13 @@ function reasonOf(error: unknown): CapyReason | undefined {
 
 export function bridgeError(error: Error, c: Context) {
   c.header('Cache-Control', 'no-store')
+  // A refused save keeps its own code and words, and shows at most the file as it is now.
+  if (error instanceof CapyFileError) {
+    const file = (error.details as { file?: unknown } | undefined)?.file
+    const shown = file ? { details: { file } } : {}
+
+    return c.json({ error: { code: error.code, message: error.message, ...shown } }, error.status)
+  }
   const message = error instanceof BellSetupError ? error.message : 'Operação indisponível.'
   const reason = reasonOf(error)
   const details = reason ? { details: { reason } } : {}

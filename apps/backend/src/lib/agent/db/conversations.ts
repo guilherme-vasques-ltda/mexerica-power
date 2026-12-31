@@ -16,6 +16,7 @@ import { initialReadGrants, readableConversationScope } from './access'
 import { recordAgentEvent } from './events'
 import { withLinks } from './resource-links'
 import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { redacted } from './transcript-message-writes'
 import { withoutStoredInstructions } from './transcript-tool-output'
 import { initialWatcherIds } from './watch'
 
@@ -293,7 +294,7 @@ export async function setMessageFeedback(args: {
             'feedback.rating': args.rating,
             'feedback.userId': args.voterUserId,
             'feedback.updatedAt': new Date(),
-            ...(args.comment ? { 'feedback.comment': args.comment } : {}),
+            ...(args.comment ? { 'feedback.comment': await redacted(args.comment) } : {}),
           },
         },
   )

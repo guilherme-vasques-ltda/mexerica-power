@@ -232,7 +232,7 @@ for (const [who, as] of [
       $set: { external: 'telegram' },
     } as never)
     signedInAs = as
-    expect((await patch('bot-chat/title', { title: 'Scout' })).status).toBe(403)
+    expect((await patch('bot-chat/title', { title: 'Scout' })).status).toBe(404)
     expect((await agentConversations().findOne({ sessionId: 'bot' }))?.title).toBe('Writer')
   })
 

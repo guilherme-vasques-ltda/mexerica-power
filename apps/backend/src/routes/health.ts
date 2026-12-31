@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { db } from '@/lib/db'
-import { isShuttingDown } from '@/lib/lifecycle'
+import { isLeaving } from '@/lib/lifecycle'
 import { pingRedis, redisClientEnded, redisEnabled } from '@/lib/redis'
 
 export const health = new Hono()
@@ -45,7 +46,7 @@ health.get('/redis', async (c) => {
 // when Redis is down, and same-replica traffic keeps working. Use
 // /health/redis to monitor Redis health independently.
 health.get('/ready', async (c) => {
-  if (isShuttingDown()) {
+  if (isLeaving()) {
     return c.json({ status: 'shutting_down' }, 503)
   }
   try {

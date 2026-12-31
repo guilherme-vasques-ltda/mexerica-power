@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db'
+import { redacted } from '@/lib/agent/db/transcript-message-writes'
 
 import { telegramChats } from './store'
 
@@ -33,7 +35,7 @@ export async function ensureTelegramExternalChat(
     kind: 'channel',
     external: 'telegram',
     generalAccess: 'none',
-    title: chat.title,
+    title: await redacted(chat.title),
     firstMessage: '',
     messageCount: 0,
     agentSessionIds: [],
