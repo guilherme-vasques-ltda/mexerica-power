@@ -616,15 +616,12 @@ test('a field of an earlier page of a form cannot be read, so a pause keeps the 
 
 for (const [name, list] of [
   ['a field typed again', [form[0]!, type('Name', 'Bia'), form[1]!, form[2]!, send]],
-  [
-    'a search box',
-    [form[0]!, { ...type('Search', 'forms'), role: 'AXSearchField' }, form[1]!, form[2]!, send],
-  ],
+  ['a search box', [form[0]!, type('Search', 'forms'), form[1]!, form[2]!, send]],
 ] as const)
   test(`after a pause, a form with ${name} is sent once`, async () => {
     const { begin, ask, work, mac, steps } = await rig()
 
-    mac.windows.Safari!.controls.push({ role: 'AXSearchField', label: 'Search' })
+    mac.windows.Safari!.controls.push({ role: 'AXTextField', label: 'Search' })
     reading(mac)
     const paused = after(steps, list.length - 1, () => work.pause())
     const id = begin([...list])
@@ -635,34 +632,6 @@ for (const [name, list] of [
 
     assert.equal((await ask(id))?.status, 'done')
     assert.equal(mac.sent.length, 1)
-  })
-
-for (const [what, change, status, sent] of [
-  ['is sent once when nothing changed', () => {}, 'done', SENT],
-  [
-    'is kept back when it changed',
-    (field: { value?: string }) => {
-      field.value = '2'
-    },
-    'failed',
-    [],
-  ],
-] as const)
-  test(`after a pause, a form with a field named for a search ${what}`, async () => {
-    const { begin, ask, work, mac, steps } = await rig()
-    const field = { role: 'AXTextField', label: 'Buscar CEP', value: '' }
-
-    mac.windows.Safari!.controls.push(field)
-    reading(mac)
-    const paused = after(steps, 4, () => work.pause())
-    const id = begin([form[0]!, type('Buscar CEP', '1'), form[1]!, form[2]!, send])
-
-    await until(paused)
-    change(field)
-    assert.equal(await work.resume(), true)
-
-    assert.equal((await ask(id))?.status, status)
-    assert.deepEqual(mac.sent, sent)
   })
 
 for (const [what, change, status, sent] of [

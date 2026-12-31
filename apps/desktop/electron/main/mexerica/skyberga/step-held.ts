@@ -4,6 +4,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { toolDone } from '../../skyberga/live/live-transport.ts'
+import { isField } from './recipient.ts'
 import { pauseError } from './session-admission.ts'
 import { pauseFor } from './step-evidence.ts'
 import { isMessage, otherTab } from './step-tab.ts'
@@ -130,10 +131,7 @@ type Held = {
 const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
 
-/**
- * What was typed before the pause and the send at `index` still takes: each field's last text. A
- * field named for a search, as "Search address", is one of them. A search box by its role is not.
- */
+/** What was typed before the pause and the send at `index` still takes: each field's last text. */
 function typedBefore({ steps, heldAt = 0 }: Held, index: number, own?: Sight['own']) {
   const from =
     steps.findLastIndex((step, at) => at < index && (opens(step) || step.ends === 'send')) + 1
@@ -144,13 +142,7 @@ function typedBefore({ steps, heldAt = 0 }: Held, index: number, own?: Sight['ow
 
   return steps
     .slice(from, heldAt)
-    .filter(
-      (step, at) =>
-        step.step?.action === 'type_text' &&
-        step.selector?.role !== 'AXSearchField' &&
-        !own?.(step) &&
-        !typedAgain(step, from + at),
-    )
+    .filter((step, at) => isField(step, own) && !typedAgain(step, from + at))
 }
 
 /**
