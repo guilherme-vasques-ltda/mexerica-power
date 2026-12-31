@@ -34,7 +34,7 @@ type Deps = {
   steps: readonly WorkStep[]
   turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
-  shown: Shown | null
+  shown: (Shown & { wrote?: unknown }) | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
   pending: Map<string, PendingDraft>
@@ -225,7 +225,7 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
-      const whole = await wholeToType(sight, step, read, readWhole)
+      const whole = await wholeToType(sight, step, read, readWhole, !shown?.wrote)
 
       if (typeof whole === 'string') return whole
       if (whole !== sight) firstForm &&= safariForm(whole)

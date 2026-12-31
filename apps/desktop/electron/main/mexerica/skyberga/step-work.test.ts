@@ -2493,6 +2493,149 @@ test('a long page in another tab by the time it is read whole gets nothing typed
   assert.deepEqual(mac.sent, [])
 })
 
+/**
+ * A long page as Safari shows it: more controls than the Agent is told, a short read that stops
+ * before its end, and a button of the browser itself, outside the page, which every read has.
+ */
+async function longBrowsed(links = 160) {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+  const reload: (typeof window.controls)[number] = { role: 'AXButton', label: 'Reload this page' }
+
+  window.controls.unshift(reload, { role: 'AXWebArea', label: 'Test site' })
+  for (const control of window.controls.slice(2)) control.inside = 1
+  for (let item = 0; item < links; item++)
+    window.controls.push({ role: 'AXLink', label: 'Item ' + item, inside: 1, row: 0 })
+  window.short = window.controls.length - 1
+  window.tab = TAB
+  assert.equal((await session.all([site]))?.status, 'done')
+
+  return { ...session, window, reload }
+}
+
+test('a long page is filled and sent though a button of the browser was renamed', async () => {
+  const { all, mac, reload } = await longBrowsed()
+
+  reload.label = 'Stop loading'
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+})
+
+for (const [when, steps] of [
+  ['shown before', form.slice(1)],
+  ['opened in the same list', form],
+] as const)
+  test('a browser button renamed as a long page ' + when + ' is read whole', async () => {
+    const { all, mac, reload } = await longBrowsed()
+
+    mac.reading = (whole) => {
+      if (whole) reload.label = 'Stop loading'
+    }
+
+    assert.equal((await all([...steps]))?.status, 'done')
+    assert.equal(mac.sent.length, 1)
+  })
+
+test('a long page whose text changed along with a button of the browser gets no text', async () => {
+  const { all, mac, window, reload } = await longBrowsed()
+
+  reload.label = 'Stop loading'
+  window.controls.at(-2)!.label = 'Another item'
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(textIn(window), [undefined, undefined])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a button of the browser that never stops changing keeps a long page unfilled', async () => {
+  const { all, mac, window, reload } = await longBrowsed()
+  let reads = 0
+
+  mac.reading = (whole) => {
+    if (whole) reload.label = 'Stop loading ' + String(++reads)
+  }
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a long page is not filled when a button of the browser changes twice in the turn', async () => {
+  const { all, mac, window, reload } = await longBrowsed()
+  let reads = 0
+
+  mac.reading = (whole) => {
+    if (whole && reads < 2) reload.label = 'Stop loading ' + String(++reads)
+  }
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(reads, 2)
+  assert.deepEqual(textIn(window), [undefined, undefined])
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const when of ['before the first step', 'while it is read whole'])
+  test('a button inside a long page renamed ' + when + ' gets nothing typed', async () => {
+    const { all, mac, window } = await longBrowsed()
+    const rename = () => (window.controls.find(({ label }) => label === 'Send form')!.label = 'Pay')
+
+    if (when === 'before the first step') rename()
+    else mac.reading = (whole) => void (whole && rename())
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(textIn(window), [undefined, undefined])
+    assert.deepEqual(mac.sent, [])
+  })
+
+for (const [other, tab] of [
+  ['tab', OTHER_TAB],
+  ['address', OTHER_ADDRESS],
+] as const)
+  for (const when of ['before the first step', 'while it is read whole'])
+    test(`a long page in another ${other} as a button of the browser is renamed ${when}`, async () => {
+      const { all, mac, window, reload } = await longBrowsed()
+      const change = () => {
+        reload.label = 'Stop loading'
+        window.tab = tab
+      }
+
+      if (when === 'before the first step') change()
+      else mac.reading = (whole) => void (whole && change())
+
+      const report = await all(form.slice(1))
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.deepEqual(textIn(window), [undefined, undefined])
+      assert.deepEqual(mac.sent, [])
+    })
+
+test('a page of a hundred links is filled and sent as before', async () => {
+  const { all, mac } = await longBrowsed(100)
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+})
+
+test('a page too long to read whole sends nothing, though a button was renamed', async () => {
+  const { all, mac, window, reload } = await longBrowsed()
+
+  window.cut = true
+  reload.label = 'Stop loading'
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
 // A browser that numbers no tabs is left as it was: its long page is never read whole.
 test('a long page without a tab number is filled and sent when nothing falls off', async () => {
   const { all, mac } = await rig()

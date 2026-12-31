@@ -35,6 +35,8 @@ export type Sight = {
   saveSheet?: true
   /** A long page of which this reading has only the start. */
   longer?: true
+  /** On such a page of Safari, its content without the browser's own buttons. */
+  withoutButtons?: string
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
@@ -204,6 +206,20 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
+/** A page still loading renames a button of Safari: what is left without any outside the page. */
+function withoutBrowserButtons(snapshot: AxSnapshot) {
+  const area = new Set<number>()
+  const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
+    const inside = role === 'AXWebArea' || (parent_index !== null && area.has(parent_index))
+
+    if (inside) area.add(index)
+
+    return inside || role !== 'AXButton'
+  })
+
+  return area.size ? contentOf({ ...snapshot, nodes }) : undefined
+}
+
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const typed = insideField(snapshot)
   const saveSheet = isTextEditSaveSheet(snapshot)
@@ -240,6 +256,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
+    ...(snapshot.cut === 'start' && safari && { withoutButtons: withoutBrowserButtons(snapshot) }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),

@@ -182,6 +182,8 @@ export function safariForm({ window, pageContent, around, tabs = '', screen }: S
 /**
  * A window that moved only around the page, read again: a page retried after a refusal, or, for a
  * step that sends nothing, the page the Bot was shown in this same tab, while nothing was written.
+ * A long page is never read to its end here, so only Safari's own buttons may differ on it, and
+ * only until the first text: what follows is compared between whole readings.
  */
 export async function refreshedForm(
   retried: string | false | null,
@@ -191,11 +193,16 @@ export async function refreshedForm(
   place: Shown,
 ) {
   const shownTab = !!sight.tab && sight.tab === place.tab
-  const unwritten =
-    step && !ends && shownTab && sight.window.site === place.window.site && place.form
-  const expected = retried || unwritten
+  const unwritten = step && !ends && shownTab && sight.window.site === place.window.site
+  const long =
+    !retried &&
+    !!unwritten &&
+    step.action === 'type_text' &&
+    !!sight.withoutButtons &&
+    sight.withoutButtons === place.form
+  const expected = retried || (unwritten && place.form)
 
-  if (!expected || safariForm(sight) !== expected) return null
+  if (!long && (!expected || safariForm(sight) !== expected)) return null
   const next = await look()
 
   return next?.content === sight.content &&
@@ -203,7 +210,7 @@ export async function refreshedForm(
     next.window.site === sight.window.site &&
     !otherTab(sight.tab, next.tab) &&
     (!!retried || next.tab === sight.tab) &&
-    safariForm(next) === expected
+    (long || safariForm(next) === expected)
     ? next
     : null
 }

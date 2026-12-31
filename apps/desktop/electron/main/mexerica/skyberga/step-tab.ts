@@ -237,7 +237,7 @@ export async function filled(
  * to look again, so the next call goes on from there.
  */
 export function shownAfter(
-  { window, content, tab }: Sight,
+  { window, content, tab, withoutButtons }: Sight,
   { turnId, tabs = {}, report }: { turnId: string; tabs?: Tabs; report: Pick<WorkReport, 'steps'> },
   form: string | null,
 ) {
@@ -246,7 +246,10 @@ export function shownAfter(
   const typed = tabs.typed && kept
   const seen = tabs.moved ? undefined : kept
   const wrote = placed(tabs.wrote, window, tab)
-  const place = { window, content, form, tab: kept, exact: !told, wrote, reread: false }
+  // A long page has no form to compare: until a text is typed on it, its content without Safari's
+  // own buttons stands for it.
+  const kind = form ?? (tabs.wrote || tabs.typed ? null : (withoutButtons ?? null))
+  const place = { window, content, form: kind, tab: kept, exact: !told, wrote, reread: false }
 
   return { turnId, place, tabs: { typed, hold: typed, seen, wrote } }
 }

@@ -11,27 +11,39 @@ import type { WorkStep } from './work-step.ts'
  * shown. The whole reading takes over from it only in the same window, at the same tab and address
  * since nothing was typed meanwhile, with a short read after it that still says what `short` said.
  * A browser that numbers no tabs is left with the short read, as is anything that is not a page.
+ * With `again`, when only Safari's own buttons changed meanwhile, all three readings are made once more.
  */
 async function readOn(
   short: Sight,
   read: () => Promise<Sight | null>,
   readWhole: (window: StepWindow | null) => void,
+  again = false,
 ) {
   if (!short.page || !short.tab) return short
   readWhole(short.window)
   const whole = await read()
 
   readWhole(null)
-  const again = whole && (await read())
+  const after = whole && (await read())
 
-  if (!again) return 'unreadable'
+  if (!after) return 'unreadable'
   if (
-    again.content !== short.content ||
     !sameSurface(whole.window, short.window) ||
     whole.tab !== short.tab ||
-    again.tab !== short.tab
+    after.tab !== short.tab
   )
     return 'changed'
+  if (after.content !== short.content) {
+    if (!again || !short.withoutButtons || after.withoutButtons !== short.withoutButtons)
+      return 'changed'
+    const next = await read()
+
+    if (!next) return 'unreadable'
+    if (next.withoutButtons !== short.withoutButtons || next.tab !== short.tab) return 'changed'
+    if (!sameSurface(next.window, short.window)) return 'changed'
+
+    return readOn(next, read, readWhole)
+  }
   readWhole(short.window)
 
   return whole
@@ -43,8 +55,11 @@ export const wholeToType = async (
   { step }: WorkStep,
   read: () => Promise<Sight | null>,
   readWhole: ((window: StepWindow | null) => void) | undefined,
-) =>
-  readWhole && sight.longer && step?.action === 'type_text' ? readOn(sight, read, readWhole) : sight
+  again: boolean,
+): Promise<Sight | 'unreadable' | 'changed'> =>
+  readWhole && sight.longer && step?.action === 'type_text'
+    ? readOn(sight, read, readWhole, again)
+    : sight
 
 /**
  * What a call typed and did not send is checked by the next one, so the long page it leaves is read
