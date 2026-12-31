@@ -60,6 +60,33 @@ test('a yes is kept, and the same address never asks again', async () => {
   expect(allowed).toEqual([EVE])
 })
 
+test.each([
+  ['send', 'chat'],
+  ['pay', 'chat:pay'],
+] as const)('a yes to %s is kept for what the card said', async (handing, key) => {
+  const { deps } = person('approved')
+  const keys: string[] = []
+  const row: OutsideAddress = {
+    _id: 'x',
+    userId: 'owner',
+    from: 'mail',
+    names: [],
+    address: EVE,
+    handing,
+  }
+
+  await destinationToolModule({
+    ...deps,
+    outside: () => Promise.resolve([row]),
+    allow: (_user, agent) => {
+      keys.push(agent)
+
+      return Promise.resolve()
+    },
+  }).handlers(ctx)[CONFIRM_TOOL]!({ addresses: [EVE] })
+  expect(keys).toEqual([key])
+})
+
 test.each(['rejected', 'unanswered'] as const)(
   '%s is not asked twice in a turn',
   async (answer) => {

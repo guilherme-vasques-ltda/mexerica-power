@@ -10,24 +10,19 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { createPersonalPeopleService, mongoPersonalPeople } from '@/mexerica/personal-people/store'
 
-import {
-  addressesInText,
-  calledByName,
-  continues,
-  destinationsOf,
-  handingOf,
-  sendsOut,
-} from './addresses'
+import { addressesInText, calledByName, destinationsOf } from './addresses'
+import { continues, handingOf, paysOrShares, sendsOut } from './handing'
 import { noteHanding, readOutside } from './store'
 
 import type { OutsideAddress } from './store'
+import type { Handing } from './handing'
 
 export type Sender = { sessionId: string; userId: string; teamId: string }
 export type Known = {
   fullAccess: (who: Sender) => Promise<boolean>
   /** False in a turn nobody is there to answer. */
   answerable: (who: Sender) => Promise<boolean>
-  outside: (who: Sender, addresses: string[]) => Promise<OutsideAddress[]>
+  outside: (who: Sender, addresses: string[], handing?: Handing) => Promise<OutsideAddress[]>
   /** Keeps what the call would do, for the card to say. */
   note: typeof noteHanding
   /** What the person wrote here and in the Agent's instructions, and their latest messages alone. */
@@ -111,14 +106,22 @@ async function people({ userId, teamId }: Sender): Promise<string[]> {
 export const agentOf = async (sessionId: string) =>
   (await credentialSourceOf(sessionId))?.sessionId ?? sessionId
 
+/** A payment needs its own yes. */
+export const approvalKey = (agent: string, handing?: Handing) =>
+  handing === 'pay' ? `${agent}:pay` : agent
+
 /** The addresses read outside that the person did not approve for this Agent. */
-export async function outsideFor({ sessionId, userId }: Sender, addresses: string[]) {
+export async function outsideFor(
+  { sessionId, userId }: Sender,
+  addresses: string[],
+  handing?: Handing,
+) {
   const rows = await readOutside(userId, addresses)
 
   if (rows.length === 0) return []
   const agent = await agentOf(sessionId)
 
-  return rows.filter((row) => !row.allowedFor?.includes(agent))
+  return rows.filter((row) => !row.allowedFor?.includes(approvalKey(agent, handing ?? row.handing)))
 }
 
 const known: Known = {
@@ -154,7 +157,7 @@ export async function waitingDestinations(
   const wanted = destinationsOf(args)
 
   if (wanted.length === 0) return []
-  const outside = (await deps.outside(who, wanted)).filter(
+  const outside = (await deps.outside(who, wanted, handingOf(tool))).filter(
     (one) => !one.contact && !(one.field && continues(tool, args)),
   )
 
@@ -166,7 +169,9 @@ export async function waitingDestinations(
   const text = await deps.typed(who)
   const written = new Set(addressesInText(text.all))
   const waiting = strangers.filter(
-    (one) => !written.has(one.address) && !(one.field && calledByName(text.latest, one)),
+    (one) =>
+      !written.has(one.address) &&
+      !(one.field && !paysOrShares(tool) && calledByName(text.latest, one)),
   )
 
   if (waiting.length === 0 || !(await deps.answerable(who))) return []

@@ -1,6 +1,6 @@
 // What the card asks: where it goes, where the address came from and what a yes means.
 import type { SupportedLanguage } from '@/mexerica/error-copy'
-import type { Handing } from './addresses'
+import type { Handing } from './handing'
 import type { ReadFrom } from './store'
 
 const ASK: Record<SupportedLanguage, Record<Handing, string>> = {

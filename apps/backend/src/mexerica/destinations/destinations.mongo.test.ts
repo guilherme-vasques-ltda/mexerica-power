@@ -8,7 +8,7 @@ import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { assertDestinations } from './guard'
+import { approvalKey, assertDestinations } from './guard'
 import {
   allowDestinations,
   destinations,
@@ -69,8 +69,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('addresses read outside, with Mon
         createdAt: new Date(),
         updatedAt: new Date(),
       } as never)
-    const send = (address: string) =>
-      assertDestinations({ sid: sessionId, own: user, tid: teamId }, 'GMAIL_SEND_EMAIL', {
+    const send = (address: string, tool = 'GMAIL_SEND_EMAIL') =>
+      assertDestinations({ sid: sessionId, own: user, tid: teamId }, tool, {
         recipient_email: address,
       }).then(
         () => 'sent',
@@ -101,6 +101,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('addresses read outside, with Mon
     expect(await send(gil)).toBe('destination_needs_approval')
     await allowDestinations(user, sessionId, [gil])
     expect(await send(gil)).toBe('sent')
+    expect(await send(gil, 'WALLET_SEND_PAYMENT')).toBe('destination_needs_approval')
+    await allowDestinations(user, approvalKey(sessionId, 'pay'), [gil])
+    expect(await send(gil, 'WALLET_SEND_PAYMENT')).toBe('sent')
   })
 
   test('nothing is left once the account is erased', async () => {

@@ -7,9 +7,10 @@ import { askChatCardOutcome, defaultAccessCardDeps } from '@/mexerica/computer-a
 import { COMMAND_CARD_WAIT_MS } from '@/mexerica/computer-access/command-approval'
 import { accountLanguage } from '@/mexerica/push-copy'
 
-import { addressesInText, sendsOut } from './addresses'
+import { addressesInText } from './addresses'
 import { cardLine } from './copy'
-import { agentOf, outsideFor, waitingDestinations } from './guard'
+import { agentOf, approvalKey, outsideFor, waitingDestinations } from './guard'
+import { sendsOut } from './handing'
 import { allowDestinations, refuseDestinations } from './store'
 
 import type {
@@ -77,7 +78,7 @@ async function ask(
   })
 
   if (outcome === 'approved') {
-    await deps.allow(owner, await deps.agent(ctx.sessionId), addresses)
+    await deps.allow(owner, approvalKey(await deps.agent(ctx.sessionId), first.handing), addresses)
 
     return undefined
   }

@@ -4,12 +4,10 @@ import {
   addressesInText,
   addressesRead,
   calledByName,
-  continues,
   destinationsOf,
-  handingOf,
   mimeRecipients,
-  sendsOut,
 } from './addresses'
+import { continues, handingOf, sendsOut } from './handing'
 
 const IBAN = 'DE89 3704 0044 0532 0130 00'
 

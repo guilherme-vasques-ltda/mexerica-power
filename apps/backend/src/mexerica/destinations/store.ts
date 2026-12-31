@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
 
-import type { FoundAddress, Handing } from './addresses'
+import type { FoundAddress } from './addresses'
+import type { Handing } from './handing'
 
 export type ReadFrom = 'mail' | 'page' | 'file' | 'service'
 export type DestinationDoc = {

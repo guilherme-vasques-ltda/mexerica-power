@@ -12,6 +12,10 @@ const MAX_TEXT_CHARS = 2 * 1024 * 1024
 /** Fields that carry what someone wrote, even when it is only an address. */
 const WRITTEN = /body|text|snippet|subject|description|comment|note|summary|content|html/iu
 
+/** Fields of a call that hold a message or a title: an address inside one is not where it goes. */
+const SAID =
+  /^(?:message|msg|title|name|caption|markdown|prompt|instructions?|reason|location|agenda)$/iu
+
 const MAILBOX = /[\p{L}\p{N}._%+'-]/u
 const DOMAIN = /[\p{L}\p{N}.-]/u
 const EDGE = /['.-]/u
@@ -61,9 +65,37 @@ function validIban(iban: string): boolean {
   return rest === 1
 }
 
+const NAMED: Record<string, string> = {
+  commat: '@',
+  period: '.',
+  nbsp: ' ',
+  shy: '',
+  lowbar: '_',
+  hyphen: '-',
+}
+
+/** The text as a reader sees it: no tags, no invisible marks, entities and %40 decoded. */
+function plain(text: string): string {
+  return text
+    .slice(0, MAX_TEXT_CHARS)
+    .replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{3,8}));?/giu, (all, dec, hex, name) => {
+      if (name) return NAMED[String(name).toLowerCase()] ?? all
+      const code = dec ? Number(dec) : parseInt(hex, 16)
+
+      return code <= 0x10ffff ? String.fromCodePoint(code) : all
+    })
+    .replace(/%40/gu, '@')
+    .replace(/%2e/giu, '.')
+    .normalize('NFKC')
+    .replace(/[\p{Cf}\u034f]/gu, '')
+}
+
+const TAG = /<!--[^>]{0,500}>|<\/?[a-z][a-z\d]{0,15}(?:\s[^<>@]{0,500})?>/giu
+
 /** Every address written anywhere in a text. */
 export function addressesInText(text: string): string[] {
-  const read = text.slice(0, MAX_TEXT_CHARS)
+  const seen = plain(text)
+  const read = `${seen}\n${seen.includes('<') ? seen.replace(TAG, '') : ''}`
 
   return [
     ...new Set([...mailsIn(read), ...(read.match(IBAN) ?? []).filter(validIban).map(compact)]),
@@ -128,13 +160,15 @@ function walk(value: unknown, visit: (text: string, key: string, near: Fields) =
   step(value, '', {}, 0)
 }
 
-/** Where a call would send, share or pay: only values that are an address and nothing else. */
+/** Where a call would send, share or pay, however the address is written in its field. */
 export function destinationsOf(args: unknown): string[] {
   const found = new Set<string>()
 
   walk(args, (text, key) => {
     if (/^(?:from|sender|user_?id|query|q)$/iu.test(key)) return
     for (const { address } of wholeAddresses(text)) found.add(address)
+    if (WRITTEN.test(key) || SAID.test(key)) return
+    for (const address of addressesInText(text.replace(/ {0,5}@ {0,5}/gu, '@'))) found.add(address)
   })
 
   return [...found]
@@ -170,48 +204,6 @@ export function addressesRead(value: unknown, prose = false): FoundAddress[] {
   return [...found.values()]
 }
 
-const READS = /^(?:get|list|search|find|fetch|read|query|lookup|check|validate|delete|remove)$/u
-const SENDS =
-  /^(?:send|share|sharing|invite|forward|reply|draft|event|permission|permissions|member|attendee|attendees|guest|pay|payment|payout|transfer|message|post)$/u
-
-const words = (tool: string) =>
-  tool
-    .replace(/([a-z\d])([A-Z])/gu, '$1_$2')
-    .toLowerCase()
-    .split(/[^a-z\d]+/u)
-    .filter(Boolean)
-
-/** Whether a tool puts something in someone else's hands, by its name. */
-export function sendsOut(tool: string): boolean {
-  const parts = words(tool)
-
-  return parts.some((word) => SENDS.test(word)) && !parts.slice(0, 3).some((w) => READS.test(w))
-}
-
-export type Handing = 'send' | 'share' | 'pay'
-
-/** What the card says a call does. */
-export function handingOf(tool: string): Handing {
-  const parts = words(tool)
-
-  if (parts.some((word) => /^(?:pay|payment|payout|transfer)$/u.test(word))) return 'pay'
-
-  return parts.some((word) => /^(?:shar(?:e|ing)|permissions?|member)$/u.test(word))
-    ? 'share'
-    : 'send'
-}
-
-/** A reply, or a change to an event its guests are already in. */
-export function continues(tool: string, args: Record<string, unknown>): boolean {
-  const parts = words(tool)
-
-  return (
-    parts.includes('reply') ||
-    ['thread_id', 'threadId', 'in_reply_to', 'inReplyTo'].some((key) => Boolean(args[key])) ||
-    (parts.includes('event') && parts.some((word) => word === 'update' || word === 'patch'))
-  )
-}
-
 /** Words anyone types, and mailboxes anyone has: neither says who the person meant. */
 const COMMON = new Set(
   (
@@ -241,6 +233,6 @@ export function mimeRecipients(mime: string): string[] {
 
   return head
     .replace(/\r?\n[ \t]+/gu, ' ')
-    .split(/\r?\n/u)
-    .flatMap((line) => /^(?:to|cc|bcc):(.*)$/iu.exec(line)?.[1] ?? [])
+    .split(/\r\n|\r|\n/u)
+    .flatMap((line) => /^(?:resent-)?(?:to|cc|bcc)\s*:(.*)$/iu.exec(line)?.[1] ?? [])
 }
