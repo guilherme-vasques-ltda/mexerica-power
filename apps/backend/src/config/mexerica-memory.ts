@@ -10,8 +10,8 @@ export function mexericaMemoryConfig() {
     wikiReferences: bool('MEXERICA_WIKI_REFERENCES', true),
     projectNotes: bool('MEXERICA_PROJECT_NOTES', true),
     projectDecisionWrites: bool('MEXERICA_PROJECT_DECISION_WRITES', true),
-    // A project's Wiki page, with blocks from repositories and project sources (MEP-2771). On unless turned off.
-    projectWiki: bool('MEXERICA_PROJECT_WIKI', true),
+    // A project's Wiki, a book its owner's AI writes and keeps up to date (MEP-2771). Off until its page is in the app.
+    projectWiki: bool('MEXERICA_PROJECT_WIKI', false),
     // Each person's groups inside a project, and Capy linked to one (MEP-620). On unless the operator turns it off.
     projectsArea: bool('MEXERICA_PROJECTS_AREA', true),
     // The page that lists and manages every project (MEP-1293). On unless the operator turns it off.

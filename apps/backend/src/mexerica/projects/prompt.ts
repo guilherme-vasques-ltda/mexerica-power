@@ -224,7 +224,9 @@ export async function projectPrompt(
     if (project.visibility !== 'team' && othersTalkTo(conversation)) return null
 
     const { notes } = await readNotes(conversation, project).catch(() => ({ notes: [] }))
-    const wiki = await projectWikiContext(conversation, project).catch(() => '')
+    const wiki = config.projectWiki
+      ? await projectWikiContext(conversation, project).catch(() => '')
+      : ''
 
     const rules =
       mode === 'receipt-startup'
