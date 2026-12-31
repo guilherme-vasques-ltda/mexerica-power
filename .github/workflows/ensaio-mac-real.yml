@@ -113,6 +113,12 @@ jobs:
           $antigo = Start-Process $app -PassThru -RedirectStandardOutput "$prova\app.log" -RedirectStandardError "$prova\app.err.log" -ArgumentList @(
             '--host-resolver-rules="MAP download.mexerica.app 127.0.0.1:8443"')
 
+          if ($env:DE -eq $env:PARA) {
+            Start-Sleep 90; $pedidos = Get-Content "$prova\servidor.log" -Raw
+            foreach ($nome in 'releases', 'recovery') { if (-not $pedidos.Contains("200 GET /desktop/$nome/current.json")) { throw "the app never read $nome" } }
+            if ($antigo.HasExited) { throw 'the app closed' }
+            Write-Host "PASSOU: a $env:DE leu os dois anúncios reais"; exit 0
+          }
           $fim = (Get-Date).AddMinutes(8)
           while ((Versao) -ne $env:PARA) {
             if ((Get-Date) -gt $fim) { throw "still on '$(Versao)' after 8 minutes" }
