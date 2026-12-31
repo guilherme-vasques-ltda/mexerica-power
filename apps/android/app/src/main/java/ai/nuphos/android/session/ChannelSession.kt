@@ -453,6 +453,7 @@ class ChannelSession(
                     val present = listed.await()
                     apply(detail, present)
                     fromDevice = false
+                    readLost = false
                     keep(detail, present)
                 }
                 else listed.await().let { if (it != agents) agents = it }
@@ -474,7 +475,12 @@ class ChannelSession(
                     agents = emptyList()
                 }
             }
-            if (!loaded) { loadError = e.message.takeIf { refused } ?: Words(R.string.mexerica_compact_connection); loaded = true }
+            readLost = fromDevice
+            if (!loaded) {
+                loadError = e.message.takeIf { refused }
+                    ?: Words(if (ai.nuphos.android.mexerica.keptchats.KeptChats.needsConnection(e)) R.string.mexerica_kept_needs_connection else R.string.mexerica_compact_connection)
+                loaded = true
+            }
             return false
         } finally {
             reads++
@@ -599,8 +605,7 @@ class ChannelSession(
         val cache = kept ?: return
         runCatching {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                cache.keep(channelId, detail)
-                cache.keep(channelId, listed)
+                if (cache.keep(channelId, detail)) cache.keep(channelId, listed)
             }
         }.exceptionOrNull()?.let { if (it is CancellationException) throw it }
     }
@@ -614,7 +619,13 @@ class ChannelSession(
         val detail = cache.detail(channelId) ?: return
         apply(detail, cache.agents(channelId).orEmpty().map { it.copy(runtimeState = null) }, fresh = false)
         fromDevice = true
+        cut = detail.mexericaCut
     }
+
+    private var readLost by mutableStateOf(false)
+    private var cut = false
+    /** Mexerica: on screen are only the words this device kept, and the server could not be read. */
+    val showsOnlyWords get() = fromDevice && readLost && cut
 
     /** Mexerica (MEP-1743): the last read's messages and the first one's position, and the older ones read to open a post a search found. */
     private var tail: Pair<List<ai.nuphos.android.model.ChatMessage>, Int> = emptyList<ai.nuphos.android.model.ChatMessage>() to 0

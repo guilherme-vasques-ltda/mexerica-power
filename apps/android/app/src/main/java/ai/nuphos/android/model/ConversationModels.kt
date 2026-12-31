@@ -106,6 +106,13 @@ data class AgentConversation(
     /** The team project a Task opened in, or a Bot was moved into (MEP-500). */
     val mexericaProjectId: String? = null,
     val reservedFromBots: Boolean = false,
+    /** Mexerica: what else says a chat may not stay on this device (`KeptChats`). */
+    val reservedMemberId: String? = null,
+    val externalBotDirect: Boolean? = null,
+    val externalBotPrivateRoom: Boolean? = null,
+    val botTopicOf: JsonValue? = null,
+    val credentialSource: JsonValue? = null,
+    val agentSessionIds: List<String>? = null,
 ) {
     @Transient
     val id: String get() = sessionId
