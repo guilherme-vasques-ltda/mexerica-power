@@ -1,11 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
-import { expect, mock, test } from 'bun:test'
+import { expect, mock, spyOn, test } from 'bun:test'
 
+import { config } from '@/config'
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 
-import { USE_SKYBERGA, skybergaAnswer, skybergaTurnLine } from './session-permission'
+import * as marker from './chat-marker'
+import {
+  NOT_IN_SKYBERGA,
+  USE_SKYBERGA,
+  skybergaAnswer,
+  skybergaTurnLine,
+} from './session-permission'
 import { stepsToolDefinition } from './steps-tool'
+import * as wiring from './wiring'
 
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 
@@ -17,7 +25,20 @@ const session = (mode: unknown) => ({ enabled: () => true, mode: async () => mod
 async function ask(
   toolCall: { toolCallId: string; title: string; rawInput?: unknown },
   mode: unknown,
-  { knownTool, over = {} }: { knownTool?: KnownTool; over?: Partial<typeof turn> } = {},
+  {
+    knownTool,
+    over = {},
+    // `live` looks the session up on the computer; `panel` is Skyberga's own chat, or null.
+    live,
+    panel,
+    bypass = false,
+  }: {
+    knownTool?: KnownTool
+    over?: Partial<typeof turn>
+    live?: boolean
+    panel?: 'closed' | null
+    bypass?: boolean
+  } = {},
 ) {
   const cards: string[] = []
   const told: unknown[] = []
@@ -34,12 +55,14 @@ async function ask(
         ],
       },
       ...(knownTool ? { knownTool } : {}),
-      skyberga: (call) => skybergaAnswer({ ...turn, ...over }, call, session(mode)),
+      skyberga: (call) =>
+        skybergaAnswer({ ...turn, ...over }, call, live ? undefined : session(mode)),
       emit: () => undefined,
       handleTool: (update) => told.push(update.contentText),
     },
     {
-      getSessionBypass: async () => false,
+      getSessionBypass: async () => bypass,
+      ...(panel !== undefined && { skybergaChat: async () => panel }),
       hasPendingMessages: async () => false,
       registerWait: async (wait) => {
         cards.push(wait.ref)
@@ -151,4 +174,132 @@ test('the turn lists only the actions understood by this computer, with one stat
   status.steps = false
   expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
   expect(read).toHaveBeenCalledTimes(3)
+})
+
+const computerOwner = { userId: 'owner', deviceId: 'mac', conversationId: 'chat' }
+const openGrant = { ...computerOwner, sessionId: 's1', generation: 1, mode: 'act' }
+const held = { kind: 'busy_human', status: 409 }
+const computer = (status: () => unknown) => async (_ctx?: unknown, _device?: string) => ({
+  owner: computerOwner,
+  request: async () => status(),
+})
+
+/** Runs with Skyberga on and the computer reached through `connect`. */
+async function onComputer(connect: typeof wiring.connect, run: () => Promise<void>) {
+  const enabled = config.mexericaSkyberga.enabled
+  const reach = spyOn(wiring, 'connect').mockImplementation(connect)
+
+  config.mexericaSkyberga.enabled = true
+  try {
+    await run()
+  } finally {
+    config.mexericaSkyberga.enabled = enabled
+    reach.mockRestore()
+  }
+}
+
+const steps = (options: Parameters<typeof ask>[2]) =>
+  ask(own('skyberga_steps'), 'unused', { live: true, panel: null, ...options })
+
+test('while the person holds a pause, skyberga_steps is refused at once, with no card', async () => {
+  await onComputer(
+    computer(() => held),
+    async () => {
+      for (const panel of ['closed', null] as const) {
+        const result = await steps({ panel })
+
+        expect(result).toMatchObject({ cards: 0, answer: 'no' })
+        expect(result.told.join()).toContain('press Continue')
+      }
+    },
+  )
+})
+
+test('the panel says it is paused also with more than one computer connected', async () => {
+  const chat = spyOn(marker, 'skybergaChatOf').mockResolvedValue({
+    userId: 'owner',
+    teamId: 'team',
+    deviceId: 'mac',
+  })
+  const paused = computer(() => held)
+
+  try {
+    // Only the chat knows which computer is its own.
+    await onComputer(
+      async (ctx, device) => (device === 'mac' ? paused(ctx, device) : null),
+      async () => {
+        const result = await steps({ panel: undefined })
+
+        expect(result).toMatchObject({ cards: 0, answer: 'no' })
+        expect(result.told.join()).toContain('press Continue')
+      },
+    )
+  } finally {
+    chat.mockRestore()
+  }
+})
+
+test('no session for any other reason is answered as before', async () => {
+  const unreachable = computer(() => Promise.reject(new Error('offline')))
+
+  // A password field, a lost guard or no session say nothing; or no computer, or no answer.
+  for (const connect of [computer(() => null), async () => null, unreachable])
+    await onComputer(connect, async () => {
+      expect(await steps({})).toMatchObject({ cards: 1 })
+      const panel = await steps({ panel: 'closed' })
+
+      expect(panel).toMatchObject({ cards: 0, answer: 'no' })
+      expect(panel.told).toContain(NOT_IN_SKYBERGA)
+    })
+})
+
+test('an open session answers as before, and after Continue the ordinary way is back', async () => {
+  let reply: unknown = held
+
+  await onComputer(
+    computer(() => reply),
+    async () => {
+      expect(await steps({})).toMatchObject({ cards: 0, answer: 'no' })
+      // Full Access runs it, and the tool itself then answers for the pause.
+      expect(await steps({ bypass: true })).toMatchObject({ cards: 0, answer: 'yes' })
+      reply = { grant: openGrant, steps: true, recipients: true }
+      for (const bypass of [false, true])
+        expect(await steps({ bypass })).toMatchObject({ cards: 0, answer: 'yes' })
+      reply = { grant: { ...openGrant, mode: 'show' } }
+      expect(await steps({})).toMatchObject({ cards: 1 })
+    },
+  )
+})
+
+test('during the pause the Vault and Chrome are answered as before', async () => {
+  await onComputer(
+    computer(() => held),
+    async () => {
+      for (const name of ['vault_get', 'chrome_extension']) {
+        const call = (panel: 'closed' | null) => ask(own(name), 'unused', { live: true, panel })
+
+        expect(await call(null)).toMatchObject({ cards: 1 })
+        expect((await call('closed')).told).toContain(NOT_IN_SKYBERGA)
+      }
+    },
+  )
+})
+
+test('in a pause the person holds, the turn says to press Continue and not to call the tool', async () => {
+  const mine = { ...turn, humanTurn: true }
+
+  await onComputer(
+    computer(() => held),
+    async () => {
+      const line = await skybergaTurnLine(mine)
+
+      expect(line).toContain('press Continue')
+      expect(line).toContain('Do not call skyberga_steps')
+      expect(await skybergaTurnLine({ ...mine, humanTurn: false })).toBeNull()
+    },
+  )
+  await onComputer(
+    computer(() => null),
+    async () => expect(await skybergaTurnLine(mine)).toBeNull(),
+  )
 })

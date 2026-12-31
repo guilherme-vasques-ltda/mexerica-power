@@ -4,9 +4,11 @@
 // the desktop still asks at its fixed lock (password, Vault and payment). A second way to the same
 // screen has no such lock, so it is turned down without a card and sent to Skyberga's tool.
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { Closed } from './session-status'
 
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
+import { PAUSED_BY_PERSON, pausedByPerson } from './session-status'
 import { stepActions } from './steps-tool'
 
 const COVERED = new Set([
@@ -28,7 +30,7 @@ export const USE_SKYBERGA =
 const acts = (mode: unknown) => mode === 'act' || mode === 'background'
 
 export type AskedCall = { name: string | null; id?: string; server?: string; input?: unknown }
-export type SkybergaAnswer = 'allow' | 'use_skyberga'
+export type SkybergaAnswer = 'allow' | 'use_skyberga' | 'paused'
 
 function kindOf({ name, id, server, input }: AskedCall): SkybergaAnswer | null {
   if (name && name !== 'local_exec')
@@ -46,16 +48,22 @@ type Turn = Pick<
 >
 type Deps = { enabled: () => boolean; mode: (turn: Turn) => Promise<unknown> }
 
-async function openSession(turn: Turn, device?: string) {
+async function openSession(turn: Turn, device?: string, closed?: Closed) {
   const { connect } = await import('./wiring')
   const { status } = await import('./session-status')
   const link = await connect({ ...turn, locale: 'en' }, device)
 
-  return link && status(link)
+  return link && status(link, undefined, closed)
 }
 
+/** The mode of the open session, or `paused` while the person holds a pause and none shows. */
 async function openMode(turn: Turn, device?: string) {
-  return (await openSession(turn, device))?.grant.mode ?? null
+  let paused = false
+  const session = await openSession(turn, device, (reply) => {
+    paused = pausedByPerson(reply)
+  })
+
+  return session?.grant.mode ?? (paused ? 'paused' : null)
 }
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
@@ -68,10 +76,10 @@ export async function skybergaTurnLine(
     sessionId?: string
     humanTurn?: boolean
   },
-  deps: { enabled: () => boolean; status: (turn: Turn) => Promise<StepSession | null> } = {
-    enabled: skybergaEnabled,
-    status: openSession,
-  },
+  deps: {
+    enabled: () => boolean
+    status: (turn: Turn, device?: string, closed?: Closed) => Promise<StepSession | null>
+  } = { enabled: skybergaEnabled, status: openSession },
   waitMs = 1500,
 ): Promise<string | null> {
   const { userId, teamId, sessionId, humanTurn } = turn
@@ -82,9 +90,15 @@ export async function skybergaTurnLine(
   const late = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), waitMs)
   })
-  const live = await Promise.race([deps.status({ userId, teamId, sessionId }), late])
+  let paused = false
+  const asked = deps.status({ userId, teamId, sessionId }, undefined, (reply) => {
+    paused = pausedByPerson(reply)
+  })
+  const live = await Promise.race([asked, late])
     .catch(() => null)
     .finally(() => clearTimeout(timer))
+
+  if (paused) return PAUSED_BY_PERSON
 
   if (!live || !acts(live.grant.mode)) return null
   if (!live.steps)
@@ -112,11 +126,14 @@ export async function skybergaAnswer(
   if ((turn.conversationOwnerUserId ?? turn.userId) !== turn.userId) return null
   const mode = await deps.mode(turn).catch(() => null)
 
+  // A list is turned down at once: it must not run on an approval given while it was paused.
+  if (mode === 'paused') return call.name === 'skyberga_steps' ? 'paused' : null
+
   return acts(mode) ? answer : null
 }
 
 /** In Skyberga's own chat, what its session on that computer lets run: null in any other chat. */
-export type ChatSession = 'acts' | 'shows' | 'closed' | null
+export type ChatSession = 'acts' | 'shows' | 'closed' | 'paused' | null
 type ChatDeps = {
   chat: typeof skybergaChatOf
   mode: (turn: Turn, device?: string) => Promise<unknown>
@@ -135,6 +152,8 @@ export async function skybergaChatSession(
   if (!chat) return null
   const { userId, teamId, deviceId } = chat
   const mode = await deps.mode({ userId, teamId, sessionId }, deviceId).catch(() => null)
+
+  if (mode === 'paused') return 'paused'
 
   return acts(mode) ? 'acts' : mode === 'show' ? 'shows' : 'closed'
 }

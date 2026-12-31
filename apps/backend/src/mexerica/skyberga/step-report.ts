@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { PAUSED_BY_PERSON, pausedByPerson } from './session-status'
 
 export const missingReport = () =>
   toolError(
@@ -7,20 +8,9 @@ export const missingReport = () =>
       'Tell the person in their language what is unconfirmed and stop.',
   )
 
-/**
- * Refuses a new list on a computer that shows no session. A pause the person holds is told as such,
- * with the `busy_human` reason an action on a paused computer already gives.
- */
-export function noSession(reply: unknown) {
-  if ((reply as { kind?: unknown } | null | undefined)?.kind !== 'busy_human')
-    return toolError('policy_denied')
-
-  return toolError(
-    'busy_human: the person paused Skyberga, so nothing ran and nothing will until they press ' +
-      'Continue. Do not try again now. Tell them, in their language, that it is paused and to ' +
-      'press Continue in the Skyberga bar, then ask you again.',
-  )
-}
+/** Refuses a new list on a computer that shows no session, saying so when the person paused it. */
+export const noSession = (reply: unknown) =>
+  toolError(pausedByPerson(reply) ? PAUSED_BY_PERSON : 'policy_denied')
 
 export const reportOf = (value: unknown) =>
   value !== null && typeof value === 'object' && 'status' in value && 'steps' in value

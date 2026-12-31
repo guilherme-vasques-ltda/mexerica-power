@@ -10,6 +10,16 @@ type Device = { owner: SessionOwner; request: (op: string) => Promise<unknown> }
 /** Hears what a computer answered when that opened no session, as it does while paused. */
 export type Closed = (reply: unknown) => void
 
+/** Whether that answer says the person holds a pause, with the reason an action gets then. */
+export const pausedByPerson = (reply: unknown) =>
+  (reply as { kind?: unknown } | null | undefined)?.kind === 'busy_human'
+
+/** What the Agent is told then, wherever it is stopped. */
+export const PAUSED_BY_PERSON =
+  'busy_human: the person paused Skyberga, so nothing runs until they press Continue. Do not call ' +
+  'skyberga_steps, or another screen or browser control tool, while it is paused. Tell them, in ' +
+  'their language, that it is paused and to press Continue in the Skyberga bar, then ask you again.'
+
 export async function status(link: Device, expected?: SkybergaGrant, closed?: Closed) {
   const reply = (await link.request('status')) as Record<string, unknown> | null
   const grant = reply?.grant
