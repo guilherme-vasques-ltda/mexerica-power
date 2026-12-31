@@ -345,7 +345,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       ['ending', { ...state('ending'), periodEnd: periodEnd.toISOString() }],
       ['retained', { ...state('ended'), periodEnd: periodEnd.toISOString() }],
     ] as const) {
-      const renewal = renewalRecord(undefined, { ...linked.subscription, status: phase }, [], now)
+      const renewal = renewalRecord(
+        undefined,
+        { ...linked.subscription, status: phase },
+        [],
+        now,
+        60_000,
+      )
 
       await cloudCheckouts().updateOne({ _id: order._id }, { $set: { renewal } })
       expect(await read()).toEqual(expected)

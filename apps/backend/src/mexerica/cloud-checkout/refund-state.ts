@@ -85,7 +85,7 @@ export async function recordRefundRequest(
       const units = await ordersInPurchase(orderId, session)
 
       if (!units.length) return
-      if (units.some((unit) => unit.status === 'linked')) {
+      if (units.some((unit) => unit.status === 'linked' || unit.status === 'closed')) {
         const reserved = units.filter((unit) => unit.status === 'reserved')
 
         if (reserved.length) {
@@ -169,6 +169,28 @@ export async function recordRefundRequest(
   return result
 }
 
+/** Requests refunds for paid, wholly undelivered purchases before team erasure removes their rows. */
+export async function requestUndeliveredTeamRefunds(teamId: string, now: Date): Promise<void> {
+  const sales = await cloudCheckouts()
+    .find({
+      teamId,
+      phase: 'open',
+      manualReview: { $exists: false },
+      $or: [
+        { paymentConfirmedAt: { $lte: now } },
+        { paymentConfirmedAt: { $exists: false }, confirmedAt: { $lte: now } },
+      ],
+    })
+    .toArray()
+
+  for (const sale of sales) {
+    const units = await ordersInPurchase(sale._id)
+
+    if (!units.length || units.some((unit) => unit.status !== 'reserved')) continue
+    await recordRefundRequest(sale._id, now, true)
+  }
+}
+
 export async function holdRefundRequest(
   orderId: string,
   hold: NonNullable<CloudRefundRequest['hold']>,
@@ -203,10 +225,10 @@ export async function finishRefund(
     if (sale?.manualReview) return
     if (sale?.phase === 'open' || sale?.phase === 'linked') {
       const units = await ordersInPurchase(orderId, session)
-      const linked = units.filter((unit) => unit.status === 'linked')
+      const delivered = units.filter((unit) => unit.status === 'linked' || unit.status === 'closed')
       const reserved = units.filter((unit) => unit.status === 'reserved')
 
-      if (linked.length) {
+      if (delivered.length) {
         for (const unit of reserved) {
           await stockOrders().updateOne(
             { _id: unit._id, status: 'reserved' },

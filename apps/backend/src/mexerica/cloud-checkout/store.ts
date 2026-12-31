@@ -30,7 +30,7 @@ export type CheckoutSession = {
 
 export type RenewalRecord = Pick<
   CloudSubscription,
-  'cycle' | 'status' | 'graceUntil' | 'review'
+  'cycle' | 'status' | 'graceUntil' | 'review' | 'keepUntil'
 > & {
   allocation: CloudAllocation
   allocations: CloudAllocation[]
@@ -59,12 +59,14 @@ export type CheckoutRecord = {
   /** Per-unit reservation identities, retained after release for the management stock view. */
   units?: CheckoutUnit[]
   /** `pending`: never sent. `sent`: asked, result not confirmed yet. */
-  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released'
+  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released' | 'closed'
   /** While set and ahead, another run is sending this command. */
   sendingUntil?: Date
   session?: CheckoutSession
   cycle?: BillingCycle
   renewal?: RenewalRecord
+  reclaiming?: { orderId: string; at: Date }
+  reclaimedAt?: Date
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
   /** A person took responsibility; automatic delivery stays paused until explicitly resolved. */

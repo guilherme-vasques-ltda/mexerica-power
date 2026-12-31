@@ -54,15 +54,17 @@ export async function readLinkedSubscription(
   graceMs: number,
   session?: ClientSession,
 ) {
-  if (!['linked', 'open'].includes(sale.phase) || !ObjectId.isValid(sale.teamId)) return null
+  if (!['linked', 'open'].includes(sale.phase) || sale.reclaiming || !ObjectId.isValid(sale.teamId))
+    return null
   const units = await ordersInPurchase(sale._id, session)
-  const linkedUnits = units.filter((unit) => unit.status === 'linked')
+  const activeUnits = units.filter((unit) => unit.status !== 'closed')
+  const linkedUnits = activeUnits.filter((unit) => unit.status === 'linked')
 
   if (
     !linkedUnits.length ||
-    (sale.phase === 'linked' && linkedUnits.length !== units.length) ||
-    (sale.phase === 'open' && linkedUnits.length === units.length) ||
-    (units.length === 1 && units[0]!.relocation)
+    (sale.phase === 'linked' && linkedUnits.length !== activeUnits.length) ||
+    (sale.phase === 'open' && linkedUnits.length === activeUnits.length) ||
+    (activeUnits.length === 1 && activeUnits[0]!.relocation)
   )
     return null
   const saved = sale.renewal
@@ -86,6 +88,13 @@ export async function readLinkedSubscription(
   initial.allocations = allocations
   if (saved) {
     if (saved.allocation && saved.allocations) {
+      const historical = units
+        .map((unit) =>
+          unit.status === 'closed' && unit.deviceId
+            ? cloudAllocation({ ...unit, status: 'linked' })
+            : cloudAllocation(unit),
+        )
+        .filter((allocation): allocation is NonNullable<typeof allocation> => allocation !== null)
       const previous = {
         ...initial,
         allocation: saved.allocation,
@@ -93,17 +102,25 @@ export async function readLinkedSubscription(
         cycle: saved.cycle,
         status: saved.status,
         graceUntil: saved.graceUntil,
+        keepUntil: saved.keepUntil,
         review: saved.review,
       }
 
       if (
         saved.binding !== bindingOf(previous) ||
         !saved.allocations.every((allocation) =>
-          allocations.some((current) => isDeepStrictEqual(current, allocation)),
+          historical.some((current) => isDeepStrictEqual(current, allocation)),
         )
       )
         return null
-      initial.allocation = saved.allocation
+      const activeSaved = allocations.filter((allocation) =>
+        saved.allocations!.some((stored) => isDeepStrictEqual(stored, allocation)),
+      )
+
+      if (!activeSaved.length) return null
+      initial.allocation =
+        activeSaved.find(({ _id }) => _id === saved.allocation!._id) ?? activeSaved[0]!
+      initial.allocations = activeSaved
     } else if (saved.binding !== bindingOf(initial)) return null
   }
   const team = await db()
@@ -133,6 +150,7 @@ export async function readLinkedSubscription(
     initial.cycle = saved.cycle
     initial.status = saved.status
     initial.graceUntil = saved.graceUntil
+    initial.keepUntil = saved.keepUntil
     initial.review = saved.review
   }
 

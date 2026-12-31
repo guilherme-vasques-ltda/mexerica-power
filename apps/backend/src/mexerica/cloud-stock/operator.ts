@@ -3,6 +3,7 @@
 
 import { AppError } from '@/lib/errors'
 
+import { agentMachines } from '../cloud-agent/store'
 import { recordGestaoEntry } from '../gestao/audit'
 
 import { registerMachine } from './machines'
@@ -49,9 +50,29 @@ export async function setStockMachine(
   now = new Date(),
 ): Promise<void> {
   await admit(operator, 'stock.machine.change', now)
-  const result = await stockMachines().updateOne({ _id: machineId }, { $set: change })
+  const machine = await stockMachines().findOne({ _id: machineId })
 
-  if (!result.matchedCount) throw new AppError(404, 'not_found', 'Machine not found')
+  if (!machine) throw new AppError(404, 'not_found', 'Machine not found')
+  const verifyReentry = change.verified === true && machine.reentryRequired
+
+  if (
+    verifyReentry &&
+    !(await agentMachines().findOne({
+      _id: machineId,
+      generation: { $gt: machine.reentryGeneration ?? machine.generation },
+      publicKey: { $exists: true },
+    }))
+  )
+    throw new AppError(409, 'install_not_enrolled', 'Enroll this install before checking it')
+  const result = await stockMachines().updateOne(
+    { _id: machineId, generation: machine.generation },
+    {
+      $set: change,
+      ...(verifyReentry ? { $unset: { reentryRequired: '', reentryGeneration: '' } } : {}),
+    },
+  )
+
+  if (!result.matchedCount) throw new AppError(409, 'machine_changed', 'Machine changed meanwhile')
 }
 
 export async function listStock(operator: Operator, now = new Date()) {

@@ -10,6 +10,7 @@ import type { Operation, OperationResult } from './operations'
 
 /** Whether this operator confirmed, just now and for this machine, a new install code. */
 export type ConfirmEnrollment = (asked: {
+  action: 'stock.enroll'
   userId: string
   sessionId: string
   machineId: string
@@ -52,6 +53,7 @@ export function enrollOperations(deps: EnrollDeps): Record<string, Operation> {
         if (body.reference !== machine.providerRef) return BAD('reference_mismatch')
         if (
           !(await confirm({
+            action: 'stock.enroll',
             userId,
             sessionId: decision.session.id,
             machineId,
