@@ -51,7 +51,7 @@ All three areas are **strictly private per person and team**, synced across your
 - **Never secrets:** passwords, PINs, verification codes, API keys, tokens or anything from the Vault are refused and never saved in a note or contact; keep them in the Vault.
 - **Editing or deleting:** agents can update entries but never delete them; to remove one, use the area (or Undo right after a save).
 - **At most 5 saves per message.**
-- **Privacy.** These chat tools require a direct request in your own private conversation. They are unavailable in groups, external channels, scheduled runs and the project's own Agent or the jobs it opens. The scheduled pilot below has separate controls.
+- **Privacy.** These chat tools require a direct request in your own private conversation: what you type to Berga or in an Agent's conversation, or what you post in your one-to-one chat with an Agent. In that one-to-one chat, replacing something saved in Notes or People always waits as a suggestion with **Substituir**, and a task edit may ask with a card first. The tools are unavailable in groups, external channels, scheduled runs and the project's own Agent or the jobs it opens. The scheduled pilot below has separate controls.
 
 Com **Salvar automaticamente** ativo em **Memórias e instruções → Pessoal → Preferências**, mensagens privadas elegíveis do titular podem gerar uma nota de decisão ou uma entrada em Pessoas. Procure **Auto adicionado**, a origem e a data. Uma pessoa nova precisa de nome, contato e fato profissional claro. Uma correspondência exata pode acrescentar um fato ao histórico. Em caso de ambiguidade, peça identificação. Não troque os dados da ficha por inferência. Confira o histórico para desfazer uma inclusão.
 
