@@ -2,10 +2,12 @@
 // role is read again whenever a conversation uses it; whoever writes there only has to be in the team.
 import { getTeamMembership } from '@/lib/identity'
 
-/** Said to the Agent when a server is left out of its turn. */
-export const ADMIN_ONLY_REASON =
-  'the owner of the conversation must be a team administrator, and whoever writes must be in the ' +
-  'team. The choice is kept, and the server comes back with the role.'
+const ROLE_REASON =
+  'the owner of the conversation is not a team administrator now. The choice is kept, and the ' +
+  'server comes back with the role.'
+// Every call from another person's turn is refused (`selectedCredentialAccess`).
+const GUEST_REASON =
+  'only the owner of this conversation can use it. Tell the person writing to ask them.'
 
 export async function mayUseTeamMcp(
   teamId: string,
@@ -15,6 +17,17 @@ export async function mayUseTeamMcp(
   if ((await getTeamMembership(ownerUserId, teamId))?.role !== 'ADMINISTRATOR') return false
 
   return senderUserId === ownerUserId || (await getTeamMembership(senderUserId, teamId)) !== null
+}
+
+/** Why a turn goes without the conversation's servers, for its Agent; null when it has them. */
+export async function teamMcpLeftOut(
+  teamId: string,
+  ownerUserId: string,
+  senderUserId = ownerUserId,
+): Promise<string | null> {
+  if (senderUserId !== ownerUserId) return GUEST_REASON
+
+  return (await mayUseTeamMcp(teamId, ownerUserId)) ? null : ROLE_REASON
 }
 
 /** `access` without its team MCP servers unless `mayUseTeamMcp`. */

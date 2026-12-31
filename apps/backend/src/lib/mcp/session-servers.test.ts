@@ -553,7 +553,7 @@ describe('selectedConversationMcpServers', () => {
     expect(JSON.stringify(logs)).not.toContain(OTHER_TEAM)
   })
 
-  test('a server is left out, with a notice, unless the owner administers the team and the sender is in it', async () => {
+  test('a server is left out, with a notice, unless its owner writes and administers the team', async () => {
     const chosen = stored({ _id: new ObjectId(), name: 'Homelab' })
 
     tables.set('team_mcp_servers', [chosen])
@@ -574,17 +574,20 @@ describe('selectedConversationMcpServers', () => {
         ...(actorUserId ? { actorUserId } : {}),
       })
 
-      if (!servers.length) expect(notices.join()).toContain('must be a team administrator')
+      if (!servers.length)
+        expect(notices.join()).toContain(
+          actorUserId ? 'only the owner of this conversation' : 'is not a team administrator now',
+        )
 
       return servers.map((server) => server.name)
     }
 
     roles.set('admin', 'ADMINISTRATOR').set('editor', 'EDITOR')
-    for (const id of ['admin', 'editor']) expect(await names('conv-1', id)).toEqual(['Homelab'])
-    expect(await names('conv-1', 'gone')).toEqual([])
+    // Their calls are refused, so the Agent is not offered the server.
+    for (const id of ['admin', 'editor']) expect(await names('conv-1', id)).toEqual([])
+    expect(await names('conv-1')).toEqual(['Homelab'])
     roles.set('owner', 'EDITOR')
     for (const id of ['conv-1', 'task-1']) expect(await names(id)).toEqual([])
-    expect(await names('conv-1', 'admin')).toEqual([])
     // The choice is kept: it comes back with the role.
     roles.set('owner', 'ADMINISTRATOR')
     for (const id of ['conv-1', 'task-1']) expect(await names(id)).toEqual(['Homelab'])

@@ -9,7 +9,7 @@ import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { logError, logEvent } from '@/lib/observability'
 
 import { botPacksForTurn } from '../bot-packs/context'
-import { ADMIN_ONLY_REASON, mayUseTeamMcp } from '../mcp-admin-only'
+import { teamMcpLeftOut } from '../mcp-admin-only'
 
 import { discoveryRecovery } from './recovery'
 import { registrationRevision } from './registration'
@@ -159,13 +159,14 @@ export async function selectedConversationMcpServers(
     return empty()
   }
   const found = await registrations(args.teamId, selected)
+  const leftOut = await teamMcpLeftOut(args.teamId, source.userId, args.actorUserId)
 
-  if (!(await mayUseTeamMcp(args.teamId, source.userId, args.actorUserId))) {
+  if (leftOut) {
     if (attempt) discoveryRecovery.finish(attempt, new Map(), new Map())
 
     return {
       servers: [],
-      notices: found.map(({ name }) => `${name} was not added: ${ADMIN_ONLY_REASON}`),
+      notices: found.map(({ name }) => `${name} was not added: ${leftOut}`),
     }
   }
   const states = attempt ? new Map<string, DiscoveryState>() : undefined
