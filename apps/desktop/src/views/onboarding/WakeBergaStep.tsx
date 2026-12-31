@@ -194,11 +194,19 @@ export function WakeBergaStep({
             <h2 className="text-[18px] font-semibold text-primary">
               {t('Connect an AI to wake up Berga')}
             </h2>
-            <p className="text-[13px] leading-relaxed text-secondary">
-              {t(
-                'Use your existing Claude or ChatGPT plan, or paste an API key. You can change this anytime.',
-              )}
-            </p>
+            {hasComputer() || ai ? (
+              <p className="text-[13px] leading-relaxed text-secondary">
+                {t(
+                  'Use your existing Claude or ChatGPT plan, or paste an API key. You can change this anytime.',
+                )}
+              </p>
+            ) : (
+              <p className="text-[13px] leading-relaxed text-secondary">
+                {t(
+                  'Connect your AI in the Mexerica app on a computer, then come back here to create your Agents.',
+                )}
+              </p>
+            )}
           </div>
 
           {error && (

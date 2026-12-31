@@ -38,9 +38,17 @@ export function ConnectAiStep({
 
   return (
     <div className="space-y-5">
-      <p className="text-[13px] leading-relaxed text-secondary">
-        {t('Pick how your Bots will think. You can change it later.')}
-      </p>
+      {!hasComputer() && !ai ? (
+        <p className="text-[13px] leading-relaxed text-secondary">
+          {t(
+            'Connect your AI in the Mexerica app on a computer, then come back here to create your Agents.',
+          )}
+        </p>
+      ) : (
+        <p className="text-[13px] leading-relaxed text-secondary">
+          {t('Pick how your Bots will think. You can change it later.')}
+        </p>
+      )}
       {hasComputer() && computer !== 'ready' && <ComputerRow link={computer} />}
       {hasComputer() && (
         <>
