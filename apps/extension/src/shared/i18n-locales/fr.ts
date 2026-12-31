@@ -155,6 +155,11 @@ export const FR: Record<MessageKey, string> = {
   showLess: 'Afficher moins',
   copyCode: 'Copier',
   codeCopied: 'Copié',
+  viewCode: 'Code',
+  viewVisualize: 'Visualiser',
+  showMore: 'Afficher plus',
+  emptyValue: 'Vide',
+  itemsCount: '{n} éléments',
   detectCodeLabel: 'Code dans les messages',
   detectCodeDesc:
     'Repère le code et les données dans les messages et les affiche indentés dans un bloc de code.',

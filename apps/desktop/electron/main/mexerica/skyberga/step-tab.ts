@@ -51,15 +51,22 @@ export type InTab<P> = P & { binding?: StepBinding }
 
 /**
  * Runs a step held to the tab of its place or, when none is known there, to the first one it sees.
- * That one comes back with the result, for the steps that only fill after it.
+ * That one comes back with the result, for the steps that only fill after it. `another`: a reading
+ * showed a tab other than the one of the place, which a later reading that cannot be compared does
+ * not undo. The first one seen is no such proof: its page may still have been arriving.
  */
 export async function inTab<P extends Tabbed & { content: string | null }, R>(
   place: P | null,
   act: (place: InTab<P> | null) => Promise<R>,
-): Promise<R & { tab?: string }> {
+): Promise<R & { tab?: string; another?: true }> {
   let tab = place?.tab
+  const seen: { another?: true } = {}
   const moved = (now: string | undefined) => {
-    if (otherTab(tab, now, place?.exact)) return true
+    if (otherTab(tab, now, place?.exact)) {
+      if (place?.tab) seen.another = true
+
+      return true
+    }
     tab ??= now
 
     return false
@@ -67,7 +74,7 @@ export async function inTab<P extends Tabbed & { content: string | null }, R>(
   const binding = { ...(place?.content && { place: place.content }), moved }
   const result = await act(place && { ...place, binding })
 
-  return { ...result, ...(tab && { tab }) }
+  return { ...result, ...seen, ...(tab && { tab }) }
 }
 
 /** A step that only fills is held to its tab as it acts. Once refused, it looks before trying again. */

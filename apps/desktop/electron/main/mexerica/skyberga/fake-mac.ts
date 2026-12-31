@@ -92,6 +92,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   prepared?: (action: string) => void
   /** Called after the control of an action was read, before the action is prepared. */
   marking?: () => void
+  /** Called as the window is asked about right before a write. */
+  looking?: () => void
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -198,7 +200,8 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
-  const snapshot = longReads(async (_: { target: WindowAddress }, __, ___, whole) => {
+  type Probe = Parameters<typeof readDisplayMessage>[2] | undefined
+  const snapshot = longReads(async (_: { target: WindowAddress }, __, probe: Probe, whole) => {
     const start = performance.now()
 
     if (mac.readMs) await pause(mac.readMs)
@@ -215,8 +218,11 @@ export async function fakeSession(
 
     readings.set(id, window)
     if (whole) mac.whole++
+    const state = fakeReading(window, id, whole)
 
-    return fakeReading(window, id, whole)
+    if (probe && mac.displayed) readDisplayMessage(state, { observations: mac.displayed() }, probe)
+
+    return state
   })
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
@@ -232,6 +238,14 @@ export async function fakeSession(
     admit: () => ({ kind: 'allowed' }),
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
+    look: async () => {
+      mac.looking?.()
+      const seen = surface()
+      const tab = mac.front === null ? undefined : mac.windows[mac.front]?.tab
+      const [startTime, stepTab] = tab?.split('/') ?? []
+
+      return seen && { ...seen, startTime, stepTab }
+    },
     snapshot,
     highlight: async () => {
       mac.marking?.()
@@ -396,19 +410,7 @@ export async function fakeSession(
 
       return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
-    snapshot: Object.assign(
-      async (
-        ...[intent, signal, probe]: Parameters<Parameters<typeof createStepHands>[0]['snapshot']>
-      ) => {
-        const state = await snapshot(intent, signal)
-
-        if (state && probe && mac.displayed)
-          readDisplayMessage(state, { observations: mac.displayed() }, probe)
-
-        return state
-      },
-      { readWhole: snapshot.readWhole },
-    ),
+    snapshot,
     direct: async (step, grant, signal, there) => {
       const result = await direct(step, grant, signal, there)
 

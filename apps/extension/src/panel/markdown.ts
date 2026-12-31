@@ -1,11 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { codeView } from '../mexerica/code-views/views'
+import { codeBlock } from '../mexerica/detected-code'
 
-/** Renders lightweight safe Markdown into a DOM Fragment (never injects raw HTML). */
-export function renderSafeMarkdown(text: string): DocumentFragment {
+/**
+ * Renders lightweight safe Markdown into a DOM Fragment (never injects raw HTML). A block with something to
+ * see besides its code has the switch, unless it is inside the view of another.
+ */
+export function renderSafeMarkdown(text: string, inView = false): DocumentFragment {
   const frag = document.createDocumentFragment()
   const lines = text.split('\n')
   let inCode = false
   let codeLines: string[] = []
+  let language = ''
   let listEl: HTMLUListElement | null = null
 
   const flushList = () => {
@@ -18,7 +24,18 @@ export function renderSafeMarkdown(text: string): DocumentFragment {
   for (const line of lines) {
     if (line.trimStart().startsWith('```')) {
       flushList()
-      if (inCode) {
+      if (inCode && !inView && codeView(language, codeLines.join('\n'))) {
+        frag.appendChild(
+          codeBlock(
+            language,
+            codeLines.join('\n'),
+            (inner) => renderSafeMarkdown(inner, true),
+            true,
+          ),
+        )
+        codeLines = []
+        inCode = false
+      } else if (inCode) {
         const pre = document.createElement('pre')
         const code = document.createElement('code')
 
@@ -29,6 +46,7 @@ export function renderSafeMarkdown(text: string): DocumentFragment {
         inCode = false
       } else {
         inCode = true
+        language = line.trim().slice(3).split(/\s/)[0]?.toLowerCase() ?? ''
       }
       continue
     }
