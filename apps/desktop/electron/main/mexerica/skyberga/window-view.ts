@@ -38,6 +38,8 @@ export type Sight = {
   /** On such a page of Safari, its content with the browser's own buttons unnamed. */
   unnamedButtons?: string
   pageContent: string | null
+  /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
+  pageTexts?: string[]
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
   /** A field of the browser itself, outside the page. */
@@ -174,6 +176,14 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
     )
 
   return {
+    // Cut short, an error further down was never seen.
+    ...(!snapshot.cut && {
+      pageTexts: nodes.flatMap(({ index, parent_index, title, label, description, role }) =>
+        area.has(index) && !FIELDS.has(role) && !inside(parent_index)
+          ? label || title || description || []
+          : [],
+      ),
+    }),
     own({ selector }: WorkStep) {
       const matches = selector?.redactedLabel ? called(selector) : []
 
