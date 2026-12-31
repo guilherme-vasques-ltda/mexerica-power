@@ -21,6 +21,7 @@ import { DeliverableSummaryAction } from './DeliverySummary'
 import { listVersions, readVersion, restoreVersion } from './history'
 import { authorName } from './labels'
 import { openDeliverablesPage } from './navigation'
+import { ShortcutButton } from './ShortcutButton'
 import {
   deliverableKeys,
   deliverableQuery,
@@ -39,6 +40,7 @@ export function DeliverableActions({ teamId, item }: { teamId: string; item: Del
   return (
     <>
       <DeliverableSummaryAction teamId={teamId} item={item} size="sm" />
+      <ShortcutButton teamId={teamId} projectId={item.projectId} deliverableId={item.id} />
       {enabled && (
         <Button
           size="sm"
