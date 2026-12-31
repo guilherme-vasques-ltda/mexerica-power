@@ -27,6 +27,7 @@ import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
 import { PROJECT_ID, linkBotSchema } from './schema'
+import { createSelectedProject, selectedProjectSchema } from './selected-project'
 import {
   createSealed,
   deleteSealed,
@@ -39,7 +40,7 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
-import { readProject } from './service'
+import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
@@ -120,19 +121,27 @@ export function createProjectRoutes(
     await next()
   })
   registerSelection(app)
-  app.use(
-    '*',
+  const limit = (maxSize: number) =>
     bodyLimit({
-      maxSize: 64_000,
+      maxSize,
       onError: () => {
         throw new AppError(413, 'payload_too_large', 'The project is too large')
       },
-    }),
+    })
+  const projectLimit = limit(64_000)
+  // Eight excerpts of 4,000 characters, in a script that takes three bytes for each.
+  const selectionLimit = limit(256_000)
+
+  app.use('*', (c, next) =>
+    (c.req.path.endsWith('/from-selection') ? selectionLimit : projectLimit)(c, next),
   )
 
   app.get('/capabilities', (c) =>
     c.json({
       ...wikiCapabilities(notesOn(), actor(c).role, driveOn()),
+      ...(notesOn() && areaOn() && config.projectDecisionWrites && actor(c).role !== 'VIEWER'
+        ? { projectFromSelection: 1 }
+        : {}),
       ...projectCapabilities(
         notesOn(),
         areaOn(),
@@ -146,6 +155,20 @@ export function createProjectRoutes(
       ),
     }),
   )
+  app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
+    if (
+      !notesOn() ||
+      !areaOn() ||
+      !config.projectDecisionWrites ||
+      !c.get('sessionId') ||
+      c.get('cliToken')
+    )
+      throw new AppError(404, 'not_found', 'Not found')
+    const who = actor(c)
+    const project = await createSelectedProject(live, who, c.req.valid('json'))
+
+    return c.json(serializeProject(project, who), 201)
+  })
   app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
     const who = actor(c)

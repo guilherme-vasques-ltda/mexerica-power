@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.mexerica.offline.ResendReceipt
+import ai.nuphos.android.mexerica.offline.refusedSteering
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -281,6 +283,7 @@ class ChatSession(
     val idle: Boolean get() = !isStreaming && !submissionPending && queued.isEmpty()
     private var replySubmissionPending = false
     private var repliedWaitKey: String? = null
+    private var savingSteering by mutableStateOf(false)
     private var steeringPending by mutableStateOf(false)
     private data class PendingSteering(val text: String, val assistantId: String?, val existingIds: Set<String>)
     private var steeringHold by mutableStateOf<PendingSteering?>(null)
@@ -300,6 +303,7 @@ class ChatSession(
     private var pendingSubmission: ComposerSubmission? = null
     private var pendingUserMessage: ChatMessage? = null
     private var retryUserMessage: ChatMessage? = null
+    private var submissionStreamId: String? = null
     private var retrySubmission: ComposerSubmission? = null
     private var submissionAccepted by mutableStateOf(false)
     var runtimeRecoveryRequired by mutableStateOf(false)
@@ -383,7 +387,7 @@ class ChatSession(
     private val runtimeSteers get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
     val canEnqueueSteering get() = !mexericaQueue.queueFirst && runtimeSteers
     private val queuesBehindOwnTurn get() = isNative && mexericaQueue.queueFirst && submissionPending && submissionAccepted && pendingSubmission != null
-    val canSteer get() = runtimeSteers && !steeringPending
+    val canSteer get() = runtimeSteers && !steeringPending && !savingSteering
     // Missing runtime observations may still queue; the server owns admission, as on iOS/Desktop.
     val sendQueues get() = isNative && !canReply && !canEnqueueSteering && runtimeObservation?.allows("send", RuntimeObservation.now()) != true && (runtimeObservation?.mayAcceptLater ?: true)
     private var queueCurrent: () -> Boolean = { false }
@@ -402,10 +406,13 @@ class ChatSession(
     internal fun activateQueue(current: () -> Boolean) { serverQueue.invalidate(); queueCurrent = current }
     internal fun deactivateQueue() { queueCurrent = { false }; serverQueue.invalidate() }
     /** A message the server rejected waits for Retry or Edit first, as on iOS: sending something else would lose it. */
-    val canSubmit get() = rejectedSubmission == null && (canSubmitNow || keepsSends)
+    val canSubmit get() = !savingSteering && rejectedSubmission == null && (canSubmitNow || keepsSends)
     internal val offline = OfflineSends.chat(token, teamId, sessionId)
     /** The chat shows what an earlier launch kept, and the connection failed when it was read again. */
     private var readLost by mutableStateOf(false)
+    private var cut = false
+    /** Mexerica: on screen are only the words this device kept, and the server could not be read. */
+    val showsOnlyWords get() = fromDevice && readLost && cut
     /** A message sent now stays on this device and goes by itself later (MEP-725). */
     private val keepsSends get() = offline?.keeps(readLost) == true && permissions.writable && !isArchived && !isChannel && !movingAgent &&
         uploadDraft == null && (!submissionPending || submissionAccepted)
@@ -539,9 +546,17 @@ class ChatSession(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
-            if (fromDevice && offline?.supported == true && connectionLost(e)) { readLost = true; return }
-            draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || (e is NuphosApi.Failure.Http && e.code in setOf(403, 404))
-            loadError = e.message
+            if (fromDevice && connectionLost(e)) { readLost = true; return }
+            val refused = e is NuphosApi.Failure.Http && e.code in setOf(403, 404)
+            if (refused) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(token, sessionId) }
+                // On screen is only what this device kept of a chat the server refuses.
+                if (fromDevice) { fromDevice = false; messages = emptyList(); lastSyncedSignature = signature() }
+            }
+            draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || refused
+            // Nothing of it is kept here (Mexerica): the idle poll opens it once the connection is back.
+            readLost = !fromDevice && connectionLost(e)
+            loadError = if (readLost) Words(R.string.mexerica_kept_needs_connection) else e.message
             loaded = true
         }
     }
@@ -580,6 +595,7 @@ class ChatSession(
         messages = detail.messages
         loaded = true
         fromDevice = true
+        cut = detail.mexericaCut
         // What the server sent is never written back to it.
         lastSyncedSignature = signature()
     }
@@ -661,7 +677,7 @@ class ChatSession(
     }
 
     fun send(submission: ComposerSubmission): Boolean {
-        if (isChannel) return false
+        if (isChannel || savingSteering) return false
         observationClock = RuntimeObservation.now()
         if (rejectedSubmission == null && keepsSends) return keepOffline(submission)
         if (submission.attachments.isEmpty()) return sendPrepared(submission)
@@ -743,8 +759,8 @@ class ChatSession(
         }
     }
 
-    private fun connectionLost(e: Throwable) = e is java.io.IOException || e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout ||
-        e is NuphosApi.Failure.Offline || e is NuphosApi.Failure.Unreachable || e is NuphosApi.Failure.TimedOut
+    private fun connectionLost(e: Throwable) = ai.nuphos.android.mexerica.keptchats.KeptChats.needsConnection(e) ||
+        e is SseClient.Failure.FirstByteTimeout || e is SseClient.Failure.IdleTimeout
 
     /** Leaves [submission] on this device until the server takes it. [sent] is the turn that may already have carried it. */
     private fun keepOffline(submission: ComposerSubmission, transfer: AttachmentTransfers.Intent? = null, id: String = newId(), sent: TurnOptions? = null): Boolean {
@@ -770,7 +786,11 @@ class ChatSession(
             )
             chat.keep(KeptSend(id, teamId, sessionId, text, requireNotNull(JsonValue.parse(AgentChatApi.chatJson(body))), System.currentTimeMillis(),
                 state = if (sent == null) KeptState.Waiting else KeptState.Unconfirmed, first = first, structured = isNative, transfer = transfer), attachments) { kept ->
-                if (kept) attachments.forEach { it.releaseOwnedCopy() }
+                if (kept) {
+                    // The durable queue now owns this id, even while delivery remains uncertain.
+                    if (retryUserMessage?.id == id) forgetRetry()
+                    attachments.forEach { it.releaseOwnedCopy() }
+                }
                 else { rejectedSubmission = submission; error = Words(R.string.mexerica_offline_not_sent) }
             }
         }
@@ -829,6 +849,19 @@ class ChatSession(
         return true
     }
 
+    /**
+     * The server took the message, so the same words sent again are a new message with a new id.
+     * An unclear failure keeps the id, or the message could be stored twice.
+     */
+    private fun acceptRetry(streamId: String) {
+        if (ResendReceipt.matches(submissionStreamId, streamId, pendingUserMessage?.id, retryUserMessage?.id)) forgetRetry()
+    }
+
+    private fun forgetRetry() {
+        retrySubmission = null
+        retryUserMessage = null
+    }
+
     fun clearRejectedSubmission() { rejectedSubmission = null }
 
     /** Retry only dispatches a new turn: while one is live it would queue the text and leave the bubble behind. */
@@ -852,11 +885,11 @@ class ChatSession(
     }
 
     /** Whether a queued message can still be taken back: the first one may already be on its way into the turn. */
-    fun canTakeQueued(index: Int) = permissions.writable && index in queued.indices &&
+    fun canTakeQueued(index: Int) = !savingSteering && permissions.writable && index in queued.indices &&
         !(index == 0 && (steeringPending || steeringUnconfirmed))
 
     fun removeQueued(index: Int) {
-        if (!permissions.writable || (index == 0 && (steeringPending || steeringUnconfirmed))) return
+        if (!canTakeQueued(index)) return
         if (index in queued.indices) queued = queued.toMutableList().also { it.removeAt(index) }
         if (queued.isEmpty()) { steeringRetryRequired = false; if (!steeringUnconfirmed) error = null }
     }
@@ -886,7 +919,9 @@ class ChatSession(
         if (!firstTurnGoesOut(held)) return
         if (!hasAiAccess) return
         // Sent again after a lost answer, the message finds the turn it may have started by this id.
-        startTurn(TurnOptions(streamId = if (offline?.supported == true && !reply) KeptSend.turnId(message.id) else newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+        val streamId = if (offline?.supported == true && !reply) KeptSend.turnId(message.id) else newId()
+        submissionStreamId = streamId
+        startTurn(TurnOptions(streamId = streamId, resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 
@@ -1152,6 +1187,7 @@ class ChatSession(
                     TurnResult.Queued -> {
                         queuedSends += 1
                         submissionAccepted = true // HTTP 202 transfers ownership even without an SSE frame.
+                        acceptRetry(options.streamId)
                         pendingUserMessage?.let { pending -> messages = messages.filterNot { it.id == pending.id } }
                         pendingUserMessage?.let { mexericaQueue.noteQueued(it.id, attachments = pendingSubmission?.attachments.orEmpty().isNotEmpty()) }
                         releaseAcceptedAttachmentCopies()
@@ -1350,6 +1386,36 @@ class ChatSession(
         repliedWaitKey = matched?.get("waitId")?.stringValue ?: runtimeWaitKey(runtimeObservation)
     }
 
+    /** Keep the refused message and everything behind it in order, without stopping the running turn. */
+    private fun keepRefusedSteering(text: String): Boolean {
+        val chat = offline ?: return false
+        val waiting = queued
+        if (!chat.supported || waiting.firstOrNull() != text || waiting.size > ai.nuphos.android.mexerica.offline.OfflineChat.MAX_SENDS ||
+            !permissions.writable || !permissions.reply || isArchived || isChannel || movingAgent) return false
+        val batch = waiting.map { words ->
+            val message = ChatMessage.user(words)
+            val request = AgentChatApi.ChatRequest(
+                id = sessionId, teamId = teamId, messages = listOf(message.forWire), streamId = KeptSend.turnId(message.id),
+                credentialAccess = credentialAccess?.json, clientCapabilities = clientCapabilities,
+            )
+            val body = JsonValue.parse(AgentChatApi.chatJson(request)) ?: return false
+            KeptSend(message.id, teamId, sessionId, words, body, System.currentTimeMillis(), structured = true)
+        }
+        savingSteering = true
+        chat.keepRefused(batch) { saved ->
+            savingSteering = false
+            if (!hasAiAccess || queued !== waiting) return@keepRefused
+            if (saved) {
+                queued = emptyList()
+                steeringRetryRequired = false
+            } else {
+                steeringRetryRequired = true
+                error = Words(R.string.mexerica_offline_not_sent)
+            }
+        }
+        return true
+    }
+
     private fun submitSteering() {
         if (!canSteer || steeringRetryRequired || queued.isEmpty()) return
         val text = queued.first()
@@ -1367,6 +1433,7 @@ class ChatSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!hasAiAccess) return@launch
+                if (refusedSteering(e) && keepRefusedSteering(text)) return@launch
                 if (RuntimeApi.definitelyRejected(e)) {
                     steeringRetryRequired = true
                     showError(e, Words(R.string.convtext_steering_rejected))
@@ -1466,13 +1533,18 @@ class ChatSession(
     }
 
     private fun reconcileAdmission(detail: AgentConversationDetail) {
+        // A resend whose run ended while the phone was offline ends quietly, with nothing to recover.
+        if (rejectedSubmission == null && retryUserMessage?.let { ResendReceipt.hasReply(detail.messages, it.id) } == true) {
+            retrySubmission?.attachments?.forEach { it.releaseOwnedCopy() }
+            forgetRetry()
+        }
         if (!runtimeRecoveryRequired) return
         val userId = pendingUserMessage?.id ?: return
-        val index = detail.messages.indexOfFirst { it.id == userId && it.role == ChatMessage.Role.User }
-        val canonicalReply = index >= 0 && detail.messages.drop(index + 1).takeWhile { it.role != ChatMessage.Role.User }.any { it.role == ChatMessage.Role.Assistant && it.hasRenderableContent }
+        val canonicalReply = ResendReceipt.hasReply(detail.messages, userId)
         val idle = detail.activeRun == null && (!isNative || detail.runtimeState?.get("actions")?.get("send")?.boolValue == true)
         if (canonicalReply && idle) {
             submissionAccepted = true
+            if (retryUserMessage?.id == userId) forgetRetry()
             releaseAcceptedAttachmentCopies()
             pendingSubmission = null
             runtimeRecoveryRequired = false
@@ -1686,6 +1758,7 @@ class ChatSession(
                             paused = Paused(frame["reason"]?.stringValue ?: "other", frame["detail"])
                         }
                         autoResumeAttempts = 0
+                        if (pendingSubmission != null) acceptRetry(options.streamId)
                         handle(frame, type, assistantIndex, reducer).also {
                             assistantIndex = it.first
                             reducer = it.second
@@ -1998,7 +2071,7 @@ class ChatSession(
     }
 
     suspend fun syncTranscriptNow() {
-        if (!canManage || isNative || serverOwnedTranscript || messages.isEmpty()) return
+        if (!canManage || fromDevice || isNative || serverOwnedTranscript || messages.isEmpty()) return
         // Writing this list back would replace messages on the server that this app can't read.
         if (messages.any { it.isUnreadable }) return
         val sig = signature()

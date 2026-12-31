@@ -151,6 +151,8 @@ describe('a provider session that is lost', () => {
 
     h.state.refuse = Array.from({ length: 9 }, providerFailed)
     h.drop()
+    // Four openings in a row can outlast one settle on a busy machine.
+    while (!h.types().includes('closed')) await settle()
     await settle()
     expect(h.sessions).toHaveLength(5)
     expect(h.events).toEqual([{ type: 'reopening' }, { type: 'closed', reason: 'lost' }])

@@ -23,7 +23,7 @@ import { ComponentError, download, newerVersion, SEMVER } from './plugin-compone
 
 import type { ComponentDeps } from './plugin-component-release.ts'
 
-export const WACLI_VERSION = '0.30.2'
+export const WACLI_VERSION = '0.31.0'
 /** The official release of that version; its checksums.txt names the archive hashes below. */
 export const WACLI_RELEASE = `https://github.com/openclaw/wacli/releases/download/v${WACLI_VERSION}`
 const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
@@ -40,28 +40,28 @@ const pinned = (target: string, archiveSha256: string, programSha256: string, ex
 export const WACLI_BUILDS: Record<string, WacliBuild> = {
   'darwin-arm64': pinned(
     'darwin_arm64',
-    'f15717e7df5bb6df47b5c776309520d94fb68c9499508c910bcb833359a72a9b',
-    '0516263e0bfd43b066e720fa4bb517f9ba739cba3d7e63d5ceda93daeb0066e9',
+    '94210577de74639d34f463d84adc44b07d9b75c46043a981efbe70d2a39a275e',
+    'e25cd424c5b68239e88a35ebc32f1f826682793ce328d3a54e7027cb098c014b',
   ),
   'darwin-x64': pinned(
     'darwin_amd64',
-    '4ad7e634065787c9d61b1d7b04034a5ac810bd62532df7663fa749054fb492b8',
-    '729e86f309b80f23434f2dabc3d3dc3d6945d95b110467264527e31ed77704c9',
+    '8f721f86a4b2425ac6636539a8c7b805c8436b59d73ef69dc2f29e344763610c',
+    '1f43ba965d02849602fdd8b9f2ac7a1cfec9b3e06f87fb60ff5330f700224435',
   ),
   'linux-arm64': pinned(
     'linux_arm64',
-    '9f97760b4b1774a4e71f288935a4ca9c273d3dfe4532d3061a9fa00abfa2d0c6',
-    '105a09082c83d924f4240807a48c5f30afdc0bdaf4e4243f7e3850e46473a92f',
+    '0ab1108db10bb32c0e4e2d92766e4914b99958c634c2baa0276531f1aad4ec23',
+    '371cdf31ffee272726f61693f3edd7978d9c1e50a82df7904b597164dd771ee1',
   ),
   'linux-x64': pinned(
     'linux_amd64',
-    'ed26391b6f7629e953e608c9243eff142f86c3fce0c2c5533afb673637cb60f3',
-    'dbf0cf8fa91444f755dbfc9dd9f341bb0bcf5f8cd86192837d5613ab532db823',
+    'fc6cda6e09caa11512effd121388ea5395c5d54a748c0798a4dbe4704a83260d',
+    'eb66c1622b639c0a263c7ced94e26544c83df7ac41be692f59071edd5aa629b3',
   ),
   'win32-x64': pinned(
     'windows_amd64',
-    'c831d91eaefc0c9ea81014a21299040d70fd47a1cbd848a7ac4a597e806509b5',
-    'e066cb2fee3b67f669bda3ae3da57fdbf498d7c110be69ce420a97c87eb06d74',
+    'b3c6dc67cd1734be131b58977fc4039b9036d66719e2bd53e308fa9f04f644e6',
+    'f21bf3e808d1f9371d9ad2c53ad246a340859a3008f18fa3d00c55174de8f003',
     'zip',
   ),
 }

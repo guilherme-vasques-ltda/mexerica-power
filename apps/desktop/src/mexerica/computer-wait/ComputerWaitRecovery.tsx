@@ -8,6 +8,9 @@ import { t } from '../../i18n'
 import type { AgentMessageMention } from '../../api/agent-types'
 import type { ComputerWaitRecovery } from './contract'
 
+const actionClass =
+  'h-auto min-h-8 min-w-0 max-w-full py-1.5 whitespace-normal [overflow-wrap:anywhere]'
+
 const heading = (item: ComputerWaitRecovery) =>
   item.status === 'expired'
     ? t('The 24-hour wait has expired')
@@ -96,27 +99,42 @@ export function ComputerWaitRecoveryCards({
         <div
           key={item.waitId}
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2"
+          className="flex flex-wrap items-start gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2"
         >
-          <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-error" strokeWidth={2} />
-          <div className="min-w-0 flex-1">
-            <div className="text-[12.5px] font-medium text-main">{heading(item)}</div>
-            <div className="text-[12px] text-secondary">
-              {item.status !== 'dispatching' &&
-                !item.deliveryUncertain &&
-                t('This message was not sent. You can prepare a draft and send it again yourself.')}
-            </div>
-            {item.text && (
-              <div className="mt-0.5 truncate text-[12px] text-tertiary" title={item.text}>
-                {item.text}
+          <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-2">
+            <CircleAlert
+              aria-hidden
+              className="mt-0.5 h-4 w-4 shrink-0 text-error"
+              strokeWidth={2}
+            />
+            <div className="min-w-0 flex-1 break-words">
+              <div className="text-[12.5px] font-medium text-main">{heading(item)}</div>
+              <div className="text-[12px] text-secondary">
+                {item.status !== 'dispatching' &&
+                  !item.deliveryUncertain &&
+                  t(
+                    'This message was not sent. You can prepare a draft and send it again yourself.',
+                  )}
               </div>
-            )}
+              {item.text && (
+                <div className="mt-0.5 truncate text-[12px] text-tertiary" title={item.text}>
+                  {item.text}
+                </div>
+              )}
+            </div>
           </div>
           {/* Its delivery is being checked: neither sent nor free to send again yet. */}
-          <div className={item.status === 'dispatching' ? 'hidden' : 'flex shrink-0 gap-1'}>
+          <div
+            className={
+              item.status === 'dispatching'
+                ? 'hidden'
+                : 'ms-auto flex min-w-0 max-w-full flex-wrap justify-end gap-1'
+            }
+          >
             <Button
               size="sm"
               variant="secondary"
+              className={actionClass}
               disabled={busy !== null || !insert}
               onClick={() => void prepare(item)}
             >
@@ -125,6 +143,7 @@ export function ComputerWaitRecoveryCards({
             <Button
               size="sm"
               variant="ghost"
+              className={actionClass}
               disabled={busy !== null}
               onClick={() => void discard(item)}
             >

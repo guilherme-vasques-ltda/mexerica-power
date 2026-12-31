@@ -9,10 +9,11 @@ import {
   PAYMENT_FIELDS,
   PAYMENT_NAMES,
 } from './payment-surfaces.ts'
-import { pressLocks } from './press-lock.ts'
+import { pressLocks, purchaseLabelKind } from './press-lock.ts'
 import { matchesProtectedApp, normalize } from './surface-policy.ts'
 
 import type { Pressed } from './press-lock.ts'
+import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type ConfirmReason = ApprovalLock
@@ -63,14 +64,10 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
-/** A named part of a button is pressed as the button, but may also be plain text on the page. */
-const BUTTONS = new Set(['button', 'menuitem', 'menubutton', 'popupbutton'])
-const LINKS = new Set(['link', 'hyperlink', 'statictext', 'text', 'image', 'group'])
-
 function finishesPurchase(role: string, label: string): boolean {
-  const kind = role.replace(/^AX/, '').replace(/\s+/g, '').toLowerCase()
+  const kind = purchaseLabelKind(role)
 
-  return (BUTTONS.has(kind) || LINKS.has(kind)) && paysNow(label, LINKS.has(kind))
+  return kind !== null && paysNow(label, kind === 'link')
 }
 
 export type AxFacts = { role: string; label?: string; title?: string; description?: string }
@@ -154,4 +151,10 @@ export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
     return 'payment'
 
   return null
+}
+
+export function appOpenLocked({ name, shown, declared, bundleName, bundleId }: ResolvedQuickApp) {
+  return [name, shown, declared, bundleName].some(
+    (appName) => appName && confirmReason({ appName, bundleId }),
+  )
 }

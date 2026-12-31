@@ -233,8 +233,7 @@ test('the hint under the composer claims no notice or reply that nothing confirm
     notifiedAt: '2026-12-19T11:59:00Z',
     state: 'rung' as const,
   }
-  const neutral =
-    'The answer comes back to this chat. Each message waits up to 30 minutes for Grok.'
+  const neutral = 'Messages are available for Grok to fetch for up to 30 minutes.'
   const configured = link({ seenAt: '2026-12-19T11:58:00Z', bell: routine }, true)
 
   assert.equal(grokHint(configured, bridgeState(configured, channel, now)), neutral)
@@ -250,4 +249,54 @@ test('the hint under the composer claims no notice or reply that nothing confirm
       grokHint({ bell }),
       'Grok reads it when you ask there: tell Grok “check my messages on Mexerica”',
     )
+})
+
+test('a successful check-in is scoped to the conversation and is separate from delivery', () => {
+  const seenAt = '2026-12-19T11:58:00Z'
+  const at = '2026-12-19T11:57:00Z'
+  const bot = link({ seenAt }, true)
+  const own = { ...bot.conversations[0]!, lastCheckInAt: null }
+
+  assert.deepEqual(bridgeState({ ...bot, conversations: [own] }, channel, now), {
+    kind: 'checked-in',
+    at: null,
+  })
+  assert.deepEqual(
+    bridgeState({ ...bot, conversations: [{ ...own, lastCheckInAt: at }] }, channel, now),
+    { kind: 'checked-in', at },
+  )
+})
+
+test('Grok still shows a missed notice for waiting requests when check-ins are supported', () => {
+  const bell = { configured: true, on: true, host: 'grok.com', state: 'missed' } as const
+
+  for (const at of [null, '2026-12-19T11:57:00Z']) {
+    const waiting = { channel, kind: 'direct' as const, lastCheckInAt: at, waiting: true }
+    const bot = link({ bell, conversations: [waiting] })
+
+    assert.deepEqual(bridgeState(bot, channel, now), { kind: 'missed' })
+    assert.deepEqual(
+      bridgeState(link({ bell, conversations: [{ ...waiting, waiting: false }] }), channel, now),
+      { kind: 'checked-in', at },
+    )
+  }
+})
+
+test('a rejected test on its own does not report a missed message', () => {
+  const at = '2026-12-19T11:57:00Z'
+  const bell = {
+    configured: true,
+    on: true,
+    host: 'grok.com',
+    state: 'idle',
+    failed: 'rejected',
+    test: { status: 'rejected', scheduledAt: at, completedAt: at },
+  } as const
+  const conversations = [{ channel, kind: 'direct' as const, lastCheckInAt: at, waiting: true }]
+
+  assert.deepEqual(
+    bridgeState(link({ bell: { ...bell, testOnlyFailure: true }, conversations }), channel, now),
+    { kind: 'checked-in', at },
+  )
+  assert.deepEqual(bridgeState(link({ bell, conversations }), channel, now), { kind: 'missed' })
 })

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_kept_needs_connection">Ta rozmowa wymaga połączenia, aby się otworzyć.</string>
+    <string name="mexerica_kept_words_only">Kroki, obrazy i pliki pojawią się, gdy Mexerica się połączy.</string>
+</resources>

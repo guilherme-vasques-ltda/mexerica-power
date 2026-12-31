@@ -34,6 +34,7 @@ export async function digestDay(
   preferences: BriefPreferences,
   hasNews: boolean,
   now: Date,
+  record = true,
 ): Promise<{ day?: string; pace: SummaryPace; ignored: number }> {
   const state = doc?.digestState ?? { ignored: 0 }
   const today = localDay(now, preferences.timeZone)
@@ -54,6 +55,7 @@ export async function digestDay(
   // An empty summary is not shown, so it cannot be ignored either.
   if (!preferences.digest || !hasNews || !due || inQuietHours(preferences, now))
     return { pace, ignored }
+  if (!record) return { day: today, pace, ignored }
   // Guarded by the day last shown, so two devices opening at once count one summary.
   const shown = await briefPreferences()
     .updateOne(

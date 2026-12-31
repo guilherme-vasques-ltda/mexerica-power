@@ -30,6 +30,7 @@ export {
   forgetConversationPreviewSession,
   getConversationPreviewAttachment,
   isConversationArchived,
+  markConversationRetracted,
   markConversationWorkLost,
   openConversationPromptSuggestion,
   setConversationPreviewAttachment,

@@ -3,9 +3,12 @@ import {
   disconnectOfficialMcpAccount,
   listOfficialMcp,
   renameOfficialMcpAccount,
+  saveOfficialMcpAccessReview,
   setOfficialMcpAccountBot,
   setOfficialMcpNewBots,
 } from './official-mcp'
+
+import type { OfficialMcpAccessReview } from '../../shared/mexerica/official-mcp'
 
 export const officialMcpChannels = {
   'mexerica:officialMcpList': (_e: unknown, teamId: string) => listOfficialMcp(teamId),
@@ -24,6 +27,13 @@ export const officialMcpChannels = {
     connection: string,
     name: string | null,
   ) => renameOfficialMcpAccount(teamId, provider, connection, name),
+  'mexerica:officialMcpAccessReview': (
+    _e: unknown,
+    teamId: string,
+    provider: string,
+    connection: string,
+    review: OfficialMcpAccessReview,
+  ) => saveOfficialMcpAccessReview(teamId, provider, connection, review),
   'mexerica:officialMcpSetBot': (
     _e: unknown,
     teamId: string,

@@ -9,12 +9,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme, net, session } from 'electron
 import { publicScheme } from '../../backend/src/mexerica/app-link.ts'
 import { closeLocalEncoder } from '../../backend/src/mexerica/memory-hybrid/encoder.ts'
 
-import {
-  initMainAnalytics,
-  captureMain,
-  captureMainException,
-  shutdownMainAnalytics,
-} from './analytics'
+import { captureMain, captureMainException, noteUsageDay, shutdownMainAnalytics } from './analytics'
 import { apiUrl } from './api-endpoint'
 import * as asanaInstall from './asana-install'
 import { routeBackendSocketsThroughSystemProxy } from './backend-socket'
@@ -30,6 +25,7 @@ import { runtimeDesktops } from './runtime-desktop'
 import { runtimeTerminals } from './runtime-terminal'
 import { localTerminals } from './local-terminal'
 import { stopTerminalBrowser } from './mexerica/terminal-browser.ts'
+import { cleanExpiredClipboardFiles } from './mexerica/copy-transfer-ipc.ts'
 import { registerAppProtocolHandler, registerAppScheme } from './main/app-protocol'
 import { routeFetchThroughChromium } from './main/chromium-fetch'
 import { accountsChannels } from './main/channels-accounts'
@@ -104,6 +100,7 @@ import {
   startCalendlyNotices,
   startSkillPackNotices,
 } from './mexerica/main-channels'
+import { openingShown } from './mexerica/opening-shown.ts'
 import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
@@ -203,21 +200,21 @@ function clearDeferredStartupTimer() {
 }
 
 function startDeferredStartup() {
+  const shown = openingShown()
+
   initLocalDiagnostics()
   // Warm the shell env cache so the first local exec skips the shell probe.
-  void resolveShellEnv().catch(() => {})
-  void initMainAnalytics().catch(() => {})
-  captureMain('app_launched', {
-    version: app.getVersion(),
-    platform: process.platform,
-    arch: process.arch,
-    is_dev: isDev,
-  })
+  void shown.then(() => resolveShellEnv()).catch(() => {})
+  noteUsageDay()
+  app.on('browser-window-focus', () => noteUsageDay())
   startDevBackendHealthProbe()
   // The tunnel's first dial must already know the proxy.
   void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl())
     .catch(() => {})
-    .finally(initLocalRuntime)
+    .then(() => shown)
+    .then(() => {
+      if (!quitting) initLocalRuntime()
+    })
   applyAppIcon(readAppIcon())
   setDockBadge(0)
   void installTray(showMainWindow).catch((err: unknown) => {
@@ -261,7 +258,7 @@ teardownOnQuit(app, () => {
   stopLocalDiagnostics()
   disposeGlobalDictation()
   disposeShowOnScreen()
-  captureMain('app_quit')
+  captureMain('app_quit', { minutes: process.uptime() / 60 })
   closeLocalEncoder()
   githubInstall.cancelAllPending()
   gitlabInstall.cancelAllPending()
@@ -283,7 +280,7 @@ teardownOnQuit(app, () => {
   // Closes exec sessions and triggers deletion of any node-shell pods.
   podExec.closeAllPodExecSessions()
   stopUpdatePolling()
-  // Fire-and-forget flush; the single in-flight batch (flushAt: 1) drains before exit.
+  // Fire-and-forget: what is waiting goes in one request, or is dropped.
   void shutdownMainAnalytics()
 
   // Hold the exit briefly so in-flight node-shell pod deletions can land —
@@ -302,6 +299,7 @@ app
   .whenReady()
   .then(async () => {
     if (!(await instanceLock)) return
+    cleanExpiredClipboardFiles()
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
     registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))

@@ -7,6 +7,7 @@ import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { clip, LIMITS } from './dispatch-store'
 import { BERGA_SOURCE } from './marker'
 
+import type { ReviewerPick } from './reviewer-pick'
 import type { BergaRequestDoc, BergaRoute, BergaScope, StoredStep } from './dispatch-store'
 import type { executeConversationTurn } from '@/lib/agent/conversation-turn'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -17,6 +18,9 @@ type RouteAsk = Pick<StoredStep, 'title' | 'prompt' | 'runtimeId' | 'model' | 'e
 
 /** The native calls a request makes, as one seam the tests replace. Lazy: the turn graph imports this module. */
 export const bergaDispatchDeps = {
+  checkMethod: async (
+    ...args: Parameters<typeof import('../bot-packages/required-method').checkRequiredMethod>
+  ) => (await import('../bot-packages/required-method')).checkRequiredMethod(...args),
   prepareThread: async (...args: Parameters<typeof prepareThread>) =>
     (await import('@/lib/agent/thread-delegation')).prepareThread(...args),
   startTurn: async (data: ThreadTurn) => {
@@ -37,6 +41,8 @@ export const bergaDispatchDeps = {
     step: RouteAsk,
     opts: { key: string; locale: string },
   ): Promise<BergaRoute> => (await import('./routing')).pickBergaRoute(scope, bot, step, opts),
+  checkReviewerRuntime: async (scope: BergaScope, pick: ReviewerPick) =>
+    (await import('./reviewer-runtime')).assertReviewerRuntime(scope, pick),
   releaseRoute: async (scope: BergaScope, botId: string, key: string) =>
     (await import('./routing')).releaseBergaRoute(scope, botId, key),
 }
@@ -77,7 +83,7 @@ export async function eligibleBot(scope: BergaScope, botId: string, originSessio
   return bot
 }
 
-export const scopeOf = (doc: BergaRequestDoc): BergaScope => ({
+export const scopeOf = (doc: Pick<BergaRequestDoc, 'teamId' | 'userId'>): BergaScope => ({
   teamId: doc.teamId,
   userId: doc.userId,
 })

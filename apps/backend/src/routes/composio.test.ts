@@ -16,6 +16,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { PROVENANCE_HTML_FOOTER_STYLE } from '@/mexerica/connector-provenance-format'
+import * as destinations from '@/mexerica/destinations/store'
 
 import { composioRoutes, personalCredentialTokenRoutes } from './personal-credential-handouts'
 import { personalCredentialRoutes } from './personal-credentials'
@@ -27,6 +28,10 @@ import type { Context, Next } from 'hono'
 // Gmail and Google Drive through Nuphos's Composio project, for teams without
 // their own Google OAuth client. Composio's API is mocked: no key is used.
 let tokenRevoked = false
+// No address was read outside: what waits for the person is tested with the destinations.
+const readOutside = spyOn(destinations, 'readOutside').mockResolvedValue([])
+
+afterAll(() => readOutside.mockRestore())
 
 useTokenRevocation({
   isTokenRevoked: async () => tokenRevoked,
@@ -1230,12 +1235,25 @@ describe('agents running Microsoft tools through Composio', () => {
     ])
   })
 
-  test('an automation must name a connection even with only one left', async () => {
+  test('an automation uses the only account, and must name one of several', async () => {
     const token = await turn('owner', false)
     const tool = 'OUTLOOK_LIST_MESSAGES'
+    const used = () =>
+      requests.filter((r) => r.method === 'POST').map((r) => r.body?.connected_account_id)
 
-    expect((await execute(token, { tool })).status).toBe(409)
-    expect(requests.some((r) => r.method === 'POST')).toBe(false)
+    expect((await execute(token, { tool })).status).toBe(200)
+    const only = used()
+
+    expect(only).toHaveLength(1)
+    saved.push({
+      ...connection('owner', 'outlook', 'ca_second'),
+      reconnectRequiredAt: new Date(),
+    })
+    const refused = await execute(token, { tool })
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({ code: 'personal_credential_account_required' })
+    expect(used()).toEqual(only)
     expect((await execute(token, { tool, connectionId: String(saved[0]!._id) })).status).toBe(200)
   })
 

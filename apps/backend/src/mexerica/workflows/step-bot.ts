@@ -33,21 +33,38 @@ export function stepRoom(run: StepRun): Room {
 }
 
 /** A conversation of that project the person owns: the only kind they may put to work in it. */
-export const ownInProject = (projectId: string, { teamId, userId, sessionId }: Room) =>
-  agentConversations().findOne({ sessionId, teamId, userId, mexericaProjectId: projectId })
+export const ownInProject = (
+  projectId: string,
+  { teamId, userId, sessionId }: Room,
+  { includeArchived = false } = {},
+) =>
+  agentConversations().findOne({
+    sessionId,
+    teamId,
+    userId,
+    mexericaProjectId: projectId,
+    ...(includeArchived ? {} : { archivedAt: { $exists: false } }),
+    kind: { $ne: 'channel' },
+  })
 
 /**
  * Whether the person whose Bot a workflow wakes may still run it: their conversation is in the
  * project, they see it, and their role lets them act on its runs.
  */
 export async function mayRunIn(projectId: string, room: Room): Promise<boolean> {
+  return Boolean(await authorizedRunRoom(projectId, room))
+}
+
+export async function authorizedRunRoom(
+  projectId: string,
+  room: Room,
+  options?: { includeArchived?: boolean },
+) {
   const [bot, project, membership] = await Promise.all([
-    ownInProject(projectId, room),
+    ownInProject(projectId, room, options),
     mongoProjectStore.get(room.teamId, projectId),
     getTeamMembership(room.userId, room.teamId),
   ])
 
-  return Boolean(
-    bot && project && membership && canDecideOnRun(project, room.userId, membership.role),
-  )
+  return project && membership && canDecideOnRun(project, room.userId, membership.role) ? bot : null
 }

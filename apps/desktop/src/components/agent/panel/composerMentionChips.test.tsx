@@ -5,6 +5,7 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
 import { mentionedModelHint, MODEL_HINT_ATTR, modelChip } from '../../../mexerica/mention/modelHint'
+import { readReviewDraft, restoreReviewDraft } from '../../../mexerica/mention/reviewerDraft'
 
 import {
   claimComposerDrafts,
@@ -26,6 +27,7 @@ Object.assign(globalThis, {
   document: dom.document,
   HTMLElement: dom.HTMLElement,
   Node: dom.Node,
+  NodeFilter: dom.NodeFilter,
 })
 
 const session = (sessionId: string, title: string) =>
@@ -242,4 +244,24 @@ test('a cited deliverable is a link chip that sends its ids and never its title 
     `Siga https://web.mexerica.app/teams/team/projects/${project}/deliverables/${id} `,
   )
   assert.deepEqual(mentionedMembers(editor), [])
+})
+
+test('a required review chip stays required after its draft is restored', () => {
+  const editor = dom.document.createElement('div') as unknown as HTMLDivElement
+  const model = {
+    value: 'reviewer-b',
+    label: 'Reviewer B',
+    runtimeId: 'computer-b',
+    provider: 'Provider',
+  }
+
+  editor.append('Review this with ', modelChip({ ...model, required: true }))
+  const draft = readReviewDraft(editor)
+
+  assert.deepEqual(draft, { model: 'reviewer-b', label: 'Reviewer B', runtimeId: 'computer-b' })
+  if (!draft) throw new Error('Review pick missing')
+  restoreEditorText(editor, readEditorText(editor))
+  assert.equal(mentionedModelHint(editor), undefined, 'text alone carries no model')
+  restoreReviewDraft(editor, draft)
+  assert.deepEqual(mentionedModelHint(editor), { ...draft, required: true })
 })

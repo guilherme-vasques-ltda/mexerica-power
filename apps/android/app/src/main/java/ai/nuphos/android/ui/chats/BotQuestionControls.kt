@@ -150,11 +150,11 @@ internal fun rememberAboveKeyboard(): AboveKeyboard {
  * once picked.
  */
 @Composable
-internal fun QuestionPill(title: String, checked: Boolean?, modifier: Modifier, on: Boolean = false, onClick: () -> Unit) {
+internal fun QuestionPill(title: String, checked: Boolean?, modifier: Modifier, on: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     // iOS QuestionPillLabel (:313-327): 15, 14/9 padding, 44 high, a 14 check, a hairline ring and a soft shadow.
     val shape = RoundedCornerShape(9.dp)
     // Its box is open (Other… while typing, Dismiss while asking for the reason): the sunken fill, as iOS `on`.
-    Surface(onClick = onClick, shape = shape, color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+    Surface(onClick = onClick, enabled = enabled, shape = shape, color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, questionHairline()),
         modifier = modifier.shadow(2.dp, shape, ambientColor = Color.Black.copy(alpha = 0.04f), spotColor = Color.Black.copy(alpha = 0.06f))
             .semantics { if (checked != null) selected = checked else if (on) selected = true }) {

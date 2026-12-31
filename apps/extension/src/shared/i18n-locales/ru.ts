@@ -120,7 +120,16 @@ export const RU: Record<MessageKey, string> = {
   bgGroupDesc: 'Держит работы в цветной группе вкладок в этом окне.',
   bgWindow: 'Отдельное окно',
   bgWindowDesc: 'Открывает отдельное окно в фоне.',
-  bgTabsCount: 'Фоновых вкладок: {n}',
+  browserTabsCount: 'Вкладки Chrome: {n}',
+  browserTab: 'Вкладка Chrome',
+  takeBrowserTab: 'Взять управление',
+  returnBrowserTab: 'Вернуть агенту',
+  youControlTab: 'Вы управляете вкладкой',
+  waitingForTabControl: 'Останавливаем работу в этой вкладке…',
+  tabControlNotConfirmed:
+    'Не удалось подтвердить управление вкладкой. Попробуйте снова или остановите работу в боковой панели.',
+  tabAgentUnknown: 'Агент не подтверждён',
+  tabHeldElsewhere: 'Вы управляете ей в другой беседе',
   closeBgTabs: 'Закрыть вкладки Mexerica',
   connected: 'Браузер подключён',
   connecting: 'Подключение…',
@@ -169,6 +178,8 @@ export const RU: Record<MessageKey, string> = {
   onboardingFeat2Desc: 'Ставьте метки на интерфейсе и отправляйте снимок прямо в чат.',
   onboardingFeat3Title: 'Безопасная работа в фоне',
   onboardingFeat3Desc: 'Отдельные вкладки не мешают работе и защищают пароли и карты.',
+  onboardingXMentionsDesc:
+    'Когда вы вошли в аккаунт и упоминаете @mexericabot в ответе в X, расширение сохраняет на этом компьютере ваш ответ и до 12 постов ветки. Когда боковая панель открыта, оно отправляет их на сервер вашего аккаунта, для Агента и ИИ, который он использует. Если отключить это здесь или выйти из аккаунта, всё, что ещё не отправлено, удалится. Позже это можно изменить в настройках.',
   onboardingReadyTitle: 'Всё готово!',
   onboardingReadyBody:
     'Аккаунт Mexerica подключён. Нажмите значок Mexerica на панели Chrome, чтобы открыть боковую панель на любом сайте.',

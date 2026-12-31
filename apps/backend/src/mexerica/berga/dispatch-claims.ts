@@ -1,5 +1,12 @@
 import { stepField } from './dispatch-deps'
-import { activeDispatch, bergaRequests, isTerminal, LIMITS } from './dispatch-store'
+import {
+  activeDispatch,
+  bergaRequests,
+  isAwaitingOutcome,
+  isTerminal,
+  LIMITS,
+  MISSING_OUTCOME,
+} from './dispatch-store'
 
 import type { BergaRequestDoc, BergaStepStatus, StoredStep } from './dispatch-store'
 
@@ -17,6 +24,10 @@ export async function setStep(
       ...(change.status && isTerminal(change.status) ? { finishedAt: at } : {}),
     }).map(([field, value]) => [stepField(step.index, field), value]),
   )
+  const closesReview = Boolean(
+    change.status && change.status !== 'ready' && isAwaitingOutcome(step),
+  )
+  const reason = stepField(step.index, 'reasonCode')
   const result = await bergaRequests().updateOne(
     {
       _id: doc._id,
@@ -26,8 +37,12 @@ export async function setStep(
         ? { [stepField(step.index, 'startingAt')]: step.startingAt }
         : {}),
       [stepField(step.index, 'status')]: { $in: from },
+      ...(closesReview ? { [reason]: MISSING_OUTCOME } : {}),
     },
-    { $set: { ...set, updatedAt: at } },
+    {
+      $set: { ...set, updatedAt: at },
+      ...(closesReview && change.reasonCode === undefined ? { $unset: { [reason]: '' } } : {}),
+    },
   )
 
   return result.matchedCount > 0
@@ -46,6 +61,9 @@ export async function claimStep(doc: BergaRequestDoc, step: StoredStep) {
     {
       ...activeDispatch(doc),
       ...claimable,
+      ...(step.method
+        ? { [stepField(step.index, 'methodResumeAt')]: step.methodResumeAt ?? { $exists: false } }
+        : {}),
       ...(step.status === 'starting' && !step.prepared
         ? { [stepField(step.index, 'prepared')]: { $ne: true } }
         : {}),

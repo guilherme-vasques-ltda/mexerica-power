@@ -79,6 +79,8 @@ export type ProjectDoc = {
   createdBy: string
   revision: number
   decisionWriteSerial?: number
+  /** Receipt for retrying a reviewed creation after its response is lost. */
+  selectionReceipt?: string
   createdAt: Date
   updatedAt: Date
 }

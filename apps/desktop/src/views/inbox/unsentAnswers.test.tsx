@@ -40,6 +40,7 @@ Object.assign(dom, {
       answer: DecisionAnswer,
     ) => answered(answer),
     agentResolveDecision: async () => ({ ok: true, resolved: true }),
+    agentExplainToolApproval: async () => ({ text: 'This explains the action.', more: false }),
     agentDecideToolApproval: async (...args: unknown[]) => {
       decided.push(args)
       throw new Error('fetch failed')
@@ -78,6 +79,7 @@ const { matchInputRequest, requestQuestion } =
 const { BotChatQuestion } = await import('../../components/channels/BotChatQuestions')
 const { TopicDecision } = await import('../../mexerica/bot-topics/TopicDecisionCard')
 const { atRevision } = await import('../../mexerica/decision-revision')
+const { readsApprovalDetails } = await import('../../mexerica/inbox-approval/useApprovalScroll')
 const { DecisionCard } = await import('./DecisionCard')
 const { dismissQuestion } = await import('./dismissQuestion')
 const { ToolApprovalCard } = await import('./ToolApprovalCard')
@@ -256,7 +258,9 @@ async function remembered(run: () => Promise<void>) {
 
     return set.mock.calls
       .map(([, value]) => value as unknown)
-      .filter((value) => value && typeof value === 'object' && 'states' in value)
+      .filter(
+        (value) => value && typeof value === 'object' && 'states' in value && 'failed' in value,
+      )
   } finally {
     set.mockRestore()
   }
@@ -411,8 +415,8 @@ test('a tool approval that could not be sent keeps nothing', async () => {
       request: form('tool-approval:w', {
         category: 'tool-approval',
         questions: undefined,
-        approvalTitle: 'Delete repository',
         toolCallId: 'call',
+        approvalTitle: 'Clear the build cache',
       }),
     },
     onOpenSource: () => {},
@@ -428,6 +432,64 @@ test('a tool approval that could not be sent keeps nothing', async () => {
   await draw(card)
   assert.equal(decided.length, 1, 'nothing is sent again by itself')
   assert.ok(buttons().some((b) => b.textContent === 'Approve once' && !b.disabled))
+})
+
+test('explaining an action keeps its risk and choices, and a second click cannot answer the next card', async () => {
+  const approval = (id: string) =>
+    createElement(ToolApprovalCard, {
+      key: id,
+      teamId: 'team',
+      row: {
+        conversation: { sessionId: 's', title: 'Task' } as AgentConversation,
+        bot: undefined,
+        request: form(`tool-approval:${id}`, {
+          category: 'tool-approval',
+          questions: undefined,
+          toolCallId: id,
+          approvalTitle: 'Clear the build cache',
+          body: 'The Agent describes the operation. '.repeat(150),
+          input: { command: "printf 'cache file\\n'\n".repeat(25), description: 'Local fixture' },
+          approvalWaitId: id,
+          approvalExplainable: true,
+          risk: { reasons: ['hidden_instruction'] },
+        }),
+      },
+      onOpenSource: () => {},
+    })
+  const count = decided.length
+
+  await draw(approval('first'))
+  await tap("I don't understand")
+  assert.match(box.textContent!, /This explains the action/)
+  assert.ok(box.querySelector('[data-tool-risk]'))
+  const command = box.querySelector('[data-approval-details] [role="group"][tabindex="0"]')
+
+  assert.ok(command)
+  assert.equal(command.closest('[data-approval-scroll]'), null)
+  assert.ok(readsApprovalDetails(command as unknown as Element))
+  const text = [...box.querySelectorAll('p')].find((node) =>
+    node.textContent?.startsWith('The Agent describes the operation.'),
+  )
+
+  assert.ok(text)
+  assert.ok(command.compareDocumentPosition(text) & dom.Node.DOCUMENT_POSITION_FOLLOWING)
+  assert.notEqual(
+    command.closest('[data-approval-details]'),
+    text.closest('[data-approval-details]'),
+  )
+  await tap('Approve once')
+  assert.match(box.querySelector('[role="alert"]')!.textContent!, /Could not send/)
+  assert.equal(decided.length, count + 1)
+
+  await draw(approval('second'))
+  assert.doesNotMatch(box.textContent!, /This explains the action/)
+  const approve = buttons().find((button) => button.textContent === 'Approve once')!
+
+  await act(async () => {
+    approve.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, detail: 2 }))
+  })
+  assert.equal(decided.length, count + 1)
+  assert.ok(!approve.disabled)
 })
 
 test('a secret is never kept, and its card comes back empty', async () => {
@@ -451,5 +513,120 @@ test('a secret is never kept, and its card comes back empty', async () => {
     assert.deepEqual(kept, [])
     assert.equal(box.querySelector('input')?.value, '')
     assert.ok(!box.innerHTML.includes('hunter2'))
+  }
+})
+
+for (const [name, surface] of Object.entries(surfaces)) {
+  test(`${name}: an interrupted draft returns with words and picks until discarded`, async () => {
+    const request = form(`draft-${name}`)
+
+    await reopen(surface, request)
+    await fill()
+    await reopen(surface, request, { ...HERE, session: 'another' })
+    assert.deepEqual(shown(), BLANK)
+    await reopen(surface, request)
+    assert.deepEqual(shown(), FILLED)
+    assert.match(box.textContent ?? '', /Answer draft restored/)
+    assert.equal(sent.length, 0)
+    await tap('Discard draft')
+    assert.deepEqual(shown(), BLANK)
+    await reopen(surface, request)
+    assert.deepEqual(shown(), BLANK)
+  })
+}
+
+for (const [name, surface] of Object.entries(surfaces)) {
+  test(`${name}: a correction made after a failed send is what comes back and what is sent`, async () => {
+    const request = form(`corrected-${name}`)
+
+    await failToSend(surface, request)
+    await tap('Square')
+    await type('Pomar in autumn')
+    await reopen(surface, request)
+    assert.deepEqual(shown(), { picked: ['Square'], words: 'Pomar in autumn', send: true })
+    refusal = undefined
+    await tap('Send')
+    assert.deepEqual(sent[1]?.questions, [{ choices: ['Square'] }, { text: 'Pomar in autumn' }])
+  })
+
+  test(`${name}: a correction being typed stays for review when the Bot changes the question`, async () => {
+    const request = form(`corrected-live-${name}`)
+
+    await failToSend(surface, request)
+    await type('Pomar in autumn')
+    await show(surface, { ...request, revision: 2 })
+    assert.deepEqual(shown(), { ...BLANK, words: 'Pomar in autumn' })
+    assert.equal(sent.length, 1)
+  })
+
+  test(`${name}: a correction discarded after a failed send does not come back`, async () => {
+    const request = form(`corrected-discarded-${name}`)
+
+    await failToSend(surface, request)
+    await type('Pomar in autumn')
+    await reopen(surface, request)
+    await tap('Discard draft')
+    await reopen(surface, request)
+    assert.deepEqual(shown(), BLANK)
+  })
+}
+
+test('a changed question or a change of account invalidates the interrupted draft', async () => {
+  const request = form('interrupted')
+
+  await reopen(inInbox, request)
+  await fill()
+  await reopen(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), BLANK)
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+  await fill()
+  setStorageAccount('bia@server')
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+  setStorageAccount('ana@server')
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+})
+
+test('a live revision clears picks and its stored draft while keeping the current editor for review', async () => {
+  const request = form('interrupted-while-open')
+
+  await reopen(inInbox, request)
+  await fill()
+  await show(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), { ...BLANK, words: FILLED.words })
+  assert.equal(sent.length, 0)
+  await reopen(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), BLANK)
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+})
+
+test('an answer sent from another surface clears the draft', async () => {
+  const request = form('draft-cross-surface')
+
+  await reopen(inInbox, request)
+  await fill()
+  await act(async () => {
+    await inbox.answerDecision(HERE.team, HERE.session, request.id, { text: 'Final' })
+    inbox.settleAnswers([])
+  })
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+})
+
+test('changing account and revision at once cannot transfer live typing', async () => {
+  const request = form('active-account')
+
+  await reopen(inInbox, request)
+  await fill()
+  setStorageAccount('bia@server')
+  try {
+    await show(inInbox, { ...request, revision: 2 })
+    assert.deepEqual(shown(), BLANK)
+    assert.equal(sent.length, 0)
+  } finally {
+    setStorageAccount('ana@server')
   }
 })

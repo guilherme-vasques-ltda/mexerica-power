@@ -144,6 +144,8 @@ impl ContentBlock {
 
 #[derive(Default)]
 struct HibernationFence {
+    // Only the first Stop arms a deadline. The turn owns its lifetime.
+    stop: Option<Arc<()>>,
     activity_seq: u64,
     hibernating: bool,
     pending_approvals: usize,
@@ -409,6 +411,16 @@ impl SessionActivity {
         self.last_active_ms.store(Self::now_ms(), Ordering::Release);
     }
 
+    /// A weak token expires when this prompt finishes, even if the next one
+    /// starts immediately. Incoming frames cannot extend its deadline.
+    pub(super) fn begin_stop(&self) -> Option<std::sync::Weak<()>> {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        if !self.in_flight() || fence.stop.is_some() {
+            return None;
+        }
+        Some(Arc::downgrade(fence.stop.insert(Arc::new(()))))
+    }
+
     pub fn set_in_flight(&self, in_flight: bool) {
         if in_flight {
             // A new prompt's failure should show that prompt's output, not an earlier one's.
@@ -416,10 +428,15 @@ impl SessionActivity {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clear();
-            let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
-            fence.activity_seq = fence.activity_seq.wrapping_add(1);
         }
-        self.prompt_in_flight.store(in_flight, Ordering::Release);
+        {
+            let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+            if in_flight {
+                fence.activity_seq = fence.activity_seq.wrapping_add(1);
+            }
+            fence.stop = None;
+            self.prompt_in_flight.store(in_flight, Ordering::Release);
+        }
         self.execution
             .operation(if in_flight { "prompt" } else { "none" });
         if !in_flight {
@@ -3457,6 +3474,24 @@ mod reader_loop_tests {
         assert!(activity.agent_permission_wait_age() >= first);
         activity.end_agent_permission_wait();
         assert!(activity.agent_permission_wait_age().is_none());
+    }
+
+    #[test]
+    fn stop_deadline_belongs_only_to_the_prompt_that_received_it() {
+        let activity = SessionActivity::new();
+        assert!(activity.begin_stop().is_none());
+        activity.set_in_flight(true);
+        let first = activity.begin_stop().unwrap();
+        activity.touch();
+        assert!(activity.begin_stop().is_none());
+        assert!(first.upgrade().is_some());
+        activity.set_in_flight(false);
+        assert!(first.upgrade().is_none());
+        activity.set_in_flight(true);
+        let next = activity.begin_stop().unwrap();
+        assert!(!first.ptr_eq(&next));
+        assert!(first.upgrade().is_none());
+        assert!(next.upgrade().is_some());
     }
 
     #[test]

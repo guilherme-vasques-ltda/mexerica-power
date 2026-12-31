@@ -2,7 +2,7 @@
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
-import { saves } from './work-step.ts'
+import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { Place } from './step-place.ts'
 import type { WindowView } from './window-view.ts'
@@ -88,6 +88,36 @@ export function effectRecord(typed: Map<string, string>) {
 
       attempts.set(key(step, textAt(place)), block)
       if (place && saves(step)) attempts.set(saveAt(place), block)
+    },
+    countableEnd(steps: readonly WorkStep[], index: number, place: Place | null) {
+      const seen = new Set<string>()
+      let text = textAt(place)
+      let end = index
+
+      for (; end < steps.length; end++) {
+        const step = steps[end]!
+        const { direct, said } = step
+
+        if (
+          end > index &&
+          (appOf(step) ||
+            direct?.action === 'open_url' ||
+            (direct?.action === 'keys' &&
+              said.ends === undefined &&
+              DRAFT_SHORTCUTS.includes(direct.keys)))
+        )
+          break
+
+        if (terminal(step)) {
+          const id = key(step, text)
+
+          if (end > index && (seen.has(id) || attempts.has(id))) break
+          seen.add(id)
+        }
+        if (step.step?.action === 'type_text') text = textFingerprint(step.step.args.text)
+      }
+
+      return end
     },
     block(
       steps: readonly WorkStep[],

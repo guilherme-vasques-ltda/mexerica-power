@@ -6,8 +6,13 @@ import {
   parseSuggestions,
   readBotInterviewOffer,
 } from '../../shared/mexerica/bot-interview.ts'
+import { BOT_CAPABILITIES_PATH } from '../../shared/mexerica/approval-default.ts'
 import { call } from '../atlas/client.ts'
 
+import type {
+  AutomationDraftRequest,
+  AutomationSuggestion,
+} from '../../shared/mexerica/automation-draft.ts'
 import type {
   InterviewBotRef,
   InterviewCase,
@@ -69,6 +74,26 @@ export const adjustInterview = async (
 ) => parseAdjustment(await post(send, bot, `/${id}/adjust`, { note }, WRITING_MS))
 
 export const botInterviewChannels = {
+  'mexerica:automationDraftOffered': async () => {
+    const features = await call<{ automationDraft?: number }>(
+      'GET',
+      BOT_CAPABILITIES_PATH,
+      undefined,
+      { timeoutMs: TIMEOUT_MS },
+    )
+
+    return features.automationDraft === 1
+  },
+  'mexerica:suggestAutomationDraft': (
+    _event: unknown,
+    { sessionId, ...request }: AutomationDraftRequest,
+  ) =>
+    call<AutomationSuggestion>(
+      'POST',
+      `/agent/conversations/${encodeURIComponent(sessionId)}/automation-draft`,
+      request,
+      { retry: false, timeoutMs: WRITING_MS },
+    ),
   'mexerica:botInterviewOffered': () =>
     readBotInterviewOffer((path) => call('GET', path, undefined, { timeoutMs: TIMEOUT_MS })),
   'mexerica:botInterviews': (_event: unknown, bot: InterviewBotRef) => listInterviews(bot),

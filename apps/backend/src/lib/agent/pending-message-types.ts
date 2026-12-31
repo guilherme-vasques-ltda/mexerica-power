@@ -5,6 +5,7 @@ import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 import type { UIMessage } from 'ai'
 
 /** An app send the backend queued. It runs later as its sender's own chat turn,
@@ -40,6 +41,8 @@ export type QueuedChatTurn = {
   composer?: true
 }
 
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
+
 export type PendingUserMessage = {
   /** Server-side provenance for a single cron fire, including delayed delivery. */
   scheduledTriggerId?: string
@@ -49,6 +52,8 @@ export type PendingUserMessage = {
    * minute). Absent on messages queued before it existed; `receivedAt` stays its arrival.
    */
   scheduledFor?: string
+  /** A reserved fire must still be within its reviewed limits when its Agent starts. */
+  reservedFire?: ReservedFire
   /** Mexerica (MEP-1574): the consent a reads check passed under; checked again before the turn runs. */
   gateConsent?: string
   id: string
@@ -76,10 +81,12 @@ export type PendingUserMessage = {
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
   answerSessionId?: string
+  answerAttachments?: AnswerAttachment[]
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
   /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */
   ownTurn?: true
+  packageRoutineId?: string
   /**
    * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
    * Its record (mexerica/computer-wait) decides whether it may still run.
@@ -95,6 +102,8 @@ export type PendingUserMessage = {
   heldMessage?: true
   /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
   manualFire?: true
+  /** Mexerica (MEP-1780): a recovery is dropped if its account or schedule changed in the queue. */
+  routineRecovery?: string
   /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */
   rehearsal?: string
 }
@@ -106,12 +115,18 @@ export type PendingUserMessage = {
 export function wakeUpKey(message: PendingUserMessage): string {
   if (message.heldMessage) return `held ${message.id}`
   if (message.rehearsal) return `rehearsal ${message.id}`
+  if (message.routineRecovery) return `routine-recovery ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
     return `bot-topic ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
-  return url ? `${url} ${message.renderedText}` : ''
+  if (!url) return ''
+  const pauseVersion = message.metadata?.groupPauseVersion
+
+  return pauseVersion
+    ? `${url} ${pauseVersion} ${message.renderedText}`
+    : `${url} ${message.renderedText}`
 }
 
 /** The usage limit holding the queue: its reset only when known, and none once it has passed. */

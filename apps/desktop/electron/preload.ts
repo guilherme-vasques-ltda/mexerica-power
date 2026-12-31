@@ -2,10 +2,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
+import { COPY_TRANSFER_ARG, COPY_TRANSFER_CHANNEL } from '../shared/mexerica/copy-transfer.ts'
 import { clockPreloadApi } from './mexerica/clock-format-preload'
 import { draftPreloadApi } from './mexerica/draft-preload'
 import { metaPdfApi } from './mexerica/meta-pdf-preload'
 import { resourceMonitorApi } from './mexerica/resource-monitor-preload'
+import { usageDataApi } from './mexerica/usage-data-preload'
 import { responsesAttachmentApi } from './mexerica/responses-attachment-preload'
 import { showOnScreenApi } from './mexerica/show-on-screen-preload'
 import { agentApi } from './preload-parts/api-agent'
@@ -49,11 +51,14 @@ import { windowSessionApi } from './preload-parts/api-window-session'
 import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
+import type { CopyTransferSource } from '../shared/mexerica/copy-transfer.ts'
+
 const api = {
   metaPdf: metaPdfApi,
   clock: clockPreloadApi,
   ...draftPreloadApi,
   ...appConfigApi,
+  ...usageDataApi,
   ...localDiagnosticsApi,
   ...resourceMonitorApi,
   ...localTerminalApi,
@@ -67,6 +72,12 @@ const api = {
   ...cloudflareApi,
   ...cloudAccountsApi,
   ...databasesApi,
+  ...(process.argv.includes(COPY_TRANSFER_ARG)
+    ? {
+        fileTransferCopyOne: (source: CopyTransferSource) =>
+          ipcRenderer.invoke(COPY_TRANSFER_CHANNEL, source),
+      }
+    : {}),
   ...deviceApi,
   ...awsApi,
   ...cloudOpsApi,

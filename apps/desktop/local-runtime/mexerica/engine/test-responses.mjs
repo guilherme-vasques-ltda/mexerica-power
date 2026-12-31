@@ -485,7 +485,13 @@ export function responsesSessions(file) {
     assert.equal(sent.length, 2)
     assert.equal(images(sent[0]).length, 3)
     assert.equal(images(sent[1]).length, 0)
-    assert.match(JSON.stringify(sent[1]), /Image kept in the conversation/u)
+    for (const number of [1, 2, 3]) {
+      assert.match(JSON.stringify(sent[0]), new RegExp(`Image ${number}\\.`, 'u'))
+      assert.match(
+        JSON.stringify(sent[1]),
+        new RegExp(`Image ${number}\\. Image kept in the conversation`, 'u'),
+      )
+    }
     assert.deepEqual(reply.history[0], clean[0])
     assert.deepEqual(history, clean)
     assert.equal(recorded.length, 1)

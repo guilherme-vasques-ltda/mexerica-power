@@ -3,9 +3,13 @@
 // starting notes are for the owner to read, so they are not given here.
 import { z } from 'zod'
 
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { isBergaStep } from '../berga/step-key'
+
+import { CONFERIR_CONTA, conferirConta } from './conta'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
 
@@ -14,6 +18,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { ToolHandler } from '@/lib/mcp/protocol'
 
 const input = z
   .object({
@@ -44,10 +49,33 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   const skill = installed.skills.find((item) => item.key === key)
   // A name both have is the skill, unless it was asked for as a command.
   const asCommand = command && (parsed.data.name.startsWith('/') || !skill)
+
+  if (deps === livePackageDeps && source.sessionId !== ctx.sessionId) {
+    const task = await getConversationBySessionId(ctx.sessionId)
+    const requestKey = task?.delegation?.requestId
+
+    if (task?.parentSessionId === source.sessionId && requestKey && isBergaStep(requestKey)) {
+      const { requiredMethodRead } = await import('../berga/dispatch-method')
+      const blocked = await requiredMethodRead(
+        {
+          userId: ctx.userId,
+          teamId: ctx.teamId,
+          sessionId: ctx.sessionId,
+          botId: source.sessionId,
+          key: requestKey,
+        },
+        { revision: installed.revision, packageVersion: installed.version },
+      )
+
+      if (blocked) return toolError(blocked)
+    }
+  }
   const found = asCommand ? command : skill
 
   if (!found) return toolError('package_item_not_found: use a name listed under "Your package"')
-  const missing = found.needs.length ? missingProviders(found.needs, await deps.ready(source)) : []
+  const missing = found.needs.length
+    ? missingProviders(found.needs, await deps.ready(source, ctx.userId))
+    : []
 
   if (missing.length) {
     const note = missingNote(`"${found.key}"`, missing)
@@ -76,9 +104,18 @@ export async function botPackageToolModule(
   const installed = (await readPackage(ctx.sessionId, ctx.teamId, deps))?.installed
 
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
+  const conta = installed.packageId === 'contabilidade-brasil'
 
   return {
-    definitions: [READ],
-    handlers: (current) => ({ read_bot_package: (args) => read(current, args, deps) }),
+    definitions: conta ? [READ, CONFERIR_CONTA] : [READ],
+    handlers: (current) => {
+      const handlers: Record<string, ToolHandler> = {
+        read_bot_package: (args) => read(current, args, deps),
+      }
+
+      if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
+
+      return handlers
+    },
   }
 }

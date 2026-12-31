@@ -6,6 +6,7 @@ export type ProjectCapabilities = {
   projects: boolean
   wikiSelection?: boolean
   projectWiki?: boolean
+  projectFromSelection?: boolean
   wikiReader?: boolean
   notes: boolean
   privateNotes: boolean
@@ -36,6 +37,7 @@ export type ProjectCapabilities = {
   /** Versions and a trash (MEP-1307). */
   deliverableHistory: boolean
   deliverableApprovals?: boolean
+  decisionDeliveryChecks?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
 }
@@ -47,6 +49,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
   return {
     projects: value?.projects === 1,
     ...(value?.wikiSelection === 1 ? { wikiSelection: true } : {}),
+    ...(value?.projectFromSelection === 1 ? { projectFromSelection: true } : {}),
     ...(value?.projectWiki === 1
       ? { projectWiki: true, wikiReader: value.writeNotes === false }
       : {}),
@@ -69,6 +72,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     deliverableComments: deliverables && value.deliverableComments === 1,
     deliverableHistory: deliverables && value.deliverableHistory === 1,
     ...(deliverables && value.deliverableApprovals === 1 ? { deliverableApprovals: true } : {}),
+    ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
     workflows: value?.projectWorkflows === 1,
   }
 }

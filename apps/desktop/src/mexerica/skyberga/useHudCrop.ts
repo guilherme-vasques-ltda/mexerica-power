@@ -29,6 +29,8 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
   const { snapshot } = hud
   // The crop main refused to send, and the words offered back to the box, if any were.
   const [unsent, setUnsent] = useState<{ of: string; words: string | null } | null>(null)
+  // The crop on its way to the conversation, until main says it arrived or not.
+  const [sending, setSending] = useState<string | null>(null)
   // Every crop already answered or discarded here, each by its own name: closing one never
   // reopens another.
   const [closed, setClosed] = useState(NONE)
@@ -42,8 +44,14 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
   const pendingId = pending?.selectionId ?? null
   const selection = pending && !closed.has(pending.selectionId) ? pending : null
   const preview = useCropPreview(api.getCropPreviewSrc, selection, now)
-  const confirm = (selectionId: string, confirmed: boolean) =>
-    hud.scoped((scope) => ({ ...scope, type: 'confirmPointingCrop', selectionId, confirmed }))
+  const confirm = (selectionId: string, confirmed: boolean, cropOnly?: true) =>
+    hud.scoped((scope) => ({
+      ...scope,
+      type: 'confirmPointingCrop',
+      selectionId,
+      confirmed,
+      ...(confirmed && cropOnly && { cropOnly }),
+    }))
 
   useEffect(() => {
     pendingNow.current = pendingId
@@ -71,7 +79,10 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
     const { selectionId } = selection
 
     setUnsent(null)
-    const reply = await confirm(selectionId, withCrop)
+    if (withCrop) setSending(selectionId)
+    const reply = await confirm(selectionId, withCrop, text ? undefined : true)
+
+    setSending((now) => (now === selectionId ? null : now))
 
     if (!withCrop || reply?.ok) {
       if (text) onSend(text)
@@ -98,6 +109,8 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
   return {
     selection,
     preview,
+    /** The question and its crop are on their way: nothing is paused, it is just not there yet. */
+    sending: sending !== null,
     /** Whether to say that a crop was not sent. */
     unsent: said,
     /** That crop's question, when it was offered back to the box. */

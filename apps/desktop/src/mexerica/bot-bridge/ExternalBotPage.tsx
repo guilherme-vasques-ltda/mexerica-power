@@ -12,11 +12,13 @@ import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { AgentLinkSection } from './AgentLinkSection'
 import { connectionTitle } from './agentState'
-import { bridgeState } from './connectionState'
+import { bridgeState, conversationCheckIn } from './connectionState'
+import { checkInText } from './deliveryText'
 import { GrokBell } from './GrokBell'
 import { ConnectSteps } from './GrokSteps'
 import { DotsSection } from './DotsSection'
 import { MuseSection } from './MuseSection'
+import { PendingRequests } from './PendingRequests'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
 import { bridgeCall, useExternalCapabilities } from './useExternalBots'
@@ -47,7 +49,6 @@ export function ExternalBotPage({
 }) {
   const now = useNow()
   const offer = useExternalCapabilities(teamId)
-  const [credential] = useState(() => freshCredential(channel))
   const [confirm, setConfirm] = useState<{
     id: string
     kind: 'revoke' | 'disconnect'
@@ -67,7 +68,9 @@ export function ExternalBotPage({
         <PageCrumbs
           home={title}
           onHome={onClose}
-          trail={[{ label: connectionTitle(entries[0]?.bot) }]}
+          trail={[
+            { label: entries.length === 1 ? connectionTitle(entries[0]?.bot) : t('Connections') },
+          ]}
         />
         {entries.map(({ bot, grant }) => {
           if (isAgentLink(bot))
@@ -84,7 +87,12 @@ export function ExternalBotPage({
             )
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
-          const ready = Boolean(bot.bell?.configured && typeof bot.seenAt === 'string')
+          const credential = freshCredential(channel, bot.id)
+          const checkIn = conversationCheckIn(bot, channel)
+          const ready = Boolean(
+            bot.bell?.configured &&
+            typeof (checkIn === undefined ? bot.seenAt : checkIn) === 'string',
+          )
           const bell = bot.bell && (
             <GrokBell
               bell={bot.bell}
@@ -126,6 +134,10 @@ export function ExternalBotPage({
                       <StatusDot tone={stateTone(state)} label={text} />
                       {text}
                     </p>
+                    {state.kind === 'missed' && checkIn !== undefined && (
+                      <p className="text-[13px] text-secondary">{checkInText(checkIn, now)}</p>
+                    )}
+                    <PendingRequests bots={[bot]} channel={channel} />
                     <p className="text-[13px] text-secondary">
                       {t(
                         'Grok Bot keeps running in Grok; Mexerica only carries the conversation to it.',
@@ -143,13 +155,13 @@ export function ExternalBotPage({
                           {t('See the connection steps')}
                         </summary>
                         <div className="mt-3">
-                          <ConnectSteps credential={credential} legacy={false} />
+                          <ConnectSteps credential={credential} />
                         </div>
                       </details>
                     </>
                   ) : (
                     <>
-                      <ConnectSteps credential={credential} legacy={!bot.bell} />
+                      <ConnectSteps credential={credential} />
                       {bell}
                     </>
                   )}

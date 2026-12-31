@@ -7,6 +7,7 @@ import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 
+import { LessonTrial } from './LessonTrial'
 import { confidenceLabel, scopeLabel } from './director-labels'
 import {
   DIRECTOR_LESSON_CONFIDENCES,
@@ -245,6 +246,9 @@ export function LessonForm(props: Props) {
           )}
         </button>
       </div>
+      {ready && !busy && (
+        <LessonTrial key={JSON.stringify([scope, target])} words={words} meaning={meaning} />
+      )}
       {showDetails && (
         <LessonGroundingFields
           id={groundingId}

@@ -40,6 +40,7 @@ const PERSONAL_AREA_TOOLS = [
 ]
 /** Every other tool known today: refused after a read. */
 const REVIEWED_BLOCKED = new Set([
+  'confirm_destination',
   ...['mexerica_settings_read', 'mexerica_settings_propose', 'device_app'],
   ...[
     'bind_session_resource',
@@ -63,6 +64,8 @@ const REVIEWED_BLOCKED = new Set([
   ...[
     'one_time_check_propose',
     'read_automation_agenda',
+    'workflow_list',
+    'workflow_save_draft',
     'workflow_start',
     'workflow_stage_report',
   ],

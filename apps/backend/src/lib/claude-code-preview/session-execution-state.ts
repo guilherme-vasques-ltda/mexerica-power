@@ -6,6 +6,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
+import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
@@ -53,9 +54,11 @@ type ExecutionStateConversation = Pick<
 /** The runtime's own state, plus the desktops the conversation holds on its Box. */
 export async function conversationExecutionState(
   conversation: ExecutionStateConversation,
+  onMissingTool?: () => void,
 ): Promise<SessionExecutionState> {
   // Polled, so it waits briefly. Only an agent out of reach lost its link; one refused (disabled, signed out, removed) meets that reason when a send starts.
   const state = await probeExecutionState(conversation, 3_000).catch((error: unknown) => {
+    if (onMissingTool && isMissingTool(error)) onMissingTool()
     const code = error instanceof AppError || error instanceof OpenAbRpcError ? error.code : null
 
     return error instanceof AppError && error.status < 500 && code !== 'runtime_offline'

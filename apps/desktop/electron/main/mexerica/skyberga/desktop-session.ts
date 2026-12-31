@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 335] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 345] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -23,7 +23,7 @@ import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
-import { createPanelChat } from './panel-chat.ts'
+import { createPanelResults } from './panel-result.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -35,17 +35,18 @@ import { createLiveInput } from '../../skyberga/live/live-input.ts'
 import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
 import { startSkybergaInputGuard } from './input-guard.ts'
 import { createOverlayHost } from './overlay-host.ts'
+import { createPointHint } from './point-hint.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createChromeHold } from './chrome-hold.ts'
-import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
+import { createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
 import { desktopPointing } from './pointing-host.ts'
 import { sameGrant } from './safety-gate.ts'
 import { createSessionInk } from './session-ink.ts'
-import { createOcrAdapter } from './ocr-adapter.ts'
+import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
@@ -104,7 +105,9 @@ export function createDesktopSession(state: PanelState) {
   )
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
+  const pointHint = createPointHint(join(dir, 'skyberga-point-hint'), activeLocaleCode)
   const overlay = createOverlayHost({
+    pointHint: pointHint.text,
     executable: join(root, 'skyberga-overlay'),
     deferLaunch: true,
     exclusions: (ids) => {
@@ -152,31 +155,22 @@ export function createDesktopSession(state: PanelState) {
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
   }
-  const chat = createPanelChat({
+  const { chat, target } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
     publish: (reply) => toPanel(REPLY_IPC, reply),
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
-  const captureOptions = {
-    executable: process.platform === 'win32' ? guardPath : join(root, 'skyberga-capture'),
+  const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
+    ...{ root, guardPath },
+    driver: () => driver,
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
     excludedWindows: () => {
       const hud = state.hud?.captureExclusion()
 
       return hud ? [...exclusions, hud] : exclusions
     },
-  }
-  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
-    ...captureOptions,
-    surface: () => driver.surface(),
-  })
-  const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
-    ...captureOptions,
-    executable: join(root, 'skyberga-ocr'),
-    surface: () => driver.surface(),
-    timeoutMs: 1000,
   })
   const executor = nativeHelper(root, 'executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
@@ -195,8 +189,8 @@ export function createDesktopSession(state: PanelState) {
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
     // A crop leaves with the session paused, when `live` is empty.
     host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
-    accept: (place, part) => {
-      chat.attach(place, part)
+    accept: (place, part, cropOnly) => {
+      chat.attach(place, part, cropOnly)
       state.cropTaken?.()
     },
   })
@@ -206,6 +200,7 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
+  const pointCapture = createLiveCapture({ ...pictures.options, look: surfaces.sight })
   const pointed = createPointed(decide)
   const runner = createActionRunner({
     current,
@@ -258,17 +253,19 @@ export function createDesktopSession(state: PanelState) {
     pointPinCapture: {
       locate: driver.locate,
       crop: (_grant, expected, bounds, signal, authorize) =>
-        capture(expected, bounds, signal, authorize),
+        pictures.capture(expected, bounds, signal, authorize),
     },
     capturePointing: createSingleCapture({
       currentGrant: () => live,
       locate: driver.locate,
       metadata: driver.metadata,
+      look: surfaces.sight,
       cursor: () => screen.getCursorScreenPoint(),
-      checkCapture: (grant) => runtime.checkCapture(grant),
-      capture,
+      checkCapture: (grant, seen) => runtime.checkCapture(grant, seen),
+      capture: pointCapture,
     }),
     confirmCrop: crops.send,
+    look: surfaces.sight,
     pointReplyActions: {
       copy: (text) => void clipboard.writeText(text),
       openConversation: (context) => {
@@ -286,14 +283,24 @@ export function createDesktopSession(state: PanelState) {
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
+
+  controller.subscribe(({ state }) => driver.holdProbe(state === 'confirming_crop'))
   const changed = () => state.barMoved?.()
-  const pointing = desktopPointing({ runtime, driver, live: () => live, dir, root, changed })
+  const pointing = desktopPointing({
+    ...{ runtime, driver, live: () => live, dir, root, changed },
+    look: surfaces.sight,
+    ready: pointCapture.ready,
+    learned: pointHint.learned,
+  })
   const work = createWork(controller)
   const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
 
   work.onHalt(chrome)
-  const ink = createSessionInk({ overlay, runtime, driver, current, values })
+  const ink = createSessionInk({
+    ...{ overlay, runtime, driver, current, values },
+    look: surfaces.lookInFront,
+  })
 
   return {
     ink,
@@ -301,6 +308,7 @@ export function createDesktopSession(state: PanelState) {
     pointing,
     runtime,
     chat,
+    resultTarget: target(() => state.hud?.win.webContents),
     openChat,
     controller,
     work,
@@ -315,9 +323,11 @@ export function createDesktopSession(state: PanelState) {
     stop: () => void controller.shutdown(),
     dir,
     root,
-    ocr,
-    liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
+    ocr: pictures.ocr,
+    liveCapture: createLiveCapture({ ...pictures.options, look: driver.look }),
     visible: surfaces.visible,
+    sight: surfaces.sight,
+    lookInFront: surfaces.lookInFront,
     liveInput,
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),

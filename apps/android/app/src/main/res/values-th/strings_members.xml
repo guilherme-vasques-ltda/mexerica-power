@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">เฉพาะผู้ดูแลทีมเท่านั้นที่ทำได้</string>
     <string name="mex_team_joined">เข้าร่วมแล้ว</string>
     <string name="mex_team_missing">สมาชิกที่ยังไม่ได้เข้าร่วม</string>
-    <string name="mex_team_reserved">บอตที่สงวนไว้ไม่สามารถอยู่ในกลุ่มเดียวกับบอตอื่นได้</string>
+    <string name="mex_team_reserved">เอเจนต์ที่สงวนไว้ไม่สามารถอยู่ในกลุ่มเดียวกับเอเจนต์อื่นได้</string>
     <string name="mex_team_transfer">โอนความเป็นเจ้าของ</string>
     <string name="mex_team_transfer_confirm">%1$s จะเป็นเจ้าของและผู้ดูแลทีม คุณจะยังเป็นผู้ดูแลและออกได้ภายหลัง</string>
     <string name="mex_team_member">เป็นสมาชิกอยู่แล้ว</string>
@@ -53,4 +53,5 @@
     <string name="mex_team_call">เรียก</string>
     <string name="mex_team_local_language">บันทึกภาษาไว้ในอุปกรณ์นี้เท่านั้น</string>
     <string name="mex_team_admin_rule">เฉพาะผู้ดูแลระบบปัจจุบันเท่านั้นที่ให้สิทธิ์ผู้ดูแลระบบได้</string>
+    <string name="mex_guest_notice">เจ้าของเอเจนต์อ่านสิ่งที่โพสต์ในแชตนี้ได้ตราบที่เอเจนต์ยังอยู่ในแชต ที่นี่ เอเจนต์ทำได้แค่ตอบและแสดงความรู้สึก โดยไม่ใช้บัญชี ไฟล์ หรือเครื่องมือของเจ้าของ</string>
 </resources>

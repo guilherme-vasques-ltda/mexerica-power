@@ -48,7 +48,7 @@ export function useImageState(userId: string, enabled: boolean) {
 }
 
 /** Asks for one change and shows the state the server answered with. */
-async function change(userId: string, op: ImageOp): Promise<ImageState> {
+export async function change(userId: string, op: ImageOp): Promise<ImageState> {
   const state = parseImageState(await window.api.mexericaImages(op))
 
   queryClient.setQueryData(imageStateKey(userId), state)

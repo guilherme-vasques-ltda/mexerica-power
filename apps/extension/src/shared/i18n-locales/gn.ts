@@ -118,7 +118,16 @@ export const GN: Record<MessageKey, string> = {
   bgGroupDesc: 'Oguereko tembiapo peteĩ pestaña aty sa’yjúpe ko ventana-pe.',
   bgWindow: 'Ventana tee',
   bgWindowDesc: 'Oipe’a ambue ventana tapykuépe.',
-  bgTabsCount: '{n} pestaña tapykuépe',
+  browserTabsCount: '{n} Chrome pestaña',
+  browserTab: 'Chrome pestaña',
+  takeBrowserTab: 'Ejagarra',
+  returnBrowserTab: 'Eme’ẽjey agente-pe',
+  youControlTab: 'Nde eipuru ko pestaña',
+  waitingForTabControl: 'Ojejoko hína tembiapo ko pestañápe…',
+  tabControlNotConfirmed:
+    'Ndojekuaái ojepytápa ndéve ko pestaña. Eha’ãjey térã ejoko tembiapo panel guive.',
+  tabAgentUnknown: 'Ndojekuaái mba’e agente',
+  tabHeldElsewhere: 'Nde reñangareko hese ambue ñemongetápe',
   closeBgTabs: 'Emboty Mexerica pestaña-kuéra',
   connected: 'Navegador ojoaju',
   connecting: 'Ojoajuhína…',
@@ -167,6 +176,8 @@ export const GN: Record<MessageKey, string> = {
   onboardingFeat2Desc: 'Emoĩ pin pantalla-pe ha emondo captura ñemongetápe.',
   onboardingFeat3Title: 'Control porã tapykuépe',
   onboardingFeat3Desc: 'Pestaña tee ndoroipe’áiva atención, contraseña ha tarjeta ñangarekópe.',
+  onboardingXMentionsDesc:
+    'Reikeramo nde kuéntape ha remandu’áramo @mexericabot peteĩ ñembohovái X-pe, extensión oñongatu ko computadora-pe ne ñembohovái ha 12 post peve pe hilo-gua. Panel ykére ojepe’áramo, omondo nde kuenta servidor-pe, Agente ha IA oiporúvape guarã. Embogue ko’ápe térã resẽramo nde kuéntagui, oñembogue umi noñemondóiva gueteri. Ikatu emoambue upéi configuración-pe.',
   onboardingReadyTitle: 'Oĩmbáma!',
   onboardingReadyBody:
     'Nde kuenta Mexerica ojoajúma. Eclic Mexerica ícono Chrome-pe eipe’a haguã panel ykére oimeraẽ sitio-pe.',

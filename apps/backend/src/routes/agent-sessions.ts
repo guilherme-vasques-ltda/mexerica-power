@@ -31,6 +31,7 @@ import {
 } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { countPluginExecute } from '@/mexerica/connector-usage/count'
+import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -47,6 +48,7 @@ import {
 } from '@/routes/agent-sessions/cloud-accounts'
 import { cnCloudScoped } from '@/routes/agent-sessions/cn-clouds'
 import { projectScoped } from '@/routes/agent-sessions/gcp'
+import { routineCatalogForAgent } from '@/routes/agent-sessions/routine-catalog'
 import { asanaScoped, jiraScoped, linearScoped } from '@/routes/agent-sessions/issue-trackers'
 import { requireCloudCredentialRole } from '@/routes/agent-sessions/shared'
 import { tailscaleScoped } from '@/routes/agent-sessions/tailscale'
@@ -84,7 +86,9 @@ function bearerOf(header: string | undefined): string | undefined {
 // Accept normal session tokens or runtime MCP tokens. A runtime bearer must match
 // this path's session/team and pass the conversation-capability gates; never fall
 // through into general access or expose a general token to configurable runtimes.
-const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = async (c, next) => {
+const previewMcpOrSessionAuth: MiddlewareHandler<{
+  Variables: ChatAuth & { agent?: AgentRef }
+}> = async (c, next) => {
   const bearer = bearerOf(c.req.header('Authorization'))
 
   if (bearer && verifyDashboardPanelToken(bearer)) return next()
@@ -97,6 +101,15 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = asyn
   if (!scopedPathAllowed(c.req.path, claims)) {
     throw new AppError(403, 'forbidden', 'This token is not valid for this path')
   }
+  const agent = await verifyAgentForActor(claims.sub, claims.own, claims.sid)
+
+  if (!agent) throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
+  assertPackageRoutineCaller(claims, agent.activePackageScope)
+  c.set('agent', {
+    ...agent,
+    ...(claims.lim ? { credentialLimit: claims.lim } : {}),
+    ...(claims.tky ? { turnKey: claims.tky } : {}),
+  })
   c.set('userId', claims.sub)
   c.set('previewConversationOwnerUserId', claims.own)
   if (claims.tky) c.set('previewTurnKey', claims.tky)
@@ -221,7 +234,19 @@ teamScoped.post('/mcp-tools', (c) =>
       if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
         throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
-      const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+      const current = {
+        ...ctx,
+        blockCodingPlugins: !c.get('previewConversationOwnerUserId'),
+        ...(ctx.packageRoutine && agent.activePackageScope?.connections.length
+          ? {
+              routineCatalog: routineCatalogForAgent(
+                c.req.header('Authorization') ?? '',
+                ctx.teamId,
+                ctx.locale,
+              ),
+            }
+          : {}),
+      }
       const tools = await chatTools(current, payload, c.get('engineGrant'))
 
       return withPlanStatus(tools, current, payload)
