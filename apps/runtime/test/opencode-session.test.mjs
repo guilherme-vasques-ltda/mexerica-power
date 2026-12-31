@@ -7,6 +7,7 @@ import { setTimeout } from 'node:timers/promises'
 
 import { agentEnv } from '../image/acp-shim.mjs'
 import {
+  openCodePermissions,
   openCodeCompatibleSession,
   openCodeRefusal,
   openCodeStatusRefusal,
@@ -144,4 +145,14 @@ test('the OpenCode agent is started with its title turned off', () => {
   assert.equal(config.agent.title.disable, true)
   assert.equal(env.OPENCODE_DISABLE_AUTOUPDATE, '1')
   assert.equal(agentEnv('grok', undefined, { HOME: tmpdir() }).OPENCODE_CONFIG_CONTENT, undefined)
+})
+
+test('OpenCode asks before a tool of the computer’s desktop, whatever the config before says', () => {
+  const env = { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { '*': 'allow' } }) }
+  const { permission } = JSON.parse(openCodePermissions(env).OPENCODE_CONFIG_CONTENT)
+
+  assert.equal(permission['nuphos-desktop_*'], 'ask')
+  assert.ok(
+    Object.keys(permission).indexOf('nuphos-desktop_*') > Object.keys(permission).indexOf('*'),
+  )
 })
