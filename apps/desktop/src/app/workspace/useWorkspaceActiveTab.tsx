@@ -1,8 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 
 import { pageLocationForTab } from '../../app/workspaceTabFactory'
-import { sourceText } from '../../i18n'
-import { setActiveTeam, trackPageview } from '../../lib/analytics'
+import { setActiveTeam, trackScreen } from '../../lib/analytics'
 import { externalPageLink } from '../../lib/externalPageLink'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
 
@@ -19,21 +19,15 @@ import type { WorkspaceTabState } from '../workspaceTabState'
 type Args = WorkspaceProps & WorkspaceShellStateResult
 
 /**
- * Emits a PostHog pageview whenever the page's logical location changes.
- * Navigation here is tab/scope-based rather than URL-based, so pageviews are
- * driven off pageMeta.location instead of browser history.
+ * Counts a screen opened whenever the page's logical location changes: only its
+ * kind goes to usage data, never the address or the title.
  */
 export function usePageview(tab: WorkspaceTabState | null, paneActive: boolean) {
   const locationHref = tab?.pageMeta?.location.href ?? null
 
   useEffect(() => {
     if (!paneActive || !tab?.pageMeta) return
-    trackPageview(tab.pageMeta.location, {
-      scope_kind: tab.scope.kind,
-      active_key: tab.active,
-      // English, so pageviews group the same way in every locale.
-      title: sourceText(tab.pageMeta.title),
-    })
+    trackScreen(tab.active)
     // locationHref is the change signal; other fields are read fresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paneActive, locationHref])

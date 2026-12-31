@@ -18,7 +18,7 @@ import type { Actor } from './access'
 import type { DriveGrant, DriveTarget, DriveVersion, WikiLink } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageFile } from '../bot-storage/types'
-import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
+import type { ClientSession } from 'mongodb'
 
 export type Revision = DriveVersion & {
   fileId: string
@@ -49,37 +49,6 @@ export type DocumentRow = DriveTarget & {
   sequence: number
 }
 export const documents = () => db().collection<DocumentRow>('mexerica_drive_documents')
-let indexes: Promise<unknown> | undefined
-
-export async function ensureIndexes() {
-  indexes ??= Promise.all([
-    documents().createIndex({ teamId: 1, scope: 1, ref: 1 }),
-    documents().createIndex({ teamId: 1, ownerId: 1 }),
-    documents().createIndex({ teamId: 1, 'grants.id': 1 }),
-    documents().createIndex({ teamId: 1, 'published.version': 1 }),
-    documents().createIndex({ 'review.token': 1 }, { unique: true, sparse: true }),
-    documents().createIndex(
-      { teamId: 1, 'comments.external': 1 },
-      { partialFilterExpression: { 'comments.external': 'pending' } },
-    ),
-    dropWordIndex(),
-  ]).catch((error: unknown) => {
-    indexes = undefined
-    throw error
-  })
-  await indexes
-}
-
-// The Wiki no longer keeps hashed words of published pages in the database (MEP-427).
-async function dropWordIndex() {
-  await documents().updateMany(
-    { publishedTerms: { $exists: true } } as Filter<DocumentRow>,
-    { $unset: { publishedTerms: '' } } as UpdateFilter<DocumentRow>,
-  )
-  await documents()
-    .dropIndex('teamId_1_publishedTerms_1')
-    .catch(() => undefined)
-}
 
 export function conflict(): never {
   throw new AppError(
@@ -209,7 +178,7 @@ export async function writeContent(
   content: string,
   retired: string[] = [],
   host?: string,
-  validate?: () => Promise<void>,
+  validate?: (session: ClientSession) => Promise<void>,
 ) {
   const bytes = new TextEncoder().encode(content)
 
@@ -223,11 +192,12 @@ export async function writeContent(
       row.head.fileId = file._id
       if (row.sequence === 1) {
         if (row.approvedSource) await checkCreatedSource(actor, row, content)
-        await validate?.()
+        await validate?.(session)
         await documents().insertOne(row, { session })
 
         return
       }
+      await validate?.(session)
       const updated = await documents().replaceOne(
         { _id: row._id, teamId: actor.teamId, sequence: row.sequence - 1 },
         row,

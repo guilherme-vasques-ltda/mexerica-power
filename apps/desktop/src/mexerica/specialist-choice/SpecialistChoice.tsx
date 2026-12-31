@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useInfiniteQuery } from '@tanstack/react-query'
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { CornerUpLeft } from 'lucide-react'
+import { useContext, useState } from 'react'
 
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { answerProposal, readTower } from '../berga/client'
@@ -14,8 +13,24 @@ import { ignoreOffer, ignoredOffers, specialistChoice } from './choice'
 
 import { SpecialistDraft } from './draft-context'
 import { enrolledSpecialistPilot, useSpecialistPilot } from './preference'
+import { SpecialistReview } from './SpecialistReview'
+import { answerTopic, topicQuery, topicReason } from './topic'
+import { rememberOrigin, useOrigin } from './way-back'
 
-type Props = { teamId: string; userId: string; sessionId: string; agentId?: string }
+import type { Offer } from './SpecialistReview'
+import type { TopicSuggestion } from './topic-contract'
+
+type Props = {
+  teamId: string
+  userId: string
+  sessionId: string
+  agentId?: string
+  /** This conversation's name, for the way back from the specialist. */
+  name?: string
+  /** The Agent's last answer; empty while the person's request has none. */
+  revision?: string
+  onOpen?: (sessionId: string) => void
+}
 
 export function SpecialistChoice(props: Props) {
   const openDraft = useContext(SpecialistDraft)
@@ -37,206 +52,144 @@ function OwnedChoice({
   userId,
   sessionId,
   agentId,
+  name,
+  revision,
+  onOpen,
   openDraft,
   enrollment,
 }: Props & {
   enrollment: string
   openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>>
 }) {
+  const self = agentId ?? sessionId
   const tower = useInfiniteQuery({ ...towerQuery(teamId, userId), retry: false }, queryClient)
+  const topicOptions = topicQuery(teamId, userId, sessionId, revision)
+  const topic = useQuery(topicOptions, queryClient)
+  const origin = useOrigin(teamId, userId, self)
   const [ignored, setIgnored] = useState<ReadonlySet<string>>(() => ignoredOffers(teamId, userId))
-  const page = tower.data?.pages[0]
+  const [reviewing, setReviewing] = useState<TopicSuggestion>()
+  const [consulted, setConsulted] = useState<string>()
+  const page = tower.isError ? undefined : tower.data?.pages[0]
   const scope = { sessionId, agentId }
-  const entry = page && specialistChoice(page, scope, ignored)
+  const comesBack = (botId: string) => botId === origin?.agentId
+  const proposed = page && !topic.data?.answered && specialistChoice(page, scope, ignored)
+  const entry = proposed && !comesBack(proposed.specialist.botId) ? proposed : undefined
+  const suggested = page && !entry && !topic.isError ? topic.data?.suggestion : undefined
+  // Text being reviewed stays on screen until the person closes it. The server still decides.
+  const suggestion = reviewing ?? (suggested && !comesBack(suggested.botId) ? suggested : undefined)
 
-  if (tower.isError || !entry) return null
-
-  return (
-    <Review
-      key={JSON.stringify([
-        entry.proposal.id,
-        entry.specialist.botId,
-        entry.proposal.role,
-        entry.proposal.createdAt,
-      ])}
-      {...{ teamId, userId, sessionId, agentId, entry, openDraft, enrollment, ignored, setIgnored }}
-    />
-  )
-}
-
-function Review({
-  teamId,
-  userId,
-  sessionId,
-  agentId,
-  entry,
-  openDraft,
-  enrollment,
-  ignored,
-  setIgnored,
-}: Props & {
-  enrollment: string
-  entry: NonNullable<ReturnType<typeof specialistChoice>>
-  openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>>
-  ignored: ReadonlySet<string>
-  setIgnored: (value: ReadonlySet<string>) => void
-}) {
-  const scope = { sessionId, agentId }
-  const [mode, review] = useState<'consult' | 'switch'>()
-  const [draft, setDraft] = useState('')
-  const [pending, setPending] = useState(false)
-  const active = useRef(false)
-  const busy = useRef(false)
-
-  useLayoutEffect(() => {
-    active.current = true
-
-    return () => {
-      active.current = false
-    }
-  }, [])
-  const { proposal, specialist } = entry
-  const refresh = () => queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) })
-  const close = () => {
-    if (busy.current) return
-    review(undefined)
-    setDraft('')
-  }
-  const ignore = () => {
-    ignoreOffer(teamId, userId, proposal.id)
+  const dismiss = (id: string) => {
+    ignoreOffer(teamId, userId, id)
     setIgnored(ignoredOffers(teamId, userId))
-    review(undefined)
-    setDraft('')
   }
-  const shouldReview = mode !== undefined
-  const stillHere = () => active.current && enrolledSpecialistPilot(teamId, userId) === enrollment
-  const complete = async (choice: 'stay' | 'consult' | 'switch') => {
-    const text = draft.trim()
+  const continueWith = (botId: string, text: string) => {
+    if (name) rememberOrigin(teamId, userId, botId, { sessionId, agentId: self, name })
+    openDraft(botId, teamId, text)
+  }
+  const stillEnrolled = () => enrolledSpecialistPilot(teamId, userId) === enrollment
 
-    if (!stillHere() || busy.current || (choice === 'switch' && !text)) return
-    setPending(true)
-    busy.current = true
-    try {
+  let offer: React.ReactNode = null
+
+  if (suggestion) {
+    const { id, botId } = suggestion
+    const answer: Offer['answer'] = async (choice, reviewed) => {
+      await answerTopic(
+        teamId,
+        sessionId,
+        choice === 'consult'
+          ? { id, botId, action: 'consult', reviewed }
+          : { id, botId, action: choice === 'stay' ? 'dismiss' : 'continue' },
+      )
+
+      return true
+    }
+
+    offer = (
+      <SpecialistReview
+        key={id}
+        stillEnrolled={stillEnrolled}
+        offer={{
+          name: suggestion.name,
+          note: topicReason(suggestion.reason),
+          request: suggestion.excerpt,
+          canConsult: suggestion.consultationAvailable,
+          consultLimit: 1200,
+          answer,
+        }}
+        onReview={(open) => setReviewing(open ? suggestion : undefined)}
+        onSwitch={(text) => continueWith(botId, text)}
+        onDone={(choice) => {
+          queryClient.setQueryData(topicOptions.queryKey, { answered: true })
+          if (choice === 'consult') setConsulted(revision)
+        }}
+      />
+    )
+  } else if (entry) {
+    const { proposal, specialist } = entry
+    const answer: Offer['answer'] = async (choice, _text, stillHere) => {
       const latest = specialistChoice(await readTower(teamId), scope, ignored)
 
-      if (!stillHere()) return
+      if (!stillHere()) return false
       if (
         !latest ||
         latest.proposal.id !== proposal.id ||
         latest.specialist.botId !== specialist.botId ||
         latest.proposal.createdAt !== proposal.createdAt ||
         latest.proposal.role !== proposal.role
-      ) {
-        toast.error(t('This suggestion is no longer available.'))
-        ignore()
-
-        return
-      }
+      )
+        return false
       await answerProposal(
         teamId,
         proposal.id,
         choice === 'switch' ? 'draft' : choice === 'consult',
       )
-      void refresh()
-      if (!stillHere()) return
-      if (choice === 'switch') {
-        // Only the person's reviewed, plain text enters the destination composer.
-        openDraft(latest.specialist.botId, teamId, text)
-      }
-      ignore()
-    } catch (error) {
-      if (stillHere())
-        toast.apiError(t('Could not use this suggestion'), error, {
-          fallback: t('Check your connection and try again.'),
-        })
-    } finally {
-      busy.current = false
-      if (active.current) setPending(false)
+      void queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) })
+
+      return true
     }
+
+    offer = (
+      <SpecialistReview
+        key={JSON.stringify([proposal.id, specialist.botId, proposal.role, proposal.createdAt])}
+        stillEnrolled={stillEnrolled}
+        offer={{
+          name: specialist.name,
+          note: specialist.summary,
+          request: proposal.role,
+          canConsult: true,
+          answer,
+        }}
+        onSwitch={(text) => continueWith(specialist.botId, text)}
+        onDone={(choice) => {
+          dismiss(proposal.id)
+          if (choice === 'consult') setConsulted(revision)
+        }}
+      />
+    )
   }
 
   return (
-    <aside className="my-3 flex flex-col gap-2 rounded-lg border-s-2 border-line-brand bg-surface-muted p-3">
-      <p className="text-sm font-medium text-main">
-        {t('Pass to {name}', { name: specialist.name })}
-      </p>
-      {specialist.summary && (
-        <p className="text-xs text-secondary" dir="auto">
-          {specialist.summary}
+    <>
+      {origin && onOpen && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="my-3 h-auto max-w-full self-start whitespace-normal [overflow-wrap:anywhere]"
+          onClick={() => {
+            rememberOrigin(teamId, userId, self)
+            onOpen(origin.sessionId)
+          }}
+        >
+          <CornerUpLeft aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
+          {t('Back to {name}', { name: origin.name })}
+        </Button>
+      )}
+      {consulted && consulted === revision && (
+        <p role="status" className="my-3 text-xs text-secondary">
+          {t('The answer returns to this conversation.')}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" size="sm" disabled={pending} onClick={() => void complete('stay')}>
-          {t('Continue here')}
-        </Button>
-        <Button variant="secondary" size="sm" disabled={pending} onClick={() => review('consult')}>
-          {t('Consult and return')}
-        </Button>
-        <Button variant="secondary" size="sm" disabled={pending} onClick={() => review('switch')}>
-          {t('Continue with {name}', { name: specialist.name })}
-        </Button>
-      </div>
-      <Modal
-        open={shouldReview}
-        onClose={close}
-        closeOnBackdrop={false}
-        title={t('Pass to {name}', { name: specialist.name })}
-      >
-        <div className="flex flex-col gap-3 p-4">
-          {mode === 'consult' ? (
-            <blockquote
-              dir="auto"
-              className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-sunken p-3 text-sm text-main"
-            >
-              {proposal.role}
-            </blockquote>
-          ) : (
-            <div className="space-y-2">
-              <blockquote
-                className="max-h-28 overflow-auto whitespace-pre-wrap break-words text-xs text-secondary"
-                dir="auto"
-              >
-                {proposal.role}
-              </blockquote>
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={pending || !!draft || proposal.role.length > 2000}
-                onClick={() => setDraft(proposal.role)}
-              >
-                {t('Add to draft')}
-              </Button>
-              <label className="flex flex-col gap-1 text-sm text-main">
-                {t('What should the other Agent know?')}
-                <textarea
-                  dir="auto"
-                  rows={5}
-                  maxLength={2000}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  disabled={pending}
-                  className="resize-y rounded-lg border border-line-control bg-surface-sunken p-2 focus:ring-1 focus:ring-line-focus"
-                />
-                <span className="text-xs text-secondary">
-                  {t('Only this text is added to your draft. You decide when to send it.')}
-                </span>
-              </label>
-            </div>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button size="sm" variant="ghost" disabled={pending} onClick={close}>
-              {t('Cancel')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={pending || (mode === 'switch' && !draft.trim())}
-              onClick={() => void complete(mode === 'consult' ? 'consult' : 'switch')}
-            >
-              {mode === 'consult' ? t('Consult and return') : t('Open with draft')}
-            </Button>
-          </div>
-        </div>
-      </Modal>
-    </aside>
+      {offer}
+    </>
   )
 }

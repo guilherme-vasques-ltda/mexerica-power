@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
 import { skillNameFromObjectKey, teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { AppError, errorHandler } from '@/lib/errors'
+import * as identity from '@/lib/identity'
 
 import { heldSkillWrites } from './agent-writes'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
@@ -18,6 +19,7 @@ import type { PackInstall, PackWrite } from './provenance'
 import type { PackReview, Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
+import type { SkillMutationContext as MutationContext } from '@/lib/agent/skill-store/service'
 
 const SHA = 'a'.repeat(40)
 const TEAM = '64b5f1c2e4b0a1d2c3e4f501'
@@ -768,7 +770,7 @@ describe('skill packs', () => {
     const id = installId(tdd.scope, 'tdd')
     const since = new Date('2026-12-05T01:00:00Z')
     const asked: string[][] = []
-    const check = d.checkUpdates
+    const check: SkillPackDeps['checkUpdates'] = d.checkUpdates
 
     d.stored.set('tdd', tdd)
     d.provenance.installs.set(id, {
@@ -791,7 +793,7 @@ describe('skill packs', () => {
     d.provenance.applied.add('m-u:tdd:put')
     // A file saved by a writer that does not hold the skill, on top of the half-written ones.
     d.files.set('tdd', { 'skills/tdd/SKILL.md': 'from-the-pack', 'skills/tdd/notes.md': 'agent' })
-    d.checkUpdates = async (...args) =>
+    d.checkUpdates = async (...args: Parameters<typeof check>) =>
       (await check(...args)).map((r) => (r.name === 'tdd' ? { ...r, edited: true } : r))
     // As the skill store answers an update of an edited skill nobody confirmed.
     d.update = async (_scope, input) => {
@@ -1454,6 +1456,60 @@ describe('skill pack routes', () => {
           'session_required',
         )
       }
+    }
+  })
+
+  test('install and update read the access again before saving what they downloaded', async () => {
+    const saved: string[] = []
+    const confirmed =
+      (kind: string) => async (_s: string, _i: unknown, context: MutationContext) => {
+        await context.confirmAccess?.()
+        saved.push(kind)
+
+        return []
+      }
+    const seen = (kind: 'install' | 'update'): PackReview => ({
+      _id: kind,
+      userId: USER,
+      scope: teamSkillsScope(TEAM),
+      packId: 'test-pack',
+      kind,
+      commits: { tdd: SHA },
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    const membership = spyOn(identity, 'getTeamMembership')
+    const send = async (path: 'install' | 'update') => {
+      const app = server(true, 'EDITOR', {
+        origins: async () => (path === 'update' ? [origin('tdd')] : []),
+        reviews: memoryReviews([seen('install'), seen('update')]),
+        install: confirmed('install'),
+        update: confirmed('update'),
+      })
+      const body =
+        path === 'install'
+          ? { commitSha: SHA, names: ['tdd'], reviewId: path }
+          : { commits: { tdd: SHA }, names: ['tdd'], reviewId: path }
+
+      return app.request(`/packs/test-pack/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    }
+
+    try {
+      for (const now of [null, { role: 'VIEWER' }]) {
+        membership.mockResolvedValue(now as never)
+        expect((await send('install')).status).toBe(403)
+        expect((await send('update')).status).toBe(403)
+      }
+      expect(saved).toEqual([])
+      membership.mockResolvedValue({ role: 'EDITOR' } as never)
+      expect((await send('install')).status).toBe(201)
+      expect((await send('update')).status).toBe(200)
+      expect(saved).toEqual(['install', 'update'])
+    } finally {
+      membership.mockRestore()
     }
   })
 

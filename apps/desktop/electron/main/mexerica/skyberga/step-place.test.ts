@@ -24,6 +24,7 @@ function opening(items: object[], readings: Sight[]) {
   const steps = readWorkSteps(items)!
   const place = createStepPlace({
     steps,
+    turnId: 'test',
     shown: null,
     drafts: NO_DRAFTS,
     pending: new Map(),

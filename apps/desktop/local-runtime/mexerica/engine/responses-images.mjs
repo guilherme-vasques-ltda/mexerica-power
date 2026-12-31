@@ -26,24 +26,18 @@ export function canRetryWithoutImages(input) {
   return found
 }
 
-export function projectResponsesImages(input, omit) {
+export function countResponsesImages(input) {
+  let count = 0
+  for (const item of input) for (const part of parts(item)[1]) if (image(part)) count++
+
+  return count
+}
+
+export function projectResponsesImages(input, omit, earlier = 0) {
   let remaining = IMAGE_PAYLOAD_BYTES
   let projected
-
-  const replace = (part) => {
-    if (!image(part)) return part
-    if (!omit) {
-      const bytes = Buffer.byteLength(JSON.stringify(part))
-
-      if (bytes <= remaining) {
-        remaining -= bytes
-
-        return part
-      }
-    }
-
-    return { type: 'input_text', text: omit ? unavailable : overLimit }
-  }
+  let omitted = false
+  let number = earlier + countResponsesImages(input)
 
   for (let index = input.length - 1; index >= 0; index--) {
     const item = input[index]
@@ -51,16 +45,31 @@ export function projectResponsesImages(input, omit) {
     let content
 
     for (let i = blocks.length - 1; i >= 0; i--) {
-      const block = replace(blocks[i])
+      const block = blocks[i]
 
-      if (block === blocks[i]) continue
-      content ??= blocks.slice()
-      content[i] = block
+      if (!image(block)) {
+        content?.push(block)
+        continue
+      }
+      const label = `Image ${number--}.`
+      const bytes = omit ? 0 : Buffer.byteLength(JSON.stringify(block))
+      const keep = !omit && bytes <= remaining
+      const marker = {
+        type: 'input_text',
+        text: keep ? label : `${label} ${omit ? unavailable : overLimit}`,
+      }
+      content ??= blocks.slice(i + 1).reverse()
+      if (keep) {
+        remaining -= bytes
+        content.push(block)
+      } else omitted = true
+      content.push(marker)
     }
     if (!content) continue
+    content.reverse()
     projected ??= input.slice()
-    projected[index] = field ? { ...item, [field]: content } : content[0]
+    projected[index] = field ? { ...item, [field]: content } : { role: 'user', content }
   }
 
-  return projected ?? input
+  return { input: projected ?? input, omitted }
 }

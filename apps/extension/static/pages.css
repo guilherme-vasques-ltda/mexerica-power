@@ -109,6 +109,22 @@
   line-height: 1.45;
 }
 
+.opts-switch-row.ob-mentions {
+  align-items: flex-start;
+  margin-top: 24px;
+  padding-top: 18px;
+}
+
+.ob-mentions .opts-switch-label {
+  font-size: 13.5px;
+}
+
+.ob-mentions .opts-switch-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--mx-text-secondary);
+}
+
 .ob-sheet {
   background: var(--mx-sheet);
   border-radius: var(--mx-radius-lg);

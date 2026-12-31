@@ -3,6 +3,9 @@
 
 import type { SignedIn } from './account-request.ts'
 
+/** Chromium's own cache is left out: it holds a read until the same one before it has ended. */
+export const OWN_CACHE = 'no-store' as const
+
 type Stored = { readonly etag: string; readonly text: string }
 
 /** One GET in flight: where its body is stored, and the body it revalidates. */

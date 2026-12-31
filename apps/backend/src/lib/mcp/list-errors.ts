@@ -14,6 +14,7 @@ export class McpListError extends Error {
   constructor(
     message: string,
     readonly code: McpListErrorCode = 'invalid_protocol',
+    readonly httpStatus?: number,
   ) {
     super(message)
   }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_bot_tools_title">Agent narzędzia</string>
+    <string name="mexerica_bot_tools_title">Narzędzia Agenta</string>
     <string name="mexerica_bot_tools_transcription">Narzędzia do transkrypcji</string>
     <string name="mexerica_bot_tools_translation">Narzędzia do tłumaczenia</string>
     <string name="mexerica_bot_tools_notice">Każdy, kto rozmawia z Agentem, może z nich korzystać, a Ty za to płacisz.</string>

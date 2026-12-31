@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
 
 import type { Command, Feature, Operation, Reply, Request, TaskScope } from './contract'
 
@@ -18,7 +19,26 @@ export async function request(scope: TaskScope, operation: Request): Promise<Rep
   }
 }
 
-const known: Feature[] = ['details', 'repeat', 'archive', 'blocks', 'completionNotices']
+/** The server gave no usable answer: no connection, timeout, throttling or an error. */
+export const unreachable = (status: number) =>
+  status === 0 || status === 408 || status === 429 || status >= 500
+
+const known: Feature[] = [
+  'details',
+  'repeat',
+  'archive',
+  'blocks',
+  'completionNotices',
+  'meetingTasks',
+]
+
+export const taskKeys = {
+  all: ({ server, userId, teamId }: TaskScope) =>
+    [...queryKeys.team(teamId), 'personal-tasks', server, userId] as const,
+  capability: (scope: TaskScope) => [...taskKeys.all(scope), 'capability'] as const,
+  meetingLinks: (scope: TaskScope, id: string) =>
+    [...taskKeys.all(scope), 'meeting-links', id] as const,
+}
 
 export function capability(
   value: unknown,
@@ -40,17 +60,19 @@ export function capability(
   }
 }
 
-export function usePersonalTasksEnabled(teamId: string, userId: string): boolean {
-  const scope = taskScope(teamId, userId)
-  const query = useQuery(
+export function usePersonalTasksCapability(scope: TaskScope, enabled = true) {
+  return useQuery(
     {
-      queryKey: ['mexerica-personal-tasks-capability', scope.server, userId, teamId],
+      queryKey: taskKeys.capability(scope),
       queryFn: async () => {
         const result = await request(scope, { kind: 'capability' })
 
-        return result.ok && capability(result.value) !== null
+        if (result.ok) return capability(result.value)
+        if (unreachable(result.status)) throw new Error('Personal tasks unavailable')
+
+        return null
       },
-      enabled: Boolean(scope.server && userId && teamId),
+      enabled: enabled && Boolean(scope.server && scope.userId && scope.teamId),
       staleTime: 0,
       gcTime: 0,
       refetchInterval: 30_000,
@@ -58,8 +80,10 @@ export function usePersonalTasksEnabled(teamId: string, userId: string): boolean
     },
     queryClient,
   )
+}
 
-  return query.data === true
+export function usePersonalTasksEnabled(teamId: string, userId: string): boolean {
+  return usePersonalTasksCapability(taskScope(teamId, userId)).data != null
 }
 
 export function newOperation(command: Command): Operation {

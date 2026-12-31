@@ -24,3 +24,5 @@ export async function checked(input: NoteInput) {
 
   return { kind: input.kind, text: input.text, words: terms(input.text) }
 }
+
+export type NoteChange = NoteInput | 'forget' | 'purge'

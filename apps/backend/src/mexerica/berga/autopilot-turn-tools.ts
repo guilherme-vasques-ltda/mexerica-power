@@ -80,6 +80,7 @@ export const TASK_ONLY_TOOLS: ReadonlySet<string> = new Set([
  * Slack, Lark), reaches a computer, a browser or another service, or acts beyond the task.
  */
 export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
+  'confirm_destination',
   ...['plugin_destinations', 'plugin_status', 'plugin_result', 'plugin_project_overview'],
   ...['loop_schedule', 'loop_list', 'loop_report', 'loop_resolve'],
   ...['one_time_check_propose', 'read_automation_agenda'],
@@ -118,7 +119,8 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['meeting_join', 'meeting_chat', 'meeting_leave', 'bot_files_save', 'bot_files_list'],
   ...['notebook_save', 'notebook_search', 'bot_documents_create', 'bot_documents_patch'],
   ...['web_search', 'web_fetch', 'social_search', 'research_search', 'research_read_page'],
-  ...['image_create', 'device_app', 'mexerica_settings_read', 'mexerica_settings_propose'],
+  ...['image_create', 'fal_key_use', 'device_app'],
+  ...['mexerica_settings_read', 'mexerica_settings_propose'],
 ])
 
 const MEXERICA_SERVER = 'nuphos-tools'

@@ -20,11 +20,13 @@ export function TasksHub({
   teamId,
   userId,
   active,
+  taskId,
   onSelect,
 }: {
   teamId: string
   userId: string
   active: string
+  taskId?: string
   onSelect: (key: string) => void
 }) {
   const personal = usePersonalTasksEnabled(teamId, userId)
@@ -88,7 +90,11 @@ export function TasksHub({
       )}
       <div className="tasks-hub-page" role={tabs.length > 1 ? 'tabpanel' : undefined}>
         {active === PERSONAL_TASKS_PAGE ? (
-          <PersonalTasksPage beforeLeave={beforeLeave} scope={taskScope(teamId, userId)} />
+          <PersonalTasksPage
+            beforeLeave={beforeLeave}
+            scope={taskScope(teamId, userId)}
+            taskId={taskId}
+          />
         ) : (
           <SharedTasksPage teamId={teamId} />
         )}

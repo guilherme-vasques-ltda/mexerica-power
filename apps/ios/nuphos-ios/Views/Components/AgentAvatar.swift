@@ -67,9 +67,19 @@ struct AgentRuntimeBadge: View {
     let runtime: String?
     let size: CGFloat
     var body: some View {
-        RuntimeMark(runtime: runtime, size: max(1, size - 2))
+        mark(size: max(1, size - 2))
+            .foregroundStyle(Theme.muted)
             .padding(1)
             .background(Theme.surface, in: Circle())
             .accessibilityHidden(true)
+    }
+
+    /// One colour, drawn for this size; the lists show the brand's own icon.
+    @ViewBuilder private func mark(size: CGFloat) -> some View {
+        if let logo = BotAvatars.runtimeMark(runtime) {
+            Image(logo).resizable().scaledToFit().frame(width: size, height: size)
+        } else {
+            RuntimeMark(runtime: runtime, size: size)
+        }
     }
 }

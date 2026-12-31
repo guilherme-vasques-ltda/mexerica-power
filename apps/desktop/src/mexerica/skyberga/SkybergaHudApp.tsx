@@ -9,9 +9,11 @@ import { scopeOf } from './bridge.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
+import { HudReplyArea } from './HudReply'
 import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
 import { BarPoint } from './PointHelp'
+import { canPoint } from './point-rules.ts'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
 import { CloseJob } from './JobResults'
 import { useEndedJobs } from './useEndedJobs.ts'
@@ -23,9 +25,11 @@ import { useHudCrop } from './useHudCrop.ts'
 import { useHudLive } from './useHudLive.ts'
 import { useHudSession } from './useHudSession.ts'
 import { useHudTheme } from './useHudTheme.ts'
+import { useHudResult } from './useStepResult.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
 import type { ReactNode } from 'react'
+import type { StepResult } from '../../../shared/mexerica/skyberga-result.ts'
 import type { BarWiring } from './PointHelp'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
@@ -60,6 +64,7 @@ export type SkybergaHudAppProps = {
   inkCount?: number
   onClearInk?: () => void
   localNotice?: string
+  result?: StepResult | null
   /** The answer to the last request, under the bar. */
   reply?: ReactNode
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
@@ -68,7 +73,7 @@ export type SkybergaHudAppProps = {
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
 
-function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: ShellProps) {
+function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...props }: ShellProps) {
   const { onSend, onOpenSettings, useDictation = useNoDictation } = props
   const hud = useHudSession(api.session, conversationId, autoStart)
   const { snapshot } = hud
@@ -126,19 +131,23 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     now,
   })
 
-  const { bar } = props
-  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
+  const result = useHudResult(props.result, snapshot, crop.sending)
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null, result.hides)
   const barState = barView({
     snapshot,
     refused: hud.refused,
     live,
     recording: voice?.recording,
     update: job.update,
+    kept: job.kept,
+    sending: crop.sending,
   })
+  const pointable = bar !== undefined && canPoint(bar, snapshot?.state)
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
     `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
+    pointable,
   )
 
   // Main asks for the keyboard and names the place. `approval` lands on the approval card and
@@ -234,11 +243,12 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onEnd={barState.end === 'stop' ? stop : props.onClose}
           onOpen={setOpen}
           onMove={bar.onMove}
+          onPoint={pointable ? () => bar.onPoint?.('start') : undefined}
         >
           {!small && (
             <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
           )}
-          {barState.toClose && <CloseJob onClose={job.close} />}
+          {barState.toClose && !result.dismiss && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
           )}
@@ -261,7 +271,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
-      {props.reply}
+      <HudReplyArea sending={crop.sending} reply={props.reply} result={result} />
       {props.localNotice && (
         <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
           {props.localNotice}

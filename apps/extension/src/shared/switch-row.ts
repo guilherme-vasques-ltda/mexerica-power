@@ -23,6 +23,7 @@ export function createSwitchRow(labelText: string, descText: string, checked: bo
 
   input.type = 'checkbox'
   input.checked = checked
+  input.setAttribute('aria-label', labelText)
   const track = document.createElement('span')
 
   track.className = 'mx-switch-track'

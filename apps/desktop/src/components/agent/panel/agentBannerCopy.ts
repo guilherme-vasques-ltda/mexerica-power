@@ -67,11 +67,15 @@ function signedOutOrOfflineCopy(
   const switchAgent = onSwitchAgent && { label: t('Switch runtime'), run: onSwitchAgent }
 
   if (reachability === 'offline') {
-    const box = control.options?.find((instance) => instance.id === control.value?.id)?.local
-      ?.deviceLabel
+    const local = control.options?.find((instance) => instance.id === control.value?.id)?.local
+    const box = local?.deviceLabel
 
     return {
-      text: box ? t('{box} is offline.', { box }) : t('Its computer is offline.'),
+      text: local?.agentUnavailable
+        ? `${name} · ${t('Unavailable')}`
+        : box
+          ? t('{box} is offline.', { box })
+          : t('Its computer is offline.'),
       // A paused Box never reads offline (runtimeControlSignOut): it resumes on the send.
       action: switchAgent ?? fixAction({ kind: 'retry' }, runFix),
     }

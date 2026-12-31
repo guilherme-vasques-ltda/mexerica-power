@@ -19,6 +19,7 @@ export async function compile(root) {
   await mkdir(path.dirname(path.join(root, weights)), { recursive: true })
   await copyFile(new URL(`../../../../../${weights}`, import.meta.url), path.join(root, weights))
   for (const file of [
+    'anthropic-actions.mjs',
     'worker.mjs',
     'responses-context.mjs',
     'responses-events.mjs',

@@ -715,3 +715,154 @@ test('the overflow menu snoozes once and keeps the new row and its trigger in pl
     await view.close()
   }
 })
+
+test('the schedule explains background checks and binds consent to the reviewed terms', async () => {
+  const { Schedule } = await import('./FollowUpButton')
+  const node = document.createElement('div')
+  const root = createRoot(node)
+  const message = {
+    ...source,
+    read: true,
+    answered: false,
+    date,
+    starred: false,
+    hasAttachments: false,
+    attachments: [],
+    truncated: false,
+    replyTo: [],
+  }
+  const show = async (
+    managed: boolean,
+    accountId = source.accountId,
+    linkedDecision?: FollowUpCard['linkedDecision'],
+  ) => {
+    await act(async () =>
+      root.render(
+        createElement(Schedule, {
+          scope,
+          address: held.address,
+          message: { ...message, accountId },
+          current: { ...held, linkedDecision },
+          mine: false,
+          peer: source.to[0]!.address,
+          managed,
+          close: () => {},
+        }),
+      ),
+    )
+    await settle()
+  }
+  const button = (label: string) => {
+    const match = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    ).find((item) => item.textContent === label)
+
+    assert.ok(match, label)
+
+    return match
+  }
+  const agree = async () => {
+    const box = document.querySelector<HTMLElement>('input[type="checkbox"]')
+
+    assert.ok(box)
+    await act(async () => box.click())
+    assert.equal(button('Confirm').disabled, false)
+  }
+
+  document.body.append(node)
+  asks.length = 0
+  try {
+    await show(false)
+    assert.match(document.body.textContent ?? '', /Keep the Control tower/)
+    assert.doesNotMatch(document.body.textContent ?? '', /app closed/)
+    await agree()
+    await show(true)
+    assert.equal(button('Confirm').disabled, true)
+    assert.match(document.body.textContent ?? '', /Next check/)
+    assert.match(document.body.textContent ?? '', /app closed.*15 minutes.*Do not disturb/)
+    await agree()
+    await act(async () => button('Waiting for a response').click())
+    assert.equal(button('Confirm').disabled, true)
+    await agree()
+    const link = { projectId: 'research', decisionId: 'release', version: 1 }
+
+    await show(true, source.accountId, link)
+    assert.equal(button('Confirm').disabled, true)
+    await agree()
+    await show(true, source.accountId, { ...link, version: 2 })
+    assert.equal(button('Confirm').disabled, true)
+    await agree()
+    await show(true, 'other', { ...link, version: 2 })
+    assert.equal(button('Confirm').disabled, true)
+    assert.equal(asks.length, 0)
+    await agree()
+    await act(async () => button('Confirm').click())
+    assert.equal(asks.length, 1)
+    assert.equal(asks[0]?.kind, 'followUps')
+    assert.ok(
+      asks[0]?.kind === 'followUps' &&
+        asks[0].body.action === 'save' &&
+        asks[0].body.mode === 'reply' &&
+        asks[0].body.localTime &&
+        asks[0].body.accountId === 'other',
+    )
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})
+
+test('a repeated clock hour cannot be authorized until the exact moment is chosen', async () => {
+  const { Schedule } = await import('./FollowUpButton')
+  const node = document.createElement('div')
+  const root = createRoot(node)
+
+  document.body.append(node)
+  asks.length = 0
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Schedule, {
+          scope,
+          address: held.address,
+          message: {
+            ...source,
+            read: true,
+            answered: false,
+            date,
+            starred: false,
+            hasAttachments: false,
+            attachments: [],
+            truncated: false,
+            replyTo: [],
+          },
+          current: {
+            ...held,
+            dueAt: '2099-11-01T05:30:00.000Z',
+            timeZone: 'America/New_York',
+          },
+          mine: false,
+          peer: source.to[0]!.address,
+          managed: true,
+          close: () => {},
+        }),
+      ),
+    )
+    await settle()
+    const box = document.querySelector<HTMLElement>('input[type="checkbox"]')
+    const confirm = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    ).find((item) => item.textContent === 'Confirm')
+
+    assert.ok(box)
+    assert.ok(confirm)
+    assert.ok(document.querySelector('[aria-label="Choose the exact time"]'))
+    assert.doesNotMatch(document.body.textContent ?? '', /Next check/)
+    await act(async () => box.click())
+    assert.equal(confirm.disabled, true)
+    assert.equal(asks.length, 0)
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})

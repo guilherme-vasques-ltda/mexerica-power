@@ -164,7 +164,7 @@ export function inFocus(row: AgentConversation, focus: DirectorFocus): boolean {
 export const isNew = (item: DirectorItem, seen: ReadonlyMap<string, number>): boolean =>
   (seen.get(item.sessionId) ?? 0) < item.attentionAt.getTime()
 
-export type GateResult = { looked: number; fresh: DirectorItem[] }
+export type GateResult = { looked: number; fresh: DirectorItem[]; privateStalls: DirectorItem[] }
 
 /** Lists the visible, quiet, accessible tasks in focus and keeps the ones that changed. */
 export async function directorCandidates(
@@ -181,16 +181,19 @@ export async function directorCandidates(
     )
   ).filter((row) => !isBot(row) && inFocus(row, input.focus))
 
-  if (!rows.length) return { looked: 0, fresh: [] }
+  if (!rows.length) return { looked: 0, fresh: [], privateStalls: [] }
   const [access, runs] = await Promise.all([deps.access(rows, scope.userId), deps.activeRuns(rows)])
   const visible = rows.filter((_, i) => Boolean(access[i]) && !runs[i])
   const seen = new Map(input.seen.map((entry) => [entry.sessionId, entry.at.getTime()]))
   const items = visible.map((row) => classifyRow(row, scope.userId, now))
-  const fresh = input.sweep ? items : items.filter((item) => isNew(item, seen))
 
-  fresh.sort(
+  items.sort(
     (a, b) => RANK[a.reason] - RANK[b.reason] || b.attentionAt.getTime() - a.attentionAt.getTime(),
   )
 
-  return { looked: visible.length, fresh }
+  return {
+    looked: visible.length,
+    fresh: input.sweep ? items : items.filter((item) => isNew(item, seen)),
+    privateStalls: items.filter((item) => item.ownPrivate),
+  }
 }

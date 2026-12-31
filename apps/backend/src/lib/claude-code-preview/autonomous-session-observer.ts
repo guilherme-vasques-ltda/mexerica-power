@@ -17,18 +17,12 @@ import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { TeamSession } from './team-openab-runtime'
 
 import { redactStreamedUpdates } from './streamed-token-redaction'
+import { autonomousContext } from './autonomous-context'
 import { closeAutonomousTranscript } from './team-openab-runtime'
-export type ClaudeCodeAutonomousContext = {
-  teamId: string
-  conversationId: string
-  /** Execution principal of the session — the latest interactive turn's actor. */
-  userId: string
-  /** Durable conversation owner; owner-scoped checks must use this. */
-  conversationOwnerUserId: string
-  locale: string
-  handedOffTurnKey?: string
-  handoffAdoptionId?: string
-}
+
+import type { ClaudeCodeAutonomousContext } from './autonomous-context'
+
+export type { ClaudeCodeAutonomousContext }
 
 export type ClaudeCodeAutonomousUpdate = ClaudeCodeAutonomousContext & {
   update: OpenAbSessionUpdate
@@ -63,18 +57,6 @@ let backgroundToolHandler: BackgroundToolHandler | undefined
 
 export function setClaudeCodeBackgroundToolHandler(handler: BackgroundToolHandler): void {
   backgroundToolHandler = handler
-}
-
-function autonomousContext(session: TeamSession): ClaudeCodeAutonomousContext {
-  return {
-    teamId: session.teamId,
-    conversationId: session.conversationId,
-    userId: session.userId,
-    conversationOwnerUserId: session.conversationOwnerUserId ?? session.userId,
-    locale: session.locale,
-    ...(session.turnKey ? { handedOffTurnKey: session.turnKey } : {}),
-    ...(session.handoffAdoptionId ? { handoffAdoptionId: session.handoffAdoptionId } : {}),
-  }
 }
 
 function autonomousUpdate(session: TeamSession, update: OpenAbSessionUpdate) {

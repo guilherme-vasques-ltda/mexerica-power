@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
+
+import { finalStatus } from './dispatch-deliver'
 import { isSatisfied, requestView } from './dispatch-store'
+import { isSettled } from './run-crash'
 import { outcomeStatus, readStepOutcome } from './step-outcome'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
@@ -172,14 +176,36 @@ describe('request view with and without outcomes', () => {
     expect(JSON.stringify(model)).not.toContain(outcome.remaining)
   })
 
+  test('missing evidence is neither settled nor satisfied when structured outcomes are enabled', () => {
+    const before = config.mexericaBergaOutcomes
+    const held = { status: 'ready', reasonCode: 'missing_outcome' } as StoredStep
+    const intentional = { status: 'ready' } as StoredStep
+
+    try {
+      config.mexericaBergaOutcomes = true
+      expect(isSatisfied(held)).toBe(false)
+      expect(isSettled(held)).toBe(false)
+      expect(finalStatus([held], false)).not.toBe('done')
+      expect(isSatisfied(intentional)).toBe(true)
+      expect(isSettled(intentional)).toBe(true)
+      expect(finalStatus([intentional], false)).toBe('done')
+
+      config.mexericaBergaOutcomes = false
+      expect(isSatisfied(held)).toBe(true)
+      expect(isSettled(held)).toBe(true)
+    } finally {
+      config.mexericaBergaOutcomes = before
+    }
+  })
+
   test('outcome kinds keep the old status compatibility and blocked never satisfies dependsOn', () => {
     for (const kind of ['blocked', 'incomplete', 'handoff_needed'] as const) {
       const status = outcomeStatus(kind)
 
       expect(status).toBe('blocked')
-      expect(isSatisfied(status)).toBe(false)
+      expect(isSatisfied({ status })).toBe(false)
     }
-    expect(isSatisfied(outcomeStatus('done'))).toBe(true)
+    expect(isSatisfied({ status: outcomeStatus('done') })).toBe(true)
   })
 })
 

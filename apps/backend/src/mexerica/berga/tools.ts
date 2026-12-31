@@ -23,6 +23,7 @@ export { offeredEmailFollowUp } from './email-follow-up-tool'
 export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { METHOD_TOOL, runMethodAction } from './tools-method'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
@@ -49,6 +50,7 @@ type Input = {
     locale: string
     originChannelId?: string
     ownerRequestId?: string
+    callerTurnKey?: string
     requestSource?: RequestSource
   }
   turnKey: string
@@ -99,6 +101,7 @@ function tool<T extends z.ZodType>(
                 locale,
                 originChannelId,
                 requestSource,
+                ...(ctx.callerTurnKey ? { callerTurnKey: ctx.callerTurnKey } : {}),
                 ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
               },
               turnKey,
@@ -142,7 +145,7 @@ async function overview({ scope, actor }: Input) {
     towerPage(scope, undefined, true),
     catalogBerga(scope, { forAgent: true }),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
-    bergaBrief(scope),
+    bergaBrief(scope, { forAgent: true }),
     berga().delegationGuide?.(scope) ?? null,
   ])
 
@@ -208,6 +211,9 @@ export function leaderTools() {
       request(),
       ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
+    ...(config.mexericaBergaRequiredMethod
+      ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]
+      : []),
     tool(
       'berga_propose_bot',
       'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',

@@ -18,6 +18,7 @@ import ai.nuphos.android.data.ConversationActions
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.TransferDownloads
+import ai.nuphos.android.mexerica.keptchats.KeptChats
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.model.BotFaces
@@ -447,8 +448,11 @@ class AgentStore(
             return makeBotChat(team, botId, ::current)?.also { read() }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
-            if (current()) { botChatError = Words(R.string.fixed_bot_open_failed); botChatFailedId = botId }
+        } catch (e: Exception) {
+            if (current()) {
+                botChatError = Words(if (KeptChats.needsConnection(e)) R.string.mexerica_kept_needs_connection else R.string.fixed_bot_open_failed)
+                botChatFailedId = botId
+            }
             return null
         } finally {
             if (workspaceRevision == workspace) openingBotId = null
@@ -510,7 +514,7 @@ class AgentStore(
         }
     }
 
-    /** The viewer's own Bots that may join a group chat: only a Bot's owner may add it. */
+    /** The viewer's own Bots that may join a group chat: guests come from the directory. */
     val addableBots: List<AgentConversation> get() = bots.filter { it.isOwner == true && it.readOnly != true && it.archivedAt == null }
 
     /**
@@ -518,7 +522,7 @@ class AgentStore(
      * Throws only when no chat was made, so the sheet keeps its name and picks. Once it exists
      * the chat opens anyway, saying when anyone could not be added. Null if the workspace moved on.
      */
-    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>): String? {
+    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>, confirmed: Set<String> = emptySet()): String? {
         val team = selectedTeam?.id ?: return null
         if (disposed || !hasAiAccess()) return null
         val workspace = workspaceRevision
@@ -527,21 +531,21 @@ class AgentStore(
             selectedTeam?.id == team && workspaceRevision == workspace
         val chat = BotActions.createChannel(token, team, group = true, title = title)
         if (!current()) return null
-        addGroupMembers(team, chat, people, bots)
+        addGroupMembers(team, chat, people, bots, confirmed)
         if (!current()) return null
         loadChannels()
         return chat.takeIf { current() }
     }
 
     /** The roster read after these writes decides who is missing, including on uncertain replies. */
-    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>) {
+    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>, confirmed: Set<String> = emptySet()) {
         if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
         if (people.isNotEmpty()) try {
             ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
         } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
         for (bot in bots) try {
             if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
-            BotActions.addBot(token, team, chat, bot)
+            BotActions.addBot(token, team, chat, bot, noticed = bot in confirmed)
         } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
     }
 
@@ -681,6 +685,20 @@ class AgentStore(
                 }
         }
     }
+
+    /** What the server says of the workspace's conversations, which paces the lists' refresh; null with none to read. */
+    internal fun listChanges(): ai.nuphos.android.mexerica.listchanges.ListChanges? {
+        val team = selectedTeam ?: return null
+        if (disposed || !hasAiAccess()) return null
+        val api = ChannelSession.Api(token, team.id, "")
+        return ai.nuphos.android.mexerica.listchanges.ListChanges { opened, changed -> api.changes(8_000, opened, changed) }
+    }
+
+    /** Something here moves on without the server announcing each step. */
+    internal fun listsBusy(now: Double = RuntimeObservation.now()): Boolean =
+        phase != Phase.Loaded || (conversations + channels + bots).any { row ->
+            row.activeRun != null && row.activeRun != JsonValue.Null || historyObservation(row)?.kind(now) != null
+        }
 
     private var inbox: Pair<String, OpenQuestions>? = null
 
@@ -951,6 +969,30 @@ class AgentStore(
         loadChannels()
     }
 
+    /**
+     * Gives a Bot a photo for a face. It takes effect at once, without Edit Bot's Save, as on Desktop.
+     * Returns the URL the photo is served from.
+     */
+    suspend fun uploadBotPhoto(botId: String, team: String, image: ByteArray): String {
+        if (disposed || selectedTeam?.id != team) throw NuphosApi.Failure.InvalidResponse
+        val workspace = workspaceRevision
+        val raw = ai.nuphos.android.data.BotActions.uploadPhoto(token, team, botId, image)
+        val avatar = ai.nuphos.android.model.SenderAvatar.uploadedPhoto(raw, NuphosApi.baseUrl(token))
+            ?: throw NuphosApi.Failure.InvalidResponse
+        if (!disposed && selectedTeam?.id == team && workspaceRevision == workspace) {
+            ai.nuphos.android.model.BotFaces.learn(botId, avatar, null)
+            fun updated(rows: List<AgentConversation>) = rows.map {
+                if (it.sessionId == botId && (it.teamId ?: team) == team) it.copy(avatar = avatar, avatarBackground = null) else it
+            }
+            bots = updated(bots)
+            conversations = updated(conversations)
+            reload()
+            loadChannels()
+        }
+        if (disposed || selectedTeam?.id != team || workspaceRevision != workspace) throw CancellationException()
+        return avatar
+    }
+
     /** The owner's own Bot, listed and not archived. Its chats go with it. */
     fun canArchiveBot(botId: String) = botRow(botId)?.let { bot ->
         selectedTeam != null && bot.isBot && !bot.isArchived && bot.isOwner == true && bot.readOnly != true
@@ -1209,6 +1251,7 @@ class AgentStore(
             val loaded = ai.nuphos.android.data.WorkspaceApi(token).memberships()
             if (disposed || !hasAiAccess() || request != membershipRequest) return
             teams = loaded
+            keepTeams(loaded)
             teamsPhase = Phase.Loaded
             val remembered = prefs.getString(LAST_TEAM_KEY, null)
             val pick = loaded.firstOrNull { it.id == remembered } ?: loaded.firstOrNull()
@@ -1255,11 +1298,19 @@ class AgentStore(
         storeScope.launch { loadTeams() }
     }
 
+    /** What was kept while in a team the account left goes with it. */
+    private fun keepTeams(now: List<Team>) {
+        val ids = now.map { it.id }
+        if (savedLists?.team?.id?.let { it !in ids } == true) { savedLists = null; launchLists.forget(token) }
+        storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.keepTeams(token, ids) }
+    }
+
     fun acceptMemberships(saved: List<Team>, selectId: String? = null): Boolean {
         if (disposed || !hasAiAccess()) return false
         val verified = selectId?.let { id -> saved.firstOrNull { it.id == id } ?: return false }
         membershipRequest++
         teams = saved
+        keepTeams(saved)
         teamsPhase = Phase.Loaded
         selectedTeam?.let { old ->
             val refreshed = saved.firstOrNull { it.id == old.id }
@@ -1525,14 +1576,26 @@ class AgentStore(
     private var listsFromCache = false
     /** The record last read from or written to the device, so a poll that changed nothing writes nothing. */
     private var savedLists: LaunchLists.Lists? = null
+    private var listsSavedAt = 0L
+    private var knownChats: KeptChats.Known? = null
 
     private fun rememberLists(team: Team, conversations: List<AgentConversation>? = null,
         channels: List<AgentConversation>? = null, bots: List<AgentConversation>? = null, pins: List<String>? = null) {
         if (disposed || !hasAiAccess()) return
         val kept = savedLists?.takeIf { it.team.id == team.id }
-        val next = LaunchLists.Lists(team, conversations ?: kept?.conversations, channels ?: kept?.channels,
-            bots ?: kept?.bots, pins ?: kept?.pins).bounded()
-        if (next == kept?.copy(savedAt = 0)) return
+        // Mexerica: told apart over every list, since a chat is only as open as the Bot it belongs to.
+        val known = KeptChats.known(this.conversations + this.channels + this.bots)
+        if (known != knownChats) {
+            knownChats = known
+            storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.learn(token, known) }
+        }
+        fun words(rows: List<AgentConversation>?) = rows?.let { KeptChats.rows(it, known.open) }
+        val next = LaunchLists.Lists(team, words(conversations ?: kept?.conversations), words(channels ?: kept?.channels),
+            words(bots ?: kept?.bots), pins ?: kept?.pins).bounded()
+        // Unchanged lists are written once a day, so they stay dated by the server's last answer.
+        val now = System.currentTimeMillis()
+        if (next == kept?.copy(savedAt = 0) && now - listsSavedAt in 0..86_400_000L) return
+        listsSavedAt = now
         savedLists = next
         launchLists.remember(token, next)
     }
@@ -1541,6 +1604,7 @@ class AgentStore(
         // Paint what this account last read; the first listing then refreshes it in place.
         launchLists.read(token)?.takeIf { hasAiAccess() }?.let { cached ->
             savedLists = cached.copy(savedAt = 0)
+            listsSavedAt = cached.savedAt
             selectedTeam = cached.team
             listsFromCache = true
             cached.conversations?.let { rows ->
@@ -1554,6 +1618,10 @@ class AgentStore(
                 cachedPins = cached.pins
                 BotFaces.learn(cached.channels)
                 channelsLoaded = true
+            }
+            KeptChats.known(conversations + channels + bots).let { known ->
+                knownChats = known
+                storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.learn(token, known) }
             }
         }
     }

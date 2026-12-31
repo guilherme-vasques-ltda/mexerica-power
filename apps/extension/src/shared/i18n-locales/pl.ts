@@ -118,7 +118,16 @@ export const PL: Record<MessageKey, string> = {
   bgGroupDesc: 'Trzyma zlecenia w kolorowej grupie kart w tym oknie.',
   bgWindow: 'Osobne okno',
   bgWindowDesc: 'Otwiera osobne okno w tle.',
-  bgTabsCount: '{n} kart w tle',
+  browserTabsCount: 'Karty Chrome: {n}',
+  browserTab: 'Karta Chrome',
+  takeBrowserTab: 'Przejmij kontrolę',
+  returnBrowserTab: 'Oddaj agentowi',
+  youControlTab: 'Masz kontrolę',
+  waitingForTabControl: 'Zatrzymywanie pracy na tej karcie…',
+  tabControlNotConfirmed:
+    'Nie udało się potwierdzić przejęcia tej karty. Spróbuj ponownie lub zatrzymaj pracę z panelu bocznego.',
+  tabAgentUnknown: 'Agent niepotwierdzony',
+  tabHeldElsewhere: 'Kontrolujesz ją w innej rozmowie',
   closeBgTabs: 'Zamknij karty Mexerica',
   connected: 'Przeglądarka połączona',
   connecting: 'Łączenie…',
@@ -169,6 +178,8 @@ export const PL: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Bezpieczna praca w tle',
   onboardingFeat3Desc:
     'Osobne karty, które nie zabierają uwagi, z ochroną haseł i kart płatniczych.',
+  onboardingXMentionsDesc:
+    'Gdy masz otwarte konto i wspomnisz @mexericabot w odpowiedzi na X, rozszerzenie zapisuje na tym komputerze Twoją odpowiedź i do 12 wpisów z wątku. Przy otwartym panelu bocznym wysyła je na serwer Twojego konta, dla Agenta i AI, z której korzysta. Wyłączenie tej opcji tutaj lub wylogowanie się usuwa to, co nie zostało jeszcze wysłane. Możesz to później zmienić w ustawieniach.',
   onboardingReadyTitle: 'Wszystko gotowe!',
   onboardingReadyBody:
     'Twoje konto Mexerica jest połączone. Kliknij ikonę Mexerica na pasku Chrome, aby otworzyć panel boczny na dowolnej stronie.',

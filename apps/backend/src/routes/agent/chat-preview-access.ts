@@ -54,14 +54,9 @@ export async function previewTurnAccess(
     return await withMexericaAiTurn(access, mexericaAiTurn(args, prepared))
   } catch (err) {
     release()
-    await requeueTurnQueue(
-      userId,
-      sessionId,
-      prepared.carried,
-      args.queued && { ...args.queued, offlineSince: undefined },
-      undefined,
-      !args.direct,
-    )
+    await requeueTurnQueue(userId, sessionId, prepared.carried, args.queued, {
+      waiting: !args.direct,
+    })
     await prepared.clearActiveTurn()
     throw err
   }

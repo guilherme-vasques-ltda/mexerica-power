@@ -72,9 +72,11 @@ export function RuntimeLoginDialog({
   const state = useRuntimeLogin(
     teamId,
     instance,
-    () => {
-      // An API key is not checked until a turn runs, so this names no sign-in method.
-      toast.success(t('{name} is now signed in.', { name: instance.label }))
+    (method) => {
+      if (method === 'key')
+        toast.info(t('API key saved'), t('The connection is checked on the first request.'))
+      else if (method === 'account')
+        toast.success(t('{name} is now signed in.', { name: instance.label }))
       onClose(true)
     },
     false,

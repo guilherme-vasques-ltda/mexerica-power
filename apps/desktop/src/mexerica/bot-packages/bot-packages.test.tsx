@@ -23,7 +23,10 @@ const card: BotPackageCard = {
   skills: [{ key: 'review-text', description: 'How to review', needs: [] }],
   commands: [{ key: 'review', description: 'Reviews a text', needs: ['gmail'] }],
   memories: ['Prefer short sentences'],
-  routines: ['Daily review'],
+  routines: [
+    { key: 'rascunhos-do-dia', name: 'Rascunhos do dia' },
+    { key: 'voz-em-dia', name: 'Voz em dia' },
+  ],
   requirements: [
     { provider: 'gmail', required: true, reason: 'Read drafts' },
     { provider: 'notion', required: false, reason: 'Read pages' },
@@ -45,17 +48,24 @@ const installedPackage = {
   ],
 }
 let offered = true
+let routineReviewOffered = false
+let routineConnectionsOffered = false
+let catalogCard = card
 let installed: unknown[] = []
 let conflict = false
-let elsewhere: typeof installedPackage | null = null
+let offline = false
+let elsewhere: (typeof installedPackage & { routineChecks?: unknown[] }) | null = null
 const calls: Call[] = []
 const updates: string[][] = []
+const opened: string[][] = []
+const openedEditors: string[][] = []
+const snapshots = new Map<string, unknown>()
 const dom = new Window()
 
 Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined })
 Object.defineProperty(dom, 'api', {
   value: {
-    mexericaBotPackages: async () => [card],
+    mexericaBotPackages: async () => [catalogCard],
     mexericaBotPackageUpdate: async (bot: string, id: string) => {
       updates.push([bot, id])
 
@@ -65,13 +75,23 @@ Object.defineProperty(dom, 'api', {
       calls.push({ method, path, body })
       if (path.endsWith('/capabilities'))
         return offered
-          ? { ok: true, body: { botPackages: { version: 1 } } }
+          ? {
+              ok: true,
+              body: {
+                botPackages: {
+                  version: 1,
+                  routineReview: routineReviewOffered,
+                  routineConnections: routineConnectionsOffered,
+                },
+              },
+            }
           : { ok: false, status: 404 }
       if (path.endsWith('/installed')) return { ok: true, body: { bots: installed } }
       if (method === 'PUT' && conflict) return { ok: false, status: 409, code: 'package_changed' }
       if (path.includes('/bots/plain')) return { ok: false, status: 404 }
+      if (offline) return { ok: false, status: 503 }
 
-      return { ok: true, body: elsewhere ?? installedPackage }
+      return { ok: true, body: snapshots.get(path) ?? elsewhere ?? installedPackage }
     },
   },
 })
@@ -113,6 +133,16 @@ mock.module('../composio/contract', () => ({ ...contract, catalogStartRoute: () 
 mock.module('../../components/channels/BotImportRuntime', () => ({
   useBotRuntimeCard: () => ({ card: null, blocked: false }),
 }))
+mock.module('../bot-settings/openBotEditor', () => ({
+  openBotEditor: (bot: string, tab: string) => openedEditors.push([bot, tab]),
+}))
+mock.module('../trigger-editor/TriggerEditModal', () => ({
+  TriggerEditModal: ({ teamId, triggerId }: { teamId: string; triggerId: string }) => {
+    opened.push([teamId, triggerId])
+
+    return null
+  },
+}))
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
@@ -120,10 +150,17 @@ const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 const { BotPackageRows } = await import('./BotPackageRows')
 const { BotPackageSection } = await import('./BotPackageSection')
-const { useBotPackages, usePackageCommands } = await import('./use-bot-packages')
+const { refreshPackages, useBotPackages, usePackageCommands } = await import('./use-bot-packages')
 const { noteTopicOf, resetBotTopicNotes } = await import('../bot-topics/topicOf')
 
-const Rows = () => <BotPackageRows packages={useBotPackages()} teamId="team" onOpen={() => {}} />
+const Rows = ({ onNavigate }: { onNavigate?: () => void }) => (
+  <BotPackageRows
+    packages={useBotPackages()}
+    teamId="team"
+    onOpen={() => {}}
+    onNavigate={onNavigate}
+  />
+)
 const Commands = ({ session }: { session: string }) => (
   <p>
     {usePackageCommands('team', session)
@@ -175,11 +212,16 @@ afterEach(async () => {
   await unmount()
   queryClient.clear()
   offered = true
+  routineReviewOffered = false
+  routineConnectionsOffered = false
+  catalogCard = card
   conflict = false
+  offline = false
   elsewhere = null
   resetBotTopicNotes()
   installed = []
-  for (const list of [calls, updates, started]) list.length = 0
+  snapshots.clear()
+  for (const list of [calls, updates, started, opened, openedEditors]) list.length = 0
 })
 
 test('an older server is offered no complete Bot and is asked nothing else', async () => {
@@ -188,6 +230,39 @@ test('an older server is offered no complete Bot and is asked nothing else', asy
 
   assert.equal(view.innerHTML, '')
   assert.equal(calls.length, 1)
+})
+
+test('a scoped package is hidden from a server that cannot enforce its routine connections', async () => {
+  catalogCard = { ...card, routines: [{ key: 'scope', name: 'Private summary', connections: [] }] }
+  const view = await render(<Rows />)
+
+  assert.equal(view.innerHTML, '')
+})
+
+test('routine connections are visible on the package sheet before adding the Agent', async () => {
+  routineConnectionsOffered = true
+  catalogCard = {
+    ...card,
+    routines: [
+      { key: 'none', name: 'Public summary', connections: [] },
+      { key: 'mail', name: 'Inbox summary', connections: ['gmail'] },
+    ],
+  }
+  await render(<Rows />)
+  await act(async () => dom.document.querySelector('button')?.click())
+  await settle()
+
+  const scope = [...dom.document.querySelectorAll('details[open]')].find((part) =>
+    part.textContent?.includes('Public summary'),
+  )
+
+  assert.ok(scope?.textContent?.includes('When you turn it on, it uses no connections.'))
+  assert.ok(scope?.textContent?.includes('When you turn it on, it can use: Gmail.'))
+  assert.ok(
+    scope?.textContent?.includes(
+      'These routines run only with Claude Code on a compatible server.',
+    ),
+  )
 })
 
 test('the sheet shows everything the Bot brings and needs before it is added', async () => {
@@ -200,7 +275,7 @@ test('the sheet shows everything the Bot brings and needs before it is added', a
     'How to review',
     '/review',
     'Prefer short sentences',
-    'Daily review',
+    'Rascunhos do dia',
     'Review carefully.',
     'They arrive turned off.',
     'without any account or key',
@@ -229,6 +304,58 @@ test('a Bot already here can be updated in place, and another copy is still poss
   assert.deepEqual(updates, [['bot', 'reviewer']])
 })
 
+test('the Humanana package compares routine states and Gmail access across its installed Agents', async () => {
+  routineReviewOffered = true
+  catalogCard = { ...card, id: 'humanana', name: 'Humanana' }
+  installed = [
+    { botId: 'first', packageId: 'humanana', version: '1.0.0', name: 'First Humanana' },
+    { botId: 'second', packageId: 'humanana', version: '1.0.0', name: 'Second Humanana' },
+    { botId: 'other', packageId: 'reviewer', version: '1.0.0', name: 'Reviewer' },
+  ]
+  snapshots.set('/agent/mexerica-bot-packages/bots/first', {
+    ...installedPackage,
+    packageId: 'humanana',
+    requirements: [{ ...card.requirements[0], state: 'ready' }],
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'on', name: 'First drafts', id: 'trigger-first' },
+    ],
+  })
+  snapshots.set('/agent/mexerica-bot-packages/bots/second', {
+    ...installedPackage,
+    packageId: 'humanana',
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'off', name: 'Second drafts', id: 'trigger-second' },
+      { key: 'voz-em-dia', state: 'unverified' },
+    ],
+  })
+  const closed: string[] = []
+
+  await render(<Rows onNavigate={() => closed.push('picker')} />)
+  await act(async () => dom.document.querySelector('button')?.click())
+  await settle()
+
+  const rowText = (name: string) =>
+    [...dom.document.querySelectorAll('bdi')].find((el) => el.textContent === name)?.closest('li')
+      ?.textContent ?? ''
+
+  assert.match(rowText('First Humanana'), /Allowed.*First draftsOn/)
+  assert.match(rowText('Second Humanana'), /Unavailable.*Second draftsOff/)
+  assert.ok(calls.some(({ path }) => path.endsWith('/teams/team/installed')))
+  assert.ok(!calls.some(({ path }) => path.endsWith('/bots/other')))
+  await press('Open Second drafts')
+  assert.deepEqual(opened, [['team', 'trigger-second']])
+  // Every Agent has its way to the list, where a routine is turned on.
+  const lists = [...dom.document.querySelectorAll('button')].filter(
+    (item) => item.textContent === 'Open automations',
+  )
+
+  assert.equal(lists.length, 2)
+  await act(async () => lists[1]?.click())
+  assert.deepEqual(openedEditors, [['second', 'automations']])
+  assert.deepEqual(closed, ['picker'])
+  assert.ok(calls.every(({ method }) => method === 'GET'))
+})
+
 test('a Bot of someone else asks nothing, and one from no package shows nothing', async () => {
   const other = await render(<BotPackageSection teamId="team" bot="bot" owned={false} />)
 
@@ -238,6 +365,91 @@ test('a Bot of someone else asks nothing, and one from no package shows nothing'
   const plain = await render(<BotPackageSection teamId="team" bot="plain" owned />)
 
   assert.equal(plain.innerHTML, '')
+})
+
+test('Humanana opens a verified routine by id and sends an unverified one to the same Agent’s settings', async () => {
+  catalogCard = { ...card, id: 'humanana' }
+  elsewhere = {
+    ...installedPackage,
+    packageId: 'humanana',
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'off', id: 'imported-trigger', name: 'My drafts' },
+      { key: 'voz-em-dia', state: 'unverified' },
+    ],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+
+  for (const text of ['My drafts', 'Off', 'Voz em dia', 'Unverified'])
+    assert.ok(page().includes(text), text)
+  await press('Open My drafts')
+  assert.deepEqual(opened, [['team', 'imported-trigger']])
+  await press('Open automations')
+  assert.deepEqual(openedEditors, [['bot', 'automations']])
+  assert.ok(calls.every(({ method }) => method === 'GET'))
+})
+
+test('a failed routine read offers a retry and never links an unchecked result', async () => {
+  elsewhere = {
+    ...installedPackage,
+    packageId: 'humanana',
+    routineChecks: [{ key: 'rascunhos-do-dia', state: 'unread' }],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+  assert.ok(page().includes('Could not check routines'))
+  assert.equal(button('Open automation'), undefined)
+  const before = calls.length
+
+  await press('Try again')
+  assert.equal(calls.length, before + 1)
+})
+
+test('any package with routines is checked, and a deleted one says so', async () => {
+  elsewhere = {
+    ...installedPackage,
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'off', id: 'imported-trigger', name: 'My drafts' },
+      { key: 'voz-em-dia', state: 'deleted' },
+    ],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+
+  const row = [...dom.document.querySelectorAll('li')].find((item) =>
+    item.textContent?.includes('Voz em dia'),
+  )
+
+  assert.match(row?.textContent ?? '', /Deleted/u)
+  assert.equal(row?.querySelector('button'), null)
+  assert.ok(!page().includes('Unverified'))
+  assert.ok(button('Open automations'))
+})
+
+test('a note being written survives a failed new reading and the way to the automations', async () => {
+  const shown: string[] = []
+
+  elsewhere = {
+    ...installedPackage,
+    routineChecks: [{ key: 'rascunhos-do-dia', state: 'off', id: 'one', name: 'My drafts' }],
+  }
+  await render(
+    <BotPackageSection
+      teamId="team"
+      bot="bot"
+      owned
+      onOpenAutomations={() => shown.push('automations')}
+    />,
+  )
+  await press('Add note')
+  const notes = () => dom.document.querySelectorAll('textarea').length
+
+  assert.equal(notes(), 3)
+  offline = true
+  await act(() => refreshPackages('team'))
+  await settle()
+  assert.equal(notes(), 3)
+  await press('Open automations')
+  assert.deepEqual(shown, ['automations'])
+  assert.deepEqual(openedEditors, [])
+  assert.equal(notes(), 3)
 })
 
 test('the owner deletes a starting note, and only that is sent', async () => {

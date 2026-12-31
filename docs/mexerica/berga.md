@@ -18,6 +18,12 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
+## Etapa com método obrigatório
+
+Se você pedir que um Agente siga uma Skill específica do pacote dele, o Berga confere se ela e as conexões necessárias estão disponíveis. Se faltar algo, o Berga avisa na conversa de origem, inclusive se o problema surgir depois que o pedido começou. As etapas independentes continuam e a que precisa de atenção aparece em espera na Torre.
+
+Depois de restaurar a Skill ou liberar a conta indicada para o Agente, peça ao Berga para conferir de novo na mesma conversa. Se você desconectar a conta Microsoft que indicou, a etapa continua esperando por essa conexão, mesmo que haja outra conta Microsoft disponível. Se a versão mudou, confirme a mudança. A etapa continua no mesmo pedido. Se o Agente já terminou uma tentativa e o Berga estava conferindo o resultado, a conferência continua. A administração do servidor pode desativar a verificação de métodos obrigatórios.
+
 ## Aprovações automáticas
 
 > Você aprovou 5 de 5 repasses iguais. Posso aprovar os próximos seguindo esse critério?
@@ -78,6 +84,16 @@ O servidor junta os registros que já existem (`GET /berga/history`), sem gravar
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
 
+## Corrigir um pedido delegado
+
+No Desktop, use **Avisar o Berga** nas ações da sua mensagem em um trabalho privado delegado por ele. Revise o trecho e o destino antes de confirmar. Para atualizar só um ponto, escolha a correção anterior a substituir.
+
+O Berga considera a correção no próximo resumo daquele pedido ou na próxima conversa privada com você. Se o pedido já terminou, abra a conversa para pedir revisão. A confirmação fica associada ao pedido e exige uma decisão separada para alterar os Combinados ou voltar a trabalhar. A opção depende do servidor e pode ser desligada com `MEXERICA_BERGA_CORRECTIONS=false`.
+
+## Conselho privado
+
+[Como comparar alternativas e guardar uma decisão](conselho-berga.md).
+
 ## Modo Diretor
 
 O **Modo Diretor** amplia as Tarefas paradas. Ele já vem ligado, em **Aprendizado**, e acorda a cada 60 minutos. Você pode trocar o intervalo (de 5 minutos a 1 dia) ou desligar o modo na janela **Modo Diretor**. O servidor ativa o Diretor na primeira vez que você abre a Torre ou os avisos. Ele continua funcionando com o app fechado.
@@ -88,15 +104,23 @@ Em cada acordada, o Diretor toma no máximo uma decisão com modelo. Ela só val
 
 O modelo vem da sua escolha em **Modelos**. O padrão é "Igual ao Berga". Você pode adicionar até 3 reservas, que entram quando um modelo ou plano atinge o limite. O nível máximo nunca é usado. Também há um limite diário de acordadas com modelo (padrão 12), e a **Trava de limite** pausa o modelo quando a IA do Mexerica passa de 80% ou 90% do uso do dia. O **Papel** e a **Mensagem da acordada** podem ser editados. Mesmo assim, eles só restringem o julgamento, como as Regras. As **Lições** (escopo de tarefa, projeto ou geral) também valem só dessa forma.
 
+O Diretor usa a última mensagem que você escreveu para decidir se vale avaliar um trabalho parado. Atividade automática pode aparecer no resumo, mas só uma nova mensagem sua permite reavaliar um pedido já conferido, mesmo quando não houve sugestão. Se a avaliação falhar, o Diretor pode verificar o mesmo pedido mais duas vezes dentro dos limites do modo.
+
 Você também pode ajustar o Diretor conversando com o Berga no chat privado: pedir para ver ou mudar os ajustes e para listar, ensinar ou editar lições. Só você, e só nesse chat, consegue fazer isso. Texto de tarefa, mensagem ou arquivo nunca muda os ajustes. O Berga mostra o antes e o depois de cada mudança, e tudo aparece na **Atividade**. Para remover uma lição, use a janela **Modo Diretor**.
 
 O Diretor nunca age sozinho. Ele não faz o trabalho e não arquiva, para, apaga nem inicia tarefas. Também não responde a pedidos de permissão. Texto de tarefa, e-mail ou página é tratado como dado, nunca como ordem. O modo **Autônomo** fica guardado, mas funciona como Aprendizado até o Berga ganhar as ferramentas com aprovação. A janela **Atividade** mostra o que o Diretor olhou, o que fez e o que deixou para você, com o motivo de cada caso.
+
+No Desktop, a **Atividade** explica quando o horário de silêncio, o modo Foco, os limites, a falta de um modelo ou um erro impediu toda ou parte da verificação. Se o Diretor chegou a resumir alguns trabalhos, você pode abrir os resultados na mesma entrada.
 
 ## Avisos
 
 Em **Ajustes de avisos**, escolha as fontes, o horário de silêncio e o modo Foco. Calendário, e-mail e Git começam desligados. Os avisos dependem de gatilhos ou recursos já conectados e autorizados. Sem fonte ativa, a ausência de avisos não indica que está tudo em dia.
 
 O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e-mail podem sugerir que você confira uma renovação. Eles não comprovam uma cobrança e não fazem pagamentos.
+
+No Desktop, abra **Torre de controle → Para você** e escolha **Responder** em um aviso opcional. Escreva **Agora não** para deixar só aquele aviso de lado. Se escrever **Não quero**, o Berga mostra o assunto e pede confirmação antes de ocultar avisos opcionais semelhantes. Respostas ambíguas, citações e relatos sobre outra pessoa não criam preferência. Avisos obrigatórios continuam visíveis e as permissões para agir são independentes.
+
+Use **Ajustes de avisos → O que o Berga aprendeu → Desfazer** para voltar a ver os avisos do assunto. No iPhone e no Android, você também pode desfazer a preferência na Torre. O servidor anuncia a opção de responder no cartão e a habilita por padrão. Para desativar novas respostas escritas, configure `MEXERICA_BERGA_NOTICE_REPLIES=false`.
 
 ## Operação do servidor
 

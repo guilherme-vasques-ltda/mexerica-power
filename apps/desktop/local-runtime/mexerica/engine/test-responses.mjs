@@ -3,7 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
 
+import {
+  saveSummarySettings,
+  summaryScope,
+} from '../../../electron/main/mexerica/engine/background-summary-settings.ts'
+import { bindingSession } from '../../../electron/main/mexerica/engine/bindings.ts'
+import { executeTurn } from '../../../electron/main/mexerica/engine/execute-turn.ts'
 import { EngineHost } from '../../../electron/main/mexerica/engine/host.ts'
 import { verifiedProgram } from '../../../electron/main/mexerica/engine/profile.ts'
 import { runTurn } from '../../../electron/main/mexerica/engine/turn.ts'
@@ -208,6 +215,205 @@ function setup(t, file, upstream, run = async () => 'No projects', model = catal
 }
 
 export function responsesSessions(file) {
+  test(
+    'an edit during background compaction survives a provider outage without repeating an action',
+    {
+      timeout: 60_000,
+    },
+    async (t) => {
+      const home = mkdtempSync(path.join(tmpdir(), 'engine-summary-continuity-'))
+      const session = bindingSession()
+      const account = new AbortController()
+      t.after(() => {
+        account.abort()
+        session.cancelActive()
+        rmSync(home, { recursive: true, force: true })
+      })
+
+      const previous = 'Recife'
+      const decision = 'Olinda'
+      const restriction = 'Keep the existing reservation.'
+      const source = { claim: decision, document: 'itinerary.txt', page: 2 }
+      const receipt = JSON.stringify({ sources: [source], reference: 'reservation-fixture' })
+      const call = functionCall()
+      const called = [...itemEvents(call), finish([call])]
+      const compacted = { type: 'compaction', id: 'cmp_old', encrypted_content: 'stale-fixture' }
+      const started = Promise.withResolvers()
+      const compact = Promise.withResolvers()
+      const sent = []
+      const chunks = []
+      const errors = []
+      let toolRuns = 0
+      let preparations = 0
+      const readKey = async () => key
+
+      t.mock.method(globalThis, 'fetch', async (url, options) => {
+        try {
+          assert.equal(options.headers.authorization, `Bearer ${key}`)
+          const body = JSON.parse(options.body)
+          assert.equal(body.model, catalogModel)
+          if (String(url) === `${baseUrl}/responses/compact`) {
+            preparations++
+            started.resolve(body)
+
+            return await compact.promise
+          }
+          assert.equal(String(url), `${baseUrl}/responses`)
+          sent.push(body)
+          switch (sent.length) {
+            case 1:
+            case 5:
+              return sse(called)
+            case 2:
+              return sse(message('reserved', ['Reservation kept.']))
+            case 3: {
+              const events = message('measured', ['Noted.'])
+              events.at(-1).response.usage = {
+                input_tokens: 200_000,
+                output_tokens: 8,
+                total_tokens: 200_008,
+              }
+              return sse(events)
+            }
+            case 4:
+              return new Response(null, { status: 503 })
+            case 6:
+              return sse(message('resumed', [JSON.stringify(receivedFacts(body.input))]))
+            default:
+              return assert.fail('Unexpected provider retry')
+          }
+        } catch (error) {
+          errors.push(error)
+          throw error
+        }
+      })
+
+      const conversation = 'fixture-conversation'
+      const scope = {
+        team: 'fixture-team',
+        chat: 'fixture-chat',
+        model: catalogModel,
+        revision: 'fixture-binding',
+      }
+      const access = {
+        ...scope,
+        sessionEpoch: 'fixture-epoch',
+        instanceId: 'fixture-device',
+        token: () => '',
+      }
+      const historyId = JSON.stringify([scope.revision, conversation])
+      const limits = { prepareAt: 150_000, applyAt: 200_000 }
+      const summaryScopeKey = JSON.stringify([summaryScope(scope), access.sessionEpoch])
+      const offer = () => session.summaries.offer(conversation, summaryScopeKey, limits)
+      const ready = {
+        account: 'fixture-account',
+        identity: {
+          owner: 'fixture-owner',
+          device: 'fixture-device',
+          server: 'https://example.invalid',
+        },
+        folder: home,
+        home,
+        bytes: verifiedProgram(file),
+        connection: { protocol: 'openai-responses', model: catalogModel, baseUrl, key: readKey },
+        binding: { revision: scope.revision },
+        check() {},
+        session,
+        tools: [
+          {
+            name,
+            description: 'List projects',
+            parameters: {
+              type: 'object',
+              properties: { filter: { type: 'string' } },
+              required: ['filter'],
+            },
+            async run(args) {
+              assert.deepEqual(args, { filter: 'shared' })
+              toolRuns++
+
+              return receipt
+            },
+          },
+        ],
+      }
+      const turn = (prompt) =>
+        executeTurn(
+          ready,
+          {
+            conversation,
+            access,
+            revision: scope.revision,
+            prompt,
+            text: (part) => chunks.push(part),
+          },
+          { currentBinding: async () => ready.binding, monitorAccount: () => account.signal },
+        )
+
+      await turn('Check the existing reservation.')
+      assert.equal(toolRuns, 1)
+      assert.ok(offer())
+      saveSummarySettings(home, scope, limits)
+      const original = `Decision: ${previous}\nRestriction: ${restriction}`
+      await turn(original)
+      assert.equal(
+        offer()?.phase,
+        'preparing',
+        JSON.stringify({
+          offer: offer(),
+          contextManagement: sent.at(-1).context_management,
+          usage: session.tokens,
+        }),
+      )
+      const compactRequest = await started.promise
+      assert.equal(receivedFacts(compactRequest.input).decision, previous)
+      const history = session.histories.get(historyId)
+      // Simulate the edit at the engine transcript boundary while the provider still has its old copy.
+      const edited = history.messages.findLast(({ role }) => role === 'user')
+      const content = edited.content.find(({ type }) => type === 'text')
+      assert.equal(content.text, original)
+      content.text = original.replace(previous, decision)
+      const saved = structuredClone(history.messages)
+
+      compact.resolve(
+        Response.json({
+          object: 'response.compaction',
+          output: [compacted],
+          usage: { input_tokens: 200_000, output_tokens: 700 },
+        }),
+      )
+      while (offer()?.phase === 'preparing') await setTimeout(5, undefined, { signal: t.signal })
+      assert.equal(offer()?.phase, 'ready')
+
+      await assert.rejects(turn('Resume the itinerary.'), /complete/u)
+      assert.deepEqual(session.histories.get(historyId).messages, saved)
+      assert.equal(offer()?.phase, 'waiting')
+      await assert.rejects(turn('Resume the itinerary.'), /complete/u)
+      assert.deepEqual(session.histories.get(historyId).messages, saved)
+      await turn('Resume the itinerary.')
+
+      for (const body of sent.slice(3)) {
+        assert.equal(body.prompt_cache_key, compactRequest.prompt_cache_key)
+        assert.ok(body.context_management)
+        assert.ok(!body.input.some(({ type }) => type === 'compaction'))
+        assert.deepEqual(receivedFacts(body.input), { decision, restriction, source })
+        assert.deepEqual(
+          body.input.filter(({ call_id }) => call_id === call.call_id).map(({ type }) => type),
+          ['function_call', 'function_call_output'],
+        )
+        assert.equal(body.input.find(({ type }) => type === 'function_call_output').output, receipt)
+      }
+      const resumed = session.histories.get(historyId)
+
+      assert.deepEqual(resumed.messages.slice(0, saved.length), saved)
+      assert.deepEqual(JSON.parse(chunks.at(-1)), { decision, restriction, source })
+      assert.deepEqual([...session.histories.keys()], [historyId])
+      assert.equal(preparations, 1)
+      assert.equal(toolRuns, 1)
+      assert.deepEqual(errors, [])
+    },
+  )
+
   test('image rejection triggers one safe retry without replacing the original history', async (t) => {
     const home = mkdtempSync(path.join(tmpdir(), 'engine-image-'))
     const bytes = verifiedProgram(file)
@@ -279,7 +485,13 @@ export function responsesSessions(file) {
     assert.equal(sent.length, 2)
     assert.equal(images(sent[0]).length, 3)
     assert.equal(images(sent[1]).length, 0)
-    assert.match(JSON.stringify(sent[1]), /Image kept in the conversation/u)
+    for (const number of [1, 2, 3]) {
+      assert.match(JSON.stringify(sent[0]), new RegExp(`Image ${number}\\.`, 'u'))
+      assert.match(
+        JSON.stringify(sent[1]),
+        new RegExp(`Image ${number}\\. Image kept in the conversation`, 'u'),
+      )
+    }
     assert.deepEqual(reply.history[0], clean[0])
     assert.deepEqual(history, clean)
     assert.equal(recorded.length, 1)

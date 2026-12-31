@@ -74,6 +74,8 @@ export type AutopilotDeps = {
     options?: { deadlineAt?: number; rules?: readonly PromptAutopilotRule[] },
   ) => Promise<AutopilotClassification>
   onCreated?: (proposalId: string) => void
+  selectedCandidate?: DiagnosticCandidate
+  stillAllowed?: () => Promise<boolean>
 }
 
 const defaultStore: AutopilotStoreDeps = {
@@ -171,7 +173,7 @@ async function diagnoseOne(input: {
       workRemaining(),
     )
 
-    if (!liveBefore) {
+    if (!liveBefore || !((await deps.stillAllowed?.()) ?? true)) {
       await abortClaim(claim.id, claim.leaseId)
 
       return { kind: 'skipped' }
@@ -185,7 +187,7 @@ async function diagnoseOne(input: {
       workRemaining(),
     )
 
-    if (!liveAfter) {
+    if (!liveAfter || !((await deps.stillAllowed?.()) ?? true)) {
       await abortClaim(claim.id, claim.leaseId)
 
       return { kind: 'skipped' }
@@ -207,7 +209,6 @@ async function diagnoseOne(input: {
     return { kind: 'failed', ...(isRuntimeConfigError(error) ? { runtimeError: error } : {}) }
   }
 }
-
 function diagnoseBudget(deps: AutopilotDeps) {
   const budgetMs = deps.budgetMs ?? DIAGNOSE_BUDGET_MS
   const deadlineAt = deps.now().getTime() + budgetMs
@@ -239,10 +240,9 @@ export async function runAutopilotDiagnostic(
   const store: AutopilotStoreDeps = { ...defaultStore, ...deps.store }
   const { deadlineAt, workDeadlineAt, minWindowMs, remaining } = diagnoseBudget(deps)
   const gateDeps: Partial<GateDeps> = { ...deps.gate, now: deps.now }
-  const candidates = await raceDeadline(
-    () => selectDiagnosticCandidates(scope, gateDeps),
-    remaining(),
-  )
+  const candidates = deps.selectedCandidate
+    ? [deps.selectedCandidate]
+    : await raceDeadline(() => selectDiagnosticCandidates(scope, gateDeps), remaining())
   const rules = await loadActiveRules(scope, candidates.length > 0, store, remaining)
   const counts = { checked: 0, succeeded: 0, created: 0, failed: 0 }
   let firstRuntimeError: AppError | null = null

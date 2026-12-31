@@ -1,5 +1,5 @@
 import { EyeOff } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import broadcastCss from './broadcast.css?raw'
 import { maskBroadcastText } from './broadcastMask'
 import { setBroadcastMode, toggleBroadcastMode, useBroadcastModeEnabled } from './broadcastStore'
+import { useBroadcastTerms } from './broadcastTermsStore'
 
 /**
  * Mounted once at app root beside EngineUpdateNotice.
@@ -15,6 +16,7 @@ import { setBroadcastMode, toggleBroadcastMode, useBroadcastModeEnabled } from '
  */
 export function BroadcastModeHost() {
   const enabled = useBroadcastModeEnabled()
+  const { terms } = useBroadcastTerms()
 
   useEffect(() => {
     const off = window.api?.onAppShortcut?.((action) => {
@@ -24,11 +26,11 @@ export function BroadcastModeHost() {
     return () => off?.()
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return
 
-    return maskBroadcastText(document, { cssText: broadcastCss })
-  }, [enabled])
+    return maskBroadcastText(document, { cssText: broadcastCss, terms })
+  }, [enabled, terms])
 
   if (!enabled) return null
 

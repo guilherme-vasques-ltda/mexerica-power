@@ -118,7 +118,16 @@ export const UR: Record<MessageKey, string> = {
   bgGroupDesc: 'ٹاسکس کو اسی ونڈو میں رنگین ٹیب گروپ میں رکھتا ہے۔',
   bgWindow: 'الگ ونڈو',
   bgWindowDesc: 'پس منظر میں ایک الگ ونڈو کھولتا ہے۔',
-  bgTabsCount: '{n} پس منظر ٹیبز',
+  browserTabsCount: 'Chrome کے {n} ٹیب',
+  browserTab: 'Chrome ٹیب',
+  takeBrowserTab: 'اختیار سنبھالیں',
+  returnBrowserTab: 'ایجنٹ کو واپس دیں',
+  youControlTab: 'اختیار آپ کے پاس ہے',
+  waitingForTabControl: 'اس ٹیب میں کام روکا جا رہا ہے…',
+  tabControlNotConfirmed:
+    'اس ٹیب کا اختیار تصدیق نہیں ہو سکا۔ دوبارہ کوشش کریں یا سائیڈ پینل سے کام روکیں۔',
+  tabAgentUnknown: 'ایجنٹ کی تصدیق نہیں ہوئی',
+  tabHeldElsewhere: 'آپ نے اسے دوسری گفتگو میں سنبھالا ہے',
   closeBgTabs: 'Mexerica ٹیبز بند کریں',
   connected: 'براؤزر جڑا ہوا ہے',
   connecting: 'جڑ رہا ہے…',
@@ -168,6 +177,8 @@ export const UR: Record<MessageKey, string> = {
   onboardingFeat2Desc: 'اسکرین پر پن لگائیں اور نشان زدہ اسکرین شاٹ سیدھا چیٹ میں بھیجیں۔',
   onboardingFeat3Title: 'محفوظ پس منظر کنٹرول',
   onboardingFeat3Desc: 'الگ ٹیبز جو آپ کی توجہ نہیں ہٹاتے، اور پاس ورڈ و کارڈ پر خود رک جاتے ہیں۔',
+  onboardingXMentionsDesc:
+    'جب آپ سائن اِن ہوں اور X پر کسی جواب میں @mexericabot کو مینشن کریں، تو ایکسٹینشن آپ کا جواب اور تھریڈ کی زیادہ سے زیادہ 12 پوسٹس اس کمپیوٹر پر رکھتی ہے۔ سائیڈ پینل کھلا ہو تو وہ انہیں آپ کے اکاؤنٹ کے سرور پر بھیجتی ہے، ایجنٹ اور اس کے زیر استعمال AI کے لیے۔ اسے یہاں بند کرنے یا سائن آؤٹ کرنے سے وہ سب مٹ جاتا ہے جو ابھی نہیں بھیجا گیا۔ آپ اسے بعد میں ترتیبات میں بدل سکتے ہیں۔',
   onboardingReadyTitle: 'سب تیار ہے!',
   onboardingReadyBody:
     'آپ کا Mexerica اکاؤنٹ جڑ گیا ہے۔ کسی بھی سائٹ پر سائیڈ پینل کھولنے کے لیے Chrome بار میں Mexerica آئیکن پر کلک کریں۔',

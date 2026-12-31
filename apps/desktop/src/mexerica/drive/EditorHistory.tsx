@@ -9,10 +9,11 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { VersionDiff } from '../text-compare/VersionDiff'
 
+import { useAuthorName } from './author'
 import { readDocument } from './client'
 import { fields, sameDraft } from './EditorDraft'
 
-import type { DriveDoc } from './contract'
+import type { DriveChoices, DriveDoc } from './contract'
 import type { Draft } from './EditorDraft'
 import type { Session } from './EditorSession'
 
@@ -35,14 +36,17 @@ function Snapshot({ draft, label }: { draft: Draft; label: string }) {
 
 export function History({
   session,
+  choices,
   teamId,
   close,
 }: {
   session: Session
+  choices: DriveChoices
   teamId: string
   close: () => void
 }) {
   const { head, draft, pending, editable, ready, update } = session
+  const authorName = useAuthorName(choices)
   const [snapshot, setSnapshot] = useState<DriveDoc | null>(null)
   const [loading, setLoading] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -75,7 +79,7 @@ export function History({
               value={String(snapshot?.version ?? '')}
               options={versions.map((entry) => ({
                 value: String(entry.version),
-                label: `v${String(entry.version)} · ${new Date(entry.createdAt).toLocaleString(locale)} · ${entry.author} · ${entry.title}`,
+                label: `v${String(entry.version)} · ${new Date(entry.createdAt).toLocaleString(locale)} · ${authorName(entry.author)} · ${entry.title}`,
               }))}
               onValueChange={(version) => void load(Number(version))}
             />

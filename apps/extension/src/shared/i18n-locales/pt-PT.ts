@@ -118,7 +118,16 @@ export const PT_PT: Record<MessageKey, string> = {
   bgGroupDesc: 'Mantém os trabalhos num grupo colorido nesta janela.',
   bgWindow: 'Janela dedicada',
   bgWindowDesc: 'Abre uma janela separada em segundo plano.',
-  bgTabsCount: '{n} separadores em segundo plano',
+  browserTabsCount: '{n} separadores do Chrome',
+  browserTab: 'Separador do Chrome',
+  takeBrowserTab: 'Assumir',
+  returnBrowserTab: 'Devolver ao Agente',
+  youControlTab: 'Tem o controlo',
+  waitingForTabControl: 'A parar neste separador…',
+  tabControlNotConfirmed:
+    'Não foi possível confirmar o controlo deste separador. Tente novamente ou pare o trabalho no painel.',
+  tabAgentUnknown: 'Agente não confirmado',
+  tabHeldElsewhere: 'Tem o controlo noutra conversa',
   closeBgTabs: 'Fechar separadores do Mexerica',
   connected: 'Ligado ao navegador',
   connecting: 'A ligar…',
@@ -168,6 +177,8 @@ export const PT_PT: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Controlo seguro em segundo plano',
   onboardingFeat3Desc:
     'Separadores dedicados que não tiram o foco, com proteção em palavras-passe e cartões.',
+  onboardingXMentionsDesc:
+    'Quando tem a sessão iniciada e menciona @mexericabot numa resposta no X, a extensão guarda neste computador a sua resposta e até 12 publicações da conversa. Com o painel lateral aberto, envia tudo para o servidor da sua conta, para o Agente e a IA que ele usa. Desligar aqui ou terminar sessão apaga o que ainda não foi enviado. Pode mudar isto depois nas Definições.',
   onboardingReadyTitle: 'Tudo pronto!',
   onboardingReadyBody:
     'A sua conta Mexerica já está ligada. Clique no ícone do Mexerica na barra do Chrome para abrir o painel lateral em qualquer site.',

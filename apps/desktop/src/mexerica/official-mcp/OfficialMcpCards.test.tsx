@@ -54,6 +54,9 @@ const windowApi = {
   mexericaRenameOfficialMcp: async (...args: unknown[]) => {
     calls.push({ name: 'rename', args })
   },
+  mexericaSaveOfficialMcpAccessReview: async (...args: unknown[]) => {
+    calls.push({ name: 'review', args })
+  },
   mexericaSetOfficialMcpBot: async (...args: unknown[]) => {
     calls.push({ name: 'bot', args })
   },
@@ -90,6 +93,24 @@ mock.module('../../components/ConfirmDialog', () => ({
 
 mock.module('../../components/channels/channelParts', () => ({
   ChatIcon: (props: { title: string }) => createElement('i', { 'data-face': props.title }),
+}))
+
+mock.module('../../components/ui/alert-dialog', () => ({
+  AppAlertDialog: (props: {
+    open: boolean
+    title: string
+    description: React.ReactNode
+    confirmLabel: string
+    onConfirm: () => void
+  }) =>
+    props.open
+      ? createElement(
+          'div',
+          { 'aria-label': props.title },
+          props.description,
+          createElement('button', { type: 'button', onClick: props.onConfirm }, props.confirmLabel),
+        )
+      : null,
 }))
 
 const { OFFICIAL_MCP_IDS, officialMcpName } = await import('../../../shared/mexerica/official-mcp')
@@ -679,4 +700,48 @@ test('Keepa shows connection progress and explains the account limit', async () 
     start = async () => {}
     await view.unmount()
   }
+})
+
+test('chooses a swap for one account, reviews both effects, and saves once on confirmation', async () => {
+  const account = {
+    ...connection,
+    provider: 'titanos' as const,
+    id: 'ac1',
+    name: 'Shop',
+    botIds: ['bot-ana'],
+  }
+  const page = await render([
+    provider({ id: 'titanos', name: 'Titanos', connections: [account], botAccessReview: true }),
+  ])
+
+  await page.click(page.card('Open Titanos'))
+  await page.click(page.dom.document.querySelector('[aria-label="Allow Ana to use Shop"]'))
+  await page.click(page.dom.document.querySelector('[aria-label="Allow Leo to use Shop"]'))
+  await page.click(page.buttons('Review changes')[0])
+  assert.match(page.text(), /More access: Leo/)
+  assert.match(page.text(), /Less access: Ana/)
+  assert.equal(
+    calls.some(({ name }) => name === 'review' || name === 'bot'),
+    false,
+  )
+  await page.click(page.buttons('Save access')[0])
+  assert.deepEqual(
+    calls.filter(({ name }) => name === 'review'),
+    [
+      {
+        name: 'review',
+        args: [
+          'team',
+          'titanos',
+          'ac1',
+          {
+            reviewedAt: connection.updatedAt,
+            before: ['bot-ana'],
+            after: ['bot-leo'],
+          },
+        ],
+      },
+    ],
+  )
+  await page.unmount()
 })
