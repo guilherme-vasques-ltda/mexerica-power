@@ -161,6 +161,8 @@ export function Conflict({ session }: { session: Session }) {
         size="xs"
         variant="secondary"
         disabled={Boolean(pending)}
+        // Keeps the focus while it reads, so closing the comparison gives it back.
+        focusableWhenDisabled
         onClick={() => void checkLatest()}
       >
         {t('Check latest version')}
@@ -212,7 +214,9 @@ export function Conflict({ session }: { session: Session }) {
           ) : (
             <>
               {offer && <Clashes clashes={offer.conflicts} version={head.version} />}
-              <div className="flex gap-6">
+              <div
+                className={offer ? 'flex gap-6 border-t border-line-control pt-4' : 'flex gap-6'}
+              >
                 <Snapshot draft={head} label={t('Current version · v{n}', { n: head.version })} />
                 <Snapshot draft={draft} label={t('Your draft')} />
               </div>

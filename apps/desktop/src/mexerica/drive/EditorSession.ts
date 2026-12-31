@@ -36,6 +36,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
   const [manageConflict, setManageConflict] = useState(0)
   const active = useRef(false)
   const running = useRef(false)
+  // The "document changed" toast still on screen, gone once the person has the latest version.
+  const changedToast = useRef<string | undefined>(undefined)
   const { head, draft, conflict } = work
   const editable = !wiki && head.canEdit && !head.archived
   const dirty = !sameDraft(draft, head)
@@ -81,6 +83,11 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     if (active.current) setPending(null)
   }
 
+  function closeChangedToast() {
+    if (changedToast.current) toast.close(changedToast.current)
+    changedToast.current = undefined
+  }
+
   async function run(kind: Pending, task: () => Promise<void>) {
     if (running.current) return false
     running.current = true
@@ -93,7 +100,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
       if (!active.current) return false
       if (typeof error === 'object' && error && 'status' in error && error.status === 409) {
         setWork((current) => ({ ...current, conflict: true }))
-        toast.error(t('The document has changed. Check the latest version.'))
+        changedToast.current = toast.error(t('The document has changed. Check the latest version.'))
         if (
           ['share', 'archive', 'restore', 'publish', 'unpublish', 'move', 'join'].includes(kind)
         ) {
@@ -105,6 +112,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
             if (active.current) {
               setWork((current) => receive(current, result))
               onChange(result)
+              // The open comparison already shows what arrived; the toast would cover it.
+              if (kind === 'join') closeChangedToast()
             }
           } catch (reloadError) {
             if (active.current)
@@ -148,6 +157,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
 
       if (!active.current) return
       setFailed(false)
+      if (replace) closeChangedToast()
       setWork((current) => receive(current, result, draft))
       onChange(result)
     })
@@ -185,6 +195,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
       const result = await readDocument(teamId, head.id)
 
       if (!active.current) return
+      closeChangedToast()
       setWork((current) => receive(current, result))
       onChange(result)
     })
