@@ -7,6 +7,13 @@ type Listener = (event: unknown, ...args: unknown[]) => void
 const listeners = new Map<string, Set<Listener>>()
 const handlers = new Map<string, Listener>()
 const mainListeners = new Map<string, Set<Listener>>()
+let loadMore: (() => Promise<void>) | null = null
+let loadingMore: Promise<void> | null = null
+
+/** Registers the channel tables this page loads the first time a channel is called. */
+export function loadChannelsWhenNeeded(load: () => Promise<void>) {
+  loadMore = load
+}
 
 const add = (map: Map<string, Set<Listener>>, name: string, listener: Listener) => {
   const set = map.get(name) ?? new Set()
@@ -47,8 +54,13 @@ export class NotInBrowser extends Error {
 
 export const ipcRenderer = {
   invoke: async (name: string, ...args: unknown[]) => {
-    const handler = handlers.get(name)
+    let handler = handlers.get(name)
 
+    if (!handler && loadMore) {
+      loadingMore ??= loadMore()
+      await loadingMore
+      handler = handlers.get(name)
+    }
     if (!handler) throw new NotInBrowser(name)
 
     return structuredClone(await (handler as (...a: unknown[]) => unknown)(event, ...args))
@@ -64,8 +76,12 @@ export const ipcRenderer = {
 }
 
 export const ipcMain = {
-  handle: (name: string, handler: Listener) => void handlers.set(name, handler),
-  removeHandler: (name: string) => void handlers.delete(name),
+  handle: (name: string, handler: Listener) => {
+    handlers.set(name, handler)
+  },
+  removeHandler: (name: string) => {
+    handlers.delete(name)
+  },
   on: (name: string, listener: Listener) => add(mainListeners, name, listener),
   once: (name: string, listener: Listener) => add(mainListeners, name, listener),
   off: (name: string, listener: Listener) => mainListeners.get(name)?.delete(listener),
@@ -86,15 +102,15 @@ const page = {
   isMinimized: () => false,
 }
 
-export class BrowserWindow {
-  static getAllWindows = () => [page]
-  static getFocusedWindow = () => (document.hasFocus() ? page : null)
-  static fromWebContents = () => page
-  static fromId = () => page
+export const BrowserWindow = {
+  getAllWindows: () => [page],
+  getFocusedWindow: () => (document.hasFocus() ? page : null),
+  fromWebContents: () => page,
+  fromId: () => page,
 }
 
 export class Notification {
-  static isSupported = () => false
+  static readonly isSupported = () => false
   on = () => this
   once = () => this
   show = () => undefined
@@ -130,12 +146,19 @@ export const app = {
 }
 
 export const nativeTheme = { themeSource: 'system', on: () => undefined }
-export const net = { isOnline: () => navigator.onLine, fetch: (input: RequestInfo, init?: RequestInit) => fetch(input, init) }
+export const net = {
+  isOnline: () => navigator.onLine,
+  fetch: (input: RequestInfo, init?: RequestInit) => fetch(input, init),
+}
 export const safeStorage = { isEncryptionAvailable: () => false }
 
 export const webFrame = { getZoomFactor: () => 1, setZoomFactor: () => undefined }
 export const webUtils = { getPathForFile: () => '' }
-export const powerMonitor = { on: () => undefined, off: () => undefined, isOnBatteryPower: () => false }
+export const powerMonitor = {
+  on: () => undefined,
+  off: () => undefined,
+  isOnBatteryPower: () => false,
+}
 export const systemPreferences = {
   getUserDefault: () => undefined,
   getMediaAccessStatus: () => 'granted',

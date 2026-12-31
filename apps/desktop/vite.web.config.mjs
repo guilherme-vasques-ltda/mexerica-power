@@ -20,14 +20,23 @@ const swaps = new Map(
     ['electron/auth/config', 'auth-config.ts'],
     ['electron/api-endpoint', 'api-endpoint.ts'],
     ['electron/main/account-leave', 'account-leave.ts'],
+    ['electron/mexerica/app-channels', 'app-channels.ts'],
     ['../../brand/protected-paths', 'protected-paths.ts'],
     ['src/mexerica/skyberga/copy', 'skyberga-copy.ts'],
   ].map(([from, to]) => [at(from), path.join(web, to)]),
 )
 /** The same, only for one importer: [importer, imported, stand-in]. */
 const lazySwaps = [
-  ['electron/mexerica/main-channels.ts', 'electron/mexerica/bot-packages/channels', 'bot-packages.ts'],
-  ['electron/agent/bot-templates.ts', 'electron/mexerica/bot-packages/bundle', 'bot-template-packages.ts'],
+  [
+    'electron/mexerica/main-channels.ts',
+    'electron/mexerica/bot-packages/channels',
+    'bot-packages.ts',
+  ],
+  [
+    'electron/agent/bot-templates.ts',
+    'electron/mexerica/bot-packages/bundle',
+    'bot-template-packages.ts',
+  ],
 ].map(([importer, from, to]) => [at(importer), at(from), path.join(web, to)])
 
 const swapModules = {
