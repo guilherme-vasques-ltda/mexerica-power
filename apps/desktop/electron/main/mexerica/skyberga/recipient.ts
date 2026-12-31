@@ -72,15 +72,19 @@ type Places = ReadonlySet<string | null>
 /**
  * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
  * where it was written who a text is for, and `written` where the text of a message was. `typed`:
- * text was written in what may be a page. `emptied`: a site was opened after that.
+ * the sites where text was written, '' for one not known. `emptied`: one of them was opened after.
+ * `site`: that of the page in front. `opened`: the one asked for, while nothing but typing was
+ * done since, as an address may lead to another.
  */
 export type Drafts = {
   at: string | null
   waiting: Places
   addressed: Places
   written: Places
-  typed?: boolean
+  typed?: ReadonlySet<string>
   emptied?: boolean
+  site?: string | null
+  opened?: string
 }
 export const NO_DRAFTS: Drafts = {
   at: null,
@@ -89,7 +93,11 @@ export const NO_DRAFTS: Drafts = {
   written: new Set(),
 }
 /** What a new request of the person starts with: the drafts, not what was done to a page. */
-export const newRequest = (drafts: Drafts): Drafts => ({ ...drafts, typed: false, emptied: false })
+export const newRequest = (drafts: Drafts): Drafts => ({
+  ...drafts,
+  typed: undefined,
+  emptied: false,
+})
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
 
@@ -110,23 +118,40 @@ function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {
   return { ...drafts, waiting: left(waiting), addressed: left(addressed), written: left(written) }
 }
 
+/** A site opened: its form is empty when text was written in it, or where nobody knows. */
+function reopened(drafts: Drafts, url: string): Drafts {
+  const origin = URL.canParse(url) ? new URL(url).origin : ''
+  const { typed } = drafts
+  const emptied = !!typed && (!origin || typed.has(origin) || typed.has(''))
+
+  return { ...without(drafts, PAGE), at: PAGE, site: origin, opened: origin, emptied }
+}
+
+/** `drafts` after text written in what may be a page. */
+function typedOnPage({ typed, site, opened }: Drafts) {
+  const sites = [site, opened].filter((origin): origin is string => !!origin)
+
+  return { typed: new Set([...(typed ?? []), ...(sites.length ? sites : [''])]), emptied: false }
+}
+
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
 export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
   const { direct } = step
-  const { at, waiting, addressed, written, typed } = drafts
+  const { at, waiting, addressed, written } = drafts
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
     return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
-  if (direct?.action === 'open_url') return { ...without(drafts, PAGE), at: PAGE, emptied: typed }
+  if (direct?.action === 'open_url') return reopened(drafts, direct.url)
   if (isDraft(step))
     return {
       ...drafts,
-      ...((at === null || at === PAGE) && { typed: true, emptied: false }),
+      ...((at === null || at === PAGE) && typedOnPage(drafts)),
       waiting: new Set([...waiting, at]),
       addressed: isAddress(step, ADDRESSEE) ? new Set([...addressed, at]) : addressed,
       written: isBody(step) ? new Set([...written, at]) : written,
     }
-  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return drafts
+  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete'))
+    return { ...drafts, opened: undefined }
 
   return without(drafts, at, null)
 }

@@ -230,7 +230,7 @@ export function createStepWork(deps: Deps) {
         // A name is not a draft: nothing of it waits to be sent.
         if (sent && !step.ends && !step.name) {
           place.written(step, outcome.ok, tab)
-          drafts = afterStep(drafts, step)
+          drafts = afterStep({ ...drafts, site: target?.window.site }, step)
         }
 
         if (signal.aborted && sent) report('uncertain')

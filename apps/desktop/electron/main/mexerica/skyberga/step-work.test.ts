@@ -3609,3 +3609,64 @@ for (const to of [
       assert.equal(counts.size, 0)
     })
 }
+
+const elsewhere = { action: 'open_url', url: 'https://other.test/page' }
+const ELSEWHERE = 'https://other.test'
+
+for (const [when, apart] of [
+  ['in the next call', true],
+  ['in the same call', false],
+] as const)
+  test('a button of another site opened after typing is sent, clicked ' + when, async () => {
+    const { all, mac, window, counts } = await pageWith(['AXTextField', 'Find people'])
+    const confirm = click('Send', { what: 'form' })
+
+    await all([type('Find people', 'Ana')])
+    window.site = ELSEWHERE
+    for (const steps of apart ? [[elsewhere], [confirm]] : [[elsewhere, confirm]])
+      await all([...steps])
+
+    assert.deepEqual(mac.sent, ['sent'])
+    assert.equal(counts.size, 1)
+  })
+
+test('going to another site and back to the one typed in keeps its button back', async () => {
+  const { all, mac, window, counts } = await splitForm()
+
+  for (const steps of [[form[1]!], [form[2]!]]) await all([...steps])
+  window.site = ELSEWHERE
+  await all([elsewhere])
+  window.site = 'https://lab.test'
+  await all([site])
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+test('typing where the address is not known keeps the button back after any site', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Safari'
+    delete mac.windows.Safari!.site
+  })
+
+  for (const steps of [[form[1]!], [form[2]!]]) await all([...steps])
+  mac.windows.Safari!.site = ELSEWHERE
+  await all([elsewhere])
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('an address that leads to another one is still the site typed in', async () => {
+  const { all, mac, window } = await splitForm()
+
+  window.site = 'https://www.lab.test'
+  for (const steps of [[site, form[1]!], [form[2]!], [site]]) await all([...steps], 'next')
+  const report = await all([sendForm], 'next')
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
