@@ -12,6 +12,7 @@ A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que
 | `producao.md`                      | Troca de um servidor que já roda no perfil de desenvolvimento, com o caminho de volta                |
 | `arquivos-r2.sh`, `arquivos-r2.md` | Cópia dos arquivos entre o RustFS e o Cloudflare R2, com o passo a passo da troca e da volta         |
 | `stun.compose.yml`, `stun.md`      | Ponto de encontro (STUN) da tela ao vivo por WebRTC, opcional, com a porta e a contagem              |
+| `troca/`                           | Trocar a versão do backend com ele no ar, por um proxy local, opcional e desligado por padrão        |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
