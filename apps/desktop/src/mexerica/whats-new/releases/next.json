@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
+        "pt-BR": "Ao criar um projeto, você escolhe entre **Simples** e **Com código**. O projeto novo começa visível só para você e abre assim que é criado.",
+        "pt-PT": "Ao criar um projeto, escolhe entre **Simples** e **Com código**. O projeto novo começa visível só para si e abre assim que é criado.",
+        "es": "Al crear un proyecto, eliges entre **Simple** y **Con código**. El proyecto nuevo empieza visible solo para ti y se abre en cuanto lo creas.",
+        "es-AR": "Al crear un proyecto, elegís entre **Simple** y **Con código**. El proyecto nuevo empieza visible solo para vos y se abre apenas lo creás.",
+        "fr": "À la création d’un projet, choisissez **Simple** ou **Avec du code**. Le nouveau projet n’est d’abord visible que par vous et s’ouvre dès sa création.",
+        "it": "Quando crei un progetto scegli tra **Semplice** e **Con codice**. Il nuovo progetto è visibile solo a te e si apre appena lo crei.",
+        "de": "Beim Anlegen eines Projekts wählst du zwischen **Einfach** und **Mit Code**. Das neue Projekt ist zunächst nur für dich sichtbar und öffnet sich sofort.",
+        "pl": "Tworząc projekt, wybierasz **Prosty** lub **Z kodem**. Nowy projekt jest na początku widoczny tylko dla Ciebie i otwiera się od razu po utworzeniu.",
+        "ru": "При создании проекта выберите **Простой** или **С кодом**. Новый проект сначала виден только вам и открывается сразу после создания.",
+        "uk": "Створюючи проєкт, виберіть **Простий** або **З кодом**. Новий проєкт спочатку бачите лише ви, і він відкривається одразу після створення.",
+        "id": "Saat membuat proyek, pilih **Sederhana** atau **Dengan kode**. Proyek baru awalnya hanya terlihat oleh Anda dan langsung terbuka setelah dibuat.",
+        "ja": "プロジェクトの作成時に**シンプル**か**コードあり**を選びます。新しいプロジェクトは最初は自分だけに表示され、作成するとすぐに開きます。",
+        "ko": "프로젝트를 만들 때 **간단** 또는 **코드 포함**을 선택합니다. 새 프로젝트는 처음에 나만 볼 수 있으며 만들면 바로 열립니다.",
+        "zh-CN": "创建项目时可选择**简单**或**带代码**。新项目默认只有你能看到，创建后立即打开。",
+        "zh-TW": "建立專案時可選擇**簡單**或**含程式碼**。新專案預設只有你看得到，建立後立即開啟。",
+        "th": "เมื่อสร้างโปรเจ็กต์ ให้เลือก **แบบง่าย** หรือ **มีโค้ด** โปรเจ็กต์ใหม่จะเห็นได้เฉพาะคุณในตอนแรก และเปิดทันทีที่สร้างเสร็จ",
+        "hi": "प्रोजेक्ट बनाते समय **सरल** या **कोड के साथ** चुनें। नया प्रोजेक्ट शुरू में केवल आपको दिखता है और बनते ही खुल जाता है।",
+        "bn": "প্রকল্প তৈরি করার সময় **সাধারণ** বা **কোডসহ** বেছে নিন। নতুন প্রকল্প শুরুতে শুধু আপনি দেখতে পান এবং তৈরি হওয়ামাত্র খোলে।",
+        "ur": "پروجیکٹ بناتے وقت **سادہ** یا **کوڈ کے ساتھ** منتخب کریں۔ نیا پروجیکٹ شروع میں صرف آپ کو نظر آتا ہے اور بنتے ہی کھل جاتا ہے۔",
+        "gn": "Emoheñói jave proyecto, eiporavo **Isencíllo** térã **Código reheve**. Proyecto pyahu rehecha nde añoite ha ojepe’a rejapo vove."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "The notice that a pull request’s checks finished now counts all of them, and a failed check is no longer hidden by another one with the same name.",
@@ -1532,6 +1558,32 @@
         "bn": "আপনি সম্পাদনা করার সময় **Drive**-এর কোনো ব্যক্তিগত নথি অন্য কোথাও বদলে গেলে, পরিবর্তনগুলো আলাদা অংশে থাকলে এখন **দুটি সম্পাদনা একত্র করুন** বেছে নিতে পারেন। ফলাফল আগেই দেখা যায়।",
         "ur": "اگر آپ کی ترمیم کے دوران **Drive** کی کوئی ذاتی دستاویز کہیں اور بدل جائے، تو تبدیلیاں الگ حصوں میں ہونے پر اب آپ **دونوں ترامیم یکجا کریں** منتخب کر سکتے ہیں۔ نتیجہ پہلے ہی نظر آتا ہے۔",
         "gn": "Peteĩ documento nemba’etéva **Drive**-pe iñambue ramo ambue hendápe remyatyrõ aja, ko’ág̃a ikatu **Embojoaju mokõive ñemyatyrõ** oĩ ramo pehẽngue iñambuévape. Rehecha raẽ osẽva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
+        "pt-BR": "Na barra lateral de **Conversas**, cada projeto agora mostra o que aguarda você e abre para mostrar até quatro Trabalhos aguardando, em execução ou com falha.",
+        "pt-PT": "Na barra lateral de **Conversas**, cada projeto mostra agora o que aguarda por si e abre para mostrar até quatro Trabalhos à espera, em execução ou com falha.",
+        "es": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "es-AR": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "fr": "Dans la barre latérale **Conversations**, chaque projet affiche désormais ce qui vous attend et s’ouvre pour montrer jusqu’à quatre travaux en attente, en cours ou en échec.",
+        "it": "Nella barra laterale **Conversazioni**, ogni progetto ora mostra cosa ti aspetta e si apre per mostrare fino a quattro lavori in attesa, in corso o non riusciti.",
+        "de": "In der Seitenleiste **Unterhaltungen** zeigt jedes Projekt jetzt, was dich erwartet, und lässt sich öffnen, um bis zu vier wartende, laufende oder fehlgeschlagene Aufträge zu zeigen.",
+        "pl": "Na pasku bocznym **Rozmowy** każdy projekt pokazuje teraz, co czeka na Ciebie, i rozwija się, by pokazać do czterech zleceń oczekujących, w toku lub nieudanych.",
+        "ru": "На боковой панели **Разговоры** каждый проект теперь показывает, что ждёт вас, и раскрывается, чтобы показать до четырёх задач в ожидании, выполнении или с ошибкой.",
+        "uk": "На бічній панелі **Розмови** кожен проєкт тепер показує, що чекає на вас, і розгортається, щоб показати до чотирьох справ в очікуванні, виконанні або з помилкою.",
+        "id": "Di bilah sisi **Percakapan**, setiap proyek kini menunjukkan apa yang menunggu Anda dan dapat dibuka untuk menampilkan hingga empat pekerjaan yang menunggu, berjalan, atau gagal.",
+        "ja": "**会話**のサイドバーで、各プロジェクトが対応待ちの内容を示し、開くと待機中・実行中・失敗したジョブを最大 4 件表示します。",
+        "ko": "**대화** 사이드바에서 각 프로젝트가 내 응답을 기다리는 항목을 표시하며, 펼치면 대기 중·실행 중·실패한 작업을 최대 4개까지 보여 줍니다.",
+        "zh-CN": "在**对话**侧边栏中，每个项目现在会显示需要你处理的内容，展开后可查看最多四个等待中、运行中或失败的任务。",
+        "zh-TW": "在**對話**側邊欄中，每個專案現在會顯示需要你處理的內容，展開後可查看最多四個等待中、執行中或失敗的工作。",
+        "th": "ในแถบด้านข้าง **บทสนทนา** แต่ละโปรเจกต์ตอนนี้แสดงสิ่งที่รอคุณ และเปิดดูงานที่กำลังรอ กำลังทำงาน หรือล้มเหลวได้สูงสุดสี่รายการ",
+        "hi": "**बातचीत** साइडबार में, हर प्रोजेक्ट अब दिखाता है कि आपको क्या चाहिए, और खुलकर प्रतीक्षा में, चल रहे या विफल हुए अधिकतम चार काम दिखाता है।",
+        "bn": "**কথোপকথন** সাইডবারে, প্রতিটি প্রজেক্ট এখন দেখায় আপনার কী দরকার, এবং খুললে অপেক্ষমাণ, চলমান বা ব্যর্থ সর্বোচ্চ চারটি কাজ দেখায়।",
+        "ur": "**گفتگو** سائیڈبار میں، ہر پروجیکٹ اب دکھاتا ہے کہ آپ کو کیا درکار ہے، اور کھل کر انتظار میں، زیر عمل یا ناکام ہونے والے زیادہ سے زیادہ چار کام دکھاتا ہے۔",
+        "gn": "**Ñemongeta** barrarupápe, peteĩteĩ proyecto ohechauka ko’ág̃a mba’épa oikotevẽ ndéve, ha ojepe’ávo ohechauka irundy tembiapokue peve oha’arõva, oikóva térã ndoikóiva."
       }
     },
     {

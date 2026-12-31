@@ -123,11 +123,16 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
   const queued = turn.direct ? undefined : turn.queued
   let taken: Promise<boolean> | undefined
   let superseded = false
+  let delivered = false
 
   return {
-    /** The agent is about to get the prompt. False when another turn already gave it these. */
+    /**
+     * The agent is about to get the prompt. False when another turn already gave it these. Asked
+     * again when the line dropped before the prompt was written: they are still this turn's.
+     */
     deliver: async () => {
-      const delivered = await deliverHeld({
+      if (delivered) return true
+      delivered = await deliverHeld({
         userId: turn.userId,
         sessionId: turn.sessionId,
         // A held send has its own receipt (computer-wait).

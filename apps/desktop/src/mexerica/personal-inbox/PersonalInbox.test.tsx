@@ -51,17 +51,25 @@ const sources: Inbox['sources'] = [
 ]
 let answer: Inbox | null = null
 const marks: unknown[] = []
+const follows: unknown[][] = []
 
 Object.assign(dom, {
   api: {
     mexericaPersonalInboxList: async () => answer,
     mexericaPersonalInboxMark: async (_team: string, mark: unknown) => void marks.push(mark),
+    mexericaPersonalInboxFollow: async (...args: unknown[]) => void follows.push(args),
+    mexericaPersonalInboxFollowLink: async (...args: unknown[]) => {
+      follows.push(args)
+
+      return { error: 'personal_inbox_link_private' }
+    },
     mexericaPersonalInboxContext: async () => ({ entries: [], partial: false }),
     onPersonalInboxDeepLink: () => () => undefined,
   },
 })
 
 const { PersonalInbox } = await import('./PersonalInbox')
+const { FollowLink } = await import('./FollowLink')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
@@ -88,6 +96,7 @@ beforeEach(() => {
   queryClient.clear()
   dom.document.body.innerHTML = ''
   marks.length = 0
+  follows.length = 0
 })
 
 test('a server without these sources shows nothing', async () => {
@@ -130,6 +139,88 @@ test('opening a row shows its detail and marks it read', async () => {
   assert.equal(view.rows()[0]!.getAttribute('aria-expanded'), 'true')
   assert.match(view.container.textContent!, /Open in Asana/)
   assert.deepEqual(marks, [{ accountId: 'a1', key: 'a1:1', version: 1, action: 'read' }])
+  await view.close()
+})
+
+const mention = (n: number, following?: boolean): Inbox['items'][number] => ({
+  ...row(n),
+  source: 'slack',
+  reasons: ['mention'],
+  title: '#entregas',
+  place: '',
+  person: 'Marina',
+  url: 'https://example.slack.com/archives/C1/p1',
+  ...(following !== undefined && { following }),
+})
+
+test('keyboard: a Slack row follows and stops following with labelled buttons', async () => {
+  const view = await render({
+    sources: [],
+    accounts: [{ ...account, source: 'slack' }],
+    items: [mention(1, false), mention(2, true)],
+  })
+  const button = (label: string) =>
+    view.container.querySelector(`button[aria-label="${label}"]`) as unknown as HTMLButtonElement
+  const follow = button('Follow #entregas')
+
+  assert.match(view.rows()[0]!.textContent!, /Slack.*#entregas.*Mentioned you.*Marina/)
+  assert.equal(follow.tagName, 'BUTTON')
+  assert.equal(follow.tabIndex, 0)
+  follow.focus()
+  assert.equal(dom.document.activeElement, follow as unknown)
+  await act(() => follow.click())
+  await act(() => button('Stop following #entregas').click())
+  await settle()
+  assert.deepEqual(follows, [
+    ['team', 'a1', 'a1:1', true],
+    ['team', 'a1', 'a1:2', false],
+  ])
+  await view.close()
+})
+
+test('pasting a link: the chosen account is sent and a refusal is said in words', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const accounts = [account, { ...account, id: 'a2', name: 'ana · Outra' }]
+
+  await act(() => root.render(createElement(FollowLink, { teamId: 'team', accounts })))
+  const input = container.querySelector('input') as unknown as HTMLInputElement
+  const trigger = container.querySelector('[aria-label="Account"]') as unknown as HTMLElement
+  const type = (element: HTMLElement, value: string, event: string) =>
+    act(() => {
+      const proto = Object.getPrototypeOf(element) as object
+
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(element, value)
+      element.dispatchEvent(new dom.Event(event, { bubbles: true }) as unknown as Event)
+    })
+
+  await act(() => trigger.click())
+  await settle()
+  const option = [...dom.document.querySelectorAll('[role="option"]')].find((each) =>
+    each.textContent!.includes('ana · Outra'),
+  )
+
+  await act(() => (option as unknown as HTMLElement).click())
+  await settle()
+  await type(input, 'https://t1.slack.com/archives/C1/p1798732800000100', 'input')
+  await act(() =>
+    (container.querySelector('button[type="submit"]') as unknown as HTMLButtonElement).click(),
+  )
+  await settle()
+  assert.deepEqual(follows, [['team', 'a2', 'https://t1.slack.com/archives/C1/p1798732800000100']])
+  assert.match(
+    container.querySelector('[role="status"]')!.textContent!,
+    /Private channels and direct messages cannot be followed/,
+  )
+  await act(() => root.unmount())
+})
+
+test('a server without follow offers no such button', async () => {
+  const view = await render({ sources: [], accounts: [account], items: [mention(1)] })
+
+  assert.equal(view.container.querySelector('button[aria-label^="Follow"]'), null)
   await view.close()
 })
 
@@ -232,3 +323,52 @@ test('opening an unread row reads its conversation once', async () => {
   await view.close()
   assert.equal(asked, 1)
 })
+
+test('unfollowing a row that leaves the list keeps the focus in the section', async () => {
+  const inbox: Inbox = {
+    sources,
+    accounts: [{ ...account, source: 'slack' }],
+    items: [
+      { ...row(1), source: 'slack', reasons: ['following'], following: true },
+      { ...row(2), source: 'slack', following: false },
+    ],
+  }
+  const view = await render(inbox)
+  const button = control(view, 'Stop following Task 1')
+
+  button.focus()
+  answer = { ...inbox, items: [inbox.items[1]!] }
+  await act(() => button.click())
+  await settle()
+  await settle()
+  assert.equal(view.rows().length, 1)
+  assert.equal(dom.document.activeElement, view.rows()[0] as unknown)
+  await view.close()
+})
+
+test('a second read that fails keeps the open conversation', async () => {
+  const api = (dom as unknown as { api: Record<string, unknown> }).api
+  const before = api.mexericaPersonalInboxContext
+  const at = new Date().toISOString()
+
+  api.mexericaPersonalInboxContext = async () => ({
+    entries: [{ id: '1', text: 'what was said', at }],
+    partial: false,
+  })
+  const view = await render({ sources, accounts: [account], items: [row(1)] })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  api.mexericaPersonalInboxContext = async () => {
+    throw new Error('429')
+  }
+  await act(() => control(view, 'Mark Task 1 as unread')?.click())
+  await act(() => control(view, 'Mark Task 1 as read')?.click())
+  await act(() => new Promise((resolve) => setTimeout(resolve, 8000)))
+  api.mexericaPersonalInboxContext = before
+  const shown = view.container.textContent!
+
+  await view.close()
+  assert.match(shown, /what was said/)
+  assert.match(shown, /Could not load the items/)
+}, 20_000)

@@ -77,6 +77,34 @@ export function useInboxMark(teamId: string) {
   )
 }
 
+/** Follows the thread of an item, or stops. */
+export function useInboxFollow(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ accountId, key, following }: InboxItem) =>
+        window.api.mexericaPersonalInboxFollow(teamId, accountId, key, !following),
+      onError: (err) =>
+        toast.apiError(t('Could not update the item'), err, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Follows the thread of a pasted link; the answer says why when it could not. */
+export function useFollowLink(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ accountId, link }: { accountId: string; link: string }) =>
+        window.api.mexericaPersonalInboxFollowLink(teamId, accountId, link),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
 /** Opens the source's sign-in in the system browser. */
 export function useStartInbox(teamId: string) {
   return useMutation(

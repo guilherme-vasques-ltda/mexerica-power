@@ -7,4 +7,5 @@ export const SECTION_LABELS: Record<string, string> = {
   Channels: t('Conversations'),
   Tasks: t('Tasks'),
   Favorites: t('Favorites'),
+  Projects: t('Projects'),
 }
