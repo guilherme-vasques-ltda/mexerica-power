@@ -3251,6 +3251,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga can now choose and open a file in TextEdit’s Open window, and no longer stops after picking a folder from a menu.",
+        "pt-BR": "No Mac, a Skyberga agora consegue escolher e abrir um arquivo na janela Abrir do Editor de Texto, e não para mais depois de escolher uma pasta em um menu.",
+        "pt-PT": "No Mac, a Skyberga já consegue escolher e abrir um ficheiro na janela Abrir do Editor de Texto, e já não para depois de escolher uma pasta num menu.",
+        "es": "En el Mac, Skyberga ahora puede elegir y abrir un archivo en la ventana Abrir de TextEdit, y ya no se detiene después de elegir una carpeta en un menú.",
+        "es-AR": "En la Mac, Skyberga ahora puede elegir y abrir un archivo en la ventana Abrir de TextEdit, y ya no se detiene después de elegir una carpeta en un menú.",
+        "fr": "Sur Mac, Skyberga peut désormais choisir et ouvrir un fichier dans la fenêtre Ouvrir de TextEdit, et ne s’arrête plus après le choix d’un dossier dans un menu.",
+        "it": "Sul Mac, Skyberga ora può scegliere e aprire un file nella finestra Apri di TextEdit e non si ferma più dopo aver scelto una cartella da un menu.",
+        "de": "Auf dem Mac kann Skyberga jetzt im Öffnen-Fenster von TextEdit eine Datei auswählen und öffnen und hält nicht mehr an, nachdem ein Ordner aus einem Menü gewählt wurde.",
+        "pl": "Na Macu Skyberga może teraz wybrać i otworzyć plik w oknie Otwórz programu TextEdit i nie zatrzymuje się już po wybraniu folderu z menu.",
+        "ru": "На Mac Skyberga теперь может выбрать и открыть файл в окне «Открыть» программы TextEdit и больше не останавливается после выбора папки в меню.",
+        "uk": "На Mac Skyberga тепер може вибрати й відкрити файл у вікні «Відкрити» програми TextEdit і більше не зупиняється після вибору папки в меню.",
+        "id": "Di Mac, Skyberga kini dapat memilih dan membuka file di jendela Buka TextEdit, dan tidak lagi berhenti setelah memilih folder dari menu.",
+        "ja": "Mac で、Skyberga がテキストエディットの「開く」ウインドウでファイルを選んで開けるようになりました。メニューでフォルダを選んだあとに止まることもなくなりました。",
+        "ko": "Mac에서 이제 Skyberga가 텍스트 편집기의 열기 창에서 파일을 선택해 열 수 있고, 메뉴에서 폴더를 고른 뒤 멈추지 않습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 现在可以在“文本编辑”的打开窗口中选择并打开文件，从菜单中选择文件夹后也不会再停下。",
+        "zh-TW": "在 Mac 上，Skyberga 現在可以在「文字編輯」的打開視窗中選擇並打開檔案，從選單選擇檔案夾後也不會再停下。",
+        "th": "บน Mac ตอนนี้ Skyberga เลือกและเปิดไฟล์ในหน้าต่างเปิดของ TextEdit ได้แล้ว และไม่หยุดหลังจากเลือกโฟลเดอร์จากเมนูอีก",
+        "hi": "Mac पर Skyberga अब TextEdit की खोलने वाली विंडो में फ़ाइल चुनकर खोल सकता है, और मेनू से फ़ोल्डर चुनने के बाद रुकता नहीं है।",
+        "bn": "Mac-এ Skyberga এখন TextEdit-এর খোলার উইন্ডোতে ফাইল বেছে খুলতে পারে, আর মেনু থেকে ফোল্ডার বাছার পর থেমে যায় না।",
+        "ur": "Mac پر Skyberga اب TextEdit کی کھولنے والی ونڈو میں فائل چن کر کھول سکتا ہے، اور مینو سے فولڈر چننے کے بعد نہیں رکتا۔",
+        "gn": "Mac-pe, Skyberga ikatu ko’ág̃a oiporavo ha oipe’a peteĩ archivo TextEdit ventana Abrir-pe, ha ndopytavéima oiporavo rire peteĩ carpeta menú-pe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "**Sign out all other devices** now also disconnects connected apps, including on the device you are using. The confirmation says so.",
