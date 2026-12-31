@@ -258,6 +258,32 @@ describe.skipIf(!testUri)('personal Inbox on MongoDB', () => {
     expect(asana.forgotten).toEqual([accountId])
   })
 
+  test('the same outside account in two teams is revoked only with the last one', async () => {
+    const first = await connect(who(ana), 'ana')
+    const second = await connect(who(ana, teamB), 'ana')
+
+    expect(await disconnect(who(ana), first)).toEqual({ revoked: true })
+    expect(asana.revoked).toHaveLength(0)
+    expect((await inboxOf(who(ana, teamB))).items).toHaveLength(1)
+    await disconnect(who(ana, teamB), second)
+    expect(asana.revoked).toHaveLength(1)
+  })
+
+  test('leaving one team or a refused sign-in does not revoke the other team', async () => {
+    await connect(who(ana), 'ana')
+    await connect(who(ana, teamB), 'ana')
+    await removePersonalInboxOnDeparture(teamB, ana)
+    expect(asana.revoked).toHaveLength(0)
+    const input = await approved(who(ana, teamB), 'ana')
+
+    await seedTeam(teamB, [ana], [ana])
+    await expect(completeSignIn(input)).rejects.toMatchObject({ status: 403 })
+    expect(asana.revoked).toHaveLength(0)
+    expect((await inboxOf(who(ana))).items).toHaveLength(1)
+    await removePersonalInboxOnDeparture(teamA, ana)
+    expect(asana.revoked).toHaveLength(1)
+  })
+
   test('leaving the team erases everything there and nothing elsewhere', async () => {
     const accountId = await connect(who(ana), 'ana')
 

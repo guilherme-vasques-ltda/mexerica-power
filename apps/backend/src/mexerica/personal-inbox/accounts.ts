@@ -8,7 +8,7 @@ import { inboxAccounts, inboxMarks, inboxPending, ready } from './store'
 import { grantOf } from './tokens'
 
 import type { InboxAccountRow, Owner } from './store'
-import type { InboxDeps } from './types'
+import type { InboxDeps, InboxGrant } from './types'
 
 export const accountNotFound = () =>
   new AppError(404, 'personal_inbox_not_found', 'Not found in your Inbox')
@@ -25,10 +25,22 @@ export async function ownedAccount(owner: Owner, accountId: string): Promise<Inb
   return row
 }
 
-async function revokeRow(row: InboxAccountRow, deps: InboxDeps): Promise<boolean> {
-  if (row.status !== 'active' || !row.grant) return true
+type External = Pick<InboxAccountRow, 'source' | 'workspaceId' | 'externalUserId'>
+
+/**
+ * Ends an authorization at its source, unless another team still has the same outside account
+ * working: ending it there would end that one too.
+ */
+export async function revokeUnlessHeld(
+  { source, workspaceId, externalUserId }: External,
+  grant: () => InboxGrant,
+  deps: InboxDeps,
+): Promise<boolean> {
+  const held = { source, workspaceId, externalUserId, status: 'active' as const }
+
+  if (await inboxAccounts().countDocuments(held, { limit: 1 })) return true
   try {
-    return (await providerOf(row.source)?.revoke(grantOf(row), deps)) ?? false
+    return (await providerOf(source)?.revoke(grant(), deps)) ?? false
   } catch {
     return false
   }
@@ -41,7 +53,9 @@ async function clear(row: InboxAccountRow, deps: InboxDeps): Promise<boolean> {
   await inboxMarks().deleteMany({ accountId })
   await providerOf(row.source)?.forget?.(accountId)
 
-  return revokeRow(row, deps)
+  if (row.status !== 'active' || !row.grant) return true
+
+  return revokeUnlessHeld(row, () => grantOf(row), deps)
 }
 
 export async function disconnect(

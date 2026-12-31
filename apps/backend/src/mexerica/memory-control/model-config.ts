@@ -31,12 +31,9 @@ export function selectMemoryModel(
   selection: MemoryModelSelection | null | undefined,
   catalog = memoryModelCatalog(),
 ) {
-  if (selection === null) return
-  const model = selection
-    ? catalog.find(({ id }) => id === selection.routeId)
-    : catalog.find(({ recommended }) => recommended)
-
-  const effort = selection?.effort ?? 'low'
+  if (!selection) return
+  const { routeId, effort } = selection
+  const model = catalog.find(({ id }) => id === routeId)
 
   if (model?.efforts.includes(effort)) return { ...model, effort }
 }

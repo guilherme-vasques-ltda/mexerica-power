@@ -10,7 +10,7 @@ import { openCalendar, sealCalendar } from '../google-calendar/seal'
 import { randomToken, sha256 } from '../google-calendar/store'
 import { currentEntry, notMember, stillMember } from '../official-mcp/membership'
 
-import { eraseWhere } from './accounts'
+import { eraseWhere, revokeUnlessHeld } from './accounts'
 import { availableProvider, inboxCallbackUri, requireProvider } from './availability'
 import {
   accountContext,
@@ -22,7 +22,7 @@ import {
 } from './store'
 
 import type { InboxAccountRow, InboxPendingRow } from './store'
-import type { InboxDeps, InboxGrant, InboxIdentity, InboxProvider, InboxSource } from './types'
+import type { InboxDeps, InboxGrant, InboxIdentity, InboxSource } from './types'
 
 const PENDING_TTL_MS = 10 * 60_000
 const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
@@ -131,7 +131,7 @@ export async function finishCallback(
   )
 
   if (kept.matchedCount === 0) {
-    await revoke(provider, approved.grant, deps)
+    await refuseGrant(pending.source, approved, deps)
 
     return { error: 'personal_inbox_not_found' }
   }
@@ -139,8 +139,9 @@ export async function finishCallback(
   return { state, code }
 }
 
-const revoke = (provider: InboxProvider, grant: InboxGrant, deps: InboxDeps) =>
-  provider.revoke(grant, deps).catch(() => false)
+/** A sign-in that is not kept: its authorization ends, unless the account is in use. */
+const refuseGrant = (source: InboxSource, { grant, identity }: Approved, deps: InboxDeps) =>
+  revokeUnlessHeld({ source, ...identity }, () => grant, deps)
 
 /** One account per source, workspace and external user: signing in again renews it. */
 async function keep(
@@ -206,12 +207,12 @@ export async function completeSignIn(
   if (!pending?.approved) {
     throw new AppError(404, 'personal_inbox_not_ready', 'No approved sign-in is waiting')
   }
-  const provider = requireProvider(pending.source)
+  requireProvider(pending.source)
   const approved = JSON.parse(
     openCalendar(pending.approved, pendingContext(_id, 'approved')),
   ) as Approved
   const refuse = async (error: AppError): Promise<never> => {
-    await revoke(provider, approved.grant, deps)
+    await refuseGrant(pending.source, approved, deps)
     throw error
   }
 
