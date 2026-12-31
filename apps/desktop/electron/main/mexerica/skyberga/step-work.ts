@@ -291,6 +291,27 @@ export function createStepWork(deps: Deps) {
             break
           }
         }
+        if (sent && reason === 'unconfirmed' && step.direct?.action === 'open_url') {
+          let seen = generation
+          let arrived = false
+
+          // A pause or a lost connection cut the wait. The address is only looked for, never reopened.
+          while (!arrived) {
+            const after = await deps.work.checkpoint(current.grant, signal)
+
+            if (!after) return 'stopped'
+            current.grant = after.grant
+            if (after.grant.generation === seen) break
+            seen = after.grant.generation
+            arrived = await deps.arrives(step.direct.url, after.grant, signal)
+          }
+          if (arrived) {
+            report('done')
+            textInDoubt = false
+            await place.settle(index)
+            break
+          }
+        }
         if (!sent) {
           const after = await deps.work.checkpoint(current.grant, signal)
 

@@ -40,6 +40,8 @@ export type Sight = {
   pageContent: string | null
   /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
   pageTexts?: string[]
+  /** The names on the tabs of the browser, as many times as each is there. Never sent. */
+  tabNames?: string[]
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
   /** A field of the browser itself, outside the page. */
@@ -184,6 +186,9 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
           : [],
       ),
     }),
+    tabNames: snapshot.nodes
+      .filter(({ role, index }) => TAB.test(role) && !area.has(index))
+      .map(({ title, label, description }) => title || label || description || ''),
     own({ selector }: WorkStep) {
       const matches = selector?.redactedLabel ? called(selector) : []
 

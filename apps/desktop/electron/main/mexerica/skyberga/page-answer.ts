@@ -2,14 +2,14 @@
 // Whether a page answered the form that was just sent. A form that only went away is no proof, as
 // a page of error or of sign-in takes its place too: only words of confirmation that were not there
 // before count, and any new word of error or doubt beside them undoes it.
-import { otherTab } from './step-tab.ts'
+import { sameTabLoaded } from './step-tab.ts'
 import { watchFor } from './step-evidence.ts'
 import { hasVisibleError, normalizeScreenText } from './verify-rules.ts'
 import { sameWindow } from './window-view.ts'
 
 import type { Sight } from './window-view.ts'
 
-type Page = Pick<Sight, 'window' | 'pageTexts' | 'tab' | 'page'>
+type Page = Pick<Sight, 'window' | 'pageTexts' | 'tab' | 'tabNames' | 'page'>
 
 const ANSWER = { watchMs: 3000, pollMs: 250 }
 const words = (list: string) => list.split(' ')
@@ -78,7 +78,7 @@ export function pageAnswered(before: Page, after: Page, typed: readonly string[]
     !before.window.site ||
     before.window.site !== after.window.site ||
     !sameWindow(before.window, after.window) ||
-    otherTab(before.tab, after.tab) ||
+    !sameTabLoaded(before, after) ||
     !before.pageTexts ||
     !after.pageTexts
   )

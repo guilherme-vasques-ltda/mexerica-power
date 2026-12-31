@@ -71,7 +71,8 @@ test('another site, window or tab, or a page not read to its end, tells nothing'
   assert.equal(answered(thanks), true)
   assert.equal(answered(thanks, { window: { ...window, site: 'https://other.test' } }), false)
   assert.equal(answered(thanks, { window: { ...window, windowId: 3 } }), false)
-  assert.equal(answered(thanks, { tab: '1:0/helper:2:1' }), false)
+  assert.equal(answered(thanks, { tab: '1:0/helper:2:2' }), false)
+  assert.equal(answered(thanks, { tab: undefined }), false)
   assert.equal(answered(thanks, { page: false }), false)
   assert.equal(answered(thanks, { pageTexts: undefined }), false)
   assert.equal(pageAnswered(page(thanks), page(thanks), typed), false)
@@ -82,6 +83,25 @@ const browser = () => [
   { role: 'AXWebArea', label: '' },
   ...Array.from({ length: 160 }, (_, at) => ({ role: 'AXMenuItem', label: `Menu ${at}` })),
 ]
+test('the page that takes the place of the form is in the same tab, and another tab is not', () => {
+  const thanks = ['Inscrição recebida']
+  const loaded = (tab: string, was?: string[], now?: string[], bundleId?: string) =>
+    pageAnswered(
+      { ...before, tabNames: was, window: { ...window, bundleId } },
+      page(thanks, { tab, tabNames: now, window: { ...window, bundleId } }),
+      typed,
+    )
+  const [again, elsewhere] = ['1:0/helper:2:1', '1:0/helper:2:2']
+
+  assert.equal(loaded(again), true, 'the same address')
+  assert.equal(loaded('1:0/other:1:1'), false, 'numbers of two helpers')
+  assert.equal(loaded(elsewhere, ['Chat', 'Form'], ['Chat', 'Thanks']), true, 'its name changed')
+  assert.equal(loaded(elsewhere, ['Thanks', 'Form'], ['Thanks', 'Form']), false, 'another tab')
+  assert.equal(loaded(elsewhere, ['Form'], ['Form', 'Thanks']), false, 'a new tab')
+  assert.equal(loaded(elsewhere, [], [], 'com.apple.Safari'), true, 'the only tab')
+  assert.equal(loaded(elsewhere, [], [], 'com.google.Chrome'), false, 'tabs nobody can see')
+})
+
 const form = [
   { action: 'open_url', url: 'https://lab.test/form' },
   { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
@@ -109,10 +129,13 @@ test('the form goes out once and the bar says only what the page showed', async 
 
     const fields = mac.windows.Safari!.controls
 
+    mac.windows.Safari!.tab = '1:0/helper:1:1'
+
     for (const control of fields) control.inside = 0
     mac.windows.Safari!.controls = [...browser().slice(0, 1), ...fields, ...browser().slice(1)]
     fields[2]!.press = (now) => {
       now.sent.push('form')
+      now.windows.Safari!.tab = '1:0/helper:2:1'
       press(now)
     }
     const { controller, steps } = await fakeSession(mac)
