@@ -166,6 +166,18 @@ On by default; a server administrator can turn it off. **Audit log → MCP calls
 
 What is kept (the retention period is a server setting, 1 to 90 days, 7 by default; expiry has not been verified on a real database yet): the server (only its id), the tool name, which job or Agent made the call and when, the status and the reason class. What is **never** kept: the names, values or sizes of arguments, anything a tool returned, error messages, headers or keys, even when a call fails. You only see calls made in jobs and Agents you can already open, and your team membership is checked on every request. The list is filtered by that rule inside the database query itself, so an Agent that is private to someone else never appears and nothing in a page or its "Load more" depends on calls you cannot see. That query was checked against a throwaway MongoDB with fictional data, not against a production database. Calls beyond a per-team write limit still run but are not recorded. When the server administrator turns the feature off, when the server is older, or when the server has no shared rate limit (no Redis), the **MCP calls** tab is not shown and nothing is recorded. Recording runs after the tool has answered, but inside the same server process: a slow write does not hold the answer back, yet it still uses the same CPU and memory, and a failed write is dropped silently. Not covered: your external MCP servers, the MCP catalog bridge and server-initiated requests.
 
+## Personal Inbox: your own Asana (Desktop)
+
+**It depends on the server having Asana configured.** Without that, the Asana row does not appear.
+
+- **Connect:** **Plugins → Connectors → Personal Inbox** (*Caixa pessoal*), then **Connect** next to Asana. The browser opens Asana; approve and return to the app. This is your own account, apart from the Asana connector your Agents use: no Agent can read it or act with it.
+- **What shows:** in **Inbox** (*Caixa de entrada*), your open tasks assigned to you in every workspace of the account, with project, due date and whether someone else commented. A task counts as new again when it is assigned to you or someone else comments; your own comments and other edits do not.
+- **Open a task** to read its latest comments, or use **Open in Asana**. It is read only: answer, comment and complete the task in Asana.
+- **Read, snooze and dismiss** change only your Inbox, never the task.
+- **The list may be missing items** when a notice says so: only part could be read, or Asana asked to wait. With many tasks, the first reads bring the newest ones and the rest follow. **Sign in again** appears when Asana no longer accepts the connection.
+- **Disconnect** removes the items and what you read, dismissed or snoozed. Nothing changes in Asana.
+- Desktop only for now: iPhone, Android and the CLI do not show this list.
+
 ## Answering e-mail from an automation
 
 When an Agent answers a Gmail thread on its own (an automation, a webhook, a teammate or another channel, not your own direct message), Mexerica first checks who the answer would go to. If the message's reply address differs from its sender, names more than one address, or cannot be checked, the Agent does not answer: it tells you, so you can reply from your mail app or choose the address in a direct chat with the Agent. Replies to a mailing list go through. This covers Gmail replies and thread drafts, not Outlook or new messages.

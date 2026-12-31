@@ -9,11 +9,13 @@ import { startDepartureSweep } from '../official-mcp/departure-sweep'
 import { currentOwner, personSession } from '../official-mcp/person'
 
 import { disconnect } from './accounts'
+import { asanaProvider } from './asana/provider'
 import { inboxAvailable, inboxUnavailable } from './availability'
 import { reconcileInboxDepartures } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { contextOf, inboxOf } from './list'
 import { MARK_ACTIONS, setMark } from './marks'
+import { registerInboxProvider } from './providers'
 import { INBOX_SOURCES } from './types'
 
 import type { InboxDeps } from './types'
@@ -116,6 +118,8 @@ export function createPersonalInboxRoutes(deps: InboxDeps = {}) {
 
   return { team, callback }
 }
+
+registerInboxProvider(asanaProvider)
 
 export const personalInboxRoutes = createPersonalInboxRoutes()
 

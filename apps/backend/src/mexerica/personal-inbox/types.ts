@@ -33,6 +33,8 @@ export type InboxAccess = {
   workspaceId: string
   scopes: string[]
   accessToken: string
+  /** Changes when the authorization does: what was kept in memory under another one is void. */
+  generation: number
 }
 
 export type InboxSourceItem = {
