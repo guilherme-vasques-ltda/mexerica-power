@@ -252,6 +252,21 @@ test('a move during a turn stops it as Stop does, then moves', async () => {
   expect(conversation.runtimeId).toBe('new')
   expect(conversation.runtimeOperation).toBeUndefined()
 })
+test('a move that waits leaves a running turn alone and changes nothing', async () => {
+  busy = true
+  await expect(
+    moveConversationRuntime({ ...conversation }, 'new', 'owner', { whenIdle: true }),
+  ).rejects.toMatchObject({ status: 409, code: 'conversation_busy' })
+  expect(stopped).toEqual([])
+  expect(conversation.runtimeId).toBe('old')
+  expect(conversation.runtimeOperation).toBeUndefined()
+  expect(conversation.claudeCodePreview).toBeDefined()
+})
+test('a move that waits goes ahead once the conversation is free', async () => {
+  await moveConversationRuntime({ ...conversation }, 'new', 'owner', { whenIdle: true })
+  expect(stopped).toEqual([])
+  expect(conversation.runtimeId).toBe('new')
+})
 test('a message queued behind a turn a failed move stopped runs as soon as the move lets go', async () => {
   const claimed = new Promise<string>((resolve) => {
     queuedClaim = resolve

@@ -22,6 +22,7 @@ import {
 } from '@/mexerica/conversation-move/carry-files'
 import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
 import { moveServices } from '@/mexerica/conversation-move/services-read'
+import { unsentChanges } from '@/mexerica/conversation-move/unsent'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
 
 import { moveSelection } from './conversation-move-selection'
@@ -67,6 +68,8 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   // Mexerica (MEP-1018): only the owner, with use of the destination, sees the preview; then that
   // machine's RAM and whether the project folder exists there.
   const destination = await moveDestination(conversation, runtimeId, userId)
+  // Read only after the destination was authorized above, alongside what follows.
+  const leftUnsent = unsentChanges(conversation, runtimeId, userId)
   // Mexerica (MEP-2644): read only after the destination was authorized above.
   const services = fromSignedInApp(c)
     ? await moveServices(
@@ -104,7 +107,12 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
     carried = { files, filesDestination }
   }
 
+  const unsent = await leftUnsent
+
   return c.json({
+    // This server can move a conversation without stopping its response (`whenIdle`).
+    waitsForTurn: true,
+    ...(unsent ? { unsent } : {}),
     computer: gap?.computer ? { deviceId: gap.computer.deviceId, label: gap.computer.label } : null,
     losing: (gap?.needing ?? []).map((id) => ({ id, name: names.get(id)?.name ?? 'Unknown user' })),
     canGrant: gap?.canGrant ?? false,
@@ -126,6 +134,8 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       teamId: z.string().optional(),
       grantComputerUse: z.boolean().optional(),
       carryFiles: z.boolean().optional(),
+      // Waits for the response in progress instead of stopping it: busy refuses the move.
+      whenIdle: z.boolean().optional(),
     })
     .strict()
     .parse(await c.req.json())
@@ -160,6 +170,7 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
     await assertRuntimeFileImportSupported(conversation.teamId ?? '', userId, body.runtimeId)
   const moved = await moveConversationRuntime(conversation, body.runtimeId, userId, {
     workspace,
+    whenIdle: body.whenIdle,
     ...(carriesFiles
       ? {
           beforeCommit: async () => {

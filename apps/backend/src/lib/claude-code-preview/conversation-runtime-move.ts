@@ -41,6 +41,8 @@ export async function moveConversationRuntime(
     equivalentModel?: { from: string; to: string }
     /** Mexerica (MEP-1018): the project folder, when the destination has it too. */
     workspace?: NonNullable<AgentConversation['workspace']>
+    /** Never stops a turn: a busy conversation refuses the move and nothing changes. */
+    whenIdle?: boolean
     /** Mexerica (MEP-1353): runs once the session claim and lock are held, before the move commits. */
     beforeCommit?: () => Promise<void>
   } = {},
@@ -103,7 +105,9 @@ export async function moveConversationRuntime(
   let retry: FailedPrompt | null | undefined
 
   try {
-    release = options.claimed ? () => {} : await claimSession(conversation, !options.reason)
+    const stopTurn = !options.reason && !options.whenIdle
+
+    release = options.claimed ? () => {} : await claimSession(conversation, stopTurn)
     if (!release)
       throw new AppError(
         409,
@@ -192,8 +196,8 @@ export async function moveConversationRuntime(
           },
         },
         ...(sourceUrl ? { $addToSet: { previousRuntimeUrls: sourceUrl } } : {}),
-        // The destination starts a new home generation, so the one left behind is
-        // reclaimed from the archive queue on the runtime that holds it.
+        // The destination starts a new home generation; the one left behind stays
+        // queued on its runtime until the conversation is archived.
         ...(sameComputer
           ? {}
           : {
@@ -256,8 +260,8 @@ export async function moveConversationRuntime(
 const STOP_WAIT_MS = 15_000
 
 /**
- * The session's run claim. A person's move stops the turn holding it, as Stop
- * does, and takes the claim once that turn has ended; a fallback never stops one.
+ * The session's run claim. A person's move stops the turn holding it, as Stop does,
+ * and takes it once that turn has ended; a fallback or `whenIdle` never stops one.
  */
 async function claimSession(conversation: AgentConversation, stopTurn: boolean) {
   const claim = () => claimAgentRunForSession(conversation.userId, conversation.sessionId, true)
@@ -280,10 +284,8 @@ async function claimSession(conversation: AgentConversation, stopTurn: boolean) 
 }
 
 /**
- * The old runtime keeps an idle session for hours so it can be resumed, and a
- * moved one never is: end it there, then remove the home it leaves on another
- * computer. Best effort, since the move is already done; the hourly reclaim
- * sweep retries a home still in use, and the runtime's idle sweep frees the rest.
+ * The old runtime keeps an idle session for resuming, which a moved one never is: end it,
+ * then reclaim what already may be. Best effort: the runtime's idle sweep frees the rest.
  */
 export function closeMovedSession(teamId: string, conversationId: string) {
   const key = `${teamId}:${conversationId}`
