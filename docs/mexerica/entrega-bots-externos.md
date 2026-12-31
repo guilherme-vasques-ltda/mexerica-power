@@ -35,6 +35,13 @@ O servidor mantém `delivery: 1`, o resumo `delivery`, `waiting` e `seenAt`. A c
 
 A instrução copiada para o Grok, Muse ou Dots começa com `check_in`. Mesmo que a conversa privada esteja vazia, o Agente percorre os identificadores em `pending_rooms`. Quando `more` vem ativo, repete a consulta no mesmo local depois de responder. A resposta preserva `request_id` e o mesmo `room_id`, quando houver. No Grok, edite a instrução da rotina existente usando o texto atualizado do Mexerica.
 
+O texto salvo numa rotina fica no serviço de origem e o Mexerica não consegue trocá-lo. Por isso o servidor também orienta quem ainda usa o texto antigo, em toda visita e com qualquer versão do Desktop:
+
+- a conexão MCP traz o roteiro da visita em `instructions`;
+- `pull_directed_message` sem `room_id`, com a conversa particular vazia, devolve `request: null` junto de `pending_rooms` e do próximo passo. Sem Sala pendente, a resposta continua só com `request: null`.
+
+Seguir a orientação depende do Agente externo. O ensaio `visit.mongo.test.ts` comprova o que o servidor entrega, com clientes simulados. Ele não comprova o comportamento da conta real.
+
 ## Teste local reproduzível
 
 Use Bun na versão de `.bun-version`, as dependências do backend e uma réplica MongoDB **descartável** com transações. Execute na raiz do projeto. O teste cria usuários sintéticos e usa o cliente MCP oficial com transporte em memória. A chamada de saída do Grok é simulada.
@@ -46,6 +53,7 @@ export TEST_MONGODB_URI="$MONGODB_URI"
 export MONGODB_DB=test_mexpower
 bun test src/mexerica/bot-bridge/turn-deadline.test.ts
 bun test src/mexerica/bot-bridge/roundtrip.mongo.test.ts
+bun test src/mexerica/bot-bridge/visit.mongo.test.ts
 bun test src/mexerica/bot-bridge/channel.mongo.test.ts src/mexerica/bot-bridge/bell.mongo.test.ts
 ```
 
