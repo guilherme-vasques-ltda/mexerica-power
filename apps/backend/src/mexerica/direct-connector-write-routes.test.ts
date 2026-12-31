@@ -1625,6 +1625,10 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       redirect: 'manual',
     })
 
+    expect(unsetCalls.at(-1)?.update).toEqual({
+      $min: { mexericaGoogleReadAt: expect.any(Date) },
+    })
+
     const driveRead = await post('/google/read', token, {
       provider: 'google-drive',
       path: 'files?pageSize=5',

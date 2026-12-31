@@ -18,7 +18,10 @@ export const searchAsks = (session) => session?.MEXERICA_WEB_SEARCH_ASKS === '1'
 const HOOK = fileURLToPath(import.meta.url)
 const COMMAND = `"${process.execPath}" "${HOOK}"`
 
-/** For a profile's config.yaml. With `fail_closed`, a hook that cannot run stops the search too. */
+/**
+ * For a profile's config.yaml. With `fail_closed`, a hook that cannot run stops the search too. A search
+ * with the person's own key that fails is not sent to the free services, which the hook was not asked about.
+ */
 export const hermesSearchHook = () => `hooks_auto_accept: true
 hooks:
   pre_tool_call:
@@ -26,6 +29,8 @@ hooks:
       command: ${JSON.stringify(COMMAND)}
       timeout: 20
       fail_closed: true
+web:
+  keyless_rescue: false
 `
 
 function write(file, content) {
