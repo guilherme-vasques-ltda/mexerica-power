@@ -17,6 +17,14 @@ test('an idle snapshot is done, and no snapshot is loading', () => {
   assert.equal(threadStatusOf(undefined), 'loading')
 })
 
+test('a turn that failed or was stopped is not done', () => {
+  const ended = (phase: string) => ({ ...snapshot('idle'), phase }) as RuntimeExecution
+
+  assert.equal(threadStatusOf(ended('failed')), 'failed')
+  assert.equal(threadStatusOf(ended('resume_failed')), 'failed')
+  assert.equal(threadStatusOf(ended('stopped')), 'stopped')
+})
+
 test('only a registered request a person answers makes an active thread wait', () => {
   const ask = (kind: string) =>
     ({ ...snapshot('active'), requests: [{ waitId: 'w', kind, createdAt: 1 }] }) as RuntimeExecution
