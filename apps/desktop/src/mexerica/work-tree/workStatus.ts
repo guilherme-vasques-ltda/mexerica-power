@@ -21,6 +21,7 @@ type Conversation = Pick<
   | 'approvalCards'
   | 'readOnly'
   | 'workExecution'
+  | 'expiredApproval'
 >
 
 type Outcome = { stopReason?: string; result?: { stopReason?: string } | null; error?: unknown }
@@ -113,7 +114,11 @@ export function workStatusOf(
 
     return ended || cut ? 'unconfirmed' : 'done'
   }
-  if (cut || ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? ''))
+  if (
+    cut ||
+    conversation.expiredApproval ||
+    ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? '')
+  )
     return 'unconfirmed'
 
   return (outcome?.result?.stopReason ?? outcome?.stopReason) === 'end_turn'
