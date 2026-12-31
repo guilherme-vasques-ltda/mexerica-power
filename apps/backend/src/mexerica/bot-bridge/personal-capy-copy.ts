@@ -51,7 +51,11 @@ async function dropAttempt(ctx: BotStorageContext, fileId: string) {
 async function takeOver(ctx: BotStorageContext, file: StorageFile) {
   const same = { _id: file._id, state: file.state, updatedAt: file.updatedAt }
 
-  if (file.state === 'pending') return void (await discardUpload(file, same))
+  if (file.state === 'pending') {
+    await discardUpload(file, same)
+
+    return
+  }
   await storageFiles().updateOne(same, {
     $set: { state: 'discarding', updatedAt: now(ctx) },
     $unset: { 'origin.delivery': '' },

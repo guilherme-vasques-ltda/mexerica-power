@@ -18,6 +18,8 @@ import { capySaveFixture, CAPY_KEY, DOWNLOAD_URL, TEXT } from './personal-capy-s
 
 import type { CapySaveFixture } from './personal-capy-save.fixture'
 
+process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '34'.repeat(32)
+
 const uri = process.env.TEST_MONGODB_URI
 let fx: CapySaveFixture
 
@@ -325,9 +327,24 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
   ][] = [
     ['the connection is removed', (p) => agentAccounts().deleteMany({ userId: p.userId })],
     ['the connection is replaced', (p) => connectAgent(p, 'capy', `capy_${'n'.repeat(43)}`)],
-    ['the Captain is archived', () => void (fx.state.captain.archived = true)],
-    ['the file leaves the message', () => void (fx.state.removed = true)],
-    ['the file changes', () => void (fx.state.file.sha = 'other')],
+    [
+      'the Captain is archived',
+      () => {
+        fx.state.captain.archived = true
+      },
+    ],
+    [
+      'the file leaves the message',
+      () => {
+        fx.state.removed = true
+      },
+    ],
+    [
+      'the file changes',
+      () => {
+        fx.state.file.sha = 'other'
+      },
+    ],
     ['the session ends', (p) => userSessions().deleteMany({ userId: p.userId })],
     [
       'the person leaves the team',

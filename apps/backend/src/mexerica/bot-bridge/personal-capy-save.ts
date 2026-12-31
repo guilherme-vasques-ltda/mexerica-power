@@ -20,6 +20,7 @@ import {
   folderGone,
   incompleteDownload,
   messageFiles,
+  placeOffline,
 } from './personal-capy-files'
 import { findCapyMessage, requireCapyTarget } from './personal-capy-target'
 import { capyView } from './personal-capy-view'
@@ -66,7 +67,11 @@ export function driveName(name: string): string {
 
   while (stem.length && Buffer.byteLength(stem.join('') + ext) > 240) stem = stem.slice(0, -1)
 
-  return fileName((stem.join('') + ext).replace(/[. ]+$/u, '')) ?? 'file'
+  let kept = stem.join('') + ext
+
+  while (kept.endsWith('.') || kept.endsWith(' ')) kept = kept.slice(0, -1)
+
+  return fileName(kept) ?? 'file'
 }
 
 /** Why the origin cannot be read is never told apart: revoked and gone look the same. */
@@ -123,7 +128,7 @@ export async function saveCapyFile(
   )
     throw fileChanged()
   const settings = files.settings()
-  const ctx = files.context(settings)
+  const ctx = openStorage(files, settings)
 
   if (file.size > ctx.maxFileBytes) throw fileTooLarge()
   const space = await ownDrive(scope, folder)
@@ -166,6 +171,15 @@ export async function saveCapyFile(
   if (existing && (await authorize())?.revision !== account.revision) throw fileUnavailable()
 
   return { file: { id: saved._id, name: saved.name, folder: saved.folder }, existing }
+}
+
+/** A disk that is not there already fails here, before anything is written. */
+function openStorage({ context }: CapyFilesDeps, settings: MexericaBotStorageSettings) {
+  try {
+    return context(settings)
+  } catch {
+    throw placeOffline()
+  }
 }
 
 /** The person's own Drive, and only that one, with the folder still in it. */

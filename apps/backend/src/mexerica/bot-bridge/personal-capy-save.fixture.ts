@@ -21,8 +21,6 @@ import { createBotBridge } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { pinnedFetch } from '@/lib/net/safe-outbound'
 
-process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '34'.repeat(32)
-
 export const CAPY_KEY = `capy_${'k'.repeat(43)}`
 export const DOWNLOAD_URL = 'https://files.fixture.invalid/signed?signature=secret-signature'
 export const TEXT = new TextEncoder().encode('made-up report\n'.repeat(20))

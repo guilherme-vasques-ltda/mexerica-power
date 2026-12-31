@@ -31,23 +31,13 @@ type Props = {
 }
 
 /** Refusals this screen words itself; anything else is shown as the server put it. */
-function refusal(code: string | undefined) {
-  switch (code) {
-    case 'capy_file_unavailable':
-      return t('This file is no longer available in Capy.')
-    case 'storage_file_too_large':
-      return t('This file is too large.')
-    case 'storage_quota_exceeded':
-      return t('There is no room left for this file.')
-    case 'capy_file_incomplete':
-      return t('The download did not finish. Try again.')
-    case 'storage_provider_unavailable':
-      return t('Where your files go is offline. Try again later.')
-    case 'capy_folder_unavailable':
-      return t('This folder is no longer there. Choose another.')
-    default:
-      return undefined
-  }
+const refusals: Record<string, () => string> = {
+  capy_file_unavailable: () => t('This file is no longer available in Capy.'),
+  storage_file_too_large: () => t('This file is too large.'),
+  storage_quota_exceeded: () => t('There is no room left for this file.'),
+  capy_file_incomplete: () => t('The download did not finish. Try again.'),
+  storage_provider_unavailable: () => t('Where your files go is offline. Try again later.'),
+  capy_folder_unavailable: () => t('This folder is no longer there. Choose another.'),
 }
 
 /** What will be saved, from whom and where to. Saving from here is the person's yes. */
@@ -91,7 +81,7 @@ export function CapySaveDialog(props: Props) {
 
           return
         }
-        const words = refusal(code)
+        const words = refusals[code ?? '']?.()
 
         if (words) toast.error(t('Could not save to Drive'), words)
         else
