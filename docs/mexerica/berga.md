@@ -20,6 +20,16 @@ No Desktop, a linha de um pedido pode mostrar **2 em andamento · 1 aguardando**
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
+## Trabalho para o Agente de um projeto
+
+Desligado por padrão. Quem administra o servidor liga com `MEXERICA_BERGA_PROJECTS=true`, e a área de Projetos precisa estar ligada.
+
+- O Berga vê só os projetos que a pessoa vê.
+- Ele passa trabalho ao Agente de um projeto **Só eu**, criado pela própria pessoa e aberto ao menos uma vez.
+- O servidor confere o acesso no pedido e de novo antes de cada etapa. Se o projeto deixar de ser **Só eu** ou for apagado, nenhuma etapa nova começa.
+- O Agente do projeto não lê nada fora dele. Por isso, uma etapa dele não pode depender do resultado de outro Agente.
+- O resultado volta à conversa do Berga, e o trabalho aparece também no projeto.
+
 ## Etapa com método obrigatório
 
 Se você pedir que um Agente siga uma Skill específica do pacote dele, o Berga confere se ela e as conexões necessárias estão disponíveis. Se faltar algo, o Berga avisa na conversa de origem, inclusive se o problema surgir depois que o pedido começou. As etapas independentes continuam e a que precisa de atenção aparece em espera na Torre.
