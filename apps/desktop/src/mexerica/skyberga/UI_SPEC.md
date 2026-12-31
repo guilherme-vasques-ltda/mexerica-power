@@ -311,13 +311,13 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 
 ### 5.3 Fim do cartão
 
-| Desfecho          | O que se vê                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.             |
-| Alvo mudou        | Linha “A tela mudou depois da aprovação. Nada foi feito.” + novo cartão, com nova contagem.  |
-| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                |
-| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. Nada pausa: o resto segue. |
-| Parar ou takeover | O cartão some; vale o estado novo.                                                           |
+| Desfecho          | O que se vê                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.                                                          |
+| Alvo mudou        | Aviso “Não consegui continuar. Neste passo a janela não estava como eu esperava, então parei ali. Confira no app antes de pedir de novo.” |
+| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                                                             |
+| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. Nada pausa: o resto segue.                                              |
+| Parar ou takeover | O cartão some; vale o estado novo.                                                                                                        |
 
 - O relógio que vale é o do processo principal (`expiresAt`). O cartão só desenha.
 - Pedido sem resposta: a barra mostra “Preciso de você” e que o passo não foi feito, até o próximo

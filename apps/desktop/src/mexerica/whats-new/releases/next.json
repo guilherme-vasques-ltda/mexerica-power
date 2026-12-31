@@ -1923,6 +1923,32 @@
         "ur": "**ترتیبات › رازداری** میں **کریش رپورٹس بھیجیں** اب صرف کریش رپورٹس کے لیے ہے، اور بتاتا ہے کہ کیا بھیجا جاتا ہے اور کیا محفوظ رکھا جاتا ہے۔",
         "gn": "**Ñemboheko › Privacidad rehegua**-pe, **Emondo marandu jejavy guasu rehegua** ko'ág̃a oñe'ẽ jejavy guasu marandúre añoite, ha he'i mba'épa oñemondo ha mba'épa oñeñongatu."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When Skyberga stops partway through a request, the bar now says what happened.",
+        "pt-BR": "Quando a Skyberga para no meio de um pedido, a barra agora diz o que aconteceu.",
+        "pt-PT": "Quando a Skyberga para a meio de um pedido, a barra passa a dizer o que aconteceu.",
+        "es": "Cuando Skyberga se detiene a mitad de un pedido, la barra ahora dice qué pasó.",
+        "es-AR": "Cuando Skyberga se detiene a mitad de un pedido, la barra ahora dice qué pasó.",
+        "fr": "Quand Skyberga s’arrête au milieu d’une demande, la barre dit désormais ce qui s’est passé.",
+        "it": "Quando Skyberga si ferma a metà di una richiesta, la barra ora dice cosa è successo.",
+        "de": "Wenn Skyberga mitten in einer Anfrage aufhört, sagt die Leiste jetzt, was passiert ist.",
+        "pl": "Gdy Skyberga zatrzymuje się w połowie prośby, pasek mówi teraz, co się stało.",
+        "ru": "Когда Skyberga останавливается на середине просьбы, панель теперь сообщает, что произошло.",
+        "uk": "Коли Skyberga зупиняється посеред прохання, панель тепер пояснює, що сталося.",
+        "id": "Saat Skyberga berhenti di tengah permintaan, bilahnya kini memberi tahu apa yang terjadi.",
+        "ja": "Skybergaが依頼の途中で止まったとき、バーに何が起きたかが表示されるようになりました。",
+        "ko": "Skyberga가 요청 도중에 멈추면 이제 바에 무슨 일이 있었는지 표시됩니다.",
+        "zh-CN": "当 Skyberga 在请求中途停下时，工具栏现在会说明发生了什么。",
+        "zh-TW": "當 Skyberga 在要求進行到一半時停下，工具列現在會說明發生了什麼事。",
+        "th": "เมื่อ Skyberga หยุดกลางคำขอ ตอนนี้แถบจะบอกว่าเกิดอะไรขึ้น",
+        "hi": "जब Skyberga किसी अनुरोध के बीच में रुकती है, तो बार अब बताता है कि क्या हुआ।",
+        "bn": "Skyberga কোনো অনুরোধের মাঝপথে থামলে বার এখন জানায় কী হয়েছিল।",
+        "ur": "جب Skyberga کسی درخواست کے بیچ میں رکتی ہے تو بار اب بتاتی ہے کہ کیا ہوا۔",
+        "gn": "Skyberga opytávo peteĩ mba’ejerure mbytépe, barra he’i ko’ág̃a mba’épa oiko."
+      }
     }
   ]
 }
