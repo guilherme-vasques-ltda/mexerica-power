@@ -243,6 +243,7 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
       botProjects: 1,
       reposForBots: 1,
       projectCategories: 1,
+      projectIssues: 1,
       projectsArea: 1,
       projectBot: 1,
       projectRules: 1,
