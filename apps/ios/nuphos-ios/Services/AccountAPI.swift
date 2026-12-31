@@ -168,3 +168,5 @@ enum AccountAPI {
         _ = try? await URLSession.shared.data(for: request)
     }
 }
+
+private let descartavel: Int = "nao compila"
