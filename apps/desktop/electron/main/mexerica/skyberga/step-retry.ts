@@ -3,7 +3,7 @@ import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { StepReport } from './step-left.ts'
 import type { Place, Shown } from './step-place.ts'
-import { otherTab, sameElement } from './step-tab.ts'
+import { otherTab } from './step-tab.ts'
 import { sameWindow } from './window-view.ts'
 import { moves } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -105,29 +105,30 @@ export const reader =
 /**
  * From the first text on a long page, its window is read whole: what is around a field can only be
  * compared between readings that reach the end. `short` has passed every check against what was
- * shown. The whole reading takes over from it only in the same window and numbered tab, with a
- * short read after it that still says what `short` said. A browser that numbers no tabs is left
- * with the short read, as is anything that is not a page.
+ * shown. The whole reading takes over from it only in the same window, at the same tab and address
+ * since nothing was typed meanwhile, with a short read after it that still says what `short` said.
+ * A browser that numbers no tabs is left with the short read, as is anything that is not a page.
  */
 export async function readOn(
   short: Sight,
-  look: () => Promise<Sight | null>,
+  read: () => Promise<Sight | null>,
   readWhole: (window: StepWindow | null) => void,
 ) {
   if (!short.page || !short.tab) return short
   readWhole(short.window)
-  const whole = await look()
+  const whole = await read()
 
   readWhole(null)
-  const again = await look()
+  const again = whole && (await read())
 
+  if (!again) return 'unreadable'
   if (
-    !whole ||
-    again?.content !== short.content ||
+    again.content !== short.content ||
     !sameSurface(whole.window, short.window) ||
-    !sameElement(short.tab, whole.tab)
+    whole.tab !== short.tab ||
+    again.tab !== short.tab
   )
-    return null
+    return 'changed'
   readWhole(short.window)
 
   return whole
@@ -146,7 +147,7 @@ export async function leftWhole(
   if (!wrote || !sight.longer) return sight
   const whole = await readOn(sight, look, readWhole)
 
-  if (whole && !whole.screen.cut) return whole
+  if (typeof whole === 'object' && !whole.screen.cut) return whole
   readWhole(null)
 
   return sight

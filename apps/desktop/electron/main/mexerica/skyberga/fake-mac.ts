@@ -94,6 +94,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   marking?: () => void
   /** Called as the window is asked about right before a write. */
   looking?: () => void
+  reading?: (whole: boolean) => void
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -206,6 +207,7 @@ export async function fakeSession(
   const snapshot = longReads(async (_: { target: WindowAddress }, __, probe: Probe, whole) => {
     const start = performance.now()
 
+    mac.reading?.(whole)
     if (mac.readMs) await pause(mac.readMs)
     mac.spent.read += performance.now() - start
     const window = mac.front === null ? null : mac.windows[mac.front]

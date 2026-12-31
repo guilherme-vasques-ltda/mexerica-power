@@ -2538,6 +2538,92 @@ test('a long page that changed while it was first read whole gets nothing typed'
   assert.deepEqual(mac.sent, [])
 })
 
+/** The same tab element, at another address: another record, that may start just the same. */
+const atAnotherAddress = (tab: string) =>
+  tab.replace(/\d+$/, (address) => String(Number(address) + 1))
+
+for (const [when, now] of [
+  ['before it is read whole', (whole: boolean) => whole],
+  [
+    'between the whole read and the short one',
+    (whole: boolean, mac: FakeMac) => !whole && mac.whole,
+  ],
+] as const)
+  test(
+    'a long page whose tab went to another address ' + when + ' gets nothing typed',
+    async () => {
+      const { all, mac, window } = await longPage()
+      let moved = false
+
+      mac.reading = (whole) => {
+        if (moved || !now(whole, mac)) return
+        moved = true
+        window.tab = atAnotherAddress(window.tab!)
+      }
+      const report = await all(form)
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.deepEqual(textIn(window), [undefined, undefined])
+      assert.deepEqual(mac.sent, [])
+    },
+  )
+
+// Only what typing adds cuts it here, so it is first read whole when the call ends.
+test('a page at another address by the end of the call that filled it is left as read', async () => {
+  const { all, mac, window } = await longPage()
+  let moved = false
+
+  window.short = window.controls.length
+  mac.reading = (whole) => {
+    if (moved || !whole) return
+    moved = true
+    window.tab = atAnotherAddress(window.tab!)
+  }
+  assert.equal((await all(form.slice(0, 3)))?.status, 'done')
+  assert.ok(moved)
+  await all([sendForm])
+
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a pause while a long page is first read whole goes on after Continue', async () => {
+  const { all, begin, steps, work, mac, window } = await longPage()
+  let paused = false
+
+  assert.equal((await all([site]))?.status, 'done')
+  mac.reading = (whole) => {
+    if (paused || !whole) return
+    paused = true
+    work.pause()
+  }
+  const { id } = begin(form.slice(1))
+
+  await until(() => paused)
+  await steps.wait(id, 50)
+  assert.deepEqual(textIn(window), [undefined, undefined])
+  assert.equal(await work.resume(), true)
+  assert.equal((await steps.wait(id, 20_000))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+})
+
+for (const [what, reads, reason, sent] of [
+  ['once is read again', 1, undefined, 1],
+  ['each time stops with nothing typed', Infinity, 'screen_unavailable', 0],
+] as const)
+  test('a whole read of a long page that comes empty ' + what, async () => {
+    const { all, mac, window } = await longPage()
+    let empty: number = reads
+
+    mac.reading = (whole) => {
+      if (whole && empty-- > 0) mac.blind = 1
+    }
+    const report = await all(form)
+
+    assert.equal(report?.steps.at(-1)?.reason, reason)
+    assert.equal(mac.sent.length, sent)
+    if (!sent) assert.deepEqual(textIn(window), [undefined, undefined])
+  })
+
 const textIn = ({ controls }: { controls: { role: string; value?: string }[] }) =>
   controls.filter(({ role }) => role === 'AXTextField').map(({ value }) => value)
 

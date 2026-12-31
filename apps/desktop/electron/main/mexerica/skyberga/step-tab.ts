@@ -38,12 +38,6 @@ export function otherTab(shown: string | undefined, now: string | undefined, exa
   )
 }
 
-/** The same tab element, told by the same helper. Without its number on both, nobody can say. */
-export const sameElement = (before: string | undefined, after: string | undefined) =>
-  !!before &&
-  !!after &&
-  before.slice(0, before.lastIndexOf(':')) === after.slice(0, after.lastIndexOf(':'))
-
 /** The tab a look at the front window saw: `started/helper:element:address`. */
 export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | undefined) =>
   seen?.stepTab && seen.startTime ? `${seen.startTime}/${seen.stepTab}` : undefined
