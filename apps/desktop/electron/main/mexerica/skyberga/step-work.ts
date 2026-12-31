@@ -8,6 +8,7 @@ import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { createNameSteps } from './step-name.ts'
+import { openedLate } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
@@ -127,7 +128,8 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
 
-      if (!kept) return fail('target_changed')
+      // What follows was meant for the document, and the panel that asks for a name is in front.
+      if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
@@ -213,9 +215,9 @@ export function createStepWork(deps: Deps) {
           if (previous?.reread) continue
         }
         const { generation } = current.grant
-        const { outcome, sent, savedOnDesktop, tab, another } = await run(step)
+        const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
-        if (sent) attempted.add(step, target)
+        if (sent && !askedName) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
         if (sent) current.tabs = heldTabs(step, tab, current.tabs, outcome, generation)
         // A name is not a draft: nothing of it waits to be sent.
@@ -244,24 +246,20 @@ export function createStepWork(deps: Deps) {
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
-          report('done', undefined, { sentItem, savedOnDesktop })
+          report('done', undefined, { sentItem, savedOnDesktop, askedName })
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break
         }
         const { reason } = outcome
 
-        if (
-          sent &&
-          reason === 'unconfirmed' &&
-          (step.direct?.action === 'open_app' || step.direct?.action === 'switch_app')
-        ) {
-          const after = await deps.work.checkpoint(current.grant, signal)
+        if (sent && reason === 'unconfirmed' && opens(step)) {
+          const opened = await openedLate(deps, look, current, step, signal)
 
-          if (!after) return 'stopped'
-          current.grant = after.grant
-          if ((await look())?.screen.app === step.direct.app) {
+          if (opened === 'stopped') return 'stopped'
+          if (opened) {
             report('done')
+            textInDoubt = false
             await place.settle(index)
             break
           }
@@ -324,7 +322,10 @@ export function createStepWork(deps: Deps) {
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
-    const missing = ending === 'failed' && reason && gaveUpWith(reason, current.refused, sight)
+    // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
+    const asked = report.steps.at(-2)?.askedName
+    const missing =
+      ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')

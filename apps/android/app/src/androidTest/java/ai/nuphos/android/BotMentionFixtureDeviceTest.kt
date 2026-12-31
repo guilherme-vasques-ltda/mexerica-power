@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ai.nuphos.android.data.Http
+import ai.nuphos.android.data.NuphosWeb
 import ai.nuphos.android.data.TokenStore
 import ai.nuphos.android.model.Team
 import ai.nuphos.android.session.AgentStore
@@ -66,7 +67,7 @@ class BotMentionFixtureDeviceTest {
         ) + listOfNotNull(
             // A post that links the other Bot, as a picked mention is sent.
             if (id == "chat-plain") post("m", """{"type":"user","id":"viewer","displayName":"Preview User"}""",
-                "Ask https://nuphos.ai/teams/${team.id}/agent/bot-box how the login fix went", "2026-11-08T09:40:00Z") else null,
+                "Ask ${NuphosWeb.SITE_URL}/teams/${team.id}/agent/bot-box how the login fix went", "2026-11-08T09:40:00Z") else null,
         )
         return """{"sessionId":"$id","kind":"channel","title":"${bot.title}","isOwner":true,"transcriptUpdatedAt":"t","messageCount":2,"activitySeq":2,"readSeq":2,
             "faces":[{"id":"${bot.id}","name":"${bot.title}","agent":{"avatar":"${bot.avatar}"}}],"messages":[${posts.joinToString(",")}]}"""

@@ -5,6 +5,8 @@ import { useState } from 'react'
 
 import { ReplyImage } from '../../components/agent/ReplyImage'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 import { currentImageTrust } from '../current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../external-image-policy'
 
@@ -31,6 +33,7 @@ function ImagePreviewBody({
   const [dimensions, setDimensions] = useState<string | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   const [approved, setApproved] = useState(() => approvedImages.has(href))
+  const covered = usePrivateMediaCovered(href)
 
   if (!open) return null
   if (groupId) {
@@ -75,23 +78,25 @@ function ImagePreviewBody({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex max-h-56 items-center justify-center overflow-hidden rounded-md bg-surface">
-        <img
-          src={href}
-          alt={fileName ?? t('Image preview')}
-          referrerPolicy="no-referrer"
-          className="max-h-56 w-auto max-w-full object-contain"
-          onLoad={(event) => {
-            const img = event.currentTarget
+      <PrivateMedia itemKey={href} className="block">
+        <div className="flex max-h-56 items-center justify-center overflow-hidden rounded-md bg-surface">
+          <img
+            src={href}
+            alt={fileName ?? t('Image preview')}
+            referrerPolicy="no-referrer"
+            className="max-h-56 w-auto max-w-full object-contain"
+            onLoad={(event) => {
+              const img = event.currentTarget
 
-            setDimensions(formatImageDimensions(img.naturalWidth, img.naturalHeight))
-          }}
-          onError={() => setFailed(true)}
-        />
-      </div>
+              setDimensions(formatImageDimensions(img.naturalWidth, img.naturalHeight))
+            }}
+            onError={() => setFailed(true)}
+          />
+        </div>
+      </PrivateMedia>
       {(fileName ?? dimensions) && (
         <div className="flex items-center justify-between gap-2 text-xs text-tertiary">
-          <span className="truncate">{fileName ?? ''}</span>
+          <span className="truncate">{covered ? '' : (fileName ?? '')}</span>
           {dimensions && <span className="shrink-0 tabular-nums">{dimensions}</span>}
         </div>
       )}

@@ -9,8 +9,11 @@ import type { WorkStep } from './work-step.ts'
 
 export const TEXT_EDIT = 'com.apple.TextEdit'
 
-export function isTextEditSaveSheet({ bundleId, nodes }: AxSnapshot) {
-  if (bundleId !== TEXT_EDIT) return false
+export const isTextEditSaveSheet = (snapshot: AxSnapshot) =>
+  snapshot.bundleId === TEXT_EDIT && asksForName(snapshot)
+
+/** Whether the panel of macOS that asks where to save, and under which name, is open. */
+export function asksForName({ nodes }: Pick<AxSnapshot, 'nodes'>) {
   const sheets = nodes.filter(({ role }) => role === 'AXSheet')
   const fields = nodes.filter(({ automation_id }) => automation_id === 'saveAsNameTextField')
   const field = fields[0]
