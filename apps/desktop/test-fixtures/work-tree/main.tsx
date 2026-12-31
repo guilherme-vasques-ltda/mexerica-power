@@ -1,0 +1,87 @@
+// The Sub-tasks tree of the job summary, with fictitious data: ?theme=light|dark,
+// ?locale=pt-BR|ur, ?state=ready|partial|loading|failed and ?width=300.
+import '@fontsource-variable/nunito'
+
+import { createRoot } from 'react-dom/client'
+
+import type { AgentConversation } from '../../src/api/agent-types'
+import type { RuntimeExecution } from '../../src/lib/runtimeExecution'
+import type { Listing } from '../../src/mexerica/work-tree/useTeamChats'
+
+const params = new URLSearchParams(location.search)
+const theme = params.get('theme') === 'light' ? 'light' : 'dark'
+const listing = (params.get('state') ?? 'ready') as Listing
+
+localStorage.clear()
+localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
+localStorage.setItem('atlas.theme', theme)
+localStorage.setItem('nuphos.theme', theme)
+localStorage.setItem('nuphos.chatSummarySubAgentsFilter', 'all')
+document.documentElement.classList.toggle('light', theme === 'light')
+window.api = {} as typeof window.api
+
+const [{ subTasksSection }] = await Promise.all([
+  import('../../src/mexerica/work-tree/subTasksSection'),
+  import('../../src/index.css'),
+])
+
+const chat = (
+  sessionId: string,
+  parentSessionId: string,
+  title: string,
+  extra: Partial<AgentConversation> = {},
+) =>
+  ({
+    sessionId,
+    parentSessionId,
+    title,
+    lastActiveAt: `2026-12-01T00:00:${sessionId.padStart(2, '0')}Z`,
+    createdAt: '2026-12-01',
+    agentRuntime: 'claude-code',
+    ...extra,
+  }) as AgentConversation
+
+const checkpoint = (status: 'done' | 'blocked') => ({
+  checkpoint: { status, summary: '', updatedAt: '2026-12-01' },
+})
+
+const chats = [
+  chat('90', 'root', 'Montar o catálogo de primavera'),
+  chat('80', '90', 'Fotografar os vasos'),
+  chat('70', '80', 'Recortar o fundo das fotos'),
+  chat('60', '90', 'Escrever as descrições', checkpoint('blocked')),
+  chat('50', 'root', 'Conferir preços com o fornecedor de exemplo', {
+    inputRequests: [
+      { id: 'q', category: 'preference', question: '?', askedAt: '2026-12-01', status: 'open' },
+    ],
+  }),
+  chat('40', 'root', 'Gerar o PDF para impressão'),
+  chat('30', 'root', 'Revisar o texto da capa', checkpoint('done')),
+  chat('20', 'root', 'Enviar a prévia para a loja'),
+]
+
+const states = new Map<string, RuntimeExecution>([
+  ['70', { state: 'active' }],
+  ['40', { state: 'idle', schemaVersion: 2, phase: 'failed' }],
+  ['20', { state: 'disconnected' }],
+])
+
+const section = subTasksSection({
+  team: { chats: listing === 'loading' ? [] : chats, listing, retryListing: () => {} },
+  teamId: 'sample',
+  sessionId: 'root',
+  userId: 'sample',
+  runtimeStates: states,
+  onOpen: () => {},
+})
+
+createRoot(document.getElementById('root')!).render(
+  <main className="min-h-screen bg-surface-sheet p-3 text-main">
+    <div
+      style={{ width: Number(params.get('width') ?? 360) }}
+      className="rounded-xl border border-line-control px-3.5 py-3"
+    >
+      {section?.content}
+    </div>
+  </main>,
+)

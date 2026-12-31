@@ -36,6 +36,7 @@
     "test-fixtures/cloud/*.ts",
     "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/turn-changes/*.tsx",
+    "test-fixtures/work-tree/*.tsx",
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/detected-code/*.tsx",
     "test-fixtures/cut-reply/*.tsx",

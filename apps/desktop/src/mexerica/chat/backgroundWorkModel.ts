@@ -4,12 +4,13 @@ import { shellsFromRuntimeState } from '../../components/agent/panel/shells.ts'
 import { formatWorkDuration } from '../../components/agent/panel/streamText.ts'
 import { subAgentsOf, subThreadsOf } from '../../components/agent/summary/chatSummaryModel.ts'
 import { t } from '../../i18n/index.ts'
+import { recentWorkStatusOf } from '../work-tree/workStatus.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { SubAgent } from '../../components/agent/summary/chatSummaryModel.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
-import type { SubAgentState } from '../../lib/subAgentState.ts'
 import type { AgentProvider } from '../../types/runtime.ts'
+import type { WorkStatus } from '../work-tree/workStatus.ts'
 
 /** How long a finished sub-task stays visible inline after its last activity. */
 export const RECENT_DONE_WINDOW_MS = 6 * 60 * 60 * 1000
@@ -29,7 +30,7 @@ export type BackgroundSubTaskItem = {
   sessionId: string
   agentId: string
   title: string
-  state: SubAgentState
+  state: WorkStatus
   elapsedSeconds: number | null
   avatar?: string
   avatarBackground?: string
@@ -74,13 +75,13 @@ function isRecentDone(conversation: AgentConversation, now: number): boolean {
 
 function computeElapsedSeconds(
   conversation: AgentConversation,
-  state: SubAgentState,
+  state: WorkStatus,
   now: number,
 ): number | null {
   const createdMs = parseTimestampMs(conversation.createdAt)
   const lastActiveMs = parseTimestampMs(conversation.lastActiveAt)
 
-  if (state === 'done') {
+  if (state !== 'running' && state !== 'waiting') {
     if (createdMs === null || lastActiveMs === null) return null
     const seconds = Math.floor((lastActiveMs - createdMs) / 1000)
 
@@ -175,7 +176,7 @@ export function buildBackgroundWorkModel({
   now: number
 }): BackgroundWorkModel {
   const threads = subThreadsOf(sessionId, conversations)
-  const subAgents = subAgentsOf(threads, runtimeStates)
+  const subAgents = subAgentsOf(threads, runtimeStates, recentWorkStatusOf)
 
   const activeSubTasks: BackgroundSubTaskItem[] = []
   const recentDoneSubTasks: BackgroundSubTaskItem[] = []
@@ -189,7 +190,7 @@ export function buildBackgroundWorkModel({
   }
 
   const activeCount = activeSubTasks.length + commands.length
-  const doneCount = recentDoneSubTasks.length
+  const doneCount = recentDoneSubTasks.filter((item) => item.state === 'done').length
   const items: BackgroundWorkItem[] = [...activeSubTasks, ...commands, ...recentDoneSubTasks]
 
   return {

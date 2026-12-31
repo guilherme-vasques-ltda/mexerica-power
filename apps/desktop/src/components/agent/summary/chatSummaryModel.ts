@@ -7,7 +7,7 @@ import type { AgentConversation } from '../../../api/agent-types.ts'
 import type { SessionResource } from '../../../api/session-resource-types.ts'
 import type { ChangesFilter, SubAgentsFilter } from '../../../lib/chatSummaryPanel.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
-import type { SubAgentState } from '../../../lib/subAgentState.ts'
+import type { WorkStatus } from '../../../mexerica/work-tree/workStatus.ts'
 import type { FileTransferGroup } from '../../../types/app-misc.ts'
 import type { ChangeStatus } from '../../sidebar/sessionResourcePresentation.ts'
 
@@ -130,16 +130,20 @@ export function filterChanges(
   )
 }
 
-export type SubAgent = { conversation: AgentConversation; state: SubAgentState }
+export type SubAgent = { conversation: AgentConversation; state: WorkStatus }
 
 /** Each thread with its state, from the states the lists published. */
 export function subAgentsOf(
   threads: readonly AgentConversation[],
   runtimeStates: ReadonlyMap<string, RuntimeExecution>,
+  stateOf: (
+    conversation: AgentConversation,
+    runtimeState: RuntimeExecution | undefined,
+  ) => WorkStatus = subAgentState,
 ): SubAgent[] {
   return threads.map((conversation) => ({
     conversation,
-    state: subAgentState(conversation, runtimeStates.get(conversation.sessionId)),
+    state: stateOf(conversation, runtimeStates.get(conversation.sessionId)),
   }))
 }
 
@@ -147,7 +151,7 @@ type SubAgentStatus = Exclude<SubAgentsFilter, 'all'>
 
 const SUB_AGENT_STATUS_ORDER: readonly SubAgentStatus[] = ['active', 'done']
 
-/** Asking or running is active; the filter tells those apart from finished ones. */
+/** Anything not proven finished stays under Active. */
 function subAgentStatus({ state }: SubAgent): SubAgentStatus {
   return state === 'done' ? 'done' : 'active'
 }

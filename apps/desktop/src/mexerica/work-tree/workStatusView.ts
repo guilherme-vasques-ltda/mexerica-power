@@ -1,0 +1,25 @@
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleHelp,
+  Clock,
+  LoaderCircle,
+  OctagonPause,
+} from 'lucide-react'
+
+import { t } from '../../i18n'
+
+import type { WorkStatus } from './workStatus'
+
+export const STATUSES = {
+  waiting: { Icon: CircleHelp, tone: 'text-warning', label: () => t('Waiting for you') },
+  running: { Icon: LoaderCircle, tone: 'text-success', label: () => t('Running') },
+  failed: { Icon: CircleAlert, tone: 'text-error', label: () => t('Failed') },
+  paused: { Icon: Clock, tone: 'text-tertiary', label: () => t('Waiting') },
+  blocked: { Icon: OctagonPause, tone: 'text-warning', label: () => t('Blocked|work') },
+  done: { Icon: CircleCheck, tone: 'text-tertiary', label: () => t('Done') },
+  unconfirmed: { Icon: CircleDashed, tone: 'text-tertiary', label: () => t('Unconfirmed|work') },
+}
+
+export const workStatusLabel = (status: WorkStatus) => STATUSES[status].label()
