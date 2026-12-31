@@ -5,34 +5,36 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { answerFilesPlace } from '../../../mexerica/decision-answer-files/place'
-import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
-import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { ClosedOptions } from '../../../mexerica/option-images/ClosedOptions'
+import { withRecordedDetails } from '../../../mexerica/option-images/model'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 import { PocketError } from '../../../mexerica/pocket/PocketFacts'
 import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { PocketMore } from '../../../mexerica/pocket/PocketMore'
 import { CardExplain } from '../../../mexerica/question-explain/CardExplain'
-import { returnTime } from '../../../views/inbox/snooze'
-import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { Button } from '../../ui/button'
 import { MessageResponse } from '../MessageResponse'
 
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
-import { AnsweredInChatContext, DecisionAnswersContext } from './decisionAnswers'
+import {
+  AnsweredInChatContext,
+  ClosedOptionDetailsContext,
+  DecisionAnswersContext,
+} from './decisionAnswers'
 import { clickOptions, formQuestions, ownBody } from './decisionFormModel'
 import { DecisionOptions, PILL } from './DecisionOptions'
 import { DecisionTitle } from './DecisionTitle'
 import { DismissReason } from './DismissReason'
 import { matchInputRequest } from './replyTarget'
 import { SelectToAnswer } from './SelectToAnswer'
+import { SnoozeAside } from './SnoozeAside'
 import { useDecisionKeys } from './useDecisionKeys'
 import { useDecisionSubmit as useSubmit } from './useDecisionSubmit'
 
-import type { ConnectCardContextValue } from './connectCardContext'
 import type { DecisionQuestion } from './decisionFormModel'
-import type { CardAnswerState, DecisionCardRef } from './replyTarget'
+import type { CardAnswerState } from './replyTarget'
 
 /**
  * A user decision other than a Connect card: heading with optional source, options
@@ -48,6 +50,7 @@ export function ChoiceCard({
   multiSelect,
   questions,
   files,
+  optionDetails,
   state,
   selectOnly,
 }: {
@@ -63,6 +66,8 @@ export function ChoiceCard({
   questions?: DecisionQuestion[]
   /** Files the agent attached to decide from. */
   files?: string[]
+  /** Mexerica: more about the options, as the call had it. */
+  optionDetails?: DecisionQuestion['optionDetails']
   /** Whether the viewer may answer this question now, and if not, why. */
   state: CardAnswerState
   /** Still open, and only selecting what it names answers it: no option or words, which the server refuses. */
@@ -85,7 +90,12 @@ export function ChoiceCard({
   const typeable = answers && (category !== 'credential' || options.length > 0)
   const open = ctx?.openQuestions ?? []
   const request = matchInputRequest(card, open)
-  const form = formQuestions({ question, options, multiSelect, questions })
+  const closed = useContext(ClosedOptionDetailsContext).get(requestId ?? toolCallId)
+  const form = withRecordedDetails(
+    formQuestions({ question, options, multiSelect, questions, optionDetails }),
+    request ?? closed,
+  )
+  const pictured = form.some((q) => q.optionDetails)
   // One question with one answer is answered by a click, so its keys choose.
   const clicked = clickOptions(form)
   const live = answers && form.some((q) => q.options.length > 0)
@@ -138,9 +148,10 @@ export function ChoiceCard({
                 ? t('Answered: {answer}', { answer: recorded })
                 : t('Answer sent')}
         </PocketLine>
-        {said && (
+        {(said || pictured) && (
           <PocketMore>
             <DecisionBody text={said} full />
+            <ClosedOptions questions={form} chosen={recorded} />
           </PocketMore>
         )}
       </div>
@@ -207,26 +218,6 @@ export function ChoiceCard({
         </div>
       )}
     </PocketCard>
-  )
-}
-
-/** Snooze menu, or when it comes back and Unsnooze if already snoozed. */
-function SnoozeAside({ ctx, card }: { ctx: ConnectCardContextValue; card: DecisionCardRef }) {
-  useClockPresentation()
-  const open = ctx.openQuestions && matchInputRequest(card, ctx.openQuestions)
-  const until = open ? snoozedUntil(open) : undefined
-
-  if (!until) return <SnoozeMenu className={PILL} onSnooze={(time) => ctx.snooze?.(card, time)} />
-
-  return (
-    <span data-card-snoozed="" className="flex items-center gap-2 text-[12px] text-tertiary">
-      <time dateTime={until}>{t('Snoozed until {time}', { time: returnTime(until) })}</time>
-      {ctx.unsnooze && (
-        <Button variant="secondary" size="sm" className={PILL} onClick={() => ctx.unsnooze?.(card)}>
-          {t('Unsnooze')}
-        </Button>
-      )}
-    </span>
   )
 }
 

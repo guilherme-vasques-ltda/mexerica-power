@@ -161,6 +161,7 @@ export async function runOpenConversation(
       nextPrompt: detail.nextPrompt,
       waitingAnswers: detail.waitingAnswers,
       answeredInChat: detail.answeredInChat,
+      closedOptionDetails: detail.closedOptionDetails,
       approvalCards: detail.approvalCards,
       openedAt: Date.now(),
     }

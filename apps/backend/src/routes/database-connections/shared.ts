@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError } from 'mongodb'
 
-import { accessView, normalizeAccessInput } from '@/lib/byos/access'
+import { accessView, canUseAllowList, normalizeAccessInput } from '@/lib/byos/access'
 import {
   canAccessDatabaseConnection,
   databaseAgentPolicyAllows,
@@ -11,6 +12,7 @@ import { decryptDatabaseCredential } from '@/lib/database-credentials'
 import { resolveDatabaseNetwork, savedNetwork } from '@/lib/database-network'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import { bindingAccessPrincipals } from '@/middleware/auth/binding-access'
 import { databaseConnections } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -20,7 +22,7 @@ import type {
   DatabaseConnectionAccess,
   DatabaseConnectionHealth,
 } from '@/models'
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 
 export type ConnectionVariables = TeamAuthVariables & { databaseConnection: DatabaseConnection }
 
@@ -44,6 +46,24 @@ type ConversationDatabaseContext = {
   get(key: 'conversationAgent'): { sessionId: string } | undefined
 }
 
+/** What the Agent reads, so it can tell the person why and what to do. */
+export const DATABASE_LIST_REASON =
+  'This database is limited to a list of people, and the owner of this conversation is not on it. ' +
+  'Tell the person, and what they can do: continue in a conversation of their own, or ask an ' +
+  'Administrator to add the owner to the list of people who can use this database.'
+
+/**
+ * The caller answers to `canUseConnection`. In a conversation, what is read
+ * also reaches its owner, so everyone else it acts for must be on the list.
+ */
+export function conversationPeopleMayUse(c: unknown, connection: DatabaseConnection): boolean {
+  const context = c as Context<{ Variables: TeamAuthVariables }>
+
+  return bindingAccessPrincipals(context).every(
+    (id) => id === context.get('userId') || canUseAllowList(connection.access.memberAllowList, id),
+  )
+}
+
 export function conversationDatabaseAllowed(
   c: unknown,
   connection: DatabaseConnection,
@@ -54,6 +74,7 @@ export function conversationDatabaseAllowed(
   if (!agent) return true
 
   return (
+    conversationPeopleMayUse(c, connection) &&
     connection.engine === 'mongodb' &&
     databaseAgentPolicyAllows(connection.access.agentPolicy, operation)
   )
@@ -65,6 +86,8 @@ export function requireConversationDatabasePolicy(
   operation: 'metadata' | 'query',
 ): void {
   if (conversationDatabaseAllowed(c, connection, operation)) return
+  if (!conversationPeopleMayUse(c, connection))
+    throw new AppError(403, 'database_connection_access_denied', DATABASE_LIST_REASON)
 
   throw new AppError(
     403,

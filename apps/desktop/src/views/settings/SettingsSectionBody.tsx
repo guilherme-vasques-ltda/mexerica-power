@@ -1,8 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { AgentCredentialsCard } from '../../mexerica/agent-credentials/AgentCredentialsCard'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
-import { ChatSettingsShortcut } from '../../mexerica/chat-ui/ChatSettingsShortcut'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
 import { OutsideCheckSection } from '../../mexerica/outside-check/OutsideCheckSection'
@@ -10,7 +8,10 @@ import { ImageSettingsSection } from '../../mexerica/images/ImageSettingsSection
 import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsPage } from '../../mexerica/device-apps/DeviceAppsPage'
-import { SpecialistPilotSetting } from '../../mexerica/specialist-choice/SpecialistPilotSetting'
+import { AppearanceOptions } from '../../mexerica/settings/AppearanceOptions'
+import { MoreOptions } from '../../mexerica/settings/MoreOptions'
+import { TimeFormatPreference } from '../../mexerica/settings/TimeFormatPreference'
+import { ServiceKeysSection } from '../../mexerica/service-keys/ServiceKeysSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
@@ -61,6 +62,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.authentication': ({ user, onSignOut }) => (
     <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
+  'account.keys': ({ user, team }) => <ServiceKeysSection userId={user.id} team={team} />,
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
   'account.voice': ({ user, team, onOpenBotsFromVoice, voiceCardRef }) => (
     <VoiceSettingsSection
@@ -77,8 +79,15 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.images': ({ user, team }) => <ImageSettingsSection userId={user.id} teamId={team?.id} />,
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
-      <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />
-      {team && <SpecialistPilotSetting teamId={team.id} userId={user.id} />}
+      <TimeFormatPreference />
+      <MoreOptions>
+        <AppearanceOptions
+          teamId={team?.id}
+          teamName={team?.name}
+          userId={user.id}
+          onSelect={onSelect}
+        />
+      </MoreOptions>
     </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
@@ -87,9 +96,10 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'device.localExec': ({ team, onOpenConversation }) => (
     <>
       <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
-      <AgentCredentialsCard />
-      <NativeControlSection />
-      <MoveFilesPreference />
+      <MoreOptions>
+        <NativeControlSection />
+        <MoveFilesPreference />
+      </MoreOptions>
     </>
   ),
 }

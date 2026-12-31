@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
@@ -71,6 +72,9 @@ export function deviceMetricsRuntimeId(userId: string, deviceId: string): string
   return localRuntimeId({ userId, deviceId, provider: 'claude-code' })
 }
 
+/** The interval this process last wrote for each computer. */
+const writtenBuckets = new Map<string, number>()
+
 /** Keeps the first report in each sampling interval; the host sends one every few seconds. */
 export function recordDeviceMetricSample(
   userId: string,
@@ -80,6 +84,9 @@ export function recordDeviceMetricSample(
 ): void {
   const runtimeId = deviceMetricsRuntimeId(userId, deviceId)
   const at = sampleBucket(nowMs)
+
+  if (writtenBuckets.get(runtimeId) === at.getTime()) return
+  writtenBuckets.set(runtimeId, at.getTime())
   const sample: Omit<RuntimeMetricSampleDoc, '_id'> = {
     runtimeId,
     at,
@@ -99,6 +106,7 @@ export function recordDeviceMetricSample(
       { upsert: true },
     )
     .catch((err: unknown) => {
+      writtenBuckets.delete(runtimeId) // the next report tries again
       logError('agent.local_runtime.metrics_record_failed', err, { device_id: deviceId })
     })
 }

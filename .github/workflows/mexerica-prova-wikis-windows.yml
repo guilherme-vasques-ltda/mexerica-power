@@ -136,7 +136,7 @@ jobs:
           for name in "Mexerica-$VERSAO-x64.exe" SHA256SUMS.txt; do
             curl --fail --silent --show-error --location --retry 3 --output "$name" "$RELEASES/desktop-v$VERSAO/$name"
           done
-          grep -F " Mexerica-$VERSAO-x64.exe" SHA256SUMS.txt | tr -d '\r' | sha256sum --check --strict
+          tr -d '\r' < SHA256SUMS.txt | awk -v name="Mexerica-$VERSAO-x64.exe" '$2 == name' | sha256sum --check --strict
       - name: Install
         shell: pwsh
         run: |

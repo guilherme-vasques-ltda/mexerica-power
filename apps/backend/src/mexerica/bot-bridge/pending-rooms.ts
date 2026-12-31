@@ -1,6 +1,7 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
+import { allowedOut } from './held-questions'
 import { channelGuard, source } from './store'
 import { canFetch } from './turn-deadline'
 
@@ -12,11 +13,15 @@ export async function pendingRooms(scope: Scope, binding: Link) {
   const link = await source(scope, binding._id)
 
   if (!link || link.bearer !== binding.bearer) return []
+  const waiting = await allowedOut(
+    scope,
+    link.turns.filter((turn) => canFetch(turn, link.mongoNow)),
+  )
   const rooms: string[] = []
 
   for (const { kind, channel, epoch, paused } of link.grants) {
     if (kind !== 'room' || paused) continue
-    if (!link.turns.some((turn) => turn.epoch === epoch && canFetch(turn, link.mongoNow))) continue
+    if (!waiting.some((turn) => turn.epoch === epoch)) continue
     try {
       const guard = await channelGuard(scope, channel)
 

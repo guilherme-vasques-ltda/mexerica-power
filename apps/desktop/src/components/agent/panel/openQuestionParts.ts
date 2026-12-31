@@ -1,10 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import {
-  decisionRequestId,
-  parseChoiceRequest,
-  parseConnectRequest,
-  parseSecretRequest,
-} from './connectCardModel.ts'
+import { parseChoiceRequest } from './choiceRequest.ts'
+import { decisionRequestId, parseConnectRequest, parseSecretRequest } from './connectCardModel.ts'
 import { matchInputRequest } from './replyTarget.ts'
 import { isDecisionCardPart, isDecisionFailed } from './toolRuns.ts'
 
@@ -46,6 +42,7 @@ export function questionPart(question: ReplyQuestion): ToolPart {
       ...(question.multiSelect ? { multiSelect: true } : {}),
       ...(question.questions ? { questions: question.questions } : {}),
       ...(question.files ? { files: question.files } : {}),
+      ...(question.optionDetails ? { optionDetails: question.optionDetails } : {}),
       ...(question.secretName ? { secretName: question.secretName } : {}),
       ...(question.secretDestination ? { secretDestination: question.secretDestination } : {}),
       ...(question.fields ? { fields: question.fields, site: question.site } : {}),

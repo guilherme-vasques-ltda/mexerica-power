@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { ThemeProvider } from '../../src/hooks/ThemeProvider'
 import { CurrentUserContext } from '../../src/hooks/useCurrentUser'
 import { useSettingsRequests } from '../../src/mexerica/settings-link/openSettings'
 import { SettingsPage } from '../../src/views/SettingsPage'
@@ -11,7 +12,12 @@ const noop = () => undefined
 
 export function SettingsJourney({ entryPoint }: { entryPoint: string }) {
   const [entry, setEntry] = useState({
-    section: entryPoint === 'bots' ? 'bots.list' : 'account.voice',
+    // A section's own key (such as page.ai) opens on it.
+    section: entryPoint.includes('.')
+      ? entryPoint
+      : entryPoint === 'bots'
+        ? 'bots.list'
+        : 'account.voice',
     n: 0,
   })
   const [active, setActive] = useState(true)
@@ -27,17 +33,19 @@ export function SettingsJourney({ entryPoint }: { entryPoint: string }) {
 
   return (
     <CurrentUserContext.Provider value={user}>
-      <SettingsPage
-        key={entry.n}
-        initialSection={entry.section}
-        user={user}
-        team={team}
-        onClose={() => setActive(false)}
-        onUserUpdated={noop}
-        onTeamUpdated={noop}
-        onTeamRemoved={noop}
-        onSignOut={noop}
-      />
+      <ThemeProvider>
+        <SettingsPage
+          key={entry.n}
+          initialSection={entry.section}
+          user={user}
+          team={team}
+          onClose={() => setActive(false)}
+          onUserUpdated={noop}
+          onTeamUpdated={noop}
+          onTeamRemoved={noop}
+          onSignOut={noop}
+        />
+      </ThemeProvider>
     </CurrentUserContext.Provider>
   )
 }

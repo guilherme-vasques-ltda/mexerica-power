@@ -1,4 +1,4 @@
-import { Loader2, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
+import { ChevronRight, Loader2, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { parseAtlasError } from '../../../api/errors'
@@ -41,9 +41,12 @@ function tellEnded(state: CallState, place: (request: RelayCallRequest) => unkno
 export function LiveCallBar({
   sessionId,
   place,
+  onOpen,
 }: {
   sessionId: string
   place: (request: RelayCallRequest) => unknown
+  /** Away from the calling conversation: its name leads back to it. */
+  onOpen?: () => void
 }) {
   const state = useLiveCallState()
   const mine = state?.sessionId === sessionId ? state : null
@@ -71,8 +74,25 @@ export function LiveCallBar({
         )}
       </span>
       <div className="min-w-0 flex-1">
-        {mine.destination && (
-          <div className="truncate text-[13px] text-main">{mine.destination}</div>
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="flex max-w-full items-center gap-0.5 rounded text-left text-[13px] text-main hover:underline"
+            title={t('Open conversation')}
+            aria-label={
+              mine.destination
+                ? `${t('Open conversation')}: ${mine.destination}`
+                : t('Open conversation')
+            }
+          >
+            <span className="truncate">{mine.destination ?? t('Open conversation')}</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-secondary rtl:rotate-180" />
+          </button>
+        ) : (
+          mine.destination && (
+            <div className="truncate text-[13px] text-main">{mine.destination}</div>
+          )
         )}
         <div className="truncate text-xs text-secondary">{statusText(mine)}</div>
       </div>

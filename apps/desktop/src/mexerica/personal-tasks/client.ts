@@ -27,6 +27,7 @@ const known: Feature[] = [
   'details',
   'repeat',
   'archive',
+  'weekPlan',
   'blocks',
   'completionNotices',
   'meetingTasks',
