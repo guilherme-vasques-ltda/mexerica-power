@@ -193,7 +193,7 @@ export const VisualListItem = memo(function VisualListItem(props: Props) {
           label={
             item.box
               ? t('Remove checkbox from item {n}', { n: number })
-              : t('Turn item {n} into a task', { n: number })
+              : t('Add a checkbox to item {n}', { n: number })
           }
           disabled={locked || !safe}
           icon={<ListTodo />}

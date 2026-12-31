@@ -253,7 +253,7 @@ test('a mixed document shows fields with names and the rest as the preview does'
 test('checking a task and turning an item into one and back', async () => {
   await open('- [ ] pay\n- call')
   await act(async () => named('pay').click())
-  await click('Turn item 2 into a task')
+  await click('Add a checkbox to item 2')
   assert.equal(named('call').getAttribute('aria-checked'), 'false')
   await click('Remove checkbox from item 1')
   assert.equal(await source(), '- pay\n- [ ] call')
@@ -370,7 +370,7 @@ test('the toolbar inserts after the block in focus, else at the end', async () =
   await click('Table')
   assert.equal(focusedName(), 'Column 1 name')
   await focus(named('Item 1'))
-  await click('Task list')
+  await click('Checklist')
   assert.equal(focusedName(), 'Item 1')
   assert.equal(
     await source(),
