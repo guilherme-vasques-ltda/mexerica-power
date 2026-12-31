@@ -21,3 +21,10 @@ export const vaultStatusQuery = (userId: string) =>
 /** The item names; values are read one at a time when asked for. */
 export const vaultItemsQuery = (userId: string) =>
   queryOptions({ queryKey: queryKeys.vaultItems(userId), queryFn: () => api.vaultItems() })
+
+/** The devices confirmed on this one. */
+export const confirmedDevicesQuery = (userId: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.vault(userId), 'confirmed'],
+    queryFn: () => window.api.vaultConfirmedDevices(),
+  })

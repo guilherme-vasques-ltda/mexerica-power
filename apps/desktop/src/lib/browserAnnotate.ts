@@ -9,7 +9,10 @@ export type PickedElement = {
   selector: string
   text: string
   rect: { x: number; y: number; width: number; height: number }
+  drawing?: DrawingArea
 }
+
+export type DrawingArea = { width: number; height: number; scroll?: { x: number; y: number } }
 
 const SELECTOR_LIMIT = 300
 const TEXT_LIMIT = 80
@@ -141,6 +144,24 @@ export function parsePick(raw: unknown): PickedElement | null {
   }
 }
 
+export const SCROLL_SCRIPT = '[window.scrollX, window.scrollY]'
+const SCROLL_LIMIT = 10_000_000
+
+export function parseScroll(raw: unknown): DrawingArea['scroll'] {
+  if (!Array.isArray(raw) || raw.length !== 2) return undefined
+  const [x, y] = raw.map((n: unknown) =>
+    typeof n === 'number' && Math.abs(n) <= SCROLL_LIMIT ? Math.round(n) : null,
+  )
+
+  return x === null || y === null ? undefined : { x: x!, y: y! }
+}
+
+export function describeDrawing({ width, height, scroll }: DrawingArea): string {
+  const at = scroll ? `, scrolled to ${String(scroll.x)}, ${String(scroll.y)}` : ''
+
+  return `Drawing over the visible area (${String(width)}×${String(height)}${at})`
+}
+
 /**
  * One composer paragraph per comment; the element screenshot travels as an
  * attachment. Ends with two newlines: the editor parks the caret before a lone
@@ -148,8 +169,9 @@ export function parsePick(raw: unknown): PickedElement | null {
  */
 export function formatComment(n: number, url: string, picked: PickedElement, note: string): string {
   const label = picked.text ? ` ("${picked.text}")` : ''
+  const target = picked.drawing ? describeDrawing(picked.drawing) : `\`${picked.selector}\`${label}`
 
-  return `Comment ${String(n)} on ${url} — \`${picked.selector}\`${label}: ${note.trim()}\n\n`
+  return `Comment ${String(n)} on ${url} — ${target}: ${note.trim()}\n\n`
 }
 
 /** Padded capture area around an element, clipped at the page's top-left. */

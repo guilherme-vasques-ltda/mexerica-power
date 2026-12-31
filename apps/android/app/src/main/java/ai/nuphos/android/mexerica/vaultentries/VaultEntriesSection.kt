@@ -1,7 +1,7 @@
 package ai.nuphos.android.mexerica.vaultentries
 
 import ai.nuphos.android.R
-import ai.nuphos.android.data.VaultDevice
+import ai.nuphos.android.data.VaultItemSummary
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -13,11 +13,8 @@ import android.os.PersistableBundle
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -43,21 +40,21 @@ private const val CLIPBOARD_MS = 30_000L
 private const val CLIP_LABEL = "mexerica-vault-entry"
 
 /**
- * Typed Vault entries (MEP-561) on the phone, shown once the server keeps them: search, filter,
- * an entry with its masked fields revealed one at a time, copy, create, edit and delete, and a
- * document's file picked or saved as a copy. On open and whenever the devices change (one left),
- * the entries a departed device held are sealed again.
+ * What the Vault keeps, in one list by category (MEP-561): the typed entries, once the server keeps
+ * them, and the [items] saved by name for programs, each opened in place by [itemDetail]. An entry
+ * shows its masked fields one at a time, copies, edits and deletes, and saves a document's file as a
+ * copy. On open and whenever the devices change (one left), the entries a departed device held are
+ * sealed again.
  */
 @Composable
-fun VaultEntriesSection(client: EntryClient, deviceIds: List<String>, enabled: Boolean) {
-    val context = LocalContext.current
+fun VaultEntriesSection(client: EntryClient, deviceIds: List<String>, enabled: Boolean, items: List<VaultItemSummary>,
+                        onAddItem: () -> Unit, itemDetail: @Composable (VaultItemSummary) -> Unit) {
     val scope = rememberCoroutineScope()
-    var on by remember { mutableStateOf(false) }
+    var on by remember { mutableStateOf<Boolean?>(null) }
     var documents by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf<List<EntryClient.Summary>?>(null) }
-    var search by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var choosing by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf<FormState?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val failed = stringResource(R.string.mexerica_vault_entries_failed)
@@ -71,68 +68,51 @@ fun VaultEntriesSection(client: EntryClient, deviceIds: List<String>, enabled: B
     suspend fun refresh() { list = client.list() }
 
     LaunchedEffect(Unit) {
-        on = runCatching { client.available() }.getOrDefault(false)
-        documents = on && runCatching { client.documents() }.getOrDefault(false)
+        val kept = runCatching { client.available() }.getOrDefault(false)
+        documents = kept && runCatching { client.documents() }.getOrDefault(false)
+        on = kept
     }
     LaunchedEffect(on, deviceIds) {
-        if (!on) return@LaunchedEffect
+        if (on != true) return@LaunchedEffect
         runCatching { client.rotateLeft() }
         runCatching { refresh() }.onFailure { notice = failed }
     }
-    if (!on) return
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.mexerica_vault_entries_title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        var menu by remember { mutableStateOf(false) }
-        Box {
-            TextButton(onClick = { menu = true }, enabled = enabled) { Text(stringResource(R.string.mexerica_vault_entries_new)) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                EntrySchema.TYPES.filter { it != "document" || documents }.forEach { type ->
-                    DropdownMenuItem(text = { Text(typeLabel(type)) }, onClick = { menu = false; form = FormState(type) })
-                }
-            }
+        Text(stringResource(R.string.vault_intro), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = { if (on == true) choosing = true else onAddItem() }, Modifier.padding(start = 12.dp), enabled = enabled && on != null) {
+            Text(stringResource(R.string.mexerica_vault_add))
         }
     }
-    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(stringResource(R.string.mexerica_vault_entries_search)) })
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(filter == null, { filter = null }, { Text(stringResource(R.string.mexerica_vault_entries_all_types)) })
-        EntrySchema.TYPES.forEach { type -> FilterChip(filter == type, { filter = type }, { Text(typeLabel(type)) }) }
-    }
-    val shown = list.orEmpty().filter { (filter == null || it.type == filter) && (search.isBlank() || it.title?.contains(search.trim(), ignoreCase = true) == true) }
-    when {
-        list == null -> CircularProgressIndicator(Modifier.padding(8.dp))
-        list!!.isEmpty() -> Text(stringResource(R.string.mexerica_vault_entries_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        shown.isEmpty() -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.mexerica_vault_entries_no_match), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { search = ""; filter = null }) { Text(stringResource(R.string.mexerica_vault_entries_clear)) }
-        }
-        else -> Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            Column(Modifier.fillMaxWidth()) {
-                shown.forEachIndexed { index, entry ->
-                    if (index > 0) HorizontalDivider()
-                    Column(Modifier.fillMaxWidth().clickable(enabled = entry.type != null) {
-                        selected = if (selected == entry.id) null else entry.id
-                    }.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text(entry.title ?: stringResource(R.string.mexerica_vault_entries_unavailable), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(entry.type?.let { typeLabel(it) } ?: stringResource(R.string.mexerica_vault_entries_unavailable_body),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (selected == entry.id) EntryDetail(client, entry, enabled,
-                        onEdit = { opened -> form = FormState(opened.entry.type, entry.id, opened) },
-                        onDeleted = { selected = null; run { refresh() } },
-                        onFailed = { notice = failed })
-                }
-            }
+    val entries = list.orEmpty()
+    val lines = entries.map { entry ->
+        VaultLine(entry.id, entry.title ?: stringResource(R.string.mexerica_vault_entries_unavailable),
+            entry.type?.let { typeLabel(it) } ?: stringResource(R.string.mexerica_vault_entries_unavailable_body), entry.type?.let(VaultCategory::of))
+    } + items.map { VaultLine(ITEM + it.name, it.name, stringResource(R.string.mexerica_vault_used_by_programs), VaultCategory.Keys) }
+    if (on == null || on == true && list == null && notice == null) CircularProgressIndicator(Modifier.padding(8.dp))
+    else if (lines.isEmpty() && notice == null) Text(stringResource(R.string.vault_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (lines.isNotEmpty()) VaultList(lines, selected, { selected = it }) { line ->
+        items.firstOrNull { ITEM + it.name == line.id }?.let { itemDetail(it) }
+        entries.firstOrNull { it.id == line.id }?.let { entry ->
+            EntryDetail(client, entry, enabled,
+                onEdit = { opened -> form = FormState(opened.entry.type, entry.id, opened) },
+                onDeleted = { selected = null; run { refresh() } },
+                onFailed = { notice = failed })
         }
     }
     notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (choosing) VaultCategoryPicker(VaultCategory.entries.filter { it != VaultCategory.Documents || documents },
+        onPick = { choosing = false; form = FormState(it.types.first()) }, onDismiss = { choosing = false })
     form?.let { state ->
-        EntryFormDialog(client, state, onDismiss = { form = null }, onSaved = { id ->
-            form = null; selected = id; run { refresh() }
-        })
+        key(state.type) {
+            EntryFormDialog(client, state, onType = { form = FormState(it) }, onProgramKey = { form = null; onAddItem() },
+                onDismiss = { form = null }, onSaved = { id -> form = null; selected = id; run { refresh() } })
+        }
     }
 }
+
+/** Keeps the line of a named item apart from an entry's id. */
+private const val ITEM = "item:"
 
 /** What the form edits: a new entry of [type], or [opened] as read for an edit. */
 private data class FormState(val type: String, val id: String? = null, val opened: EntryClient.Opened? = null)
@@ -222,7 +202,8 @@ private fun EntryDetail(client: EntryClient, summary: EntryClient.Summary, enabl
 }
 
 @Composable
-private fun EntryFormDialog(client: EntryClient, state: FormState, onDismiss: () -> Unit, onSaved: (String) -> Unit) {
+private fun EntryFormDialog(client: EntryClient, state: FormState, onType: (String) -> Unit, onProgramKey: () -> Unit,
+                            onDismiss: () -> Unit, onSaved: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val old = state.opened?.entry
@@ -249,6 +230,7 @@ private fun EntryFormDialog(client: EntryClient, state: FormState, onDismiss: ()
         title = { Text(if (state.opened == null) stringResource(R.string.mexerica_vault_entries_new_type, typeLabel(state.type)) else stringResource(R.string.vault_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.opened == null) KindChoice(state.type, onType, onProgramKey)
                 OutlinedTextField(title, { title = it }, singleLine = true, label = { Text(fieldLabel("title")) },
                     isError = "title" in errors, supportingText = { Text(errors["title"] ?: stringResource(R.string.mexerica_vault_entries_title_hint)) })
                 if (state.type != "note") OutlinedTextField(alias, { alias = it }, singleLine = true, label = { Text(fieldLabel("alias")) },
@@ -304,6 +286,21 @@ private fun EntryFormDialog(client: EntryClient, state: FormState, onDismiss: ()
         }) { Text(stringResource(R.string.vault_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Passwords and keys come in two kinds, picked above the fields of a new one. */
+@Composable
+private fun KindChoice(type: String, onType: (String) -> Unit, onProgramKey: () -> Unit) {
+    if (type != "site" && type != "login" && type != "api_key") return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (type == "api_key") {
+            FilterChip(true, {}, { Text(stringResource(R.string.mexerica_vault_for_agents)) })
+            FilterChip(false, onProgramKey, { Text(stringResource(R.string.mexerica_vault_for_programs)) })
+        } else {
+            FilterChip(type == "site", { onType("site") }, { Text(fieldLabel("site")) })
+            FilterChip(type == "login", { onType("login") }, { Text(stringResource(R.string.mexerica_vault_app_or_device)) })
+        }
+    }
 }
 
 private fun displayName(context: Context, uri: Uri): String =

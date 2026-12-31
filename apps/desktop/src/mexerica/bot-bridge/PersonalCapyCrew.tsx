@@ -5,10 +5,15 @@ import { useEffect, useState } from 'react'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
+import { useCapyHealth } from './personal-capy-health'
+import { captainNeedsYou, rowMark } from './personal-capy-needs-you'
 import { statusText, useCapy, useCapyPages } from './personal-capy-queries'
+import { NeedsYouMark } from './PersonalCapyNeedsYou'
 import { CapyAvatar, PageActions, QueryState } from './PersonalCapyStates'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
+import type { CapyHealth } from './personal-capy-health'
+import type { RowMark } from './personal-capy-needs-you'
 import type { Captain, Front, Scope, Status } from './personal-capy-queries'
 import type { ReactNode } from 'react'
 
@@ -38,7 +43,8 @@ function StatusMark({ status }: { status: Status }) {
 
 const rowClass = 'flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-1 text-start'
 // The whole title and the state in words, for a pointer or the keyboard; the row only clips it.
-const hint = (title: string, status: Status) => `${title} · ${statusText(status)}`
+const hint = (title: string, status: Status, needs?: string) =>
+  [title, statusText(status), needs].filter(Boolean).join(' · ')
 
 /**
  * One line that opens what is under it. `expandable` is unknown until the children were read;
@@ -48,11 +54,14 @@ function Disclosure({
   title,
   status,
   lead,
+  mark,
   expandable,
   children,
 }: {
   title: string
   status: Status
+  /** Takes the place of the state mark when the person has to act. */
+  mark?: RowMark
   lead?: ReactNode
   expandable?: boolean
   children: ReactNode
@@ -62,7 +71,7 @@ function Disclosure({
   return (
     <div>
       <Tooltip
-        content={<bdi className="wrap-anywhere">{hint(title, status)}</bdi>}
+        content={<bdi className="wrap-anywhere">{hint(title, status, mark?.hint)}</bdi>}
         trigger={
           <button
             type="button"
@@ -89,7 +98,11 @@ function Disclosure({
         </span>
         {lead}
         <bdi className="min-w-0 flex-1 truncate">{title}</bdi>
-        <StatusMark status={status} />
+        {mark ? (
+          <NeedsYouMark {...mark} label={`${mark.label} · ${statusText(status)}`} />
+        ) : (
+          <StatusMark status={status} />
+        )}
       </Tooltip>
       {open && <div className="ms-2.5 border-s border-line-control ps-2">{children}</div>}
     </div>
@@ -100,15 +113,19 @@ export function CapyCrew({
   scope,
   captain,
   revision,
+  health,
 }: {
   scope: Scope
   captain: Captain
   revision: string
+  /** Of the read the captain came from. */
+  health: CapyHealth
 }) {
   return (
     <Disclosure
       title={captain.name || 'Capy'}
       status={captain.status}
+      mark={rowMark(captainNeedsYou(captain), health)}
       lead={<CapyAvatar face={captain.face} />}
       expandable
     >
@@ -125,6 +142,7 @@ type CrewProps = { scope: Scope; target: CapyTarget }
 function CrewList({ scope, target }: CrewProps) {
   const op = { kind: 'capy-crew', ...target } as const
   const crew = useCapy<{ items: Front[]; more: boolean }>(scope, op)
+  const health = useCapyHealth(scope, op)
 
   if (!crew.isSuccess) return <QueryState query={crew} scope={scope} op={op} />
 
@@ -134,7 +152,7 @@ function CrewList({ scope, target }: CrewProps) {
         <p className="py-2 text-[12px] text-secondary">{t('No tasks to show.')}</p>
       )}
       {crew.data.items.map((front) => (
-        <Task key={front.id} scope={scope} target={target} front={front} />
+        <Task key={front.id} scope={scope} target={target} front={front} health={health} />
       ))}
       {crew.data.more && (
         <p className="text-[12px] text-secondary">{t('Continue in Capy to see all tasks.')}</p>
@@ -143,7 +161,7 @@ function CrewList({ scope, target }: CrewProps) {
   )
 }
 
-function Task({ scope, target, front }: CrewProps & { front: Front }) {
+function Task({ scope, target, front, health }: CrewProps & { front: Front; health: CapyHealth }) {
   // The crew list does not count subagents, and reading them ahead would cost a query per row.
   const [expandable, setExpandable] = useState<boolean>()
 
@@ -151,6 +169,7 @@ function Task({ scope, target, front }: CrewProps & { front: Front }) {
     <Disclosure
       title={front.title || t('Untitled task')}
       status={front.status}
+      mark={rowMark(front.needsYou ? t('Needs you') : undefined, health)}
       expandable={expandable}
     >
       <Subagents scope={scope} target={target} thread={front.id} found={setExpandable} />

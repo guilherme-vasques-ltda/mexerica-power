@@ -9,7 +9,7 @@ import { withSession } from './session'
 import { authorize, SyncStop } from './sync-gate'
 import { syncText } from './sync-copy'
 import { taskLinks } from './sync-store'
-import { issueOfRow, titledByMessage, trabalhoFilter } from './sync-trabalho'
+import { chosenTitle, issueOfRow, trabalhoFilter } from './sync-trabalho'
 import { syncId } from './sync-write'
 
 import type { Ready } from './sync-gate'
@@ -126,10 +126,10 @@ export async function issueFor({ task, ready, language, now, fetch }: Wanted) {
 
   if (!link.sync.createIssue || older || automated(ready) || (await delegated(row)))
     return none(IDLE)
-  const waiting = titledByMessage(row) || !row.title.trim()
+  const chosen = chosenTitle(row)
 
-  if (waiting && now.getTime() - row.createdAt.getTime() < TITLE_WAIT_MS) return none(60_000)
-  const title = waiting ? syncText(language, 'title') : row.title
+  if (!chosen && now.getTime() - row.createdAt.getTime() < TITLE_WAIT_MS) return none(60_000)
+  const title = chosen || syncText(language, 'title')
   const issueId = await create(task, title, fetch)
 
   await save(task, issueId ? { issueId, choose: false } : { choose: true })
