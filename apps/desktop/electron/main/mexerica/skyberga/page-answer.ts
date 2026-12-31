@@ -108,7 +108,7 @@ export async function answeredBy(
 
         const yes = !!after && pageAnswered(before, after, typed)
 
-        console.log(`BENCH_ANSWER ${JSON.stringify({ at: Date.now(), yes, window: after?.screen.controls.length, more: after?.screen.more, was: before.pageTexts?.length, page: after?.pageTexts?.length, site: before.window.site === after?.window.site, tab: !!after && otherTab(before.tab, after.tab) })}`)
+        console.log(`BENCH_ANSWER ${JSON.stringify({ at: Date.now(), yes, window: after?.screen.controls.length, more: after?.screen.more, was: before.pageTexts?.length, page: after?.pageTexts?.length, site: before.window.site === after?.window.site, same: !!after && sameTabLoaded(before, after), names: [before.tabNames?.length, after?.tabNames?.length], tabs: [before.tab?.split(':').slice(-2), after?.tab?.split(':').slice(-2)] })}`)
 
         return yes ? true : null
       },

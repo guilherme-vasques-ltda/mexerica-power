@@ -193,7 +193,7 @@ try {
       doubts: batches.flatMap(({ log }, batch) => log.flatMap((step, index) => step.status === 'done' ? [] : [{ batch, index, ...step }])),
       shown,
       answers: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
-        const found = /BENCH_ANSWER (\{.*?\})/.exec(line)?.[1]
+        const found = /BENCH_ANSWER (\{.*\})/.exec(line)?.[1]
         const seen = found ? JSON.parse(found) : null
         return seen && seen.at >= began ? [seen] : []
       }),
