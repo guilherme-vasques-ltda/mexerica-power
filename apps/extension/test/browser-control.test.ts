@@ -150,7 +150,7 @@ type Snapshot = {
   changes?: PageChanges
 }
 
-describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
+function registerChromeTests(restartOnly: boolean) {
   const folder = mkdtempSync(join(tmpdir(), 'mexerica-extension-'))
   const pending = new Map<number, (reply: Reply) => void>()
   let server: ReturnType<typeof Bun.serve>
@@ -406,6 +406,12 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     inExtension<number>(
       `return (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id`,
     )
+
+  if (restartOnly) {
+    registerRestartCases()
+
+    return
+  }
 
   test('without the yes, the tabs of the person stay out of reach', async () => {
     await setAccess(false)
@@ -1278,11 +1284,11 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
   }, 20_000)
 
   /** The first step showed on the page and the wait after it began. */
-  const underway = async () => {
+  const underway = async (tabId = back) => {
     for (;;) {
       const text = await inExtension<string>(`
         const [{ result }] = await chrome.scripting.executeScript({
-          target: { tabId: ${back} }, func: () => document.querySelector('#out')?.textContent ?? '' });
+          target: { tabId: ${tabId} }, func: () => document.querySelector('#out')?.textContent ?? '' });
         return result;`)
 
       if (text === 'Late') break
@@ -1311,6 +1317,80 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(stopped.page).toBeUndefined()
     expect(await attachedTabs()).not.toContain(back)
     expect((await look(back)).textExcerpt).not.toContain('Saved')
+  }, 20_000)
+
+  for (const end of ['cancel', 'switch'] as const) {
+    test(`a running batch lets go of its tab after ${end}`, async () => {
+      await setAccess(true)
+      await fresh()
+      const { elements } = await look(back)
+      const actions = [
+        {
+          kind: 'click',
+          target: { ref: elements.find(({ text }) => text.startsWith('Slow'))!.ref },
+        },
+        { kind: 'wait', ms: 10_000 },
+      ]
+
+      await inExtension(`
+        port.postMessage({type:'execute-call',call:{callId:'ended-${end}',sessionId:'fixture',
+          agentName:'Bot',op:'act_batch',params:${JSON.stringify({ tabId: back, actions })}}});`)
+      await underway()
+      expect(await attachedTabs()).toContain(back)
+      await inExtension(
+        end === 'cancel'
+          ? "port.postMessage({type:'cancel-call',callId:'ended-cancel'})"
+          : "port.postMessage({type:'panel-prefs',sessionKey:'another',driverMode:'auto',backgroundMode:'tab-group'})",
+      )
+      const until = Date.now() + 3000
+
+      while ((await attachedTabs()).includes(back) && Date.now() < until) await Bun.sleep(20)
+      expect(await attachedTabs()).not.toContain(back)
+      await inExtension(
+        "port.postMessage({type:'panel-prefs',sessionKey:'s',driverMode:'auto',backgroundMode:'tab-group'})",
+      )
+    }, 20_000)
+  }
+
+  test('stopping a running batch keeps a shared debugger for the other conversation', async () => {
+    await setAccess(true)
+    const shared = await inExtension<number>(
+      `return (await chrome.tabs.create({url:${JSON.stringify(server.url)}, active:false})).id`,
+    )
+
+    try {
+      await fresh(shared)
+      const ready = await inExtension<boolean>(`
+        globalThis.sharedPanel = chrome.runtime.connect({name:'mexerica-panel'});
+        sharedPanel.postMessage({type:'panel-init',tabId:${front},sessionKey:'sharing',
+          sessionTitle:'Fixture',driverMode:'auto',backgroundMode:'tab-group'});
+        return new Promise(resolve => {
+          const callId = crypto.randomUUID();
+          sharedPanel.onMessage.addListener(m => {if (m.type === 'call-result' && m.callId === callId) resolve(m.result.ok);});
+          sharedPanel.postMessage({type:'execute-call',call:{callId,sessionId:'fixture',agentName:'Fixture',
+            op:'devtools',params:{tabId:${shared}}}});
+        });`)
+
+      expect(ready).toBe(true)
+      const running = batch(
+        [
+          ['Slow', {}],
+          [null, { kind: 'wait', ms: 10_000 }],
+          ['Save', {}],
+        ],
+        shared,
+      )
+
+      await underway(shared)
+      await inExtension("port.postMessage({type:'stop-session'})")
+      expect(await running).toMatchObject({ status: 'stopped', reason: 'person' })
+      expect(await attachedTabs()).toContain(shared)
+      expect(await activeTab()).toBe(front)
+    } finally {
+      await inExtension(
+        `globalThis.sharedPanel?.disconnect(); await chrome.tabs.remove(${shared});`,
+      )
+    }
   }, 20_000)
 
   test('a stop reaches a batch after the conversation in the panel changed', async () => {
@@ -1845,4 +1925,117 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     expect(await attachedTabs()).not.toContain(back)
   })
-})
+
+  function registerRestartCases() {
+    for (const finish of ['stop-session', 'stop-all', 'revoke', 'switch', 'close-panel'] as const) {
+      test(`${finish} after a worker restart releases only the intended debugger sessions`, async () => {
+        const borrowedUrl = `${server.url}?borrowed=${finish}`
+        const [borrowed, other] = await inExtension<[number, number]>(`
+        await chrome.storage.local.set({'mexerica.settings':{browserAccess:true,language:'en'}});
+        const tab = async url => (await chrome.tabs.create({url, active:false})).id;
+        return [await tab(${JSON.stringify(borrowedUrl)}), await tab(${JSON.stringify(`${server.url}?other=${finish}`)})];`)
+        const extension = await inExtension<string>('return chrome.runtime.id')
+        const targets = async () =>
+          (
+            await send<{ targetInfos: { targetId: string; type: string; url: string }[] }>(
+              'Target.getTargets',
+            )
+          ).targetInfos
+        const worker = async () =>
+          (await targets()).find(
+            ({ type, url }) =>
+              type === 'service_worker' && url.startsWith(`chrome-extension://${extension}/`),
+          )
+        const bind = (name: 'cleanupPanel' | 'otherPanel', tabId: number, sessionKey: string) =>
+          inExtension(`
+          globalThis[${JSON.stringify(name)}] = chrome.runtime.connect({name:'mexerica-panel'});
+          ${name}.postMessage({type:'panel-init',tabId:${tabId},sessionKey:${JSON.stringify(sessionKey)},
+            sessionTitle:'Fixture',driverMode:'auto',backgroundMode:'tab-group'});`)
+        const read = (name: 'cleanupPanel' | 'otherPanel', tabId: number) =>
+          inExtension<boolean>(`
+          return new Promise(resolve => {
+            const callId = crypto.randomUUID();
+            ${name}.onMessage.addListener(m => {if (m.type === 'call-result' && m.callId === callId) resolve(m.result.ok);});
+            ${name}.postMessage({type:'execute-call',call:{callId,sessionId:'fixture',agentName:'Fixture',op:'devtools',params:{tabId:${tabId}}}});
+          });`)
+        const owns = (tabId: number) =>
+          inExtension<boolean>(`
+          return (await chrome.debugger.sendCommand({tabId:${tabId}}, 'Runtime.evaluate', {
+            expression:'true',returnByValue:true,
+          }).catch(() => null))?.result?.value === true;`)
+        const ownScope = `cleanup-${finish}`
+        const otherScope = `other-${finish}`
+        let outside: string | undefined
+
+        try {
+          await bind('cleanupPanel', front, ownScope)
+          await bind('otherPanel', other, otherScope)
+          expect(await read('cleanupPanel', borrowed)).toBe(true)
+          expect(await read('otherPanel', other)).toBe(true)
+          const target = (await targets()).find(({ url }) => url === borrowedUrl)
+          const old = await worker()
+
+          expect(Boolean(target && old)).toBe(true)
+          outside = (
+            await send<{ sessionId: string }>('Target.attachToTarget', {
+              targetId: target!.targetId,
+              flatten: true,
+            })
+          ).sessionId
+          expect(await owns(borrowed)).toBe(true)
+          expect(await owns(other)).toBe(true)
+          await send('Target.closeTarget', { targetId: old!.targetId })
+          const untilRestart = Date.now() + 3000
+
+          while ((await worker())?.targetId === old!.targetId && Date.now() < untilRestart) {
+            await Bun.sleep(20)
+          }
+          expect((await worker())?.targetId === old!.targetId).toBe(false)
+          await bind('cleanupPanel', front, ownScope)
+          if (finish === 'revoke') {
+            await inExtension(
+              "await chrome.storage.local.set({'mexerica.settings':{browserAccess:false,language:'en'}})",
+            )
+          } else if (finish === 'switch') {
+            await inExtension(
+              "cleanupPanel.postMessage({type:'panel-prefs',sessionKey:'new-scope',driverMode:'auto',backgroundMode:'tab-group'})",
+            )
+          } else if (finish === 'close-panel') {
+            await inExtension('cleanupPanel.disconnect()')
+          } else {
+            await inExtension(`cleanupPanel.postMessage({type:${JSON.stringify(finish)}})`)
+          }
+          const untilStop = Date.now() + 3000
+          const otherStays = finish !== 'stop-all' && finish !== 'revoke'
+
+          while (
+            Date.now() < untilStop &&
+            ((await owns(borrowed)) || (!otherStays && (await owns(other))))
+          ) {
+            await Bun.sleep(20)
+          }
+          expect(await owns(borrowed)).toBe(false)
+          expect(await owns(other)).toBe(otherStays)
+          const external = await send<{ result: { value: boolean } }>(
+            'Runtime.evaluate',
+            { expression: 'true', returnByValue: true },
+            outside,
+          )
+
+          expect(external.result.value).toBe(true)
+          expect(await activeTab()).toBe(front)
+        } finally {
+          if (outside) await send('Target.detachFromTarget', { sessionId: outside }).catch(() => {})
+          await inExtension(`await chrome.tabs.remove([${borrowed}, ${other}]);`)
+        }
+      }, 20_000)
+    }
+  }
+}
+
+describe.skipIf(!chromePath)('the extension working in this Chrome', () =>
+  registerChromeTests(false),
+)
+describe.skipIf(!chromePath)('the extension after a worker restart', () =>
+  registerChromeTests(true),
+)

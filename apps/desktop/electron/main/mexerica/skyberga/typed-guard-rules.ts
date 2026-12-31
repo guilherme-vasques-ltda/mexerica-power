@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export const TYPED_LINE_CAP = 2048
-export const MAX_TRACKED_SCOPES = 64
+export const TYPED_LINE_CAP = 8192
+export const MAX_TRACKED_SCOPES = 256
 
 export const AGENTS = new Set([
   'aider',

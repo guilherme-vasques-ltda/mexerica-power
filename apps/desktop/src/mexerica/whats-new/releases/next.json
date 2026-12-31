@@ -1639,6 +1639,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga can fill longer forms across more open windows.",
+        "pt-BR": "A Skyberga consegue preencher formulários mais longos em mais janelas abertas.",
+        "pt-PT": "A Skyberga consegue preencher formulários mais longos em mais janelas abertas.",
+        "es": "Skyberga puede rellenar formularios más largos en más ventanas abiertas.",
+        "es-AR": "Skyberga puede completar formularios más largos en más ventanas abiertas.",
+        "fr": "Skyberga peut remplir des formulaires plus longs dans davantage de fenêtres ouvertes.",
+        "it": "Skyberga può compilare moduli più lunghi in un maggior numero di finestre aperte.",
+        "de": "Skyberga kann längere Formulare in mehr geöffneten Fenstern ausfüllen.",
+        "pl": "Skyberga może wypełniać dłuższe formularze w większej liczbie otwartych okien.",
+        "ru": "Skyberga может заполнять более длинные формы в большем числе открытых окон.",
+        "uk": "Skyberga може заповнювати довші форми в більшій кількості відкритих вікон.",
+        "id": "Skyberga dapat mengisi formulir yang lebih panjang di lebih banyak jendela terbuka.",
+        "ja": "Skyberga は、より多くのウィンドウで、より長いフォームに入力できます。",
+        "ko": "Skyberga는 더 많은 열린 창에서 더 긴 양식을 채울 수 있습니다.",
+        "zh-CN": "Skyberga 可以在更多已打开的窗口中填写更长的表单。",
+        "zh-TW": "Skyberga 可以在更多已開啟的視窗中填寫更長的表單。",
+        "th": "Skyberga กรอกแบบฟอร์มที่ยาวขึ้นในหน้าต่างที่เปิดอยู่ได้มากขึ้น",
+        "hi": "Skyberga अब ज़्यादा खुली विंडो में लंबे फ़ॉर्म भर सकता है।",
+        "bn": "Skyberga এখন আরও বেশি খোলা উইন্ডোতে দীর্ঘ ফর্ম পূরণ করতে পারে।",
+        "ur": "Skyberga اب زیادہ کھلی ونڈوز میں لمبے فارم بھر سکتا ہے۔",
+        "gn": "Skyberga ikatu omyenyhẽ kuatia jeporurã ipukuvéva hetave ovetã ojepe’ávape."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "The list of computers no longer jumps while it is open. If another computer connects, it appears at the end and the menu you were reading stays open.",
@@ -1667,6 +1693,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "**Full Access** now pauses by itself when something the Agent read carries a hidden order. Write to the Agent again and it comes back. No key needed.",
+        "pt-BR": "O **Acesso total** agora pausa sozinho quando algo que o Agente leu traz uma ordem escondida. Escreva de novo para o Agente e ele volta. Não precisa de chave.",
+        "pt-PT": "O **Acesso total** agora pausa sozinho quando algo que o Agente leu traz uma ordem escondida. Escreva de novo ao Agente e ele volta. Não precisa de chave.",
+        "es": "El **Acceso total** ahora se pausa solo cuando algo que leyó el Agente trae una orden oculta. Escríbele de nuevo al Agente y vuelve. No hace falta ninguna clave.",
+        "es-AR": "El **Acceso total** ahora se pausa solo cuando algo que leyó el Agente trae una orden oculta. Escribile de nuevo al Agente y vuelve. No hace falta ninguna clave.",
+        "fr": "L’**Accès complet** se met maintenant en pause tout seul quand un contenu lu par l’Agent cache un ordre. Écrivez de nouveau à l’Agent et il revient. Aucune clé n’est nécessaire.",
+        "it": "L’**Accesso completo** ora si mette in pausa da solo quando qualcosa letto dall’Agente contiene un ordine nascosto. Scrivi di nuovo all’Agente e torna attivo. Non serve nessuna chiave.",
+        "de": "**Voller Zugriff** pausiert jetzt von selbst, wenn etwas, das der Agent gelesen hat, eine versteckte Anweisung enthält. Schreib dem Agent wieder, dann ist er zurück. Ein Schlüssel ist nicht nötig.",
+        "pl": "**Pełny dostęp** wstrzymuje się teraz sam, gdy coś, co przeczytał Agent, zawiera ukryte polecenie. Napisz do Agenta ponownie, a wróci. Klucz nie jest potrzebny.",
+        "ru": "**Полный доступ** теперь сам приостанавливается, если в том, что прочитал Агент, есть скрытый приказ. Напишите Агенту снова, и доступ вернётся. Ключ не нужен.",
+        "uk": "**Повний доступ** тепер сам призупиняється, якщо в тому, що прочитав Агент, є прихований наказ. Напишіть Агенту знову, і доступ повернеться. Ключ не потрібен.",
+        "id": "**Akses Penuh** kini berhenti sementara dengan sendirinya saat sesuatu yang dibaca Agen memuat perintah tersembunyi. Tulis lagi ke Agen dan akses itu kembali. Tidak perlu kunci.",
+        "ja": "エージェントが読んだものに隠された命令があると、**フルアクセス** が自動で一時停止するようになりました。エージェントにもう一度メッセージを送ると元に戻ります。キーは不要です。",
+        "ko": "에이전트가 읽은 내용에 숨겨진 명령이 있으면 이제 **전체 권한**이 자동으로 일시 중지됩니다. 에이전트에게 다시 메시지를 보내면 돌아옵니다. 키는 필요 없습니다.",
+        "zh-CN": "当智能体读到的内容里藏有命令时，**完全访问** 现在会自动暂停。再次给智能体发消息即可恢复。无需密钥。",
+        "zh-TW": "當智慧體讀到的內容裡藏有命令時，**完整存取** 現在會自動暫停。再次傳訊息給智慧體即可恢復。不需要金鑰。",
+        "th": "**สิทธิ์เต็ม** จะหยุดชั่วคราวเองเมื่อสิ่งที่เอเจนต์อ่านมีคำสั่งซ่อนอยู่ เขียนถึงเอเจนต์อีกครั้งแล้วสิทธิ์จะกลับมา ไม่ต้องใช้คีย์",
+        "hi": "जब एजेंट की पढ़ी किसी चीज़ में छिपा आदेश होता है, तो **पूर्ण प्रवेश** अब अपने आप रुक जाता है। एजेंट को फिर से लिखें और यह लौट आता है। किसी कुंजी की ज़रूरत नहीं।",
+        "bn": "এজেন্ট যা পড়েছে তাতে লুকানো আদেশ থাকলে **সম্পূর্ণ অ্যাক্সেস** এখন নিজে থেকেই থেমে যায়। এজেন্টকে আবার লিখলে তা ফিরে আসে। কোনো কী লাগে না।",
+        "ur": "جب ایجنٹ کی پڑھی ہوئی کسی چیز میں چھپا ہوا حکم ہو تو **مکمل رسائی** اب خود ہی رک جاتی ہے۔ ایجنٹ کو دوبارہ لکھیں تو یہ واپس آ جاتی ہے۔ کسی کلید کی ضرورت نہیں۔",
+        "gn": "**Ojeikepaite** opyta ijehegui ko’ág̃a peteĩ mba’e Agente omoñe’ẽva’ekue oguerekóramo tembiapoukapy ñemi. Ehai jey Agente-pe ha oujey. Natekotevẽi clave."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Update **wacli** on the **Plugins** page: messages that others schedule now show up, and your data is better protected on Windows. If you keep wacli sync running, stop it before updating and start it again afterwards.",
         "pt-BR": "Atualize o **wacli** na página **Plugins**: mensagens que outras pessoas agendam agora aparecem, e seus dados ficam mais protegidos no Windows. Se você deixa a sincronização do wacli ligada, desligue antes de atualizar e ligue de novo depois.",
         "pt-PT": "Atualize o **wacli** na página **Plugins**: as mensagens agendadas por outras pessoas passam a aparecer e os seus dados ficam mais protegidos no Windows. Se mantiver a sincronização do wacli ligada, pare-a antes de atualizar e inicie-a de novo depois.",
@@ -1688,6 +1740,32 @@
         "bn": "**প্লাগইন** পৃষ্ঠায় **wacli** আপডেট করুন: অন্যদের শিডিউল করা বার্তা এখন দেখা যায় এবং Windows-এ আপনার ডেটা আরও সুরক্ষিত থাকে। wacli সিঙ্ক চালু থাকলে আপডেটের আগে বন্ধ করুন এবং পরে আবার চালু করুন।",
         "ur": "**پلگ انز** کے صفحے پر **wacli** کو اپ ڈیٹ کریں: دوسروں کے شیڈول کیے ہوئے پیغامات اب نظر آتے ہیں اور Windows پر آپ کا ڈیٹا زیادہ محفوظ ہے۔ اگر wacli کی مطابقت پذیری چل رہی ہو تو اپ ڈیٹ سے پہلے اسے روکیں اور بعد میں دوبارہ شروع کریں۔",
         "gn": "Embohekopyahu **wacli** rogue **Umi plugin rehegua**-pe: ko’ág̃a ojekuaa umi marandu ambue tapicha omboherakuã va’erã, ha ne mba’ekuaarã oñeñangareko porãve Windows-pe. wacli sincronización oikóramo, embopyta embohekopyahu mboyve ha emoñepyrũ jey upe rire."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When someone changes or deletes a project note you are editing, your text stays and you choose what to save. Deleting an **Only me** note now asks first.",
+        "pt-BR": "Quando alguém muda ou exclui uma nota do projeto que você está editando, seu texto fica e você escolhe o que salvar. Apagar uma nota **Só eu** agora pede confirmação.",
+        "pt-PT": "Quando alguém altera ou elimina uma nota do projeto que está a editar, o seu texto fica e escolhe o que guardar. Apagar uma nota **Só eu** agora pede confirmação.",
+        "es": "Cuando alguien cambia o elimina una nota del proyecto que estás editando, tu texto se conserva y eliges qué guardar. Eliminar una nota **Solo yo** ahora pide confirmación.",
+        "es-AR": "Cuando alguien cambia o elimina una nota del proyecto que estás editando, tu texto se conserva y elegís qué guardar. Eliminar una nota **Solo yo** ahora pide confirmación.",
+        "fr": "Quand quelqu’un modifie ou supprime une note de projet que vous modifiez, votre texte reste et vous choisissez quoi enregistrer. Supprimer une note **Moi uniquement** demande maintenant une confirmation.",
+        "it": "Quando qualcuno cambia o elimina una nota del progetto che stai modificando, il tuo testo resta e scegli cosa salvare. Eliminare una nota **Solo io** ora chiede conferma.",
+        "de": "Wenn jemand eine Projektnotiz ändert oder löscht, die du gerade bearbeitest, bleibt dein Text erhalten und du wählst, was gespeichert wird. Vor dem Löschen einer Notiz **Nur ich** wird jetzt nachgefragt.",
+        "pl": "Gdy ktoś zmieni lub usunie notatkę projektu, którą edytujesz, Twój tekst zostaje, a Ty wybierasz, co zapisać. Usunięcie notatki **Tylko ja** wymaga teraz potwierdzenia.",
+        "ru": "Если кто-то изменит или удалит заметку проекта, которую вы редактируете, ваш текст останется, и вы выберете, что сохранить. Удаление заметки **Только я** теперь требует подтверждения.",
+        "uk": "Якщо хтось змінить або видалить нотатку проєкту, яку ви редагуєте, ваш текст залишиться, і ви виберете, що зберегти. Видалення нотатки **Тільки я** тепер потребує підтвердження.",
+        "id": "Jika seseorang mengubah atau menghapus catatan proyek yang sedang Anda edit, teks Anda tetap ada dan Anda memilih apa yang disimpan. Menghapus catatan **Hanya saya** kini meminta konfirmasi.",
+        "ja": "編集中のプロジェクトのメモをほかの人が変更または削除しても、入力した文章は残り、何を保存するか選べます。**自分のみ**のメモを削除する前に、確認が表示されるようになりました。",
+        "ko": "편집 중인 프로젝트 메모를 다른 사람이 변경하거나 삭제해도 작성한 내용이 남고, 무엇을 저장할지 고를 수 있습니다. **나만** 메모를 삭제할 때는 이제 먼저 확인합니다.",
+        "zh-CN": "当他人更改或删除您正在编辑的项目笔记时，您的文字会保留，并由您选择保存哪些内容。删除**仅自己**笔记前，现在会先请您确认。",
+        "zh-TW": "當他人變更或刪除您正在編輯的專案筆記時，您的文字會保留，並由您選擇要儲存的內容。刪除**僅限自己**筆記前，現在會先請您確認。",
+        "th": "เมื่อมีคนเปลี่ยนหรือลบบันทึกของโปรเจกต์ที่คุณกำลังแก้ไข ข้อความของคุณจะยังอยู่และคุณเลือกได้ว่าจะบันทึกอะไร การลบบันทึก **เฉพาะฉัน** จะถามยืนยันก่อน",
+        "hi": "जब कोई प्रोजेक्ट का वह नोट बदलता या हटाता है जिसे आप संपादित कर रहे हैं, तो आपका लिखा बना रहता है और आप चुनते हैं कि क्या सहेजना है। **केवल मैं** नोट हटाने से पहले अब पुष्टि मांगी जाती है।",
+        "bn": "আপনি প্রকল্পের যে নোট সম্পাদনা করছেন, কেউ তা বদলালে বা মুছলেও আপনার লেখা থেকে যায় এবং কী সংরক্ষণ করবেন তা আপনি বেছে নেন। **শুধু আমি** নোট মোছার আগে এখন নিশ্চিত করতে বলা হয়।",
+        "ur": "جب کوئی پروجیکٹ کا وہ نوٹ بدلتا یا حذف کرتا ہے جس میں آپ ترمیم کر رہے ہیں تو آپ کا لکھا باقی رہتا ہے اور آپ چنتے ہیں کہ کیا محفوظ کرنا ہے۔ **صرف میں** نوٹ حذف کرنے سے پہلے اب تصدیق مانگی جاتی ہے۔",
+        "gn": "Oĩrõ omoambue térã ombogue peteĩ nota tembiaporãgua remoambuéva reína, ne moñe’ẽrã opyta ha reiporavo mba’épa reñongatu. Rembogue mboyve peteĩ nota **Che añoite**, ko’ág̃a oporandu raẽ."
       }
     }
   ]
