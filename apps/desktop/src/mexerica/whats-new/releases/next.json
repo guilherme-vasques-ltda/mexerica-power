@@ -1587,6 +1587,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When an Agent asks to open a job or write to another one, the conversation now shows **Approve once** and **Deny**. Before, it only said it was waiting, with no button.",
+        "pt-BR": "Quando um Agente pede para abrir um trabalho ou escrever em outro, a conversa agora mostra **Aprovar uma vez** e **Negar**. Antes ela só dizia que estava aguardando, sem nenhum botão.",
+        "pt-PT": "Quando um Agente pede para abrir um trabalho ou escrever noutro, a conversa mostra agora **Aprovar uma vez** e **Negar**. Antes só dizia que estava a aguardar, sem nenhum botão.",
+        "es": "Cuando un Agente pide abrir un trabajo o escribir en otro, la conversación ahora muestra **Aprobar una vez** y **Denegar**. Antes solo decía que estaba esperando, sin ningún botón.",
+        "es-AR": "Cuando un Agente pide abrir un trabajo o escribir en otro, la conversación ahora muestra **Aprobar una vez** y **Denegar**. Antes solo decía que estaba esperando, sin ningún botón.",
+        "fr": "Quand un Agent demande à ouvrir un travail ou à écrire dans un autre, la conversation affiche maintenant **Approuver une fois** et **Refuser**. Avant, elle disait seulement qu’elle attendait, sans aucun bouton.",
+        "it": "Quando un Agente chiede di aprire un lavoro o di scrivere in un altro, la conversazione ora mostra **Approva una volta** e **Rifiuta**. Prima diceva solo che era in attesa, senza alcun pulsante.",
+        "de": "Wenn ein Agent einen Auftrag öffnen oder in einen anderen schreiben möchte, zeigt das Gespräch jetzt **Einmal genehmigen** und **Ablehnen**. Vorher stand dort nur, dass gewartet wird, ohne Schaltfläche.",
+        "pl": "Gdy Agent prosi o otwarcie zlecenia lub napisanie w innym, rozmowa pokazuje teraz **Zatwierdź raz** i **Odmów**. Wcześniej informowała tylko, że czeka, bez żadnego przycisku.",
+        "ru": "Когда Агент просит открыть работу или написать в другую, в беседе теперь есть кнопки **Одобрить один раз** и **Запретить**. Раньше она только сообщала об ожидании, без кнопок.",
+        "uk": "Коли Агент просить відкрити доручення або написати в інше, у розмові тепер є кнопки **Схвалити один раз** і **Відхилити**. Раніше вона лише повідомляла про очікування, без кнопок.",
+        "id": "Saat Agen meminta untuk membuka pekerjaan atau menulis ke pekerjaan lain, percakapan kini menampilkan **Setujui sekali** dan **Tolak**. Sebelumnya hanya tertulis sedang menunggu, tanpa tombol.",
+        "ja": "エージェントがジョブを開いたり別のジョブに書き込んだりする許可を求めると、会話に**今回のみ承認**と**拒否**が表示されるようになりました。以前は待機中と表示されるだけで、ボタンがありませんでした。",
+        "ko": "에이전트가 작업을 열거나 다른 작업에 글을 쓰겠다고 요청하면 이제 대화에 **이번만 승인** 및 **거부** 버튼이 표시됩니다. 이전에는 버튼 없이 대기 중이라고만 표시되었습니다.",
+        "zh-CN": "当智能体请求新建工作或向另一项工作发消息时，对话现在会显示**批准一次**和**拒绝**。以前只显示正在等待，没有任何按钮。",
+        "zh-TW": "當智慧體要求新增工作或向另一項工作傳送訊息時，對話現在會顯示**核准一次**和**拒絕**。以前只顯示正在等候，沒有任何按鈕。",
+        "th": "เมื่อเอเจนต์ขอเปิดภารกิจหรือเขียนถึงภารกิจอื่น การสนทนาจะแสดง **อนุมัติครั้งเดียว** และ **ปฏิเสธ** แล้ว ก่อนหน้านี้บอกเพียงว่ากำลังรอ โดยไม่มีปุ่มใด ๆ",
+        "hi": "जब कोई एजेंट नया काम खोलने या किसी दूसरे काम में लिखने की अनुमति माँगता है, तो बातचीत में अब **एक बार अनुमोदन करें** और **अस्वीकार करें** दिखते हैं। पहले सिर्फ़ इंतज़ार की बात लिखी होती थी, कोई बटन नहीं था।",
+        "bn": "কোনো এজেন্ট নতুন জব খুলতে বা অন্য জবে লিখতে চাইলে কথোপকথনে এখন **একবার অনুমোদন করুন** এবং **অস্বীকার করুন** দেখা যায়। আগে শুধু অপেক্ষার কথা লেখা থাকত, কোনো বোতাম ছিল না।",
+        "ur": "جب کوئی ایجنٹ نیا ٹاسک کھولنے یا کسی دوسرے ٹاسک میں لکھنے کی اجازت مانگے تو بات چیت میں اب **ایک بار منظور کریں** اور **مسترد کریں** نظر آتے ہیں۔ پہلے صرف انتظار کا لکھا ہوتا تھا، کوئی بٹن نہیں تھا۔",
+        "gn": "Peteĩ Agente ojeruréramo oipe’a hag̃ua tembiapo térã ohai hag̃ua ambuépe, pe ñomongeta ko’ág̃a ohechauka **Omonéĩ peteĩ jey** ha **Onega**. Yma he’ínte oha’arõha, ndaipóri votõ."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a conversation with a Capy Captain, you can now save a file it delivered to your Drive, and see there where it came from.",
@@ -3508,6 +3534,32 @@
         "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে Exa, Parallel, Tavily ও Keenable দিয়ে অনুসন্ধান এখন বন্ধ থাকে, আপনার নিজের কী দিয়েও। তাদের শর্তে অনুসন্ধান দিয়ে মডেল প্রশিক্ষণের অনুমতি আছে। আপনি Firecrawl-এর মতো অন্য পরিষেবা দিয়ে চালিয়ে যেতে পারেন।",
         "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں Exa، Parallel، Tavily اور Keenable کے ذریعے تلاش اب بند رہتی ہے، آپ کی اپنی کلید کے ساتھ بھی۔ ان کی شرائط تلاشوں سے ماڈلز کو تربیت دینے کی اجازت دیتی ہیں۔ آپ Firecrawl جیسی کسی دوسری سروس کے ساتھ جاری رکھ سکتے ہیں۔",
         "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka Exa, Parallel, Tavily ha Keenable rupive oñembogue ko'ág̃a, nde clave tee reipurúramo jepe. Umi servicio términos oheja oñembokatupyry modelo umi jeheka reheve. Ikatu resegi ambue servicio ndive, Firecrawl-icha."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, move an open conversation to another computer right from the message box: choose the computer’s name, then where it goes. If something would stay behind, the app asks first, and **Undo** takes the conversation back.",
+        "pt-BR": "No Desktop, mova uma conversa aberta para outro computador pela caixa de mensagem: clique no nome do computador e escolha para onde ela vai. Se algo ficar para trás, o app pergunta antes, e **Desfazer** traz a conversa de volta.",
+        "pt-PT": "No Desktop, mova uma conversa aberta para outro computador a partir da caixa de mensagem: clique no nome do computador e escolha para onde vai. Se algo ficar para trás, a app pergunta antes, e **Desfazer** traz a conversa de volta.",
+        "es": "En Desktop, mueve una conversación abierta a otro ordenador desde el cuadro de mensaje: haz clic en el nombre del ordenador y elige adónde va. Si algo se quedaría atrás, la app pregunta antes, y **Deshacer** devuelve la conversación.",
+        "es-AR": "En Desktop, mové una conversación abierta a otra computadora desde el cuadro de mensaje: hacé clic en el nombre de la computadora y elegí adónde va. Si algo quedaría atrás, la app pregunta antes, y **Deshacer** trae la conversación de vuelta.",
+        "fr": "Sur Desktop, déplacez une conversation ouverte vers un autre ordinateur depuis la zone de message : cliquez sur le nom de l’ordinateur, puis choisissez la destination. Si quelque chose devait rester sur place, l’app demande d’abord, et **Annuler** ramène la conversation.",
+        "it": "Su Desktop, sposta una conversazione aperta su un altro computer dalla casella del messaggio: fai clic sul nome del computer e scegli dove va. Se qualcosa resterebbe indietro, l’app chiede prima, e **Annulla** riporta indietro la conversazione.",
+        "de": "Verschiebe am Desktop eine offene Unterhaltung direkt über das Nachrichtenfeld auf einen anderen Computer: Klicke auf den Namen des Computers und wähle das Ziel. Würde etwas zurückbleiben, fragt die App vorher, und **Rückgängig machen** holt die Unterhaltung zurück.",
+        "pl": "W aplikacji Desktop przenieś otwartą rozmowę na inny komputer prosto z pola wiadomości: kliknij nazwę komputera i wybierz, dokąd ma trafić. Jeśli coś miałoby zostać, aplikacja najpierw zapyta, a **Cofnij** przywraca rozmowę na poprzednie miejsce.",
+        "ru": "В Desktop открытый разговор можно перенести на другой компьютер прямо из поля сообщения: нажмите на имя компьютера и выберите, куда перенести. Если что-то останется на старом месте, приложение сначала спросит, а **Отменить** вернёт разговор обратно.",
+        "uk": "У Desktop відкриту розмову можна перенести на інший комп’ютер просто з поля повідомлення: натисніть назву комп’ютера й виберіть, куди перенести. Якщо щось залишиться на старому місці, застосунок спершу запитає, а **Скасувати** поверне розмову назад.",
+        "id": "Di Desktop, pindahkan percakapan yang terbuka ke komputer lain langsung dari kotak pesan: klik nama komputer, lalu pilih tujuannya. Jika ada yang akan tertinggal, aplikasi bertanya dulu, dan **Urungkan** mengembalikan percakapan.",
+        "ja": "デスクトップで、開いている会話をメッセージ欄から別のコンピューターに移せます。コンピューター名をクリックして移動先を選ぶだけです。元の場所に残るものがあるときは先に確認し、**元に戻す** で会話を元に戻せます。",
+        "ko": "데스크톱에서 열려 있는 대화를 메시지 입력란에서 바로 다른 컴퓨터로 옮길 수 있습니다. 컴퓨터 이름을 클릭하고 옮길 곳을 선택하세요. 남겨지는 것이 있으면 앱이 먼저 묻고, **실행 취소**를 누르면 대화가 원래 자리로 돌아갑니다.",
+        "zh-CN": "在桌面版中，可以直接从消息框把打开的对话移到另一台电脑：点击电脑名称，再选择目的地。如果有内容会留在原处，应用会先询问；点击 **撤销** 可以把对话移回来。",
+        "zh-TW": "在桌面版中，可以直接從訊息框把開啟的對話移到另一台電腦：點選電腦名稱，再選擇目的地。如果有內容會留在原處，應用程式會先詢問；點選 **復原** 可以把對話移回來。",
+        "th": "บนเดสก์ท็อป ย้ายการสนทนาที่เปิดอยู่ไปยังคอมพิวเตอร์เครื่องอื่นได้จากช่องข้อความ คลิกชื่อคอมพิวเตอร์แล้วเลือกปลายทาง หากมีอะไรจะตกค้างอยู่ แอปจะถามก่อน และ **เลิกทำ** จะพาการสนทนากลับที่เดิม",
+        "hi": "Desktop पर, खुली बातचीत को संदेश बॉक्स से ही दूसरे कंप्यूटर पर ले जाएँ: कंप्यूटर के नाम पर क्लिक करें और चुनें कि वह कहाँ जाए। अगर कुछ पीछे छूटने वाला हो, तो ऐप पहले पूछता है, और **पूर्ववत करें** बातचीत को वापस ले आता है।",
+        "bn": "Desktop-এ খোলা কথোপকথন বার্তা বাক্স থেকেই অন্য কম্পিউটারে সরান: কম্পিউটারের নামে ক্লিক করে কোথায় যাবে তা বেছে নিন। কিছু পেছনে থেকে গেলে অ্যাপ আগে জিজ্ঞেস করে, আর **পূর্বাবস্থায় ফেরান** কথোপকথনটি ফিরিয়ে আনে।",
+        "ur": "ڈیسک ٹاپ پر کھلی گفتگو کو پیغام کے خانے ہی سے دوسرے کمپیوٹر پر منتقل کریں: کمپیوٹر کے نام پر کلک کریں اور چنیں کہ وہ کہاں جائے۔ اگر کچھ پیچھے رہ جانے والا ہو تو ایپ پہلے پوچھتی ہے، اور **کالعدم** گفتگو کو واپس لے آتا ہے۔",
+        "gn": "Desktop-pe, embohasa peteĩ ñemongeta ojepe’áva ambue mohendahápe marandu kora guive: eikutu mohendaha réra ha eiporavo moõpa oho. Oĩramo opytáva tapykuépe, app oporandu raẽ, ha **Deshacer** ogueru jey ñemongeta."
       }
     }
   ]
