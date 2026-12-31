@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga leaves some browser actions for you to do.",
+        "pt-BR": "A Skyberga deixa algumas ações no navegador para você fazer.",
+        "pt-PT": "A Skyberga deixa algumas ações no navegador para fazeres.",
+        "es": "Skyberga deja algunas acciones del navegador en tus manos.",
+        "es-AR": "Skyberga deja algunas acciones del navegador en tus manos.",
+        "fr": "Skyberga vous laisse effectuer certaines actions dans le navigateur.",
+        "it": "Skyberga lascia a te alcune azioni nel browser.",
+        "de": "Einige Aktionen im Browser überlässt Skyberga dir.",
+        "pl": "Skyberga pozostawia Ci niektóre czynności w przeglądarce.",
+        "ru": "Некоторые действия в браузере Skyberga оставляет вам.",
+        "uk": "Деякі дії у браузері Skyberga залишає вам.",
+        "id": "Skyberga menyerahkan beberapa tindakan di browser kepada Anda.",
+        "ja": "ブラウザーでの一部の操作は、Skyberga があなたに任せます。",
+        "ko": "Skyberga는 브라우저의 일부 작업을 직접 하도록 남겨 둡니다.",
+        "zh-CN": "浏览器中的某些操作，Skyberga 会留给你亲自完成。",
+        "zh-TW": "瀏覽器中的某些操作，Skyberga 會留給你親自完成。",
+        "th": "Skyberga ให้คุณทำบางอย่างในเบราว์เซอร์ด้วยตนเอง",
+        "hi": "Skyberga ब्राउज़र में कुछ काम आपके लिए छोड़ देता है, ताकि आप उन्हें खुद कर सकें।",
+        "bn": "ব্রাউজারের কিছু কাজ Skyberga আপনার নিজের করার জন্য রেখে দেয়।",
+        "ur": "Skyberga براؤزر میں کچھ کام آپ کے خود کرنے کے لیے چھوڑ دیتا ہے۔",
+        "gn": "Skyberga oheja ndéve rejapo hag̃ua umi tembiapo oĩva kundahárape."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When Claude returns an incomplete or invalid action, the conversation explains why it failed. If your AI already receives images in the conversation, you can refer to them by number, even when one is left out.",

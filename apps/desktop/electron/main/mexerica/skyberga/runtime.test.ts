@@ -1065,6 +1065,41 @@ test('Quick keys arm the watchdog for the executor tag, send once and disarm', a
   }
 })
 
+test('an action left to the person does not reach the executor as a shortcut', async () => {
+  const sample = {
+    ...surface,
+    bundleId: 'com.google.Chrome',
+    appName: 'Chrome',
+    pages: ['https://example.test/', 'http://localhost:8888/'],
+    pageTakesExecution: true,
+  }
+  const f = quickFixture('not_dispatched', {
+    surface: () => sample,
+    probe: async () => sample,
+    browserPage: () => sample.pages[0]!,
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    for (const input of [
+      { action: 'keys', keys: 'cmd+z' },
+      { action: 'live_keys', keys: 'shift+return' },
+      { action: 'menu', menu: 'Editar > Colar' },
+    ] as const)
+      assert.equal(
+        await f.runtime.quickInput(grant, input, quickTarget, new AbortController().signal),
+        'refused',
+      )
+    assert.deepEqual(f.calls.prepared, [])
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('a key is refused while the person is in the window, also when they come while it is prepared', async () => {
   const f = quickFixture({
     verification: 'unknown',
