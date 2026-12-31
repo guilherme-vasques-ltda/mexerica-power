@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A project open on its own Bot (MEP-1974), with made-up projects: /bot.html, ?dark, ?classico,
-// ?lang=<locale>, ?filter=<address inside the project>, ?semIa for a team with no AI.
+// ?lang=<locale>, ?filter=<address inside the project>, ?semIa for a team with no AI, ?vazio with no work.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { PanelRight } from 'lucide-react'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { driveFolderAnswer, libraryAnswers } from './bot-library'
-import { liveStates, tasksOnly } from './data'
+import { shopBots, shopTasks } from './shop-tasks'
 
 const params = new URLSearchParams(location.search)
 const theme = params.has('dark') ? 'dark' : 'light'
@@ -67,22 +67,7 @@ const bots: Record<string, { sessionId: string; name: string; avatar: string }> 
   [AURORA]: { sessionId: 'bot-aurora', name: 'Loja Aurora', avatar: '07-ada' },
   [PESQUISA]: { sessionId: 'bot-pesquisa', name: 'Pesquisa de mercado', avatar: '16-athena' },
 }
-const shown = ['menu', 'inicial', 'busca', 'letras', 'icones', 'botoes', 'email', 'senha']
-const tasks = tasksOnly
-  .filter((task) => shown.includes(task.sessionId.slice('demo-'.length)))
-  .map((task) => ({
-    ...task,
-    // One its person stopped halfway: the runtime rests, and only its phase says so.
-    ...(task.sessionId === 'demo-icones' && {
-      runtimeState: { state: 'idle', phase: 'cancelled' },
-    }),
-    canArchive: true,
-    lifecycle: {
-      settledAt: task.sessionId === 'demo-botoes' ? minutesAgo(20) : null,
-      snoozedUntil: null,
-      wokeReason: null,
-    },
-  }))
+const tasks = params.has('vazio') ? [] : shopTasks(AURORA)
 const said = (id: string, role: 'user' | 'assistant', text: string, ago: number) => ({
   id,
   role,
@@ -91,17 +76,21 @@ const said = (id: string, role: 'user' | 'assistant', text: string, ago: number)
 })
 const chats: Record<string, unknown[]> = {
   'bot-aurora': [
-    said('b1', 'user', 'O que falta para a tela inicial da loja ficar pronta?', 14),
+    said('b1', 'user', 'Prepare o lançamento da coleção de verão.', 14),
     said(
       'b2',
       'assistant',
-      'Faltam duas partes:\n\n1. **Tela inicial**: abri um Trabalho para ajustar o espaço das fotos.\n2. **Menu**: preciso que você escolha entre os dois desenhos.\n\nOs dois estão em Trabalhos, ao lado.',
+      'Dividi o lançamento em partes e já comecei. A foto da capa e o banner dependem de você.\n\nTudo está em Trabalhos, ao lado.',
       13,
     ),
   ],
-  'demo-letras': [
-    said('l1', 'user', 'Aumente as letras da página de produto.', 30),
-    said('l2', 'assistant', 'Aumentei de 14 para 16. Os testes passaram.', 18),
+  'demo-trocas': [
+    said('l1', 'user', 'Reescreva a página de trocas.', 70),
+    said('l2', 'assistant', 'Reescrevi em quatro passos. Falta você conferir o prazo.', 62),
+  ],
+  'demo-f1': [
+    said('f1', 'user', 'Escolha a foto da capa.', 9),
+    said('f2', 'assistant', 'As 12 fotos estão separadas. Duas servem para a capa.', 3),
   ],
 }
 const conversation = (sessionId: string) => {
@@ -144,6 +133,9 @@ const known: Record<string, (...args: never[]) => unknown> = {
         projectRules: 1,
         projectFolders: 1,
         projectDriveFolder: 1,
+        projectNotes: 1,
+        projectCategories: 1,
+        reposForBots: 1,
         deliverables: 1,
       },
       list: { projects },
@@ -157,7 +149,10 @@ const known: Record<string, (...args: never[]) => unknown> = {
   },
   mexericaDrive: driveFolderAnswer,
   mexericaPlugins: () => ({ destinations: [], plans: [], providers: [], features: [] }),
-  agentListConversations: () => ({ conversations: [...tasks, linked], nextCursor: null }),
+  agentListConversations: () => ({
+    conversations: [...tasks, ...shopBots, linked],
+    nextCursor: null,
+  }),
   agentGetConversation: (sessionId: string) => conversation(sessionId),
   agentListQueue: () => ({ messages: [], held: false }),
   agentGetSessionConfig: () => ({ status: 'ready', options: [] }),
@@ -200,7 +195,6 @@ const api = new Proxy(known, {
 Object.assign(window, { api })
 const { queryClient } = await import('../../src/lib/query/client')
 const { queryKeys } = await import('../../src/lib/query/keys')
-const { publishRuntimeStates } = await import('../../src/lib/agentRuntimeStates')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
@@ -212,13 +206,11 @@ if (params.has('classico')) document.documentElement.dataset.mexericaStyle = 'cl
 const linked = {
   ...conversation('bot-teo'),
   title: 'Téo',
-  kind: 'channel',
   avatar: '05-rembrandt',
   mexericaProjectId: AURORA,
 }
 
-queryClient.setQueryData(queryKeys.agentSessions('demo'), [...tasks, linked] as never)
-publishRuntimeStates(liveStates)
+queryClient.setQueryData(queryKeys.agentSessions('demo'), [...tasks, ...shopBots, linked] as never)
 
 export function Demo() {
   const [filter, setFilter] = React.useState(params.get('filter') ?? AURORA)

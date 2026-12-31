@@ -1,14 +1,43 @@
-// The sections of the panel beside a project's chat, in order. A new one is a line here, its address in
-// address.ts and its panel in ProjectHome.tsx; one with nothing to show yet stays out.
+// The pages of a project's settings, in order. One with nothing to show yet stays out.
+import { BookOpen, FileText, Folder, SlidersHorizontal, Users } from 'lucide-react'
+
 import { t } from '../../../i18n'
 
-import type { ProjectPlace } from './address'
+import type { SettingsPlace } from './address'
+import type { LucideIcon } from 'lucide-react'
 
-export type SectionId = Exclude<ProjectPlace['screen'], 'chat'>
+export type SectionId = 'general' | 'context' | 'library' | 'members' | 'wiki'
 
-export const SECTIONS: { id: SectionId; label: () => string; place: ProjectPlace }[] = [
-  { id: 'work', label: () => t('Tasks'), place: { screen: 'work' } },
-  { id: 'context', label: () => t('Context'), place: { screen: 'context', tab: 'overview' } },
-  { id: 'library', label: () => t('Library|project'), place: { screen: 'library' } },
-  { id: 'members', label: () => t('Members'), place: { screen: 'members' } },
+export const SECTIONS: {
+  id: SectionId
+  Icon: LucideIcon
+  label: () => string
+  place: SettingsPlace
+}[] = [
+  {
+    id: 'general',
+    Icon: SlidersHorizontal,
+    label: () => t('General'),
+    place: { screen: 'settings' },
+  },
+  {
+    id: 'context',
+    Icon: FileText,
+    label: () => t('Context'),
+    place: { screen: 'context', tab: 'overview' },
+  },
+  { id: 'library', Icon: Folder, label: () => t('Library|project'), place: { screen: 'library' } },
+  { id: 'members', Icon: Users, label: () => t('Members'), place: { screen: 'members' } },
+  {
+    id: 'wiki',
+    Icon: BookOpen,
+    label: () => t('Wiki'),
+    place: { screen: 'context', tab: 'wiki' },
+  },
 ]
+
+export function sectionOf(place: SettingsPlace): SectionId {
+  if (place.screen === 'settings') return 'general'
+
+  return place.screen === 'context' && place.tab === 'wiki' ? 'wiki' : place.screen
+}

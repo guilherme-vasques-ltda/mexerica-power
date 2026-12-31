@@ -117,9 +117,9 @@ export function WorkTreeRow({
   return (
     <div
       role="none"
-      data-selected={selected || undefined}
       className={clsx(
-        'group/work relative rounded-lg hover:bg-state-hover data-selected:bg-surface-muted',
+        'group/work relative rounded-lg hover:bg-state-hover',
+        selected && 'bg-surface-muted',
         depth === 1 && row.position > 1 && 'mt-1',
       )}
     >

@@ -1,211 +1,55 @@
-// What a project's Bot works with (MEP-1974): an overview, the wiki and the rules.
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { FileText, Settings2 } from 'lucide-react'
-
-import { Button } from '../../../components/ui/button'
-import { useCurrentUser } from '../../../hooks/useCurrentUser'
+import { fieldClass } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
-import { queryClient } from '../../../lib/query/client'
-import { openProjectPage } from '../../projects/project-page'
-import { DecisionExplorer } from '../../projects/DecisionExplorer'
-import { ProjectNotes } from '../../projects/ProjectNotes'
-import {
-  projectNotesQuery,
-  useCapability,
-  useProjectNotesEnabled,
-  useProjectRulesEnabled,
-} from '../../projects/queries'
-import { openDeliverablesPage } from '../deliverables/navigation'
-import { useDeliverablesEnabled } from '../deliverables/queries'
+import { PROJECT_LIMITS } from '../../projects/contract'
+import { useProjectRulesEnabled } from '../../projects/queries'
 
 import { RulesPanel } from './RulesPanel'
 
 import type { ServerProject } from '../../projects/contract'
-import type { ContextTab } from './address'
+import type { ProjectEditing } from './useProjectEdits'
 
-const TABS: [ContextTab, () => string][] = [
-  ['overview', () => t('Overview')],
-  ['wiki', () => t('Wiki')],
-  ['rules', () => t('Rules')],
-]
-
-/** The latest notes and decisions the overview shows. */
-const LATEST = 4
-
-type Props = {
-  teamId: string
-  project: ServerProject
-  tab: ContextTab
-  ruleId?: string
-  onGo: (tab: ContextTab, ruleId?: string) => void
-}
-
-export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
-  const keepsRules = useProjectRulesEnabled(teamId)
-  const [visited, setVisited] = useState(tab === 'wiki')
-
-  if (!visited && tab === 'wiki') setVisited(true)
-  const [rules, keepRules] = useState(tab === 'rules' ? { ruleId } : undefined)
-
-  if (tab === 'rules' && (!rules || rules.ruleId !== ruleId)) keepRules({ ruleId })
-
-  return (
-    <>
-      <div className="project-home-tools">
-        <div className="projects-switch" role="group" aria-label={t('Context')}>
-          {TABS.filter(([value]) => value !== 'rules' || keepsRules).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={tab === value}
-              onClick={() =>
-                onGo(value, value === 'rules' && tab !== 'rules' ? rules?.ruleId : undefined)
-              }
-            >
-              {label()}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="project-home-scroll">
-        {tab === 'overview' && (
-          <Overview teamId={teamId} project={project} keepsRules={keepsRules} onGo={onGo} />
-        )}
-        {visited && (
-          <div hidden={tab !== 'wiki'}>
-            <Wiki teamId={teamId} projectId={project.id} />
-          </div>
-        )}
-        {rules && keepsRules && (
-          <div hidden={tab !== 'rules'}>
-            <RulesPanel
-              teamId={teamId}
-              project={project}
-              ruleId={rules.ruleId}
-              onOpen={(id) => onGo('rules', id)}
-            />
-          </div>
-        )}
-      </div>
-    </>
-  )
-}
-
-function Overview({
+/** What every Agent of the project is told: its instructions and its rules. */
+export function ContextPanel({
   teamId,
   project,
-  keepsRules,
-  onGo,
-}: Pick<Props, 'teamId' | 'project' | 'onGo'> & { keepsRules: boolean }) {
-  const userId = useCurrentUser()?.id ?? ''
-  const keepsNotes = useProjectNotesEnabled(teamId)
-  const notes = useQuery(
-    { ...projectNotesQuery(teamId, userId, project.id, 'active'), enabled: keepsNotes },
-    queryClient,
-  )
-  const latest = (notes.isError ? [] : (notes.data ?? []))
-    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, LATEST)
-  const rules = project.rules ?? []
-  const active = rules.filter((rule) => rule.active && rule.state !== 'expired').length
+  ruleId,
+  editing,
+  onRule,
+}: {
+  teamId: string
+  project: ServerProject
+  /** The rule open on its own. */
+  ruleId?: string
+  editing: ProjectEditing
+  onRule: (ruleId?: string) => void
+}) {
+  const keepsRules = useProjectRulesEnabled(teamId)
+  const { draft, change, saving } = editing
 
   return (
     <div className="project-home-stack">
-      {project.instructions.trim() && (
-        <section>
-          <h3>{t('Project instructions')}</h3>
-          <p className="project-home-text">{project.instructions.trim()}</p>
-        </section>
+      {!ruleId && (
+        <label className="block">
+          <span className="font-medium">{t('Project instructions')}</span>
+          <span className="project-home-note block">
+            {t('Every Bot of the project follows this text in each request.')}
+          </span>
+          <textarea
+            rows={6}
+            maxLength={PROJECT_LIMITS.instructions}
+            className={`${fieldClass} mt-1.5 w-full resize-y p-2.5`}
+            disabled={!project.canEdit || saving}
+            value={draft.instructions}
+            placeholder={t('Goal, deadline, what to avoid')}
+            onChange={(event) => change({ instructions: event.target.value })}
+          />
+        </label>
       )}
       {keepsRules && (
-        <section>
-          <h3>{t('Rules')}</h3>
-          <button type="button" className="project-home-link" onClick={() => onGo('rules')}>
-            {t('{active} in force, {drafts} as drafts', {
-              active,
-              drafts: rules.filter((rule) => !rule.active).length,
-            })}
-          </button>
-        </section>
-      )}
-      {notes.isError && (
-        <div>
-          <p className="project-home-note">{t('Could not load decisions.')}</p>
-          <Button size="sm" variant="ghost" onClick={() => void notes.refetch()}>
-            {t('Try again')}
-          </Button>
+        <div className="project-home-rules">
+          {!ruleId && <h3>{t('Rules')}</h3>}
+          <RulesPanel teamId={teamId} project={project} ruleId={ruleId} onOpen={onRule} />
         </div>
-      )}
-      {!notes.isError && latest.length > 0 && (
-        <section>
-          <h3>{t('Notes')}</h3>
-          <ul className="project-home-notes">
-            {latest.map((note) => (
-              <li key={note.id}>
-                <span>{note.kind === 'decision' ? t('Decision') : t('Note')}</span>
-                {note.text}
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="project-home-link" onClick={() => onGo('wiki')}>
-            {t('Show all')}
-          </button>
-        </section>
-      )}
-      <div>
-        <Button size="sm" variant="secondary" onClick={() => openProjectPage(teamId, project.id)}>
-          <Settings2 aria-hidden className="size-3.5" />
-          {t('Project settings')}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-/** What people keep about the project. It is theirs to read: the project's Bot does not get it. */
-function Wiki({ teamId, projectId }: { teamId: string; projectId: string }) {
-  const keepsNotes = useProjectNotesEnabled(teamId)
-  const keepsDocuments = useDeliverablesEnabled(teamId)
-  const userId = useCurrentUser()?.id ?? ''
-  const decisions = useCapability(teamId, 'decisions')
-
-  return (
-    <div className="project-home-stack">
-      {keepsNotes && (
-        <p className="project-home-note">
-          {t('The project’s Bot does not read these notes on its own.')}
-        </p>
-      )}
-      {keepsDocuments && (
-        <div>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => openDeliverablesPage(teamId, projectId)}
-          >
-            <FileText aria-hidden className="size-3.5" />
-            {t('Deliverables')}
-          </Button>
-        </div>
-      )}
-      {decisions && userId && (
-        <DecisionExplorer
-          teamId={teamId}
-          userId={userId}
-          initialProject={projectId}
-          fixedProject
-          atSource
-        />
-      )}
-      {keepsNotes ? (
-        <ProjectNotes
-          key={JSON.stringify([teamId, projectId])}
-          teamId={teamId}
-          projectId={projectId}
-        />
-      ) : (
-        !keepsDocuments && <p className="project-home-note">{t('Nothing saved yet.')}</p>
       )}
     </div>
   )

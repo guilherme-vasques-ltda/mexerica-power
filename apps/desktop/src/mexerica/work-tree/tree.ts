@@ -129,43 +129,44 @@ export function withBranch<Node extends WorkNode<WorkSubject>>(node: Node, below
   }
 }
 
-/**
- * Everything under `rootId`, each once, parents before children. Siblings come by importance, then
- * by activity. A conversation whose chain to the root is not listed is absent.
- */
-export function buildWorkTree(
+/** Everything under `rootId`, each once, parents before children, siblings by importance. */
+export function growTree<Subject extends WorkSubject>(
   rootId: string,
-  conversations: readonly AgentConversation[],
-  runtimeStates: ReadonlyMap<string, RuntimeExecution>,
-): WorkNode[] {
-  const children = childrenByParent(conversations)
+  children: ReadonlyMap<string, readonly Subject[]>,
+  nodeOf: (subject: Subject) => Omit<WorkNode<Subject>, 'conversation' | 'depth' | 'parentId'>,
+): WorkNode<Subject>[] {
   const visited = new Set([rootId])
 
-  const visit = (parentId: string, depth: number): WorkNode[] => {
+  const visit = (parentId: string, depth: number): WorkNode<Subject>[] => {
     const siblings = (children.get(parentId) ?? [])
       .filter(({ sessionId }) => !visited.has(sessionId))
-      .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
-      .map((conversation) => ({
-        conversation,
-        state: workStatusOf(conversation, runtimeStates.get(conversation.sessionId)),
-        depth,
-        parentId,
-      }))
+      .toSorted((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
 
-    for (const { conversation } of siblings) visited.add(conversation.sessionId)
+    for (const { sessionId } of siblings) visited.add(sessionId)
 
     return siblings
-      .map((sibling) => {
-        const { sessionId } = sibling.conversation
-        const below = depth < MAX_TREE_DEPTH ? visit(sessionId, depth + 1) : []
+      .map((conversation) => {
+        const below = depth < MAX_TREE_DEPTH ? visit(conversation.sessionId, depth + 1) : []
+        const node = { conversation, ...nodeOf(conversation), depth, parentId }
 
-        return { node: withBranch<WorkNode>(sibling, below), below }
+        return { node: withBranch<WorkNode<Subject>>(node, below), below }
       })
       .sort((a, b) => byImportance(a.node, b.node))
       .flatMap(({ node, below }) => [node, ...below])
   }
 
   return visit(rootId, 1)
+}
+
+/** The tree under one conversation. One whose chain to the root is not listed is absent. */
+export function buildWorkTree(
+  rootId: string,
+  conversations: readonly AgentConversation[],
+  runtimeStates: ReadonlyMap<string, RuntimeExecution>,
+): WorkNode[] {
+  return growTree(rootId, childrenByParent(conversations), (conversation) => ({
+    state: workStatusOf(conversation, runtimeStates.get(conversation.sessionId)),
+  }))
 }
 
 /** It is, or holds, something waiting for the viewer. */

@@ -63,12 +63,19 @@ export function WorkList({
     writeWorkTreeView(scope, next)
     setView(next)
   }
+  const quiet = gatherFinished(nodes)
+  // The way to the open work shows it, until the person folds it.
+  const expanded = new Set([...(view.expanded ?? []), ...above(quiet, selectedId)])
+  const open = (sessionId: string) => {
+    change({ expanded })
+    onOpen(sessionId)
+  }
   const actions = useWorkTreeActions({
     teamId: scope.teamId,
     nodes,
-    onOpen,
+    onOpen: open,
     onActed: (sessionId) =>
-      change({ expanded: new Set([...(view.expanded ?? []), ...above(nodes, sessionId)]) }),
+      change({ expanded: new Set([...expanded, ...above(nodes, sessionId)]) }),
   })
   const count = (status: Status) => nodes.filter(({ state }) => state === status).length
   const present = STATUSES.filter((status) => count(status) > 0)
@@ -84,8 +91,9 @@ export function WorkList({
 
     return (only === 'all' || state === only) && words.every((word) => text.includes(word))
   }
-  const quiet = gatherFinished(nodes)
-  const folded = looking ? new Set<string>() : quietFolds(quiet, view)
+  const folded = looking
+    ? new Set<string>()
+    : quietFolds(quiet, { collapsed: view.collapsed, expanded })
   const rows = rowsOf(looking ? nodes : quiet, looking ? matches : () => true, folded)
   const branches = nodes.filter(
     ({ inside, ends }) => inside !== undefined || (ends?.length ?? 0) > 1,
@@ -172,11 +180,11 @@ export function WorkList({
           label={label}
           selectedId={selectedId}
           actions={actions}
-          view={view}
+          view={{ ...view, expanded }}
           settled={settled}
           whole
           onChange={change}
-          onOpen={onOpen}
+          onOpen={open}
         />
       ) : (
         looking && (

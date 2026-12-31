@@ -58,7 +58,7 @@ export const stateLabel = (state: TaskState) =>
     working: t('Running'),
     done: t('Done|task'),
     stopped: t('Stopped|task'),
-    failed: t('Something went wrong|task'),
+    failed: t('Failed'),
   })[state]
 
 /** The one action of a task in each state. */

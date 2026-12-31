@@ -67,12 +67,12 @@ export function quietFolds(
   return folded
 }
 
-/** The branches above a row, which stay open once the person acted on it. */
-export function above(nodes: readonly Node[], sessionId: string): string[] {
+/** The branches above a row, which open for the one being read and stay so once acted on. */
+export function above(nodes: readonly Node[], sessionId: string | undefined): string[] {
   const parents = new Map(nodes.map((node) => [node.conversation.sessionId, node.parentId]))
   const path: string[] = []
 
-  for (let id = parents.get(sessionId); id; id = parents.get(id)) path.push(id)
+  for (let id = sessionId && parents.get(sessionId); id; id = parents.get(id)) path.push(id)
 
   return path
 }

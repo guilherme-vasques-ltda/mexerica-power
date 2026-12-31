@@ -761,7 +761,6 @@
   "{name} is online. Removing it disconnects it now and stops any task running on it. Tasks it ran stay in Nuphos. To add it back, open Nuphos on that computer.": "{name} is online. Removing it disconnects it now and stops any job running on it. Jobs it ran stay in Nuphos. To add it back, open Nuphos on that computer.",
   "{name} signs out. Bots and tasks that use it stop until you sign in again, with an account or a new key.": "{name} signs out. Agents and jobs that use it stop until you sign in again, with an account or a new key.",
   "{n} linked to tasks": "{n} linked to jobs",
-  "Task of {project}": "Job of {project}",
   "Search tasks": "Search jobs",
   "\"{name}\" is back in Bots.": "\"{name}\" is back in Conversations.",
   "1 Bot sees project progress": "1 Agent sees project progress",
@@ -870,7 +869,6 @@
   "Bot instructions|chat settings": "Agent instructions",
   "Bot name": "Agent name",
   "Bot name|chat settings": "Agent name",
-  "Bot of the project {project}": "Agent of the project {project}",
   "Bot package": "Agent package",
   "Bot package saved": "Agent package saved",
   "Bot reactions and emoji": "Agent reactions and emoji",
@@ -1102,7 +1100,6 @@
   "Let your Bot join Gemini calls?": "Let your Agent join Gemini calls?",
   "Lets you undo what a Bot changed in your files.": "Lets you undo what an Agent changed in your files.",
   "Link WhatsApp, Gmail, Calendar, or other tools here — and decide individually what each Bot can reach.": "Link WhatsApp, Gmail, Calendar, or other tools here — and decide individually what each Agent can reach.",
-  "Linked, but not used by Bots": "Linked, but not used by Agents",
   "List Bots available for handoffs": "List Agents available for handoffs",
   "List my Bots and groups. Ask what to export and get my permission for files. Make a ZIP and tell me what was left out.": "List my Agents and groups. Ask what to export and get my permission for files. Make a ZIP and tell me what was left out.",
   "Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.": "Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Agents or the chat.",
@@ -1563,5 +1560,9 @@
   "1 task stops. What is done stays.": "1 job stops. What is done stays.",
   "{count} tasks stop. What is done stays.": "{count} jobs stop. What is done stays.",
   "Task stopped.": "Job stopped.",
-  "{count} tasks stopped.": "{count} jobs stopped."
+  "{count} tasks stopped.": "{count} jobs stopped.",
+  "Bot of the project": "Agent of the project",
+  "Mark task as done": "Mark as done",
+  "Every Bot of the project follows this text in each request.": "Every Agent of the project follows this text in each request.",
+  "While others see the project, the conversation with its Bot is put away. It comes back when only you see it.": "While others see the project, the conversation with its Agent is put away. It comes back when only you see it."
 }

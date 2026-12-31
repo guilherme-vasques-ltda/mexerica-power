@@ -66,6 +66,9 @@ const { createRoot } = await import('react-dom/client')
 const { WorkList } = await import('./WorkList')
 const { withBranch } = await import('./tree')
 
+// Loaded on the first Reply: ready beforehand, so no test waits on how fast the disk is.
+await import('./WorkQuestion')
+
 type Subject = WorkSubject & Partial<AgentConversation>
 
 const node = (
@@ -108,13 +111,14 @@ async function mount(nodes: WorkNode<Subject>[]) {
 
   place += 1
   const workId = String(place)
-  const render = (next: WorkNode<Subject>[]) =>
+  const render = (next: WorkNode<Subject>[], selectedId?: string) =>
     act(() =>
       root.render(
         <WorkList
           nodes={next}
           label="Work"
           scope={{ userId: 'u', teamId: 't', workId }}
+          selectedId={selectedId}
           onOpen={(id) => opened.push(id)}
         />,
       ),
@@ -237,5 +241,40 @@ test('search and filters come with a long list, and find work inside folded bran
   assert.ok(list.names().includes('sun'))
   await list.click('Collapse all')
   assert.equal(list.names().includes('sun'), false)
+  await list.close()
+})
+
+test('the open work shows wherever it is folded away, until the person folds it', async () => {
+  const work = [
+    ...branch(node('texts', 'done'), [node('sun', 'running', 'texts')]),
+    node('menu', 'done'),
+  ]
+  const list = await mount(work)
+  const selected = () =>
+    list.box.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]')
+
+  assert.deepEqual(list.names(), ['texts', '1 done'])
+  await list.render(work, 'sun')
+  assert.equal(selected()?.title, 'sun')
+  assert.match(selected()?.closest('.group\\/work')?.className ?? '', /(^| )bg-surface-muted( |$)/)
+  await list.render(work, 'menu')
+  assert.deepEqual(list.names(), ['texts', '1 done', 'menu'])
+  await list.click('1 done')
+  assert.equal(selected(), null)
+  await list.close()
+})
+
+test('opening another work keeps open the branch the person is leaving', async () => {
+  const work = [
+    ...branch(node('texts', 'done'), [node('sun', 'running', 'texts')]),
+    node('icons', 'running'),
+  ]
+  const list = await mount(work)
+
+  await list.render(work, 'sun')
+  await list.click('icons, Running')
+  assert.deepEqual(list.opened, ['icons'])
+  await list.render(work, 'icons')
+  assert.deepEqual(list.names(), ['texts', 'sun', 'icons'])
   await list.close()
 })
