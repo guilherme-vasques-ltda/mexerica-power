@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { formatFileSize } from './attachments'
-import { withDetectedCode } from '../mexerica/detected-code'
+import { startBlocks, withDetectedCode } from '../mexerica/detected-code'
 
 import { renderSafeMarkdown } from './markdown'
 import { createBotAvatarElement } from '../shared/bot-avatars'
@@ -84,6 +84,7 @@ export function renderMessagesList(args: {
   const { container } = args
 
   container.replaceChildren()
+  startBlocks()
 
   if (args.messages.length === 0 && !args.streamingText && !args.statusNotice) {
     const empty = document.createElement('div')
@@ -235,7 +236,9 @@ export function renderMessagesList(args: {
         }
         if (display.visible) {
           if (msg.role === 'assistant') {
-            bubble.appendChild(withDetectedCode(display.visible, renderSafeMarkdown))
+            bubble.appendChild(
+              withDetectedCode(display.visible, (words) => renderSafeMarkdown(words)),
+            )
           } else {
             bubble.appendChild(withDetectedCode(display.visible, plainParagraph))
           }
@@ -338,7 +341,9 @@ export function renderMessagesList(args: {
     const bubble = document.createElement('div')
 
     bubble.className = 'msg-bubble msg-bubble--streaming'
-    bubble.appendChild(withDetectedCode(args.streamingText, renderSafeMarkdown, true))
+    bubble.appendChild(
+      withDetectedCode(args.streamingText, (words) => renderSafeMarkdown(words), true),
+    )
     row.appendChild(bubble)
     container.appendChild(row)
   }

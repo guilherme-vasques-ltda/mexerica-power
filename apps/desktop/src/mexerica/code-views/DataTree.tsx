@@ -2,14 +2,14 @@ import { clsx } from 'clsx'
 import { ChevronRight } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 
+import { asTable, isNested, sizeOf } from '../../../../../packages/code-detect/src/nodes'
 import { t } from '../../i18n'
 
 import { CellTable } from './CellTable'
-import { asTable, isNested, sizeOf } from './nodes'
 import { ShowMore } from './ShowMore'
 import { usePart } from './usePart'
 
-import type { DataNode } from './nodes'
+import type { DataNode } from '../../../../../packages/code-detect/src/nodes'
 
 const LONG_TEXT = 1000
 const OPEN_DEPTH = 2

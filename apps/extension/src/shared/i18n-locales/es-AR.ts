@@ -155,6 +155,11 @@ export const ES_AR: Record<MessageKey, string> = {
   showLess: 'Mostrar menos',
   copyCode: 'Copiar',
   codeCopied: 'Copiado',
+  viewCode: 'Código',
+  viewVisualize: 'Visualizar',
+  showMore: 'Mostrar más',
+  emptyValue: 'Vacío',
+  itemsCount: '{n} elementos',
   detectCodeLabel: 'Código en los mensajes',
   detectCodeDesc:
     'Reconoce código y datos en los mensajes y te los muestra con sangría en un bloque de código.',
