@@ -193,12 +193,17 @@ export function gatewayPayload(
   route: MexericaAiRoute,
   maxOutput: number,
   hostedTools: boolean,
+  effort?: string,
 ): Json {
   const asked = positiveInt(request.max_completion_tokens) ?? positiveInt(request.max_tokens)
   const length = Math.min(asked ?? maxOutput, maxOutput)
   const payload: Json = { model: route.route, max_tokens: length }
 
   for (const key of FORWARDED) if (request[key] !== undefined) payload[key] = request[key]
+  if (effort && effort !== 'default') {
+    if (route.route.startsWith('openrouter/')) payload.reasoning = { effort }
+    else payload.reasoning_effort = effort
+  }
 
   const kind = toolKind(request)
 

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { kinds } from '../../src/mexerica/memory-center/contract.ts'
+import { kinds, memoryEfforts } from '../../src/mexerica/memory-center/contract.ts'
 import { callJson } from '../agent/http.ts'
 
 import type {
@@ -58,6 +58,19 @@ function preferences(change: PreferenceChange) {
 
     requireValid(typeof zone === 'string' && zone.length > 0 && zone.length <= 64)
     patch.dreamingTimeZone = zone
+  }
+  if (change.memoryModel !== undefined) {
+    const model = change.memoryModel
+
+    if (model === null) patch.memoryModel = null
+    else {
+      requireValid(
+        typeof model?.routeId === 'string' &&
+          /^[\w.:@-]{1,100}$/u.test(model.routeId) &&
+          memoryEfforts.includes(model.effort),
+      )
+      patch.memoryModel = { routeId: model.routeId, effort: model.effort }
+    }
   }
   for (const key of ['ignoreSource', 'temporaryTask'] as const) {
     const toggle = change[key]

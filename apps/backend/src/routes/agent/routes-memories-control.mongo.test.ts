@@ -192,6 +192,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     await userSessions().deleteMany({ userId })
     await closeDb()
   })
+  test('the memory model is offered, checked and saved only for an account with access', async () => {
+    const original = { ...config.mexericaAiGateway }
+    const read = async () =>
+      (await (await call('memory-settings')).json()) as Record<string, unknown>
+    const pick = { routeId: 'memoria', effort: 'medium' }
+
+    try {
+      Object.assign(config.mexericaAiGateway, {
+        enabled: true,
+        allowedUsers: [],
+        routes: [
+          { id: 'mexerica', route: 'dynamic/mexerica' },
+          { id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' },
+        ],
+      })
+      await users().updateOne(
+        { _id: new ObjectId(userId) },
+        { $set: { signupSource: { via: 'email' } } },
+      )
+      expect((await read()).memoryModels).toEqual([])
+      expect((await update(0, { memoryModel: pick })).status).toBe(400)
+
+      config.mexericaAiGateway.allowedUsers = [userId]
+      const offered = await read()
+
+      expect(offered.memoryModel).toBeUndefined()
+      expect(offered.memoryModels).toMatchObject([
+        { id: 'memoria', provider: 'openrouter', recommended: true },
+      ])
+      expect((await update(0, { memoryModel: { ...pick, routeId: 'mexerica' } })).status).toBe(400)
+      expect((await update(0, { memoryModel: { ...pick, effort: 'max' } })).status).toBe(400)
+      expect((await update(0, { memoryModel: pick })).status).toBe(200)
+      expect((await update(1, { paused: true })).status).toBe(200)
+      expect((await read()).memoryModel).toEqual(pick)
+      expect((await update(2, { memoryModel: null })).status).toBe(200)
+      expect((await read()).memoryModel).toBeNull()
+    } finally {
+      Object.assign(config.mexericaAiGateway, original)
+      await users().updateOne({ _id: new ObjectId(userId) }, { $unset: { signupSource: '' } })
+    }
+  })
   test('strict owner, team and human identity checks protect history and changes', async () => {
     const key = await fact('Design rules')
 
