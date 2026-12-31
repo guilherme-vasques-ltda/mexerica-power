@@ -935,11 +935,14 @@ describe('agents running tools through Composio', () => {
     const automated = await turn('owner', false)
 
     thread('other@example.test')
+    marks.length = 0
     const refused = await execute(automated, reply)
 
     expect(refused.status).toBe(409)
     expect(await refused.json()).toEqual({ code: 'reply_to_mismatch' })
     expect(sends()).toBe(0)
+    // The refusal tells the addresses read.
+    expect(marks).toHaveLength(1)
 
     expect((await execute(await turn('owner', true), reply)).status).toBe(200)
     thread()

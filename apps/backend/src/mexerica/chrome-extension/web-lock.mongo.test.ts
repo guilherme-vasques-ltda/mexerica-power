@@ -23,7 +23,14 @@ import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-r
 
 import { chromeStepRefusal, markChromeRead, mayReadChrome } from './model-lock'
 import { startRuntime } from './model-lock.fixture'
-import { REFUSED_FREE_SEARCH, REFUSED_WEB, markGoogleRead, webRefusal } from './web-lock'
+import {
+  REFUSED_FREE_SEARCH,
+  REFUSED_SERVICE,
+  REFUSED_WEB,
+  holdsGoogle,
+  markGoogleRead,
+  webRefusal,
+} from './web-lock'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
@@ -350,11 +357,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await call()).toContain(REFUSED_WEB)
     })
 
-    test('content from Google keeps off only the free searches the AIs bring', async () => {
+    test('content from Google keeps off only the searches that may train a model', async () => {
       await markGoogleRead(chat, 'notion')
-      expect(await webRefusal(chat, true)).toBeNull()
+      expect(await webRefusal(chat, 'free')).toBeNull()
+      expect(await webRefusal(chat, 'exa')).toBeNull()
+      expect(await holdsGoogle(chat)).toBe(false)
       await markGoogleRead(chat, 'gmail')
-      expect(await webRefusal(chat, true)).toBe(REFUSED_FREE_SEARCH)
+      expect(await holdsGoogle(chat)).toBe(true)
+      expect(await webRefusal(chat, 'free')).toBe(REFUSED_FREE_SEARCH)
+      for (const services of ['exa', 'parallel', 'tavily', 'keenable', 'brave,exa'])
+        expect(await webRefusal(chat, services)).toBe(REFUSED_SERVICE)
+      for (const services of ['brave', 'firecrawl', 'perplexity', 'searxng', 'brave,firecrawl'])
+        expect(await webRefusal(chat, services)).toBeNull()
       expect(await webRefusal(chat)).toBeNull()
 
       await on('opencode', OPENCODE_OWN)
