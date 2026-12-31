@@ -155,6 +155,7 @@ export function Conversation({
       <div
         ref={ref}
         data-quote-scroll-root=""
+        data-private-area=""
         tabIndex={-1}
         onScroll={handleScroll}
         onWheel={handleWheel}

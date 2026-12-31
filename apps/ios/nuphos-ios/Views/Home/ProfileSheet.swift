@@ -90,11 +90,10 @@ struct ProfileSheet: View {
         NoticeSilenceAPI.send(token: session.token, timeZone: ClockPreference.shared.zone)
     }
 
-    /// The same headings as on the computer.
+    /// The same headings as on the computer, less Team, which has no page here.
     private static let groups: [(title: LocalizedStringKey?, pages: [Page])] = [
-        ("You", [.appearance, .notifications]),
-        ("Your Bots", [.conversation, .voice, .connectors, .vault, .pages]),
-        ("Team and devices", [.computers, .places, .security]),
+        ("You", [.appearance, .notifications, .security]),
+        ("Your Bots", [.conversation, .voice, .connectors, .vault, .computers, .places, .pages]),
         ("Help", [.about]),
         (nil, [.deletion]),
     ]
