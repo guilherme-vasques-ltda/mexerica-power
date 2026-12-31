@@ -6,6 +6,8 @@ import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 
+import { planFirstOf } from './state'
+
 import type { AgentConversation } from '@/lib/agent/db'
 
 type Owned = { sessionId: string; teamId: string; userId: string }
@@ -42,6 +44,7 @@ export async function startPlanFirst(
 
 /** Anything the person says before approving asks for another plan. */
 export async function askPlanAgain(sessionId: string): Promise<void> {
+  if (!(await planFirstOf(sessionId))) return
   await agentConversations().updateOne(
     { sessionId, 'mexericaPlanFirst.stage': { $in: ['waiting', 'abandoned'] } },
     { $set: { 'mexericaPlanFirst.stage': 'planning' }, $inc: { 'mexericaPlanFirst.version': 1 } },
@@ -53,6 +56,7 @@ export const isPlan = (text: string): boolean =>
   !isEmptyTurnText(text) && !/^⚠️?[^\n]*$/u.test(text.trim())
 
 export async function planReady(sessionId: string): Promise<void> {
+  if (!(await planFirstOf(sessionId))) return
   await agentConversations().updateOne(
     { sessionId, 'mexericaPlanFirst.stage': 'planning' },
     { $set: { 'mexericaPlanFirst.stage': 'waiting' } },
