@@ -1793,6 +1793,7 @@
     "GET /teams/:teamId/personal-tasks/v1/capability",
     "GET /teams/:teamId/personal-tasks/v1/meeting-links/:id",
     "GET /teams/:teamId/personal-tasks/v1/snapshot",
+    "GET /teams/:teamId/personal-tasks/v1/week",
     "GET /teams/:teamId/plaud-accounts",
     "DELETE /teams/:teamId/plaud-accounts/:bindingId",
     "GET /teams/:teamId/plaud-accounts/:bindingId",

@@ -1944,6 +1944,7 @@
   "GET /teams/:teamId/personal-tasks/v1/capability": "member",
   "GET /teams/:teamId/personal-tasks/v1/meeting-links/:id": "member",
   "GET /teams/:teamId/personal-tasks/v1/snapshot": "member",
+  "GET /teams/:teamId/personal-tasks/v1/week": "member",
   "POST /teams/:teamId/personal-notes/v1/apply": "member",
   "POST /teams/:teamId/personal-notes/v1/meeting-summary": "member",
   "POST /teams/:teamId/personal-notes/v1/search": "member",
