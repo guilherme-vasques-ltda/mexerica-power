@@ -14,17 +14,17 @@ import { teams } from '@/lib/identity/shared'
 import { personalCredentials, teamByosBindings } from '@/models'
 import { emptyTeamByosBindings } from '@/models/team'
 
-import { sealKey } from '../linear/seal'
-import { linearKeys, tokenContext } from '../linear/store'
-import { createProjectRoutes } from '../projects/routes'
-import { projects } from '../projects/store'
+import { sealKey } from '../../linear/seal'
+import { linearKeys, tokenContext } from '../../linear/store'
+import { createProjectRoutes } from '../../projects/routes'
+import { projects } from '../../projects/store'
 
-import { fakeWorkspace } from './project-issues.fixture'
-import { projectIssueLinks } from './store'
+import { fakeWorkspace } from '../project-issues.fixture'
+import { projectIssueLinks } from '../store'
 
-import type { ProjectDoc } from '../projects/schema'
+import type { ProjectDoc } from '../../projects/schema'
 import type { NuphosTeamRole } from '@/lib/identity'
-import type { TeamAuthVariables } from '../projects/route-env'
+import type { TeamAuthVariables } from '../../projects/route-env'
 
 export const team = new ObjectId().toHexString()
 export const [ana, bia, caio, dora] = [0, 1, 2, 3].map(() => new ObjectId().toHexString()) as [

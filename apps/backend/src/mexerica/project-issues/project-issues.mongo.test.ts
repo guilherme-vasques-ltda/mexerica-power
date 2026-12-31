@@ -14,7 +14,15 @@ import { mongoProjectStore } from '../projects/store'
 import { PROJECT_ISSUE_LINKS_TEAM_DATA } from '../team-data/project-issues-data'
 import { PROJECTS_TEAM_DATA } from '../team-data/projects-data'
 
-import { ana, at, bia, caio, dora, issueHarness, team } from './project-issues.harness.fixture'
+import {
+  ana,
+  at,
+  bia,
+  caio,
+  dora,
+  issueHarness,
+  team,
+} from './tests/project-issues.harness.fixture'
 import { projectIssueLinks } from './store'
 
 import type { fakeWorkspace } from './project-issues.fixture'
