@@ -68,7 +68,8 @@ function nextText(receipt: BridgeReceipt, service: string, now: number) {
             '{service} did not come for the question by {time}. Test again, then open {service} and ask it to check Mexerica.',
             { service, time },
           )
-    default:
+    case 'answered':
+    case 'canceled':
       return receiptText(receipt, service, now)
   }
 }
