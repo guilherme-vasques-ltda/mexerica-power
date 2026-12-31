@@ -2365,6 +2365,32 @@
         "ur": "Mac پر Skyberga اب فارم بھرنے اور بھیجنے سے پہلے دیکھتی ہے کہ وہ براؤزر کے کس ٹیب میں ہے۔",
         "gn": "Mac-pe, Skyberga ohesa’ỹijo ko’ág̃a mba’e navegador pestaña-pe oĩ omyenyhẽ ha omondo mboyve formulario."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga now stops less often when it starts typing a long text.",
+        "pt-BR": "No Mac, a Skyberga agora para menos na hora de começar a digitar um texto longo.",
+        "pt-PT": "No Mac, a Skyberga agora para menos vezes quando começa a escrever um texto longo.",
+        "es": "En Mac, Skyberga ahora se detiene menos al empezar a escribir un texto largo.",
+        "es-AR": "En Mac, Skyberga ahora se frena menos cuando empieza a escribir un texto largo.",
+        "fr": "Sur Mac, Skyberga s’arrête désormais moins souvent au moment de commencer à saisir un long texte.",
+        "it": "Sul Mac, Skyberga ora si ferma meno spesso quando inizia a digitare un testo lungo.",
+        "de": "Auf dem Mac bricht Skyberga jetzt seltener ab, wenn sie mit dem Tippen eines langen Textes beginnt.",
+        "pl": "Na Macu Skyberga rzadziej się teraz zatrzymuje, gdy zaczyna wpisywać długi tekst.",
+        "ru": "На Mac Skyberga теперь реже останавливается, когда начинает вводить длинный текст.",
+        "uk": "На Mac Skyberga тепер рідше зупиняється, коли починає вводити довгий текст.",
+        "id": "Di Mac, Skyberga kini lebih jarang berhenti saat mulai mengetik teks panjang.",
+        "ja": "Macで、Skybergaが長い文章の入力を始めるときに途中で止まることが少なくなりました。",
+        "ko": "Mac에서 Skyberga가 긴 글을 입력하기 시작할 때 멈추는 일이 줄었습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 开始输入长文本时现在更少中途停下了。",
+        "zh-TW": "在 Mac 上，Skyberga 開始輸入長文字時，現在比較不會停下來了。",
+        "th": "บน Mac ตอนนี้ Skyberga หยุดน้อยลงเมื่อเริ่มพิมพ์ข้อความยาว",
+        "hi": "Mac पर, लंबा टेक्स्ट टाइप करना शुरू करते समय Skyberga अब कम रुकती है।",
+        "bn": "Mac-এ লম্বা লেখা টাইপ করা শুরু করার সময় Skyberga এখন কম থেমে যায়।",
+        "ur": "Mac پر، لمبا متن ٹائپ کرنا شروع کرتے وقت Skyberga اب کم رکتی ہے۔",
+        "gn": "Mac-pe, Skyberga ko’ág̃a opyta’ỹve oñepyrũvo ohai peteĩ jehaipyre ipukúva."
+      }
     }
   ]
 }

@@ -220,7 +220,7 @@ export function createStepWork(deps: Deps) {
           countedUntil.set(kind, end)
         }
         const { generation } = current.grant
-        const { outcome, sent, savedOnDesktop, tab } = await run(step)
+        const { outcome, sent, savedOnDesktop, tab, another } = await run(step)
 
         if (sent) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
@@ -280,7 +280,7 @@ export function createStepWork(deps: Deps) {
           // A pause cut it before anything was sent, so it is still the next step.
           if (after.grant.generation !== generation) continue
           current.grant = after.grant
-          if (reason === 'target_changed' && (await place.gone(index)))
+          if (reason === 'target_changed' && (another || (await place.gone(index))))
             return fail('target_changed')
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
           const failure = await checkRefusal(reason, { place: target, look, appears })
