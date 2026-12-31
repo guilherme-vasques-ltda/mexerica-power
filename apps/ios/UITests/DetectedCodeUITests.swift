@@ -31,7 +31,33 @@ final class DetectedCodeUITests: XCTestCase {
         XCTAssertGreaterThan(folded, 0)
     }
 
-    private func launch(extra: [String]) throws -> XCUIApplication {
+    func testSightsLight() throws { try checkSights(dark: false) }
+    func testSightsDark() throws { try checkSights(dark: true) }
+
+    /// Data, a table and formatted text, found in the message or written in a fence, with Copy taking the code.
+    private func checkSights(dark: Bool) throws {
+        let app = try launch(extra: dark ? ["-AppleInterfaceStyle", "Dark"] : [], request: Self.order, reply: Self.sheet)
+        let visualize = app.buttons.matching(NSPredicate(format: "label == %@", "Visualize"))
+        XCTAssertTrue(visualize.firstMatch.waitForExistence(timeout: 10), "No block has the switch")
+        XCTAssertEqual(visualize.count, 3, "The data, the table and the text")
+        XCTAssertEqual(app.otherElements.matching(identifier: "chat.codeSight").count, 0, "It opens in the code")
+        shot(dark ? "ver-codigo-escuro" : "ver-codigo-claro")
+        for i in 1..<3 { visualize.element(boundBy: i).tap() }
+        XCTAssertTrue(app.staticTexts["Juice"].waitForExistence(timeout: 5), "The table is not drawn")
+        shot(dark ? "ver-tabela-escuro" : "ver-tabela-claro")
+        app.swipeDown()
+        visualize.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Recife"].waitForExistence(timeout: 5), "The data is not drawn")
+        app.buttons["Copy"].firstMatch.tap()
+        shot(dark ? "ver-dados-escuro" : "ver-dados-claro")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "customer")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Recife"].waitForNonExistence(timeout: 5), "The group did not close")
+    }
+
+    private static let order = #"{"order":7,"customer":{"name":"Ana","city":"Recife"},"items":[{"id":12345678901234567890,"name":"Coffee","total":12.50},{"id":2,"name":"Orange juice","total":7.00}],"note":""}"#
+    private static let sheet = "Here it is:\n\nproduct,price,stock\nCoffee,12.90,40\nBread,8.50,12\nJuice,6.00,31\n\nAnd the list:\n\n~~~markdown\n# Shopping\n\nFor the **party**:\n\n- Coffee\n- Bread\n~~~\n\nDone."
+
+    private func launch(extra: [String], request: String = request, reply: String = #"The server answered {"id":12345678901234567890,"ok":true}, and now?"#) throws -> XCUIApplication {
         let fixtures = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures")
         let live = fixtures.appending(path: "detected-code-live.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(
@@ -39,8 +65,8 @@ final class DetectedCodeUITests: XCTestCase {
         var chat = try XCTUnwrap(responses["GET /agent/conversations/dock-a"] as? [String: Any])
         var body = try XCTUnwrap(chat["body"] as? [String: Any])
         var messages = try Array(XCTUnwrap(body["messages"] as? [[String: Any]]).prefix(2))
-        messages[0]["parts"] = [["type": "text", "text": Self.request]]
-        messages[1]["parts"] = [["type": "text", "text": #"The server answered {"id":12345678901234567890,"ok":true}, and now?"#]]
+        messages[0]["parts"] = [["type": "text", "text": request]]
+        messages[1]["parts"] = [["type": "text", "text": reply]]
         body["messages"] = messages
         chat["body"] = body
         responses["GET /agent/conversations/dock-a"] = chat
