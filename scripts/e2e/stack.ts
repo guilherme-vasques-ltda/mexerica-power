@@ -85,6 +85,8 @@ export async function startStack(
     redis?: boolean
     /** Every app and computer reaches the servers through the local proxy. Needs `redis`. */
     proxy?: boolean
+    /** The address the computers dial instead of the server's own, given that one. */
+    computersDial?: (apiUrl: string) => Promise<string>
     /** A module the backend loads first, with the environment it reads. */
     backendStub?: { preload: string; env: Record<string, string> }
   } = {},
@@ -245,6 +247,7 @@ export async function startStack(
   const ownerId = me.user?.id ?? me.id ?? ''
   const release = join(artifacts, 'release')
   const computers: Awaited<ReturnType<typeof startSecondComputer>>[] = []
+  const dialed = (await options.computersDial?.(apiUrl)) ?? apiUrl
 
   for (const [label, name, provider] of [
     ['E2E fixture agent', 'first', 'claude-code'],
@@ -252,6 +255,7 @@ export async function startStack(
     ['E2E Codex agent', 'codex', 'codex'],
   ] as const) {
     const computer = await startSecondComputer(stack, label, {
+      apiUrl: dialed,
       runtimeDir: fixtureBundle(stack, name, release, {
         provider,
         env: {
