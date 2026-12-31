@@ -17,6 +17,9 @@ export const ASANA_SCOPES = [
   'stories:read',
   'projects:read',
 ]
+export const ASANA_WRITE_SCOPE = 'stories:write'
+
+const asked = (write?: boolean) => [...ASANA_SCOPES, ...(write ? [ASANA_WRITE_SCOPE] : [])]
 
 function client() {
   const { clientId, clientSecret } = config.mexericaPersonalInbox.asana
@@ -31,7 +34,7 @@ export const authorizeUrl: InboxProvider['authorizeUrl'] = (args) => {
     client_id: client().client_id,
     redirect_uri: args.redirectUri,
     response_type: 'code',
-    scope: ASANA_SCOPES.join(' '),
+    scope: asked(args.write).join(' '),
     state: args.state,
     code_challenge: args.codeChallenge,
     code_challenge_method: 'S256',
@@ -49,7 +52,7 @@ const form = (fields: Record<string, string>): RequestInit => ({
 async function tokens(
   fields: Record<string, string>,
   deps: InboxDeps,
-  previous: string | null,
+  previous: { refreshToken: string | null; scopes: string[] },
 ): Promise<InboxGrant> {
   const response = await ask('/-/oauth_token', form({ ...client(), ...fields }), deps)
   const body = await bodyOf(response)
@@ -61,18 +64,17 @@ async function tokens(
 
   return {
     accessToken: body.access_token,
-    refreshToken: typeof body.refresh_token === 'string' ? body.refresh_token : previous,
+    refreshToken:
+      typeof body.refresh_token === 'string' ? body.refresh_token : previous.refreshToken,
     expiresAt: (deps.now?.() ?? Date.now()) + expiresIn * 1000,
-    scopes: ASANA_SCOPES,
+    // What was granted when the answer says it; what this sign-in asked for when it does not.
+    scopes:
+      typeof body.scope === 'string' ? body.scope.split(' ').filter(Boolean) : previous.scopes,
   }
 }
 
 export const refresh: NonNullable<InboxProvider['refresh']> = (grant, deps) =>
-  tokens(
-    { grant_type: 'refresh_token', refresh_token: grant.refreshToken ?? '' },
-    deps,
-    grant.refreshToken,
-  )
+  tokens({ grant_type: 'refresh_token', refresh_token: grant.refreshToken ?? '' }, deps, grant)
 
 export const revoke: InboxProvider['revoke'] = async (grant, deps) => {
   const token = grant.refreshToken ?? grant.accessToken
@@ -92,13 +94,13 @@ async function whoAmI(accessToken: string, deps: InboxDeps) {
 
 /** One authorization covers every workspace of the person, so the account is the person. */
 export const exchange: InboxProvider['exchange'] = async (
-  { code, redirectUri, verifier },
+  { code, redirectUri, verifier, write },
   deps,
 ) => {
   const grant = await tokens(
     { grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: verifier },
     deps,
-    null,
+    { refreshToken: null, scopes: asked(write) },
   )
   // A sign-in that fails from here on must not leave its authorization standing at Asana.
   const me = await whoAmI(grant.accessToken, deps).catch((error: unknown) => {

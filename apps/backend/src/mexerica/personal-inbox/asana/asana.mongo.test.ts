@@ -17,6 +17,7 @@ import { forgetAll } from './memory'
 import { asanaProvider } from './provider'
 
 import type { Owner } from '../store'
+import type { InboxFetch } from '../types'
 
 const testUri = process.env.TEST_MONGODB_URI
 const teamId = new ObjectId().toHexString()
@@ -117,6 +118,24 @@ describe.skipIf(!testUri)('personal Inbox with Asana on MongoDB', () => {
     expect(account).toMatchObject({ id: accountId, status: 'reconnect', coverage: 'unavailable' })
     expect(asana.paths().filter((path) => path === '/-/oauth_token')).toHaveLength(2)
     expect((await inboxAccounts().findOne({}))?.grant).toBeUndefined()
+  })
+
+  test('what Asana says it granted is what is kept', async () => {
+    const fetch: InboxFetch = async (url, init) =>
+      url.endsWith('/-/oauth_token')
+        ? Response.json({ access_token: 'acesso', expires_in: 3600, scope: 'tasks:read' })
+        : asana.fetch(url, init)
+    const started = await startSignIn(
+      { teamId, userId, source: 'asana', initiator, write: true },
+      deps(),
+    )
+    const state = new URL(started.authorizeUrl).searchParams.get('state')!
+    const back = await finishCallback({ state, code: 'código' }, { fetch })
+
+    if ('error' in back) throw new Error(back.error)
+    await completeSignIn({ teamId, userId, initiator, ...back }, deps())
+
+    expect((await inboxAccounts().findOne({}))!.scopes).toEqual(['tasks:read'])
   })
 
   test('nothing read from Asana is stored', async () => {

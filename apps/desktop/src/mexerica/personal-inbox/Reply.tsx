@@ -3,7 +3,7 @@ import { useId } from 'react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { replyProblem } from './copy'
+import { replyAbout, replyProblem } from './copy'
 import { useCheckReply, useSendReply, useStartInbox } from './queries'
 import { readDraft, UNCONFIRMED, useReplyDraft, writeDraft } from './reply-draft'
 
@@ -25,7 +25,7 @@ export function Reply({
   const check = useCheckReply(teamId, item)
   const start = useStartInbox(teamId)
   const aboutId = useId()
-  const about = { account: target.as, channel: target.place, person: target.person ?? '' }
+  const asana = item.source === 'asana'
   const sending = send.isPending
   // What the server still has open may come from another device, with no draft here.
   const pending =
@@ -39,7 +39,9 @@ export function Reply({
   if (!target.allowed) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-secondary">
-        {t('To reply from here, Slack asks for one more permission.')}
+        {asana
+          ? t('To comment from here, Asana asks for one more permission.')
+          : t('To reply from here, Slack asks for one more permission.')}
         <Button
           size="xs"
           variant="secondary"
@@ -48,7 +50,7 @@ export function Reply({
             start.mutate({ source: item.source, accountId: item.accountId, write: true })
           }
         >
-          {t('Allow replies')}
+          {asana ? t('Allow comments') : t('Allow replies')}
         </Button>
       </div>
     )
@@ -71,9 +73,8 @@ export function Reply({
   return (
     <div className="space-y-1.5">
       <p id={aboutId} className="text-tertiary">
-        {target.person
-          ? t('Reply as {account} in {channel}, in the thread started by {person}', about)
-          : t('Reply as {account} in {channel}', about)}
+        {replyAbout(item, target)}
+        {asana && <span className="block">{t('Commenting does not complete the task.')}</span>}
         {target.shared && (
           <span className="block text-status-attention">
             {t('This channel is shared with another company.')}
@@ -81,7 +82,7 @@ export function Reply({
         )}
       </p>
       <textarea
-        aria-label={t('Reply')}
+        aria-label={asana ? t('Comment') : t('Reply')}
         aria-describedby={aboutId}
         dir="auto"
         rows={3}
@@ -108,7 +109,7 @@ export function Reply({
           </Button>
         )}
         <span role="status" className="min-w-0 flex-1 text-secondary">
-          {!sending && problem && replyProblem(problem)}
+          {!sending && problem && replyProblem(item.source, problem)}
         </span>
       </div>
     </div>

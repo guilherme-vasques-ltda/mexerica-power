@@ -10,7 +10,7 @@ const DEFAULT_RETRY_S = 60
 /** However long Asana asks to wait, the account is tried again within the hour. */
 const MAX_RETRY_S = 60 * 60
 
-const retryAt = (response: Response, now: number) => {
+export const retryAt = (response: Response, now: number) => {
   const seconds = Number(response.headers.get('retry-after'))
 
   const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_S

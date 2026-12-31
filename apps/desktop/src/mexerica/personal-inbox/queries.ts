@@ -8,7 +8,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { signInProblem } from './copy'
+import { replySentText, signInProblem } from './copy'
 import { settleDraft } from './reply-draft'
 import { applyMark } from './view'
 
@@ -143,7 +143,9 @@ export function useSendReply(teamId: string, item: InboxItem) {
         return outcome
       },
       onSuccess: (outcome) => {
-        if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+        if ('state' in outcome && outcome.state === 'sent') {
+          toast.success(replySentText(item.source))
+        }
       },
       onSettled: () => refresh(teamId),
     },
@@ -161,7 +163,9 @@ export function useCheckReply(teamId: string, item: InboxItem) {
           .catch(() => ({ error: 'no_answer' }))
 
         settleDraft(item.key, operationId, outcome)
-        if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+        if ('state' in outcome && outcome.state === 'sent') {
+          toast.success(replySentText(item.source))
+        }
 
         return outcome
       },

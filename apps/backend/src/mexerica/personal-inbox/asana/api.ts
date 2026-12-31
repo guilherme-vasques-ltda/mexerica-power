@@ -42,6 +42,23 @@ const time = (value: unknown): value is string => text(value) && !Number.isNaN(D
 
 export const isGid = (value: unknown): value is string => text(value) && /^\d{1,32}$/u.test(value)
 
+/** The two ids of an item's ref. */
+export function taskOf(ref: string) {
+  const [workspaceGid, taskGid, ...rest] = ref.split(':')
+
+  if (!isGid(workspaceGid) || !isGid(taskGid) || rest.length) throw new InboxError('access')
+
+  return { workspaceGid, taskGid }
+}
+
+/** Who the task is with now; `InboxError` when the person no longer sees it. */
+export async function assigneeOf(taskGid: string, token: string, deps: InboxDeps) {
+  const { data } = await read(`/api/1.0/tasks/${taskGid}?opt_fields=assignee`, token, deps)
+  const gid = record(record(data)?.assignee)?.gid
+
+  return isGid(gid) ? gid : undefined
+}
+
 /** Reads up to `max` pages, none begun past `deadline`; what is left makes the answer not whole. */
 async function pages<T>(
   path: string,
@@ -143,8 +160,9 @@ export const listTasks = (
 const STORY_FIELDS = 'created_at,resource_subtype,created_by.name,assignee,text'
 
 /**
- * The newest stories of one task, each once. Comments alone leave out who was assigned, so the
- * whole feed is read unless only comments are wanted.
+ * The newest stories of one task, each once, or with `after` the oldest ones made since then.
+ * Comments alone leave out who was assigned, so the whole feed is read unless only comments are
+ * wanted.
  */
 export async function listStories(
   taskGid: string,
@@ -155,11 +173,21 @@ export async function listStories(
     limit = PAGE,
     pages: most = 1,
     deadline,
-  }: { commentsOnly?: boolean; limit?: number; pages?: number; deadline?: number } = {},
+    after,
+  }: {
+    commentsOnly?: boolean
+    limit?: number
+    pages?: number
+    deadline?: number
+    after?: string
+  } = {},
 ): Promise<Page<AsanaStory>> {
   const only = commentsOnly ? '&resource_subtype=comment_added' : ''
+  const order = after
+    ? `sort_ascending=true&created_after=${encodeURIComponent(after)}`
+    : 'sort_ascending=false'
   const found = await pages(
-    `/tasks/${taskGid}/stories?sort_ascending=false&limit=${limit}&opt_fields=${STORY_FIELDS}${only}`,
+    `/tasks/${taskGid}/stories?${order}&limit=${limit}&opt_fields=${STORY_FIELDS}${only}`,
     token,
     deps,
     story,

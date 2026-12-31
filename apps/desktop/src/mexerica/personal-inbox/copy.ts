@@ -3,6 +3,7 @@ import { locale, t } from '../../i18n'
 
 import type {
   InboxAccount,
+  InboxContext,
   InboxItem,
   InboxItemReason,
   PersonalInbox,
@@ -96,7 +97,47 @@ export function linkProblem(error: string): string {
   return t('Could not follow the thread. Try again.')
 }
 
-export function replyProblem(problem: string): string {
+type Target = NonNullable<InboxContext['reply']>
+
+/** Who a reply goes as and where, in the words of its source. */
+export function replyAbout(item: InboxItem, target: Target): string {
+  const account = target.as
+
+  if (item.source === 'asana') {
+    return t('Comment as {account} on {task}, {project}', {
+      account,
+      task: item.title,
+      project: item.place,
+    })
+  }
+  const about = { account, channel: target.place, person: target.person ?? '' }
+
+  return target.person
+    ? t('Reply as {account} in {channel}, in the thread started by {person}', about)
+    : t('Reply as {account} in {channel}', about)
+}
+
+export const replySentText = (source: InboxItem['source']) =>
+  source === 'asana' ? t('Comment sent') : t('Reply sent')
+
+function commentProblem(problem: string): string {
+  if (problem === 'unconfirmed')
+    return t('Could not confirm that your comment arrived. Check before sending again.')
+  if (problem === 'not_found' || problem === 'personal_inbox_reply_missing')
+    return t('Your comment was not sent. You can send it again.')
+  if (problem === 'access') return t('This account can no longer comment on that task.')
+  if (problem === 'rate_limited') return t('Asana asked to wait. Try again in a minute.')
+  if (problem === 'changed') return t('The task or the account changed. Nothing was sent.')
+  if (problem === 'personal_inbox_reply_busy')
+    return t(
+      'Another comment on this task is not confirmed yet. Look in Asana before trying again.',
+    )
+
+  return t('The comment was not sent. Your text is still here.')
+}
+
+export function replyProblem(source: InboxItem['source'], problem: string): string {
+  if (source === 'asana') return commentProblem(problem)
   if (problem === 'unconfirmed')
     return t('Could not confirm that your reply arrived. Check before sending again.')
   if (problem === 'not_found' || problem === 'personal_inbox_reply_missing')

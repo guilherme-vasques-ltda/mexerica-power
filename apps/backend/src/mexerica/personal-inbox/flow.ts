@@ -75,6 +75,7 @@ export async function startSignIn(
     membership,
     source,
     phase: 'authorizing',
+    ...(write && { write }),
     initiatorHash: sha256(input.initiator),
     secret: sealCalendar(verifier, pendingContext(_id, 'secret')),
     createdAt: new Date(now),
@@ -130,6 +131,7 @@ export async function finishCallback(
         code: query.code,
         redirectUri: inboxCallbackUri()!,
         verifier: openCalendar(pending.secret, pendingContext(_id, 'secret')),
+        ...(pending.write && { write: true }),
       },
       deps,
     )

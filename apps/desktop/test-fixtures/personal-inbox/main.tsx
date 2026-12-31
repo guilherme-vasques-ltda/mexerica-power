@@ -1,4 +1,4 @@
-// ?scene=full|empty|partial|reconnect|down|two|slack|readonly|late|restarted|gap|recovering, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
+// ?scene=full|empty|partial|reconnect|down|two|slack|readonly|late|restarted|gap|recovering|comment|commentreadonly|commentlate, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
 // Every person, task and message here is invented.
 import { createRoot } from 'react-dom/client'
 
@@ -111,6 +111,9 @@ const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
     items: [thread(1, {}), thread(2, { title: '#compras', person: 'Caio Reis' })],
   },
   full: { accounts: [asana, slack], items },
+  comment: { accounts: [asana], items: [items[0]!, items[2]!] },
+  commentreadonly: { accounts: [asana], items: [items[0]!, items[2]!] },
+  commentlate: { accounts: [asana], items: [items[0]!, items[2]!] },
   empty: { accounts: [asana, slack], items: [] },
   partial: { accounts: [{ ...asana, coverage: 'partial' }, slack], items },
   reconnect: {
@@ -156,7 +159,16 @@ const known: Record<string, unknown> = {
   mexericaPersonalInboxContext: async () => ({
     entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],
     partial: false,
-    // ?scene=slack can reply; readonly has not allowed it yet; late never answers.
+    // ?scene=slack can reply; readonly has not allowed it yet; late never answers. The same for
+    // comment, commentreadonly and commentlate on Asana.
+    ...(scene.startsWith('comment') && {
+      reply: {
+        as: 'ana@example.com',
+        place: '',
+        shared: false,
+        allowed: scene !== 'commentreadonly',
+      },
+    }),
     ...(['slack', 'readonly', 'late'].includes(scene) && {
       reply: {
         as: 'ana · Padaria Sol',
@@ -167,7 +179,9 @@ const known: Record<string, unknown> = {
       },
     }),
   }),
-  mexericaPersonalInboxReply: async () => ({ state: scene === 'late' ? 'unknown' : 'sent' }),
+  mexericaPersonalInboxReply: async () => ({
+    state: scene.endsWith('late') ? 'unknown' : 'sent',
+  }),
   mexericaPersonalInboxCheckReply: async () => ({ state: 'unknown' }),
   mexericaPersonalInboxStart: async () => undefined,
   mexericaPersonalInboxDisconnect: async () => ({ revoked: true }),

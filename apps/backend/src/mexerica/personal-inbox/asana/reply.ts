@@ -1,0 +1,97 @@
+// Commenting on a task with the person's own token. The task is read right before, and the only
+// write is a new comment in plain text: the task itself is never changed.
+import { InboxError } from '../types'
+
+import { assigneeOf, listStories, taskOf } from './api'
+import { ask, retryAt } from './http'
+import { keptOf } from './memory'
+import { ASANA_WRITE_SCOPE } from './oauth'
+
+import type { InboxReplies, InboxReplyRefusal, InboxSendOutcome } from '../types'
+
+const PAGES = 3
+/** Asana's clock is not this one. */
+const MARGIN_MS = 5_000
+
+const failed = (reason: InboxReplyRefusal): InboxSendOutcome => ({ state: 'failed', reason })
+
+/** Nothing was posted; a token Asana refuses goes back to be renewed. */
+function notPosted(error: unknown): InboxSendOutcome {
+  if (!(error instanceof InboxError) || error.kind === 'auth') throw error
+  if (error.kind === 'access') return failed('access')
+
+  return failed(error.kind === 'rate_limited' ? 'rate_limited' : 'rejected')
+}
+
+/** What Asana's answer to the post says; an error on its side may have come after the comment. */
+function answered(status: number): InboxSendOutcome {
+  if (status >= 200 && status < 300) return { state: 'sent' }
+  if (status === 401) throw new InboxError('auth')
+  if (status === 408 || status >= 500) return { state: 'unknown' }
+  if (status === 429) return failed('rate_limited')
+
+  return failed(status === 403 || status === 404 ? 'access' : 'rejected')
+}
+
+export const asanaReplies: InboxReplies = {
+  allowed: (scopes) => scopes.includes(ASANA_WRITE_SCOPE),
+
+  async send(account, { ref, text, stillCurrent }, deps) {
+    const now = () => deps.now?.() ?? Date.now()
+    const kept = keptOf(account, now())
+
+    if (kept.retryAt && kept.retryAt > now()) return failed('rate_limited')
+    const { taskGid } = taskOf(ref)
+
+    try {
+      const assignee = await assigneeOf(taskGid, account.accessToken, deps)
+
+      if (assignee !== account.externalUserId) return failed('changed')
+    } catch (error) {
+      if (error instanceof InboxError && error.kind === 'rate_limited') kept.retryAt = error.retryAt
+
+      return notPosted(error)
+    }
+    if (!(await stillCurrent())) return failed('changed')
+    const post: RequestInit = {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${account.accessToken}`,
+        accept: 'application/json',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ data: { text } }),
+    }
+    let response: Response
+
+    try {
+      response = await ask(`/api/1.0/tasks/${taskGid}/stories`, post, deps)
+    } catch {
+      return { state: 'unknown' }
+    }
+    if (response.status === 429) kept.retryAt = retryAt(response, now())
+
+    return answered(response.status)
+  },
+
+  async find(account, { ref, since, from, matches }, deps) {
+    const { taskGid } = taskOf(ref)
+    const start = since - MARGIN_MS
+    const stories = await listStories(taskGid, account.accessToken, deps, {
+      commentsOnly: true,
+      pages: PAGES,
+      after: from ?? new Date(start).toISOString(),
+    })
+    const found = stories.rows.some(
+      (story) =>
+        story.kind === 'comment_added' &&
+        story.by?.gid === account.externalUserId &&
+        Date.parse(story.at) >= start &&
+        matches(story.text),
+    )
+    const last = stories.rows.at(-1)
+
+    // Asana's filter gives the last one read again, so nothing of that second is skipped.
+    return { found, complete: stories.whole, ...(!stories.whole && last && { from: last.at }) }
+  },
+}

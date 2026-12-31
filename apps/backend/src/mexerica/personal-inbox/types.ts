@@ -141,7 +141,7 @@ export type InboxProvider = {
   }): string
   replies?: InboxReplies
   exchange(
-    args: { code: string; redirectUri: string; verifier: string },
+    args: { code: string; redirectUri: string; verifier: string; write?: boolean },
     deps: InboxDeps,
   ): Promise<{ grant: InboxGrant; identity: InboxIdentity }>
   refresh?(grant: InboxGrant, deps: InboxDeps): Promise<InboxGrant>

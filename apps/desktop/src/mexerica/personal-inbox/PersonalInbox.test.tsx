@@ -426,6 +426,40 @@ test('send returns late: no sending again until a check says what happened', asy
   await view.close()
 })
 
+test('comment: says as whom, on which task, that it completes nothing, and posts once', async () => {
+  target = { as: 'ana@example.com', place: '', shared: false, allowed: true }
+  respond = async () => ({ state: 'sent' })
+  sent.length = 0
+  const view = await render({ sources: [], accounts: [account], items: [row(1)] })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  assert.match(said(view), /Comment as ana@example.com on Task 1, Compras/)
+  assert.match(said(view), /Commenting does not complete the task/)
+  assert.ok(view.container.querySelector('textarea[aria-label="Comment"]'))
+  assert.doesNotMatch(said(view), /Slack|Reply/)
+  await view.close()
+})
+
+test('comment: reading only, the button names comments and asks for that account', async () => {
+  target = { as: 'ana@example.com', place: '', shared: false, allowed: false }
+  follows.length = 0
+  const view = await render({ sources: [], accounts: [account], items: [row(1)] })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  assert.match(said(view), /Asana asks for one more permission/)
+  assert.equal(view.container.querySelector('textarea'), null)
+  const allow = [...view.container.querySelectorAll('button')].find(
+    (each) => each.textContent === 'Allow comments',
+  ) as unknown as HTMLButtonElement
+
+  await act(() => allow.click())
+  await settle()
+  assert.deepEqual(follows, [['team', 'asana', { accountId: 'a1', write: true }]])
+  await view.close()
+})
+
 test('with one source the label and the failure name only it', async () => {
   const view = await render({
     sources: [{ ...sources[0]!, available: false }, sources[1]!],

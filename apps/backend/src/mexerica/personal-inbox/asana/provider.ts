@@ -2,9 +2,10 @@ import { config } from '@/config'
 
 import { InboxError } from '../types'
 
-import { isGid, listStories } from './api'
+import { listStories, taskOf } from './api'
 import { forgetAccount, keptOf, listingOf } from './memory'
 import { authorizeUrl, exchange, refresh, revoke } from './oauth'
+import { asanaReplies } from './reply'
 
 import type { InboxAccess, InboxContext, InboxDeps, InboxProvider } from '../types'
 
@@ -12,9 +13,7 @@ const CONTEXT_COMMENTS = 20
 
 /** The comments of one task, oldest first, read when the person opens it. */
 async function context(access: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext> {
-  const [workspaceGid, taskGid, ...rest] = ref.split(':')
-
-  if (!isGid(workspaceGid) || !isGid(taskGid) || rest.length) throw new InboxError('access')
+  const { taskGid } = taskOf(ref)
   const now = deps.now?.() ?? Date.now()
   const kept = keptOf(access, now)
 
@@ -36,6 +35,8 @@ async function context(access: InboxAccess, ref: string, deps: InboxDeps): Promi
         }))
         .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
       partial: !stories.whole,
+      // The app names the task and its project from the row itself.
+      target: { place: '', shared: false },
     }
   } catch (error) {
     if (error instanceof InboxError && error.kind === 'rate_limited') kept.retryAt = error.retryAt
@@ -43,7 +44,7 @@ async function context(access: InboxAccess, ref: string, deps: InboxDeps): Promi
   }
 }
 
-/** The person's own Asana, read only. */
+/** The person's own Asana. It writes comments, and only once the person allows it. */
 export const asanaProvider: InboxProvider = {
   source: 'asana',
   available: () => {
@@ -51,7 +52,8 @@ export const asanaProvider: InboxProvider = {
 
     return Boolean(clientId && clientSecret)
   },
-  canReply: () => false,
+  canReply: () => true,
+  replies: asanaReplies,
   authorizeUrl,
   exchange,
   refresh,

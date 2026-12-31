@@ -67,19 +67,24 @@ describe('signing in', () => {
 
   test('the source exists only with both variables', () => {
     expect(asanaProvider.available()).toBe(true)
-    expect(asanaProvider.canReply()).toBe(false)
+    expect(asanaProvider.canReply()).toBe(true)
     for (const half of [{ clientId: APP.clientId }, { clientSecret: APP.clientSecret }, {}]) {
       configure(half)
       expect(asanaProvider.available()).toBe(false)
     }
   })
 
-  test('asks only the read scopes, with PKCE', () => {
+  test('asks only the read scopes until comments are allowed, with PKCE', () => {
     const url = new URL(
       asanaProvider.authorizeUrl({ redirectUri, state: 'estado', codeChallenge: 'desafio' }),
     )
 
     expect(`${url.origin}${url.pathname}`).toBe('https://app.asana.com/-/oauth_authorize')
+    const allowing = { redirectUri, state: 'estado', codeChallenge: 'desafio', write: true }
+
+    expect(new URL(asanaProvider.authorizeUrl(allowing)).searchParams.get('scope')).toEndWith(
+      ' projects:read stories:write',
+    )
     expect(url.searchParams.get('scope')).toBe(
       'users:read workspaces:read tasks:read stories:read projects:read',
     )
