@@ -87,7 +87,7 @@ export function plainName(page: string, blocks: readonly WikiBlock[]): string {
 /** The closest ancestor of a page that is in `shown`. */
 export function shownParent(
   pages: readonly WikiPage[],
-  page: Pick<WikiPage, 'id'> & { parent?: string | undefined },
+  page: WikiPage,
   shown: ReadonlySet<string>,
 ): string | undefined {
   const byId = new Map(pages.map((row) => [row.id, row]))
@@ -119,8 +119,9 @@ export function filterBook(
   )
   const clean = (text: string) => sanitizeWikiLinks(text, shown, hidden, renamed)
   const refs = (ids: readonly string[]) => ids.filter((id) => shown.has(id))
-  const pages = seen.map(({ parent: _parent, ...page }) => {
-    const parent = shownParent(book.pages, { ...page, parent: _parent }, shown)
+  const pages = seen.map((row) => {
+    const { parent: _parent, ...page } = row
+    const parent = shownParent(book.pages, row, shown)
     const name = renamed.get(page.id)
 
     return {
