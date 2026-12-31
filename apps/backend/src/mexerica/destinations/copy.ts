@@ -1,4 +1,5 @@
 // What the card asks: where it goes, where the address came from and what a yes means.
+import { GIVE } from './access-copy'
 import { AFTER, ASK } from './verb-copy'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
@@ -134,14 +135,18 @@ const CAME: Record<SupportedLanguage, Record<ReadFrom, string>> = {
   },
 }
 
-export const cardLine = (
+export function cardLine(
   language: SupportedLanguage,
   handing: Handing,
   from: ReadFrom,
   to: string,
-): string =>
-  [
-    ASK[language][handing].replace('{to}', () => to),
-    CAME[language][from],
-    AFTER[language][handing],
-  ].join(/^(?:ja|zh)/u.test(language) ? '' : ' ')
+): string {
+  const [question, after] =
+    handing === 'mailbox' || handing === 'calendar' || handing === 'owner'
+      ? [GIVE[language][handing], GIVE[language].after]
+      : [ASK[language][handing], AFTER[language][handing]]
+
+  return [question.replace('{to}', () => to), CAME[language][from], after].join(
+    /^(?:ja|zh)/u.test(language) ? '' : ' ',
+  )
+}

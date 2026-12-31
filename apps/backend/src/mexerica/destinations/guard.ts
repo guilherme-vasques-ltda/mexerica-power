@@ -106,7 +106,7 @@ async function people({ userId, teamId }: Sender): Promise<string[]> {
 export const agentOf = async (sessionId: string) =>
   (await credentialSourceOf(sessionId))?.sessionId ?? sessionId
 
-/** A yes covers only what its card said: sending, sharing, paying and forwarding each need their own. */
+/** A yes covers only what its card said: each thing a call can do needs its own. */
 export const approvalKey = (agent: string, handing: Handing = 'send') =>
   handing === 'send' ? agent : `${agent}:${handing}`
 

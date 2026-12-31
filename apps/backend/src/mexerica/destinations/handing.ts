@@ -65,6 +65,44 @@ const keepsGoing = (parts: string[]) =>
   parts.includes('forwarding') ||
   (parts.includes('auto') && parts.includes('forward'))
 
+/** Standing access to what belongs to the person, not to one message or one file. */
+export type Access = 'mailbox' | 'calendar' | 'owner'
+
+const GIVES = listed(
+  'acl acls permission permissions access grant delegate delegates delegation delegations',
+)
+const DELEGATES = /^delegat(?:e|es|ion|ions)$/u
+const FILES = listed('file files folder folders doc docs document documents sheet sheets')
+const WORK = /^(?:tasks?|jobs?|work|issues?|agents?)$/u
+
+function accessOf(parts: string[], args: unknown): Access | undefined {
+  const some = (names: RegExp) => parts.some((word) => names.test(word))
+
+  if (!some(WORK) && !some(/^events?$/u)) {
+    const gives = any(parts, GIVES)
+    const shares = some(/^shar(?:e|es|ing)$/u)
+
+    if (some(/calendars?$/u) && (gives || shares)) return 'calendar'
+    if (some(/^(?:mailbox|mailboxes|inbox)$/u) && (gives || shares)) return 'mailbox'
+    // `email` may only be how a file is shared; `mail`, `gmail` and `outlook` name the account.
+    const mail =
+      some(/^(?:gmail|outlook|mail)$/u) ||
+      (some(/^emails?$/u) && !any(parts, FILES) && !some(/drive$/u))
+
+    if (some(DELEGATES) || (gives && mail)) return 'mailbox'
+  }
+  let owner = parts.includes('ownership')
+
+  if (any(parts, SHARES) || some(/^(?:invite|add)$/u))
+    walk(args, (text, key) => {
+      owner ||=
+        /role|permission|access|level/iu.test(key) &&
+        /^(?:co-?)?(?:owner|organizer)$/iu.test(text.trim())
+    })
+
+  return owner ? 'owner' : undefined
+}
+
 /** Whether a tool puts something in someone else's hands, by its name. */
 export function sendsOut(tool: string): boolean {
   const parts = words(tool)
@@ -77,6 +115,7 @@ export function sendsOut(tool: string): boolean {
   return (
     [SENDS, HANDS, PAYS, PAYS_OR_CHARGES, BILLS].some((names) => any(parts, names)) ||
     keepsGoing(parts) ||
+    accessOf(parts, undefined) !== undefined ||
     (parts.includes('add') && parts.includes('user'))
   )
 }
@@ -98,13 +137,14 @@ export function goesOut(tool: string): (path: string[]) => boolean {
     !(toBePaid && /^email(?:_?address)?$/iu.test(path.at(-1) ?? ''))
 }
 
-export type Handing = 'send' | 'share' | 'pay' | 'forward'
+export type Handing = 'send' | 'share' | 'pay' | 'forward' | Access
 
 /** What the card says a call does. */
 export function handingOf(tool: string, args?: unknown): Handing {
   const parts = words(tool)
+  const access = accessOf(parts, args)
 
-  if (parts.includes('ownership')) return 'share'
+  if (access) return access
   if (
     keepsGoing(parts) &&
     (parts.some((word) => /^(?:gmail|outlook|e?mails?|messages?|forward(?:ing)?)$/u.test(word)) ||
