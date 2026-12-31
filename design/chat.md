@@ -105,6 +105,10 @@ Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com a
 
 Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página que a conversa alcança, também antes de o Agente mexer nela. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar, se a extensão atualizar ou se o Chrome reiniciar. Qualquer painel na mesma conversa devolve a aba. Em outra conversa, a linha diz **Assumida em outra conversa** e só oferece **Assumir**. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
 
+### Recados entre Agentes no Desktop
+
+No cartão de um recado enviado ou recebido de outra conversa, o botão de ícone `ArrowLeftRight` (**Ver recados**) abre um `Modal` com só o que as duas conversas trocaram (`mexerica/agent-exchanges/`). Cada item diz **Enviado desta conversa** ou **Recebido nesta conversa**, porque dois Agentes podem ter o mesmo nome, além de hora, trecho e **Abrir na conversa**. O estado é texto e cor: **Entregue** (`text-success`), **Não entregue** (`text-error`, só com registro do servidor) e **Envio sem confirmação** (`text-secondary`); silêncio nunca vira falha. A lista abre no primeiro recado entregue. Carregando, erro com **Tentar de novo**, indisponível e vazio são estados diferentes. Sem servidor com o recurso, o botão não aparece.
+
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.

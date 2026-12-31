@@ -128,7 +128,11 @@ const known: Record<string, (...args: never[]) => unknown> = {
   agentListBotGuestChats: () => ({ chats: [] }),
   agentGetTeamDirectory: () => ({
     members: [
-      { id: 'u1', name: 'Ana Souza', bots: [{ sessionId: 'lia', title: 'Lia', public: false }] },
+      {
+        id: 'u1',
+        name: 'Ana Souza',
+        bots: [{ sessionId: 'lia', title: 'Lia', public: false, teammatesMcp: false }],
+      },
     ],
   }),
   mexericaPublicBotsAvailable: () => true,

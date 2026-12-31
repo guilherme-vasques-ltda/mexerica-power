@@ -6,10 +6,11 @@ export const LIVE_POLL_MS = 4_000
 // window, and then sends the notice to the phone too.
 export const FOCUSED_POLL_MS = 7_000
 const AWAY_POLL_MS = 10_000
+
 // While every row's changes are pushed, a read only finds what the push missed. In a window in
 // use, useAtDesk tells the server so in the reads' place.
-const REST_POLL_MS = 30_000
-const CALM_AFTER_MS = 15_000
+export const REST_POLL_MS = 30_000
+export const CALM_AFTER_MS = 15_000
 
 // Teams whose changes are pushed, with the time of the last one.
 const heard = new Map<string, number>()
@@ -20,6 +21,9 @@ const calm = (teamId: string, now: number) => now - (heard.get(teamId) ?? Infini
 const resting = new Set<string>()
 
 export const isResting = (teamId: string) => resting.has(teamId)
+
+/** Whether the server pushes the team's changes now. */
+export const hearsChanges = (teamId: string) => heard.has(teamId)
 
 /** The team's changes are pushed from now on. */
 export const followPace = (teamId: string, now = Date.now()) => heard.set(teamId, now)

@@ -265,7 +265,7 @@ export function useConversationCatchUp(acc: Acc) {
 
     refresh.current = () => poll(true)
 
-    const stopReads = scheduleReads(sessionId, poll, readTab)
+    const stopReads = scheduleReads({ teamId: teamId ?? '', sessionId }, poll, readTab)
     const pollIfThisSession = (event: Event) => {
       if ((event as CustomEvent<string>).detail === sessionId) void poll()
     }

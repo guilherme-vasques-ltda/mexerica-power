@@ -37,3 +37,44 @@ export type ConfirmationReceipt = {
   receivedAt: string
   usedAt: string | null
 }
+
+export const CONFIRMATION_INSTRUCTION_LIMIT = 300
+
+export type ConfirmationStageFields = { triggerId?: string; event?: string; instruction?: string }
+
+/** A public address the server will check again; this only spares a round trip. */
+export function isConfirmationLink(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 2048 || !URL.canParse(value)) return false
+  const url = new URL(value)
+
+  return url.protocol === 'https:' && !url.username && !url.password
+}
+
+export type StartRunOperation = {
+  kind: 'startWorkflowRun'
+  projectId: string
+  workflowId: string
+  expectedRevision?: number
+  input?: string
+  automationId?: string
+  automationRevision?: number
+  confirmationRequest?: string
+  confirmationLink?: string
+}
+
+/** One wait the signed-in person follows in the chat their workflow belongs to (MEP-2636). */
+export type FollowedConfirmation = {
+  runId: string
+  projectId: string
+  stageTitle: string
+  workflowName: string
+  source: string | null
+  instruction: string | null
+  link: string | null
+  reference: string
+  deadline: string | null
+  status: (typeof CONFIRMATION_WAIT_STATUSES)[number] | 'used'
+  nextStage: string | null
+}
+
+export type ConfirmationWaitsOperation = { kind: 'confirmationWaits'; sessionId: string }
