@@ -19,6 +19,7 @@ import { catalogTabOf } from './catalog-hub/tabs'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
+import { CorrectionsPage } from './projects-area/deliverables/CorrectionsPage'
 import { DeliverableHistoryPage } from './projects-area/deliverables/DeliverableHistory'
 import { DeliverablePage } from './projects-area/deliverables/DeliverablePage'
 import { DeliverablesPage } from './projects-area/deliverables/DeliverablesPage'
@@ -142,6 +143,15 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         projectId={deliverablesPage.projectId}
         deliverableId={deliverablesPage.deliverableId}
         onOpenConversation={ctx.onOpenConversation}
+      />
+    )
+  if (deliverablesPage?.deliverableId && deliverablesPage.view === 'corrections')
+    return (
+      <CorrectionsPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:${deliverablesPage.deliverableId}:corrections`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+        deliverableId={deliverablesPage.deliverableId}
       />
     )
   if (deliverablesPage?.deliverableId)

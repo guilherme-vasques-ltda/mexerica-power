@@ -26,7 +26,7 @@ dom.localStorage.setItem('nuphos.locale', 'en')
 dom.localStorage.setItem('mexerica.automationCalendar.filtersHidden', '0')
 
 const zone = process.env.TZ
-const { notifyManager, QueryClientProvider } = await import('@tanstack/react-query')
+const { notifyManager, onlineManager, QueryClientProvider } = await import('@tanstack/react-query')
 
 notifyManager.setScheduler(queueMicrotask)
 
@@ -44,11 +44,18 @@ type Asked = { team: string; from: string; answer: (value: GoogleCalendarEvents 
 
 const asked: Asked[] = []
 let lists = 0
+/** Whether listing the accounts fails, and whether the server is from before calendars. */
+let listing: 'ok' | 'fails' | 'none' = 'ok'
+/** While set, the list of accounts does not answer. */
+let gate: Promise<void> | undefined
 const api: Record<string, unknown> = {
   apiUrlSync: () => 'https://server.test',
   agentListTriggers: async () => [],
   mexericaGoogleCalendarList: async () => {
     lists += 1
+    if (gate) await gate
+    if (listing === 'fails') throw new Error('request timed out')
+    if (listing === 'none') return null
 
     return {
       google: { available: true },
@@ -133,7 +140,14 @@ const notice = () =>
   [...dom.document.querySelectorAll('[role="status"]')]
     .map((node) => node.textContent ?? '')
     .find((text) => text.includes('may not be free')) ?? ''
-const emptyClaim = () => /No events|No automations/u.test(page())
+const reading = () => page().includes('Reading your calendars. Empty times may not be free.')
+const tryAgain = () =>
+  [...dom.document.querySelectorAll('button')].some((node) => node.textContent === 'Try again')
+/** The card over an empty grid; the sidebar's own line about automations is not it. */
+const emptyClaim = () =>
+  [...dom.document.querySelectorAll('[role="status"]')].some((node) =>
+    /No events|No automations/u.test(node.textContent ?? ''),
+  )
 let unmount: (() => Promise<void>) | undefined
 
 async function mount(team = 'team-a') {
@@ -195,6 +209,44 @@ const click = async (label: string) => {
   await pause()
 }
 
+const listOnly = async () => {
+  await act(async () => {
+    void queryClient.invalidateQueries({
+      queryKey: ['team', 'team-a', 'google-calendar'],
+      exact: true,
+    })
+  })
+  await pause()
+}
+/** Picks a view in the real select. */
+const view = async (name: 'Month' | 'Week' | 'Day') => {
+  const select = dom.document.querySelector<HTMLElement>('[role="combobox"]') as HTMLElement
+
+  await act(async () => {
+    select.focus()
+    select.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }) as unknown as Event,
+    )
+    select.click()
+  })
+  await pause()
+  const option = [...dom.document.querySelectorAll('[role="option"]')].find(
+    (node) => node.textContent === name,
+  ) as unknown as HTMLElement
+
+  await act(async () => {
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup'])
+      option.dispatchEvent(new dom.MouseEvent(type, { bubbles: true }) as unknown as Event)
+    option.click()
+  })
+  await pause()
+}
+const retryButton = () =>
+  [...dom.document.querySelectorAll('button')].find(
+    (node) => node.textContent === 'Try again',
+  ) as unknown as HTMLButtonElement
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
+
 afterEach(async () => {
   await unmount?.()
   unmount = undefined
@@ -202,6 +254,10 @@ afterEach(async () => {
   queryClient.clear()
   asked.length = 0
   lists = 0
+  listing = 'ok'
+  gate = undefined
+  onlineManager.setOnline(true)
+  dom.localStorage.setItem('mexerica.automationCalendar.filtersHidden', '0')
   accounts = [account('ana', 'Home'), account('work', 'Office')]
   if (zone === undefined) delete process.env.TZ
   else process.env.TZ = zone
@@ -210,7 +266,7 @@ afterAll(() => dom.happyDOM.close())
 
 test('reading, then up to date: the notice goes away and each calendar says when', async () => {
   await mount()
-  assert.match(notice(), /Home and Office/u)
+  assert.equal(reading(), true)
   assert.match(page(), /Reading…/u)
   assert.equal(emptyClaim(), false)
 
@@ -242,6 +298,25 @@ test('a failed account keeps its last events, warns, and Try again brings it bac
   await click('Try again')
   await answer(good())
   assert.equal(notice(), '')
+})
+
+test('a 429 on every calendar of an account keeps its events, with their age', async () => {
+  await mount()
+  await answer(good())
+  await readAgain()
+  const before = lists
+
+  await answer({
+    events: workOnly.events,
+    sources: [
+      source('ana', 'partial', { reason: 'rate_limited', readAt: undefined }),
+      source('work'),
+    ],
+  })
+  assert.match(page(), /Dentist/u)
+  assert.match(page(), /Not updated · last read 2 min\. ago/u)
+  assert.match(notice(), /Home/u)
+  assert.equal(lists, before + 1)
 })
 
 test('a partial or never read calendar is never shown as free', async () => {
@@ -281,7 +356,7 @@ test('answers out of order stay in their own window', async () => {
   await press('ArrowRight')
   const next = asked.at(-1)!
 
-  assert.match(notice(), /Home and Office/u)
+  assert.equal(reading(), true)
   await press('ArrowRight')
   const after = asked.at(-1)!
 
@@ -346,14 +421,20 @@ test('an account to connect again loses its events, which do not come back', asy
 test('a revoked account is removed from every window kept', async () => {
   await mount()
   await answer(good())
-  accounts = [accounts[1]!]
-  await act(async () => {
-    void queryClient.invalidateQueries({ queryKey: ['team', 'team-a', 'google-calendar'] })
+  await press('ArrowRight')
+  await answer({
+    events: [event('Haircut', 'ana', 7), event('Review', 'work', 7)],
+    sources: good().sources,
   })
-  await pause()
-  assert.doesNotMatch(page(), /Dentist|Home/u)
-  await answer(workOnly)
+  accounts = [accounts[1]!]
+  await listOnly()
+  assert.doesNotMatch(page(), /Haircut|Home/u)
+  assert.match(page(), /Review/u)
+
+  // Back to the first window, which was kept: nothing of the account is left there either.
+  await press('ArrowLeft')
   assert.match(page(), /Planning/u)
+  assert.doesNotMatch(page(), /Dentist|Home/u)
   assert.equal(notice(), '')
 })
 
@@ -390,4 +471,169 @@ test('only a calendar on screen is named in the notice', async () => {
   assert.equal(notice(), '')
   assert.match(page(), /Incomplete/u)
   dom.localStorage.removeItem('mexerica.automationCalendar.hidden.team-a')
+})
+
+test('reading is a neutral line; a calendar that failed is warned about on its own', async () => {
+  await mount()
+  await answer(good())
+  await press('ArrowRight')
+  assert.equal(reading(), true)
+  assert.equal(notice().includes('Not fully read'), false)
+  assert.equal(tryAgain(), false)
+  assert.equal(dom.document.querySelector('[role="status"] svg'), null)
+
+  // An account the answer leaves out is not read, while the other window is still on its way.
+  accounts = [...accounts, account('new', 'School')]
+  await answer(good())
+  await press('ArrowRight')
+  await answer({
+    events: [],
+    sources: [source('ana', 'unavailable', { reason: 'failed' }), source('work')],
+  })
+  await act(async () => {
+    void queryClient.invalidateQueries({ queryKey: ['team', 'team-a', 'google-calendar'] })
+  })
+  await pause()
+  // School is still on its way, so only the calendar that failed is named.
+  assert.match(notice(), /Not fully read: Home\./u)
+  assert.match(page(), /School/u)
+  assert.equal(tryAgain(), true)
+})
+
+test('a list of calendars that cannot be loaded is warned about and can be tried again', async () => {
+  listing = 'fails'
+  await mount()
+  assert.match(page(), /Could not load your calendars/u)
+  assert.equal(emptyClaim(), false)
+
+  listing = 'ok'
+  await click('Try again')
+  await answer(good())
+  assert.doesNotMatch(page(), /Could not load your calendars/u)
+  assert.match(page(), /Dentist/u)
+})
+
+test('a server from before calendars has no notice', async () => {
+  listing = 'none'
+  await mount()
+  assert.doesNotMatch(page(), /may not be free|Could not load your calendars/u)
+  assert.equal(emptyClaim(), true)
+})
+
+test('until the list of calendars answers, the grid is being read, not free', async () => {
+  let go = () => {}
+
+  gate = new Promise((resolve) => {
+    go = resolve
+  })
+  await mount()
+  assert.equal(reading(), true)
+  assert.equal(emptyClaim(), false)
+
+  await act(async () => go())
+  await pause()
+  await answer(good())
+  assert.equal(reading(), false)
+})
+
+test('without a connection and with no list, it says the calendars could not load', async () => {
+  await mount()
+  await answer(good())
+  await unmount!()
+  queryClient.removeQueries({ queryKey: ['team', 'team-a', 'google-calendar'] })
+  onlineManager.setOnline(false)
+  await mount()
+  assert.match(page(), /Could not load your calendars/u)
+  assert.equal(emptyClaim(), false)
+})
+
+test('an answer on its way never brings back a removed account', async () => {
+  await mount()
+  accounts = [accounts[1]!]
+  await listOnly()
+  await answer(good())
+  assert.doesNotMatch(page(), /Dentist|Home/u)
+  assert.match(page(), /Planning/u)
+})
+
+test('a just connected account appears once the list has it, asked for once', async () => {
+  await mount()
+  await answer(good())
+  await press('ArrowRight')
+  accounts = [...accounts, account('new', 'School')]
+  const before = lists
+
+  await answer({
+    events: [event('Lesson', 'new', 7)],
+    sources: [...good().sources, { ...source('new'), name: 'School' }],
+  })
+  await pause()
+  assert.match(page(), /Lesson/u)
+  assert.equal(lists, before + 1)
+})
+
+for (const change of ['removed', 'reconnect'] as const)
+  test(`changing the view shows nothing of an account that was ${change}`, async () => {
+    await mount()
+    await view('Month')
+    await answer(good())
+    assert.match(page(), /Dentist/u)
+    await view('Day')
+    assert.match(page(), /Dentist/u, 'the month is on screen while the day is read')
+    accounts =
+      change === 'removed' ? [accounts[1]!] : [{ ...accounts[0]!, status: change }, accounts[1]!]
+    await listOnly()
+    assert.doesNotMatch(page(), /Dentist/u)
+    assert.match(page(), /Planning/u)
+  })
+
+test('month, day and a closed sidebar warn all the same', async () => {
+  dom.localStorage.setItem('mexerica.automationCalendar.filtersHidden', '1')
+  await mount()
+  const partial = { events: [], sources: [source('ana', 'partial'), source('work')] }
+
+  await answer(partial)
+  for (const name of ['Month', 'Day'] as const) {
+    await view(name)
+    await answer(partial)
+    assert.match(notice(), /Not fully read: Home\./u, name)
+    assert.equal(emptyClaim(), false, name)
+  }
+})
+
+test('a read more than ten minutes old is out of date while it is read again', async () => {
+  await mount()
+  const readAt = (at: string) => ({
+    events: [],
+    sources: [source('ana', 'complete', { readAt: at }), source('work')],
+  })
+
+  await answer(readAt(hoursAgo(5 / 60)))
+  await readAgain()
+  assert.equal(notice(), '', 'the usual refresh does not warn')
+  await answer(readAt(hoursAgo(3)))
+  await readAgain()
+  assert.match(notice(), /Not fully read: Home\./u)
+  assert.match(page(), /Not updated · last read 3 hr\. ago/u)
+  assert.equal(emptyClaim(), false)
+  await answer(readAt(hoursAgo(0)))
+  assert.equal(notice(), '')
+})
+
+test('Try again keeps its place and the focus until the answer', async () => {
+  await mount()
+  await answer(Object.assign(new Error('x'), { message: 'request timed out' }))
+  const button = retryButton()
+
+  button.focus()
+  await act(async () => button.click())
+  await pause()
+  assert.equal(button.isConnected, true)
+  assert.equal(button.getAttribute('aria-disabled'), 'true')
+  assert.equal(dom.document.activeElement as unknown, button)
+
+  await answer(good())
+  await pause()
+  assert.equal(button.isConnected, false)
+  assert.equal(dom.document.activeElement?.tagName, 'H2')
 })

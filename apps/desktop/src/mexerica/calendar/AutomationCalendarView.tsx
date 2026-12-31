@@ -34,7 +34,6 @@ import {
 } from './calendarSources'
 import { CalendarSourcesBar, SourceIcon } from './CalendarSourcesBar'
 import { EventDetails } from './EventDetails'
-import { FreshnessNotice } from './FreshnessNotice'
 import { NewInCalendar } from './NewInCalendar'
 import { shownTab } from './shownTab'
 import { useCalendarEvents } from './useCalendarEvents'
@@ -122,7 +121,8 @@ export function AutomationCalendarView({
   }
 
   // With a calendar not fully read, only the filters may explain an empty grid.
-  const mayBeEmpty = !own.notice.sources.length || (hiddenCount > 0 && triggers.length > 0)
+  const unsure = own.notice.sources.length > 0 || own.notice.unlisted || own.notice.listing
+  const mayBeEmpty = !unsure || (hiddenCount > 0 && triggers.length > 0)
   const empty =
     query.isSuccess && !events.size && mayBeEmpty ? (
       <CalendarEmpty
@@ -229,7 +229,7 @@ export function AutomationCalendarView({
               />
             )
           }
-          alert={!upcoming && <FreshnessNotice {...own.notice} />}
+          freshness={upcoming ? undefined : own.notice}
           mode={mode}
           onMode={(next) => {
             period.changeMode(next)

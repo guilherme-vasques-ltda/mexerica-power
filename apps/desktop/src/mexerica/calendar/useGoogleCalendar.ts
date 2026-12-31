@@ -8,7 +8,15 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { agendasKey, useAgendas } from '../agendas/use-agendas'
 
-import { freshKey, mergeReading, pruneReading, viewReading } from './calendarFreshness'
+import {
+  aged,
+  freshKey,
+  mergeReading,
+  outdatesAccounts,
+  pruneReading,
+  shownEvents,
+  viewReading,
+} from './calendarFreshness'
 import { googleWindow, hasCalendars } from './calendarGoogle'
 import { nextMoment, withSaves } from './savingState'
 import { saveStore, useSaves } from './useSaving'
@@ -21,25 +29,24 @@ import type {
 } from '../../../shared/mexerica/google-calendar'
 import type { Reading } from './calendarFreshness'
 
-/** A reading and the moment it was asked for, which tells it from a change saved meanwhile. */
-type TimedReading = Reading & { startedAt?: number }
-
 const readingsKey = (teamId: string) => [...agendasKey(teamId), 'events'] as const
 
 const refreshAccounts = (teamId: string) =>
   queryClient.invalidateQueries({ queryKey: agendasKey(teamId), exact: true })
 
 /** One window's answer, combined with the last good one kept for that same window and team. */
-async function readWindow(teamId: string, from: string, to: string): Promise<TimedReading> {
+async function readWindow(teamId: string, from: string, to: string): Promise<Reading> {
   const startedAt = nextMoment()
   const fresh = await window.api.mexericaGoogleCalendarEvents(teamId, from, to)
   const kept = queryClient.getQueryData<Reading>([...readingsKey(teamId), from, to])
   const accounts = queryClient.getQueryData<GoogleCalendarState | null>(agendasKey(teamId))
 
   // An account that stopped working shows it in the list; reading that never reads events again.
-  if (fresh.sources.some(({ status }) => status === 'unavailable')) void refreshAccounts(teamId)
+  if (outdatesAccounts(fresh, accounts)) void refreshAccounts(teamId)
 
-  return { ...mergeReading(kept && (pruneReading(kept, accounts) ?? kept), fresh), startedAt }
+  const before = kept && (pruneReading(kept, accounts) ?? kept)
+
+  return mergeReading(before, fresh, startedAt)
 }
 
 /** Drops what is kept, in every window, from accounts and links that are gone or need signing in. */
@@ -55,8 +62,13 @@ function pruneReadings(teamId: string, accounts: GoogleCalendarState) {
 
 /** The events of the days on screen; nothing on a server from before calendars. */
 export function useGoogleCalendarLayer(teamId: string, userId: string, days: readonly Date[]) {
-  const state = useAgendas(teamId).data
+  const accounts = useAgendas(teamId)
+  const state = accounts.data
   const saves = useSaves({ teamId, userId })
+  // No answer to the list yet (a server from before calendars answers null): failed or without a
+  // connection, and it stays so while it is read again.
+  const unlisted = state === undefined && (accounts.errorUpdateCount > 0 || accounts.isPaused)
+  const listing = state === undefined && !unlisted
   const span = useMemo(() => googleWindow(days), [days])
   const enabled = hasCalendars(state) && span !== null
   const query = useQuery(
@@ -89,15 +101,14 @@ export function useGoogleCalendarLayer(teamId: string, userId: string, days: rea
   )
   // Another window of this team stays on the grid while this one is read, marked as being read.
   const read = isPlaceholderData ? (data?.events ?? NONE.events) : view.events
-  // Another window's reading says nothing of this one, so it never settles a change.
-  const startedAt = isPlaceholderData ? undefined : data?.startedAt
+  // Changes go on top, and only of accounts the list has now.
   const events = useMemo(
-    () => withSaves({ events: read, sources: view.sources, startedAt }, saves),
-    [read, view.sources, startedAt, saves],
+    () => shownEvents(withSaves({ events: read, sources: view.sources }, saves), state),
+    [read, view.sources, saves, state],
   )
 
   useEffect(() => {
-    if (data) saveStore.observe({ teamId, userId }, readingOf(data))
+    if (data) saveStore.observe({ teamId, userId }, data)
   }, [teamId, userId, data])
 
   useEffect(() => {
@@ -107,9 +118,9 @@ export function useGoogleCalendarLayer(teamId: string, userId: string, days: rea
     saveStore.keepAccounts({ teamId, userId }, new Set(active))
   }, [teamId, userId, state])
 
-  function retry() {
-    void query.refetch()
-    void refreshAccounts(teamId)
+  async function retry() {
+    if (unlisted) await accounts.refetch()
+    else await Promise.all([query.refetch(), refreshAccounts(teamId)])
   }
 
   return {
@@ -118,32 +129,38 @@ export function useGoogleCalendarLayer(teamId: string, userId: string, days: rea
     events: enabled ? events : NONE.events,
     sources: enabled ? view.sources : NONE.sources,
     retry,
-    retrying: isFetching,
+    retrying: unlisted ? accounts.isFetching : isFetching,
+    unlisted,
+    listing,
     answeredAt: query.dataUpdatedAt,
   }
 }
 
 const NONE: Reading = { events: [], sources: [] }
 
-const readingOf = ({ events, sources, startedAt }: TimedReading) => ({ events, sources, startedAt })
-
 /**
  * Each calendar's state for the filters, and the notice over the grid: the calendars on screen
  * whose events may be missing. `notShown` is a view or a filter with no calendar in it.
  */
 export function calendarReadings(
-  { sources, retry, retrying, answeredAt }: ReturnType<typeof useGoogleCalendarLayer>,
+  layer: ReturnType<typeof useGoogleCalendarLayer>,
   now: Date,
   notShown: boolean,
   hidden: ReadonlySet<string>,
 ) {
+  const { retry, retrying, answeredAt, unlisted, listing } = layer
+  const at = Math.max(now.getTime(), answeredAt)
+  const sources = aged(layer.sources, at, answeredAt)
+
   return {
     // The screen's clock moves once a minute; an answer can be newer than it.
     freshness: {
       freshness: new Map(sources.map((source) => [freshKey(source), source])),
-      now: new Date(Math.max(now.getTime(), answeredAt)),
+      now: new Date(at),
     },
     notice: {
+      unlisted: unlisted && !notShown,
+      listing: listing && !notShown,
       sources: notShown
         ? []
         : sources.filter((source) => source.state !== 'complete' && !hidden.has(freshKey(source))),

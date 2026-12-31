@@ -11,6 +11,7 @@ import {
   calendarsOfAccount,
   checkWindow,
   eventView,
+  googleFailure,
   guarded,
   MAX_CALENDARS,
   MAX_EVENTS,
@@ -170,6 +171,8 @@ export async function eventsFor(
       const allowed = calendars.filter((calendar) => actor.kind === 'person' || !calendar.hidden)
       const visible = allowed.slice(0, MAX_CALENDARS)
       let partial = agent !== undefined || allowed.length > visible.length
+      let answered = false
+      let failure: unknown
 
       for (let at = 0; at < visible.length; at += atOnce) {
         const limit = MAX_EVENTS - events.length
@@ -187,6 +190,8 @@ export async function eventsFor(
         // In the calendars' order, whichever answered first; each was read up to `limit`, so
         // together they can bring more than fits.
         for (const page of pages) {
+          if (page.status === 'rejected') failure ??= page.reason
+          else answered = true
           const { truncated, events: found } =
             page.status === 'fulfilled' ? page.value : { truncated: true, events: [] }
 
@@ -198,12 +203,15 @@ export async function eventsFor(
           break
         }
       }
+      const none = actor.kind === 'person' && failure !== undefined && !answered
+
       sources.push({
         kind: 'google',
         id: connection._id.toHexString(),
         name,
         status: partial ? 'partial' : 'complete',
-        readAt,
+        // With a status of partial, a reason says nothing of this account was read.
+        ...(none ? { reason: readFailure(googleFailure(failure)) } : { readAt }),
       })
     } catch (error) {
       sources.push({

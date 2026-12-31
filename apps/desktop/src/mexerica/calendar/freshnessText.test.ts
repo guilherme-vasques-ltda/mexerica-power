@@ -32,3 +32,16 @@ test('a server clock ahead of this one never reads as time to come', () => {
   assert.equal(ago(minutesAgo(0), now), 'now')
   assert.equal(ago(minutesAgo(180), now), '3 hr. ago')
 })
+
+test('past a day, days are counted on the calendar of the person’s time zone', () => {
+  const zone = process.env.TZ
+
+  process.env.TZ = 'America/Sao_Paulo'
+  // 30 hours back is already two days before, from the small hours of a day.
+  const early = new Date('2026-12-31T04:00:00.000Z')
+
+  assert.equal(ago('2026-12-29T22:00:00.000Z', early), '2 days ago')
+  assert.equal(ago('2026-12-30T03:30:00.000Z', early), 'yesterday')
+  if (zone === undefined) delete process.env.TZ
+  else process.env.TZ = zone
+})

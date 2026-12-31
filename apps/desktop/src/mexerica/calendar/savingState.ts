@@ -34,8 +34,8 @@ export type ShownEvent = GoogleCalendarEvent & { save?: SaveMarkOf }
 
 export type CalendarReading = {
   events: readonly GoogleCalendarEvent[]
-  sources: readonly { kind: string; id: string; state: string }[]
-  startedAt?: number
+  /** `read` is the read this calendar's events came from, which may be older than the answer. */
+  sources: readonly { kind: string; id: string; read?: { at: number; complete: boolean } }[]
 }
 
 let moments = 0
@@ -123,17 +123,15 @@ export function judge(
   return sameEvent(found, original) ? 'original' : 'changed'
 }
 
-export const sourceRead = (reading: CalendarReading, accountId: string | undefined) => {
-  const source = reading.sources.find(({ kind, id }) => kind === 'google' && id === accountId)
-
-  return source?.state === 'complete' || source?.state === 'partial' ? source.state : null
-}
+export const sourceRead = (reading: CalendarReading, accountId: string | undefined) =>
+  reading.sources.find(({ kind, id }) => kind === 'google' && id === accountId)?.read
 
 /** The event in a fresh answer of the server; undefined when it cannot tell. */
 export function foundIn(reading: GoogleCalendarEvents, event: GoogleCalendarEvent) {
   const source = reading.sources.find(({ kind, id }) => kind === 'google' && id === event.accountId)
 
-  if (!source || source.status === 'unavailable') return undefined
+  // A reason says nothing was read, even on a source the server calls partial.
+  if (!source || source.status === 'unavailable' || source.reason) return undefined
 
   return reading.events.find((item) => saveKey(item) === saveKey(event))
 }
@@ -142,11 +140,11 @@ export function foundIn(reading: GoogleCalendarEvents, event: GoogleCalendarEven
 function copies(entry: SaveEntry, reading: CalendarReading): ShownEvent[] | null {
   const read = reading.events.find((event) => saveKey(event) === saveKey(entry.original))
   const source = sourceRead(reading, entry.original.accountId)
-  const newer = source !== null && (reading.startedAt ?? 0) > entry.since
+  const newer = source !== undefined && source.at > entry.since
 
   if (entry.phase === 'saved') {
     // A later reading of this calendar wins; a partial one without the event says nothing of it.
-    if (newer && (read || source === 'complete')) return null
+    if (newer && (read || source.complete)) return null
 
     return [entry.server ?? askedEvent(entry.original, entry.input)]
   }

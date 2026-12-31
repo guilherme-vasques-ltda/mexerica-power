@@ -781,6 +781,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In a project’s **Deliverables**, open **Corrections** to keep a list of problems. Each one stays open through new versions until a person checks a version and confirms it.",
+        "pt-BR": "Nos **Entregáveis** de um projeto, abra **Correções** para manter uma lista de problemas. Cada um continua aberto nas novas versões até uma pessoa conferir uma versão e confirmar.",
+        "pt-PT": "Nos **Entregáveis** de um projeto, abra **Correções** para manter uma lista de problemas. Cada um continua aberto nas novas versões até uma pessoa verificar uma versão e confirmar.",
+        "es": "En los **Entregables** de un proyecto, abre **Correcciones** para llevar una lista de problemas. Cada uno sigue abierto en las versiones nuevas hasta que una persona revisa una versión y lo confirma.",
+        "es-AR": "En los **Entregables** de un proyecto, abrí **Correcciones** para llevar una lista de problemas. Cada uno sigue abierto en las versiones nuevas hasta que una persona revisa una versión y lo confirma.",
+        "fr": "Dans les **Livrables** d’un projet, ouvrez **Corrections** pour tenir une liste de problèmes. Chacun reste ouvert au fil des versions jusqu’à ce qu’une personne vérifie une version et le confirme.",
+        "it": "Negli **Elaborati** di un progetto, apri **Correzioni** per tenere un elenco di problemi. Ognuno resta aperto nelle nuove versioni finché una persona non controlla una versione e lo conferma.",
+        "de": "Öffne in den **Ergebnissen** eines Projekts **Korrekturen**, um eine Liste von Problemen zu führen. Jedes bleibt über neue Versionen hinweg offen, bis eine Person eine Version prüft und es bestätigt.",
+        "pl": "W **Rezultatach** projektu otwórz **Poprawki**, aby prowadzić listę problemów. Każdy pozostaje otwarty w nowych wersjach, dopóki ktoś nie sprawdzi wersji i go nie potwierdzi.",
+        "ru": "В **Результатах** проекта откройте **Исправления**, чтобы вести список проблем. Каждая остаётся открытой в новых версиях, пока человек не проверит версию и не подтвердит исправление.",
+        "uk": "У **Результатах** проєкту відкрийте **Виправлення**, щоб вести список проблем. Кожна лишається відкритою в нових версіях, доки людина не перевірить версію й не підтвердить виправлення.",
+        "id": "Di **Hasil kerja** proyek, buka **Perbaikan** untuk menyimpan daftar masalah. Setiap masalah tetap terbuka di versi baru sampai seseorang memeriksa sebuah versi dan mengonfirmasinya.",
+        "ja": "プロジェクトの**成果物**で**修正**を開くと、問題の一覧を管理できます。人がバージョンを確かめて確認するまで、新しいバージョンになっても未解決のままです。",
+        "ko": "프로젝트의 **산출물**에서 **수정 사항**을 열어 문제 목록을 관리하세요. 사람이 버전을 살펴보고 확인할 때까지 새 버전에서도 열려 있습니다.",
+        "zh-CN": "在项目的**交付物**中打开**修正项**，记录需要解决的问题。每个问题在新版本中都会保持打开，直到有人检查某个版本并确认。",
+        "zh-TW": "在專案的**交付物**中開啟**修正項目**，記錄需要解決的問題。每個問題在新版本中都會維持開啟，直到有人檢查某個版本並確認。",
+        "th": "ใน**ผลงาน**ของโปรเจกต์ เปิด**รายการแก้ไข**เพื่อเก็บรายการปัญหา แต่ละข้อจะเปิดอยู่แม้มีเวอร์ชันใหม่ จนกว่าจะมีคนตรวจเวอร์ชันและยืนยัน",
+        "hi": "प्रोजेक्ट के **डिलीवरेबल** में **सुधार** खोलकर समस्याओं की सूची रखें। नए संस्करण आने पर भी हर समस्या खुली रहती है, जब तक कोई व्यक्ति संस्करण जाँचकर पुष्टि न कर दे।",
+        "bn": "প্রকল্পের **ডেলিভারেবল**-এ **সংশোধন** খুলে সমস্যার তালিকা রাখুন। কেউ একটি সংস্করণ দেখে নিশ্চিত না করা পর্যন্ত নতুন সংস্করণেও প্রতিটি সমস্যা খোলা থাকে।",
+        "ur": "پروجیکٹ کے **ڈیلیوریبلز** میں **درستیاں** کھول کر مسائل کی فہرست رکھیں۔ نئے ورژن آنے پر بھی ہر مسئلہ کھلا رہتا ہے جب تک کوئی شخص ورژن دیکھ کر تصدیق نہ کر دے۔",
+        "gn": "Peteĩ proyecto **Tembiapokue-kuéra**-pe, eipe’a **Ñemyatyrõ** eguereko hag̃ua peteĩ lista apañuãi rehegua. Peteĩteĩ opyta abierto umi versión pyahúpe peteĩ tapicha ohecha ha omoneĩ peve peteĩ versión."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Pointing with Skyberga is more reliable on Mac.",
@@ -2546,6 +2572,32 @@
         "bn": "আপনার AI প্রোভাইডারের পুরো ঠিকানা, Windows-এ Yarn দিয়ে ইনস্টল করা Claude Code এবং ক্লাস্টার সংযোগ ত্রুটির সংশোধন।",
         "ur": "آپ کے AI فراہم کنندہ کے مکمل پتے، Windows پر Yarn سے نصب Claude Code اور کلسٹر کنکشن کی خرابیوں کی اصلاحات۔",
         "gn": "Oñemyatyrõ ne IA me’ẽhára kundaharape henyhẽva, Claude Code oñemohendáva Yarn rupive Windows-pe ha cluster joaju jejavy."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, in Safari, Skyberga now gets through forms on pages with many links instead of stopping halfway. If a page is too large for that, it may ask you to finish the form.",
+        "pt-BR": "No Mac, no Safari, a Skyberga agora vai até o fim de formulários em páginas com muitos links, em vez de parar no meio. Se a página for grande demais, ela pode pedir que você termine o formulário.",
+        "pt-PT": "No Mac, no Safari, a Skyberga agora chega ao fim de formulários em páginas com muitas ligações, em vez de parar a meio. Se a página for grande demais, pode pedir-te que termines o formulário.",
+        "es": "En Mac, en Safari, Skyberga ahora completa los formularios de páginas con muchos enlaces en lugar de detenerse a la mitad. Si la página es demasiado grande, puede pedirte que termines el formulario.",
+        "es-AR": "En Mac, en Safari, Skyberga ahora completa los formularios de páginas con muchos enlaces en vez de frenarse a la mitad. Si la página es demasiado grande, puede pedirte que termines el formulario.",
+        "fr": "Sur Mac, dans Safari, Skyberga va désormais au bout des formulaires sur les pages qui comptent beaucoup de liens, au lieu de s’arrêter à mi-chemin. Si la page est trop grande, elle peut vous demander de terminer le formulaire.",
+        "it": "Sul Mac, in Safari, Skyberga ora porta a termine i moduli nelle pagine con molti link invece di fermarsi a metà. Se la pagina è troppo grande, può chiederti di completare il modulo.",
+        "de": "Auf dem Mac kommt Skyberga in Safari jetzt auch auf Seiten mit vielen Links durch Formulare, statt mittendrin aufzuhören. Ist eine Seite dafür zu groß, bittet sie dich unter Umständen, das Formular abzuschließen.",
+        "pl": "Na Macu w Safari Skyberga wypełnia teraz do końca formularze na stronach z wieloma linkami, zamiast zatrzymywać się w połowie. Jeśli strona jest na to zbyt duża, może poprosić Cię o dokończenie formularza.",
+        "ru": "На Mac в Safari Skyberga теперь доводит до конца формы на страницах с большим количеством ссылок, а не останавливается на полпути. Если страница для этого слишком большая, она может попросить вас закончить форму.",
+        "uk": "На Mac у Safari Skyberga тепер доводить до кінця форми на сторінках із великою кількістю посилань, а не зупиняється на півдорозі. Якщо сторінка для цього завелика, вона може попросити вас закінчити форму.",
+        "id": "Di Mac, di Safari, Skyberga kini menyelesaikan formulir pada halaman dengan banyak tautan, bukan berhenti di tengah jalan. Jika halamannya terlalu besar, Skyberga mungkin meminta Anda menyelesaikan formulir itu.",
+        "ja": "Mac の Safari で、リンクの多いページのフォームを Skyberga が途中で止まらずに最後まで進められるようになりました。ページが大きすぎる場合は、フォームの仕上げをあなたにお願いすることがあります。",
+        "ko": "Mac의 Safari에서 Skyberga가 이제 링크가 많은 페이지의 양식을 중간에 멈추지 않고 끝까지 처리합니다. 페이지가 너무 크면 양식을 직접 마무리해 달라고 할 수 있습니다.",
+        "zh-CN": "在 Mac 的 Safari 中，遇到链接很多的页面，Skyberga 现在能把表单做完，而不是中途停下。如果页面太大，它可能会请你自己完成表单。",
+        "zh-TW": "在 Mac 的 Safari 中，遇到連結很多的頁面，Skyberga 現在能把表單做完，而不是中途停下。如果頁面太大，它可能會請你自行完成表單。",
+        "th": "บน Mac ใน Safari ตอนนี้ Skyberga ทำแบบฟอร์มในหน้าที่มีลิงก์จำนวนมากได้จนจบ ไม่หยุดกลางคัน หากหน้าใหญ่เกินไป ระบบอาจขอให้คุณกรอกแบบฟอร์มให้เสร็จเอง",
+        "hi": "Mac पर Safari में, बहुत सारे लिंक वाले पेजों पर Skyberga अब फ़ॉर्म बीच में रुके बिना पूरा करती है। अगर पेज इसके लिए बहुत बड़ा हो, तो वह आपसे फ़ॉर्म पूरा करने को कह सकती है।",
+        "bn": "Mac-এ Safari-এ অনেক লিংকওয়ালা পেজের ফর্ম Skyberga এখন মাঝপথে না থেমে শেষ করে। পেজটি খুব বড় হলে সে আপনাকে ফর্মটি শেষ করতে বলতে পারে।",
+        "ur": "Mac پر Safari میں، بہت زیادہ لنکس والے صفحات پر Skyberga اب فارم بیچ میں رکے بغیر مکمل کرتی ہے۔ اگر صفحہ اس کے لیے بہت بڑا ہو تو وہ آپ سے فارم مکمل کرنے کو کہہ سکتی ہے۔",
+        "gn": "Mac-pe, Safari-pe, Skyberga ko’ág̃a omohu’ã formulario umi página heta enlace orekóvape, opyta rãngue mbytépe. Pe página tuichaiterei ramo, ikatu ojerure ndéve remohu’ã hag̃ua pe formulario."
       }
     }
   ]

@@ -23,7 +23,7 @@ import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
 import { projectCrudRoutes } from './crud-routes'
 import { createDecisionRoutes } from './decision-routes'
-import { deliverableShortcutsOn } from './deliverables/availability'
+import { deliverableCorrectionsOn, deliverableShortcutsOn } from './deliverables/availability'
 import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
@@ -156,6 +156,9 @@ export function createProjectRoutes(
       ),
       ...(deliverablesOn() && deliverableShortcutsOn(actor(c).teamId)
         ? { deliverableShortcuts: 1 }
+        : {}),
+      ...(deliverablesOn() && deliverableCorrectionsOn(actor(c).teamId)
+        ? { deliverableCorrections: 1 }
         : {}),
     }),
   )

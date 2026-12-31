@@ -35,7 +35,7 @@ const accounts: GoogleCalendarConnection[] = ['Ana', 'Work'].map((label) => ({
   updatedAt: new Date(0),
 }))
 
-type Failure = { list?: number; events?: number }
+type Failure = { list?: number; events?: number; only?: string }
 
 /** Google where account `at` fails as `failures[at]` says; each call moves the clock on. */
 function google(failures: Failure[] = []) {
@@ -44,7 +44,11 @@ function google(failures: Failure[] = []) {
     const url = new URL(raw)
     const at = Number(new Headers(init.headers).get('authorization')!.replace('Bearer ', ''))
     const list = url.pathname.endsWith('/calendarList')
-    const status = list ? failures[at]?.list : failures[at]?.events
+    const only = failures[at]?.only
+    const skipped = only !== undefined && !url.pathname.includes(`/calendars/${only}/`)
+    let status = list ? failures[at]?.list : failures[at]?.events
+
+    if (skipped && !list) status = undefined
 
     now += 1000
     if (status) return Promise.resolve(Response.json({ error: { status: 'failed' } }, { status }))
@@ -131,11 +135,36 @@ describe('when each calendar was last read', () => {
     expect(sources[0]).toMatchObject({ status: 'unavailable', reason: 'reconnect' })
   })
 
-  test('a 429 on the events leaves the account partial, never complete', async () => {
-    const { events, sources } = await eventsFor(owner, window, person, google([{ events: 429 }]))
+  test.each([
+    [429, 'rate_limited'],
+    [401, 'reconnect'],
+    [500, 'failed'],
+  ])('every events read answering %i is partial with %s and no readAt', async (status, reason) => {
+    const { events, sources } = await eventsFor(owner, window, person, google([{ events: status }]))
 
     expect(events.map((event) => event.id)).toEqual(['1-event', '1-event'])
+    expect(sources[0]).toMatchObject({ status: 'partial', reason })
+    expect(sources[0]).not.toHaveProperty('readAt')
+  })
+
+  test('when only some calendars fail the account is part read', async () => {
+    const failures = [{ events: 429, only: 'a' }]
+    const { events, sources } = await eventsFor(owner, window, person, google(failures))
+
+    expect(events).toHaveLength(3)
     expect(sources[0]).toMatchObject({ status: 'partial', readAt: new Date(STARTED).toISOString() })
+    expect(sources[0]).not.toHaveProperty('reason')
+  })
+
+  test('a Bot is still told part when every events read fails', async () => {
+    const { sources } = await eventsFor(owner, window, bot, google([{ events: 429 }]))
+
+    expect(sources[0]).toStrictEqual({
+      kind: 'google',
+      id: accounts[0]!._id.toHexString(),
+      name: 'Ana',
+      status: 'partial',
+    } as (typeof sources)[number])
   })
 
   test("a Bot's answer has neither field, from the service or from its tool", async () => {

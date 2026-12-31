@@ -241,17 +241,22 @@ export function createSaveStore(deps: SaveDeps) {
     discard(scope: SaveScope, key: string) {
       if (entries(scope).has(key)) put(scope, key, null)
     },
-    /** A later reading may settle what was left without an answer. */
+    /**
+     * A later read of the calendar is what Google has now: it is kept, so another window that
+     * fails does not bring an older time back, and it may settle what was left without an answer.
+     */
     observe(scope: SaveScope, reading: CalendarReading) {
       for (const [key, entry] of entries(scope)) {
-        if (entry.phase !== 'unconfirmed' || (reading.startedAt ?? 0) <= entry.since) continue
-        if (!sourceRead(reading, entry.original.accountId)) continue
+        const read = sourceRead(reading, entry.original.accountId)
         const found = reading.events.find((event) => saveKey(event) === key)
-        const verdict = judge(entry, found)
 
-        if (verdict === 'saved') finish(scope, key, entry.op, found!)
+        if (busy(entry) || !found || !read || read.at <= entry.since) continue
+        const verdict = entry.phase === 'unconfirmed' ? judge(entry, found) : null
+
+        if (verdict === 'saved') finish(scope, key, entry.op, found)
         else if (verdict === 'changed')
           move(scope, key, entry.op, { phase: 'changed', server: found })
+        else move(scope, key, entry.op, { server: found, since: read.at })
       }
     },
     /** Drops the changes of accounts that are gone or must be connected again. */
