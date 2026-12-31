@@ -4,6 +4,7 @@ import ApplicationServices
 import Carbon
 import Darwin
 import Foundation
+import Security
 
 private let milliseconds: UInt64 = 1_000_000
 private func monotonicNow() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
@@ -30,7 +31,7 @@ private struct Scope: Equatable {
     }
 }
 
-private struct ProcessIdentity: Equatable {
+private struct ProcessIdentity: Hashable {
     let pid: pid_t
     let startSeconds: UInt64
     let startMicroseconds: UInt64
@@ -47,6 +48,31 @@ private struct ProcessIdentity: Equatable {
     }
 
     var alive: Bool { Self.find(pid)?.identity == self }
+}
+
+// Apple's note and document apps, where a window's title is the person's own words.
+private let noteApps: Set<String> = ["com.apple.Notes", "com.apple.TextEdit"]
+private var appleProofs: [ProcessIdentity: (identifier: String, signed: Bool)] = [:]
+
+/// Whether this run of an app is signed by Apple itself under exactly this identifier. Asked once per
+/// process and start time, and only while a window is read, never from the event tap.
+private func signedByApple(_ identifier: String, _ process: ProcessIdentity) -> Bool {
+    if let proof = appleProofs[process], proof.identifier == identifier { return proof.signed && process.alive }
+    var code: SecCode?
+    var requirement: SecRequirement?
+    let signed = SecRequirementCreateWithString("identifier \"\(identifier)\" and anchor apple" as CFString,
+                                                [], &requirement) == errSecSuccess
+        && SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: process.pid] as CFDictionary,
+                                          [], &code) == errSecSuccess
+        && code.map { SecCodeCheckValidity($0, [], requirement) == errSecSuccess } == true
+    // The PID may have passed to another process: the answer only counts for the one that started then.
+    guard process.alive else { return false }
+    appleProofs[process] = (identifier, signed)
+    return signed
+}
+
+private func provenNoteApp(_ bundle: String, _ process: ProcessIdentity) -> Bool {
+    noteApps.contains(bundle) && signedByApple(bundle, process)
 }
 
 private struct Hud {
@@ -997,6 +1023,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         "focused": app.isActive,
         "windowFrame": ["x": x, "y": y, "width": w, "height": h]
     ]
+    if provenNoteApp(bundle, process) { result["noteApp"] = true }
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
     }) {
@@ -1293,6 +1320,47 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(executorInput(pid: 40, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 0, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 40, tag: 124, expectedPid: 40, expectedTag: 123))
+    // Very long addresses are answered at once.
+    let fill = { (piece: String) in String(repeating: piece, count: 256 * 1024 / piece.utf8.count + 1) }
+    let steps = "http://localhost/lab/workspaces/" + fill("a/tree/")
+    let escapes = "http://localhost/lab/tree/" + fill("%2F%2F//%41/%2e/a/%2E%2E/")
+    for (address, takes) in [(steps, false), (steps + "demo.ipynb", true),
+                             (escapes + "x", false), (escapes + "demo.ipynb", true)] {
+        let began = monotonicNow()
+        precondition(URL(string: address).map(pageTakesExecution) == takes)
+        precondition(monotonicNow() - began < 2000 * milliseconds)
+    }
+    // A note app is proven by Apple's signature, for one run of it.
+    func start(_ path: String, _ arguments: [String]) -> (Process, ProcessIdentity) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.standardInput = Pipe()
+        process.standardOutput = Pipe()
+        try! process.run()
+        return (process, ProcessIdentity.find(process.processIdentifier)!.identity)
+    }
+    let (apple, live) = start("/bin/sleep", ["60"])
+    let earlier = ProcessIdentity(pid: live.pid, startSeconds: live.startSeconds - 1,
+                                  startMicroseconds: live.startMicroseconds)
+    precondition(!signedByApple("com.apple.sleep", earlier))
+    precondition(signedByApple("com.apple.sleep", live) && signedByApple("com.apple.sleep", live))
+    precondition(!signedByApple("com.apple.sleep", earlier))
+    precondition(!provenNoteApp("com.apple.sleep", live) && !provenNoteApp("com.apple.TextEdit", live))
+    // Another program that declares a note app's identifier, under another signature.
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let copy = folder.appendingPathComponent("TextEdit")
+    try! FileManager.default.copyItem(at: Bundle.main.executableURL!, to: copy)
+    let (signing, _) = start("/usr/bin/codesign",
+                             ["--force", "--sign", "-", "--identifier", "com.apple.TextEdit", copy.path])
+    signing.waitUntilExit()
+    precondition(signing.terminationStatus == 0)
+    let (other, claimed) = start(copy.path, ["--probe-surface", "--pages", "x"])
+    precondition(!provenNoteApp("com.apple.TextEdit", claimed) && claimed.alive)
+    other.terminate()
+    apple.terminate()
+    try? FileManager.default.removeItem(at: folder)
     print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, clicks, drag and Escape while pointing, double Escape and event tag.")
 
     exit(0)
