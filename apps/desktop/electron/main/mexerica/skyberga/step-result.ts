@@ -67,6 +67,7 @@ function outcomeOf(action: ResultLine['action'], step: StepReport): ResultLine['
   if (step.askedName) return 'skipped'
   if (step.sentItem === true && sending(action)) return 'sent'
   if (step.saved === true && saving(action)) return 'saved'
+  if (step.answered === true && action === 'submit') return 'answered'
 
   return finalAction(action) ? 'uncertain' : 'changed'
 }
