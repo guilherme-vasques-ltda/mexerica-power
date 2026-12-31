@@ -38,3 +38,13 @@ describe('what the person did not say', () => {
       expect(listed(sentence)).toEqual([sentence])
   })
 })
+
+describe('a thread’s place in its post', () => {
+  test('stays out of the sentence, which comes back as the post says it', () => {
+    const sentence = 'Primeiro, o forro: examine por dentro.'
+
+    for (const place of ['2/4 ', '2/4\n', ' 2/4. '])
+      expect(listed(`${place}${sentence}`)).toEqual([sentence])
+    expect(listed('2/4 A gente recusou 11 peças.')).toEqual([])
+  })
+})

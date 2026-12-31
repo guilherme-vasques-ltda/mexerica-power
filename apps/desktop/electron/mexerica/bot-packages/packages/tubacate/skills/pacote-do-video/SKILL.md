@@ -15,7 +15,7 @@ A primeira linha usa as palavras que alguém digitaria na busca. Depois o que o 
 
 ## Capítulos
 
-Começam em `0:00`, em ordem, um por linha. São estimativa do roteiro: diga para acertar os tempos depois da gravação editada.
+Começam em `0:00`, em ordem, um por linha. Os tempos saem de `contar_post`, `rede: "roteiro"`, só com a fala, um item por bloco: some os `segundos`. Nunca por comando ou de cabeça; sem a ferramenta, liste os capítulos sem tempo. São estimativa do roteiro: diga para acertar os tempos depois da gravação editada.
 
 ## Short
 

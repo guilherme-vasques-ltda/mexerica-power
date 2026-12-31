@@ -134,3 +134,18 @@ test('counts a YouTube title against 100 and a description against 5,000', () =>
     expect(JSON.parse(text)).toMatchObject({ posts: [{ limite, passa: 1 }] })
   }
 })
+
+test('measures a script in words and speaking time, with no limit on its length', () => {
+  const twentyMinutes = 'palavra '.repeat(2_600)
+  const result = contarPost({ rede: 'roteiro', posts: [twentyMinutes, 'Oi — tudo bem?'] })
+  const { text } = result.content[0] as { text: string }
+
+  expect(JSON.parse(text)).toEqual({
+    rede: 'roteiro',
+    posts: [
+      { post: 1, palavras: 2_600, segundos: 1_200 },
+      { post: 2, palavras: 3, segundos: 1 },
+    ],
+  })
+  expect(contarPost({ rede: 'x', posts: [twentyMinutes] }).isError).toBe(true)
+})

@@ -93,15 +93,31 @@ export const SOCIAL_PACKAGES: ReadonlySet<string> = new Set([
   'tubacate',
 ])
 
-const input = z.strictObject({
-  rede: z.enum(Object.keys(NETWORKS) as [keyof typeof NETWORKS]),
-  posts: z.array(z.string().max(10_000)).min(1).max(10),
-})
+/** A video script is measured in speaking time, not against a limit. */
+const SCRIPT = 'roteiro'
+const WORDS_PER_MINUTE = 130
+const MAX_POST = 10_000
+/** A 20-minute script is some 2,600 words, about 15,000 characters. */
+const MAX_SCRIPT = 30_000
+const REDES = [...(Object.keys(NETWORKS) as (keyof typeof NETWORKS)[]), SCRIPT] as const
+
+const input = z
+  .strictObject({
+    rede: z.enum(REDES),
+    posts: z.array(z.string().max(MAX_SCRIPT)).min(1).max(10),
+  })
+  .refine(({ rede, posts }) => rede === SCRIPT || posts.every((post) => post.length <= MAX_POST))
+
+function spoken(post: string) {
+  const palavras = post.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length
+
+  return { palavras, segundos: Math.round((palavras * 60) / WORDS_PER_MINUTE) }
+}
 
 export const CONTAR_POST = {
   name: 'contar_post',
   description:
-    'Count social posts the way the network does, up to 10 at once (a thread is one item per post). Returns for each: size, limit and how much it is over, and in `confirmar` the sentences that are not in what the person wrote or in their brand and idea notes: cut each one, or deliver it and copy it under the line asking them to confirm; with `origem: "nao_conferida"`, say the origin was not checked. Saves and publishes nothing.',
+    'Count social posts the way the network does, up to 10 at once (a thread is one item per post). Returns for each: size, limit and how much it is over, and in `confirmar` the sentences that are not in what the person wrote or in their brand and idea notes: cut each one, or deliver it and copy it under the line asking them to confirm; with `origem: "nao_conferida"`, say the origin was not checked. With rede "roteiro", pass only the words spoken in a video: each item returns its words and its seconds at 130 words a minute, with no limit. Saves and publishes nothing.',
   inputSchema: toolInputJsonSchema(input),
 }
 
@@ -109,10 +125,11 @@ export function contarPost(args: Record<string, unknown>) {
   const parsed = input.safeParse(args)
 
   if (!parsed.success)
-    return toolError(
-      `invalid_post_input: pass rede (${Object.keys(NETWORKS).join(' or ')}) and 1 to 10 posts.`,
-    )
+    return toolError(`invalid_post_input: pass rede (${REDES.join(' or ')}) and 1 to 10 posts.`)
   const { rede, posts } = parsed.data
+
+  if (rede === SCRIPT)
+    return toolResult({ rede, posts: posts.map((post, at) => ({ post: at + 1, ...spoken(post) })) })
   const { limit, length } = NETWORKS[rede]
 
   return toolResult({

@@ -17,7 +17,7 @@ Pergunte só o que muda o roteiro: o que a pessoa consegue mostrar na câmera e,
 4. **Meio:** cada bloco responde a uma pergunta e termina quando respondeu. Traga o melhor momento para cedo. Prenda pela próxima dúvida real, nunca por suspense falso.
 5. **Fim:** um pedido só, ligado ao que foi ensinado. Acabou o conteúdo, acabou o vídeo.
 6. Frase curta, de fala. Se faltar ar ao ler, quebre em duas.
-7. Conte 130 palavras por minuto e diga a duração como estimativa.
+7. Meça a duração só com `contar_post`, `rede: "roteiro"`, passando só a fala, sem tabela, tempos nem o que aparece na tela. Um item por bloco, até 10. Diga a duração como estimativa. Nunca conte por comando, terminal ou de cabeça; sem a ferramenta, diga que a duração não foi medida.
 8. Passe a habilidade `criticar-roteiro`.
 
 ## Formato da resposta

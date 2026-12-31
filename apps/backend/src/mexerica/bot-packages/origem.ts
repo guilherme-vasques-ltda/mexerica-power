@@ -31,11 +31,12 @@ function fold(text: string) {
 const wordsOf = (text: string) =>
   [...words.segment(fold(text))].filter((part) => part.isWordLike).map((part) => part.segment)
 
-/** "2.200" and "2200" are the same number; "1/4" opening a post of a thread is not one. */
+/** "2.200" and "2200" are the same number. */
 const numbersOf = (text: string) =>
-  (text.replace(/^\s*\d+\/\d+/u, '').match(/\d+(?:[.,]\d+)*/gu) ?? []).map((number) =>
-    number.replace(/\.(?=\d{3}(?!\d))/gu, ''),
-  )
+  (text.match(/\d+(?:[.,]\d+)*/gu) ?? []).map((number) => number.replace(/\.(?=\d{3}(?!\d))/gu, ''))
+
+/** "2/4" opening a post of a thread is its place in it, not part of what it says. */
+const THREAD_PLACE = /^\s*\d{1,2}\/\d{1,2}(?![\d/])[.):]?\s*/u
 
 export type Source = { words: Set<string>; starts: Set<string>; numbers: Set<string> }
 
@@ -75,7 +76,11 @@ function unsupported(sentence: string, source: Source) {
 /** The sentences to confirm, exactly as written, each once. */
 export function toConfirm(posts: string[], source: Source): string[] {
   const found = posts.flatMap((post) =>
-    [...sentences.segment(post.replace(/(?<![\p{L}\p{N}])#[\p{L}\p{N}_]+/gu, ''))]
+    [
+      ...sentences.segment(
+        post.replace(THREAD_PLACE, '').replace(/(?<![\p{L}\p{N}])#[\p{L}\p{N}_]+/gu, ''),
+      ),
+    ]
       .map(({ segment }) => segment.trim())
       .filter((sentence) => sentence && unsupported(sentence, source)),
   )
