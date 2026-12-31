@@ -1535,6 +1535,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "When an **Agent** proposes changing a team skill that needs approval, the conversation can now compare the current and new instructions. Available in teams taking part in the pilot.",
+        "bn": "কোনো **Agent** অনুমোদন লাগে এমন দলের দক্ষতা বদলাতে চাইলে, এখন কথোপকথনেই বর্তমান ও নতুন নির্দেশনা তুলনা করা যায়। পাইলটে থাকা দলগুলোর জন্য।",
+        "de": "Wenn ein **Agent** eine genehmigungspflichtige Team-Skill ändern möchte, kannst du jetzt im Gespräch die aktuellen und neuen Anweisungen vergleichen. Für Teams im Pilotversuch.",
+        "es": "Cuando un **Agente** propone cambiar una habilidad del equipo que requiere aprobación, la conversación permite comparar las instrucciones actuales y las nuevas. Disponible en los equipos del piloto.",
+        "es-AR": "Cuando un **Agente** propone cambiar una habilidad del equipo que requiere aprobación, la conversación permite comparar las instrucciones actuales y las nuevas. Disponible en los equipos del piloto.",
+        "fr": "Lorsqu’un **Agent** propose de modifier une compétence d’équipe soumise à approbation, la conversation permet de comparer les instructions actuelles et nouvelles. Disponible dans les équipes du pilote.",
+        "gn": "Peteĩ **Agente** omoambuese jave atýpe katupyry oikotevẽva ñemoneĩ, ko’ág̃a ñomongetápe ikatu oñembojoja umi instrucción ko’ag̃agua ha pyahu. Atýpe oĩva piloto-pe.",
+        "hi": "जब कोई **Agent** अनुमोदन वाले टीम कौशल को बदलने का प्रस्ताव दे, तो अब बातचीत में मौजूदा और नए निर्देशों की तुलना की जा सकती है। पायलट में शामिल टीमों में उपलब्ध।",
+        "id": "Saat **Agen** mengusulkan perubahan keterampilan tim yang memerlukan persetujuan, percakapan kini bisa membandingkan instruksi saat ini dan yang baru. Tersedia di tim peserta uji coba.",
+        "it": "Quando un **Agente** propone di modificare una competenza del team che richiede approvazione, nella conversazione puoi confrontare le istruzioni attuali e nuove. Disponibile nei team del progetto pilota.",
+        "ja": "**Agent** が承認の必要なチームスキルの変更を提案すると、会話内で現在の指示と新しい指示を比較できるようになりました。試験導入中のチームで利用できます。",
+        "ko": "**Agent**가 승인이 필요한 팀 스킬의 변경을 제안하면 이제 대화에서 현재 지침과 새 지침을 비교할 수 있습니다. 파일럿에 참여한 팀에서 사용할 수 있습니다.",
+        "pl": "Gdy **Agent** proponuje zmianę umiejętności zespołu wymagającej zatwierdzenia, w rozmowie można porównać obecne i nowe instrukcje. Dostępne w zespołach objętych pilotażem.",
+        "pt-BR": "Quando um **Agente** propõe mudar uma habilidade da equipe que precisa de aprovação, agora dá para comparar na conversa as instruções atuais e as novas. Disponível nas equipes do piloto.",
+        "pt-PT": "Quando um **Agente** propõe alterar uma competência da equipa que precisa de aprovação, já é possível comparar na conversa as instruções atuais e as novas. Disponível nas equipas do projeto-piloto.",
+        "ru": "Когда **Agent** предлагает изменить навык команды, требующий одобрения, в разговоре можно сравнить текущие и новые инструкции. Доступно командам из пилота.",
+        "th": "เมื่อ **Agent** เสนอให้เปลี่ยนทักษะของทีมที่ต้องได้รับอนุมัติ ตอนนี้เปรียบเทียบคำสั่งปัจจุบันกับคำสั่งใหม่ได้ในการสนทนา ใช้ได้ในทีมที่ร่วมโครงการนำร่อง",
+        "uk": "Коли **Agent** пропонує змінити навичку команди, що потребує схвалення, у розмові можна порівняти поточні й нові інструкції. Доступно командам пілоту.",
+        "ur": "جب کوئی **Agent** منظوری والی ٹیم مہارت بدلنے کی تجویز دے تو اب گفتگو میں موجودہ اور نئی ہدایات کا موازنہ کیا جا سکتا ہے۔ پائلٹ میں شامل ٹیموں کے لیے۔",
+        "zh-CN": "当 **Agent** 提议修改需要审批的团队技能时，现在可以在对话中比较当前和新的说明。适用于参与试点的团队。",
+        "zh-TW": "當 **Agent** 提議修改需要核准的團隊技能時，現在可以在對話中比較目前和新的指示。適用於參與試行的團隊。"
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "What you type in a decision or a document is kept when someone else changes or archives it.",
@@ -2780,6 +2806,58 @@
         "bn": "**অন্য সব ডিভাইস সাইন আউট করুন** এখন সংযুক্ত অ্যাপগুলোও বিচ্ছিন্ন করে, আপনার ব্যবহার করা ডিভাইসেও। নিশ্চিতকরণে তা জানানো হয়।",
         "ur": "**دیگر تمام آلات سے سائن آؤٹ کریں** اب منسلک ایپس کو بھی منقطع کرتا ہے، آپ کے زیر استعمال ڈیوائس پر بھی۔ تصدیق میں یہ بتایا جاتا ہے۔",
         "gn": "**Esẽ opaite ambue tembipuru’ígui** ko’ág̃a oipe’a avei app ojoajúva, tembipuru reipurúvape avei. Ñemoneĩ omombe’u upéva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "You can now let teammates use the team’s MCP servers in the conversations of an Agent that you share. It starts off: turn it on in the Agent’s settings, below **Public**.",
+        "pt-BR": "Agora você pode deixar colegas usarem os conectores próprios (MCP) da equipe nas conversas de um Agente que você compartilhar. Começa desligado: ligue nas configurações do Agente, abaixo de **Público**.",
+        "pt-PT": "Agora pode deixar os colegas usarem os conectores próprios (MCP) da equipa nas conversas de um Agente que partilhe. Começa desligado: ligue nas definições do Agente, abaixo de **Público**.",
+        "es": "Ahora puedes dejar que tus compañeros usen los conectores propios (MCP) del equipo en las conversaciones de un Agente que compartas. Empieza desactivado: actívalo en los ajustes del Agente, debajo de **Público**.",
+        "es-AR": "Ahora podés dejar que tus compañeros usen los conectores propios (MCP) del equipo en las conversaciones de un Agente que compartas. Empieza desactivado: activalo en los ajustes del Agente, debajo de **Público**.",
+        "fr": "Vous pouvez maintenant laisser vos coéquipiers utiliser les serveurs MCP de l’équipe dans les conversations d’un Agent que vous partagez. L’option est désactivée au départ : activez-la dans les réglages de l’Agent, sous **Public**.",
+        "it": "Ora puoi lasciare che i colleghi usino i server MCP del team nelle conversazioni di un Agente che condividi. All’inizio è disattivato: attivalo nelle impostazioni dell’Agente, sotto **Pubblico**.",
+        "de": "Du kannst Teamkollegen jetzt die MCP-Server des Teams in den Unterhaltungen eines Agenten verwenden lassen, die du teilst. Anfangs ist das aus: Schalte es in den Einstellungen des Agenten unter **Öffentlich** ein.",
+        "pl": "Możesz teraz pozwolić członkom zespołu używać serwerów MCP zespołu w udostępnianych przez Ciebie rozmowach Agenta. Na początku jest to wyłączone: włącz to w ustawieniach Agenta, pod opcją **Publiczne**.",
+        "ru": "Теперь вы можете разрешить коллегам использовать MCP-серверы команды в беседах Агента, которыми вы делитесь. Сначала это выключено: включите в настройках Агента, под пунктом **Общественный**.",
+        "uk": "Тепер ви можете дозволити колегам використовувати MCP-сервери команди в розмовах Агента, якими ви ділитеся. Спочатку це вимкнено: увімкніть у налаштуваннях Агента, під пунктом **Громадський**.",
+        "id": "Kini Anda dapat mengizinkan rekan tim memakai server MCP tim dalam percakapan Agen yang Anda bagikan. Awalnya nonaktif: aktifkan di pengaturan Agen, di bawah **Publik**.",
+        "ja": "あなたが共有したエージェントの会話で、チームメイトがチームの MCP サーバーを使えるようにできるようになりました。最初はオフです。エージェントの設定の **公開** の下でオンにしてください。",
+        "ko": "이제 공유한 에이전트의 대화에서 팀원이 팀의 MCP 서버를 사용하게 할 수 있습니다. 처음에는 꺼져 있으며, 에이전트 설정의 **공개** 아래에서 켤 수 있습니다.",
+        "zh-CN": "现在，你可以让队友在你分享的智能体对话中使用团队的 MCP 服务器。默认关闭：在智能体设置中的**公开**下方开启。",
+        "zh-TW": "現在，你可以讓隊友在你分享的智慧體對話中使用團隊的 MCP 伺服器。預設關閉：在智慧體設定中的**公開**下方開啟。",
+        "th": "ตอนนี้คุณให้เพื่อนร่วมทีมใช้เซิร์ฟเวอร์ MCP ของทีมในการสนทนาของเอเจนต์ที่คุณแชร์ได้แล้ว เริ่มต้นจะปิดอยู่ เปิดได้ในการตั้งค่าของเอเจนต์ ใต้ **สาธารณะ**",
+        "hi": "अब आप टीम के साथियों को अपनी साझा की गई एजेंट की बातचीत में टीम के MCP सर्वर इस्तेमाल करने दे सकते हैं। शुरू में यह बंद रहता है: इसे एजेंट की सेटिंग में **सार्वजनिक** के नीचे चालू करें।",
+        "bn": "এখন আপনি আপনার শেয়ার করা এজেন্টের কথোপকথনে টিমের সদস্যদের টিমের MCP সার্ভার ব্যবহার করতে দিতে পারেন। শুরুতে এটি বন্ধ থাকে: এজেন্টের সেটিংসে **পাবলিক**-এর নিচে চালু করুন।",
+        "ur": "اب آپ ٹیم کے ساتھیوں کو اپنی شیئر کی ہوئی ایجنٹ کی گفتگو میں ٹیم کے MCP سرورز استعمال کرنے دے سکتے ہیں۔ شروع میں یہ بند ہوتا ہے: اسے ایجنٹ کی ترتیبات میں **عوامی** کے نیچے آن کریں۔",
+        "gn": "Ko’ág̃a ikatu reheja ne iñirũnguérape oiporu equipo MCP servidor-kuéra umi ñemongeta peteĩ Agente rehegua rembohasávape. Oñepyrũ mboguepyre: emyandy Agente ñembohekohápe, **Público** guýpe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When you control a remote screen from a Mac, Command shortcuts and Option characters now arrive correctly.",
+        "pt-BR": "Ao controlar uma tela remota pelo Mac, os atalhos com Command e os caracteres com Option agora chegam certos.",
+        "pt-PT": "Ao controlar um ecrã remoto a partir do Mac, os atalhos com Command e os caracteres com Option chegam agora corretos.",
+        "es": "Al controlar una pantalla remota desde un Mac, los atajos con Command y los caracteres con Option ahora llegan bien.",
+        "es-AR": "Al controlar una pantalla remota desde una Mac, los atajos con Command y los caracteres con Option ahora llegan bien.",
+        "fr": "Lorsque vous contrôlez un écran distant depuis un Mac, les raccourcis Commande et les caractères Option arrivent correctement.",
+        "it": "Quando controlli uno schermo remoto da un Mac, le scorciatoie con Command e i caratteri con Option ora arrivano correttamente.",
+        "de": "Wenn Sie einen entfernten Bildschirm von einem Mac aus steuern, kommen Command-Kurzbefehle und Option-Zeichen jetzt richtig an.",
+        "pl": "Podczas sterowania zdalnym ekranem z Maca skróty z klawiszem Command i znaki z Option docierają teraz poprawnie.",
+        "ru": "При управлении удалённым экраном с Mac сочетания с Command и символы с Option теперь передаются правильно.",
+        "uk": "Під час керування віддаленим екраном із Mac скорочення з Command і символи з Option тепер передаються правильно.",
+        "id": "Saat mengendalikan layar jarak jauh dari Mac, pintasan Command dan karakter Option kini sampai dengan benar.",
+        "ja": "Mac からリモート画面を操作するとき、Command のショートカットと Option の文字が正しく届くようになりました。",
+        "ko": "Mac에서 원격 화면을 제어할 때 Command 단축키와 Option 문자가 이제 올바르게 전달됩니다.",
+        "zh-CN": "在 Mac 上控制远程屏幕时，Command 快捷键和 Option 字符现在能正确传送。",
+        "zh-TW": "在 Mac 上控制遠端螢幕時，Command 快速鍵和 Option 字元現在能正確傳送。",
+        "th": "เมื่อควบคุมหน้าจอระยะไกลจาก Mac ปุ่มลัด Command และอักขระ Option ส่งไปถูกต้องแล้ว",
+        "hi": "Mac से रिमोट स्क्रीन नियंत्रित करते समय Command शॉर्टकट और Option वर्ण अब सही पहुँचते हैं।",
+        "bn": "Mac থেকে রিমোট স্ক্রিন নিয়ন্ত্রণ করার সময় Command শর্টকাট ও Option অক্ষর এখন ঠিকভাবে পৌঁছায়।",
+        "ur": "Mac سے ریموٹ اسکرین کنٹرول کرتے وقت Command شارٹ کٹس اور Option حروف اب درست پہنچتے ہیں۔",
+        "gn": "Remaneja jave pantalla mombyrygua Mac guive, Command ñemboguata ha Option tai og̃uahẽ porã ko’ág̃a."
       }
     }
   ]
