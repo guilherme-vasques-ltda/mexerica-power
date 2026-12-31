@@ -6,6 +6,7 @@ import { MessageResponse } from '../../components/agent/MessageResponse'
 import { ChatColumn } from '../../components/agent/panel/ChatColumn'
 import { formatMessageTimestamp } from '../../components/agent/panel/streamText'
 import { t } from '../../i18n'
+import { useCodeFences } from '../code-detect/preference'
 
 import type { KeptMessage } from '../../../shared/mexerica/kept-chats'
 
@@ -58,6 +59,7 @@ export function KeptTranscript({ messages }: { messages: KeptMessage[] }) {
 }
 
 function KeptMessageView({ message }: { message: KeptMessage }) {
+  const withCodeFences = useCodeFences()
   const own = message.role === 'user'
   const at = message.at ? Date.parse(message.at) : NaN
 
@@ -78,7 +80,7 @@ function KeptMessageView({ message }: { message: KeptMessage }) {
               'user-message-bubble max-w-[85%] rounded-2xl rounded-tr-md px-3.5 py-2 break-words',
           )}
         >
-          <MessageResponse>{message.text}</MessageResponse>
+          <MessageResponse>{withCodeFences(message.text)}</MessageResponse>
         </div>
       )}
       {message.more && (
