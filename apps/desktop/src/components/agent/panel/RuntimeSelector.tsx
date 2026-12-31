@@ -71,10 +71,11 @@ export type RuntimeControl = {
   confirm?: {
     title: string
     description: string
+    details?: ReactNode
     sharedComputerDocs?: boolean
     confirmLabel: string
     icon?: ReactNode
-    onConfirm: () => void
+    onConfirm: () => void | Promise<void>
     onCancel: () => void
   }
 }
@@ -159,6 +160,7 @@ export function RuntimeSelector({
           description={
             <>
               {confirm.description} {confirm.sharedComputerDocs && <SharedComputerLearnMore />}
+              {confirm.details}
             </>
           }
           confirmLabel={confirm.confirmLabel}

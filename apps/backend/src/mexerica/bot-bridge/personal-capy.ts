@@ -19,7 +19,7 @@ import {
   capyEvent,
   capySubagentCursor,
 } from './personal-capy-schema'
-import { capyFailure, capyLost, capyView } from './personal-capy-view'
+import { captainGone, capyFailure, capyLost, capyView } from './personal-capy-view'
 import { member } from './store'
 
 import type { operation } from './operations'
@@ -123,16 +123,14 @@ async function capyRead(
   const id = opaque(op.captain)
   const path = `/threads/${id}` as const
   const requireTarget = async () => {
-    const [front, owner] = await Promise.allSettled([
-      (async () => thread.parse(await get(path, key)))(),
-      (async () => captain.parse(await get(`/captains/${id}`, key)))(),
-    ])
+    const front = (async () => thread.parse(await get(path, key).catch(captainGone)))()
+    const owner = (async () =>
+      captain.parse(await get(`/captains/${id}`, key).catch(captainGone)))()
 
-    // Read together, judged in order: the thread's failure wins, whichever answered first.
-    if (front.status === 'rejected') throw front.reason
-    if (owner.status === 'rejected') throw owner.reason
-    const current = front.value
-    const root = owner.value
+    // Read together, judged in order: the thread first, without waiting for a slow Captain.
+    owner.catch(() => {})
+    const current = await front
+    const root = await owner
 
     if (
       current.id !== op.captain ||
@@ -240,11 +238,11 @@ async function capyRead(
   }
   const frontId = opaque(op.thread)
   const requireFront = async () => {
-    if (!(await crew()).some((front) => front.id === frontId)) throw capyLost('captain_gone')
+    if (!(await crew()).some((front) => front.id === frontId)) throw capyLost()
     const current = crewThread.parse(await get(`/threads/${frontId}`, key))
 
     if (current.id !== frontId || !matchesCrew(current) || current.captain?.jamId !== id)
-      throw capyLost('captain_gone')
+      throw capyLost()
   }
 
   await requireFront()
@@ -256,7 +254,7 @@ async function capyRead(
     .parse(await get(`/threads/${frontId}/subagents?${query}`, key))
 
   if (page.items.some((item) => item.threadId !== frontId || item.projectId !== op.projectId))
-    throw capyLost('captain_gone')
+    throw capyLost()
   await requireFront()
   await requireTarget()
 

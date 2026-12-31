@@ -56,6 +56,15 @@ function gate() {
 }
 
 const settled = () => new Promise((resolve) => setImmediate(resolve))
+// A read still waiting after this long would wait for the hung one.
+const answered = (read: Promise<unknown>) =>
+  Promise.race([
+    read.then(
+      () => 'answered',
+      (error: unknown) => error,
+    ),
+    Bun.sleep(200).then(() => 'hung'),
+  ])
 const failed = (status: number) =>
   new AgentApiError(status === 403 ? 'unauthorized' : 'unavailable', status)
 
@@ -122,6 +131,49 @@ for (const first of ['thread', 'captain'] as const)
       expect(await result).toMatchObject({ details: { reason: 'no_access' } })
       expect(api.paths.filter((path) => path === messages)).toHaveLength(check - 1)
     })
+
+for (const check of [1, 2])
+  test(`on check ${check} a refused thread answers while the Captain read hangs`, async () => {
+    const api = provider((path, nth) => {
+      if (path === messages) return page(1)
+      if (nth !== check) return captain
+      if (path === thread) throw failed(403)
+
+      return new Promise(() => {})
+    })
+
+    expect(await answered(api.read())).toMatchObject({ details: { reason: 'no_access' } })
+    expect(api.paths.filter((path) => path === messages)).toHaveLength(check - 1)
+  })
+
+for (const check of [1, 2])
+  test(`a send answers a thread refused on check ${check} while the Captain read hangs`, async () => {
+    const asked: string[] = []
+    const sent: string[] = []
+    const get = async (path: string) => {
+      asked.push(path)
+      if (asked.filter((seen) => seen === path).length !== check) return captain
+      if (path === thread) throw failed(403)
+
+      return new Promise(() => {})
+    }
+    const send = async (path: string) => {
+      sent.push(path)
+
+      return { id: id(1), deduped: false }
+    }
+    const op = {
+      ...history,
+      kind: 'capy-send' as const,
+      text: 'Hello',
+      clientKey: crypto.randomUUID(),
+    }
+
+    expect(await answered(readPersonalCapy(op, authorize, get, send))).toMatchObject({
+      details: { reason: 'no_access' },
+    })
+    expect(sent).toHaveLength(check - 1)
+  })
 
 test('a failure of the Captain read alone keeps its own classification', async () => {
   const api = provider((path) => {

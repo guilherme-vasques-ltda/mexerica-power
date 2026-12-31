@@ -198,7 +198,6 @@ async function verifyPersonalList() {
     'user_sessions.findOne',
     'user_sessions.updateOne',
     'users.findOne',
-    'users.findOne',
     'teams.findOne',
     'agent_devices.find',
   ])
@@ -230,7 +229,6 @@ async function verifyPersonalList() {
   expect(dbCalls).toEqual([
     'user_sessions.findOne',
     'users.findOne',
-    'users.findOne',
     'teams.findOne',
     'agent_devices.find',
   ])
@@ -246,12 +244,7 @@ async function verifyPersonalList() {
   const denied = await get()
 
   expect(denied.status).toBe(403)
-  expect(dbCalls).toEqual([
-    'user_sessions.findOne',
-    'users.findOne',
-    'users.findOne',
-    'teams.findOne',
-  ])
+  expect(dbCalls).toEqual(['user_sessions.findOne', 'users.findOne', 'teams.findOne'])
   expect(presenceCalls).toHaveLength(3)
   expect(authWrites).toHaveLength(1)
   expect((await get(token, path.replace(String(team), 'bad-team'))).status).toBe(400)

@@ -7,6 +7,8 @@ import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { capyReason } from './personal-capy-failure'
+import { useCapyRefused } from './personal-capy-health'
 import { useCapy } from './personal-capy-queries'
 import {
   openCaptain,
@@ -96,8 +98,13 @@ function CapySidebar({
   setManage,
 }: Omit<Props, 'teamId'> & { scope: Scope; manage: boolean; setManage: (open: boolean) => void }) {
   const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' }, active)
+  const refused = useCapyRefused(scope)
   const data = catalog.isSuccess && catalog.data.connected ? catalog.data : null
-  const denied = catalog.isError && parseAtlasError(catalog.error).code === 'agent_unauthorized'
+  // A key this server cannot open has its own code, with the refused key's reason.
+  const denied =
+    catalog.isError &&
+    (parseAtlasError(catalog.error).code === 'agent_unauthorized' ||
+      capyReason(catalog.error) === 'key_refused')
   const showHeader = !tasks || denied
   const close = onClose ?? (() => setManage(false))
   const managing = manage || Boolean(onClose)
@@ -137,7 +144,9 @@ function CapySidebar({
               {!catalog.isSuccess && (
                 <QueryState query={catalog} scope={scope} op={{ kind: 'capy-captains' }} />
               )}
-              {!catalog.isPending && <CapyConnection scope={scope} connected={catalog.isError} />}
+              {(!catalog.isPending || refused) && (
+                <CapyConnection scope={scope} connected={catalog.isError || refused} />
+              )}
             </div>
           </Modal>
         )

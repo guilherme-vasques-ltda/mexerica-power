@@ -24,6 +24,8 @@ function reasonOf(error: unknown): CapyReason | undefined {
     return error.kind === 'unavailable' ? 'unreachable' : undefined
   }
   if (!(error instanceof AppError)) return
+  // Saved under another server's encryption key: only pasting it again helps.
+  if (error.code === 'credential_key_mismatch') return 'key_refused'
   const sent = (error.details as { reason?: unknown } | undefined)?.reason
 
   return reasons.find((reason) => reason === sent)

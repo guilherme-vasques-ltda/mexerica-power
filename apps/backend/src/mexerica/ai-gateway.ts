@@ -134,6 +134,8 @@ export type ForwardInput = {
   body: unknown
   signal?: AbortSignal
   effort?: string
+  /** On an OpenRouter route, only providers that do not keep the request may answer it. */
+  zeroRetention?: boolean
   fetch?: typeof fetch
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
@@ -169,8 +171,12 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
+  const zeroRetention = input.zeroRetention && route.route.startsWith('openrouter/')
   const { payload: stabilizedPayload, stats: prefixStats } = stabilizeGatewayPayload(
-    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools, input.effort),
+    {
+      ...gatewayPayload(request, route, settings.maxOutputTokens, hostedTools, input.effort),
+      ...(zeroRetention ? { provider: { zdr: true } } : {}),
+    },
     { enabled: settings.stablePrefix, hosted },
   )
   const {

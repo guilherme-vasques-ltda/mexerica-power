@@ -21,7 +21,10 @@ import {
   stageConversationMoveFiles,
 } from '@/mexerica/conversation-move/carry-files'
 import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
+import { moveServices } from '@/mexerica/conversation-move/services-read'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 
+import { moveSelection } from './conversation-move-selection'
 import { buildConversationOwnerMap } from './conversation-view'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
@@ -64,6 +67,18 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   // Mexerica (MEP-1018): only the owner, with use of the destination, sees the preview; then that
   // machine's RAM and whether the project folder exists there.
   const destination = await moveDestination(conversation, runtimeId, userId)
+  // Mexerica (MEP-2644): read only after the destination was authorized above.
+  const services = fromSignedInApp(c)
+    ? await moveServices(
+        conversation,
+        runtimeId,
+        moveSelection({
+          teamId: conversation.teamId ?? '',
+          userId,
+          sessionId: conversation.sessionId,
+        }),
+      )
+    : undefined
   const gap = await participantsLosingReply(conversation, userId, runtimeId)
   const names = await buildConversationOwnerMap(conversation.teamId, gap?.needing ?? [])
   // Mexerica (MEP-1353): only a projectless conversation with a source that can build the
@@ -95,6 +110,7 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
     canGrant: gap?.canGrant ?? false,
     ...destination,
     ...(carried ?? {}),
+    ...(services ? { services } : {}),
   })
 })
 

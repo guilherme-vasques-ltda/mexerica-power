@@ -1,12 +1,11 @@
-import { hashKey, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { capyReason } from './personal-capy-failure'
-import { root, trackCapyRead } from './personal-capy-health'
+import { lastAnswer, root, trackCapyRead } from './personal-capy-health'
 import { nextCapyPage, previousCapyPage } from './personal-capy-session'
 
 import type { BridgeOp } from '../../../shared/mexerica/bot-bridge'
@@ -103,14 +102,10 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   }
 }
 
-/** The newest attempt of each read, dated only if it got an answer: a failed one reads on focus. */
-const newestReads = new Map<string, { answeredAt?: number }>()
 const FOCUS_QUIET_MS = 5000
 
 export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
   const key = [...root(scope), op]
-  // A page of older messages changes rarely; the latest one is what a person waits on.
-  const pollEvery = op.kind === 'capy-history' && op.before ? 60_000 : 15_000
 
   return useQuery<T>(
     {
@@ -118,15 +113,11 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       queryFn: async () => {
         if (!scope) throw new Error('Missing account')
         const health = trackCapyRead(scope, op)
-        const attempt: { answeredAt?: number } = {}
-
-        newestReads.set(hashKey(key), attempt)
 
         try {
           const data = await call<T>(scope, op)
 
           health.succeeded(data)
-          attempt.answeredAt = Date.now()
 
           return data
         } catch (error) {
@@ -147,14 +138,13 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       networkMode: 'always',
       gcTime: 0,
       staleTime: 0,
-      // Only a new key fixes a refused one, and polling would clear what is being pasted.
       refetchInterval: ({ state }) =>
-        capyReason(state.error) !== 'key_refused' &&
-        (op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error)))
-          ? pollEvery
+        op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error))
+          ? 15_000
           : false,
-      refetchOnWindowFocus: ({ queryHash }) =>
-        Date.now() - (newestReads.get(queryHash)?.answeredAt ?? 0) < FOCUS_QUIET_MS
+      // Capabilities are not polled after a success: focus is how withdrawn support is noticed.
+      refetchOnWindowFocus: () =>
+        op.kind !== 'capabilities' && Date.now() - lastAnswer(scope, op) < FOCUS_QUIET_MS
           ? false
           : 'always',
       refetchOnReconnect: 'always',

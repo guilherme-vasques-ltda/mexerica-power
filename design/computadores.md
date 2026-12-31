@@ -39,7 +39,7 @@ Em **Nova aba**, os favoritos reais vêm primeiro, em grade adaptável. Abaixo f
 
 A busca inclui grupos recolhidos, histórico do painel e endereços. Setas percorrem resultados, Esc limpa a busca e Ctrl ou ⌘ com clique ou Enter pede outra aba. Cada painel controla seu próprio foco.
 
-A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha.
+A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha. Arrastar mostra o lugar antes de soltar. A ordem só muda ao soltar o ponteiro sobre outra aba. Escape, perder a janela, o documento oculto ou o cancelamento do ponteiro devolve as abas ao lugar, sem gravar.
 
 ## 5.20 Som por aba no navegador
 
@@ -79,3 +79,7 @@ Na lista de agentes, mostre a versão do motor depois do nome e do estado quando
 Na prévia privada do Desktop, **Revisar · Comentários** reúne até cinco marcas da versão em uso. **Comentar na página** abre a seleção. Cada marca recebe número, miniatura e texto editável. A pessoa remove uma linha ou cancela o conjunto. **Adicionar à conversa** leva o original e as capturas na ordem para um rascunho privado, sem enviar. Não trocar de revisão durante a escolha. Falha de leitura preserva o lote na aba para nova tentativa. Trocar de conta ou página descarta as marcas.
 
 **Comparar propostas** abre um par explícito de revisões privadas no cartão da Página. A prévia alterna entre A e B. A escolha tem seu próprio estado em texto e continua visível após a troca da prévia. A pessoa pode escolher uma opção e explicar o que aproveitar da outra, ou escrever o que deve mudar sem escolher nenhuma. **Preparar resposta privada** verifica os dois arquivos e abre a caixa de mensagem da conversa com o Agente. Uma nova revisão não muda o par do cartão. Escape fecha a comparação e devolve o foco ao cartão.
+
+## O que funciona no destino antes de mover
+
+No Desktop, a confirmação **Mover para…** (`mexerica/conversation-move/DestinationServicesList.tsx`) traz a lista **O que funciona em {nome}**, em grupos: Conexões, Skills e Computador. Cada linha tem ícone de 16 px, nome, estado em palavras (Disponível, Somente leitura, Indisponível ou Não verificado) e, em 12 px `text.tertiary`, o motivo. A lista rola até 256 px e recebe foco pelo teclado. Só uma perda ou dúvida em conexão, skill ou WhatsApp abre a confirmação por si. Não abrem sozinhos: recurso do computador não verificado, **Outras conexões** e o que a própria conversa já deixa de fora (não permitido ou não escolhido). A nova conferência ao confirmar espera até 15 s. Se algo mudar até a confirmação, a janela continua aberta com a lista nova e uma frase em `status.warning` (`role="status"`). Sem a lista do servidor, a janela fica como antes.

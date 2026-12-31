@@ -21,7 +21,7 @@ Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 dom.localStorage.setItem('nuphos.locale', 'en')
 const { createRoot } = await import('react-dom/client')
-const { QueryClientProvider, timeoutManager } = await import('@tanstack/react-query')
+const { focusManager, QueryClientProvider, timeoutManager } = await import('@tanstack/react-query')
 const intervals = new Map<ReturnType<typeof setInterval>, number>()
 
 timeoutManager.setTimeoutProvider({
@@ -41,6 +41,8 @@ timeoutManager.setTimeoutProvider({
 })
 
 const { CapyHistory } = await import('./PersonalCapyDetails')
+const { CapyCaptainPage } = await import('./CapyCaptainPage')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
 const { capyConnectionState } = await import('./personal-capy-session')
 
@@ -61,8 +63,18 @@ const history = (text: string) => ({
 const start = new Date('2030-01-01T00:00:00Z').getTime()
 
 afterEach(() => {
+  focusManager.setFocused(undefined)
   setSystemTime()
 })
+
+// The app's own focus listener sits on whichever window loaded the client first, which in a run
+// of several files is not this one.
+async function refocus() {
+  await act(async () => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+  })
+}
 
 type Answer = (before: string | undefined) => unknown
 
@@ -126,9 +138,7 @@ async function opened(
       at: (seconds) => setSystemTime(start + seconds * 1000),
       focus: async (times = 1) => {
         for (let i = 0; i < times; i++) {
-          await act(async () => {
-            dom.dispatchEvent(new dom.Event('focus'))
-          })
+          await refocus()
           await wait()
         }
       },
@@ -211,18 +221,67 @@ for (const [kind, error] of [
     )
   })
 
-test('the latest page polls every 15 s and a page of older messages every 60 s', async () => {
+test('a page of older messages polls every 15 s, like the latest one', async () => {
   await opened(
     'team-older',
     (before) => history(before ? 'Older' : 'Latest words'),
     async ({ click }) => {
       assert.deepEqual([...intervals.values()], [15_000])
       await click('Load older messages')
-      assert.deepEqual([...intervals.values()], [60_000])
-      await click('Latest')
       assert.deepEqual([...intervals.values()], [15_000])
     },
   )
+})
+
+test('support withdrawn by the server hides the page on focus, however recent the read', async () => {
+  let offered = 3
+
+  Object.assign(dom, {
+    api: {
+      mexericaSharedTaskEpoch: async () => 1,
+      onMexericaSharedTaskScope: () => () => {},
+      mexericaBotBridge: async (_team: string, op: BridgeOp) =>
+        op.kind === 'capabilities'
+          ? { personalCapy: offered }
+          : { connected: true, revision, items: [], chosen: [], cursor: null },
+    },
+  })
+  const node = dom.document.createElement('div')
+
+  dom.document.body.append(node)
+  const root = createRoot(node as unknown as HTMLElement)
+  const wait = async () => {
+    for (let i = 0; i < 5; i++)
+      await act(async () => {
+        await Bun.sleep(8)
+      })
+  }
+
+  try {
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(
+            CurrentUserContext.Provider,
+            { value: { id: 'user' } as never },
+            createElement(CapyCaptainPage, { teamId: 'team-withdrawn-focus' }),
+          ),
+        ),
+      )
+    })
+    await wait()
+    assert.doesNotMatch(node.textContent, /No access/)
+    offered = 2
+    await refocus()
+    await wait()
+    assert.match(node.textContent, /No access/)
+  } finally {
+    await act(() => root.unmount())
+    queryClient.clear()
+    node.remove()
+  }
 })
 
 test('an older answer arriving after a newer one never replaces it', async () => {
