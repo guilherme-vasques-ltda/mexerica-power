@@ -148,7 +148,7 @@ export async function noteReplyFailed(
   if (isChromeModelRefused(error)) {
     const { postModelRefusal } = await import('@/mexerica/chrome-extension/refusal-post')
 
-    await postModelRefusal(channelId, agentId).catch((cause: unknown) => {
+    await postModelRefusal(channelId, agentId, error.code).catch((cause: unknown) => {
       logError('agent.channel.model_refusal_post_failed', cause, { channel_id: channelId })
     })
   }

@@ -5,7 +5,7 @@ import {
   OpenAbConnectionClosedError,
 } from '@/lib/claude-code-preview/openab-acp-connect'
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
-import { isRuntimeRefusal } from '@/lib/claude-code-preview/runtime-refusal'
+import { accountUnchecked, isRuntimeRefusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 
 import type { PendingUserMessage } from './pending-messages'
@@ -38,7 +38,7 @@ export const lostSendSince = (error: unknown, message?: PendingUserMessage) =>
     : undefined
 
 export const reconnecting = (error: unknown, message: PendingUserMessage) =>
-  agentHostAway(error) && withinOfflineGrace(message)
+  (agentHostAway(error) || accountUnchecked(error)) && withinOfflineGrace(message)
 
 /** A thread whose runner started may have acted. One the host never took did not. */
 export const undeliveredLead = (source: string, started: boolean, error: unknown) =>

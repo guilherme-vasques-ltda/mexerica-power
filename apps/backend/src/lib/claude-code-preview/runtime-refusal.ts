@@ -14,6 +14,7 @@ import {
   turnFailureCause,
   usageNoticeResets,
 } from './openab-acp-errors'
+import { codexAccountLookupFailed } from './plain-failure'
 
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { AgentDevice } from '@/lib/agent/devices/store'
@@ -81,6 +82,13 @@ export const markTurnProduced = (error: unknown) => {
 export const providerRateLimited = (error: unknown) =>
   !turnProduced(error) && PROVIDER_RATE_LIMIT.test(providerNotice(error) ?? '')
 
+/**
+ * Codex could not look up the signed-in ChatGPT account before the turn made anything
+ * (openai/codex#67205): nothing ran, so the queue can send it again.
+ */
+export const accountUnchecked = (error: unknown) =>
+  !turnProduced(error) && codexAccountLookupFailed(error)
+
 /** A turn the runtime or its provider will take later: a busy runtime, or a provider rate limit. */
 export const refusedForNow = (error: unknown) =>
   isRuntimeRefusal(error) || providerRateLimited(error)
@@ -110,7 +118,10 @@ export const resentAfter = (
       outOfUsageUntilReset(error) &&
       !usageTriesSpent(turn.queued)) ||
     (Boolean(turn.clientResendsRefusal) &&
-      (agentHostAway(error) || turnFailureCause(error) === 'offline' || providerRateLimited(error)))
+      (agentHostAway(error) ||
+        turnFailureCause(error) === 'offline' ||
+        accountUnchecked(error) ||
+        providerRateLimited(error)))
   )
 }
 

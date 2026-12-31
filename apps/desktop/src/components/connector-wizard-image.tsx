@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -70,6 +71,7 @@ export function WizardExampleImage({
         {/* Cropped to fill the box, anchored at objectPosition (default
             top-left, where these screenshots keep their subject). */}
         <img
+          data-public-media=""
           src={src}
           alt={alt}
           style={{ objectPosition }}
@@ -91,6 +93,7 @@ export function WizardExampleImage({
             )}
           >
             <img
+              data-public-media=""
               src={src}
               alt={alt}
               className={clsx(

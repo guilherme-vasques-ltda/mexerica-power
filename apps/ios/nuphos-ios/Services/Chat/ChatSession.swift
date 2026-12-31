@@ -1447,12 +1447,15 @@ final class ChatSession {
         followRewinds(detail)
     }
 
+    /// Something here moves on without the server announcing it.
+    var movesOn: Bool { isStreaming || waitsForConnection || loadError != nil || !serverQueued.isEmpty }
+
     /// Idle poll: the Claude Code runtime can start turns on its own
     /// (scheduled wake-ups); attach to them, or pick up what it persisted.
-    func pollWhileIdle() async {
+    func pollWhileIdle(pause: () async -> Void = { try? await Task.sleep(for: .seconds(3)) }) async {
         if !isNew { Task { await turnPause.read() } }
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(3))
+            await pause()
             if waitsForConnection, !Task.isCancelled { await load() }
             guard !Task.isCancelled, loaded, loadError == nil, !isNew, !submitting else { continue }
             Task { await turnPause.read(olderThan: TurnPauses.sessionLifetime) }
