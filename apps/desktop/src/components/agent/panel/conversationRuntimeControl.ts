@@ -275,6 +275,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
       ),
       ...(topicRepick && { onSelect: (runtimeId: string) => topicRepick.moveTo(runtimeId) }),
       ...(canMove && {
+        movable: true,
         onSelect: async (runtimeId: string, access) => {
           const target = runtimeInstances.find((instance) => instance.id === runtimeId)
 

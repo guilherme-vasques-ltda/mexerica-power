@@ -175,6 +175,8 @@ type MenuItemProps = {
   selected?: boolean
   destructive?: boolean
   disabled?: boolean
+  /** Cannot be picked, but stays reachable by keyboard so its reason can be read. */
+  unavailable?: boolean
   /** Whether closing the menu on click is desired. @default true */
   closeOnClick?: boolean
   onClick?: (event: React.MouseEvent) => void
@@ -190,6 +192,7 @@ export const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(function
     selected,
     destructive,
     disabled,
+    unavailable,
     closeOnClick,
     onClick,
     title,
@@ -201,8 +204,9 @@ export const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(function
     <MenuPrimitive.Item
       ref={ref}
       disabled={disabled}
-      closeOnClick={closeOnClick}
-      onClick={onClick}
+      aria-disabled={unavailable || undefined}
+      closeOnClick={unavailable ? false : closeOnClick}
+      onClick={unavailable ? undefined : onClick}
       title={title}
       className={(state) =>
         clsx(
@@ -210,6 +214,7 @@ export const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(function
           destructive ? 'text-error' : 'text-main',
           state.highlighted && (destructive ? 'bg-error/10' : 'bg-state-selected'),
           state.disabled && 'pointer-events-none opacity-50',
+          unavailable && 'text-secondary opacity-60',
           className,
         )
       }
