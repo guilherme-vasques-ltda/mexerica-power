@@ -1,6 +1,8 @@
 import { isJson, parseJson, parseTable } from '../../../../../packages/code-detect/src/nodes.ts'
 import { parseXml } from '../../../../../packages/code-detect/src/xml.ts'
 
+import { isHeavyDrawing } from '../svg-frame/heavyDrawing.ts'
+
 import { parseYaml } from './documents.ts'
 import { drawingIn, PAGE_MAX } from './inertPage.ts'
 
@@ -41,13 +43,17 @@ const table: Finder = (source) => {
 }
 
 const drawing: Finder = (source) =>
-  source.length <= PAGE_MAX && drawingIn(source) !== undefined ? { kind: 'page' } : null
+  source.length <= PAGE_MAX && drawingIn(source) !== undefined && !isHeavyDrawing(source)
+    ? { kind: 'page' }
+    : null
 
 const xml: Finder = (source) =>
   drawing(source) ?? (source.length <= DOCUMENT_MAX ? data(parseXml(source)) : null)
 
 const page: Finder = (source) =>
-  source.length <= PAGE_MAX && /<[a-z]/i.test(source) ? { kind: 'page' } : null
+  source.length <= PAGE_MAX && /<[a-z]/i.test(source) && !isHeavyDrawing(source)
+    ? { kind: 'page' }
+    : null
 
 const text: Finder = (source) =>
   source.length <= TEXT_MAX && source.trim() ? { kind: 'text' } : null
