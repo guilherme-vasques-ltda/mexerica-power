@@ -9,7 +9,12 @@ import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
 import { createSurfaceProbe, isProbed } from './surface-probe.ts'
 
-export type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
+export type Sample = Surface & {
+  windowFrame: Electron.Rectangle
+  startTime: string
+  /** The helper's numbers for the page of the tab in front, for steps. */
+  stepTab?: string
+}
 /** Asks for the pages of a browser window too. */
 const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
 
@@ -26,11 +31,12 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  const { tab, pageTakesExecution, noteApp, ...sample } = value
+  const { tab, stepTab, pageTakesExecution, noteApp, ...sample } = value
 
   return {
     ...sample,
     ...(typeof tab === 'string' && { tab }),
+    ...(typeof stepTab === 'string' && { stepTab }),
     ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
     ...(noteApp === true && { noteApp }),
     category: 'ordinary',

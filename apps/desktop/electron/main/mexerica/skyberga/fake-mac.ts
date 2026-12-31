@@ -5,6 +5,7 @@ import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { display, fakeReading } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { readDisplayMessage } from './step-draft.ts'
@@ -39,6 +40,8 @@ export type FakeWindow = {
   bundle: string
   title: string
   site?: string
+  /** The number the Mac helper gives the tab in front. */
+  tab?: string
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -80,10 +83,10 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   appearing?: () => number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
+  /** Called after the control of an action was read, before the action is prepared. */
+  marking?: () => void
 }
 
-const frame = { x: 0, y: 0, width: 800, height: 600 }
-const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function fakeMac(): FakeMac {
@@ -204,31 +207,7 @@ export async function fakeSession(
 
     readings.set(id, window)
 
-    return {
-      snapshot_id: id,
-      observedAt: performance.now(),
-      pid: window.pid,
-      window_id: window.id,
-      ...display,
-      surfaceIdentity: 'window-' + String(window.id) + ':' + window.title,
-      appName: window.app,
-      bundleId: window.bundle,
-      windowTitle: window.title,
-      site: window.site,
-      nodes: window.controls.map(
-        ({ label, title, value, inside, row, frame, ...facts }, index) => ({
-          ...facts,
-          index,
-          parent_index: inside ?? null,
-          depth: inside === undefined ? 0 : 1,
-          // As the driver does: a field with no name of its own gets what was typed in it.
-          label: label ?? value,
-          title: title ?? (facts.role.startsWith('AXText') ? label : undefined),
-          frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
-          element_token: id + ':' + String(index),
-        }),
-      ),
-    }
+    return fakeReading(window, id)
   }
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
@@ -245,7 +224,11 @@ export async function fakeSession(
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
     snapshot,
-    highlight: async () => () => true,
+    highlight: async () => {
+      mac.marking?.()
+
+      return () => true
+    },
     describeSensitiveAction: () => 'Type in the window',
     prepare: async (intent, call, _signal, _expires, _control, draft) => {
       // One window can show another conversation: the click lands on what the last reading saw.
@@ -259,6 +242,7 @@ export async function fakeSession(
 
       return {
         child: {} as ChildProcessWithoutNullStreams,
+        tab: window.tab,
         write: async () => {
           if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
 
@@ -357,7 +341,9 @@ export async function fakeSession(
 
       return file === undefined ? null : 'note:' + String(file)
     },
-    sendWindow: async (_grant, input) => {
+    sendWindow: async (_grant, input, { moved }) => {
+      // As the runtime does with its last look before a key.
+      if (moved?.(mac.front === null ? undefined : mac.windows[mac.front]?.tab)) return 'refused'
       if (input.action === 'live_keys' && input.draft && mac.checkDraft?.(input.draft) === false)
         return 'refused'
       const window = mac.front === null ? null : mac.windows[mac.front]
