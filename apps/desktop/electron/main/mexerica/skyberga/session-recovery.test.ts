@@ -258,7 +258,10 @@ async function slowClick(options: {
   mark?: boolean
   similar?: boolean
   frontTitle?: string
-  checks?: Pick<Parameters<typeof createActionRunner>[0], 'admit' | 'review' | 'monotonicNow'>
+  checks?: Pick<
+    Parameters<typeof createActionRunner>[0],
+    'admit' | 'review' | 'monotonicNow' | 'front' | 'look'
+  >
 }) {
   let reads = 0
   let writes = 0
@@ -324,6 +327,46 @@ async function slowClick(options: {
     writes: () => writes,
   }
 }
+
+/** A look that starts a helper takes this long on a hosted Mac, and the running one far less. */
+const STARTED_LOOK_MS = 135
+
+test('a position with little time left is written when the title check asks the running helper', async () => {
+  let clock = 10_000
+  let checking = false
+  const notes = { windowId: target.windowId, windowTitle: 'Notes' }
+  const startedLook = () => (clock += STARTED_LOOK_MS)
+  const { result, writes } = await slowClick({
+    agesMs: [800],
+    checks: {
+      monotonicNow: () => clock,
+      front: () => ((checking = true), startedLook(), notes),
+      look: async () => ((checking = true), notes),
+      // The direct permission right after the title check always starts a helper of its own.
+      admit: () => {
+        if (checking) startedLook()
+
+        return { kind: 'allowed' }
+      },
+    },
+  })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(writes(), 1)
+})
+
+test('the last title check asks the running helper, and a changed window stops the write', async () => {
+  const { result, writes } = await slowClick({
+    agesMs: [0],
+    checks: {
+      front: () => ({ windowId: target.windowId, windowTitle: 'Notes' }),
+      look: async () => ({ windowId: target.windowId, windowTitle: 'Another document' }),
+    },
+  })
+
+  assert.equal(result.status, 'failed')
+  assert.equal(writes(), 0)
+})
 
 test('the last title check compares the front window with the one observed, not a later look', async () => {
   for (const frontTitle of ['Notes', 'Another document']) {

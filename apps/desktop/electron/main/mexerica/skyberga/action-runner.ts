@@ -70,6 +70,8 @@ type Options = {
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
   /** The window in front, never one of ours. Tells a step that opened another window. */
   front?: () => { windowId: number; windowTitle?: string; pages?: unknown } | null
+  /** The same window from the helper already running, for the look right before the write. */
+  look?: (signal: AbortSignal) => Promise<ReturnType<NonNullable<Options['front']>>>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -156,7 +158,10 @@ export function createActionRunner(options: Options) {
       redactedSummary,
       place: () => placeOf(state),
       tab: () => preparedIn.get(updated) ?? state.tab,
-      still: () => stillThere(state, options.front?.()),
+      still: (signal) =>
+        options.look
+          ? options.look(signal).then((front) => stillThere(state, front))
+          : stillThere(state, options.front?.()),
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
         ax.lock ??

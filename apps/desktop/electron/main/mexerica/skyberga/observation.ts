@@ -21,7 +21,7 @@ export type Observation = {
   /** The helper's numbers for the tab in front during that reading. Never sent. */
   tab?: () => string | undefined
   /** Whether the window kept its title since that reading. Asked right before the write. */
-  still?: () => boolean
+  still?: (signal: AbortSignal) => boolean | Promise<boolean>
   lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
