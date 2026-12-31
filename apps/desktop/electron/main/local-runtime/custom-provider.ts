@@ -276,6 +276,8 @@ export async function customProviderLaunch(
     env: {
       ...(key && provider !== 'opencode' ? { [PROVIDER_KEY_ENV[provider]]: key } : {}),
       ...(provider === 'antigravity' ? { GOOGLE_GEMINI_BASE_URL: saved.baseUrl } : {}),
+      // Also in its settings, which a restricted turn does not read: the key would go to Anthropic.
+      ...(provider === 'claude-code' ? { ANTHROPIC_BASE_URL: saved.baseUrl } : {}),
     },
   }
 }
