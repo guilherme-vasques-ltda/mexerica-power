@@ -50,7 +50,7 @@ type Deps = {
   sendWindow: (
     grant: SkybergaGrant,
     input: WindowInput,
-    target: PointWindow,
+    target: PointWindow & import('./step-tab.ts').TabWatch,
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
   apps: {
@@ -114,7 +114,7 @@ export function createLiveDirect(deps: Deps) {
       appPid: surface.appPid,
       windowId: surface.windowId,
       surfaceIdentity: surface.identity,
-      moved: there?.moved,
+      ...(there?.moved && { moved: there.moved }),
     }
 
     // Only the waiting ends: cutting a reading short stops the reader and pauses Live.

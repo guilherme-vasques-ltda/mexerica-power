@@ -2248,7 +2248,7 @@ for (const action of ['typed into', 'clicked'])
     const report = await all(form.slice(1))
 
     assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
-    if (action === 'typed into') assert.equal(window.controls[1]!.value, undefined)
+    assert.equal(window.controls[0]!.value, action === 'typed into' ? undefined : 'Ana')
     assert.deepEqual(mac.sent, [])
   })
 
