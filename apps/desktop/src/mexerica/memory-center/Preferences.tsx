@@ -9,6 +9,7 @@ import { locale, t } from '../../i18n'
 
 import { ReadStatus } from './Controls'
 import { MemoryHealth } from './MemoryHealth'
+import { MemoryModelSettings } from './MemoryModelSettings'
 import { centerKey, useCenterRead, useCenterWrite } from './queries'
 
 import type { AgentConversation } from '../../api'
@@ -270,6 +271,7 @@ export function MemoryPreferences({ owner }: { owner: Owner }) {
             ),
         )}
       </div>
+      <MemoryModelSettings settings={settings} pending={write.isPending} update={update} />
       <MemoryHealth
         status={settings.semantic?.status}
         shelfLife={settings.shelfLife}

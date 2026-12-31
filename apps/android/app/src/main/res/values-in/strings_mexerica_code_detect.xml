@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Kode dalam pesan</string>
+    <string name="mexerica_detect_code_help">Mengenali kode dan data dalam pesan lalu menampilkannya dengan indentasi di blok kode.</string>
+    <string name="mexerica_code_show_all">Tampilkan semua</string>
+    <string name="mexerica_code_show_less">Tampilkan lebih sedikit</string>
+</resources>

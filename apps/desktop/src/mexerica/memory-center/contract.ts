@@ -21,6 +21,16 @@ export type MemoryChange =
 
 export type CheckCounts = { stale: number; soon: number }
 export type SemanticStatus = 'off' | 'loading' | 'ready' | 'failed'
+export const memoryEfforts = ['default', 'low', 'medium', 'high'] as const
+export type MemoryEffort = (typeof memoryEfforts)[number]
+export type MemoryModel = {
+  id: string
+  provider: string
+  model: string
+  recommended: boolean
+  efforts: readonly MemoryEffort[]
+}
+export type MemoryModelSelection = { routeId: string; effort: MemoryEffort }
 export type Preferences = {
   revision: number
   paused: boolean
@@ -28,6 +38,8 @@ export type Preferences = {
   /** Older servers omit each unsupported preference. */
   captureEnabled?: boolean
   dreamingEnabled?: boolean
+  memoryModels?: MemoryModel[]
+  memoryModel?: MemoryModelSelection | null
   lastDreamingReview?: { day: string; reviewedAt: string; suggestions: number; reviewed: number }
   ignoredSources: string[]
   temporaryTasks: string[]
@@ -46,6 +58,7 @@ export type PreferenceChange = {
   captureEnabled?: boolean
   dreamingEnabled?: boolean
   dreamingTimeZone?: string
+  memoryModel?: MemoryModelSelection | null
   ignoreSource?: Toggle
   temporaryTask?: Toggle
 }

@@ -131,6 +131,9 @@ test('unknown operations, ambiguous segments, unsafe deletes and invalid revisio
     { op: 'configure', revision: 1, change: { captureEnabled: 1 } },
     { op: 'configure', revision: 1, change: { dreamingEnabled: true } },
     { op: 'configure', revision: 1, change: { dreamingEnabled: 'true' } },
+    { op: 'configure', revision: 1, change: { memoryModel: { routeId: 'a/b', effort: 'low' } } },
+    { op: 'configure', revision: 1, change: { memoryModel: { routeId: 'a', effort: 'max' } } },
+    { op: 'configure', revision: 1, change: { memoryModel: 'a' } },
     { op: 'share', sessionId: 's', id: 'n', version: 1, audience: 'fake' },
     { op: 'share', sessionId: 's', id: 'n', version: 0, audience: 'a'.repeat(64) },
     { op: 'remove', sessionId: 's', id: 'n', version: 1, purge: 'false' },
@@ -152,6 +155,21 @@ test('taking a post home sends only its three ids, and rejects ambiguous ones', 
   ])
     await assert.rejects(request({ op: 'takeHome', ...bad }), TypeError)
   assert.deepEqual(calls, [['POST', '/agent/notebooks/a%2Fb/take-home', take]])
+})
+
+test('the memory model sends only its route and effort, or null for local', async () => {
+  calls.length = 0
+  const memoryModel = { routeId: 'memoria', effort: 'low', key: 'other' } as const
+
+  await request({ op: 'configure', revision: 1, change: { memoryModel } })
+  await request({ op: 'configure', revision: 2, change: { memoryModel: null } })
+  assert.deepEqual(
+    calls.map((call) => call[2]),
+    [
+      { revision: 1, memoryModel: { routeId: 'memoria', effort: 'low' } },
+      { revision: 2, memoryModel: null },
+    ],
+  )
 })
 
 test('only enabling Dreaming sends a time zone', async () => {

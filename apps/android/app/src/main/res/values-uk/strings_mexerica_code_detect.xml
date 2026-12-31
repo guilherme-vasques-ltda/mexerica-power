@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Код у повідомленнях</string>
+    <string name="mexerica_detect_code_help">Знаходить код і дані в повідомленнях та показує їх із відступами в блоці коду.</string>
+    <string name="mexerica_code_show_all">Показати все</string>
+    <string name="mexerica_code_show_less">Показувати менше</string>
+</resources>
