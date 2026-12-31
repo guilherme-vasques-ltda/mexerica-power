@@ -484,7 +484,7 @@ done
         let prompts = std::fs::read_to_string(received).unwrap_or_default();
         assert_eq!(prompts.matches("hello agent").count(), 1, "{prompts}");
         assert!(
-            !open().reclaim("acp_detached", prompt_id),
+            !open().reclaim("acp_detached", prompt_id, None),
             "a delivered prompt is not sent again after a restart"
         );
         assert_eq!(
