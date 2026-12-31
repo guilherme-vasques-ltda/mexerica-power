@@ -26,15 +26,41 @@ function fill(status: PartStatus): string {
   return status === 'failed' || status === 'blocked' ? 'fill-status-danger' : 'fill-line-control'
 }
 
+/** More parts than this share segments in proportion, each status keeping at least one. */
+const MOST_SEGMENTS = 8
+
+function segmentsOf(statuses: readonly PartStatus[]): readonly PartStatus[] {
+  if (statuses.length <= MOST_SEGMENTS) return statuses
+
+  return [...new Set(statuses)].flatMap((status) => {
+    const share = statuses.filter((one) => one === status).length / statuses.length
+
+    return Array<PartStatus>(Math.max(1, Math.round(share * MOST_SEGMENTS))).fill(status)
+  })
+}
+
 /** The request as an orange slice, one segment per part. The words beside it say the same. */
-export function ProgressWheel({ statuses }: { statuses: readonly PartStatus[] }) {
+export function ProgressWheel({
+  statuses,
+  className = 'size-9',
+}: {
+  statuses: readonly PartStatus[]
+  className?: string
+}) {
+  const segments = segmentsOf(statuses)
+
   return (
-    <svg viewBox="0 0 36 36" className="size-9 shrink-0" aria-hidden="true" focusable="false">
+    <svg
+      viewBox="0 0 36 36"
+      className={clsx('shrink-0', className)}
+      aria-hidden="true"
+      focusable="false"
+    >
       <circle cx="18" cy="18" r="16.5" fill="none" strokeWidth="2" className="stroke-line-brand" />
-      {statuses.map((status, index) => (
+      {segments.map((status, index) => (
         <path
           key={index}
-          d={segment(index, statuses.length)}
+          d={segment(index, segments.length)}
           className={clsx('transition-colors motion-reduce:transition-none', fill(status))}
         />
       ))}

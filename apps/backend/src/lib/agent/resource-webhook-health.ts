@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { logEvent } from '@/lib/observability'
 
+import { commitPullKeys } from './github-commit-pulls'
 import { readPull } from './github-pull-health'
 import { updateLinkedPull } from './resource-updates'
 import { allowedResourceRecipients } from './session-resource-lookup'
@@ -119,4 +121,19 @@ export async function refreshLinkedPullHealth(targets: HealthTarget[]) {
   )
 
   return settled
+}
+
+/** Refreshes the pull requests an event touches, found from its commit when it names only that. */
+export async function refreshEventHealth(
+  event: string,
+  payload: unknown,
+  statusCommit: Parameters<typeof commitPullKeys>[0] | null,
+) {
+  const commit = statusCommit ?? githubUnattachedSuiteCommit(event, payload)
+  const commitPulls = commit ? await commitPullKeys(commit) : []
+  const settled = await refreshLinkedPullHealth(
+    commit ? commitPulls.map((key) => ({ ...commit, key })) : githubHealthTargets(event, payload),
+  )
+
+  return { commitPulls, settled }
 }
