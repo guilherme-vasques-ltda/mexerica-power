@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `bun run check:approvals`: every way an approval once showed less than it did, or was skipped.
-// Run it when a change touches a card, a request or a rule about who is asked. A new case goes in
-// `cards.json` (what a card shows) or `calls.json` (what must ask), in
-// `apps/backend/src/mexerica/approval-cases/`; one that needs its own setup, in this list.
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -13,6 +10,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const BUN = ['bun', 'test']
 const NODE = ['node', '--test']
 
+// A new case goes in `cards.json` (what a card shows) or `calls.json` (what must ask), next to
+// `approval-cases.test.ts`; one that needs its own setup, in this list.
 export const CHECKS = [
   [
     'what each card shows, and when it offers Approve',

@@ -36,10 +36,10 @@ export async function textOf(card: ReactElement) {
   dom.document.body.append(box)
   const root = createRoot(box as unknown as HTMLElement)
 
-  await act(() => root.render(card))
+  act(() => root.render(card))
   const text = box.textContent ?? ''
 
-  await act(() => root.unmount())
+  act(() => root.unmount())
 
   return text
 }

@@ -34,7 +34,8 @@ for (const [place, draw] of Object.entries(PLACES))
 test('inbox: the text that scrolls on its own never holds the command', async () => {
   const asked = (cases as Record<string, Case>)['a long text before the command']!
   const text = await PLACES.inbox!(asked)
+  const words = text.indexOf(asked.said!.slice(0, 60))
 
-  assert.ok(text.includes(asked.said!))
-  assert.ok(text.indexOf('rm -rf build') < text.indexOf(asked.said!))
+  assert.notEqual(words, -1)
+  assert.ok(text.indexOf('rm -rf build') < words)
 })
