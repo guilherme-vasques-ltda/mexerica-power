@@ -4,8 +4,11 @@ import { taskReports } from '@/lib/agent/task-reports'
 import { AppError } from '@/lib/errors'
 import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
+import { isProjectBot } from '../projects/bot-marker'
+
 import { clip, LIMITS } from './dispatch-store'
 import { BERGA_SOURCE } from './marker'
+import { mayGiveProjectWork } from './project-bots'
 
 import type { ReviewerPick } from './reviewer-pick'
 import type { BergaRequestDoc, BergaRoute, BergaScope, StoredStep } from './dispatch-store'
@@ -83,7 +86,12 @@ export async function eligibleBot(scope: BergaScope, botId: string, originSessio
     throw refuseStep(`Bot ${botId}: only your own Bots in this team can take a Berga step.`)
   if (bot.sessionId === originSessionId)
     throw refuseStep(`Bot ${botId}: delegate to another Bot, not to the chat that asks.`)
-  if (!(await sameBoundary(originSessionId, bot.sessionId)))
+  if (isProjectBot(bot)) {
+    if (!(await mayGiveProjectWork(scope, bot, originSessionId)))
+      throw refuseStep(
+        `Bot ${botId}: a project’s Bot takes work only from Berga’s private chat with the person who made the project, while the project is private.`,
+      )
+  } else if (!(await sameBoundary(originSessionId, bot.sessionId)))
     throw refuseStep(`Bot ${botId} is reserved by its owner: no other Bot gives it work.`)
   if (bot.archivedAt) throw refuseStep(`Bot ${botId} is archived.`)
   if (bot.botOnboarding === 'pending' || bot.botOnboarding === 'active')

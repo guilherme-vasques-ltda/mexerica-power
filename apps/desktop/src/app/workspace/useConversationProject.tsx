@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.ts'
 import { agentTier } from '../../lib/agentName.ts'
 import { useOpenedConversation } from '../../lib/openedConversation'
 import { startNextTaskIn } from '../../lib/taskProjects.ts'
+import { hasComputer } from '../../mexerica/computer/here.ts'
 import { openMobileSimulator } from '../../mexerica/mobile-simulator/simulator-dock.ts'
 import { useMobileSimulatorEnabled } from '../../mexerica/mobile-simulator/preference.ts'
 import {
@@ -207,6 +208,7 @@ export function useConversationProject({
         </MenuItem>
       )}
       {localProject &&
+        hasComputer() &&
         mobileSimulatorEnabled &&
         typeof (window as { api?: { mobileSimulator?: unknown } }).api?.mobileSimulator ===
           'function' && (
