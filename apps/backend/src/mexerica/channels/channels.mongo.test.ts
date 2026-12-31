@@ -10,6 +10,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portableSchemas } from '@/lib/team-migration/format'
 import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
@@ -26,6 +27,8 @@ const VIEWER = 'viewer-user'
 const MEMBERS = [OWNER, VIEWER]
 const SEEDED = { teamId: { $in: [TEAM, OTHER_TEAM] } }
 
+// `send` says who is calling.
+useAuthMiddleware({ requireAuth: async (_c, next) => next() })
 useIdentity({
   getTeamMembership: async (userId, teamId) =>
     teamId === TEAM && MEMBERS.includes(userId) ? ({ role: 'MEMBER' } as never) : null,
@@ -36,7 +39,7 @@ useIdentity({
     ] as never,
 })
 
-const { channelRoutes } = await import('@/routes/agent/routes-channels')
+const { agent } = await import('@/routes/agent')
 const { botRoleField } = await import('./role')
 const { viewerActionFields } = await import('../conversation-detail')
 const { instructionsUpdate } = await import('@/lib/instructions/prompt')
@@ -56,9 +59,10 @@ function send(method: string, path: string, body?: unknown, caller: Caller = {})
   app.use('*', async (c, next) => {
     for (const [key, value] of Object.entries({ userId: OWNER, ...PERSON, ...caller }))
       c.set(key as keyof AuthVariables, value as never)
+    c.set('user', { id: c.get('userId') } as never)
     await next()
   })
-  app.route('/', channelRoutes)
+  app.route('/', agent)
   app.onError(errorHandler)
 
   return app.request(path, {
@@ -357,14 +361,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('channels and Agent roles', () =>
       await bot('agent-a', { mexericaBotRole: 'Bills' })
       await channel('room', { agentSessionIds: ['agent-a'] })
 
-      for (const path of ['/conversations/room/agents', '/team-directory']) {
+      for (const path of [
+        '/conversations',
+        '/conversations/agent-a',
+        '/conversations/room/agents',
+        '/team-directory',
+      ]) {
         for (const key of [AGENT_TOKEN, CLI_TOKEN, { agentRun: true as const }]) {
           const response = await send('GET', `${path}?teamId=${TEAM}`, undefined, key)
 
           expect(response.status).toBe(200)
-          expect(await response.text()).not.toContain('Bills')
+          const answer = await response.text()
+
+          expect(answer).toContain('agent-a')
+          expect(answer).not.toContain('Bills')
         }
       }
+      const own = await send('GET', `/conversations/agent-a?teamId=${TEAM}`)
+      const detail = (await own.json()) as object
+
+      expect(detail).toHaveProperty('role', 'Bills')
+      expect(detail).not.toHaveProperty('mexericaBotRole')
       const { team_directory } = channelInviteToolModule().handlers({
         teamId: TEAM,
         userId: OWNER,
@@ -398,6 +415,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('channels and Agent roles', () =>
         'lib/agent/db/shared.ts',
         'lib/team-migration/format.ts',
         'mexerica/channels/role.ts',
+        'routes/agent/conversation-doc.ts',
       ])
     })
 
