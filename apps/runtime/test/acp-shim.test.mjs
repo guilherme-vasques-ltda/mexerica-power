@@ -2111,6 +2111,53 @@ test('an OpenCode session on a model somebody chose is never held', async () => 
   }
 })
 
+// An OpenCode stand-in that lists the models of its cache, or its built-in ones without it, as
+// OpenCode does until its download ends.
+const OPENCODE_WITH_CACHE = `
+const fs = require('node:fs')
+let models = ['opencode/built-in']
+try {
+  models = JSON.parse(fs.readFileSync(process.env.XDG_CACHE_HOME + '/opencode/models.json', 'utf8'))
+} catch {}
+let currentValue = 'opencode/built-in'
+const rl = require('node:readline').createInterface({ input: process.stdin })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method === 'session/set_config_option') currentValue = m.params.value
+  const configOptions = [{ id: 'model', category: 'model', currentValue, options: models.map((value) => ({ value })) }]
+  const result = { sessionId: 'ses_1', configOptions }
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
+})
+`
+
+test('a new conversation answers on a chosen model that only the downloaded OpenCode list has', async (t) => {
+  const home = await mkdtemp(join(tmpdir(), 'mexerica-model-list-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const cache = join(home, '.cache', 'opencode')
+  fs.mkdirSync(cache, { recursive: true })
+  fs.writeFileSync(
+    join(cache, 'models.json'),
+    JSON.stringify(['opencode/built-in', 'opencode/new-free']),
+  )
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const params = session('Be Nuphos.')
+      params._meta['ai.nuphos/runtimeDefaults'] = { model: 'opencode/new-free' }
+      const opened = await call('session/new', params)
+      const answered = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(opened.result.configOptions[0].currentValue, 'opencode/new-free')
+      assert.equal(answered.error, undefined)
+    },
+    OPENCODE_WITH_CACHE,
+    undefined,
+    { runtimeEnv: { HOME: home } },
+  )
+})
+
 test('an opencode turn that answers is left alone', async () => {
   await withShim('opencode', async ({ call, notifications }) => {
     await call('initialize', { protocolVersion: 1 })

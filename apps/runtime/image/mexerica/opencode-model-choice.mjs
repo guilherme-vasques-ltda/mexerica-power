@@ -2,6 +2,34 @@
 // of ours or the person's behind it, is the free third-party model it ships with; a session on it
 // asks for a choice (or a connected AI) before its first message.
 
+import { copyFileSync, mkdirSync, renameSync, rmSync, statSync, utimesSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+const MODEL_LIST = join('.cache', 'opencode', 'models.json')
+
+/**
+ * Gives a conversation the model list the runtime already downloaded, which the picker offers
+ * from. Without one OpenCode opens on the list built into its CLI while it downloads another,
+ * and a chosen model missing there is lost before the first message. The file keeps its date,
+ * so OpenCode still refreshes it.
+ */
+export function shareModelList(runtimeHome, sessionHome) {
+  const from = join(runtimeHome, MODEL_LIST)
+  const to = join(sessionHome, MODEL_LIST)
+  const listed = statSync(from, { throwIfNoEntry: false })
+  if (!listed || listed.mtime <= (statSync(to, { throwIfNoEntry: false })?.mtime ?? 0)) return
+  const copy = `${to}.${process.pid}.tmp`
+  try {
+    mkdirSync(dirname(to), { recursive: true, mode: 0o700 })
+    copyFileSync(from, copy)
+    utimesSync(copy, listed.atime, listed.mtime)
+    renameSync(copy, to)
+  } catch (error) {
+    rmSync(copy, { force: true })
+    process.stderr.write(`mexerica: could not share the OpenCode model list: ${error.message}\n`)
+  }
+}
+
 /** What the person reads when the turn is refused: the app recognizes it by these words. */
 export const NO_MODEL_CHOSEN =
   'No model chosen: connect an AI or choose a model for this Bot before the first message.'

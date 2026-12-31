@@ -1715,6 +1715,32 @@
         "ur": "**پلگ انز** کے صفحے پر **wacli** کو اپ ڈیٹ کریں: دوسروں کے شیڈول کیے ہوئے پیغامات اب نظر آتے ہیں اور Windows پر آپ کا ڈیٹا زیادہ محفوظ ہے۔ اگر wacli کی مطابقت پذیری چل رہی ہو تو اپ ڈیٹ سے پہلے اسے روکیں اور بعد میں دوبارہ شروع کریں۔",
         "gn": "Embohekopyahu **wacli** rogue **Umi plugin rehegua**-pe: ko’ág̃a ojekuaa umi marandu ambue tapicha omboherakuã va’erã, ha ne mba’ekuaarã oñeñangareko porãve Windows-pe. wacli sincronización oikóramo, embopyta embohekopyahu mboyve ha emoñepyrũ jey upe rire."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "**OpenCode**: the first message to a new Agent no longer fails with “No model is chosen” when you had already chosen a recent model and the connection was slow.",
+        "pt-BR": "**OpenCode**: a primeira mensagem a um Agente novo não falha mais com “Nenhum modelo escolhido” quando você já tinha escolhido um modelo recente e a conexão estava lenta.",
+        "pt-PT": "**OpenCode**: a primeira mensagem a um Agente novo já não falha com “Nenhum modelo escolhido” quando já tinha escolhido um modelo recente e a ligação estava lenta.",
+        "es": "**OpenCode**: el primer mensaje a un Agente nuevo ya no falla por falta de modelo cuando ya habías elegido uno reciente y la conexión era lenta.",
+        "es-AR": "**OpenCode**: el primer mensaje a un Agente nuevo ya no falla por falta de modelo cuando ya habías elegido uno reciente y la conexión era lenta.",
+        "fr": "**OpenCode** : le premier message à un nouvel Agent n’échoue plus faute de modèle lorsque vous aviez déjà choisi un modèle récent et que la connexion était lente.",
+        "it": "**OpenCode**: il primo messaggio a un nuovo Agente non fallisce più per mancanza di modello quando ne avevi già scelto uno recente e la connessione era lenta.",
+        "de": "**OpenCode**: Die erste Nachricht an einen neuen Agenten schlägt nicht mehr wegen eines fehlenden Modells fehl, wenn du bereits ein neueres Modell gewählt hattest und die Verbindung langsam war.",
+        "pl": "**OpenCode**: pierwsza wiadomość do nowego Agenta nie kończy się już błędem braku modelu, gdy wybrano już nowszy model, a połączenie było wolne.",
+        "ru": "**OpenCode**: первое сообщение новому Агенту больше не завершается ошибкой об отсутствии модели, если вы уже выбрали недавнюю модель, а соединение было медленным.",
+        "uk": "**OpenCode**: перше повідомлення новому Агенту більше не завершується помилкою про відсутність моделі, якщо ви вже вибрали нещодавню модель, а з’єднання було повільним.",
+        "id": "**OpenCode**: pesan pertama ke Agen baru tidak lagi gagal karena model dianggap belum dipilih saat Anda sudah memilih model terbaru dan koneksi lambat.",
+        "ja": "**OpenCode**: 新しいモデルを選択済みで接続が遅いとき、新しいエージェントへの最初のメッセージが「モデル未選択」で失敗することがなくなりました。",
+        "ko": "**OpenCode**: 최신 모델을 이미 선택했는데 연결이 느릴 때, 새 에이전트에게 보내는 첫 메시지가 모델이 선택되지 않았다며 실패하던 문제가 해결되었습니다.",
+        "zh-CN": "**OpenCode**：已选择较新的模型但网络较慢时，发给新智能体的第一条消息不再因“未选择模型”而失败。",
+        "zh-TW": "**OpenCode**：已選擇較新的模型但網路較慢時，傳給新智慧體的第一則訊息不再因「未選擇模型」而失敗。",
+        "th": "**OpenCode**: ข้อความแรกถึงเอเจนต์ใหม่จะไม่ล้มเหลวเพราะไม่ได้เลือกโมเดลอีกต่อไป เมื่อคุณเลือกโมเดลรุ่นใหม่ไว้แล้วแต่การเชื่อมต่อช้า",
+        "hi": "**OpenCode**: अगर आपने हाल का कोई मॉडल पहले ही चुन लिया था और कनेक्शन धीमा था, तो नए एजेंट को भेजा गया पहला संदेश अब मॉडल न चुने जाने की त्रुटि से विफल नहीं होता।",
+        "bn": "**OpenCode**: আপনি আগেই সাম্প্রতিক কোনো মডেল বেছে নিলে এবং সংযোগ ধীর থাকলে, নতুন এজেন্টকে পাঠানো প্রথম বার্তা আর মডেল বাছা হয়নি বলে ব্যর্থ হয় না।",
+        "ur": "**OpenCode**: اگر آپ پہلے ہی کوئی حالیہ ماڈل چن چکے تھے اور کنکشن سست تھا، تو نئے ایجنٹ کو بھیجا گیا پہلا پیغام اب ماڈل منتخب نہ ہونے کی خرابی سے ناکام نہیں ہوتا۔",
+        "gn": "**OpenCode**: reiporavóma ramo peteĩ modelo ipyahúva ha conexión imbegue ramo, pe marandu peteĩha Agente pyahúpe g̃uarã ndojavyvéima modelo ndojeporavóihaguére."
+      }
     }
   ]
 }

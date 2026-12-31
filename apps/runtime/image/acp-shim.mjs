@@ -39,6 +39,7 @@ import {
   choosesModel,
   needsModelChoice,
   NO_MODEL_CHOSEN,
+  shareModelList,
 } from './mexerica/opencode-model-choice.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
@@ -144,18 +145,21 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: (_, __, env, session, servers) => ({
-      OPENCODE_DISABLE_AUTOUPDATE: '1',
-      // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
-      ...openCodeSessionPolicy(
-        openCodeSessionConfig(
-          { ...env, ...openCodePermissions(env) },
-          session?.NUPHOS_HIDDEN_SKILLS,
+    home: (runtimeHome, sessionHome, env, session, servers) => {
+      if (sessionHome) shareModelList(runtimeHome, sessionHome)
+      return {
+        OPENCODE_DISABLE_AUTOUPDATE: '1',
+        // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
+        ...openCodeSessionPolicy(
+          openCodeSessionConfig(
+            { ...env, ...openCodePermissions(env) },
+            session?.NUPHOS_HIDDEN_SKILLS,
+          ),
+          env,
+          servers,
         ),
-        env,
-        servers,
-      ),
-    }),
+      }
+    },
     // OpenCode reads hidden skills and MCP permissions only at startup.
     boundTo: (session, servers) => JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
