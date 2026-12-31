@@ -118,6 +118,7 @@ function saleSide(teamId: string, purchaseQuote = quote) {
         priceId: 'price-international-year-synthetic',
         amountMinor: 300,
       },
+      planId: 'plan-year-synthetic',
       localMinorPerInternationalUnit: 200,
     },
   }
@@ -395,6 +396,23 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
       )
       await payPurchase(first._id, sale.ports)
       const linkedBeforeRefund = await stockOrders().countDocuments({ status: 'linked' })
+      const salesBeforeRefund = await saleSummaries()
+      const stockBeforeRefund = stockView(
+        {
+          machines: await stockMachines().find().toArray(),
+          orders: await stockOrders().find().toArray(),
+        },
+        salesBeforeRefund,
+        new Set(),
+        at(4),
+      )
+
+      expect(salesBeforeRefund.find((unit) => unit.orderId === waiting!._id)?.blockedBy).toBe(
+        'machine_unavailable',
+      )
+      expect(stockBeforeRefund.orders.find((unit) => unit.id === waiting!._id)?.blockedBy).toBe(
+        'machine_unavailable',
+      )
 
       sale.refund(first._id)
       await payPurchase(first._id, sale.ports, at(5))
@@ -404,6 +422,23 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
       )
       expect(await stockOrders().countDocuments({ status: 'linked' })).toBe(linkedBeforeRefund)
       expect((await stockOrders().findOne({ _id: waiting!._id }))?.status).toBe('reserved')
+      const salesAfterRefund = await saleSummaries()
+      const stockAfterRefund = stockView(
+        {
+          machines: await stockMachines().find().toArray(),
+          orders: await stockOrders().find().toArray(),
+        },
+        salesAfterRefund,
+        new Set(),
+        at(5),
+      )
+
+      expect(salesAfterRefund.find((unit) => unit.orderId === waiting!._id)?.blockedBy).toBe(
+        'payment_not_confirmed',
+      )
+      expect(stockAfterRefund.orders.find((unit) => unit.id === waiting!._id)?.blockedBy).toBe(
+        'payment_not_confirmed',
+      )
     }
   })
 

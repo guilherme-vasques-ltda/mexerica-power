@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
+import { prepareCloudCheckout } from './checkout'
 import { resolveCloudOffer } from './offer'
 
+import type { StockOrder } from '../cloud-stock/store'
 import type { RegionalOffer } from './offer'
 
 const offer: RegionalOffer = {
@@ -23,6 +25,7 @@ const offer: RegionalOffer = {
   },
   localMinorPerInternationalUnit: 200,
   yearly: {
+    planId: 'synthetic-year-plan',
     local: {
       country: 'BR',
       currency: 'brl',
@@ -53,7 +56,7 @@ describe('interval-specific cloud quotes', () => {
         currency: 'brl',
         amountMinor: 150,
         interval: 'year',
-        planId: offer.planId,
+        planId: offer.yearly!.planId,
         priceId: 'synthetic-year',
         units: 3,
       },
@@ -67,6 +70,58 @@ describe('interval-specific cloud quotes', () => {
 
   test('yearly is unavailable if the server offer has no yearly price', () => {
     expect(resolveCloudOffer({ ...offer, yearly: undefined }, market, true, 'year').status).toBe(
+      'unavailable',
+    )
+  })
+
+  test('yearly uses its own provider plan and rejects monthly plan or price identifiers', () => {
+    const year = resolveCloudOffer(offer, market, true, 'year')
+
+    if (year.status !== 'review') throw new Error('Expected an unreviewed yearly quote')
+    const order: StockOrder = {
+      _id: 'synthetic-order',
+      teamId: 'synthetic-team',
+      userId: 'synthetic-user',
+      attemptKey: 'synthetic-attempt',
+      machineId: 'synthetic-machine',
+      generation: 1,
+      quote: year.quote,
+      status: 'reserved',
+      createdAt: new Date('2099-03-01T00:00:00.000Z'),
+      expiresAt: new Date('2099-04-01T00:00:00.000Z'),
+    }
+    const intent = prepareCloudCheckout(
+      order,
+      offer,
+      {
+        orderId: order._id,
+        teamId: order.teamId,
+        generation: order.generation,
+        expiryEnforced: true,
+        market,
+        quote: year.quote,
+      },
+      new Date('2099-03-20T00:00:00.000Z'),
+    )
+
+    expect(intent?.attach.planId).toBe(offer.yearly!.planId)
+    for (const planId of ['', offer.planId]) {
+      const invalid = {
+        ...offer,
+        yearly: { ...offer.yearly!, planId },
+      }
+
+      expect(resolveCloudOffer(invalid, market, true, 'year').status).toBe('unavailable')
+      expect(resolveCloudOffer(invalid, market, true, 'month')).toEqual(
+        resolveCloudOffer(offer, market, true, 'month'),
+      )
+    }
+    const duplicatedYearlyPrice = {
+      ...offer,
+      yearly: { ...offer.yearly!, local: { ...offer.yearly!.local, priceId: offer.local.priceId } },
+    }
+
+    expect(resolveCloudOffer(duplicatedYearlyPrice, market, true, 'year').status).toBe(
       'unavailable',
     )
   })

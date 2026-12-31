@@ -34,18 +34,23 @@ async function ready(
   if (order.relocation) return false
   if (kind === 'notify_due') return now < subscription.graceUntil
   if (kind === 'notify_ending') return now < subscription.cycle.periodEnd
-  if (kind !== 'resume') return true
-  if (now >= subscription.cycle.periodEnd) return false
   const { _id, machineId, generation } = order
+  const identity = { _id: machineId, orderId: _id, generation }
 
-  return Boolean(
-    await stockMachines().findOne({
-      ...healthyMachine(now),
-      _id: machineId,
-      orderId: _id,
-      generation,
-    }),
-  )
+  if (kind === 'resume') {
+    if (now >= subscription.cycle.periodEnd) return false
+
+    return Boolean(
+      await stockMachines().findOne(
+        { ...healthyMachine(now), ...identity },
+        { projection: { _id: 1 } },
+      ),
+    )
+  }
+  if (kind === 'suspend' || kind === 'retain')
+    return Boolean(await stockMachines().findOne(identity, { projection: { _id: 1 } }))
+
+  return true
 }
 
 export async function deliverRenewalAction(
@@ -72,13 +77,44 @@ export async function deliverRenewalAction(
 
   if (!linkedBefore) return false
   const seen = new Set<string>()
-  let selected: RenewalRecord['pending'][number] | undefined
+  const firstPending: { action: RenewalRecord['pending'][number]; orderId: string }[] = []
 
   for (const action of before.renewal.pending) {
     const unitOrderId = action.orderId ?? before._id
 
     if (seen.has(unitOrderId)) continue
     seen.add(unitOrderId)
+    firstPending.push({ action, orderId: unitOrderId })
+  }
+  const unitOrderIds = before.units?.length
+    ? [...before.units].sort((left, right) => left.unit - right.unit).map(({ orderId }) => orderId)
+    : [before._id]
+  const cursor = before.renewal.delivery?.actionId
+  const cursorOrderId = cursor
+    ? unitOrderIds
+        .filter((unitOrderId) => cursor.startsWith(`${unitOrderId}:`))
+        .sort((left, right) => right.length - left.length)[0]
+    : undefined
+  let start = 0
+
+  if (cursorOrderId) {
+    const cursorIndex = firstPending.findIndex(({ orderId }) => orderId === cursorOrderId)
+
+    if (cursorIndex >= 0) start = (cursorIndex + 1) % firstPending.length
+    else {
+      const cursorUnit = unitOrderIds.indexOf(cursorOrderId)
+      const next = firstPending.findIndex(
+        ({ orderId }) => unitOrderIds.indexOf(orderId) > cursorUnit,
+      )
+
+      if (next >= 0) start = next
+    }
+  }
+
+  let selected: RenewalRecord['pending'][number] | undefined
+
+  for (let offset = 0; offset < firstPending.length; offset++) {
+    const { action, orderId: unitOrderId } = firstPending[(start + offset) % firstPending.length]!
     const order = await stockOrders().findOne({ _id: unitOrderId, status: 'linked' })
 
     if (
@@ -126,7 +162,7 @@ export async function deliverRenewalAction(
     !linked ||
     !(await ready(action.kind, linked.subscription, order, now))
   ) {
-    await cloudCheckouts().updateOne(claim, { $unset: { 'renewal.delivery': '' } })
+    await cloudCheckouts().updateOne(claim, { $set: { 'renewal.delivery.until': now } })
 
     return false
   }
@@ -141,7 +177,7 @@ export async function deliverRenewalAction(
   })
   const result = await cloudCheckouts().updateOne(claim, {
     $pull: { 'renewal.pending': { id: action.id } },
-    $unset: { 'renewal.delivery': '' },
+    $set: { 'renewal.delivery.until': now },
   })
 
   return result.modifiedCount === 1

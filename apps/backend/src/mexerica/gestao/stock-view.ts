@@ -81,7 +81,7 @@ function orderView(
   now: Date,
 ) {
   const sold = sale?.state === 'linked' || sale?.state === 'released' ? sale.state : 'reserved'
-  const blockedBy = order?.linkIssue ?? sale?.blockedBy ?? null
+  const blockedBy = sale?.blockedBy ?? order?.linkIssue ?? null
 
   return {
     id: (order?._id ?? sale?.orderId)!,

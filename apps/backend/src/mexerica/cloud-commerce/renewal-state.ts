@@ -82,16 +82,15 @@ export async function readLinkedSubscription(
     )
 
   if (!team) return null
-  for (const allocation of allocations) {
-    const unit = units.find(({ _id }) => _id === allocation._id)
+  if (units.length === 1) {
+    const allocation = allocations[0]!
 
-    if (unit?.relocation) continue
     if (
       !(await stockMachines().findOne(
         {
-          _id: allocation!.machineId,
-          orderId: allocation!._id,
-          generation: allocation!.generation,
+          _id: allocation.machineId,
+          orderId: allocation._id,
+          generation: allocation.generation,
         },
         { session, projection: { _id: 1 } },
       ))

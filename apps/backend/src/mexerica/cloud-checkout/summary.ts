@@ -33,7 +33,7 @@ export async function saleSummaries(limit = 500) {
         machineId: unit.machineId,
         state: record.phase,
         payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
-        blockedBy: linkIssues.get(unit.orderId) ?? record.review ?? null,
+        blockedBy: record.review ?? linkIssues.get(unit.orderId) ?? null,
         createdAt: record.createdAt,
         checkoutOpenedAt: record.session?.openedAt ?? null,
         confirmedAt: record.confirmedAt ?? null,

@@ -12,7 +12,7 @@ export type RegionalOffer = Pick<StockQuote, 'offerId' | 'planId' | 'version'> &
   /** Configured by the server; the browser cannot change the number of units. */
   units?: number
   /** The existing local/international fields below are the monthly prices. */
-  yearly?: Prices
+  yearly?: Prices & Pick<StockQuote, 'planId'>
 } & Prices
 
 export type BillingMarket = {
@@ -47,10 +47,21 @@ function validPrices({ local, international, localMinorPerInternationalUnit }: P
 
 function validOffer(offer: RegionalOffer, interval: StockQuote['interval']) {
   const prices = interval === 'month' ? offer : offer.yearly
+  const planId = interval === 'month' ? offer.planId : offer.yearly?.planId
+  const yearlyPlanIsDistinct =
+    interval === 'month' ||
+    (!!planId?.trim() &&
+      planId.trim() !== offer.planId.trim() &&
+      !!offer.yearly &&
+      ![offer.local.priceId, offer.international.priceId].includes(offer.yearly.local.priceId) &&
+      ![offer.local.priceId, offer.international.priceId].includes(
+        offer.yearly.international.priceId,
+      ))
 
   return (
     offer.offerId.trim() !== '' &&
-    offer.planId.trim() !== '' &&
+    !!planId?.trim() &&
+    yearlyPlanIsDistinct &&
     positiveInteger(offer.version) &&
     (offer.units === undefined ||
       (Number.isSafeInteger(offer.units) && offer.units >= 1 && offer.units <= 20)) &&
@@ -112,7 +123,7 @@ export function resolveCloudOffer(
     currency,
     amountMinor,
     interval,
-    planId: offer.planId,
+    planId: interval === 'month' ? offer.planId : offer.yearly!.planId,
     priceId,
     ...(offer.units === undefined && !intervalWasSelected ? {} : { units: offer.units ?? 1 }),
   }

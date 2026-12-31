@@ -355,6 +355,154 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     )
   })
 
+  test('an expired failed delivery gives the other units their turn', async () => {
+    const purchase = await makePurchase(3)
+    const [first, second, third] = purchase.orders
+    let firstDisconnected = false
+    const sessions = {
+      bus: { publish: async () => undefined },
+      presence: {
+        get: async (_userId: string, deviceId: string) =>
+          deviceId === first!.deviceId && !firstDisconnected ? true : null,
+      },
+      timeoutMs: 0,
+    } as unknown as SessionDeps
+    const attempts: string[] = []
+    const leaseMs = 1_000
+    const firstTry = at(1)
+    const apply = (now: Date) => async (command: Parameters<typeof applyRenewalAccess>[0]) => {
+      attempts.push(command.orderId)
+      await applyRenewalAccess(command, now, sessions)
+    }
+
+    expect(
+      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+    ).toBe(true)
+    await expect(
+      deliverRenewalAction(purchase.purchaseId, apply(firstTry), firstTry, leaseMs),
+    ).rejects.toMatchObject({ code: 'revocation_unconfirmed' })
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, apply(firstTry), firstTry, leaseMs),
+    ).toBe(false)
+    const afterFirstLease = new Date(firstTry.getTime() + leaseMs + 1)
+
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        apply(afterFirstLease),
+        afterFirstLease,
+        leaseMs,
+      ),
+    ).toBe(true)
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        apply(afterFirstLease),
+        afterFirstLease,
+        leaseMs,
+      ),
+    ).toBe(true)
+    await expect(
+      deliverRenewalAction(purchase.purchaseId, apply(afterFirstLease), afterFirstLease, leaseMs),
+    ).rejects.toMatchObject({ code: 'revocation_unconfirmed' })
+    firstDisconnected = true
+    const afterSecondLease = new Date(afterFirstLease.getTime() + leaseMs + 1)
+
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        apply(afterSecondLease),
+        afterSecondLease,
+        leaseMs,
+      ),
+    ).toBe(true)
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        apply(afterSecondLease),
+        afterSecondLease,
+        leaseMs,
+      ),
+    ).toBe(false)
+    expect(attempts).toEqual([first!._id, second!._id, third!._id, first!._id, first!._id])
+    const orders = await stockOrders().find({ purchaseId: purchase.purchaseId }).toArray()
+
+    expect(orders.every((order) => order.access?.revision === 1 && order.access.suspendedAt)).toBe(
+      true,
+    )
+  })
+
+  test('a newer machine generation waits for only that unit during suspend and resume', async () => {
+    const purchase = await makePurchase(3)
+    const [first, waiting, third] = purchase.orders
+
+    await stockMachines().updateOne({ _id: waiting!.machineId }, { $inc: { generation: 1 } })
+    expect(
+      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+    ).toBe(true)
+    const suspended: string[] = []
+
+    for (let index = 0; index < 2; index++) {
+      expect(
+        await deliverRenewalAction(
+          purchase.purchaseId,
+          async (command) => {
+            await applyRenewalAccess(command, at(1), applySessions)
+            suspended.push(command.orderId)
+          },
+          at(1),
+          60_000,
+        ),
+      ).toBe(true)
+    }
+    expect(new Set(suspended)).toEqual(new Set([first!._id, third!._id]))
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(1), 60_000),
+    ).toBe(false)
+    const suspendedRenewal = await cloudCheckouts().findOne({ _id: purchase.purchaseId })
+
+    expect(suspendedRenewal?.renewal?.pending).toEqual([
+      expect.objectContaining({ kind: 'suspend', orderId: waiting!._id }),
+    ])
+
+    await Promise.all(
+      [first!, third!].map((order) =>
+        stockMachines().updateOne({ _id: order.machineId }, { $set: { lastSignalAt: at(2) } }),
+      ),
+    )
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        renewalPorts(purchase.orders, purchase.team.toHexString()),
+        at(2),
+      ),
+    ).toBe(true)
+    const resumed: string[] = []
+
+    for (let index = 0; index < 2; index++) {
+      expect(
+        await deliverRenewalAction(
+          purchase.purchaseId,
+          async (command) => {
+            await applyRenewalAccess(command, at(2), applySessions)
+            resumed.push(command.orderId)
+          },
+          at(2),
+          60_000,
+        ),
+      ).toBe(true)
+    }
+    expect(new Set(resumed)).toEqual(new Set([first!._id, third!._id]))
+    const resumedRenewal = await cloudCheckouts().findOne({ _id: purchase.purchaseId })
+
+    expect(resumedRenewal?.renewal?.pending).toEqual([
+      expect.objectContaining({ kind: 'resume', orderId: waiting!._id }),
+    ])
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(2), 60_000),
+    ).toBe(false)
+  })
+
   test('an open purchase rebinds a moved first unit while another unit waits', async () => {
     const purchase = await makePurchase(3)
     const primary = purchase.orders[0]!
