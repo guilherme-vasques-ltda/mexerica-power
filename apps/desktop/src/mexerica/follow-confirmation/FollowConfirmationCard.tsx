@@ -66,30 +66,33 @@ export function FollowConfirmationCard({
       aria-labelledby={titleId}
       className="rounded-lg border border-line-control bg-surface-raised px-3 py-2 text-[12px] text-secondary"
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Citrus aria-hidden className="size-3.5 shrink-0 text-action-primary" />
-        <h3
-          id={titleId}
-          title={wait.stageTitle}
-          className={`min-w-0 grow basis-32 text-[13px] font-semibold text-main ${collapsed ? 'truncate' : 'break-words'}`}
-        >
-          {wait.stageTitle}
-        </h3>
-        <p
-          role="status"
-          className={
-            needsAttention.has(wait.status)
-              ? 'font-medium text-status-attention'
-              : 'font-medium text-main'
-          }
-        >
-          {statusLabel(wait.status)}
-        </p>
-        {collapsed && deadline && <Deadline at={deadline} />}
-        {collapsed && link && <ActionLink href={link} />}
+      <div className="flex items-start gap-x-2">
+        <div className="flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-1">
+          <Citrus aria-hidden className="size-3.5 shrink-0 text-action-primary" />
+          <h3
+            id={titleId}
+            title={wait.stageTitle}
+            className={`min-w-0 grow basis-32 text-[13px] leading-6 font-semibold text-main ${collapsed ? 'truncate' : 'break-words'}`}
+          >
+            {wait.stageTitle}
+          </h3>
+          <p
+            role="status"
+            className={
+              needsAttention.has(wait.status)
+                ? 'font-medium text-status-attention'
+                : 'font-medium text-main'
+            }
+          >
+            {statusLabel(wait.status)}
+          </p>
+          {collapsed && deadline && <Deadline at={deadline} />}
+          {collapsed && link && <ActionLink href={link} />}
+        </div>
         <Button
           type="button"
           size="icon-sm"
+          className="shrink-0"
           variant="ghost"
           aria-expanded={!collapsed}
           aria-controls={bodyId}
