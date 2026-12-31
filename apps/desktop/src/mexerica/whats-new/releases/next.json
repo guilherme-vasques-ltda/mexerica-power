@@ -1041,6 +1041,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "Choose a passage from your own correction to a specialist and share it privately with Berga.",
+        "pt-BR": "Escolha um trecho da sua correção ao especialista e compartilhe em privado com o Berga.",
+        "pt-PT": "Escolha um trecho da sua correção ao especialista e partilhe-o em privado com o Berga.",
+        "es": "Elige un fragmento de tu corrección al especialista y compártelo en privado con Berga.",
+        "es-AR": "Elegí un fragmento de tu corrección al especialista y compartilo en privado con Berga.",
+        "fr": "Choisissez un passage de votre correction au spécialiste et partagez-le en privé avec Berga.",
+        "it": "Scegli un passaggio della tua correzione allo specialista e condividilo in privato con Berga.",
+        "de": "Wähle einen Abschnitt deiner Korrektur an den Spezialisten und teile ihn privat mit Berga.",
+        "pl": "Wybierz fragment swojej poprawki dla specjalisty i udostępnij go prywatnie Berdze.",
+        "ru": "Выберите фрагмент своего исправления для специалиста и поделитесь им с Berga в личном порядке.",
+        "uk": "Виберіть уривок свого виправлення для фахівця та поділіться ним із Berga приватно.",
+        "id": "Pilih bagian dari koreksi Anda untuk spesialis dan bagikan secara pribadi kepada Berga.",
+        "ja": "専門エージェントへの訂正から一部を選び、Berga に非公開で共有できます。",
+        "ko": "전문가에게 보낸 정정 내용에서 일부를 골라 Berga에게 비공개로 공유할 수 있습니다.",
+        "zh-CN": "选取你发给专家的更正片段，私下分享给 Berga。",
+        "zh-TW": "選取你傳給專家的更正片段，私下分享給 Berga。",
+        "th": "เลือกข้อความส่วนหนึ่งจากคำแก้ไขที่คุณส่งให้ผู้เชี่ยวชาญ แล้วแชร์ให้ Berga แบบส่วนตัว",
+        "hi": "विशेषज्ञ को भेजे अपने सुधार का एक अंश चुनें और उसे Berga के साथ निजी रूप से साझा करें।",
+        "bn": "বিশেষজ্ঞকে পাঠানো আপনার সংশোধনের একটি অংশ বেছে নিয়ে Berga-র সঙ্গে ব্যক্তিগতভাবে শেয়ার করুন।",
+        "ur": "ماہر کو بھیجی گئی اپنی اصلاح کا ایک حصہ چنیں اور اسے Berga سے نجی طور پر شیئر کریں۔",
+        "gn": "Eiporavo peteĩ párte pe ñemyatyrõ emondo va’ekue experto-pe ha embohasa Berga-pe ñemiháme."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "With many conversations, the app opens faster: the newest ones appear first and the rest arrive right after. With a conversation open and nothing happening in it, the app now uses much less of the computer’s processor.",

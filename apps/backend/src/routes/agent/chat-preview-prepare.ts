@@ -39,6 +39,7 @@ import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
+import { reserveCorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { AppError } from '@/lib/errors'
 import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
@@ -80,6 +81,7 @@ import { turnInputMessages } from './turn-start-frame'
 import type { PreviewTurnMemory } from './chat-preview-memory'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 import type { AgentChatBody } from './types'
+import type { CorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
@@ -306,6 +308,7 @@ export type PreparedPreviewTurn = {
   publicSearchRevision?: string
   /** Mexerica (MEP-1768): only automations that speak when there is news started it. */
   newsTurn?: boolean
+  bergaCorrection?: CorrectionTurn
   /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
   ownRequest?: string
   openingProjectRequest?: string
@@ -556,6 +559,14 @@ export async function preparePreviewTurn(
   const newsTurn =
     !args.resume &&
     (await openNewsTurn({ sessionId, teamId, turnKey: requestId }, args.origin, delivered))
+  const correction =
+    connections || carried.length
+      ? undefined
+      : await reserveCorrectionTurn(args, conversation, inputs, args.run.streamId).catch(
+          (err: unknown) => {
+            traceAgentChatError('agent.chat.berga_correction_read.error', err, args.run.trace, {})
+          },
+        )
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
@@ -610,6 +621,8 @@ export async function preparePreviewTurn(
     language,
   })
 
+  const withCorrection = (message: string) =>
+    correction ? `${correction.text}\n\n${message}` : message
   const personalMemory = connections
     ? undefined
     : personalMemoryForTurn(args, requestId, carried.length, memory?.turnMemory.resolution)
@@ -618,6 +631,7 @@ export async function preparePreviewTurn(
 
   return {
     ...(newsTurn ? { newsTurn } : {}),
+    ...(correction ? { bergaCorrection: correction } : {}),
     ownRequest: ownRequestOf(args, delivered),
     openingProjectRequest,
     memory,
@@ -639,19 +653,24 @@ export async function preparePreviewTurn(
       bot: isBot(conversation),
       agentRuntime: args.endpoint.provider ?? 'claude-code', // holds Antigravity to the tool budget
     },
-    message: forModel(lead()),
+    message: withCorrection(forModel(lead())),
     text: forModel(
       args.resume ? text : await withPackageCommand(text, { sessionId, teamId, userId }),
     ),
     freshSessionMessage: (uncertain?: boolean) =>
-      forModel(
-        lead(
-          previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+      withCorrection(
+        forModel(
+          lead(
+            previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+          ),
         ),
       ),
     carried,
     carriedForTurn,
     clearActiveTurn: async (options?: { preserveHandoff?: boolean }) => {
+      await correction?.release().catch((err: unknown) => {
+        traceAgentChatError('agent.chat.berga_correction_release.error', err, args.run.trace, {})
+      })
       await clearConversationPreviewTurn(sessionId, teamId, requestId, options).catch(
         (err: unknown) => {
           traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})

@@ -45,3 +45,13 @@ export type BergaRequestView = {
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
 }
+
+/** Route details without the internal receipt that proves which route was set. */
+export function stepRouteView(route: BergaRoute): Omit<BergaRoute, 'receiptId'> {
+  return {
+    ...(route.runtimeId ? { runtimeId: route.runtimeId } : {}),
+    ...(route.model ? { model: route.model } : {}),
+    ...(route.effort ? { effort: route.effort } : {}),
+    reason: route.reason,
+  }
+}

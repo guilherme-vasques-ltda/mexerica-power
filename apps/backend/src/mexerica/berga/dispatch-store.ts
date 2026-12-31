@@ -3,16 +3,18 @@ import { db } from '@/lib/db'
 
 import { methodExplanation } from '../bot-packages/required-method'
 
+import { stepRouteView } from './dispatch-view'
+import { reviewerView } from './reviewer-view'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
 import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
 import type { MethodWait } from './dispatch-method'
 import type { DeadlineRef } from './deadline-reference'
+import type { Correction } from './dispatch-corrections'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
-import { reviewerView } from './reviewer-view'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
@@ -138,6 +140,7 @@ export type BergaRequestDoc = {
   pauseRevision?: number
   expiringAt?: Date
   stopRequestedAt?: Date
+  corrections?: Correction[]
   delivery?: {
     claimedAt?: Date
     deliveredAt?: Date
@@ -280,16 +283,7 @@ export function requestView(
       ...untilView(step, audience),
       ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
-      ...(step.route
-        ? {
-            route: {
-              ...(step.route.runtimeId ? { runtimeId: step.route.runtimeId } : {}),
-              ...(step.route.model ? { model: step.route.model } : {}),
-              ...(step.route.effort ? { effort: step.route.effort } : {}),
-              reason: step.route.reason,
-            },
-          }
-        : {}),
+      ...(step.route ? { route: stepRouteView(step.route) } : {}),
     })),
   }
 }

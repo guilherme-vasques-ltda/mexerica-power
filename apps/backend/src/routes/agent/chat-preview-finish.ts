@@ -80,6 +80,7 @@ export async function finishPreviewTurn(args: {
   memory: PreviewTurnMemory | null
   emit: (frame: Record<string, unknown>) => void
   onRuntimeComplete?: () => void
+  bergaCorrectionReceipt?: UIMessage['parts'][number]
   compaction?: Pick<CompletedCompactionTurn, 'turnId' | 'lastTurnText' | 'synthetic' | 'snapshot'>
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
@@ -96,6 +97,7 @@ export async function finishPreviewTurn(args: {
     parts,
   ).catch(() => parts)
   const recallNotice = await args.memory?.personalRecallNotice?.()
+  const replyParts = recallNotice ? [recallNotice, ...decorated] : decorated
   const tail = [
     ...steered,
     // Preserve the completion boundary even when there is no visible output:
@@ -103,7 +105,9 @@ export async function finishPreviewTurn(args: {
     {
       id: replyId,
       role: 'assistant' as const,
-      parts: recallNotice ? [recallNotice, ...decorated] : decorated,
+      parts: args.bergaCorrectionReceipt
+        ? [...replyParts, args.bergaCorrectionReceipt]
+        : replyParts,
     },
   ]
   const transcript = uiMessagesToTranscript([...args.messages, ...tail])

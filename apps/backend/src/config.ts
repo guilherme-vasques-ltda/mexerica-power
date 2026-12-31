@@ -141,6 +141,7 @@ export const config = {
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
   mexericaGroupQuestions: bool('MEXERICA_GROUP_QUESTIONS_ENABLED', true),
   mexericaBergaRequiredReviewer: bool('MEXERICA_BERGA_REQUIRED_REVIEWER', true),
+  mexericaBergaCorrections: bool('MEXERICA_BERGA_CORRECTIONS', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
