@@ -74,6 +74,7 @@ test('combines active sub-tasks, running commands, and recent done sub-tasks whi
     title: 'Finished recently',
     createdAt: new Date(NOW - 300_000).toISOString(),
     lastActiveAt: new Date(NOW - 60_000).toISOString(),
+    taskReport: { status: 'done', at: new Date(NOW - 60_000).toISOString() },
   })
   const staleDone = makeConversation({
     sessionId: 'sub-done-stale',
@@ -213,4 +214,48 @@ test('caps huge command output to OUTPUT_MAX_DISPLAY_LIMIT keeping tail', () => 
   assert.equal(commands[0].fullOutput.length, OUTPUT_MAX_DISPLAY_LIMIT + 1)
   assert.ok(commands[0].fullOutput.startsWith('…'))
   assert.ok(commands[0].fullOutput.endsWith('-END'))
+})
+
+test('a recent sub-task at rest with no record is listed as unconfirmed, not counted as done', () => {
+  const model = buildBackgroundWorkModel({
+    sessionId: 'parent-1',
+    conversations: [[makeConversation({ sessionId: 'no-record' })]],
+    runtimeStates: new Map([['no-record', makeRuntime({ state: 'idle', phase: 'idle' })]]),
+    commands: [],
+    now: NOW,
+  })
+
+  assert.equal(model.doneCount, 0)
+  assert.deepEqual(
+    model.items.map((item) => item.kind === 'subtask' && item.state),
+    ['unconfirmed'],
+  )
+})
+
+test('a sub-task waiting for you is not counted as running', () => {
+  const question = { id: 'q', status: 'open', askedAt: new Date(NOW).toISOString() } as never
+  const summaryOf = (ids: string[], running: string[] = []) => {
+    const model = buildBackgroundWorkModel({
+      sessionId: 'parent-1',
+      conversations: [
+        [...ids, ...running].map((sessionId) =>
+          makeConversation({
+            sessionId,
+            ...(ids.includes(sessionId) ? { inputRequests: [question] } : {}),
+          }),
+        ),
+      ],
+      runtimeStates: new Map(running.map((id) => [id, makeRuntime({ state: 'active' })])),
+      commands: [],
+      now: NOW,
+    })
+
+    assert.equal(model.hasActive, true)
+
+    return formatBackgroundSummary(model.activeCount, model.doneCount, model.waitingCount)
+  }
+
+  assert.equal(summaryOf(['a']), 'Waiting for you')
+  assert.equal(summaryOf(['a', 'b'], ['c']), '1 running · Waiting for you (2)')
+  assert.equal(formatBackgroundSummary(2, 1, 1), '1 running · Waiting for you · 1 done')
 })

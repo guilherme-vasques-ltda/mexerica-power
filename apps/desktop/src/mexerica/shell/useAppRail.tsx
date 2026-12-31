@@ -64,6 +64,7 @@ export type RailSidebarProps = Pick<
   SidebarProps,
   | 'scope'
   | 'active'
+  | 'teamSegment'
   | 'onSelect'
   | 'onSearch'
   | 'agentSessionId'
@@ -204,6 +205,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         active: Boolean(props.connectorsOpen) || catalogTabOf(active) !== null,
         onOpen: () => onSelect('team.integrations'),
       }}
+      teams={props.teamSegment}
       user={props.user}
       onOpenUserSettings={props.onOpenUserSettings}
       onLogout={props.onLogout}

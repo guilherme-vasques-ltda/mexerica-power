@@ -2,6 +2,7 @@ import {
   BellRing,
   Bot,
   CircleUserRound,
+  CreditCard,
   KeyRound,
   LifeBuoy,
   Monitor,
@@ -56,13 +57,20 @@ export type SettingsPageDef = {
 
 const YOU = t('You')
 const BOTS = t('Your Bots')
-const TEAM = t('Team and devices')
+const TEAM = t('Team')
 
 /** The Settings list. The modes only show more or less of it: nothing changes place. */
 export const SETTINGS_PAGES: readonly SettingsPageDef[] = [
   { key: 'account.profile', title: t('Account'), icon: CircleUserRound, group: YOU },
   { key: APPEARANCE_SECTION, title: t('Appearance'), icon: Palette, group: YOU },
   { key: NOTICES_SECTION, title: t('Notices and focus'), icon: BellRing, group: YOU },
+  {
+    key: 'page.security',
+    title: t('Privacy and security'),
+    icon: ShieldCheck,
+    group: YOU,
+    rows: ['account.authentication', 'account.devices', 'device.privacy', CONNECTED_APPS_SECTION],
+  },
   {
     key: ACTION_APPROVAL_SECTION,
     title: t('Bots'),
@@ -86,25 +94,25 @@ export const SETTINGS_PAGES: readonly SettingsPageDef[] = [
     rows: ['account.vault'],
   },
   {
-    key: 'workspace.general',
-    title: t('Team and plan'),
-    icon: Users,
-    group: TEAM,
-    rows: ['workspace.members', 'workspace.billing', FILES_SECTION],
-  },
-  {
     key: 'page.computers',
     title: t('Computers'),
     icon: Monitor,
-    group: TEAM,
+    group: BOTS,
     rows: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
   },
   {
-    key: 'page.security',
-    title: t('Privacy and security'),
-    icon: ShieldCheck,
+    key: 'workspace.general',
+    title: t('People'),
+    icon: Users,
     group: TEAM,
-    rows: ['account.authentication', 'account.devices', 'device.privacy', CONNECTED_APPS_SECTION],
+    rows: ['workspace.members'],
+  },
+  {
+    key: 'page.plan',
+    title: t('Plan and usage'),
+    icon: CreditCard,
+    group: TEAM,
+    rows: ['workspace.billing', FILES_SECTION],
   },
   { key: HELP_SECTION, title: t('Help'), icon: LifeBuoy, group: '' },
   {
@@ -163,7 +171,7 @@ export function pageOf(section: string): SettingsPageDef | undefined {
 /** The list to browse: one line per page that has something behind it, under its heading. */
 export function settingsPageList(
   offered: SettingsNavGroup[],
-  { full, section }: { full: boolean; section: string },
+  { full, section, teamName }: { full: boolean; section: string; teamName?: string },
 ): SettingsNavGroup[] {
   const current = pageOf(section)
   const list: SettingsNavGroup[] = []
@@ -172,10 +180,12 @@ export function settingsPageList(
     if (page.searchOnly || !offered.some((group) => group.page === page.key)) continue
     if (page.full && !full && page !== current) continue
     const item = { key: page.key, label: page.title, icon: page.icon }
+    const title =
+      page.group === TEAM && teamName ? t('Team: {name}', { name: teamName }) : page.group
     const last = list.at(-1)
 
-    if (last?.title === page.group) last.items.push(item)
-    else list.push({ title: page.group, items: [item] })
+    if (last?.title === title) last.items.push(item)
+    else list.push({ title, items: [item] })
   }
 
   return [...list, ...offered.filter((group) => !group.page)]

@@ -12,6 +12,9 @@ const current = new AsyncLocalStorage<Reads>()
 export const withRequestReads = <T>(run: () => T): T =>
   current.run({ until: performance.now() + KEPT_MS, answers: new Map() }, run)
 
+/** A route that reads as above. Not for one that checks access again before it answers. */
+export const onceEach = <T>(_c: unknown, next: () => Promise<T>) => withRequestReads(next)
+
 /** For the last check before something opens: it reads now, whatever the request already read. */
 export const outsideRequestReads = <T>(run: () => T): T => current.exit(run)
 

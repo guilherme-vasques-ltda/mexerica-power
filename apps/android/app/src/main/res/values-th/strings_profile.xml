@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">ถอน</string>
     <string name="profile_group_accounts">บัญชี</string>
     <string name="profile_group_app_icon">ไอคอนแอป</string>
-    <string name="profile_group_privacy">ความเป็นส่วนตัว</string>
     <string name="profile_withdraw_action">ถอนความยินยอมในการแชร์ข้อมูลกับ AI</string>
     <string name="profile_ai_sharing_off">การแชร์ข้อมูลกับ AI ปิดอยู่ ปิดหน้าบัญชีเพื่ออ่านประกาศ</string>
     <string name="profile_edit_image_unreadable">ไม่สามารถอ่านรูปภาพนี้</string>

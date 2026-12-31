@@ -13,6 +13,7 @@ export function MessageFrame({ html, images }: { html: string; images: boolean }
 
   return (
     <iframe
+      data-public-media=""
       // A new frame for new content, so the policy that applies is always the one in it.
       key={`${String(restarts)}${srcDoc}`}
       name={MAIL_FRAME_NAME}

@@ -9,6 +9,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { uploadDriveFile } from '../drive/client'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 
@@ -131,9 +132,15 @@ function PrintPreview({
       </div>
       {printed ? (
         <div className="min-h-0 flex-1">
-          <Suspense fallback={<p role="status">{t('Preparing…')}</p>}>
-            <ReportPdfPreview bytes={printed.bytes} />
-          </Suspense>
+          <PrivateMedia
+            itemKey={`report-pdf:${version.artifactId}:${String(version.version)}`}
+            kind="document"
+            className="block h-full w-full"
+          >
+            <Suspense fallback={<p role="status">{t('Preparing…')}</p>}>
+              <ReportPdfPreview bytes={printed.bytes} />
+            </Suspense>
+          </PrivateMedia>
         </div>
       ) : (
         <div

@@ -9,7 +9,7 @@ import { registerMachine } from './machines'
 import { stockMachines, stockOrders } from './store'
 
 import type { GestaoRole } from '../gestao/contract'
-import type { StockMachine } from './store'
+import type { MachinePlace, MachineTerms, StockMachine } from './store'
 
 export type Operator = { id: string; role: GestaoRole }
 
@@ -31,7 +31,10 @@ export async function admit(operator: Operator, action: string, now: Date) {
 
 export async function addStockMachine(
   operator: Operator,
-  input: Pick<StockMachine, 'provider' | 'providerRef' | 'region'>,
+  input: Pick<StockMachine, 'provider' | 'providerRef' | 'region'> & {
+    place?: MachinePlace
+    terms?: MachineTerms
+  },
   now = new Date(),
 ): Promise<string> {
   await admit(operator, 'stock.machine.add', now)
@@ -42,7 +45,7 @@ export async function addStockMachine(
 export async function setStockMachine(
   operator: Operator,
   machineId: string,
-  change: Partial<Pick<StockMachine, 'verified' | 'blocked'>>,
+  change: Partial<Pick<StockMachine, 'verified' | 'blocked' | 'place' | 'terms'>>,
   now = new Date(),
 ): Promise<void> {
   await admit(operator, 'stock.machine.change', now)

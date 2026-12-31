@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { encryptLinodeToken } from '@/lib/byos/secrets'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { advanceCheckout } from '../cloud-checkout/reconcile'
@@ -10,6 +11,7 @@ import { cloudCheckouts } from '../cloud-checkout/store'
 import { receiveSignal } from '../cloud-stock/machines'
 import { reserveMachine } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
+import { agentMachines } from '../cloud-agent/store'
 
 import { gestaoAudit } from './audit'
 import { STALLED_RESERVATION_MS, stockOperations } from './stock'
@@ -24,6 +26,8 @@ const later = (ms: number) => new Date(NOW.getTime() + ms)
 const operator = { id: new ObjectId().toHexString(), userId: 'u', role: 'owner' as const }
 const operations = stockOperations()
 const teamId = new ObjectId()
+const addressMachineIds: string[] = []
+const originalLinodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 
 const run = (key: string, body: Record<string, unknown>, now = NOW) =>
   operations[key]!.run({
@@ -133,6 +137,7 @@ function paidSaleSide(): SalePorts {
 
 describe.skipIf(!mongoEnabled)('machine stock entry with its database', () => {
   beforeAll(async () => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY ??= '77'.repeat(32)
     await connectDb()
   })
 
@@ -140,6 +145,7 @@ describe.skipIf(!mongoEnabled)('machine stock entry with its database', () => {
     await Promise.all([
       stockMachines().deleteMany({}),
       stockOrders().deleteMany({}),
+      agentMachines().deleteMany({ _id: { $in: addressMachineIds } }),
       cloudCheckouts().deleteMany({}),
       db().collection('teams').deleteOne({ _id: teamId }),
     ])
@@ -149,10 +155,17 @@ describe.skipIf(!mongoEnabled)('machine stock entry with its database', () => {
     await db().collection('teams').deleteOne({ _id: teamId })
     await gestaoAudit().deleteMany({ operatorId: operator.id })
     await closeDb()
+    if (originalLinodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = originalLinodeKey
   })
 
   test('empty, last vacancy, silent machine and blocked machine', async () => {
-    expect(await read()).toMatchObject({ offer: { vacancies: 0 }, machines: [], orders: [] })
+    expect(await read()).toMatchObject({
+      terms: true,
+      offer: { vacancies: 0, lowStockAt: 2 },
+      machines: [],
+      orders: [],
+    })
     const id = await readyMachine()
 
     expect(await read()).toMatchObject({ offer: { vacancies: 1 } })
@@ -162,6 +175,68 @@ describe.skipIf(!mongoEnabled)('machine stock entry with its database', () => {
     await run('POST /v1/stock/change', { id, blocked: true })
     expect(await read()).toMatchObject({ offer: { vacancies: 0 } })
     expect((await read()).machines[0]).toMatchObject({ state: 'blocked' })
+  })
+
+  test('terms and place persist on add and change; a bad set leaves the saved terms unchanged', async () => {
+    const added = await run('POST /v1/stock/add', {
+      provider: 'provider-a',
+      providerRef: 'contract-terms',
+      region: 'eu',
+      place: { city: 'Fixture City', country: 'ZZ' },
+      costMinor: 5,
+      currency: 'brl',
+      paidUntil: '2099-03-28',
+    })
+    const id = (added.body as { id: string }).id
+
+    expect(await stockMachines().findOne({ _id: id })).toMatchObject({
+      place: { city: 'Fixture City', country: 'ZZ' },
+      terms: {
+        costMinor: 5,
+        currency: 'brl',
+        paidUntil: new Date('2099-03-28T00:00:00.000Z'),
+      },
+    })
+    await run('POST /v1/stock/change', {
+      id,
+      place: { city: 'Other City', country: 'YY' },
+      costMinor: 8,
+      currency: 'eur',
+      paidUntil: '2099-04-01',
+    })
+    const changed = await stockMachines().findOne({ _id: id })
+
+    expect(changed).toMatchObject({
+      place: { city: 'Other City', country: 'YY' },
+      terms: {
+        costMinor: 8,
+        currency: 'eur',
+        paidUntil: new Date('2099-04-01T00:00:00.000Z'),
+      },
+    })
+    const refused = await run('POST /v1/stock/change', { id, costMinor: 9, currency: 'usd' })
+
+    expect(refused).toMatchObject({
+      status: 400,
+      body: { error: { code: 'invalid_terms' } },
+    })
+    expect(await stockMachines().findOne({ _id: id })).toMatchObject({ terms: changed!.terms })
+  })
+
+  test('the stock view reports only whether a machine has an encrypted address', async () => {
+    const id = await readyMachine()
+    const address = '203.0.113.44'
+
+    addressMachineIds.push(id)
+    await agentMachines().insertOne({
+      _id: id,
+      generation: 1,
+      encryptedAddress: encryptLinodeToken(address),
+    })
+    const view = await read()
+
+    expect(view.machines[0]).toMatchObject({ hasAddress: true, terms: null, place: null })
+    expect(JSON.stringify(view)).not.toContain(address)
   })
 
   test('a reservation takes the vacancy, then shows why it is stuck', async () => {
