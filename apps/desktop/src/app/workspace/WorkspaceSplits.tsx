@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { isMac } from '../../lib/platform'
 import { WindowWithTopBar } from '../../mexerica/shell/TopBar'
+import { shownInPane } from '../../mexerica/split-drop/shownInPane'
 import { LiveCallAway } from '../../mexerica/voice/live-call/LiveCallAway'
 import { liveCalls } from '../../mexerica/voice/live-call/store'
 import { readLocalStorage, writeLocalStorage } from '../localStorage'
@@ -22,12 +23,7 @@ import {
   paneShowingSession,
   removePane,
 } from './splitLayout'
-import {
-  createWorkspaceState,
-  selectAllResidentTabs,
-  selectScope,
-  teamScopeOf,
-} from './store/workspaceState'
+import { createWorkspaceState, selectAllResidentTabs, teamScopeOf } from './store/workspaceState'
 import { GLIDE, usePaneDropPreview } from './usePaneDropPreview'
 import { usePaneFocusTracking } from './usePaneFocusTracking'
 import { useWindowRestore } from './useWindowRestore'
@@ -78,13 +74,7 @@ export function WorkspaceSplits({
     (sessionId: string, teamId?: string) => {
       const id = paneShowingSession(
         [activeId, ...stores.keys()],
-        (pane) => {
-          const state = stores.get(pane)?.getState()
-
-          if (!state || state.mainPageOpen) return
-
-          return { sessionId: state.sessionId, teamId: selectScope(state)?.teamId }
-        },
+        (pane) => shownInPane(stores.get(pane)),
         sessionId,
         teamId,
       )

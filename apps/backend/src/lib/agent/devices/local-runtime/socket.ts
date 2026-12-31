@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
+import { presenceOf } from '@/mexerica/calm-shutdown/moving'
 
 import { ENGINE } from '@/mexerica/engine/report'
 
@@ -215,7 +216,9 @@ export class DeviceRuntimeSocket {
     const { userId, deviceId } = this.target
 
     try {
-      const presence = await this.deps.presence.get(userId, deviceId)
+      const presence = await presenceOf(userId, deviceId, true, () =>
+        this.deps.presence.get(userId, deviceId),
+      )
       const cause = presence ? refusal(presence.status, this.target) : 'no_presence'
 
       if (!presence || cause) {
