@@ -170,11 +170,12 @@ async function xMentionsAccount(): Promise<string | null> {
 
 async function syncXMentionsContentScript(): Promise<void> {
   const settings = await loadSettings().catch(() => null)
-  const account = await xMentionsAccount().catch(() => null)
-  const enabled = account !== null
+  const account = await xMentionsAccount().catch(() => undefined)
+  const enabled = Boolean(account)
   const handles = parseXHandles(settings?.xMentionsHandles)
 
-  await keepXMentionsOf(account).catch(() => {})
+  // Not being able to read the account is no sign-out.
+  if (account !== undefined) await keepXMentionsOf(account).catch(() => {})
   try {
     const registered = await chrome.scripting.getRegisteredContentScripts({
       ids: [X_MENTIONS_SCRIPT_ID],
