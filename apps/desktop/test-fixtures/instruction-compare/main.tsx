@@ -1,4 +1,5 @@
 // ?step=offer|pick|run|stop|blind|result|same, ?theme=light|dark, ?style=classic, ?locale=pt-BR|ur
+/* eslint-disable react-refresh/only-export-components -- a page of its own, with nothing to export */
 import '@fontsource-variable/nunito'
 
 import type {
@@ -153,7 +154,7 @@ const api = {
     ...(current ? { comparison: current } : {}),
   }),
   mexericaStartInstructionComparison: async () => {
-    current = current ?? base({ status: 'choosing' })
+    current ??= base({ status: 'choosing' })
 
     return current
   },
@@ -185,11 +186,11 @@ const api = {
   },
   mexericaRestoreInstructions: async () => ({ instructions: 'Instruções antigas.', revision: 3 }),
 }
+
 Object.assign(window, {
   api: new Proxy(api, {
     get: (all, key: string) =>
-      all[key as keyof typeof api] ??
-      (key.startsWith('on') ? () => () => undefined : async () => []),
+      all[key as keyof typeof api] ?? (key.startsWith('on') ? () => () => {} : async () => []),
   }),
 })
 
