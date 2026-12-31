@@ -2,16 +2,18 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
+import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
-import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
-import { RenewalQuestion } from '../../../mexerica/compact/RenewalQuestion'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
-import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
-import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
-import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { RenewalQuestion } from '../../../mexerica/compact/RenewalQuestion'
+import { ConversationMoveNotice } from '../../../mexerica/conversation-move/ConversationMoveNotice'
+import { moveKey } from '../../../mexerica/conversation-move/moveStore'
 import { ComposerAttachments } from '../../../mexerica/image-input/ComposerAttachments'
+import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
+import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
+import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
@@ -23,8 +25,8 @@ import { ComposerPlan } from './ComposerPlan'
 import { ModelSelector } from './ModelSelector'
 import { OfflineComposeActions } from './offlineCompose'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
-
 import { useComposer } from './useComposer'
+
 import type { ComposerProps } from './useComposer'
 
 export function Composer(props: ComposerProps) {
@@ -100,6 +102,13 @@ export function Composer(props: ComposerProps) {
         {attachments.ui}
         {memoryHold.notice}
         {retirement.notice}
+        {runtimeControl?.movable && (
+          <ConversationMoveNotice
+            moveId={moveKey(runtimeControl.teamId, runtimeControl.sessionId)}
+            responding={runtimeState?.state === 'active'}
+            onCancelled={() => state.ref.current?.focus()}
+          />
+        )}
         {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
