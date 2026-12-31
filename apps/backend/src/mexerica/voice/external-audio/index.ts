@@ -4,6 +4,7 @@ import {
   deepgramSpeech,
   openRouterSpeech,
   openRouterTranscription,
+  qwenTranscription,
   vercelSpeech,
   vercelTranscription,
 } from './catalog'
@@ -24,6 +25,8 @@ import type { VoiceModelAdapter } from '../model-adapter-contract'
 const OPENROUTER = 'https://openrouter.ai/api/v1'
 const VERCEL = 'https://ai-gateway.vercel.sh'
 const DEEPGRAM = 'https://api.deepgram.com'
+// Keys belong to one region: this is Singapore, outside mainland China.
+const QWEN = 'https://ap-southeast-1.maas.qwencloudapi.com'
 
 function speechModel(models: readonly SpeechModel[], model: string, voice: string, text: string) {
   const found = models.find((entry) => entry.model === model && entry.voices.includes(voice))
@@ -187,6 +190,44 @@ export const voiceModelAdapters = [
         )
 
         return binarySpeech(response, outputFormat, signal)
+      },
+    },
+  },
+  {
+    provider: 'qwen',
+    checkKey: (key, upstream) =>
+      checkKey(upstream, `${QWEN}/compatible-mode/v1/models`, bearer(key)),
+    stt: {
+      models: qwenTranscription,
+      async transcribe({ key, model, audio, hints, upstream, signal }) {
+        const { audioFormats, maxBytes } = transcriptionModel(qwenTranscription, model)
+
+        assertRecording(audio, audioFormats, maxBytes)
+        const data = `data:${audio.type};base64,${Buffer.from(audio.bytes).toString('base64')}`
+        const response = await ask(
+          upstream,
+          `${QWEN}/api/v1/services/aigc/multimodal-generation/generation`,
+          jsonPost(bearer(key), {
+            model,
+            input: {
+              messages: [
+                { role: 'user', content: [{ type: 'input_audio', input_audio: { data } }] },
+              ],
+            },
+            parameters: {
+              format: audio.extension,
+              acoustic_scene: 'near_field',
+              ...(hints?.language ? { language_hints: ['pt'] } : {}),
+              ...(hints?.vocabulary.length
+                ? { vocabulary: Object.fromEntries(hints.vocabulary.map((term) => [term, 4])) }
+                : {}),
+            },
+          }),
+          signal,
+          'transcription',
+        )
+
+        return transcript(response, signal)
       },
     },
   },

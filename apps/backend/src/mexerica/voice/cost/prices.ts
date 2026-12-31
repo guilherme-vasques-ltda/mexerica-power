@@ -31,7 +31,7 @@ export type VoicePrice = {
 }
 
 /** The date of the newest check; the apps show it beside every estimate. */
-export const PRICES_CHECKED_AT = '2026-12-20'
+export const PRICES_CHECKED_AT = '2026-12-31'
 
 const OPENAI = 'https://developers.openai.com/api/docs/pricing'
 const GEMINI_LIVE = 'https://aistudio.google.com/docs/pricing'
@@ -40,7 +40,9 @@ const XAI = 'https://docs.grok.com/developers/pricing'
 const DEEPGRAM = 'https://deepgram.com/pricing'
 const MUSE = 'https://dev.meta.ai/docs/pricing-rate-limits'
 const MAMUTE = 'https://mamutecloud.com/transcription'
+const QWEN = 'https://docs.qwencloud.com/developer-guides/getting-started/model-prices'
 const day = '2026-12-19'
+const gatewayDay = '2026-12-20'
 
 const gatewayPrice = (
   block: VoicePrice['block'],
@@ -54,7 +56,7 @@ const gatewayPrice = (
   models: [model],
   usd,
   unit,
-  checkedAt: PRICES_CHECKED_AT,
+  checkedAt: gatewayDay,
   source: `${provider === 'openrouter' ? 'https://openrouter.ai/' : 'https://vercel.com/ai-gateway/models/'}${model}`,
 })
 
@@ -95,10 +97,20 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
     models: ['scribe_v3', 'scribe_v2'],
     usd: 0.2,
     unit: 'hour',
-    checkedAt: PRICES_CHECKED_AT,
+    checkedAt: gatewayDay,
     source: ELEVENLABS,
   },
   { block: 'dictation', provider: 'meta', usd: 0.18, unit: 'hour', checkedAt: day, source: MUSE },
+  // Billed for the whole recording, silence included; the rate of its Singapore region.
+  {
+    block: 'dictation',
+    provider: 'qwen',
+    models: ['qwen-audio-4-asr'],
+    usd: 0.0018,
+    unit: 'minute',
+    checkedAt: PRICES_CHECKED_AT,
+    source: QWEN,
+  },
   { block: 'readAloud', provider: 'xai', usd: 15, unit: 'mchars', checkedAt: day, source: XAI },
   {
     block: 'readAloud',
@@ -115,7 +127,7 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
     models: ['aura-2'],
     usd: 0.03,
     unit: 'kchars',
-    checkedAt: PRICES_CHECKED_AT,
+    checkedAt: gatewayDay,
     source: DEEPGRAM,
   },
   {
@@ -124,7 +136,7 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
     models: ['flux-tts'],
     usd: 0.045,
     unit: 'kchars',
-    checkedAt: PRICES_CHECKED_AT,
+    checkedAt: gatewayDay,
     source: DEEPGRAM,
   },
   gatewayPrice('readAloud', 'openrouter', 'qwen/qwen-audio-3.1-tts-plus', 30, 'mchars'),
