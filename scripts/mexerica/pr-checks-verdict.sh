@@ -2,8 +2,10 @@
 # Decides the single required result of Mexerica PR checks from the jobs it
 # needs. Reads the job results and the area flags from the environment.
 #
-#   CHANGES DCO FORMAT SCRIPTS BACKEND DESKTOP RTC_HOST: success|failure|cancelled|skipped
-#   BACKEND_AFFECTED DESKTOP_AFFECTED RTC_HOST_AFFECTED: true|false, from the changes job
+#   CHANGES DCO FORMAT SCRIPTS BACKEND DESKTOP RTC_HOST LOCAL_RUNTIME:
+#     success|failure|cancelled|skipped
+#   BACKEND_AFFECTED DESKTOP_AFFECTED RTC_HOST_AFFECTED LOCAL_RUNTIME_AFFECTED: true|false, from
+#     the changes job
 set -uo pipefail
 
 status=0
@@ -19,7 +21,7 @@ for job in CHANGES DCO FORMAT SCRIPTS; do
   fi
 done
 
-for area in BACKEND DESKTOP RTC_HOST; do
+for area in BACKEND DESKTOP RTC_HOST LOCAL_RUNTIME; do
   affected_var="${area}_AFFECTED"
   affected="${!affected_var:-}"
   result="${!area:-}"
