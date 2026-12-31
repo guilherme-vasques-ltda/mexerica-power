@@ -21,6 +21,7 @@ import { liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { allowedCatalogAction } from './composio-google-toolkits'
 import { catalogOwner } from './composio-id-case'
+import { markGoogleRead } from './chrome-extension/web-lock'
 import { executeProjectAction } from './composio-project-tools'
 import {
   reachableCatalogConnection,
@@ -276,11 +277,20 @@ export function createCatalogActions(
 
     if (bot.claims) await assertDestinations(bot.claims, args.action, args.arguments)
 
-    return await runAuthorizedCatalogAction({ request, store, now, bot, args, connection }).catch(
-      (error: unknown) => {
-        throw diagnosedCatalogError(error, connection, args.locale)
-      },
-    )
+    const done = await runAuthorizedCatalogAction({
+      request,
+      store,
+      now,
+      bot,
+      args,
+      connection,
+    }).catch((error: unknown) => {
+      throw diagnosedCatalogError(error, connection, args.locale)
+    })
+
+    if (bot.claims) await markGoogleRead(bot.claims.sid, connection.toolkit)
+
+    return done
   }
 
   return { rateLimit, reachableWithPolicy, reachable, offered, granted, tool, execute }
