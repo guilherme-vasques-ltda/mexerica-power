@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { UnreadDirections } from '../../mexerica/home/UnreadDirections'
 import clsx from 'clsx'
-import { Plus } from 'lucide-react'
+import { Archive, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
@@ -14,6 +14,7 @@ import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessi
 import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
 import { useBotSections } from '../../mexerica/home/useBotSections'
 import { SkeletonReveal } from '../SkeletonReveal'
+import { IconButton } from '../ui/icon-button'
 
 import { BOTS_SECTION, foldKey, unpinnedChatItems } from './chat-sections'
 import { SidebarSectionSkeleton } from './parts'
@@ -35,6 +36,7 @@ export function SidebarPageList({
   listProps,
   onScroll,
   lifecycle,
+  onOpenArchive,
   activePage = true,
   sidebarVisible = true,
 }: {
@@ -45,6 +47,8 @@ export function SidebarPageList({
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
   lifecycle?: SidebarLifecycle
+  /** Opens the archived list; absent with nothing archived. */
+  onOpenArchive?: () => void
   activePage?: boolean
   sidebarVisible?: boolean
 }) {
@@ -187,9 +191,23 @@ export function SidebarPageList({
           </div>
         )}
       </div>
-      {lifecycle?.enabled && (
-        <div className="flex shrink-0 px-2.5 pb-1.5">
-          <LifecycleFilterSwitch compact value={lifecycle.filter} onChange={lifecycle.setFilter} />
+      {(lifecycle?.enabled || onOpenArchive) && (
+        <div className="flex shrink-0 items-center px-2.5 pb-1.5">
+          {lifecycle?.enabled && (
+            <LifecycleFilterSwitch
+              compact
+              value={lifecycle.filter}
+              onChange={lifecycle.setFilter}
+            />
+          )}
+          {onOpenArchive && (
+            <IconButton
+              className="ms-auto"
+              label={t('Archived')}
+              icon={<Archive />}
+              onClick={onOpenArchive}
+            />
+          )}
         </div>
       )}
       {showUnreadFilter && (
