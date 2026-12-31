@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { t } from '../../../i18n'
 import { setSubAgentsFilter, useSubAgentsFilter } from '../../../lib/chatSummaryPanel'
 import { readWorkTreeView, writeWorkTreeView } from '../../../mexerica/work-tree/memory'
+import { above } from '../../../mexerica/work-tree/folds'
 import { visibleRows } from '../../../mexerica/work-tree/tree'
+import { useWorkTreeActions } from '../../../mexerica/work-tree/useWorkTreeActions'
 import { WorkTree } from '../../../mexerica/work-tree/WorkTree'
 
 import { shownSubAgentsFilter, subAgentsFilterOptions } from './chatSummaryModel'
@@ -17,12 +19,14 @@ import type { Listing } from '../../../mexerica/work-tree/useTeamChats'
 /** Everything this work started, at any depth, with an Active and Done filter. */
 export function SubAgentsSection({
   subAgents,
+  teamId,
   onOpen,
   listing = 'ready',
   onRetry,
   scope,
 }: {
   subAgents: WorkNode[]
+  teamId: string
   onOpen: (sessionId: string) => void
   listing?: Listing
   onRetry?: () => void
@@ -47,6 +51,17 @@ export function SubAgentsSection({
     writeWorkTreeView(scope, next)
     setView(next)
   }
+  const actions = useWorkTreeActions({
+    teamId,
+    nodes: subAgents,
+    onOpen,
+    onActed: (sessionId) => {
+      const collapsed = new Set(view.collapsed)
+
+      for (const id of above(subAgents, sessionId)) collapsed.delete(id)
+      change({ collapsed })
+    },
+  })
 
   return (
     <SummarySection
@@ -84,6 +99,7 @@ export function SubAgentsSection({
       )}
       <WorkTree
         rows={visibleRows(subAgents, filter, view.collapsed)}
+        actions={actions}
         view={view}
         settled={listing === 'ready'}
         onChange={change}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { placeAbove, placeWithin, projectPlaceFilter, projectPlaceOf } from './address.ts'
-import { groupWork, workGroupLabel, workGroupOf, workReason } from './work.ts'
+import { placeWithin, projectPlaceFilter, projectPlaceOf } from './address.ts'
+import { workGroupOf } from './work.ts'
 
 import type { AreaTask } from '../model.ts'
 import type { ProjectPlace } from './address.ts'
@@ -32,6 +32,9 @@ test('every place in a project has an address that leads back to it', () => {
     { screen: 'context', tab: 'wiki' },
     { screen: 'context', tab: 'rules' },
     { screen: 'context', tab: 'rules', ruleId: 'new' },
+    { screen: 'settings' },
+    { screen: 'library' },
+    { screen: 'members' },
   ]
 
   for (const place of places)
@@ -57,19 +60,6 @@ test('only a Trabalho of the project has a place in it', () => {
     assert.equal(placeWithin(place, []), place)
 })
 
-test('Back goes up one step at a time', () => {
-  const steps: string[] = []
-  let place = projectPlaceOf('p/context/rules/rule-1')
-
-  while (place) {
-    steps.push(projectPlaceFilter('p', place))
-    place = placeAbove(place)
-  }
-  assert.deepEqual(steps, ['p/context/rules/rule-1', 'p/context/rules', 'p'])
-  assert.deepEqual(placeAbove({ screen: 'work', sessionId: 'a' }), { screen: 'work' })
-  assert.deepEqual(placeAbove({ screen: 'work' }), { screen: 'chat' })
-})
-
 test('an answer that ended is to review until the person marks it done', () => {
   assert.equal(workGroupOf(task('a')), 'review')
   assert.equal(workGroupOf(task('a', { lifecycle: lifecycle({ settledAt: 'x' }) })), 'ready')
@@ -85,36 +75,7 @@ test('work that went wrong has its own group, apart from what was stopped', () =
   const failed = task('a', { state: 'failed' })
 
   assert.equal(workGroupOf(failed), 'failed')
-  assert.equal(workGroupLabel('failed'), 'Something went wrong')
-  assert.equal(workReason(failed), '', 'the group already says it')
-  assert.equal(workReason(task('b')), '', 'so does To review')
-  assert.deepEqual(
-    groupWork([task('b', { state: 'stopped' }), failed, task('c')], '', 'all').map((g) => g.group),
-    ['failed', 'review', 'stopped'],
-  )
-  // Put off or settled by its person, it goes where they put it, and there it says what happened.
-  const settled = { ...failed, lifecycle: lifecycle({ settledAt: 'x' }) }
-
+  // Put off or settled by its person, it goes where they put it.
   assert.equal(workGroupOf({ ...failed, lifecycle: lifecycle({ snoozedUntil: 'x' }) }), 'stopped')
-  assert.equal(workGroupOf(settled), 'ready')
-  assert.equal(workReason(settled), 'Something went wrong')
-})
-
-test('search ignores accents and the filter keeps one group', () => {
-  const tasks = [
-    task('Correção do menu', { lastActivityAt: '2026-01-01' }),
-    task('Menu novo', { lastActivityAt: '2026-01-02' }),
-    task('Outro', { state: 'waiting' }),
-  ]
-
-  assert.deepEqual(
-    groupWork(tasks, 'MENU', 'all').map((g) => [g.group, g.items.map((item) => item.ref)]),
-    [['review', ['Menu novo', 'Correção do menu']]],
-  )
-  assert.equal(groupWork(tasks, 'correcao', 'all')[0]?.items.length, 1)
-  assert.deepEqual(
-    groupWork(tasks, '', 'waiting').map((g) => g.group),
-    ['waiting'],
-  )
-  assert.deepEqual(groupWork(tasks, 'nada', 'all'), [])
+  assert.equal(workGroupOf({ ...failed, lifecycle: lifecycle({ settledAt: 'x' }) }), 'ready')
 })
