@@ -18,6 +18,8 @@
 }
 .project-home-chat {
   flex: 1;
+  /* The composer's notices slide in from below its edge. */
+  overflow: hidden;
 }
 .project-home-side {
   flex: 0 0 clamp(320px, 32cqi, 400px);
@@ -38,6 +40,10 @@
   .workspace-content-surface:not(.workspace-content-surface--leading)
   .project-home {
   --project-bar-end: var(--dock-toggle-pad);
+}
+/* It is placed for a 44 px header; this one has two lines and is 52 px. */
+:root:has(.project-home) .workspace-dock-toggle {
+  margin-top: 4px;
 }
 .project-home-side > .project-home-bar,
 .project-settings > .project-home-bar,

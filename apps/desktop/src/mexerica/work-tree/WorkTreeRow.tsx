@@ -80,6 +80,7 @@ export function WorkTreeRow({
       : undefined
   const execution = conversation.workExecution
   const line = executionLine(execution, conversation.runtimeLabel)
+  const differs = execution?.lastTurn?.comparison === 'different'
   const hint = execution && t('Shift+F10 for details')
   const item = useRef<HTMLButtonElement>(null)
   const [details, setDetails] = useState(false)
@@ -104,7 +105,7 @@ export function WorkTreeRow({
     ),
     IN_WORDS.has(state) && !hasChildren && label(),
     state === 'running' && !hasChildren && row.note,
-    line,
+    differs && line,
   ]
   const stopWords = hasChildren ? t('Stop everything in here') : t('Stop')
   const stopLabel = stops ? stopWords : t('Continue')
@@ -212,7 +213,9 @@ export function WorkTreeRow({
             <span className="flex shrink-0 items-center gap-2 text-[12px] tabular-nums text-tertiary">
               <span
                 className={clsx(
-                  swaps && 'group-focus-within/work:invisible group-hover/work:invisible',
+                  'min-w-[52px] text-end',
+                  (swaps || execution) &&
+                    'group-focus-within/work:invisible group-hover/work:invisible group-has-[[data-popup-open]]/work:invisible',
                 )}
               >
                 {aside}
@@ -230,28 +233,31 @@ export function WorkTreeRow({
             </span>
           )}
         </button>
-        {free && swaps && (
-          <IconButton
-            size="sm"
-            tabIndex={tabbable ? 0 : -1}
-            icon={stops ? <Square /> : <Play />}
-            label={stopLabel}
-            className="z-10 -ms-14 me-7 opacity-0 focus-visible:opacity-100 group-focus-within/work:opacity-100 group-hover/work:opacity-100"
-            onClick={() => (stops ? free.onStop(row) : free.onResume(row))}
-          />
-        )}
-        {execution && (
-          <DetailsPopover
-            title={title}
-            execution={execution}
-            open={details}
-            row={item}
-            onOpenChange={setDetails}
-            onOpenStep={() => {
-              setDetails(false)
-              onOpen()
-            }}
-          />
+        {(swaps || execution) && (
+          <span className="absolute inset-y-0 end-8 flex items-center opacity-0 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 group-focus-within/work:opacity-100 group-hover/work:opacity-100">
+            {execution && (
+              <DetailsPopover
+                title={title}
+                execution={execution}
+                open={details}
+                row={item}
+                onOpenChange={setDetails}
+                onOpenStep={() => {
+                  setDetails(false)
+                  onOpen()
+                }}
+              />
+            )}
+            {free && swaps && (
+              <IconButton
+                size="sm"
+                tabIndex={tabbable ? 0 : -1}
+                icon={stops ? <Square /> : <Play />}
+                label={stopLabel}
+                onClick={() => (stops ? free.onStop(row) : free.onResume(row))}
+              />
+            )}
+          </span>
         )}
       </div>
       <div role="none" style={{ paddingInlineStart: indent }}>
