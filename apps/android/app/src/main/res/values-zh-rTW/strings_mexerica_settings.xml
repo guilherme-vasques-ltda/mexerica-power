@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">你</string>
     <string name="mexerica_settings_agents">你的智慧體</string>
-    <string name="mexerica_settings_team">團隊和裝置</string>
     <string name="mexerica_settings_help">說明</string>
     <string name="mexerica_settings_security">隱私與安全</string>
     <string name="mexerica_settings_mode">設定顯示多少內容</string>

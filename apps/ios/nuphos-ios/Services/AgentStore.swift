@@ -213,7 +213,11 @@ final class AgentStore {
             open.task.cancel()
             open.session.leave()
         }
-        conversationPoll = session.map { session in (session, Task { await session.pollWhileIdle() }) }
+        // Opened, or back on screen: read closely at first.
+        listChanges.touch()
+        conversationPoll = session.map { [listChanges] session in
+            (session, Task { await session.pollWhileIdle { await listChanges.pause(slow: ListChanges.runtime) { session.movesOn } } })
+        }
     }
 
     /// Stops following `session` if it is still the one followed.
