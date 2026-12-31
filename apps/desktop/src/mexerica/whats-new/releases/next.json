@@ -1561,6 +1561,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "If you already use **Claude Code** or **Codex** on this computer, the first screen and a new job now offer to continue one of those conversations in Mexerica.",
+        "pt-BR": "Se você já usa o **Claude Code** ou o **Codex** neste computador, a primeira tela e um trabalho novo agora oferecem continuar uma dessas conversas no Mexerica.",
+        "pt-PT": "Se já usa o **Claude Code** ou o **Codex** neste computador, o primeiro ecrã e um trabalho novo oferecem agora continuar uma dessas conversas no Mexerica.",
+        "es": "Si ya usas **Claude Code** o **Codex** en este equipo, la primera pantalla y un trabajo nuevo ahora ofrecen continuar una de esas conversaciones en Mexerica.",
+        "es-AR": "Si ya usás **Claude Code** o **Codex** en esta computadora, la primera pantalla y un trabajo nuevo ahora ofrecen continuar una de esas conversaciones en Mexerica.",
+        "fr": "Si vous utilisez déjà **Claude Code** ou **Codex** sur cet ordinateur, le premier écran et un nouveau travail proposent désormais de reprendre une de ces conversations dans Mexerica.",
+        "it": "Se usi già **Claude Code** o **Codex** su questo computer, la prima schermata e un nuovo lavoro ora propongono di continuare una di quelle conversazioni in Mexerica.",
+        "de": "Wenn du **Claude Code** oder **Codex** schon auf diesem Computer nutzt, bieten der erste Bildschirm und eine neue Arbeit jetzt an, eines dieser Gespräche in Mexerica fortzusetzen.",
+        "pl": "Jeśli używasz już **Claude Code** lub **Codex** na tym komputerze, pierwszy ekran i nowa praca proponują teraz kontynuowanie jednej z tych rozmów w Mexerica.",
+        "ru": "Если вы уже пользуетесь **Claude Code** или **Codex** на этом компьютере, первый экран и новая работа теперь предлагают продолжить один из этих разговоров в Mexerica.",
+        "uk": "Якщо ви вже користуєтеся **Claude Code** або **Codex** на цьому комп’ютері, перший екран і нова робота тепер пропонують продовжити одну з цих розмов у Mexerica.",
+        "id": "Jika Anda sudah memakai **Claude Code** atau **Codex** di komputer ini, layar pertama dan pekerjaan baru kini menawarkan untuk melanjutkan salah satu percakapan itu di Mexerica.",
+        "ja": "このコンピューターで **Claude Code** や **Codex** を使っている場合、最初の画面と新しい作業から、その会話を Mexerica で続けられるようになりました。",
+        "ko": "이 컴퓨터에서 **Claude Code**나 **Codex**를 이미 쓰고 있다면, 이제 첫 화면과 새 작업에서 그 대화를 Mexerica에서 이어서 할 수 있습니다.",
+        "zh-CN": "如果你已在这台电脑上使用 **Claude Code** 或 **Codex**，首屏和新工作现在会提供在 Mexerica 中继续其中某个对话的选项。",
+        "zh-TW": "如果你已在這台電腦上使用 **Claude Code** 或 **Codex**，第一個畫面和新工作現在會提供在 Mexerica 中繼續其中某個對話的選項。",
+        "th": "หากคุณใช้ **Claude Code** หรือ **Codex** บนคอมพิวเตอร์นี้อยู่แล้ว หน้าจอแรกและงานใหม่จะเสนอให้สนทนาต่อจากการสนทนาเหล่านั้นใน Mexerica",
+        "hi": "अगर आप इस कंप्यूटर पर पहले से **Claude Code** या **Codex** इस्तेमाल करते हैं, तो पहली स्क्रीन और नया काम अब उनमें से कोई बातचीत Mexerica में जारी रखने का विकल्प देते हैं।",
+        "bn": "আপনি এই কম্পিউটারে আগে থেকেই **Claude Code** বা **Codex** ব্যবহার করলে, প্রথম স্ক্রিন ও নতুন কাজ এখন সেই কথোপকথনগুলোর একটি Mexerica-তে চালিয়ে যাওয়ার সুযোগ দেয়।",
+        "ur": "اگر آپ اس کمپیوٹر پر پہلے سے **Claude Code** یا **Codex** استعمال کرتے ہیں تو پہلی اسکرین اور نیا کام اب ان میں سے کوئی گفتگو Mexerica میں جاری رکھنے کی پیشکش کرتے ہیں۔",
+        "gn": "Reipurúma ramo **Claude Code** térã **Codex** ko computadora-pe, pe pantalla peteĩha ha tembiapo pyahu ko’ág̃a oikuave’ẽ remotenonde hag̃ua peteĩva umi ñemongeta Mexerica-pe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A project rule you are writing stays while you look at the tasks. And when the projects cannot be loaded, the list says so instead of looking empty.",
