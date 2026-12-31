@@ -65,9 +65,8 @@ export function verifySlackSignature(
   rawBody: string,
   timestamp: string | undefined,
   signature: string | undefined,
+  signingSecret = config.slack.signingSecret,
 ): boolean {
-  const signingSecret = config.slack.signingSecret
-
   if (!signingSecret || !timestamp || !signature) return false
   const timestampSec = Number(timestamp)
 

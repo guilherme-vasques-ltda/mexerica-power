@@ -120,6 +120,7 @@ function harness(
       deliverableComments: () => comments,
       workflows: () => workflows,
       drive: () => drive,
+      issues: () => false,
       wiki: () => wiki,
       removeNotes: async () => {},
       renameBot: async () => {},
