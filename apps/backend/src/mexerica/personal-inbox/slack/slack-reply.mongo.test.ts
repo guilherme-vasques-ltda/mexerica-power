@@ -7,7 +7,7 @@ import { ObjectId } from 'mongodb'
 import { startSignIn } from '../flow'
 import { contextOf } from '../list'
 import { registerInboxProvider } from '../providers'
-import { checkReply, GRACE_MS, sendReply, STALE_MS } from '../replies'
+import { checkReply, GRACE_MS, POST_MS, sendReply, STALE_MS } from '../replies'
 import { resolveReply } from '../reply-resolve'
 import { inboxReplies } from '../reply-store'
 import { inboxAccounts } from '../store'
@@ -15,8 +15,11 @@ import { inboxAccounts } from '../store'
 import { slackInboxProvider } from './provider'
 import { ana, bia, initiator, slackSuite, teamA, who } from './slack-suite.fixture'
 
+import type { InboxFetch } from '../types'
+
 const suite = slackSuite(process.env)
 const owner = who(ana)
+const MINUTE = 60_000
 
 beforeAll(() => suite.open())
 afterAll(() => suite.close())
@@ -125,6 +128,17 @@ describe('personal Inbox: replying on Slack', () => {
     )
 
     expect(new URL(started.authorizeUrl).searchParams.get('user_scope')).toContain('chat:write')
+  })
+
+  test('connecting the same account again without writing keeps what writes', async () => {
+    const { accountId } = await thread()
+    const before = (await inboxAccounts().findOne({ _id: new ObjectId(accountId) }))!.grant
+
+    expect(await suite.connect(owner, 'T1:UANA')).toBe(accountId)
+    const after = (await inboxAccounts().findOne({ _id: new ObjectId(accountId) }))!
+
+    expect(after.scopes).toContain('chat:write')
+    expect(after.grant).toEqual(before)
   })
 
   test('double click: one send, one result', async () => {
@@ -464,4 +478,208 @@ describe('personal Inbox: replies that must not be sent twice or unseen', () => 
       state: 'sent',
     })
   })
+})
+
+/** Slack's documented rule: one count per method, workspace and app, whatever the token. */
+function perWorkspace(limited: string[]) {
+  const last = new Map<string, number>()
+  const refused = { count: 0 }
+  const fetch: InboxFetch = async (url, init) => {
+    const method = url.split('/').at(-1)!
+    const token = (init.headers as Record<string, string>).authorization?.slice(7) ?? ''
+    const key = `${method}:${suite.slack.tokens.get(token)?.team}`
+    const since = suite.clock - (last.get(key) ?? 0)
+
+    if (limited.includes(method)) {
+      if (since < MINUTE) {
+        refused.count++
+
+        return new Response('{}', {
+          status: 429,
+          headers: { 'retry-after': String(Math.ceil((MINUTE - since) / 1000)) },
+        })
+      }
+      last.set(key, suite.clock)
+    }
+
+    return suite.slack.fetch(url, init)
+  }
+
+  return { now: () => suite.clock, fetch, refused }
+}
+
+describe('personal Inbox: the turn to post', () => {
+  test('a token renewed between the checks and the post still sends', async () => {
+    const renewing = {
+      now: () => suite.clock,
+      fetch: (async (url, init) => {
+        const params = new URLSearchParams(init.body as string)
+
+        if (url.endsWith('oauth.v2.access') && params.get('grant_type') === 'refresh_token') {
+          suite.slack.tokens.set('renewed', { team: 'T1', user: 'UANA' })
+
+          return Response.json({
+            ok: true,
+            access_token: 'renewed',
+            refresh_token: 'r2',
+            expires_in: 43_200,
+            token_type: 'user',
+          })
+        }
+        const response = await suite.slack.fetch(url, init)
+
+        if (!url.endsWith('oauth.v2.access')) return response
+        const body = (await response.json()) as { authed_user: object }
+
+        return Response.json({
+          ...body,
+          authed_user: { ...body.authed_user, refresh_token: 'r1', expires_in: 43_200 },
+        })
+      }) as InboxFetch,
+    }
+    const real = suite.slack.fetch
+
+    suite.slack.fetch = ((url: string, init: RequestInit) => {
+      suite.slack.fetch = real
+      const answer = renewing.fetch(url, init)
+
+      return answer
+    }) as typeof real
+    const { accountId, key } = await thread()
+    let ended = false
+    const ending = {
+      ...renewing,
+      fetch: (async (url, init) => {
+        if (url.endsWith('chat.postMessage') && !ended) {
+          ended = true
+
+          return Response.json({ ok: false, error: 'token_expired' })
+        }
+
+        return renewing.fetch(url, init)
+      }) as InboxFetch,
+    }
+    const result = await sendReply(
+      owner,
+      { accountId, key, operationId: operation(), text: 'ok' },
+      ending,
+    )
+
+    expect(ended).toBe(true)
+    expect(suite.slack.tokens.has('renewed')).toBe(true)
+    expect(result).toMatchObject({ state: 'sent' })
+  })
+
+  test('after "now shared" the app can read the warning again within the minute', async () => {
+    const { accountId, key } = await thread()
+    const limited = perWorkspace(['conversations.replies'])
+
+    expect((await contextOf(owner, accountId, key, limited)).reply!.shared).toBe(false)
+    suite.clock += 5000
+    suite.slack.channels.set('C1', { name: 'entregas', external: true })
+    expect(
+      await sendReply(
+        owner,
+        { accountId, key, operationId: operation(), text: 'ok', shared: false },
+        limited,
+      ),
+    ).toMatchObject({ reason: 'shared' })
+    const again = await contextOf(owner, accountId, key, limited).catch(
+      (error: Error) => error.message,
+    )
+
+    expect(again).toMatchObject({ reply: { shared: true } })
+  })
+
+  test('the process dies between taking the turn and posting: unknown, then free, one post', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+    const dead = {
+      now: () => suite.clock,
+      fetch: (async (url, init) =>
+        url.endsWith('chat.postMessage')
+          ? new Promise<Response>(() => {})
+          : suite.slack.fetch(url, init)) as InboxFetch,
+    }
+
+    void sendReply(owner, { accountId, key, operationId, text: 'ok' }, dead)
+    while ((await inboxReplies().findOne({ operationId }))?.state !== 'posting') await Bun.sleep(5)
+    expect((await checkReply(owner, operationId, deps())).state).toBe('sending')
+    await expect(resolveReply(owner, operationId, false, deps())).rejects.toMatchObject({
+      status: 409,
+    })
+    suite.clock += POST_MS
+    expect(await checkReply(owner, operationId, deps())).toMatchObject({
+      state: 'unknown',
+      canResolve: true,
+    })
+    suite.clock += GRACE_MS
+    expect(await checkReply(owner, operationId, deps())).toMatchObject({
+      state: 'failed',
+      reason: 'not_found',
+    })
+    expect(
+      (await sendReply(owner, { accountId, key, operationId: operation(), text: 'ok' }, deps()))
+        .state,
+    ).toBe('sent')
+    expect(suite.slack.posted).toHaveLength(1)
+  })
+
+  test('a check and the turn at the same moment: never both, forty times', async () => {
+    const { accountId, key } = await thread()
+
+    for (let n = 0; n < 40; n++) {
+      const operationId = operation()
+      let checking: Promise<unknown> = Promise.resolve()
+      const before = suite.slack.posted.length
+      const racing = {
+        now: () => suite.clock,
+        fetch: (async (url, init) => {
+          const response = await suite.slack.fetch(url, init)
+
+          if (url.endsWith('chat.getPermalink')) {
+            suite.clock += STALE_MS + GRACE_MS
+            checking = checkReply(owner, operationId, deps())
+            if (n % 2) await Bun.sleep(n % 5)
+          }
+
+          return response
+        }) as InboxFetch,
+      }
+      const result = await sendReply(
+        owner,
+        { accountId, key, operationId, text: `ok ${n}` },
+        racing,
+      )
+
+      await checking
+      const row = (await inboxReplies().findOne({ operationId }))!
+      const posted = suite.slack.posted.length - before
+
+      expect(posted).toBe(row.state === 'sent' ? 1 : 0)
+      expect(result.state === 'sent').toBe(posted === 1)
+      suite.clock += 2 * MINUTE
+    }
+  }, 60_000)
+
+  test('no record: settling, a late request and a second settle at once never post', async () => {
+    const { accountId, key } = await thread()
+
+    for (let n = 0; n < 20; n++) {
+      const operationId = operation()
+      const [settled] = await Promise.allSettled([
+        resolveReply(owner, operationId, false, deps()),
+        sendReply(owner, { accountId, key, operationId, text: 'late' }, deps()),
+        resolveReply(owner, operationId, false, deps()),
+      ])
+      const row = (await inboxReplies().findOne({ operationId }))!
+      const posted = suite.slack.posted.filter((each) =>
+        each.get('metadata')!.includes(operationId),
+      ).length
+
+      expect(posted).toBe(row.state === 'sent' ? 1 : 0)
+      if (settled.status === 'fulfilled' && settled.value.state === 'failed') expect(posted).toBe(0)
+      suite.clock += 2 * MINUTE
+    }
+  }, 60_000)
 })

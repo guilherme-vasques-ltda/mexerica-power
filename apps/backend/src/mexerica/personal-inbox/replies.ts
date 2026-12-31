@@ -63,9 +63,10 @@ async function same(row: InboxReplyRow, input: ReplyInput, textHash: string, now
     throw new AppError(409, 'personal_inbox_reply_conflict', 'That operation was another reply')
   }
 
-  if (stale(row, now)) return settle(row, { state: 'unknown' }, now)
+  if (!stale(row, now)) return resultOf(row)
+  await abandon(row, now)
 
-  return resultOf(row)
+  return resultOf((await inboxReplies().findOne({ _id: row._id })) ?? row)
 }
 
 /** Records the operation, or gives back the one already recorded. */
@@ -91,7 +92,7 @@ async function open(
   }
   const before = await inboxReplies().findOne({ accountId, key, open: true })
 
-  if (before && stale(before, now)) await settle(before, { state: 'unknown' }, now)
+  if (before && stale(before, now)) await abandon(before, now)
   try {
     const { insertedId } = await inboxReplies().insertOne({ ...row } as InboxReplyRow)
 
@@ -137,11 +138,15 @@ export async function sendReply(
 
   if ('done' in opened) return opened.done
   // Asked right before posting: the last moment the send can still be stopped.
+  let turn = false
   const stillCurrent = async () => {
     const current = await inboxAccounts().findOne({ ...owner, _id: account._id })
     const same = current?.status === 'active' && current.generation === account.generation
 
-    return same && claimPost(opened.row, now())
+    if (!same) return false
+    turn = await claimPost(opened.row, now(), turn)
+
+    return turn
   }
   const seenShared = input.shared === true
   let outcome: InboxSendOutcome
@@ -200,9 +205,8 @@ export async function checkReply(
   const onItsWay = row.state === 'sending' || row.state === 'posting'
 
   if (!row.open || (onItsWay && !stale(row, now))) return resultOf(row)
-  // It started to post while this was being decided.
-  if (row.state === 'sending' && !(await abandon(row, now)))
-    return checkReply(owner, operationId, deps)
+  // It took another step while this was being decided.
+  if (onItsWay && !(await abandon(row, now))) return checkReply(owner, operationId, deps)
 
   return lookFor(owner, row, deps, now)
 }

@@ -136,6 +136,18 @@ async function replied(request: Promise<unknown>): Promise<InboxReplyOutcome> {
 }
 
 export const personalInboxChannels = {
+  'mexerica:personalInboxStart': async (
+    _e: unknown,
+    teamId: string,
+    source: InboxSource,
+    again?: InboxSignInAgain,
+  ) => {
+    const url = await startPersonalInbox(teamId, source, again)
+    // Loaded when used: modules that only read the sign-in's return do not take on the shell.
+    const { openExternal } = await import('../main/open-external.ts')
+
+    await openExternal(url)
+  },
   'mexerica:personalInboxReply': (
     _e: unknown,
     teamId: string,

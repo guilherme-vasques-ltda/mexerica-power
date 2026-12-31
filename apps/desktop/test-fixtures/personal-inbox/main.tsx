@@ -133,6 +133,12 @@ let inbox: PersonalInbox = {
   ],
   ...(scenes[scene] ?? scenes.full!),
 }
+
+if (params.get('accounts') === '2')
+  inbox = {
+    ...inbox,
+    accounts: [slack, account('s2', 'slack', 'ana.prado · Moinho Azul Distribuidora')],
+  }
 const { applyMark } = await import('../../src/mexerica/personal-inbox/view')
 const known: Record<string, unknown> = {
   mexericaPersonalInboxList: async () => {
@@ -182,13 +188,9 @@ const known: Record<string, unknown> = {
   mexericaPersonalInboxReply: async () => ({
     state: scene.endsWith('late') ? 'unknown' : 'sent',
   }),
-  mexericaPersonalInboxCheckReply: async () => ({
-    state: 'unknown',
-    canResolve: scene === 'commentlate',
-  }),
-  mexericaPersonalInboxResolveReply: async (_team: string, _operation: string, sent: boolean) => ({
-    state: sent ? 'sent' : 'failed',
-  }),
+  mexericaPersonalInboxCheckReply: async () => ({ state: 'unknown', canResolve: true }),
+  mexericaPersonalInboxResolveReply: async (_t: string, _o: string, sent: boolean) =>
+    sent ? { state: 'sent' } : { state: 'failed', reason: 'not_found' },
   mexericaPersonalInboxStart: async () => undefined,
   mexericaPersonalInboxDisconnect: async () => ({ revoked: true }),
   agentListChannelMentions: async () => ({ mentions: [] }),

@@ -120,7 +120,7 @@ describe.skipIf(!testUri)('personal Inbox: recovering an Asana comment', () => {
     expect((await check(operationId)).state).toBe('sent')
   })
 
-  test('401 on the post renews and sends (passa após a junção com o Slack)', async () => {
+  test('401 on the post renews and sends', async () => {
     const { accountId, key } = await task()
     let refused = false
     const fetch: InboxFetch = async (url, init) => {

@@ -742,3 +742,41 @@ test('without the write permission, an unconfirmed comment can still be checked'
   assert.doesNotMatch(said(view), /Allow comments/)
   await view.close()
 })
+
+test('saying "It is not there" by keyboard keeps the focus in the reply', async () => {
+  const view = await answering()
+
+  respond = async () => ({ state: 'unknown' })
+  await view.type('on my way')
+  await view.press('Send')
+  checked = { state: 'unknown', canResolve: true }
+  await view.press('Check if it was sent')
+  view.button('It is not there')!.focus()
+  await view.press('It is not there')
+  const kept = view.container.contains(dom.document.activeElement)
+
+  await view.close()
+  assert.equal(kept, true)
+})
+
+test('"Press Send again to send it" sends, even if the conversation could not be read again', async () => {
+  const view = await answering()
+  const api = (dom as unknown as { api: Record<string, unknown> }).api
+  const before = api.mexericaPersonalInboxContext
+
+  api.mexericaPersonalInboxContext = async () => {
+    throw new Error('429')
+  }
+  respond = async () => ({ state: 'failed', reason: 'shared' })
+  await view.type('on my way')
+  await view.press('Send')
+  await act(() => new Promise((resolve) => setTimeout(resolve, 8000)))
+  assert.match(said(view), /Press Send again to send it/)
+  await view.press('Send')
+  await act(() => new Promise((resolve) => setTimeout(resolve, 8000)))
+  api.mexericaPersonalInboxContext = before
+  const flags = sent.map((each) => (each as Sent & { shared?: boolean }).shared)
+
+  await view.close()
+  assert.deepEqual(flags, [false, true])
+})

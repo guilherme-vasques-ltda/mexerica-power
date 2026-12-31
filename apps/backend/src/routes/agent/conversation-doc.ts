@@ -7,6 +7,7 @@ import { closedOptionDetails } from '@/mexerica/option-images/closed'
 import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { publicExplanation } from '@/mexerica/question-explain/record'
 import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
+import { workExecutionOf } from '@/mexerica/work-executor/view'
 
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
@@ -25,6 +26,7 @@ export function serializeConversationDoc(
     mexericaChromeAsks: _mexericaChromeAsks,
     mexericaChromeStops: _mexericaChromeStops,
     mexericaChromeReadAt: _mexericaChromeReadAt,
+    mexericaGoogleReadAt: _mexericaGoogleReadAt,
     mexericaOpensPages: _mexericaOpensPages,
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
@@ -51,6 +53,9 @@ export function serializeConversationDoc(
     groupPhoto: _groupPhoto,
     jobStopPoints: _jobStopPoints,
     queueDelivery: _queueDelivery,
+    mexericaWorkRequest,
+    mexericaLastTurn,
+    mexericaHandedTurn: _handedTurn,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,
@@ -68,6 +73,10 @@ export function serializeConversationDoc(
   const serializedCheckpoint = serializeSessionCheckpoint(checkpoint)
 
   if (serializedCheckpoint) rest.checkpoint = serializedCheckpoint
+
+  const workExecution = workExecutionOf(mexericaWorkRequest, mexericaLastTurn)
+
+  if (workExecution) rest.workExecution = workExecution
 
   // Mexerica (MEP-1782): the points a running turn is under are the owner's automation text.
   if (rest.claudeCodePreviewContext) {

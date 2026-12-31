@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -27,6 +27,7 @@ export function Reply({
   const start = useStartInbox(teamId)
   const aboutId = useId()
   const asana = item.source === 'asana'
+  const field = useRef<HTMLTextAreaElement>(null)
   const sending = send.isPending
   // What the server still has open may come from another device, with no draft here.
   const pending =
@@ -46,6 +47,9 @@ export function Reply({
       : UNCONFIRMED
     : (draft.problem ?? (refused ? 'not_found' : undefined))
   const ready = !sending && !unconfirmed && draft.text.trim() !== ''
+  // The refusal itself says so: the warning does not wait for the conversation to be read again.
+  const sent = send.data && 'state' in send.data ? send.data : undefined
+  const shared = target.shared || draft.problem === 'shared' || sent?.reason === 'shared'
 
   // Looking for what may already be there only reads, so it needs no permission.
   if (!target.allowed && !unconfirmed) {
@@ -76,7 +80,7 @@ export function Reply({
     // What was said about an earlier try does not speak for this one.
     check.reset()
     resolve.reset()
-    send.mutate({ operationId, text, shared: target.shared })
+    send.mutate({ operationId, text, shared })
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -90,13 +94,14 @@ export function Reply({
       <p id={aboutId} className="text-tertiary">
         {replyAbout(item, target)}
         {asana && <span className="block">{t('Commenting does not complete the task.')}</span>}
-        {target.shared && (
+        {shared && (
           <span className="block text-status-attention">
             {t('This channel is shared with another company.')}
           </span>
         )}
       </p>
       <textarea
+        ref={field}
         aria-label={asana ? t('Comment') : t('Reply')}
         aria-describedby={aboutId}
         dir="auto"
@@ -130,7 +135,11 @@ export function Reply({
               size="xs"
               variant="ghost"
               disabled={resolve.isPending || check.isPending}
-              onClick={() => resolve.mutate({ operationId: pending!, sent })}
+              onClick={() => {
+                // These buttons leave once it is settled; the keyboard stays with the reply.
+                field.current?.focus()
+                resolve.mutate({ operationId: pending!, sent })
+              }}
             >
               {sent ? t('It is there') : t('It is not there')}
             </Button>

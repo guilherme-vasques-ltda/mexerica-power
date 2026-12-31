@@ -1,7 +1,8 @@
 // The calls to Slack's Web API with the person's own token. No error carries what Slack sent.
 import { InboxError } from '../types'
 
-import { memory } from './memory'
+import { personReads, slackAskedToWait, waitOf } from './pace'
+import { noteProof } from './recovery-store'
 
 import type { InboxAccess, InboxDeps } from '../types'
 
@@ -37,9 +38,6 @@ const AMBIGUOUS = new Set([
 
 /** Slack answered that it did not do it, which a dead connection never says. */
 export class SlackRefused extends InboxError {}
-
-/** When Slack asked an account to wait, per method. */
-const blocked = memory<number>(MAX_RETRY_S * 1000, 2000)
 
 export type SlackReply = Record<string, unknown>
 
@@ -86,23 +84,29 @@ export async function slackRequest(
   throw new InboxError(kind)
 }
 
-/** One call as the account, which waits out what Slack last asked of it. */
+/** One call as the account, which waits out what Slack last asked of its workspace. */
 export async function asAccount(
   account: InboxAccess,
   method: string,
   params: Record<string, string>,
   deps: InboxDeps,
 ): Promise<SlackReply> {
-  const key = `${account.accountId}:${method}`
+  const { workspaceId, accountId } = account
+  const person = deps.background !== true
   const now = deps.now?.() ?? Date.now()
-  const until = blocked.get(key, now)
+  const until = await waitOf(workspaceId, method, now)
 
-  if (until !== undefined && until > now) throw new InboxError('rate_limited', until)
+  if (until !== undefined) throw new InboxError('rate_limited', until)
+  if (person) await personReads(workspaceId, method, now)
   try {
-    return await slackRequest(method, params, deps, account.accessToken)
+    const reply = await slackRequest(method, params, deps, account.accessToken)
+
+    await noteProof(accountId, now)
+
+    return reply
   } catch (error) {
     if (error instanceof InboxError && error.retryAt) {
-      blocked.set(key, error.retryAt, now, error.retryAt - now)
+      await slackAskedToWait(workspaceId, method, error.retryAt, person, now)
     }
     throw error
   }

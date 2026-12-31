@@ -20,6 +20,12 @@ const contexts = memory<InboxContext>(CONTEXT_MS, 500)
 
 export const forgetContexts = (accountId: string) => contexts.forget(`${accountId}:`)
 
+/** The channel turned out to be shared: what is kept of the row says so at once. */
+export const markShared = (accountId: string, ref: string) =>
+  contexts.change(`${accountId}:${ref}:`, (kept) =>
+    kept.target ? { ...kept, target: { ...kept.target, shared: true } } : kept,
+  )
+
 export type SlackMessage = {
   ts?: unknown
   thread_ts?: unknown

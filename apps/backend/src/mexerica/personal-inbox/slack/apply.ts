@@ -52,6 +52,15 @@ export function readMessage(raw: RawMessage, channelId: string): Message | null 
   }
 }
 
+/** Whether a message is something waiting on this account. */
+export function concerns(account: InboxAccountRow, message: Message, followed: boolean): boolean {
+  // What the person wrote is nothing waiting on them.
+  if (account.externalUserId === message.authorId) return false
+
+  // A bot's message concerns them only when it names them.
+  return message.mentioned.includes(account.externalUserId) || (followed && !message.bot)
+}
+
 export async function applyMessage(
   account: InboxAccountRow,
   message: Message,
@@ -62,12 +71,8 @@ export async function applyMessage(
 ): Promise<void> {
   const { channelId, threadTs, ts, version, authorId } = message
 
-  // What the person wrote is nothing waiting on them.
-  if (account.externalUserId === authorId) return
+  if (!concerns(account, message, followed)) return
   const mention = message.mentioned.includes(account.externalUserId)
-
-  // A bot's message concerns them only when it names them.
-  if (!mention && (!followed || message.bot)) return
   const activity = { channelId, threadTs, ts, version, authorId, mention, create: mention }
 
   if (heldFrom) await holdActivity(account, { ...activity, from: heldFrom }, now)

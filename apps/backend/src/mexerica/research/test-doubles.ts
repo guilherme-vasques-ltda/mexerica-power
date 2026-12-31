@@ -63,6 +63,7 @@ export function researchDeps() {
     choice: structuredClone(NO_RESEARCH) as ResearchChoice,
     revisions: 0,
     leaving: false,
+    google: false,
     now: new Date('2026-12-21T12:00:00Z'),
     answer: (request: ResearchRequest): SafeFetchResult =>
       answered(request.url.includes('exa') ? EXA_FOUND : FIRECRAWL_FOUND),
@@ -126,6 +127,7 @@ export function researchDeps() {
     choices,
     keys: keyStore,
     deletionPending: () => Promise.resolve(state.leaving),
+    holdsGoogle: (sessionId) => Promise.resolve(state.google && sessionId === BOT.sessionId),
     sealer: fakeSealer,
     usage: {
       admit: (_bot, turn, revision, limit) => {
