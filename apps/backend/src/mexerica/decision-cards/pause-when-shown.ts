@@ -27,18 +27,18 @@ export function pauseWhenShown(pause: (wait: PreviewWait) => void) {
 
       if (typeof toolCallId !== 'string') return false
       if (type === 'tool-input-available') inputs.set(toolCallId, frame)
-      if (type === 'tool-output-available' || type === 'tool-output-error')
+      if (type === 'tool-output-available' || type === 'tool-output-error') {
         inputs.delete(toolCallId)
+        for (const [waitId, request] of requests)
+          if (request.toolCallId === toolCallId) requests.delete(waitId)
+      }
       if (type !== 'tool-approval-request') return false
       const waitId =
         typeof frame.approvalId === 'string' ? frame.approvalId.replace(/^openab:/, '') : toolCallId
 
       if (answered.has(waitId)) return true
-      if (parked) {
-        requests.set(waitId, frame)
-
-        return true
-      }
+      requests.set(waitId, frame)
+      if (parked) return true
       shown.add(waitId)
       queueMicrotask(() => pauseAfterButtons(waitId))
 
@@ -59,6 +59,7 @@ export function pauseWhenShown(pause: (wait: PreviewWait) => void) {
       shown.delete(waitId)
       inputs.delete(ref ?? waitId)
     },
+    /** The app leaves the old stream as it answers, so a card sent there since may never reach it. */
     resumed: (emit: (frame: Frame) => void) => {
       paused.clear()
       for (const frame of requests.values()) {
@@ -67,7 +68,6 @@ export function pauseWhenShown(pause: (wait: PreviewWait) => void) {
         if (input) emit(input)
         emit(frame)
       }
-      requests.clear()
       queueMicrotask(() => {
         for (const waitId of waiting.keys()) pauseAfterButtons(waitId)
       })

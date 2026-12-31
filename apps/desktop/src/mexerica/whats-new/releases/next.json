@@ -1923,6 +1923,32 @@
         "ur": "اگر آپ نے Skyberga روک رکھی ہو اور ایجنٹ سے ایسا کام کہیں جس کے لیے اسکرین چاہیے، تو وہ اب آپ سے “جاری رکھیں” دبانے کو کہتا ہے۔ صرف فائل یا کٹے ہوئے حصے والا پیغام بھی باقی رہ جانے والا کام چھوڑ دیتا ہے۔",
         "gn": "Rehai ramo Agente-pe rembopytu aja Skyberga ha reikotevẽramo pe pantalla, ko’ág̃a ojerure ndéve rejopy hag̃ua Eku’ejey. Peteĩ marandu oguerekóva archivo térã recorte añoite avei omboyke pe opytava’ekue ojejapo’ỹre."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When an Agent asks for two approvals almost at the same time, answering the first quickly no longer makes the second disappear and leave the conversation waiting.",
+        "pt-BR": "Quando um Agente pede duas aprovações quase ao mesmo tempo, responder rápido à primeira não faz mais a segunda sumir e deixar a conversa esperando.",
+        "pt-PT": "Quando um Agente pede duas aprovações quase ao mesmo tempo, responder depressa à primeira já não faz a segunda desaparecer e deixar a conversa à espera.",
+        "es": "Cuando un Agente pide dos aprobaciones casi al mismo tiempo, responder rápido a la primera ya no hace que la segunda desaparezca y deje la conversación esperando.",
+        "es-AR": "Cuando un Agente pide dos aprobaciones casi al mismo tiempo, responder rápido a la primera ya no hace que la segunda desaparezca y deje la conversación esperando.",
+        "fr": "Quand un Agent demande deux approbations presque en même temps, répondre vite à la première ne fait plus disparaître la seconde en laissant la conversation en attente.",
+        "it": "Quando un Agente chiede due approvazioni quasi nello stesso momento, rispondere in fretta alla prima non fa più sparire la seconda lasciando la conversazione in attesa.",
+        "de": "Wenn ein Agent fast gleichzeitig um zwei Genehmigungen bittet, verschwindet die zweite nicht mehr, wenn du die erste schnell beantwortest, und das Gespräch bleibt nicht mehr hängen.",
+        "pl": "Gdy Agent prosi o dwie zgody niemal jednocześnie, szybka odpowiedź na pierwszą nie sprawia już, że druga znika, a rozmowa stoi w miejscu.",
+        "ru": "Когда Агент почти одновременно просит два разрешения, быстрый ответ на первое больше не приводит к тому, что второе исчезает, а беседа остаётся в ожидании.",
+        "uk": "Коли Агент майже одночасно просить схвалити дві дії, швидка відповідь на перший запит більше не призводить до того, що другий зникає, а розмова лишається в очікуванні.",
+        "id": "Saat Agen meminta dua persetujuan hampir bersamaan, menjawab yang pertama dengan cepat tidak lagi membuat yang kedua hilang dan percakapan terus menunggu.",
+        "ja": "エージェントがほぼ同時に2つの承認を求めたとき、最初の承認にすばやく答えても、2つ目が消えて会話が待機したままになることはなくなりました。",
+        "ko": "에이전트가 거의 동시에 두 가지 승인을 요청할 때, 첫 번째에 빠르게 답해도 두 번째가 사라져 대화가 계속 대기하는 일이 더 이상 없습니다.",
+        "zh-CN": "当智能体几乎同时请求两项批准时，快速答复第一项不会再让第二项消失并使对话一直等待。",
+        "zh-TW": "當智慧體幾乎同時要求兩項核准時，快速回覆第一項不會再讓第二項消失並使對話一直等待。",
+        "th": "เมื่อเอเจนต์ขออนุมัติสองรายการแทบจะพร้อมกัน การตอบรายการแรกอย่างรวดเร็วจะไม่ทำให้รายการที่สองหายไปและการสนทนาค้างรออีกต่อไป",
+        "hi": "जब कोई एजेंट लगभग एक साथ दो मंज़ूरियाँ माँगता है, तो पहली का जल्दी जवाब देने पर दूसरी अब गायब नहीं होती और बातचीत अटकी नहीं रहती।",
+        "bn": "কোনো এজেন্ট প্রায় একই সময়ে দুটি অনুমোদন চাইলে, প্রথমটির দ্রুত উত্তর দিলে দ্বিতীয়টি আর হারিয়ে যায় না এবং কথোপকথন আটকে থাকে না।",
+        "ur": "جب کوئی ایجنٹ تقریباً ایک ہی وقت میں دو منظوریاں مانگے تو پہلی کا جلدی جواب دینے سے دوسری اب غائب نہیں ہوتی اور بات چیت انتظار میں نہیں رکتی۔",
+        "gn": "Peteĩ Agente ojeruréramo mokõi aprobación haimete oñondive, rembohovái pya’éramo pe peteĩha, pe mokõiha noñehundivéima ha pe ñomongeta ndopytavéima oha’arõ."
+      }
     }
   ]
 }
