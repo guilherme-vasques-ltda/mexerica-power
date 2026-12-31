@@ -305,6 +305,45 @@ test('messages with files are still told apart by key, and one with only files c
   })
 })
 
+test('while a send waits, a silenced focus return leaves the 5 s reading in place', async () => {
+  // Focus reaches a query only through a mounted client, as under the app's provider.
+  queryClient.mount()
+  const real = Date.now
+
+  try {
+    await conversation('team-quiet-focus', async ({ capy, type, send, refresh, wait, every }) => {
+      const comeBack = async () => {
+        await act(async () => {
+          focusManager.setFocused(false)
+          focusManager.setFocused(true)
+        })
+        await wait()
+      }
+
+      capy.late = true
+      await type('Check stock')
+      await send()
+      await refresh()
+      const read = capy.reads
+
+      await comeBack()
+      assert.equal(capy.reads, read, 'just answered: focus reads nothing')
+      assert.equal(every(), 5000)
+      await act(async () => [...polls.values()].at(-1)!.run())
+      await wait()
+      assert.equal(capy.reads, read + 1)
+      Date.now = () => real() + 6000
+      await comeBack()
+      assert.equal(capy.reads, read + 2, 'the answer is old: focus reads')
+      assert.equal(every(), 5000)
+    })
+  } finally {
+    Date.now = real
+    focusManager.setFocused(undefined)
+    queryClient.unmount()
+  }
+})
+
 test('fast reading stops on rate_limited, on an older page and after two minutes', async () => {
   await conversation('team-pace', async ({ capy, type, send, refresh, click, every }) => {
     await type('Check stock')

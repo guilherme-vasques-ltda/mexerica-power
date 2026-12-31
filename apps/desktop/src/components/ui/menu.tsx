@@ -204,7 +204,7 @@ export const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(function
     <MenuPrimitive.Item
       ref={ref}
       disabled={disabled}
-      aria-disabled={unavailable || undefined}
+      {...(unavailable && { 'aria-disabled': true })}
       closeOnClick={unavailable ? false : closeOnClick}
       onClick={unavailable ? undefined : onClick}
       title={title}

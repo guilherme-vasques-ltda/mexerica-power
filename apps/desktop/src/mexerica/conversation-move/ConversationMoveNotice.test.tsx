@@ -43,7 +43,7 @@ for (const [key, value] of Object.entries(globals))
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMoveNotice } = await import('./ConversationMoveNotice')
-const { moveNoticeSeen, startMove } = await import('./moveFlow')
+const { retryWaiting, stopAndMove, moveNoticeSeen, startMove } = await import('./moveFlow')
 const { forgetMoves, moveKey } = await import('./moveStore')
 
 const apiError = (code: string, message = 'raw server text') =>
@@ -172,6 +172,20 @@ test('a waiting move can stop the response, or be cancelled', async () => {
   await view.press('Cancel')
   assert.equal(view.text(), '')
   assert.equal(sent.length, 3)
+})
+
+test('stopping while a retry is on its way still stops the response', async () => {
+  failures = [apiError('conversation_busy'), apiError('conversation_busy')]
+  const view = await show()
+
+  await view.start(request())
+  await act(async () => {
+    retryWaiting(moveKey('team', 'one'))
+    stopAndMove(moveKey('team', 'one'))
+  })
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.deepEqual(sent[2]?.[5], {})
+  assert.match(view.text(), /now runs on Studio/u)
 })
 
 test('an older server asks before stopping a response and gets no new fields', async () => {

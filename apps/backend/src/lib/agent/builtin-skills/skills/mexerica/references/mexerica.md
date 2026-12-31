@@ -19,7 +19,7 @@ Desktop groups settings by what they are for. A page opens its options, and some
 
 **Simple and Complete (Desktop, iPhone and Android):** the switch is at the foot of the Settings list and is saved on that device. **Simple**, the default, shows what most people use; each page has **Show more options** for the rest. **Complete** shows everything. Nothing changes place between the two, and the search finds every setting in both. If someone cannot find an option, suggest the search first, then **Complete**.
 
-**No longer in the Settings list (Desktop):** the Team Wiki and My pages (open them from Drive), Projects (sidebar), Skills (Plugins → Skills) and Archived (foot of the conversation list). The Settings search still opens them. An older Desktop app keeps the previous groups.
+**No longer in the Settings list (Desktop):** the Team Wiki and My pages (open them from Drive), Projects (sidebar), Skills (Plugins → Skills) and Archived (the box icon above the **Conversations** and **Jobs** lists, once something is archived). The Settings search still opens them. An older Desktop app keeps the previous groups.
 
 **Profile menu (Desktop):** your picture at the bottom of the sidebar opens **Settings**, **Appearance** (Light, Dark or System, right there), **Usage** (**Plan and usage**, **Stats**, **Agent resource use**), **Help** (**Help and support**, **What's new**, **Check for updates**), **Add account** and **Log out**. With more than one team, **Your teams** comes first: click a team to switch to it. With more than one account signed in, **Switch account** lists them, with **Log out of all accounts**.
 

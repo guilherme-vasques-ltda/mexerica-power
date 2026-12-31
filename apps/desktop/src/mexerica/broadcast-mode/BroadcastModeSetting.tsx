@@ -19,7 +19,7 @@ export function BroadcastModeSetting() {
           </div>
           <p className="mt-1 text-[12px] text-tertiary">
             {t(
-              'Hides emails, IP addresses, keys, tokens, and monetary values on screen while sharing your screen. Visual only: does not replace server-side redaction or alter copied, drafted, or sent text.',
+              'Hides emails, IP addresses, keys, tokens, and monetary values on screen while sharing your screen, and starts images and previews covered. Visual only: does not replace server-side redaction or alter copied, drafted, or sent text.',
             )}
           </p>
         </div>

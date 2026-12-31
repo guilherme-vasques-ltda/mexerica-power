@@ -139,6 +139,7 @@ export class RuntimeTunnelClient {
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
+        webSearchAsks: ['opencode', 'hermes', 'grok', 'dsh'],
       },
     })
   }

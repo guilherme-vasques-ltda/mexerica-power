@@ -18,6 +18,8 @@ export const MOVE_RETRY_MS = 3_000
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const sending = new Set<string>()
+/** Asked to stop the response while a retry was already on its way. */
+const stopNext = new Set<string>()
 
 const moveTitle = (bot: boolean) =>
   bot ? t('Could not move this Bot') : t('Could not move this task')
@@ -122,7 +124,10 @@ async function send(
       writeMove(key, { step: 'waiting', request, plan })
       timers.set(
         key,
-        setTimeout(() => retryWaiting(key), MOVE_RETRY_MS),
+        setTimeout(
+          () => (stopNext.delete(key) ? stopAndMove(key) : retryWaiting(key)),
+          stopNext.has(key) ? 0 : MOVE_RETRY_MS,
+        ),
       )
 
       return
@@ -151,7 +156,9 @@ export function retryWaiting(key: string) {
 export function stopAndMove(key: string) {
   const state = inState(key, 'waiting')
 
-  if (state && !sending.has(key)) void send(key, state.request, state.plan, { stop: true })
+  if (!state) return
+  if (sending.has(key)) stopNext.add(key)
+  else void send(key, state.request, state.plan, { stop: true })
 }
 
 export async function confirmMove(key: string, stillHere: () => boolean = () => true) {
@@ -216,6 +223,7 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
 
 export function cancelMove(key: string) {
   stopRetrying(key)
+  stopNext.delete(key)
   writeMove(key, undefined)
 }
 
