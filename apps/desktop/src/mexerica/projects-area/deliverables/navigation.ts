@@ -1,13 +1,13 @@
 // The address of a project's deliverables page under the Projects area:
-// /teams/<team>/projects/<project>/deliverables, .../trash, .../<deliverable> and
-// .../<deliverable>/history. A group's link opens the
+// /teams/<team>/projects/<project>/deliverables, .../trash, .../<deliverable>,
+// .../<deliverable>/history and .../<deliverable>/corrections. A group's link opens the
 // same list filtered to its conversations, handed over in memory for that visit.
 import { openInApp } from '../../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 
 import { isDeliverableId } from './contract'
 
-export type DeliverablesView = 'history' | 'trash'
+export type DeliverablesView = 'history' | 'corrections' | 'trash'
 
 export type DeliverablesPageRef = {
   projectId: string
@@ -32,7 +32,7 @@ export function deliverablesFilter(
   if (view === 'trash') return `${projectId}/deliverables/trash`
   if (!deliverableId) return `${projectId}/deliverables`
 
-  return `${projectId}/deliverables/${deliverableId}${view === 'history' ? '/history' : ''}`
+  return `${projectId}/deliverables/${deliverableId}${view ? `/${view}` : ''}`
 }
 
 /** The deliverables page an address under Projects asks for, when its ids are well formed. */
@@ -46,7 +46,7 @@ export function deliverablesPageOf(filter: string | undefined): DeliverablesPage
   if (!isDeliverableId(deliverableId)) return null
   if (parts.length === 3) return { projectId, deliverableId }
 
-  return view === 'history' ? { projectId, deliverableId, view } : null
+  return view === 'history' || view === 'corrections' ? { projectId, deliverableId, view } : null
 }
 
 const hrefOf = (teamId: string, filter: string) =>
@@ -54,7 +54,7 @@ const hrefOf = (teamId: string, filter: string) =>
     .href
 
 /** Opens the deliverables list, one deliverable when `deliverableId` is given, or the trash or a
- *  deliverable's version history as their own subpage. */
+ *  deliverable's version history or corrections as their own subpage. */
 export function openDeliverablesPage(
   teamId: string,
   projectId: string,

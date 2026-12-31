@@ -1,6 +1,11 @@
 // Project deliverables (MEP-1296) as the server sends them: specs, plans, tasks, reviews,
 // walkthroughs and files a person or a Bot leaves inside a project. Unknown fields are ignored.
 import { commentRequest } from './commentContract.ts'
+import {
+  CORRECTION_OPERATION_KINDS,
+  correctionRequest,
+  isCorrectionOperation,
+} from './correctionContract.ts'
 import { DECISION_OPERATION_KINDS, decisionRequest } from './decisionContract.ts'
 import { DELIVERABLE_LIMITS, isFolder, isWebLink } from './contractValues.ts'
 import { HISTORY_OPERATION_KINDS, historyRequest, isHistoryOperation } from './historyContract.ts'
@@ -11,6 +16,7 @@ import {
 } from './shortcutContract.ts'
 
 import type { DeliverableCommentsOperation } from './commentContract.ts'
+import type { DeliverableCorrectionOperation } from './correctionContract.ts'
 import type { DecisionOperation } from './decisionContract.ts'
 import type { DeliverableHistoryOperation } from './historyContract.ts'
 import type { DeliverableShortcutOperation } from './shortcutContract.ts'
@@ -72,6 +78,7 @@ export type DeliverablesOperation =
   | DeliverableHistoryOperation
   | DecisionOperation
   | DeliverableShortcutOperation
+  | DeliverableCorrectionOperation
   | { kind: 'deliverables'; projectId: string; filter?: DeliverableFilter }
   | { kind: 'deliverable'; projectId: string; deliverableId: string }
   | { kind: 'createDeliverable'; projectId: string; draft: DeliverableDraft }
@@ -102,6 +109,7 @@ const OPERATION_KINDS = new Set([
   ...HISTORY_OPERATION_KINDS,
   ...DECISION_OPERATION_KINDS,
   ...SHORTCUT_OPERATION_KINDS,
+  ...CORRECTION_OPERATION_KINDS,
 ])
 
 export const isDeliverablesOperation = (
@@ -183,6 +191,8 @@ export function deliverablesRequest(
   if (!unchecked) throw new Error('Invalid deliverables request')
   if (isHistoryOperation(unchecked)) return historyRequest(base, unchecked, uuid)
   if (isShortcutOperation(unchecked)) return shortcutRequest(base, unchecked, uuid)
+  if (isCorrectionOperation(unchecked))
+    return correctionRequest(base, unchecked, uuid, revisionValue)
   switch (unchecked.kind) {
     case 'deadlineAlerts':
     case 'readDeliveryCheck':
