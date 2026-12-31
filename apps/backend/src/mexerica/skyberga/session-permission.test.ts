@@ -9,6 +9,7 @@ import * as marker from './chat-marker'
 import {
   NOT_IN_SKYBERGA,
   USE_SKYBERGA,
+  runsInSkybergaChat,
   skybergaAnswer,
   skybergaTurnLine,
 } from './session-permission'
@@ -383,4 +384,13 @@ test('the turn asks for Continue only when the request needs the screen', async 
     // The card of a refused list, like the tool's own answer, keeps the whole refusal.
     expect((await asked({ steps: [] })).told).toContain(PAUSED_BY_PERSON)
   })
+})
+
+test('a paused panel chat runs no new list, only the question about work already started', () => {
+  const runs = (name: string, input: unknown) => runsInSkybergaChat('paused', { name, input })
+
+  for (const input of [{ steps: [] }, { steps: [{ action: 'open_app', app: 'Notes' }] }, {}])
+    expect(runs('skyberga_steps', input)).toBe(false)
+  expect(runs('chrome_extension', lookup)).toBe(false)
+  expect(runs('skyberga_steps', lookup)).toBe(true)
 })
