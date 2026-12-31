@@ -13,7 +13,7 @@ const key = (keys: string) => ({ action: 'keys', keys })
 const type = (text: string) => ({ action: 'type', role: 'AXTextField', text })
 
 /** Finder with one selected file, whose name opens in a window of its own on Return. */
-async function finder({ opens = true, closesOn = '' } = {}) {
+async function finder({ opens = true, closesOn = '', cancels = true } = {}) {
   const mac = fakeMac()
   const files: string[] = []
   const field: string[] = []
@@ -62,7 +62,7 @@ async function finder({ opens = true, closesOn = '' } = {}) {
   session.hold.subscribe((notice) => {
     if (!notice) return
     notices.push(notice)
-    session.hold.cancel(notice.id)
+    if (cancels) session.hold.cancel(notice.id)
   })
   const run = async (steps: object[], turn = 'turn') => {
     const id = 'work-' + String(++count)
@@ -296,6 +296,43 @@ for (const before of [[[key('return')], [type('new')]], [[key('return'), type('n
     assert.deepEqual(sent, [])
   })
 }
+
+const toBia = { ...key('return'), ends: 'send', what: 'message', to: 'Bia' }
+const message = { action: 'type', role: 'AXTextField', label: 'Message', text: 'hi' }
+
+/** The person leaves the name open and goes to the conversation with Bia. */
+async function awayToBia(turn: string, steps: object[]) {
+  const r = await finder({ cancels: false })
+  const sent: string[] = []
+
+  r.mac.windows.Messenger!.key = (_, keys) => sent.push(keys)
+  await r.run([key('return'), type('new')])
+  r.mac.front = 'Messenger'
+
+  return { ...r, sent, report: await r.run(steps, turn) }
+}
+
+for (const [asked, turn] of [
+  ['in a later request', 'next'],
+  ['in the same request', 'turn'],
+] as const)
+  test(`a Return that sends to someone, ${asked}, goes out with its count`, async () => {
+    const r = await awayToBia(turn, [toBia])
+
+    assert.deepEqual(reasons(r.report).includes('target_changed'), false)
+    assert.deepEqual(r.sent, ['return'])
+    assert.equal(new Set(r.notices.map(({ id }) => id)).size, 1)
+    assert.deepEqual(r.names, [])
+  })
+
+test('a name left open does not keep a later request from writing and sending', async () => {
+  const r = await awayToBia('next', [message, toBia])
+
+  assert.deepEqual(reasons(r.report).includes('target_changed'), false)
+  assert.equal(r.mac.windows.Messenger!.controls[0]!.value, 'hi')
+  assert.deepEqual(r.sent, ['return'])
+  assert.equal(new Set(r.notices.map(({ id }) => id)).size, 1)
+})
 
 test('a name field that closed between two calls refuses the key once', async () => {
   const r = await finder()

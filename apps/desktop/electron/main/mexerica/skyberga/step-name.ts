@@ -89,11 +89,13 @@ export function createNameSteps(
         session = grant.sessionId
         forget()
       }
-      // A Return of an earlier request says nothing about this one.
+      // A Return of an earlier request says nothing about this one, nor does a name left open
+      // once the person is in another app.
       if (request !== turnId) {
         request = turnId
         asked = false
         due = false
+        if (front(grant)?.bundleId !== 'com.apple.finder') open = null
       }
       const step = steps[index]!
 
@@ -120,9 +122,12 @@ export function createNameSteps(
 
         return true
       }
-      // A Return meant to commit the name would send what is written in another app.
+      // A Return meant to commit the name would send what is written in another app. One that
+      // sends to someone has its own count and check.
       const strays =
-        returns(step.direct) && (open !== null || front(grant)?.bundleId !== 'com.apple.finder')
+        returns(step.direct) &&
+        !(step.ends === 'send' && step.recipient) &&
+        (open !== null || front(grant)?.bundleId !== 'com.apple.finder')
 
       if (!(open || asked) || !(removes(step) || strays)) return true
       // Refusing once is not enough: asking again would reach the files just the same.
