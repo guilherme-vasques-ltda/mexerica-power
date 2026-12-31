@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
+        "pt-BR": "Ao criar um projeto, você escolhe entre **Simples** e **Com código**. O projeto novo começa visível só para você e abre assim que é criado.",
+        "pt-PT": "Ao criar um projeto, escolhe entre **Simples** e **Com código**. O projeto novo começa visível só para si e abre assim que é criado.",
+        "es": "Al crear un proyecto, eliges entre **Simple** y **Con código**. El proyecto nuevo empieza visible solo para ti y se abre en cuanto lo creas.",
+        "es-AR": "Al crear un proyecto, elegís entre **Simple** y **Con código**. El proyecto nuevo empieza visible solo para vos y se abre apenas lo creás.",
+        "fr": "À la création d’un projet, choisissez **Simple** ou **Avec du code**. Le nouveau projet n’est d’abord visible que par vous et s’ouvre dès sa création.",
+        "it": "Quando crei un progetto scegli tra **Semplice** e **Con codice**. Il nuovo progetto è visibile solo a te e si apre appena lo crei.",
+        "de": "Beim Anlegen eines Projekts wählst du zwischen **Einfach** und **Mit Code**. Das neue Projekt ist zunächst nur für dich sichtbar und öffnet sich sofort.",
+        "pl": "Tworząc projekt, wybierasz **Prosty** lub **Z kodem**. Nowy projekt jest na początku widoczny tylko dla Ciebie i otwiera się od razu po utworzeniu.",
+        "ru": "При создании проекта выберите **Простой** или **С кодом**. Новый проект сначала виден только вам и открывается сразу после создания.",
+        "uk": "Створюючи проєкт, виберіть **Простий** або **З кодом**. Новий проєкт спочатку бачите лише ви, і він відкривається одразу після створення.",
+        "id": "Saat membuat proyek, pilih **Sederhana** atau **Dengan kode**. Proyek baru awalnya hanya terlihat oleh Anda dan langsung terbuka setelah dibuat.",
+        "ja": "プロジェクトの作成時に**シンプル**か**コードあり**を選びます。新しいプロジェクトは最初は自分だけに表示され、作成するとすぐに開きます。",
+        "ko": "프로젝트를 만들 때 **간단** 또는 **코드 포함**을 선택합니다. 새 프로젝트는 처음에 나만 볼 수 있으며 만들면 바로 열립니다.",
+        "zh-CN": "创建项目时可选择**简单**或**带代码**。新项目默认只有你能看到，创建后立即打开。",
+        "zh-TW": "建立專案時可選擇**簡單**或**含程式碼**。新專案預設只有你看得到，建立後立即開啟。",
+        "th": "เมื่อสร้างโปรเจ็กต์ ให้เลือก **แบบง่าย** หรือ **มีโค้ด** โปรเจ็กต์ใหม่จะเห็นได้เฉพาะคุณในตอนแรก และเปิดทันทีที่สร้างเสร็จ",
+        "hi": "प्रोजेक्ट बनाते समय **सरल** या **कोड के साथ** चुनें। नया प्रोजेक्ट शुरू में केवल आपको दिखता है और बनते ही खुल जाता है।",
+        "bn": "প্রকল্প তৈরি করার সময় **সাধারণ** বা **কোডসহ** বেছে নিন। নতুন প্রকল্প শুরুতে শুধু আপনি দেখতে পান এবং তৈরি হওয়ামাত্র খোলে।",
+        "ur": "پروجیکٹ بناتے وقت **سادہ** یا **کوڈ کے ساتھ** منتخب کریں۔ نیا پروجیکٹ شروع میں صرف آپ کو نظر آتا ہے اور بنتے ہی کھل جاتا ہے۔",
+        "gn": "Emoheñói jave proyecto, eiporavo **Isencíllo** térã **Código reheve**. Proyecto pyahu rehecha nde añoite ha ojepe’a rejapo vove."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "The notice that a pull request’s checks finished now counts all of them, and a failed check is no longer hidden by another one with the same name.",

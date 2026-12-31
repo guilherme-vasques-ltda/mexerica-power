@@ -214,7 +214,7 @@ function ProjectChat({
           {t('Tasks')}
         </Button>
       </header>
-      {!withRepos && !workId && (
+      {project.repos.length > 0 && !withRepos && !workId && (
         <div className="project-home-notice" role="status">
           <span>{t('No repository linked. The Bot has no code to work on.')}</span>
           <Button size="xs" variant="ghost" onClick={() => openProjectPage(teamId, project.id)}>
