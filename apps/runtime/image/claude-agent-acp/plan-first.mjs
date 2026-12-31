@@ -1,6 +1,7 @@
 // A request whose plan waits for the person's approval runs on a session that can only read. Claude
 // Code's own plan mode still runs commands, so the tools that act are left out of the session
-// instead, and so are the MCP servers the session did not name.
+// instead, and so are the MCP servers the session did not name and the commands the person's own
+// settings hook to a session, which would run before the approval.
 export const PLAN_FIRST_TOOLS = ['Read', 'Glob', 'Grep', 'ToolSearch', 'AskUserQuestion']
 
 export function mexericaPlanFirst(options, params) {
@@ -16,6 +17,7 @@ export function mexericaPlanFirst(options, params) {
   options.agents = {}
   options.plugins = []
   options.additionalDirectories = []
+  options.settings = { ...Object(options.settings), disableAllHooks: true }
   options.env = { ...options.env, ENABLE_CLAUDEAI_MCP_SERVERS: 'false' }
 }
 

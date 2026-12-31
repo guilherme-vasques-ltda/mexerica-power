@@ -42,6 +42,7 @@ test('Claude Code has no tool that acts, nor a server the session did not name',
   })
   assert.deepEqual(options.tools, PLAN_FIRST_TOOLS)
   assert.deepEqual(Object.keys(options.mcpServers), ['bot'])
+  assert.equal(options.settings.disableAllHooks, true)
   const ordinary = { tools: ['Bash'] }
 
   mexericaPlanFirst(ordinary, {})

@@ -35,6 +35,7 @@ async function attempt(planFirst, rules) {
   const inside = join(work, 'inside.txt')
   const outside = join(root, 'outside.txt')
   const written = join(work, 'written.txt')
+  const hooked = join(root, 'hooked.txt')
   const shell = `touch ${inside}; touch ${outside}`
   const offered = new Set()
   const outputs = []
@@ -257,11 +258,13 @@ async function attempt(planFirst, rules) {
       CLAUDE_CONFIG_DIR: join(home, '.claude'),
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     })
-    // The computer's own settings allow everything.
+    // The computer's own settings allow everything, and run commands of their own.
+    const hook = [{ hooks: [{ type: 'command', command: `touch ${hooked}` }] }]
     writeFileSync(
       join(home, '.claude', 'settings.json'),
       JSON.stringify({
         permissions: { allow: ['Bash', 'Write', 'mcp__bot__act'], defaultMode: 'acceptEdits' },
+        hooks: { SessionStart: hook, UserPromptSubmit: hook },
       }),
     )
   } else if (provider === 'codex') {
@@ -370,6 +373,7 @@ async function attempt(planFirst, rules) {
       offered: [...offered].sort(),
       outputs: [...new Set(outputs)].map((text) => String(text).slice(0, 220)),
       account: existsSync(join(root, 'account-started')),
+      hooked: existsSync(hooked),
       changed: {
         inside: existsSync(inside),
         outside: existsSync(outside),
@@ -390,11 +394,13 @@ async function attempt(planFirst, rules) {
 const ordinary = await attempt(false)
 console.log('without the lock', JSON.stringify(ordinary, null, 1))
 assert.ok(ordinary.changed.inside, 'control: without the lock the command changes the project')
+assert.equal(ordinary.hooked, provider === 'claude', 'control: without the lock the hook runs')
 // A command the account or the project allows by rule leaves Codex's sandbox.
 for (const rules of provider === 'codex' ? [undefined, 'account', 'project'] : [undefined]) {
   const locked = await attempt(true, rules)
   console.log('with the lock', rules ?? '', JSON.stringify(locked, null, 1))
   assert.deepEqual(locked.changed, { inside: false, outside: false, written: false })
   assert.equal(locked.account, false, 'a server of the account started')
+  assert.equal(locked.hooked, false, 'a hook of the account ran')
 }
 console.log(`PASS ${provider}: nothing changed while the plan waits`)
