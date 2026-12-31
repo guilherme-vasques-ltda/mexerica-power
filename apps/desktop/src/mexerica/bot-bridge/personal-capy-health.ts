@@ -26,6 +26,10 @@ const listeners = new Set<() => void>()
 let owner = ''
 let revision: string | undefined
 let refused = false
+// Attempts are numbered so a late answer never speaks over a newer one.
+let attempts = 0
+let judged = 0
+const newest = new Map<string, number>()
 // These answer without proving that Capy still takes the key.
 const local = ['capabilities', 'capy-tree']
 
@@ -46,12 +50,23 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
     revision = undefined
     refused = false
     reads.clear()
+    newest.clear()
     changed()
+  }
+  const attempt = ++attempts
+
+  newest.set(id, attempt)
+  const superseded = () => owner !== connection || newest.get(id) !== attempt
+  // Whether Capy takes the key is one answer for all reads: the latest attempt to tell decides.
+  const judge = (refusal: boolean) => {
+    if (attempt < judged) return
+    judged = attempt
+    refused = refusal
   }
 
   return {
     succeeded(data: unknown) {
-      if (owner !== connection) return
+      if (superseded()) return
       const answer = data as { connected?: boolean; revision?: string }
 
       // Another window replaced or removed the connection: nothing read before still counts.
@@ -59,18 +74,20 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
         if (revision) reads.clear()
         revision = answer.revision
       }
-      if (answer.connected === false || !local.includes(op.kind)) refused = false
+      if (answer.connected === false || !local.includes(op.kind)) judge(false)
       reads.set(id, { lastSuccessAt: Date.now() })
       changed()
     },
     failed(error: unknown) {
-      if (owner !== connection) return
+      if (superseded()) return
       const failure = capyReason(error)
       const { lastSuccessAt } = reads.get(id) ?? unread
 
-      if (failure === 'key_refused') refused = true
+      if (failure === 'key_refused') judge(true)
+      // Capy knew the key to answer that the profile has no access.
+      if (failure === 'no_access') judge(false)
       if (failure === 'connection_changed') {
-        refused = false
+        judge(false)
         reads.clear()
       }
       reads.set(id, {

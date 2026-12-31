@@ -45,6 +45,7 @@ mock.module('react', () => ({
   useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
   useCallback: (fn: unknown) => fn,
   useEffect: () => {},
+  useLayoutEffect: (run: () => void) => run(),
   useRef: (value: unknown) => {
     const i = cursor++
 
@@ -345,4 +346,78 @@ test('a file copy refusal says the conversation stayed and why', async () => {
     "The conversation stayed on Notebook da Ana. This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.",
   )
   moveError = undefined
+})
+
+const servicesCheck = (revision: string, state = 'unavailable') => ({
+  computer: null,
+  losing: [],
+  canGrant: false,
+  services: {
+    revision,
+    items: [{ kind: 'connection', key: 'composio:agenda', name: 'Agenda da loja', state }],
+  },
+})
+const openServices = async (check: unknown) => {
+  globalThis.window = new EventTarget() as never
+  slots.length = 0
+  notice = undefined
+  moveArgs.length = 0
+  moveError = undefined
+  checkResult = check
+  render()?.onSelect?.('next')
+  await settle()
+}
+
+test('a service lost on the destination asks first, and everything working asks nothing', async () => {
+  await openServices(servicesCheck('one', 'available'))
+  expect(moveArgs).toHaveLength(1)
+  await openServices(servicesCheck('one'))
+  expect(moveArgs).toHaveLength(0)
+  expect(render()?.confirm?.details).toBeDefined()
+  await render()?.confirm?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('a list that changed after it was read stays open and moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  checkResult = servicesCheck('two')
+  const first = render()?.confirm
+
+  await first?.onConfirm()
+  first?.onCancel()
+  expect(moveArgs).toHaveLength(0)
+  const second = render()?.confirm as unknown as { details: { props: Record<string, unknown> } }
+
+  expect(second.details.props).toMatchObject({ changed: true, services: { revision: 'two' } })
+  await render()?.confirm?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('another team or conversation never confirms with this list', async () => {
+  await openServices(servicesCheck('one'))
+  expect(render({ teamId: 'agencia' })?.confirm).toBeUndefined()
+  expect(
+    render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })?.confirm,
+  ).toBeUndefined()
+  expect(render()?.confirm).toBeDefined()
+})
+
+test('what the conversation already leaves out asks nothing new', async () => {
+  const left = servicesCheck('one')
+
+  Object.assign(left.services.items[0] ?? {}, { reason: 'not_allowed' })
+  await openServices(left)
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('going to another conversation while the list is checked again moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  const confirming = render()?.confirm?.onConfirm()
+
+  render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })
+  await confirming
+  await settle()
+  expect(moveArgs).toHaveLength(0)
 })

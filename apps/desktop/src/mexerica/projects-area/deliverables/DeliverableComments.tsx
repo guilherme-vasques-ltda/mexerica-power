@@ -17,6 +17,7 @@ import { isDeliverableForbidden, isDeliverableMissing } from './client'
 import { anchorOfSelection, rangeOfAnchor } from './commentRanges'
 import { createComment, replyToComment, sendCommentsToBot, setCommentStatus } from './comments'
 import { CommentsPanel } from './CommentsPanel'
+import { CommentCorrection } from './CorrectionParts'
 import { DeliverableBody } from './DeliverableParts'
 import { authorName, commentDateLabel } from './labels'
 import { deliverableCommentsQuery, deliverableKeys } from './queries'
@@ -196,6 +197,9 @@ export function DeliverableComments({ teamId, item }: { teamId: string; item: De
           pending={pending}
           activeId={activeId}
           sendAction={canComment && <SendToBot teamId={teamId} item={item} open={open.length} />}
+          actionFor={(comment) => (
+            <CommentCorrection teamId={teamId} item={item} comment={comment} />
+          )}
           nameOf={(author) => authorName(author, userId, members)}
           whenOf={commentDateLabel}
           onCreate={(body) =>

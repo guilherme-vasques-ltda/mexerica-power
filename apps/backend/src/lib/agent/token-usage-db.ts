@@ -89,6 +89,8 @@ export type AgentTokenUsageRecord = {
   deviceId?: string
   // Absent on rows written before pool accounting shipped.
   billing?: UsageBillingClass
+  /** Paid by the account's plan (true) or charged per use (false); absent when not known. */
+  accountPlan?: boolean
   // Frozen when the call is recorded so exact cycle-boundary accounting does
   // not change if the model pricing table changes later. Legacy rows omit it.
   providerCostUsd?: number

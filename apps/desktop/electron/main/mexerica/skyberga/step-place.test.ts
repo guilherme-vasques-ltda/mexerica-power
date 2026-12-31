@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { NO_DRAFTS } from './recipient.ts'
 import { createStepPlace } from './step-place.ts'
-import { refusalCheck, safariForm } from './step-retry.ts'
+import { refreshedForm, refusalCheck, safariForm } from './step-retry.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { Sight } from './window-view.ts'
@@ -360,4 +360,22 @@ test('a window that moved only around the page is looked at again before the fir
   )
   switched[0] = same('100:0/helper:2:1')[0]!
   assert.equal(await typing.check(1, false), 'changed', 'another tab between two fields')
+})
+
+test('only typing goes on when a button of Safari is renamed beside a long page', async () => {
+  const [type, click] = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'click', role: 'AXButton', label: 'Next' },
+  ])!
+  const sight = page('renamed button', 'first', 'read to its start')
+
+  sight.window.bundleId = 'com.apple.Safari'
+  sight.tab = TAB
+  sight.screen.more = true
+  sight.unnamedButtons = 'as shown'
+  const place = { window: sight.window, content: 'as shown', form: 'as shown', tab: TAB }
+  const read = (step: typeof type) => refreshedForm(false, sight, async () => sight, step!, place)
+
+  assert.equal(await read(type), sight)
+  assert.equal(await read(click), null)
 })

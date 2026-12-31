@@ -20,6 +20,7 @@ const projects = () =>
 const HELD = [
   'mexerica_notebook_entries',
   'mexerica_deliverable_comments',
+  'mexerica_deliverable_corrections',
   'mexerica_deliverable_versions',
   'mexerica_project_deliverables',
 ]

@@ -3,7 +3,9 @@ import { redactSecrets } from '@/lib/secrets/scan'
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { skipAutomaticRecall } from '../memory-guidance'
 
+import { sensitiveText } from './evidence'
 import { memoryModelOptions, selectMemoryModel } from './model-config'
+import { searchMayLeave } from './query-source'
 import { allows, preferences } from './settings'
 
 import type { Owner } from './settings'
@@ -33,20 +35,30 @@ const protectedWords = new Set([
   'secret',
 ])
 
+// A search about health, faith, politics or money stays on this server.
+const intimateWords = new Set(
+  'hiv aids exame exames doenca cancer gravidez gravida aborto depressao ansiedade terapia tratamento remedio remedios psiquiatra psicologo voto votei votar religiao divorcio banco cartao salario divida carteira disease pregnancy pregnant abortion depression anxiety therapy treatment medicine psychiatrist vote voted divorce salary debt wallet'.split(
+    ' ',
+  ),
+)
+
 const protectedTerms = (query: string) =>
   query
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .split(/[^a-z]+/u)
-    .some((word) => protectedWords.has(word))
+    .some((word) => protectedWords.has(word) || intimateWords.has(word))
 
 export function canNarrow(query: string) {
   return (
     query.length <= 140 &&
     /^[\p{L}\p{M} ]+\??$/u.test(query) &&
     query.split(/ +/u).length >= 4 &&
+    // A wallet recovery phrase has at least 12 plain words.
+    query.split(/ +/u).length < 12 &&
     !protectedTerms(query) &&
+    !sensitiveText(query) &&
     !skipAutomaticRecall(query)
   )
 }
@@ -66,15 +78,13 @@ export function narrowedPhrase(query: string, completion: string | null) {
   return selected
 }
 
-const calls = new Map<string, number>()
+const calls = new Set<string>()
 
+/** One call for the whole turn, however long it runs. */
 function claim(key: string) {
-  const now = Date.now()
-  const last = calls.get(key) ?? 0
-
-  if (now - last < 10 * 60_000) return false
+  if (calls.has(key)) return false
   if (calls.size >= 2048) calls.delete(calls.keys().next().value ?? '')
-  calls.set(key, now)
+  calls.add(key)
 
   return true
 }
@@ -85,7 +95,12 @@ export async function memoryQueryFallback(
   turnKey: string,
   query: string,
   allowed: () => Promise<boolean>,
-  deps = { catalog: memoryModelOptions, saved: preferences, complete: completeViaMexericaAi },
+  deps = {
+    catalog: memoryModelOptions,
+    saved: preferences,
+    mayLeave: searchMayLeave,
+    complete: completeViaMexericaAi,
+  },
 ) {
   if (!canNarrow(query)) return
   const catalog = await deps.catalog(owner.userId)
@@ -96,11 +111,15 @@ export async function memoryQueryFallback(
 
   if (!selection || !allows(prefs, conversationId) || (await redactSecrets(query)).matches.length)
     return
+  if (!(await deps.mayLeave(owner, conversationId, query))) return
   if (!(await allowed()) || !claim(JSON.stringify([owner, conversationId, turnKey]))) return
   const text = await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
     routeId: selection.id,
     effort: selection.effort,
-    maxTokens: 256,
+    // Reasoning counts here too: with less, Muse on Low often ends before it answers.
+    maxTokens: 2048,
+    zeroRetention: true,
+    retry: { delaysMs: [] },
   })
 
   return narrowedPhrase(query, text)

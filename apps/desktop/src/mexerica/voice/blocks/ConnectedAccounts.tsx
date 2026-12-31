@@ -1,70 +1,21 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
 
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { providerMarkFor } from '../../connect-ai/logos/marks'
 import { ProviderMark } from '../../connect-ai/logos/ProviderLogo'
-import { availableVoiceKeyProviders } from '../contract'
-import { voiceKeyPageLabel } from '../key-test'
 import { VOICE_PROVIDER_INFO } from '../providers'
-import { retentionText, TRANSCRIPTION_KEY_PAGES, TRANSCRIPTION_NAMES } from '../transcription-names'
+import { TRANSCRIPTION_NAMES } from '../transcription-names'
 import { SavedTranscriptionKeys } from '../TranscriptionSettings'
-import {
-  TRANSCRIPTION_KEY_VAULT,
-  useTranscriptionCapabilities,
-  useTranscriptionKeysQuery,
-  useVoiceKeysQuery,
-  VOICE_KEY_VAULT,
-} from '../use-voice'
-import { VoiceKeyRow } from '../VoiceKeys'
 
-import { AccountRow } from './AccountRow'
-import { keyUses } from './voice-blocks'
+import { useVoiceAccounts } from './use-voice-accounts'
+import { VoiceKeyList } from './VoiceKeyList'
 
 import type { VoiceCapabilities } from '../contract'
-import type { VoiceKeyTestResult } from '../key-test'
-import type { TranscriptionProvider } from '../transcription'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 
 export type ConnectionDialog = { open: boolean; selected?: string; fromAudioTools?: true }
-
-function KeyListStatus({
-  error,
-  loading,
-  retry,
-}: {
-  error: boolean
-  loading: boolean
-  retry: () => void
-}) {
-  if (error)
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
-        <Button size="xs" variant="secondary" onClick={retry}>
-          {t('Try again')}
-        </Button>
-      </div>
-    )
-
-  return loading ? (
-    <p role="status" className="text-[12px] text-secondary">
-      {t('Loading your saved keys…')}
-    </p>
-  ) : null
-}
-
-function useTestFeedback() {
-  const [results, setResults] = useState<Partial<Record<string, VoiceKeyTestResult | null>>>({})
-
-  return (provider: string) => ({
-    result: results[provider] ?? null,
-    setResult: (result: VoiceKeyTestResult | null) =>
-      setResults((current) => ({ ...current, [provider]: result })),
-  })
-}
 
 export function ConnectedAccounts({
   userId,
@@ -81,30 +32,16 @@ export function ConnectedAccounts({
   connection: ConnectionDialog
   setConnection: Dispatch<SetStateAction<ConnectionDialog>>
 }) {
-  const voiceProviders = availableVoiceKeyProviders(voice)
-  const query = useVoiceKeysQuery(userId, voiceProviders.length > 0)
-  const transcription = useTranscriptionCapabilities(userId)
-  const transcriptionKeys = useTranscriptionKeysQuery(userId, true)
+  const accounts = useVoiceAccounts(userId, voice)
+  const {
+    voiceProviders,
+    query,
+    transcriptionKeys,
+    transcriptionProviders,
+    retiredTranscriptionKeys,
+  } = accounts
   const fromAudioTools = connection.fromAudioTools === true
   const open = connection.open && (!fromAudioTools || voiceProviders.includes('elevenlabs'))
-  const selected = connection.selected
-  const testFeedback = useTestFeedback()
-  const deepgramKey = transcriptionKeys.data?.find((key) => key.provider === 'deepgram')
-  const deepgramDictates = Boolean(
-    voice.dictation?.providers.includes('deepgram') ||
-    voice.modelCatalog?.stt.some((entry) => entry.provider === 'deepgram'),
-  )
-  const deepgramTranscribes = Boolean(transcription?.choice?.providers.includes('deepgram'))
-  const mamute = Boolean(transcription?.personalKey)
-  const deepgram = deepgramDictates || deepgramTranscribes || (mamute && Boolean(deepgramKey))
-  const transcriptionProviders: TranscriptionProvider[] = []
-
-  if (mamute) transcriptionProviders.push('mamute')
-  if (deepgram || voice.modelCatalog?.tts.some((entry) => entry.provider === 'deepgram'))
-    transcriptionProviders.push('deepgram')
-
-  const retiredTranscriptionKeys =
-    transcriptionKeys.data?.filter((key) => !transcriptionProviders.includes(key.provider)) ?? []
   const toggle = (provider: string) =>
     setConnection((current) => ({
       ...current,
@@ -178,104 +115,22 @@ export function ConnectedAccounts({
         width={560}
       >
         <div className="space-y-3 px-5 pb-5">
-          {voiceProviders.length > 0 && (
-            <KeyListStatus
-              error={query.isError}
-              loading={query.data === undefined}
-              retry={() => void query.refetch()}
-            />
-          )}
-          {!fromAudioTools && (mamute || deepgram) && (
-            <KeyListStatus
-              error={transcriptionKeys.isError}
-              loading={transcriptionKeys.data === undefined}
-              retry={() => void transcriptionKeys.refetch()}
-            />
-          )}
-          <ul className="space-y-1">
-            {query.data !== undefined &&
-              (fromAudioTools
-                ? voiceProviders.filter((p) => p === 'elevenlabs')
-                : voiceProviders
-              ).map((provider) => {
-                const { name, keysUrl } = VOICE_PROVIDER_INFO[provider]
-                const saved = query.data.find((key) => key.provider === provider)
-
-                return (
-                  <AccountRow
-                    key={provider}
-                    provider={provider}
-                    name={name}
-                    uses={keyUses(voice, provider)}
-                    status={saved?.status}
-                    open={open && selected === provider}
-                    onToggle={() => toggle(provider)}
-                  >
-                    <VoiceKeyRow
-                      bare
-                      hideKeySuffix
-                      userId={userId}
-                      provider={provider}
-                      vault={VOICE_KEY_VAULT}
-                      name={name}
-                      link={{ href: keysUrl, label: voiceKeyPageLabel(provider) }}
-                      saved={saved}
-                      testFeedback={testFeedback(provider)}
-                      onSaved={
-                        fromAudioTools
-                          ? () =>
-                              setConnection((current) =>
-                                current === connection ? { ...current, open: false } : current,
-                              )
-                          : undefined
-                      }
-                    />
-                  </AccountRow>
-                )
-              })}
-            {!fromAudioTools &&
-              transcriptionKeys.data !== undefined &&
-              transcriptionProviders.map((provider) => {
-                const name = TRANSCRIPTION_NAMES[provider]
-                const saved = transcriptionKeys.data.find((key) => key.provider === provider)
-                const page = TRANSCRIPTION_KEY_PAGES[provider]
-                const uses = [
-                  ...(provider === 'deepgram' && deepgramDictates ? [t('Dictation')] : []),
-                  ...(provider === 'deepgram' &&
-                  voice.modelCatalog?.tts.some((entry) => entry.provider === provider)
-                    ? [t('Read aloud')]
-                    : []),
-                  ...(provider === 'mamute' || deepgramTranscribes
-                    ? [t('Transcribe audio and video')]
-                    : []),
-                ]
-
-                return (
-                  <AccountRow
-                    key={provider}
-                    provider={provider}
-                    name={name}
-                    uses={uses}
-                    status={saved?.status}
-                    open={open && selected === provider}
-                    onToggle={() => toggle(provider)}
-                  >
-                    <p className="text-[12px] text-secondary">{retentionText(provider)}</p>
-                    <VoiceKeyRow
-                      bare
-                      hideKeySuffix
-                      userId={userId}
-                      provider={provider}
-                      vault={TRANSCRIPTION_KEY_VAULT}
-                      name={name}
-                      link={page ? { href: page, label: t('Get a Deepgram key') } : undefined}
-                      saved={saved}
-                      testFeedback={testFeedback(provider)}
-                    />
-                  </AccountRow>
-                )
-              })}
-          </ul>
+          <VoiceKeyList
+            userId={userId}
+            voice={voice}
+            accounts={accounts}
+            onlyElevenLabs={fromAudioTools}
+            selected={open ? connection.selected : undefined}
+            onToggle={toggle}
+            onSaved={
+              fromAudioTools
+                ? () =>
+                    setConnection((current) =>
+                      current === connection ? { ...current, open: false } : current,
+                    )
+                : undefined
+            }
+          />
           {!fromAudioTools && removable}
           {!fromAudioTools && retiredTranscriptionKeys.length > 0 && (
             <SavedTranscriptionKeys
