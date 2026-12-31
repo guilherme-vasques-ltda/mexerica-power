@@ -472,7 +472,9 @@ test('one read keeps the sender key on the person’s message and the files on t
       : captain,
   )
 
-  expect('items' in result && result.items).toEqual([
+  const items: unknown = 'items' in result && result.items
+
+  expect(items).toEqual([
     { id: '0010000000000', source: 'user', text: 'Segue', clientKey },
     {
       id: '0010000000001',
