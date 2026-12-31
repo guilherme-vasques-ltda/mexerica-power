@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { recentWorkStatusOf, workStatusOf } from './workStatus.ts'
+import { workStatusOf } from './workStatus.ts'
 
 import type { AgentInputRequest } from '../../api/agent-types.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
@@ -49,11 +49,46 @@ test('each status needs its own proof', () => {
   assert.equal(workStatusOf({}, { ...idle, lastOutcome: { stopReason: 'end_turn' } }), 'done')
 })
 
-test('without proof nothing is done', () => {
-  for (const state of ['disconnected', 'unknown', 'interrupted', 'unsupported'] as const) {
-    assert.equal(workStatusOf({}, { state }), 'unconfirmed')
-    assert.equal(workStatusOf(checkpoint('done'), { state }), 'unconfirmed')
+const report = (status: 'waiting' | 'ready' | 'blocked' | 'failed' | 'done', day = 2) => ({
+  taskReport: { status, at: `2026-12-0${String(day)}T00:00:00Z` },
+})
+const dated = (status: 'working' | 'blocked' | 'done', day: number) => ({
+  checkpoint: { status, summary: 's', updatedAt: `2026-12-0${String(day)}T00:00:00Z` },
+})
+const gone = [undefined, { state: 'dormant' } as const, { state: 'disconnected' } as const]
+
+test('a report stands once the runtime state is gone', () => {
+  for (const runtime of gone) {
+    assert.equal(workStatusOf(report('done'), runtime), 'done')
+    assert.equal(workStatusOf(report('failed'), runtime), 'failed')
+    assert.equal(workStatusOf(report('ready'), runtime), 'review')
+    assert.equal(workStatusOf(report('waiting'), runtime), 'paused')
+    assert.equal(workStatusOf(report('blocked'), runtime), 'blocked')
   }
+})
+
+test('a newer turn outranks an old report while it runs, and when it fails', () => {
+  assert.equal(workStatusOf(report('done'), { state: 'active' }), 'running')
+  assert.equal(workStatusOf(report('done'), { ...idle, phase: 'failed' }), 'failed')
+  assert.equal(
+    workStatusOf(report('done'), { ...idle, lastOutcome: { error: { message: 'x' } } }),
+    'failed',
+  )
+  assert.equal(workStatusOf({ ...report('done'), ...question() }, idle), 'waiting')
+  assert.equal(workStatusOf(report('failed'), ended), 'failed')
+})
+
+test('the newer of report and checkpoint wins', () => {
+  assert.equal(workStatusOf({ ...report('done', 2), ...dated('blocked', 3) }, idle), 'blocked')
+  assert.equal(workStatusOf({ ...report('done', 3), ...dated('blocked', 2) }, idle), 'done')
+  assert.equal(workStatusOf({ ...report('failed', 2), ...dated('done', 3) }, idle), 'done')
+  assert.equal(workStatusOf({ ...report('failed', 3), ...dated('done', 2) }, idle), 'failed')
+  assert.equal(workStatusOf({ ...report('done', 2), ...dated('working', 3) }, ended), 'unconfirmed')
+})
+
+test('without proof nothing is done', () => {
+  for (const state of ['disconnected', 'unknown', 'interrupted', 'unsupported'] as const)
+    assert.equal(workStatusOf({}, { state }), 'unconfirmed')
   for (const phase of ['stopped', 'interrupted', 'resume_disconnected'])
     assert.equal(workStatusOf({}, { ...ended, phase }), 'unconfirmed')
   assert.equal(workStatusOf({}, undefined), 'unconfirmed')
@@ -62,17 +97,7 @@ test('without proof nothing is done', () => {
   assert.equal(workStatusOf(checkpoint('working'), ended), 'unconfirmed')
   for (const stopReason of ['cancelled', 'max_tokens'])
     assert.equal(
-      workStatusOf(checkpoint('done'), { ...idle, lastOutcome: { result: { stopReason } } }),
+      workStatusOf({}, { ...idle, lastOutcome: { result: { stopReason } } }),
       'unconfirmed',
     )
-})
-
-test('the line under a conversation keeps a runtime at rest as finished, and no other doubt', () => {
-  assert.equal(recentWorkStatusOf({}, idle), 'done')
-  assert.equal(recentWorkStatusOf({}, { state: 'dormant' }), 'done')
-  assert.equal(recentWorkStatusOf({}, undefined), 'unconfirmed')
-  assert.equal(recentWorkStatusOf({}, { state: 'disconnected' }), 'unconfirmed')
-  assert.equal(recentWorkStatusOf({}, { ...idle, phase: 'stopped' }), 'unconfirmed')
-  assert.equal(recentWorkStatusOf({}, { ...idle, phase: 'failed' }), 'failed')
-  assert.equal(recentWorkStatusOf(checkpoint('working'), idle), 'unconfirmed')
 })

@@ -18,8 +18,6 @@ const child = (sessionId: string, extra: Partial<AgentConversation> = {}) =>
     ...extra,
   }) as AgentConversation
 
-const checkpoint = { status: 'done' as const, summary: 's', updatedAt: new Date(NOW).toISOString() }
-
 test('a disconnected, unknown, interrupted or failed sub-task never reads as done', () => {
   const states = new Map<string, RuntimeExecution>([
     ['disconnected', { state: 'disconnected' }],
@@ -27,21 +25,16 @@ test('a disconnected, unknown, interrupted or failed sub-task never reads as don
     ['interrupted', { state: 'interrupted' }],
     ['failed', { state: 'idle', schemaVersion: 2, phase: 'failed' }],
     ['errored', { state: 'idle', lastOutcome: { error: { message: 'x' } } }],
-    ['lost-after-done', { state: 'disconnected' }],
   ])
   const model = buildBackgroundWorkModel({
     sessionId: 'root',
-    conversations: [
-      [...states.keys(), 'no-record'].map((id) =>
-        child(id, id === 'lost-after-done' ? { checkpoint } : {}),
-      ),
-    ],
+    conversations: [[...states.keys(), 'no-record'].map((id) => child(id))],
     runtimeStates: states,
     commands: [],
     now: NOW,
   })
 
-  assert.equal(model.items.length, 7)
+  assert.equal(model.items.length, 6)
   assert.deepEqual(
     model.items.filter((item) => item.kind === 'subtask' && item.state === 'done'),
     [],

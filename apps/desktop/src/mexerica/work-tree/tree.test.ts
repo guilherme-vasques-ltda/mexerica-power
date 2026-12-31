@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import {
+  shownSubAgentsFilter,
+  subAgentsFilterOptions,
+} from '../../components/agent/summary/chatSummaryModel.ts'
+
 import { enterWorkTreeTeam, readWorkTreeView, writeWorkTreeView } from './memory.ts'
 import { MAX_TREE_DEPTH, buildWorkTree, visibleRows } from './tree.ts'
 
@@ -102,7 +107,7 @@ test('a filter keeps the branches above what it matches, and counts only those s
   const nodes = buildWorkTree('root', family, states)
   const rows = visibleRows(nodes, 'active', open)
 
-  assert.deepEqual(ids(rows), ['b', 'a', 'a1', 'a11', 'a111'])
+  assert.deepEqual(ids(rows), ['a', 'a1', 'a11', 'a111'])
   const done = buildWorkTree(
     'root',
     [
@@ -147,4 +152,36 @@ test('what was folded is kept per account, team and work, and dropped on a chang
   enterWorkTreeTeam('other')
   enterWorkTreeTeam('t')
   assert.equal(kept(), 0)
+})
+
+test('Active leaves out what nothing proves, and a saved filter never opens an empty list', () => {
+  const record = (id: string, status: 'ready' | 'done') => ({
+    ...chat(id, 'root'),
+    taskReport: { status, at: '2026-12-01' },
+  })
+  const nodes = buildWorkTree(
+    'root',
+    [record('ready', 'ready'), record('done', 'done'), chat('silent', 'root')],
+    none,
+  )
+
+  assert.deepEqual(ids(visibleRows(nodes, 'all', open)), ['ready', 'silent', 'done'])
+  assert.deepEqual(ids(visibleRows(nodes, 'active', open)), ['ready'])
+  assert.deepEqual(
+    subAgentsFilterOptions(nodes).map((option) => [option.filter, option.count]),
+    [
+      ['all', 3],
+      ['active', 1],
+      ['done', 1],
+    ],
+  )
+  const unproven = buildWorkTree('root', [chat('silent', 'root'), record('done', 'done')], none)
+  const options = subAgentsFilterOptions(unproven)
+
+  assert.equal(shownSubAgentsFilter('active', options), 'all')
+  assert.deepEqual(
+    options.map((option) => option.filter),
+    ['all', 'done'],
+  )
+  assert.deepEqual(subAgentsFilterOptions(buildWorkTree('root', [chat('a', 'root')], none)), [])
 })

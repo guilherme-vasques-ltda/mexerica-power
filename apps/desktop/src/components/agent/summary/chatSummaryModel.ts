@@ -149,30 +149,31 @@ export function subAgentsOf(
 
 type SubAgentStatus = Exclude<SubAgentsFilter, 'all'>
 
-const SUB_AGENT_STATUS_ORDER: readonly SubAgentStatus[] = ['active', 'done']
+const SUB_AGENT_STATUS_ORDER = ['active', 'unconfirmed', 'done'] as const
 
-/** Anything not proven finished stays under Active. */
-function subAgentStatus({ state }: SubAgent): SubAgentStatus {
-  return state === 'done' ? 'done' : 'active'
+/** One with nothing to prove what it is doing lists under All only. */
+function subAgentStatus({ state }: SubAgent): SubAgentStatus | 'unconfirmed' {
+  return state === 'done' || state === 'unconfirmed' ? state : 'active'
 }
 
 export type SubAgentsFilterOption = { filter: SubAgentsFilter; label: string; count: number }
 
 /**
- * All, Active and Done with their counts. Empty when every sub-agent is
- * active or every one is done, since a filter would then tell nothing apart.
+ * All, then Active and Done where they hold something. Empty when every sub-agent
+ * would fall under the same one, since a filter would then tell nothing apart.
  */
 export function subAgentsFilterOptions(subAgents: readonly SubAgent[]): SubAgentsFilterOption[] {
-  const active = subAgents.filter((subAgent) => subAgentStatus(subAgent) === 'active').length
-  const done = subAgents.length - active
-
-  if (active === 0 || done === 0) return []
-
-  return [
-    { filter: 'all', label: t('All'), count: subAgents.length },
-    { filter: 'active', label: t('Active'), count: active },
-    { filter: 'done', label: t('Done'), count: done },
+  const count = (status: SubAgentStatus) =>
+    subAgents.filter((subAgent) => subAgentStatus(subAgent) === status).length
+  const groups: SubAgentsFilterOption[] = [
+    { filter: 'active', label: t('Active'), count: count('active') },
+    { filter: 'done', label: t('Done'), count: count('done') },
   ]
+  const shown = groups.filter((group) => group.count > 0)
+
+  if (shown.length === 0 || shown.some((group) => group.count === subAgents.length)) return []
+
+  return [{ filter: 'all', label: t('All'), count: subAgents.length }, ...shown]
 }
 
 /**

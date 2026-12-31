@@ -58,6 +58,9 @@ const chats = [
   chat('40', 'root', 'Gerar o PDF para impressão'),
   chat('30', 'root', 'Revisar o texto da capa', checkpoint('done')),
   chat('20', 'root', 'Enviar a prévia para a loja'),
+  chat('10', 'root', 'Separar as fotos da vitrine', {
+    taskReport: { status: 'ready', at: '2026-12-01' },
+  }),
 ]
 
 const states = new Map<string, RuntimeExecution>([

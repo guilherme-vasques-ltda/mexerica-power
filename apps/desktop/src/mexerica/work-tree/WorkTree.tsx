@@ -85,7 +85,7 @@ export function WorkTree({
         aria-label={t('Sub-tasks')}
         onKeyDown={onKeyDown}
         onScroll={(event) => onChange({ scrollTop: event.currentTarget.scrollTop })}
-        className="scrollbar-thin flex max-h-80 flex-col gap-0.5 overflow-y-auto"
+        className="scrollbar-thin -mx-1 flex max-h-80 flex-col gap-0.5 overflow-y-auto px-1"
       >
         {rows.map((row) => (
           <WorkTreeRow

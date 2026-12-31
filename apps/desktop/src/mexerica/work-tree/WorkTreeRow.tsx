@@ -41,7 +41,7 @@ export function WorkTreeRow({
           aria-hidden
           data-toggle
           onClick={onToggle}
-          className="flex size-4 shrink-0 items-center justify-center rounded text-tertiary hover:bg-state-hover"
+          className="relative flex size-4 shrink-0 items-center justify-center rounded text-tertiary before:absolute before:-inset-1 hover:bg-state-hover"
         >
           <ChevronRight className={clsx('size-3.5', expanded ? 'rotate-90' : 'rtl:rotate-180')} />
         </button>

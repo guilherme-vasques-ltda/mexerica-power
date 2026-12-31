@@ -7,18 +7,36 @@ import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { SubAgentState } from '../../lib/subAgentState.ts'
 
 /** `waiting` asks the viewer and `paused` waits on something else; `done` needs proof. */
-export type WorkStatus = SubAgentState | 'paused' | 'blocked' | 'failed' | 'unconfirmed'
+export type WorkStatus = SubAgentState | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed'
 
-type Conversation = Pick<AgentConversation, 'inputRequests' | 'botOnboarding' | 'checkpoint'>
+type Conversation = Pick<
+  AgentConversation,
+  'inputRequests' | 'botOnboarding' | 'checkpoint' | 'taskReport'
+>
 
 type Outcome = { stopReason?: string; result?: { stopReason?: string } | null; error?: unknown }
-
-const outcomeOf = (runtime: RuntimeExecution | undefined) =>
-  (runtime?.lastOutcome ?? undefined) as Outcome | undefined
 
 const stopped = (runtime: RuntimeExecution | undefined) =>
   ['disconnected', 'unknown', 'interrupted', 'unsupported'].includes(runtime?.state ?? '') ||
   ['stopped', 'interrupted', 'resume_disconnected'].includes(runtime?.phase ?? '')
+
+const RECORDED = {
+  waiting: 'paused',
+  ready: 'review',
+  blocked: 'blocked',
+  failed: 'failed',
+  done: 'done',
+  working: 'unconfirmed',
+} as const
+
+/** The newer of the two records the server keeps, which outlive the runtime's own state. */
+function recordOf({ taskReport, checkpoint }: Conversation): WorkStatus | undefined {
+  const later =
+    checkpoint && (!taskReport || Date.parse(checkpoint.updatedAt) > Date.parse(taskReport.at))
+  const status = later ? checkpoint.status : taskReport?.status
+
+  return status && RECORDED[status]
+}
 
 export function workStatusOf(
   conversation: Conversation,
@@ -26,40 +44,17 @@ export function workStatusOf(
 ): WorkStatus {
   if (waitingInputRequests(conversation).length > 0 || awaitsToolApproval(runtime)) return 'waiting'
   if (runtimeTurnActive(runtime) || runtimeBackgroundRunning(runtime)) return 'running'
-  const outcome = outcomeOf(runtime)
+  const outcome = (runtime?.lastOutcome ?? undefined) as Outcome | undefined
 
   if (['failed', 'resume_failed'].includes(runtime?.phase ?? '') || outcome?.error) return 'failed'
   // A snoozed question is still open.
   if (attentionInputRequests(conversation).length > 0) return 'paused'
-  const checkpoint = conversation.checkpoint?.status
+  const recorded = recordOf(conversation)
 
-  if (checkpoint === 'waiting') return 'paused'
-  if (checkpoint === 'blocked') return 'blocked'
+  if (recorded) return recorded
   if (stopped(runtime)) return 'unconfirmed'
-  if (outcome) {
-    const ended = (outcome.result?.stopReason ?? outcome.stopReason) === 'end_turn'
 
-    return ended && checkpoint !== 'working' ? 'done' : 'unconfirmed'
-  }
-
-  return checkpoint === 'done' ? 'done' : 'unconfirmed'
-}
-
-/**
- * The line under a conversation lists only recent work, and there a runtime at rest with
- * nothing against it still reads as finished. A lost, stopped or failed one never does.
- */
-export function recentWorkStatusOf(
-  conversation: Conversation,
-  runtime: RuntimeExecution | undefined,
-): WorkStatus {
-  const status = workStatusOf(conversation, runtime)
-  const atRest =
-    status === 'unconfirmed' &&
-    !stopped(runtime) &&
-    ['idle', 'dormant'].includes(runtime?.state ?? '') &&
-    !outcomeOf(runtime) &&
-    conversation.checkpoint?.status !== 'working'
-
-  return atRest ? 'done' : status
+  return (outcome?.result?.stopReason ?? outcome?.stopReason) === 'end_turn'
+    ? 'done'
+    : 'unconfirmed'
 }

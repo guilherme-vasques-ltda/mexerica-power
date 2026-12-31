@@ -4,6 +4,7 @@ import {
   CircleDashed,
   CircleHelp,
   Clock,
+  Eye,
   LoaderCircle,
   OctagonPause,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ export const STATUSES = {
   failed: { Icon: CircleAlert, tone: 'text-error', label: () => t('Failed') },
   paused: { Icon: Clock, tone: 'text-tertiary', label: () => t('Waiting') },
   blocked: { Icon: OctagonPause, tone: 'text-warning', label: () => t('Blocked|work') },
+  review: { Icon: Eye, tone: 'text-secondary', label: () => t('Ready for review|work') },
   done: { Icon: CircleCheck, tone: 'text-tertiary', label: () => t('Done') },
   unconfirmed: { Icon: CircleDashed, tone: 'text-tertiary', label: () => t('Unconfirmed|work') },
 }

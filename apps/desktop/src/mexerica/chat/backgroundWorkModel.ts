@@ -4,7 +4,7 @@ import { shellsFromRuntimeState } from '../../components/agent/panel/shells.ts'
 import { formatWorkDuration } from '../../components/agent/panel/streamText.ts'
 import { subAgentsOf, subThreadsOf } from '../../components/agent/summary/chatSummaryModel.ts'
 import { t } from '../../i18n/index.ts'
-import { recentWorkStatusOf } from '../work-tree/workStatus.ts'
+import { workStatusOf } from '../work-tree/workStatus.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { SubAgent } from '../../components/agent/summary/chatSummaryModel.ts'
@@ -176,7 +176,7 @@ export function buildBackgroundWorkModel({
   now: number
 }): BackgroundWorkModel {
   const threads = subThreadsOf(sessionId, conversations)
-  const subAgents = subAgentsOf(threads, runtimeStates, recentWorkStatusOf)
+  const subAgents = subAgentsOf(threads, runtimeStates, workStatusOf)
 
   const activeSubTasks: BackgroundSubTaskItem[] = []
   const recentDoneSubTasks: BackgroundSubTaskItem[] = []

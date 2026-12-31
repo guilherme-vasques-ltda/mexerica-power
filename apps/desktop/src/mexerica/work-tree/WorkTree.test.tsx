@@ -151,8 +151,10 @@ test('right to left swaps the arrows that fold and unfold', async () => {
 
 test('coming back keeps folded branches, the filter and the scroll of that work only', async () => {
   const done = { status: 'done', summary: 's', updatedAt: '2026-12-01' } as const
+  const ready = { status: 'ready', at: '2026-12-01' } as const
   const chats = [...family, { ...chat('C', 'root'), checkpoint: done }].map((row) => ({
     ...row,
+    ...(row.sessionId === 'B' && { taskReport: ready }),
     parentSessionId: row.parentSessionId === 'root' ? 'kept' : row.parentSessionId,
   }))
   const tree = (node: HTMLElement) => node.querySelector<HTMLElement>('[role="tree"]')!
@@ -170,7 +172,7 @@ test('coming back keeps folded branches, the filter and the scroll of that work 
   setSubAgentsFilter('all')
   const back = await mount({ chats }, 'kept')
 
-  assert.deepEqual(back.names(), ['A', 'B'])
+  assert.deepEqual(back.names(), ['B', 'A'])
   assert.equal(tree(back.node).scrollTop, 40)
   await back.close()
   const other = await mount({ chats: family }, 'root')
