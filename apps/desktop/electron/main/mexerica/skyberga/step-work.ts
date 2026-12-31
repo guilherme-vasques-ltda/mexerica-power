@@ -224,7 +224,7 @@ export function createStepWork(deps: Deps) {
 
         if (sent) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
-        if (sent) current.tabs = heldTabs(step, tab, current.tabs)
+        if (sent) current.tabs = heldTabs(step, tab, current.tabs, outcome, generation)
         // A name is not a draft: nothing of it waits to be sent.
         if (sent && !step.ends && !step.name) {
           place.written(step, outcome.ok, tab)

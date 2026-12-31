@@ -253,11 +253,13 @@ test('steps lost on the way are never started a second time', async () => {
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
 })
 
-test('the Agent is told to send a page form in one call, and never to type it twice', () => {
+test('the Agent is told to prefer one call for a page form, and never to type it twice', () => {
   const { description } = stepsToolDefinition
 
-  expect(description).toContain('Type the fields of a page form and click its button in one call')
+  expect(description).toContain('Prefer to type the fields of a page form and click its button in')
   expect(description).toContain('do not type them again')
+  expect(description).toContain('try the button once more')
+  expect(description).not.toContain('ask the person to press it')
 })
 
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {

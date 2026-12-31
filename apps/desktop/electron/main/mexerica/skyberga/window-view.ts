@@ -39,6 +39,8 @@ export type Sight = {
   tabs?: string
   /** The helper's number for the tab and address in front. Compared here, never sent. */
   tab?: string
+  /** Whether fields still show what was typed, read under the grant that wrote them. */
+  holds?: (fields: readonly WorkStep[], generation: number) => Promise<boolean>
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>

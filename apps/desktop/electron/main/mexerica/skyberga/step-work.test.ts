@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { stepsLeft } from './step-left.ts'
+import { textFingerprint } from './step-draft.ts'
 import { keepTabs } from './step-tab.ts'
 import { readWorkSteps } from './work-step.ts'
 
@@ -2890,3 +2891,179 @@ test('a send stops when the window changes its title at the very last moment', a
   assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
   assert.deepEqual(mac.sent, [])
 })
+
+const sendForm = form.at(-1)!
+
+/** The small Mac reads each field back, as the helper does, and tells each countdown. */
+async function splitForm() {
+  const session = await shownTab()
+  const { window, mac, hold } = session
+  const counts = new Set<string>()
+
+  mac.checkDraft = ({ bounds, text }) =>
+    textFingerprint(window.controls[(bounds.y - 10) / 30]!.value ?? '') === text
+  hold.subscribe((value) => {
+    if (value) counts.add(value.id)
+  })
+
+  return { ...session, counts }
+}
+
+for (const [way, calls] of [
+  ['one field per call', [[form[1]!], [form[2]!], [sendForm]]],
+  ['a field, then the other with the button', [[form[1]!], [form[2]!, sendForm]]],
+  ['with a look and a scroll in between', [[form[1]!], [], [form[2]!], [scroll], [sendForm]]],
+  ['a field typed again', [[type('Name', 'Bia')], [form[1]!], [form[2]!], [sendForm]]],
+] as const)
+  test('a form filled ' + way + ' is sent once, after the count', async () => {
+    const { all, mac, counts } = await splitForm()
+
+    for (const steps of calls) assert.equal((await all([...steps]))?.status, 'done')
+
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    assert.equal(counts.size, 1)
+    await all([sendForm])
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  })
+
+test('a form of a site opened in the same call as its first field is sent once', async () => {
+  const session = await splitForm()
+
+  for (const steps of [[site, form[1]!], [form[2]!], [sendForm]])
+    await session.all([...steps], 'next')
+
+  assert.deepEqual(session.mac.sent, ['form:Ana:ana at lab'])
+})
+
+type Split = Awaited<ReturnType<typeof splitForm>>
+type Why = [why: string, change: (split: Split) => unknown, reason?: string]
+
+const changes: Why[] = [
+  [
+    'the person changed a field',
+    ({ window }) => {
+      window.controls[1]!.value = 'other'
+    },
+  ],
+  [
+    'the person emptied a field',
+    ({ window }) => {
+      window.controls[0]!.value = ''
+    },
+  ],
+  [
+    'a field cannot be read',
+    ({ mac }) => {
+      mac.checkDraft = () => false
+    },
+  ],
+  [
+    'the twin tab is in front',
+    ({ window }) => {
+      window.tab = OTHER_TAB
+    },
+    'target_changed',
+  ],
+  ['the tab has no number', ({ window }) => delete window.tab],
+  [
+    'another helper numbers the tab',
+    ({ window }) => {
+      window.tab = '200:0/helper:1:3'
+    },
+  ],
+  [
+    'the site is another',
+    ({ window }) => {
+      window.site = 'https://other.test'
+    },
+  ],
+  [
+    'the site is another, also after a look',
+    ({ window, all }) => {
+      window.site = 'https://other.test'
+
+      return all([])
+    },
+  ],
+  [
+    'the tab is in another window after a look',
+    ({ window, all }) => {
+      window.id++
+
+      return all([])
+    },
+  ],
+  ['a click came in between', ({ all }) => all([click('Help')])],
+  ['a key came in between', ({ all }) => all([{ action: 'keys', keys: 'tab' }])],
+  ['a menu came in between', ({ all }) => all([{ action: 'menu', menu: 'View > Reload' }])],
+  ['the site was opened again', ({ all }) => all([site, type('Email', 'ana at lab')])],
+  [
+    'a pause came in between',
+    async ({ work }) => {
+      work.pause()
+      await work.resume()
+    },
+  ],
+  [
+    'typing was left in doubt',
+    ({ all, mac }) => {
+      mac.silent = 1
+
+      return all([type('Email', 'ana at lab')])
+    },
+  ],
+]
+
+for (const [why, change, reason] of changes)
+  test('a form filled in earlier calls is not sent when ' + why, async () => {
+    const session = await splitForm()
+    const { all, mac, window, counts } = session
+
+    window.controls.push({ role: 'AXButton', label: 'Help' })
+    for (const step of form.slice(1, -1)) await all([step])
+    await change(session)
+    const report = await all([sendForm])
+
+    assert.equal(report?.status, 'failed')
+    if (reason) assert.equal(report.steps.at(-1)?.reason, reason)
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+test('a new request of the person does not send a form filled before it', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  const report = await all([sendForm], 'next')
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const [label, calls] of [
+  ['a draft that was already there', [[form[2]!]]],
+  ['a recipient the page does not show', [[form[1]!], [form[2]!]]],
+] as const)
+  test('a form button alone does not send ' + label, async () => {
+    const { all, mac, window } = await splitForm()
+
+    window.controls[0]!.value = 'left by the person'
+    for (const steps of calls) await all([...steps])
+    const report = await all([
+      calls.length === 1 ? sendForm : click('Send form', { what: 'form', to: 'Bia' }),
+    ])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+  })
+
+for (const what of ['message', 'form'])
+  test('a ' + what + ' button alone after one text in a conversation is not sent', async () => {
+    const { all, mac } = await splitForm()
+
+    for (const step of chat.slice(0, -1)) await all([step])
+    const report = await all([click('Deliver', { ends: 'send', what })])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+  })

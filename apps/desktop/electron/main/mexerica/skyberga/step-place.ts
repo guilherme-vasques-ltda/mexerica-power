@@ -14,7 +14,7 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { otherTab, stillInTab } from './step-tab.ts'
+import { filled, otherTab, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
 
@@ -208,7 +208,7 @@ export function createStepPlace({
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
-      if (!isOpen(sight)) return 'recipient'
+      if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
       const earlier = pending.get(app(sight.window))
 
       if (
