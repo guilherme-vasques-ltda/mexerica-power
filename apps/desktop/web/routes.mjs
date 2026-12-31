@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 
+import * as rulesOfList from './routes-rules.mjs'
+
 import { fileOf, methodOf, namesOf, ownNames, routeOf, texts } from './routes-read.mjs'
 
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -171,15 +173,18 @@ export function generate({ files, declared, refused, families, added }) {
   }
 }
 
-export async function current() {
-  const rules = await import('./routes-rules.mjs')
+function pageSources() {
+  return sources(
+    new Map(rulesOfList.SWAPS.map(([from, to]) => [join(desktop, from), join(desktop, 'web', to)])),
+  )
+}
+
+export function current() {
   const declared = Object.keys(
     JSON.parse(readFileSync(join(backend, 'routes/route-access.json'), 'utf8')),
   )
-  const files = sources(
-    new Map(rules.SWAPS.map(([from, to]) => [join(desktop, from), join(desktop, 'web', to)])),
-  )
-  const { REFUSED: refused, FAMILIES: families, ADDED: added } = rules
+  const files = pageSources()
+  const { REFUSED: refused, FAMILIES: families, ADDED: added } = rulesOfList
 
   return {
     ...generate({ files, declared, refused, families, added }),
@@ -187,8 +192,25 @@ export async function current() {
   }
 }
 
+/** The `x-atlas-`, `x-mexerica-` and `x-nuphos-` headers the page's code names. */
+export function ownHeaders() {
+  const found = new Set()
+
+  for (const source of pageSources().values()) {
+    const visit = (node) => {
+      if (ts.isStringLiteralLike(node) && /^x-(?:atlas|mexerica|nuphos)-[a-z-]+$/iu.test(node.text))
+        found.add(node.text.toLowerCase())
+      ts.forEachChild(node, visit)
+    }
+
+    visit(source)
+  }
+
+  return [...found].sort()
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { list, unmatched, stale: gone } = await current()
+  const { list, unmatched, stale: gone } = current()
   if (gone.length) console.log(`families no longer named in the code: ${gone.join(', ')}`)
 
   writeFileSync(LIST, `${JSON.stringify(list, null, 2)}\n`)

@@ -137,6 +137,41 @@ describe.skipIf(!REDIS_URL)('what is passed to the API', () => {
     expect(answer.headers.get('cache-control')).toBe('no-store')
   })
 
+  test('takes the language and the screen to the API, and no other header of ours', async () => {
+    seen = []
+    answers(
+      () =>
+        new Response('{}', {
+          headers: { 'x-mexerica-voice-reserve': 'used', 'x-mexerica-new-internal': 'x' },
+        }),
+    )
+    const answer = await get(ROUTE, {
+      'x-atlas-locale': 'ur',
+      'x-atlas-url': '/teams/1',
+      'x-atlas-canvas': '1',
+      'x-atlas-workflow-repeat-check': '1',
+      'x-atlas-client': 'nuphos-desktop/1',
+      'x-atlas-kube-context': 'prod',
+      'x-mexerica-new-internal': '1',
+      'x-nuphos-anything': '1',
+    })
+    const sent = seen[0]!.headers
+
+    expect(sent.get('x-atlas-locale')).toBe('ur')
+    expect(sent.get('x-atlas-url')).toBe('/teams/1')
+    expect(sent.get('x-atlas-canvas')).toBe('1')
+    expect(sent.get('x-atlas-workflow-repeat-check')).toBe('1')
+    for (const name of [
+      'x-atlas-client',
+      'x-atlas-kube-context',
+      'x-mexerica-new-internal',
+      'x-nuphos-anything',
+    ])
+      expect(sent.get(name)).toBeNull()
+    expect(answer.headers.get('x-mexerica-voice-reserve')).toBe('used')
+    expect(answer.headers.get('x-mexerica-new-internal')).toBeNull()
+  })
+
   test.each([
     ['no header of its own', { 'x-mexerica-web': '' }],
     ['no word from the browser', { 'sec-fetch-site': '' }],
