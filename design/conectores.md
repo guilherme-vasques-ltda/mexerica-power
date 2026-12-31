@@ -106,3 +106,9 @@ Nos conectores oficiais do Desktop com revisão de acesso disponível, as chaves
 ## Retorno de uma conexão na Conversa
 
 Uma Conversa do Antigravity pode informar que as ações de uma conexão personalizada voltaram. O aviso pertence à Conversa que ficou sem a lista. Ele chega em uma nova rodada com as ações restauradas. A pessoa pode verificar o desfecho de uma ação anterior antes de pedir que ela seja executada de novo.
+
+## Caixa pessoal (Slack e Asana)
+
+- Em Conectores há um cartão só, **Caixa pessoal**, com uma seção de contas por serviço disponível (`AccountsSection`, sem escolha de Agentes, porque nenhum Agente tem acesso). Sem serviço configurado no servidor, o cartão não aparece.
+- Na Caixa de entrada, a seção **Slack and Asana** fica depois das menções: uma linha por item (logo, título e, abaixo, motivo, lugar, conta quando há mais de uma, prazo e hora), com lido, adiar e dispensar ao lado. Clicar abre o detalhe na própria linha; ↑ e ↓ andam entre as linhas.
+- Cada conta com problema (reconectar, leitura parcial ou falha) ocupa uma linha de aviso, nunca uma janela. "Você está em dia" só aparece com todas as contas lidas por inteiro.

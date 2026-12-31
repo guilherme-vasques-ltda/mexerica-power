@@ -25,6 +25,7 @@ import { copyLinkWithFeedback } from '../../lib/copyLink'
 import { moveToItems } from '../../mexerica/home/moveToItems'
 import { rowMarkItems } from '../../mexerica/mark-unread/actions'
 import { botProjectItems } from '../../mexerica/projects/botMenu'
+import { downloadConversationItem } from '../../mexerica/save-conversation/download'
 import { agentSessionUrl } from '../agent/sessionUrl'
 import { lifecycleMenuItems } from '../../mexerica/conversation-lifecycle/sidebarLifecycleItems'
 import { makeBot } from '../channels/botChannel'
@@ -143,6 +144,7 @@ export function SidebarItemContextMenu({
                 icon: Hash,
                 onSelect: () => copy(botId, noun),
               },
+              downloadConversationItem(teamId, sessionId),
               ...rowMarkItems(sessionId),
               ...(menu.item.readOnlyChat
                 ? []

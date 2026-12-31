@@ -279,3 +279,14 @@ export async function setConversationInstructionsDigest(
     { $set: { instructionsDigest: digest } },
   )
 }
+
+/** Whether the sender of this turn lost the computer while it was being set up or running. */
+export async function isTurnRevoked(sessionId: string, turnKey?: string): Promise<boolean> {
+  if (!turnKey) return false
+  const revoked = await agentConversations().findOne(
+    { sessionId, 'claudeCodePreviewContext.revokedTurnKey': turnKey },
+    { projection: { _id: 1 } },
+  )
+
+  return revoked !== null
+}

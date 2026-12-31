@@ -3,6 +3,7 @@
 // catches up at once instead of on its next poll (#3523). Lossy by design: a
 // client that reconnects revalidates what it shows.
 import { errorMessage, logEvent } from '@/lib/observability'
+import { holdStream } from '@/mexerica/calm-shutdown/streams'
 import { LISTED_ROW, LISTED_ROW_CHANGE } from '@/mexerica/chat-relist/listed-row'
 import { REQUEST_LIST_CHANGE } from '@/mexerica/entity-ref-changes'
 
@@ -64,7 +65,9 @@ type Listener = (conversation: ChangedConversation) => void
 // Everyone in a chat lists it again at the same moment, and polls in step from then on. A larger
 // one is left to each app's own poll, so what one post costs does not grow with the team.
 const SMALL_CHAT = 10
-const isSmall = ({ participantIds = [] }: ChangedConversation) => participantIds.length < SMALL_CHAT
+
+export const isSmall = ({ participantIds = [] }: Pick<AgentConversation, 'participantIds'>) =>
+  participantIds.length < SMALL_CHAT
 
 /** The chats that have `member` in them, each with its own grants. */
 const chatsWith = (member: ChangedConversation) =>
@@ -186,6 +189,7 @@ export function conversationChangesBody({
   let pendingMembership: Promise<boolean> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   let closed = false
+  let release: (() => void) | undefined
   let checkedAt = now()
 
   const stop = () => {
@@ -194,6 +198,7 @@ export function conversationChangesBody({
     unsubscribeBoards?.()
     unsubscribeBoardFolders?.()
     clearInterval(timer)
+    release?.()
   }
 
   return new ReadableStream<Uint8Array>({
@@ -263,6 +268,7 @@ export function conversationChangesBody({
           if (member) send(`event: board-folder-change\ndata: ${JSON.stringify({ folderId })}\n\n`)
         })
       })
+      release = holdStream(end)
       send(': ready\n\n')
       timer = setInterval(() => {
         send(': heartbeat\n\n')

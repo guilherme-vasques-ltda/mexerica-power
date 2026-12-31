@@ -196357,126 +196357,126 @@
         }
       }
     },
-    "Every device except this one will need to sign in again." : {
+    "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এটি ছাড়া প্রতিটি ডিভাইস আবার সাইন ইন করতে হবে।"
+            "value" : "এটি ছাড়া প্রতিটি ডিভাইস আবার সাইন ইন করতে হবে। সংযুক্ত অ্যাপগুলোও বিচ্ছিন্ন হবে, এই ডিভাইসেও। আপনি সেগুলো আবার সংযুক্ত করতে পারবেন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedes Gerät außer diesem muss sich erneut anmelden."
+            "value" : "Jedes Gerät außer diesem muss sich erneut anmelden. Verbundene Apps werden ebenfalls getrennt, auch auf diesem Gerät. Sie können sie erneut verbinden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos los dispositivos, excepto este, tendrán que volver a iniciar sesión."
+            "value" : "Todos los dispositivos, excepto este, tendrán que volver a iniciar sesión. Las apps conectadas también se desconectan, incluso en este dispositivo. Puedes volver a conectarlas."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos los dispositivos, excepto este, tendrán que volver a iniciar sesión."
+            "value" : "Todos los dispositivos, excepto este, tendrán que volver a iniciar sesión. Las apps conectadas también se desconectan, incluso en este dispositivo. Podés volver a conectarlas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tous les appareils, sauf celui-ci, devront se reconnecter."
+            "value" : "Tous les appareils, sauf celui-ci, devront se reconnecter. Les apps connectées sont aussi déconnectées, y compris sur cet appareil. Vous pouvez les reconnecter."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey."
+            "value" : "Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey. App ojoajúva avei ojepe’áta, ko tembipurúpe avei. Ikatu embojoaju jey."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इसे छोड़कर प्रत्येक डिवाइस को दोबारा साइन इन करना होगा।"
+            "value" : "इसे छोड़कर प्रत्येक डिवाइस को दोबारा साइन इन करना होगा। कनेक्ट किए गए ऐप भी डिस्कनेक्ट हो जाएंगे, इस डिवाइस पर भी। आप उन्हें फिर से कनेक्ट कर सकते हैं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Semua perangkat kecuali perangkat ini harus masuk lagi."
+            "value" : "Semua perangkat kecuali perangkat ini harus masuk lagi. Aplikasi terhubung juga diputus, termasuk di perangkat ini. Anda dapat menghubungkannya lagi."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutti i dispositivi tranne questo dovranno effettuare nuovamente l'accesso."
+            "value" : "Tutti i dispositivi tranne questo dovranno effettuare nuovamente l'accesso. Anche le app collegate vengono scollegate, compreso su questo dispositivo. Puoi collegarle di nuovo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイス以外のすべてのデバイスで再度サインインが必要になります。"
+            "value" : "このデバイス以外のすべてのデバイスで再度サインインが必要になります。接続済みのアプリも、このデバイスを含めて接続が解除されます。もう一度接続できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기를 제외한 모든 기기에서 다시 로그인해야 합니다."
+            "value" : "이 기기를 제외한 모든 기기에서 다시 로그인해야 합니다. 연결된 앱도 이 기기를 포함해 연결이 해제됩니다. 다시 연결할 수 있습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Każde urządzenie oprócz tego będzie musiało zalogować się ponownie."
+            "value" : "Każde urządzenie oprócz tego będzie musiało zalogować się ponownie. Połączone aplikacje też zostaną odłączone, również na tym urządzeniu. Możesz połączyć je ponownie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos os dispositivos, exceto este, precisarão entrar de novo."
+            "value" : "Todos os dispositivos, exceto este, precisarão entrar de novo. Os apps conectados também são desconectados, inclusive neste dispositivo. Você pode conectar de novo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos os dispositivos, exceto este, precisarão entrar de novo."
+            "value" : "Todos os dispositivos, exceto este, precisarão entrar de novo. As apps ligadas também são desligadas, incluindo neste dispositivo. Pode voltar a ligá-las."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На всех устройствах, кроме этого, потребуется выполнить вход еще раз."
+            "value" : "На всех устройствах, кроме этого, потребуется выполнить вход еще раз. Подключённые приложения тоже будут отключены, в том числе на этом устройстве. Их можно подключить снова."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "อุปกรณ์ทุกเครื่องยกเว้นเครื่องนี้จะต้องลงชื่อเข้าใช้อีกครั้ง"
+            "value" : "อุปกรณ์ทุกเครื่องยกเว้นเครื่องนี้จะต้องลงชื่อเข้าใช้อีกครั้ง แอปที่เชื่อมต่อจะถูกตัดการเชื่อมต่อด้วย รวมถึงในอุปกรณ์เครื่องนี้ คุณเชื่อมต่อใหม่ได้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На кожному пристрої, окрім цього, потрібно буде повторно ввійти."
+            "value" : "На кожному пристрої, окрім цього, потрібно буде повторно ввійти. Підключені застосунки теж буде від’єднано, зокрема на цьому пристрої. Їх можна підключити знову."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اس کے علاوہ ہر ڈیوائس کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔"
+            "value" : "اس کے علاوہ ہر ڈیوائس کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔ منسلک ایپس بھی منقطع ہو جائیں گی، اس ڈیوائس پر بھی۔ آپ انہیں دوبارہ منسلک کر سکتے ہیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "除此设备外，所有设备都需要重新登录。"
+            "value" : "除此设备外，所有设备都需要重新登录。已连接的应用也会断开，包括此设备上的应用。你可以重新连接。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "除了這台裝置以外，所有裝置都需要重新登入。"
+            "value" : "除了這台裝置以外，所有裝置都需要重新登入。已連接的 App 也會中斷連接，包括這台裝置上的 App。你可以重新連接。"
           }
         }
       }

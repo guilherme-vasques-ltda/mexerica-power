@@ -76,8 +76,9 @@ in `WEBAUTHN_ORIGINS` (the website, and `android:apk-key-hash:…` for Android).
 
 ## Step-up re-authentication
 
-A session counts as recently verified for 10 minutes after its sign-in, or
-after a code is entered on `POST /auth/mfa/reauth` (`{ code }`, 204). With MFA
+A session counts as recently verified for 30 minutes after its sign-in, or
+after a code is entered on `POST /auth/mfa/reauth` (`{ code }`, 204). Deleting or
+transferring a team, deleting the account and adding a passkey take a check from the last 10 minutes. With MFA
 on, the sign-in itself took the second factor, so both are second-factor checks.
 An action that needs a recent check answers `403 reauth_required` otherwise;
 `error.details.method` is `mfa` (ask for a code, call `/auth/mfa/reauth`, then
@@ -87,9 +88,12 @@ For an account with MFA on, these need a recent check (`isStepUpRoute` in
 `lib/identity/step-up.ts`): connecting or changing a tool or cloud credential
 (including starting its OAuth flow and completing a connector or personal
 credential), creating a CLI token, approving a device sign-in, creating a device
-join token, deleting a team, changing a member's role, transferring ownership and
+join token, inviting a member, changing which email domains may join, deleting a team, changing a member's role, transferring ownership and
 deleting the account. CLI tokens and agent runs are exempt: minting one already
-took a check, and they cannot answer a prompt.
+took a check, and they cannot answer a prompt. The two pages the server renders
+itself, the sign-in approval page (`/auth/social/device`) and the one-click MCP
+consent (`/oauth/authorize`), ask for the code in place and then finish what the
+person started.
 
 MFA is optional, and accounts without it are not asked, except to turn MFA on:
 `POST /auth/mfa/totp/setup` needs a sign-in in the last 10 minutes from every

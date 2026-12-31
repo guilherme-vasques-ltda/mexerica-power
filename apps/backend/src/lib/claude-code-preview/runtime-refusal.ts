@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { AppError } from '@/lib/errors'
@@ -8,9 +9,9 @@ import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
 import {
   claudeNotice,
-  isBalanceExhaustedNotice,
   runtimeUsageExhaustedMessage,
   turnFailureCause,
+  usageNoticeResets,
 } from './openab-acp-errors'
 
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
@@ -26,19 +27,9 @@ export const refusal = (label: string) => new AppError(409, 'runtime_not_accepti
 export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
 
-/** Anthropic holds the account until its holder verifies it: no wait ends that. */
-const VERIFICATION_HOLD = /^(?:API Error: )?Your account can['’]t receive replies from Claude\b/u
-
-/** Out of usage that the allowance resetting ends, unlike an account held for verification. */
-export function outOfUsageUntilReset(error: unknown): boolean {
-  const notice = claudeNotice(error) ?? ''
-
-  return (
-    !VERIFICATION_HOLD.test(notice) &&
-    !isBalanceExhaustedNotice(notice) &&
-    Boolean(runtimeUsageExhaustedMessage(error))
-  )
-}
+/** Out of usage that the allowance resetting ends. */
+export const outOfUsageUntilReset = (error: unknown): boolean =>
+  Boolean(runtimeUsageExhaustedMessage(error)) && usageNoticeResets(claudeNotice(error) ?? '')
 
 /**
  * The provider's own words behind an adapter's refusal: Codex reports them as a failed

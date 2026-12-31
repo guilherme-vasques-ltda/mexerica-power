@@ -192,7 +192,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     await userSessions().deleteMany({ userId })
     await closeDb()
   })
-  test('the memory model is offered, checked and saved only for an account with access', async () => {
+  test('the memory model is offered to every confirmed account, checked and saved', async () => {
     const original = { ...config.mexericaAiGateway }
     const read = async () =>
       (await (await call('memory-settings')).json()) as Record<string, unknown>
@@ -207,14 +207,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
           { id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' },
         ],
       })
+      expect((await read()).memoryModels).toEqual([])
+      expect((await update(0, { memoryModel: pick })).status).toBe(400)
       await users().updateOne(
         { _id: new ObjectId(userId) },
         { $set: { signupSource: { via: 'email' } } },
       )
+      config.mexericaAiGateway.enabled = false
       expect((await read()).memoryModels).toEqual([])
-      expect((await update(0, { memoryModel: pick })).status).toBe(400)
-
-      config.mexericaAiGateway.allowedUsers = [userId]
+      config.mexericaAiGateway.enabled = true
       const offered = await read()
 
       expect(offered.memoryModel).toBeUndefined()
@@ -228,6 +229,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
       expect((await read()).memoryModel).toEqual(pick)
       expect((await update(2, { memoryModel: null })).status).toBe(200)
       expect((await read()).memoryModel).toBeNull()
+      expect(
+        (await update(3, { memoryModel: { runtimeId: 'not-mine', model: 'gpt-6-luna' } })).status,
+      ).toBe(400)
+      expect((await update(3, { memoryModel: 'auto' })).status).toBe(200)
+      expect(await read()).not.toHaveProperty('memoryModel')
+      expect((await read()).memoryConnections).toEqual([])
     } finally {
       Object.assign(config.mexericaAiGateway, original)
       await users().updateOne({ _id: new ObjectId(userId) }, { $unset: { signupSource: '' } })

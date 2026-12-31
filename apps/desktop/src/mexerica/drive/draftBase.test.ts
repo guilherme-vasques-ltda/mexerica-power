@@ -66,3 +66,31 @@ test('the backup keeps the starting text, and drops it when it does not fit', ()
   assert.equal(openWork(head, 'key').draft.content, 'mine')
   assert.equal(openWork(head, 'key').base, undefined)
 })
+
+test('the text left when the app closed comes back with its starting text', () => {
+  const disk = new Map([['mexerica.unsavedTextOwner.v1', 'ana']])
+
+  Object.assign(globalThis, {
+    localStorage: {
+      get length() {
+        return disk.size
+      },
+      key: (index: number) => [...disk.keys()][index] ?? null,
+      getItem: (key: string) => disk.get(key) ?? null,
+      removeItem: (key: string) => disk.delete(key),
+      setItem: (key: string, value: string) => {
+        if (value.length > 230) throw new Error('QuotaExceededError')
+        disk.set(key, value)
+      },
+    },
+  })
+  storage()
+  backUp('key', typed('mine'))
+  storage()
+  assert.equal(openWork(next(2, 'two'), 'key').base?.content, 'one')
+  backUp('key', typed('mine, now too long to fit with its starting text beside it'))
+  storage()
+  assert.match(openWork(head, 'key').draft.content, /^mine, now/)
+  assert.equal(openWork(head, 'key').base, undefined)
+  Reflect.deleteProperty(globalThis, 'localStorage')
+})
