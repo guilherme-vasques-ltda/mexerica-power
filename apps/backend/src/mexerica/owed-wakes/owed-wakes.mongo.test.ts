@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { markChannelRead } from '@/lib/agent/db/channel-cursor'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useChannelChat } from '@/lib/test/doubles/channel-chat'
 
 import { GRACE_MS, owedTo, owedWakes, oweWakes, setupOwedWakes } from './store'
@@ -19,6 +20,7 @@ const BIA = `${TEAM}-bia`
 const POST = 'post-1'
 const woken: string[] = []
 let dies = false
+let busy = false
 
 useChannelChat({
   notifyAgent: async (_channel, sessionId) => {
@@ -27,6 +29,11 @@ useChannelChat({
 
     return true
   },
+})
+
+useAgentRunStore({
+  getActiveAgentRunForSession: async () =>
+    busy ? { streamId: 's', startedAt: '', actorUserId: OWNER, channelIds: [] } : null,
 })
 
 const chat = (sessionId: string, more = {}) => ({
@@ -72,6 +79,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a post whose server died', () =>
   beforeEach(async () => {
     woken.length = 0
     dies = false
+    busy = false
     await owedWakes().deleteMany({ teamId: TEAM })
     await agentMessages().deleteMany({ sessionId: CHANNEL })
     await agentConversations().deleteMany({ teamId: TEAM })
@@ -142,6 +150,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a post whose server died', () =>
     const channel = await agentConversations().findOne({ sessionId: CHANNEL })
 
     expect(channel?.timelineEvents).toMatchObject([{ kind: 'agent_reply_failed', agentId: ANA }])
+  })
+
+  test('one that waits long is looked at less, so those just lost come first', async () => {
+    busy = true
+    await owe(3_600_000)
+    await store()
+    await owedTo(CHANNEL, POST, [ANA])
+    await sweepOwedWakes()
+    expect(woken).toEqual([])
+    const row = await owedWakes().findOne({ teamId: TEAM })
+
+    expect(row!.nextAt.getTime() - Date.now()).toBeGreaterThan(500_000)
   })
 
   test('a guest is not asked twice: its turn runs where this cannot see it', async () => {
