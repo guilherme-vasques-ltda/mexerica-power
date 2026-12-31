@@ -136,7 +136,8 @@ let draining = false
 
 await import('./routes-chat-post')
 const { agent } = await import('./router')
-const { agentRunKey, agentRuns } = await import('./run-registry')
+const { appendAgentRunFrame, finishAgentRun } = await import('./run-frames')
+const { agentRunKey, agentRuns, createAgentRun, registerAgentRun } = await import('./run-registry')
 
 const app = new Hono().route('/agent', agent).onError(errorHandler)
 const savedInstabox = config.box.instabox
@@ -505,6 +506,60 @@ test('a resolved preview wait hands the owner stream to awaitAdoptedPreviewRun a
   ])
   expect(await response.text()).toContain('owner-other')
 })
+
+test.each([false, true])(
+  'an answered approval reads its new stream from the start (turn over: %p)',
+  async (over) => {
+    const sessionId = `preview-adopted-${String(over)}`
+    const streamId = `stream-${sessionId}`
+
+    state.conversation = { sessionId, userId: USER, teamId: 'team-1', claudeCodePreview: {} }
+    installExecutionState({
+      conversationExecutionState: () => Promise.resolve({ state: 'active', schemaVersion: 2 }),
+    })
+    installPreviewResume({
+      resolvePreviewWaitFromChat: () =>
+        Promise.resolve({
+          waitId: 'w-1',
+          userId: USER,
+          sessionId,
+          kind: 'agent-permission',
+          createdAt: 1,
+        }),
+      awaitAdoptedPreviewRun: () => {
+        const run = createAgentRun(USER, sessionId, streamId)
+
+        registerAgentRun(run)
+        appendAgentRunFrame(run, `data: ${JSON.stringify({ type: 'tool-approval-request' })}\n\n`)
+        if (over) finishAgentRun(run)
+
+        return Promise.resolve(run)
+      },
+    })
+    // As the app sends it: the answer opens a stream it has read nothing of.
+    const response = await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: sessionId,
+        teamId: 'team-1',
+        streamId,
+        resume: false,
+        resumeFrom: 0,
+        resumeReason: 'approval-decision',
+        continueAfterInterruption: true,
+        messages: [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'ok' }] }],
+      }),
+    })
+    const reader = response.body!.getReader()
+    // The heartbeat opens the stream, and what it already held follows.
+    await reader.read()
+    const { value } = await Promise.race([reader.read(), Bun.sleep(500, { value: undefined })])
+
+    await reader.cancel()
+    expect(new TextDecoder().decode(value)).toContain('tool-approval-request')
+  },
+)
 
 test('a fresh POST advertises adopting during preflight, keeps on accept, and clears on error', async () => {
   const calls: { userId: string; streamId: string; kept: boolean }[] = []

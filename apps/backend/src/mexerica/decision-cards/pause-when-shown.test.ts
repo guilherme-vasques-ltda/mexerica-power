@@ -338,33 +338,3 @@ test('a second request whose buttons come after the first stream closes is repla
   })
   expect(answers).toEqual([false, true])
 }, 8_000)
-
-test('a card sent as another is answered is sent again on the stream that follows', () => {
-  const { cards } = pausing()
-  const input = (toolCallId: string) => ({ type: 'tool-input-available', toolCallId })
-  const native = (toolCallId: string) => ({
-    ...buttons(toolCallId),
-    approvalId: `openab:w-${toolCallId}`,
-  })
-  const resumed = () => {
-    const sent: Record<string, unknown>[] = []
-
-    cards.resumed((frame) => {
-      cards.frame(frame)
-      sent.push(frame)
-    })
-
-    return sent
-  }
-
-  for (const id of ['one', 'two', 'three']) {
-    cards.frame(input(id))
-    expect(cards.frame(native(id))).toBe(false)
-  }
-  cards.answered({ ...card('w-one', 'agent-permission'), ref: 'one' })
-  expect(resumed()).toEqual([input('two'), native('two'), input('three'), native('three')])
-
-  cards.frame({ type: 'tool-output-error', toolCallId: 'three' })
-  cards.answered({ ...card('w-two', 'agent-permission'), ref: 'two' })
-  expect(resumed()).toEqual([])
-})
