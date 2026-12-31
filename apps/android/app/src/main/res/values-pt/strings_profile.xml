@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Retirar</string>
     <string name="profile_group_accounts">Contas</string>
     <string name="profile_group_app_icon">Ícone do app</string>
-    <string name="profile_group_privacy">Privacidade</string>
     <string name="profile_withdraw_action">Retirar consentimento de compartilhamento com IA</string>
     <string name="profile_ai_sharing_off">O compartilhamento de dados com IA está desativado. Feche Conta para ler o aviso.</string>
     <string name="profile_edit_image_unreadable">Não foi possível ler esta imagem.</string>

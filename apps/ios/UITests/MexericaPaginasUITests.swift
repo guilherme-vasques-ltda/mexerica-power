@@ -233,7 +233,7 @@ final class MexericaPaginasUITests: XCTestCase {
         requests = folder.appending(path: "requests.jsonl")
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ur" ? "ur_PK" : "pt_BR", "-preview-home", "-preview-no-push",
-                               "-no-animations", "-page", "chats", "-mexerica.settings.complete", "YES", "-AppleInterfaceStyle", style == "escuro" ? "Dark" : "Light"]
+                               "-no-animations", "-page", "chats", "-AppleInterfaceStyle", style == "escuro" ? "Dark" : "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responseFile.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
     }

@@ -83,7 +83,6 @@
     <string name="profile_withdraw_confirm">撤回</string>
     <string name="profile_group_accounts">帳號</string>
     <string name="profile_group_app_icon">App 圖示</string>
-    <string name="profile_group_privacy">隱私權</string>
     <string name="profile_withdraw_action">撤回 AI 共享同意</string>
     <string name="profile_ai_sharing_off">AI 資料共享已關閉。關閉「帳號」即可閱讀說明。</string>
     <string name="profile_edit_image_unreadable">無法讀取這張圖片。</string>

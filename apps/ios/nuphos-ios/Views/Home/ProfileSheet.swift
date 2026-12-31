@@ -31,7 +31,6 @@ struct ProfileSheet: View {
     @State private var query = ""
     @AppStorage(AppAppearance.key) private var appearance = AppAppearance.system
     @AppStorage(OnboardingLanguage.preferenceKey) private var language = ""
-    @AppStorage(SettingsMode.key) private var complete = false
 
     /// Each row of Settings, and the page it opens.
     enum Page: String, CaseIterable, Identifiable {
@@ -106,8 +105,7 @@ struct ProfileSheet: View {
         switch page {
         case .connectors: store != nil
         case .vault: session.token != nil && session.user != nil
-        // A feature more than a setting: listed only in Complete, and always found by the search.
-        case .pages: pagesOffered.pages && (complete || searching)
+        case .pages: pagesOffered.pages
         case .computers: store?.selectedTeam != nil
         case .places:
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION

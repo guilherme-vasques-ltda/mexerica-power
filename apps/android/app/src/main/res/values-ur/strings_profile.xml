@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">واپس لیں</string>
     <string name="profile_group_accounts">اکاؤنٹس</string>
     <string name="profile_group_app_icon">ایپ کا آئیکن</string>
-    <string name="profile_group_privacy">رازداری</string>
     <string name="profile_withdraw_action">AI شیئر رضامندی واپس لیں</string>
     <string name="profile_ai_sharing_off">AI ڈیٹا شیئر بند ہے۔ نوٹس پڑھنے کے لیے اکاؤنٹ بند کریں۔</string>
     <string name="profile_edit_image_unreadable">یہ تصویر پڑھی نہیں جا سکی۔</string>

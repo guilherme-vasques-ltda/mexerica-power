@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">वापस लें</string>
     <string name="profile_group_accounts">खाते</string>
     <string name="profile_group_app_icon">ऐप आइकन</string>
-    <string name="profile_group_privacy">गोपनीयता</string>
     <string name="profile_withdraw_action">AI साझा सहमति वापस लें</string>
     <string name="profile_ai_sharing_off">AI डेटा साझा करना बंद है। सूचना पढ़ने के लिए खाता बंद करें।</string>
     <string name="profile_edit_image_unreadable">यह छवि पढ़ी नहीं जा सकी।</string>

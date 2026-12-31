@@ -83,7 +83,6 @@
     <string name="profile_withdraw_confirm">撤回</string>
     <string name="profile_group_accounts">账号</string>
     <string name="profile_group_app_icon">应用图标</string>
-    <string name="profile_group_privacy">隐私</string>
     <string name="profile_withdraw_action">撤回 AI 共享同意</string>
     <string name="profile_ai_sharing_off">AI 数据共享已关闭。关闭“账号”即可阅读说明。</string>
     <string name="profile_edit_image_unreadable">无法读取这张图片。</string>

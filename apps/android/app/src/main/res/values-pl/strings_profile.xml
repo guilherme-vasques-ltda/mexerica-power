@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Cofnij</string>
     <string name="profile_group_accounts">Konta</string>
     <string name="profile_group_app_icon">Ikona aplikacji</string>
-    <string name="profile_group_privacy">Prywatność</string>
     <string name="profile_withdraw_action">Cofnij zgodę na udostępnianie AI</string>
     <string name="profile_ai_sharing_off">Udostępnianie danych AI jest wyłączone. Zamknij Konto, aby przeczytać informację.</string>
     <string name="profile_edit_image_unreadable">Nie udało się odczytać tego obrazu.</string>

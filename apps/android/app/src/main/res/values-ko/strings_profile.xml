@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">철회</string>
     <string name="profile_group_accounts">계정</string>
     <string name="profile_group_app_icon">앱 아이콘</string>
-    <string name="profile_group_privacy">개인정보 보호</string>
     <string name="profile_withdraw_action">AI 공유 동의 철회</string>
     <string name="profile_ai_sharing_off">AI 데이터 공유가 꺼져 있습니다. 안내를 읽으려면 계정 화면을 닫으세요.</string>
     <string name="profile_edit_image_unreadable">이 이미지를 읽을 수 없습니다.</string>

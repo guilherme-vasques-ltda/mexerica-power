@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Widerrufen</string>
     <string name="profile_group_accounts">Konten</string>
     <string name="profile_group_app_icon">App-Symbol</string>
-    <string name="profile_group_privacy">Privatsphäre</string>
     <string name="profile_withdraw_action">KI-Datenfreigabe widerrufen</string>
     <string name="profile_ai_sharing_off">KI-Datenfreigabe ist aus. Schließe Konto, um den Hinweis zu lesen.</string>
     <string name="profile_edit_image_unreadable">Dieses Bild konnte nicht gelesen werden.</string>
