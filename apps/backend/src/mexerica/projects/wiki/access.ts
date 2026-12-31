@@ -16,7 +16,7 @@ import type { ProjectDoc } from '../schema'
 import type { WikiBook, WikiPage, WikiSource } from './schema'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
-const TARGET = /\]\([ <]*wiki:([a-z0-9-]+)[^)\n]*\)/giu
+const TARGET = /\]\([ <]*wiki:([a-z0-9-]+)/giu
 const ANY_LINK = /wiki:([a-z0-9-]+)/giu
 
 /** Where the label that closes at `end` opens, on the same line and after `from`. */
@@ -43,10 +43,11 @@ export function sanitizeWikiLinks(
 
   for (const link of text.matchAll(TARGET)) {
     const start = shown.has(link[1] ?? '') ? -1 : labelStart(text, link.index, from)
+    const end = text.indexOf(')', link.index + link[0].length)
 
-    if (start < 0) continue
+    if (start < 0 || end < 0) continue
     safe += `${text.slice(from, start)}…`
-    from = link.index + link[0].length
+    from = end + 1
   }
   safe += text.slice(from)
   if (!hidden.size) return safe
