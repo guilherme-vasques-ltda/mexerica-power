@@ -24,6 +24,7 @@ import { openChangeBotAvatar } from '../../lib/changeBotAvatar'
 import { copyLinkWithFeedback } from '../../lib/copyLink'
 import { sessionShortcutCombo } from '../../lib/sessionShortcuts'
 import { useIsSubAgent } from '../../lib/subAgentIds'
+import { DownloadConversationItem } from '../../mexerica/save-conversation/DownloadConversationItem'
 import { makeBot, turnIntoTask } from '../channels/botChannel'
 import {
   Menu,
@@ -263,6 +264,7 @@ export function SessionHeaderMenu({
             </MenuItem>
           </MenuContent>
         </MenuSubmenu>
+        <DownloadConversationItem teamId={teamId} sessionId={sessionId} />
         {canArchive && (
           <>
             <MenuSeparator />
