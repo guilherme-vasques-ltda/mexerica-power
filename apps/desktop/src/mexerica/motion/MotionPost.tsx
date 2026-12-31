@@ -1,14 +1,13 @@
 import { Clapperboard } from 'lucide-react'
 import { createContext, useContext } from 'react'
 
-import { MessageResponse } from '../../components/agent/MessageResponse'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { useCodeFences } from '../code-detect/preference'
 
 import { launchDraft } from './launch'
 import { readProduction } from './production'
 import { productionDraft } from './productionDraft'
+import { RequestDetails } from './RequestDetails'
 import { readProposal } from './script'
 
 import type { AgentPersistedMessage } from '../../api'
@@ -16,17 +15,6 @@ import type { AgentPersistedMessage } from '../../api'
 export const MotionChat = createContext<{ bot: string; review: (id: string) => void } | undefined>(
   undefined,
 )
-
-function RequestDetails({ summary, header }: { summary: string; header: string }) {
-  const withCodeFences = useCodeFences()
-
-  return (
-    <details className="mt-1 max-w-full text-xs">
-      <summary className="cursor-pointer">{summary}</summary>
-      <MessageResponse className="mt-2">{withCodeFences(header)}</MessageResponse>
-    </details>
-  )
-}
 
 // Keep the original message intact for the transcript and copy actions.
 export function useMotionPost(message: AgentPersistedMessage, text: string) {
