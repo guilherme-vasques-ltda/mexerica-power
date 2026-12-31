@@ -3,6 +3,8 @@ import { ObjectId } from 'mongodb'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { users } from '@/lib/identity/shared'
 
+import { buildLegalConsentStatus } from '../legal-consent/store'
+
 import { ownerText } from './personal-message'
 
 import type { Owner } from './settings'
@@ -31,7 +33,10 @@ export async function searchMayLeave({ userId, teamId }: Owner, sessionId: strin
       { sessionId, userId, teamId },
       { projection: { mexericaChromeReadAt: 1 } },
     ),
-    users().findOne({ _id: new ObjectId(userId) }, { projection: { aiConsent: 1 } }),
+    users().findOne(
+      { _id: new ObjectId(userId) },
+      { projection: { aiConsent: 1, legalConsent: 1 } },
+    ),
     agentMessages()
       .find({ userId, sessionId, role: 'user' })
       .sort({ index: -1 })
@@ -41,6 +46,8 @@ export async function searchMayLeave({ userId, teamId }: Owner, sessionId: strin
 
   if (!conversation || conversation.mexericaChromeReadAt) return false
   if (!person || person.aiConsent?.accepted === false) return false
+  // The Privacy Policy that names who receives the phrase comes first, in any app.
+  if (!buildLegalConsentStatus(person.legalConsent).privacy.accepted) return false
 
   return onlyOwnWords(
     query,
