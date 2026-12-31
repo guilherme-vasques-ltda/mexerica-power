@@ -307,7 +307,7 @@ describe('personal Inbox: Slack recovery faults', () => {
 
     for (let round = 0; round < 25; round++) {
       suite.clock += 5 * MINUTE
-      const missed = lost('<@UANA> <@UBIA> ' + round)
+      const missed = lost(`<@UANA> <@UBIA> ${String(round)}`)
       const before = suite.slack.count('conversations.history')
 
       for (let n = 0; n < 12; n++) {
@@ -397,12 +397,12 @@ describe('personal Inbox: Slack recovery faults', () => {
 
       return {
         ...row,
-        threadTs: `${n}.000000`,
+        threadTs: `${String(n)}.000000`,
         messages: [],
         lastTs: '',
         version: 0,
         mentioned: false,
-        unconfirmed: [{ ts: `${n}.000000`, version: n + 1, mention: true, from: 'T1' }],
+        unconfirmed: [{ ts: `${String(n)}.000000`, version: n + 1, mention: true, from: 'T1' }],
       }
     })
 
