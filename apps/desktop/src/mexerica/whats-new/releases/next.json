@@ -3145,6 +3145,32 @@
         "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
         "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If you can only view a team, its maps and screens now open for reading, without editing tools that would not work for you.",
+        "pt-BR": "Se você só pode ver uma equipe, os mapas e as telas dela agora abrem para leitura, sem ferramentas de edição que não funcionariam para você.",
+        "pt-PT": "Se só pode ver uma equipa, os mapas e os ecrãs dela abrem agora para leitura, sem ferramentas de edição que não funcionariam para si.",
+        "es": "Si solo puedes ver un equipo, sus mapas y pantallas ahora se abren para lectura, sin herramientas de edición que no te funcionarían.",
+        "es-AR": "Si solo podés ver un equipo, sus mapas y pantallas ahora se abren para lectura, sin herramientas de edición que no te funcionarían.",
+        "fr": "Si vous pouvez seulement consulter une équipe, ses schémas et ses écrans s’ouvrent désormais en lecture, sans outils de modification qui ne fonctionneraient pas pour vous.",
+        "it": "Se puoi solo visualizzare un team, le sue mappe e le sue schermate ora si aprono in lettura, senza strumenti di modifica che per te non funzionerebbero.",
+        "de": "Wenn du ein Team nur ansehen darfst, öffnen sich seine Architekturdiagramme und Bildschirme jetzt zum Lesen, ohne Bearbeitungswerkzeuge, die bei dir nicht funktionieren würden.",
+        "pl": "Jeśli możesz tylko przeglądać zespół, jego mapy i ekrany otwierają się teraz do odczytu, bez narzędzi edycji, które i tak by u Ciebie nie działały.",
+        "ru": "Если вы можете только просматривать команду, её схемы и экраны теперь открываются для чтения, без инструментов редактирования, которые у вас не сработали бы.",
+        "uk": "Якщо ви можете лише переглядати команду, її схеми та екрани тепер відкриваються для читання, без інструментів редагування, які у вас не спрацювали б.",
+        "id": "Jika Anda hanya dapat melihat sebuah tim, peta dan layarnya kini terbuka untuk dibaca, tanpa alat pengeditan yang tidak akan berfungsi bagi Anda.",
+        "ja": "チームを閲覧だけできる場合、そのマップと画面は読み取り専用で開くようになりました。使えない編集ツールは表示されません。",
+        "ko": "팀을 볼 수만 있는 경우, 이제 그 팀의 맵과 화면이 읽기용으로 열리며 사용할 수 없는 편집 도구는 표시되지 않습니다.",
+        "zh-CN": "如果你只能查看某个团队，它的架构图和屏幕现在会以只读方式打开，不再显示你用不了的编辑工具。",
+        "zh-TW": "如果你只能檢視某個團隊，它的架構圖和畫面現在會以唯讀方式開啟，不再顯示你無法使用的編輯工具。",
+        "th": "หากคุณดูทีมได้อย่างเดียว แผนผังและหน้าจอของทีมนั้นจะเปิดให้อ่านเท่านั้น โดยไม่มีเครื่องมือแก้ไขที่คุณใช้ไม่ได้",
+        "hi": "अगर आप किसी टीम को सिर्फ़ देख सकते हैं, तो उसके मैप और स्क्रीन अब पढ़ने के लिए खुलते हैं, बिना उन संपादन टूल के जो आपके लिए काम नहीं करते।",
+        "bn": "আপনি যদি কোনো টিম শুধু দেখতে পারেন, তাহলে তার ম্যাপ ও স্ক্রিন এখন পড়ার জন্য খোলে, যে সম্পাদনার টুল আপনার ক্ষেত্রে কাজ করত না সেগুলো ছাড়াই।",
+        "ur": "اگر آپ کسی ٹیم کو صرف دیکھ سکتے ہیں تو اس کے نقشے اور اسکرینیں اب پڑھنے کے لیے کھلتی ہیں، ترمیم کے ان ٹولز کے بغیر جو آپ کے لیے کام نہ کرتے۔",
+        "gn": "Rehechánte ikatúramo peteĩ equipo, imapa ha ipantallakuéra ojepeʼa koʼág̃a remoñeʼẽ hag̃uánte, umi tembipuru omoambuéva ndoikomoʼãiva ndéve g̃uarã ndojehechavéima."
+      }
     }
   ]
 }

@@ -821,7 +821,6 @@ sign-in links use the Mexerica addresses:
 - apps/desktop/src/design/canvas/context.ts
 - apps/desktop/src/design/canvas/edges.tsx
 - apps/desktop/src/design/canvas/graph.ts
-- apps/desktop/src/design/canvas/helpers.ts
 - apps/desktop/src/design/canvas/nodeParts.tsx
 - apps/desktop/src/design/canvas/useCanvasGraph.ts
 - apps/desktop/src/design/canvas/useCanvasTools.ts

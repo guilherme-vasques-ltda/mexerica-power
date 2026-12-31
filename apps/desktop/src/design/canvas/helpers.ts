@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { objectBox } from '../schema'
 
 import type { Design, DesignFrame, DesignObject, DesignPage } from '../schema'
@@ -63,14 +62,6 @@ export function downloadHtml(title: string, html: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-export function downloadFrame(design: Design, id: string) {
-  const frame = design.pages
-    .flatMap((p) => p.objects)
-    .find((o): o is DesignFrame => o.id === id && o.type === 'frame')
-
-  if (frame) downloadHtml(frame.title, frame.html)
-}
-
 export function decodeText(text: string): string {
   return text
     .replace(/&amp;/g, '&')
@@ -84,6 +75,14 @@ export function reviewTarget(design: Design, page: DesignPage, id: string | null
   const frame = page.objects.find((o) => o.id === id)
 
   return frame?.type === 'frame' ? { design, page, frame } : null
+}
+
+export function downloadFrame(design: Design, id: string) {
+  const frame = design.pages
+    .flatMap((p) => p.objects)
+    .find((o): o is DesignFrame => o.id === id && o.type === 'frame')
+
+  if (frame) downloadHtml(frame.title, frame.html)
 }
 
 /** The screen a Play starts from when none is picked: top-left first. */
