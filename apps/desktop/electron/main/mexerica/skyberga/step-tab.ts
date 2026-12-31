@@ -53,9 +53,13 @@ export async function inTab<P extends Tabbed & { content: string | null }, R>(
   act: (place: InTab<P> | null) => Promise<R>,
 ): Promise<R & { tab?: string; another?: true }> {
   let tab = place?.tab
-  let another = false
+  const seen: { another?: true } = {}
   const moved = (now: string | undefined) => {
-    if (otherTab(tab, now, place?.exact)) return (another = true)
+    if (otherTab(tab, now, place?.exact)) {
+      seen.another = true
+
+      return true
+    }
     tab ??= now
 
     return false
@@ -63,7 +67,7 @@ export async function inTab<P extends Tabbed & { content: string | null }, R>(
   const binding = { ...(place?.content && { place: place.content }), moved }
   const result = await act(place && { ...place, binding })
 
-  return { ...result, ...(tab && { tab }), ...(another && { another }) }
+  return { ...result, ...seen, ...(tab && { tab }) }
 }
 
 /** A step that only fills is held to its tab as it acts. Once refused, it looks before trying again. */
