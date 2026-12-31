@@ -28,6 +28,9 @@ import gamesManifest from './packages/mexerica-games/manifest.json' with { type:
 import motionCard from './packages/mexerica-motion/card.json' with { type: 'json' }
 import motionFiles from './packages/mexerica-motion/files.json' with { type: 'json' }
 import motionManifest from './packages/mexerica-motion/manifest.json' with { type: 'json' }
+import tubacateCard from './packages/tubacate/card.json' with { type: 'json' }
+import tubacateFiles from './packages/tubacate/files.json' with { type: 'json' }
+import tubacateManifest from './packages/tubacate/manifest.json' with { type: 'json' }
 import xuxuCard from './packages/xuxu/card.json' with { type: 'json' }
 import xuxuFiles from './packages/xuxu/files.json' with { type: 'json' }
 import xuxuManifest from './packages/xuxu/manifest.json' with { type: 'json' }
@@ -58,6 +61,7 @@ const PACKAGES: readonly Source[] = [
   { manifest: gravatangaManifest, card: gravatangaCard, files: gravatangaFiles },
   { manifest: xuxuManifest, card: xuxuCard, files: xuxuFiles },
   { manifest: instaperaManifest, card: instaperaCard, files: instaperaFiles },
+  { manifest: tubacateManifest, card: tubacateCard, files: tubacateFiles },
   ...(CONTABILIDADE_BRASIL_ENABLED
     ? [{ manifest: contaManifest, card: contaCard, files: contaFiles }]
     : []),

@@ -1693,6 +1693,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "New complete Agent: **Tubacate** takes your YouTube video from idea to recording, with the script, critique, titles, description and a cover image.",
+        "pt-BR": "Novo Agente completo: o **Tubacate** leva o seu vídeo do YouTube da ideia à gravação, com roteiro, crítica, títulos, descrição e capa em imagem.",
+        "pt-PT": "Novo Agente completo: o **Tubacate** leva o seu vídeo do YouTube da ideia à gravação, com guião, crítica, títulos, descrição e capa em imagem.",
+        "es": "Nuevo Agente completo: **Tubacate** lleva tu vídeo de YouTube de la idea a la grabación, con guion, crítica, títulos, descripción y la miniatura en imagen.",
+        "es-AR": "Nuevo Agente completo: **Tubacate** lleva tu video de YouTube de la idea a la grabación, con guion, crítica, títulos, descripción y la miniatura en imagen.",
+        "fr": "Nouvel Agent complet : **Tubacate** mène votre vidéo YouTube de l’idée au tournage, avec le script, la critique, les titres, la description et la miniature en image.",
+        "it": "Nuovo Agente completo: **Tubacate** porta il tuo video YouTube dall’idea alla registrazione, con copione, critica, titoli, descrizione e miniatura come immagine.",
+        "de": "Neuer vollständiger Agent: **Tubacate** bringt dein YouTube-Video von der Idee bis zur Aufnahme, mit Skript, Kritik, Titeln, Beschreibung und Thumbnail als Bild.",
+        "pl": "Nowy kompletny Agent: **Tubacate** prowadzi twój film na YouTube od pomysłu do nagrania: scenariusz, krytyka, tytuły, opis i miniatura jako obraz.",
+        "ru": "Новый готовый Агент: **Tubacate** ведёт ваше видео для YouTube от идеи до съёмки: сценарий, критика, названия, описание и обложка картинкой.",
+        "uk": "Новий готовий Агент: **Tubacate** веде ваше відео для YouTube від ідеї до зйомки: сценарій, критика, назви, опис і обкладинка зображенням.",
+        "id": "Agen lengkap baru: **Tubacate** membawa video YouTube Anda dari ide sampai rekaman, dengan naskah, kritik, judul, deskripsi, dan gambar thumbnail.",
+        "ja": "新しい完成版エージェント **Tubacate** は、台本、講評、タイトル、説明文、サムネイル画像まで、YouTube 動画を企画から撮影まで導きます。",
+        "ko": "새로운 완성형 에이전트 **Tubacate**가 대본, 비평, 제목, 설명, 섬네일 이미지로 YouTube 영상을 아이디어에서 촬영까지 이끕니다.",
+        "zh-CN": "新增完整智能体：**Tubacate** 带你的 YouTube 视频从构思走到拍摄，提供脚本、点评、标题、说明和封面图片。",
+        "zh-TW": "新增完整智慧體：**Tubacate** 帶你的 YouTube 影片從構思走到拍攝，提供腳本、點評、標題、說明和封面圖片。",
+        "th": "เอเจนต์สำเร็จรูปใหม่ **Tubacate** พาวิดีโอ YouTube ของคุณจากไอเดียไปจนถึงการถ่าย พร้อมสคริปต์ คำวิจารณ์ ชื่อเรื่อง คำอธิบาย และรูปปก",
+        "hi": "नया पूरा एजेंट: **Tubacate** स्क्रिप्ट, आलोचना, शीर्षक, विवरण और कवर तस्वीर के साथ आपके YouTube वीडियो को विचार से रिकॉर्डिंग तक ले जाता है।",
+        "bn": "নতুন সম্পূর্ণ এজেন্ট: **Tubacate** স্ক্রিপ্ট, সমালোচনা, শিরোনাম, বিবরণ ও কভার ছবিসহ আপনার YouTube ভিডিওকে ভাবনা থেকে রেকর্ডিং পর্যন্ত নিয়ে যায়।",
+        "ur": "نیا مکمل ایجنٹ: **Tubacate** اسکرپٹ، تنقید، عنوانات، تفصیل اور کور تصویر کے ساتھ آپ کی YouTube ویڈیو کو خیال سے ریکارڈنگ تک لے جاتا ہے۔",
+        "gn": "Agente pyahu kompletopyre: **Tubacate** ogueraha ne video YouTube-pe g̃uarã temiandu guive oñembokapu peve, orekóva guion, crítica, título, ñemombe’u ha ta’ãnga portada."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "New complete Agent: **Instapera** delivers the finished Instagram piece and draws carousel screens as images on your computer, with your photos and logo.",
         "pt-BR": "Novo Agente completo: a **Instapera** entrega a peça de Instagram pronta e desenha as telas do carrossel em imagem no seu computador, com suas fotos e seu logo.",
         "pt-PT": "Novo Agente completo: a **Instapera** entrega a peça de Instagram pronta e desenha os ecrãs do carrossel em imagem no seu computador, com as suas fotos e o seu logótipo.",

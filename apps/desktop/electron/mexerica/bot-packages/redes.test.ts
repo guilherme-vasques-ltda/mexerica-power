@@ -24,6 +24,11 @@ const agents = [
     commands: ['marca', 'ideia', 'carrossel', 'reel', 'legenda', 'capa', 'espalhar'],
     routine: { key: 'ideias-da-semana', name: 'Ideias da semana' },
   },
+  {
+    id: 'tubacate',
+    commands: ['marca', 'ideia', 'roteiro', 'abertura', 'criticar', 'pacote', 'short', 'espalhar'],
+    routine: null,
+  },
 ]
 const bundle = (id: string) => unzipSync(botPackageBundle(id)!)
 
@@ -45,5 +50,5 @@ for (const { id, commands, routine } of agents)
       card.commands.map(({ key }) => key),
       commands,
     )
-    assert.deepEqual(card.routines, [{ ...routine, connections: [] }])
+    assert.deepEqual(card.routines, routine ? [{ ...routine, connections: [] }] : [])
   })

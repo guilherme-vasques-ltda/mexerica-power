@@ -122,3 +122,15 @@ test('counts an Instagram caption against 2,200', () => {
 
   expect(JSON.parse(text)).toMatchObject({ posts: [{ tamanho: 2_201, limite: 2_200, passa: 1 }] })
 })
+
+test('counts a YouTube title against 100 and a description against 5,000', () => {
+  for (const [rede, limite] of [
+    ['youtube_titulo', 100],
+    ['youtube_descricao', 5_000],
+  ] as const) {
+    const result = contarPost({ rede, posts: ['a'.repeat(limite + 1)] })
+    const { text } = result.content[0] as { text: string }
+
+    expect(JSON.parse(text)).toMatchObject({ posts: [{ limite, passa: 1 }] })
+  }
+})

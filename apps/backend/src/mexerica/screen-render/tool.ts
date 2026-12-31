@@ -42,6 +42,9 @@ const input = z.strictObject({
     .max(20),
 })
 
+/** The packages that get these tools. */
+export const SCREEN_PACKAGES: ReadonlySet<string> = new Set(['instapera', 'tubacate'])
+
 export const SCREEN_DEFINITIONS = [
   {
     name: 'desenhar_telas',

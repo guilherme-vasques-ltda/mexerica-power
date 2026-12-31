@@ -165,9 +165,10 @@ describe('where the tool is offered', () => {
       (definition) => (definition as { name: string }).name,
     )
 
-  test('only to the Agent that draws screens', async () => {
+  test('only to the Agents that draw screens', async () => {
     expect(await names('instapera')).toContain('desenhar_telas')
     expect(await names('instapera')).toContain('listar_fotos')
+    expect(await names('tubacate')).toContain('desenhar_telas')
     expect(await names('xuxu')).not.toContain('desenhar_telas')
   })
 })

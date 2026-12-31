@@ -8,7 +8,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { isBergaStep } from '../berga/step-key'
-import { SCREEN_DEFINITIONS, screenHandlers } from '../screen-render/tool'
+import { SCREEN_DEFINITIONS, SCREEN_PACKAGES, screenHandlers } from '../screen-render/tool'
 
 import { CONFERIR_CONTA, conferirConta } from './conta'
 import { CONTAR_POST, contarPost, SOCIAL_PACKAGES } from './contar-post'
@@ -108,7 +108,7 @@ export async function botPackageToolModule(
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
   const conta = installed.packageId === 'contabilidade-brasil'
   const social = SOCIAL_PACKAGES.has(installed.packageId)
-  const screens = installed.packageId === 'instapera'
+  const screens = SCREEN_PACKAGES.has(installed.packageId)
 
   return {
     definitions: [

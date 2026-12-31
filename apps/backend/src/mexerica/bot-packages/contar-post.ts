@@ -80,10 +80,18 @@ const NETWORKS = {
   // Meta's limit for a caption, which it does not say how it counts; same units as above:
   // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
   instagram: { limit: 2_200, length: (post: string) => post.length },
+  // https://developers.google.com/youtube/v3/docs/videos
+  youtube_titulo: { limit: 100, length: (post: string) => post.length },
+  youtube_descricao: { limit: 5_000, length: (post: string) => post.length },
 }
 
 /** The packages that get the tool. */
-export const SOCIAL_PACKAGES: ReadonlySet<string> = new Set(['gravatanga', 'xuxu', 'instapera'])
+export const SOCIAL_PACKAGES: ReadonlySet<string> = new Set([
+  'gravatanga',
+  'xuxu',
+  'instapera',
+  'tubacate',
+])
 
 const input = z.strictObject({
   rede: z.enum(Object.keys(NETWORKS) as [keyof typeof NETWORKS]),
