@@ -11,10 +11,10 @@ import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { ComposerAttachments } from '../../../mexerica/image-input/ComposerAttachments'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
-import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
@@ -134,21 +134,11 @@ export function Composer(props: ComposerProps) {
           {sources.dialog}
           {!readOnly && <CitationChipsList draftKey={activeDraftKey} citations={citations} />}
           {actions.secretChips}
-          {hasFiles && (
-            <AttachmentChips
-              filePaths={filePaths}
-              folderPaths={state.folderPaths}
-              imageThumbs={state.imageThumbs}
-              deferredPreviewPaths={state.deferredPreviewPaths}
-              onPreview={(path) => state.allowAttachmentPreviews([path])}
-              onRemove={(path) => {
-                pastes.cancelSend()
-                state.removeAttachment(path)
-              }}
-              pastes={pastes}
-              onReplaceImage={state.replaceImageAttachment}
-            />
-          )}
+          <ComposerAttachments
+            {...{ state, pastes }}
+            picker={readOnly ? undefined : picker}
+            locked={Boolean(modelLocked)}
+          />
           <ComposerCard
             suggestion={
               !readOnly &&
