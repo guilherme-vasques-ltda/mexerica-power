@@ -1067,6 +1067,58 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Each step of the **Helper jobs** tree now shows the model and computer, telling apart what was asked, what the connection set or confirmed and what it did not report.",
+        "pt-BR": "Cada etapa da árvore de **Trabalhos auxiliares** agora mostra o modelo e o computador, separando o que foi pedido, o que a conexão configurou ou confirmou e o que ela não informou.",
+        "pt-PT": "Cada etapa da árvore de **Trabalhos auxiliares** mostra agora o modelo e o computador, separando o que foi pedido, o que a ligação configurou ou confirmou e o que não comunicou.",
+        "es": "Cada etapa del árbol de **Trabajos auxiliares** ahora muestra el modelo y el equipo, separando lo que se pidió, lo que la conexión configuró o confirmó y lo que no informó.",
+        "es-AR": "Cada etapa del árbol de **Trabajos auxiliares** ahora muestra el modelo y la computadora, separando lo que se pidió, lo que la conexión configuró o confirmó y lo que no informó.",
+        "fr": "Chaque étape de l’arborescence des **Travaux auxiliaires** indique désormais le modèle et l’ordinateur, en distinguant ce qui a été demandé, ce que la connexion a configuré ou confirmé et ce qu’elle n’a pas communiqué.",
+        "it": "Ogni passaggio dell’albero dei **Lavori ausiliari** ora mostra il modello e il computer, distinguendo ciò che è stato richiesto, ciò che la connessione ha configurato o confermato e ciò che non ha comunicato.",
+        "de": "Jeder Schritt im Baum der **Hilfsaufträge** zeigt jetzt Modell und Computer und trennt, was angefragt wurde, was die Verbindung eingestellt oder bestätigt hat und was sie nicht gemeldet hat.",
+        "pl": "Każdy etap w drzewie **zleceń pomocniczych** pokazuje teraz model i komputer, rozróżniając to, o co proszono, to, co połączenie ustawiło lub potwierdziło, i to, czego nie zgłosiło.",
+        "ru": "Каждый этап в дереве **вспомогательных работ** теперь показывает модель и компьютер, различая, что было запрошено, что подключение настроило или подтвердило и чего оно не сообщило.",
+        "uk": "Кожен етап у дереві **допоміжних доручень** тепер показує модель і комп’ютер, розрізняючи, що було запитано, що з’єднання налаштувало або підтвердило і чого воно не повідомило.",
+        "id": "Setiap langkah di pohon **Pekerjaan pendukung** kini menampilkan model dan komputer, membedakan apa yang diminta, apa yang dikonfigurasi atau dikonfirmasi koneksi, dan apa yang tidak dilaporkannya.",
+        "ja": "**補助ジョブ**のツリーの各ステップにモデルとコンピューターが表示され、依頼した内容、接続が設定または確認した内容、報告されなかった内容を区別できるようになりました。",
+        "ko": "**보조 작업** 트리의 각 단계에 이제 모델과 컴퓨터가 표시되며, 요청한 것, 연결이 설정하거나 확인한 것, 보고하지 않은 것을 구분합니다.",
+        "zh-CN": "**辅助工作**树的每个步骤现在显示模型和电脑，并区分请求的内容、连接配置或确认的内容和未报告的内容。",
+        "zh-TW": "**輔助工作**樹狀結構的每個步驟現在顯示模型與電腦，並區分要求的內容、連線設定或確認的內容和未回報的內容。",
+        "th": "ทุกขั้นตอนในแผนผัง**ภารกิจเสริม**แสดงโมเดลและคอมพิวเตอร์แล้ว โดยแยกสิ่งที่ขอ สิ่งที่การเชื่อมต่อตั้งค่าหรือยืนยัน และสิ่งที่ไม่ได้รายงาน",
+        "hi": "**सहायक काम** के ट्री का हर चरण अब मॉडल और कंप्यूटर दिखाता है, और अलग बताता है कि क्या माँगा गया, कनेक्शन ने क्या सेट या पुष्टि की और क्या नहीं बताया।",
+        "bn": "**সহায়ক জব** ট্রির প্রতিটি ধাপ এখন মডেল ও কম্পিউটার দেখায়, আর কী চাওয়া হয়েছিল, সংযোগ কী কনফিগার বা নিশ্চিত করেছে আর কী জানায়নি তা আলাদা করে।",
+        "ur": "**معاون ٹاسک** کے ٹری کا ہر مرحلہ اب ماڈل اور کمپیوٹر دکھاتا ہے، اور الگ بتاتا ہے کہ کیا مانگا گیا، کنکشن نے کیا ترتیب دیا یا تصدیق کی اور کیا نہیں بتایا۔",
+        "gn": "**Tembiapo pytyvõrã** yvyra peteĩteĩ etapa ohechauka koʼág̃a modelo ha mohendaha, oipeʼávo ojejeruréva, conexión omohenda térã omoañetéva ha nomombeʼúiva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The line under the conversation no longer counts a helper job that is waiting for you as running: it says **Waiting for you**.",
+        "pt-BR": "A linha abaixo da conversa não conta mais como em execução um trabalho auxiliar que aguarda você: ela diz **Aguardando você**.",
+        "pt-PT": "A linha abaixo da conversa já não conta como em execução um trabalho auxiliar que aguarda por si: diz **A aguardar si**.",
+        "es": "La línea bajo la conversación ya no cuenta como en ejecución un trabajo auxiliar que te está esperando: dice que te está esperando.",
+        "es-AR": "La línea debajo de la conversación ya no cuenta como en ejecución un trabajo auxiliar que te está esperando: dice que te está esperando.",
+        "fr": "La ligne sous la conversation ne compte plus comme en cours un travail auxiliaire qui vous attend : elle indique qu’il vous attend.",
+        "it": "La riga sotto la conversazione non conta più come in esecuzione un lavoro ausiliario che aspetta te: dice che ti sta aspettando.",
+        "de": "Die Zeile unter der Unterhaltung zählt einen Hilfsauftrag, der auf dich wartet, nicht mehr als laufend: Sie sagt, dass er auf dich wartet.",
+        "pl": "Wiersz pod rozmową nie liczy już jako uruchomionego zlecenia pomocniczego, które czeka na Ciebie: informuje, że na Ciebie czeka.",
+        "ru": "Строка под беседой больше не считает выполняющейся вспомогательную работу, которая ждёт вас: в ней сказано, что она ждёт вас.",
+        "uk": "Рядок під розмовою більше не вважає виконуваним допоміжне доручення, яке чекає на вас: у ньому сказано, що воно чекає на вас.",
+        "id": "Baris di bawah percakapan tidak lagi menghitung pekerjaan pendukung yang menunggu Anda sebagai sedang berjalan: baris itu menyebut bahwa ia menunggu Anda.",
+        "ja": "会話の下の行で、あなたを待っている補助ジョブが実行中として数えられなくなりました。あなたを待っていると表示されます。",
+        "ko": "대화 아래 줄에서 당신을 기다리는 보조 작업을 더 이상 실행 중으로 세지 않고, 당신을 기다린다고 표시합니다.",
+        "zh-CN": "对话下方的状态行不再把正在等你的辅助工作算作运行中，而是说明它在等你。",
+        "zh-TW": "對話下方的狀態列不再把正在等你的輔助工作算作執行中，而是說明它在等你。",
+        "th": "บรรทัดใต้การสนทนาไม่นับภารกิจเสริมที่รอคุณอยู่ว่ากำลังทำงานอีกต่อไป แต่จะบอกว่ากำลังรอคุณ",
+        "hi": "बातचीत के नीचे की पंक्ति अब आपका इंतज़ार कर रहे सहायक काम को चालू में नहीं गिनती: वह बताती है कि काम आपका इंतज़ार कर रहा है।",
+        "bn": "কথোপকথনের নিচের লাইন এখন আপনার অপেক্ষায় থাকা সহায়ক জবকে চলমান হিসেবে গোনে না: বলে যে সেটি আপনার অপেক্ষায় আছে।",
+        "ur": "گفتگو کے نیچے والی سطر اب آپ کے منتظر معاون ٹاسک کو چل رہا شمار نہیں کرتی: وہ بتاتی ہے کہ کام آپ کا منتظر ہے۔",
+        "gn": "Ñemongeta guýpe oĩva línea noipapavéima omba’apóramo peteĩ tembiapo pytyvõrã nde raʼarõva: heʼi nde raʼarõha."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, an option in an Agent’s question can show a picture and what happens if you pick it. You can enlarge the picture without choosing, and the answer only goes when you choose **Send**.",
@@ -1563,6 +1615,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In **New → Quick question**, ask your AI without choosing an Agent. If you want, search the web and check the sources.",
+        "pt-BR": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "pt-PT": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "es": "En **Nuevo → Pregunta rápida**, pregúntale a tu IA sin elegir un Agente. Si quieres, busca en la web y revisa las fuentes.",
+        "es-AR": "En **Nuevo → Pregunta rápida**, preguntale a tu IA sin elegir un Agente. Si querés, buscá en la web y revisá las fuentes.",
+        "fr": "Dans **Nouveau → Question rapide**, posez votre question à votre IA sans choisir d’Agent. Si vous le voulez, recherchez sur le web et vérifiez les sources.",
+        "de": "Unter **Neu → Schnelle Frage** fragst du deine KI, ohne einen Agenten auszuwählen. Wenn du willst, suche im Web und prüfe die Quellen.",
+        "it": "In **Nuovo → Domanda rapida**, chiedi alla tua IA senza scegliere un Agente. Se vuoi, cerca sul web e controlla le fonti.",
+        "pl": "W **Nowy → Szybkie pytanie** zapytaj swoją AI bez wybierania Agenta. Jeśli chcesz, wyszukaj w sieci i sprawdź źródła.",
+        "ru": "В **Новый → Быстрый вопрос** спросите свой ИИ без выбора Агента. Если хотите, поищите в интернете и проверьте источники.",
+        "uk": "У **новий → Швидке запитання** спитайте свій ШІ без вибору Агента. За бажання пошукайте в мережі й перевірте джерела.",
+        "id": "Di **Baru → Pertanyaan cepat**, tanyakan kepada AI Anda tanpa memilih Agen. Jika mau, cari di web dan periksa sumbernya.",
+        "ja": "**新規 → クイック質問**で、Agentを選ばずにAIに質問できます。必要なら、ウェブを検索して情報源を確認できます。",
+        "ko": "**신규 → 빠른 질문**에서 Agent를 고르지 않고 AI에 질문할 수 있습니다. 원하면 웹을 검색하고 출처를 확인하세요.",
+        "zh-CN": "在**新 → 快速提问**中，无需选择 Agent 即可向你的 AI 提问。如果需要，可以搜索网页并查看来源。",
+        "zh-TW": "在**新 → 快速提問**中，無需選擇 Agent 即可向你的 AI 提問。如果需要，可以搜尋網頁並查看來源。",
+        "th": "ใน **ใหม่ → คำถามด่วน** ถาม AI ของคุณได้โดยไม่ต้องเลือก Agent หากต้องการ ค้นหาบนเว็บและตรวจสอบแหล่งที่มาได้",
+        "hi": "**नया → झटपट सवाल** में बिना कोई Agent चुने अपनी AI से पूछें। चाहें तो वेब पर खोजें और स्रोत देखें।",
+        "bn": "**নতুন → দ্রুত প্রশ্ন**-এ কোনো Agent না বেছেই আপনার AI-কে প্রশ্ন করুন। চাইলে ওয়েবে খুঁজে সূত্রগুলো দেখুন।",
+        "ur": "**نیا → فوری سوال** میں کوئی Agent چنے بغیر اپنے AI سے سوال کریں۔ اگر چاہیں تو ویب پر تلاش کریں اور ذرائع دیکھیں۔",
+        "gn": "**Ipyahúva → Porandu pya’e**-pe, peẽ nde AI-pe porandu Agente ndapoiporiha. Upéicha pejerure ramo, ehecha web-pe ha ehecha mba’épa oúva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In the Drive editor on the computer, the new Visual mode lets you edit task lists, lists and simple tables without writing Markdown.",
         "pt-BR": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
         "pt-PT": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
@@ -1818,6 +1896,32 @@
         "bn": "আপনি এই কম্পিউটারে আগে থেকেই **Claude Code** বা **Codex** ব্যবহার করলে, প্রথম স্ক্রিন ও নতুন কাজ এখন সেই কথোপকথনগুলোর একটি Mexerica-তে চালিয়ে যাওয়ার সুযোগ দেয়।",
         "ur": "اگر آپ اس کمپیوٹر پر پہلے سے **Claude Code** یا **Codex** استعمال کرتے ہیں تو پہلی اسکرین اور نیا کام اب ان میں سے کوئی گفتگو Mexerica میں جاری رکھنے کی پیشکش کرتے ہیں۔",
         "gn": "Reipurúma ramo **Claude Code** térã **Codex** ko computadora-pe, pe pantalla peteĩha ha tembiapo pyahu ko’ág̃a oikuave’ẽ remotenonde hag̃ua peteĩva umi ñemongeta Mexerica-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Conversations with Capy Captains now open faster, showing the recent messages sooner.",
+        "pt-BR": "As conversas com Capitães do Capy agora abrem mais rápido e mostram antes as mensagens recentes.",
+        "pt-PT": "As conversas com Capitães do Capy abrem agora mais depressa e mostram mais cedo as mensagens recentes.",
+        "es": "Las conversaciones con Capitanes de Capy ahora se abren más rápido y muestran antes los mensajes recientes.",
+        "es-AR": "Las conversaciones con Capitanes de Capy ahora se abren más rápido y muestran antes los mensajes recientes.",
+        "fr": "Les conversations avec les Capitaines Capy s’ouvrent désormais plus vite et affichent plus tôt les messages récents.",
+        "it": "Le conversazioni con i Capitani di Capy ora si aprono più velocemente e mostrano prima i messaggi recenti.",
+        "de": "Unterhaltungen mit Capy-Kapitänen öffnen sich jetzt schneller und zeigen die neuesten Nachrichten früher an.",
+        "pl": "Rozmowy z Kapitanami Capy otwierają się teraz szybciej i wcześniej pokazują najnowsze wiadomości.",
+        "ru": "Беседы с капитанами Capy теперь открываются быстрее и раньше показывают последние сообщения.",
+        "uk": "Розмови з капітанами Capy тепер відкриваються швидше й раніше показують останні повідомлення.",
+        "id": "Percakapan dengan Kapten Capy kini terbuka lebih cepat dan lebih segera menampilkan pesan terbaru.",
+        "ja": "Capy のキャプテンとの会話がより速く開き、最近のメッセージが早く表示されるようになりました。",
+        "ko": "Capy 캡틴과의 대화가 이제 더 빨리 열리고 최근 메시지가 더 일찍 표시됩니다.",
+        "zh-CN": "与 Capy 队长的对话现在打开得更快，能更早看到最近的消息。",
+        "zh-TW": "與 Capy 隊長的對話現在開啟得更快，能更早看到最近的訊息。",
+        "th": "การสนทนากับกัปตัน Capy เปิดได้เร็วขึ้นแล้ว และแสดงข้อความล่าสุดได้ไวขึ้น",
+        "hi": "Capy कैप्टनों के साथ बातचीत अब तेज़ी से खुलती है और हाल के संदेश जल्दी दिखाती है।",
+        "bn": "Capy ক্যাপ্টেনদের সঙ্গে কথোপকথন এখন আরও দ্রুত খোলে এবং সাম্প্রতিক বার্তাগুলো আগে দেখায়।",
+        "ur": "Capy کیپٹنز کے ساتھ گفتگو اب تیزی سے کھلتی ہے اور حالیہ پیغامات جلد دکھاتی ہے۔",
+        "gn": "Ñomongeta Capy Capitán-kuéra ndive ojepe’a pya’evéma ha ohechauka tenonderãvoi umi marandu ramoguáva."
       }
     },
     {

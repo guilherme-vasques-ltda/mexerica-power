@@ -7,12 +7,16 @@ import { bumpConversationActivity } from '@/lib/agent/db/read-state'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { accountLanguage } from '@/mexerica/push-copy'
 
-import { chromeModelRefused } from './model-refusal'
+import { chromeCopy } from './model-refusal'
 
 /** The Desktop knows the post by it (AgentPostNote.tsx), and offers the model list there. */
 export const REFUSAL_POST = 'chrome-model-'
 
-export async function postModelRefusal(channelId: string, agentId: string): Promise<void> {
+export async function postModelRefusal(
+  channelId: string,
+  agentId: string,
+  code: string,
+): Promise<void> {
   const [channel, agent] = await Promise.all([
     getConversationBySessionId(channelId),
     getConversationBySessionId(agentId),
@@ -32,7 +36,7 @@ export async function postModelRefusal(channelId: string, agentId: string): Prom
     { ...channel, teamId },
     {
       id,
-      text: chromeModelRefused(await accountLanguage(agent.userId)).message,
+      text: chromeCopy(code, await accountLanguage(agent.userId)),
       metadata: {
         version: 1,
         sender: { type: 'agent', id: agentId, displayName: agent.title || 'Mexerica agent' },

@@ -11,6 +11,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { getSessionResumeFence } from '@/mexerica/handoff-admission'
+import { trackHandedTurn } from '@/mexerica/work-executor/handed'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -103,7 +104,7 @@ export function observeSession(session: TeamSession): void {
     notifyLiveActivities(session.conversationId, { state: 'disconnected' })
     // A close after a retire finds the first attempt running; keep its outcome.
     if (session.reattaching) return
-    session.reattached = reattachAfterTransportLoss(session, transport)
+    session.reattached = trackHandedTurn(session, reattachAfterTransportLoss(session, transport))
     // A turn in flight continues once the session is back. Giving up ends it,
     // and so does a reattach that found the agent gone: no frame will come.
     const ended = session.reattached.then(

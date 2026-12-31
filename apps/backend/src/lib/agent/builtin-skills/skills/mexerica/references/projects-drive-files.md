@@ -117,7 +117,7 @@ On a compatible server with Wiki references enabled, ask whether the person mean
 
 ## Team Wiki in Settings
 
-When Drive is available, open **Drive → Wiki** on Desktop. The Settings search for **Team Wiki** opens the screen with the three tabs below.
+When Drive is available, open **Drive → Team Wiki** on Desktop. The Settings search for **Team Wiki** opens the screen with the three tabs below.
 
 - **Pages** searches published versions. Authorized Agents can use these as references.
 - **Documents** shows active team originals. Editors and administrators can start with **New page**, edit the team document and choose **Publish to Wiki**. Confirm the version. Team documents are shared with the team. Later edits reach the Wiki only after **Update Wiki**. Manage personal originals in Drive.
