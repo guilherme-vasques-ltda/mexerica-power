@@ -8154,7 +8154,7 @@
   "Only part of {name} could be read, so the list may be missing items.": "{name} konnte nur teilweise gelesen werden, daher können Einträge in der Liste fehlen.",
   "Only parts of the video were sent.": "Nur Teile des Videos wurden gesendet.",
   "Only paths that start with this one are allowed.": "Erlaubt sind nur Pfade, die mit diesem beginnen.",
-  "Only people added": "Nur Personen hinzugefügt",
+  "Only people added": "Nur hinzugefügte Personen",
   "Only people in the channel reply": "Nur wer im Kanal ist, antwortet",
   "Only people in the team can be allowed.": "Es können nur Personen aus dem Team zugelassen werden.",
   "Only people someone in the channel adds": "Nur wer von jemandem im Kanal hinzugefügt wird",
