@@ -32,7 +32,7 @@ export function deliverablesFilter(
   if (view === 'trash') return `${projectId}/deliverables/trash`
   if (!deliverableId) return `${projectId}/deliverables`
 
-  return `${projectId}/deliverables/${deliverableId}${view ? `/${view}` : ''}`
+  return [projectId, 'deliverables', deliverableId, ...(view ? [view] : [])].join('/')
 }
 
 /** The deliverables page an address under Projects asks for, when its ids are well formed. */

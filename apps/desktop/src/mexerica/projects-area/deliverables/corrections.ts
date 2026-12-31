@@ -54,7 +54,7 @@ function parseEvent(value: unknown): CorrectionEvent[] {
 
   return [
     {
-      action: event.action as CorrectionEvent['action'],
+      action: event.action!,
       revision: event.revision,
       by,
       at: typeof event.at === 'string' ? event.at : '',
