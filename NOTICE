@@ -689,6 +689,35 @@ Additional inherited files modified so the CLI's command is `mexerica`, with
 - apps/cli/src/shared.rs
 - apps/cli/src/update.rs
 
+Inherited files modified so a sign-in is dated by when it was checked, adapted
+from later Nuphos changes:
+
+- apps/backend/src/lib/agent/devices/join-tokens.ts
+- apps/backend/src/lib/agent/devices/store.ts
+- apps/backend/src/lib/identity/auth.ts
+- apps/backend/src/lib/identity/cli-tokens.ts
+- apps/backend/src/lib/identity/device-login.ts
+- apps/backend/src/lib/identity/mfa-challenge.ts
+- apps/backend/src/lib/identity/mfa-passkeys.test.ts
+- apps/backend/src/lib/identity/mfa.test.ts
+- apps/backend/src/lib/identity/password.ts
+- apps/backend/src/lib/identity/request-variables.ts
+- apps/backend/src/lib/identity/sessions.ts
+- apps/backend/src/lib/identity/sign-out-everywhere.mongo.test.ts
+- apps/backend/src/lib/identity/start-session.ts
+- apps/backend/src/lib/native-auth.test.ts
+- apps/backend/src/lib/native-auth.ts
+- apps/backend/src/middleware/auth/core.ts
+- apps/backend/src/routes/agent/routes-devices.ts
+- apps/backend/src/routes/auth-mfa.ts
+- apps/backend/src/routes/auth-native.test.ts
+- apps/backend/src/routes/auth-social.test.ts
+- apps/backend/src/routes/auth-social.ts
+- apps/backend/src/routes/auth.ts
+- apps/backend/src/routes/cli-auth.ts
+- apps/backend/src/routes/device-approval.ts
+- apps/backend/src/routes/oauth/authorize.ts
+
 Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md

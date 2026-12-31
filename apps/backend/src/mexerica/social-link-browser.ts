@@ -1,6 +1,6 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById } from '@/lib/identity/auth'
+import { getNuphosUserById, signInTime } from '@/lib/identity/auth'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { issueSession } from '@/lib/identity/start-session'
@@ -32,7 +32,7 @@ import {
 } from '@/mexerica/social-link-page'
 
 import type { SocialProvider } from '@/lib/identity/social'
-import type { NuphosUser } from '@/lib/identity'
+import type { SignIn } from '@/lib/identity/start-session'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
 import type { SecondFactor } from '@/mexerica/external-mcp/pages'
 import type { NativeConfirmationFlow } from '@/mexerica/social-link-handoff'
@@ -116,13 +116,14 @@ export async function confirmSocialLink(c: Context) {
   const code = typeof body.code === 'string' ? body.code.trim() : ''
 
   try {
+    const signedInAt = signInTime()
     const userId = await finishSocialLinkConfirmation(pending, code)
 
     if (pending.handle && delivery)
       return await deliverNative(
         c,
         pending.handle,
-        userId,
+        { userId, signedInAt },
         delivery,
         pending.signedIn ? 'social-link' : 'sign-in',
       )
@@ -131,7 +132,7 @@ export async function confirmSocialLink(c: Context) {
 
     if (!user) return c.html(socialLinkPage(lang, 'restart'), 400)
 
-    return await finishSignIn(c, user, pending, delivery, true)
+    return await finishSignIn(c, { user, signedInAt }, pending, delivery, true)
   } catch (error) {
     if (error instanceof AppError && error.code === 'otp_invalid')
       return c.html(socialLinkPage(lang, 'invalid'), 400)
@@ -147,12 +148,12 @@ export async function confirmSocialLink(c: Context) {
 async function deliverNative(
   c: Context,
   handle: string,
-  userId: string,
+  { userId, signedInAt }: { userId: string; signedInAt: Date },
   delivery: NativeDeliveryTarget,
   flow?: NativeConfirmationFlow,
 ) {
   const purpose = flow === 'social-link' ? flow : undefined
-  const completed = await completeNativeSession(handle, userId, purpose)
+  const completed = await completeNativeSession(handle, userId, signedInAt, purpose)
 
   if (!completed) throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
   if (flow) {
@@ -178,20 +179,23 @@ function redirectToNative(c: Context, delivery: NativeDeliveryTarget, code: stri
 
 export async function finishSignIn(
   c: Context,
-  user: NuphosUser,
+  signIn: SignIn,
   attempt: { handle?: string; next?: string },
   delivery: NativeDeliveryTarget | null,
   linked = false,
 ) {
-  if (attempt.handle && delivery) return deliverNative(c, attempt.handle, user.id, delivery)
+  const { user, signedInAt } = signIn
+
+  if (attempt.handle && delivery)
+    return deliverNative(c, attempt.handle, { userId: user.id, signedInAt }, delivery)
   if (await isMfaEnabled(user.id))
     return askSecondFactor(
       c,
-      { mfaToken: await createMfaChallenge(user.id), next: attempt.next, linked },
+      { mfaToken: await createMfaChallenge(user.id, false, signedInAt), next: attempt.next, linked },
       401,
     )
 
-  return openBrowserSession(c, user, attempt.next, linked)
+  return openBrowserSession(c, signIn, attempt.next, linked)
 }
 
 /** Asks for the second factor, still saying which app the sign-in is for. */
@@ -204,11 +208,11 @@ export async function askSecondFactor(c: Context, step: SecondFactor, status: 40
 /** Signs the browser in, once every factor the account requires has passed. */
 export async function openBrowserSession(
   c: Context,
-  user: NuphosUser,
+  signIn: SignIn,
   next?: string,
   linked = false,
 ) {
-  const session = await issueSession(c, user)
+  const session = await issueSession(c, signIn)
 
   setCookie(c, '__Host-nuphos-social', session.token, {
     httpOnly: true,

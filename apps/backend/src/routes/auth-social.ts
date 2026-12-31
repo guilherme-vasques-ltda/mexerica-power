@@ -5,7 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { AppError } from '@/lib/errors'
 import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
-import { authenticateSession } from '@/lib/identity/auth'
+import { authenticateSession, signInTime } from '@/lib/identity/auth'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { config } from '@/config'
 import {
@@ -206,6 +206,8 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
 
   if (attempt.handle && !delivery)
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  const signedInAt = signInTime()
+
   try {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new AppError(401, SIGN_IN_CANCELLED, 'Provider sign-in was cancelled')
@@ -248,7 +250,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     }
     await recordSignupSource(identity.user, provider, attempt.firstTouch)
 
-    return await finishSignIn(c, identity.user, attempt, delivery)
+    return await finishSignIn(c, { user: identity.user, signedInAt }, attempt, delivery)
   } catch (error) {
     const told = error instanceof AppError && TOLD_CODES.has(error.code) ? error.code : null
 

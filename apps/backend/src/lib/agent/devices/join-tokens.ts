@@ -56,7 +56,7 @@ const secret = (prefix: string) => `${prefix}${randomBytes(32).toString('base64u
 
 export async function issueDeviceJoinToken(
   userId: string,
-  options: { label?: string; expiresInSec?: number; deviceId?: string; stock?: true },
+  options: { label?: string; expiresInSec?: number; deviceId?: string; stock?: true; signedInAt?: Date },
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = secret(DEVICE_JOIN_TOKEN_PREFIX)
   const now = new Date()
@@ -70,7 +70,7 @@ export async function issueDeviceJoinToken(
     ...(options.label ? { label: options.label } : {}),
     ...(options.deviceId ? { deviceId: options.deviceId } : {}),
     ...(options.stock ? { stock: true as const } : {}),
-    createdAt: now,
+    createdAt: options.signedInAt ?? now,
     expiresAt,
   })
 
@@ -126,7 +126,7 @@ export async function redeemDeviceJoinToken(
       ...(device.model ? { model: device.model } : {}),
       allowLocalExec: true,
     },
-    credentialHash,
+    { credentialHash, credentialIssuedAt: used.createdAt },
   )
 
   return { userId: used.userId, deviceId, credential }
