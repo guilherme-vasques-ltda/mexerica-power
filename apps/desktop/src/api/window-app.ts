@@ -41,6 +41,7 @@ import type {
 } from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { UnsavedTextWindowApi } from '../mexerica/unsaved-text/kept'
 import type { ReturnReminderApi } from '../../shared/mexerica/return-reminder'
 import type { SocialOption } from '../types/app-misc.ts'
 import type {
@@ -63,6 +64,7 @@ export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
 export type WindowAppApi = MexericaWindowApi &
   ReturnReminderApi &
+  UnsavedTextWindowApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
     authUpdateProfile(input: ProfileUpdate): Promise<UserInfo>

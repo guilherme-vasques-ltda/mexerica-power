@@ -231,3 +231,31 @@ test('a recent sub-task at rest with no record is listed as unconfirmed, not cou
     ['unconfirmed'],
   )
 })
+
+test('a sub-task waiting for you is not counted as running', () => {
+  const question = { id: 'q', status: 'open', askedAt: new Date(NOW).toISOString() } as never
+  const summaryOf = (ids: string[], running: string[] = []) => {
+    const model = buildBackgroundWorkModel({
+      sessionId: 'parent-1',
+      conversations: [
+        [...ids, ...running].map((sessionId) =>
+          makeConversation({
+            sessionId,
+            ...(ids.includes(sessionId) ? { inputRequests: [question] } : {}),
+          }),
+        ),
+      ],
+      runtimeStates: new Map(running.map((id) => [id, makeRuntime({ state: 'active' })])),
+      commands: [],
+      now: NOW,
+    })
+
+    assert.equal(model.hasActive, true)
+
+    return formatBackgroundSummary(model.activeCount, model.doneCount, model.waitingCount)
+  }
+
+  assert.equal(summaryOf(['a']), 'Waiting for you')
+  assert.equal(summaryOf(['a', 'b'], ['c']), '1 running · Waiting for you (2)')
+  assert.equal(formatBackgroundSummary(2, 1, 1), '1 running · Waiting for you · 1 done')
+})

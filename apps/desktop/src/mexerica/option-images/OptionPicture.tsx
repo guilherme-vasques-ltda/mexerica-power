@@ -7,6 +7,8 @@ import { CardConversationContext } from '../../components/agent/panel/connectCar
 import { ImageLightbox } from '../../components/agent/panel/ImageLightbox'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { PrivateMedia, PrivateMediaToggle } from '../broadcast-mode/PrivateMedia'
+import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { useDrawnNearScreen } from '../turn-changes/useDrawnNearScreen'
@@ -34,6 +36,7 @@ export function OptionPicture({
   const { teamId = '', sessionId = '' } = conversation ?? {}
   const { groupId, fileId, contentType, alt, crop } = image
   const { drawn, ref } = useDrawnNearScreen(false)
+  const covered = usePrivateMediaCovered(fileId)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string>()
@@ -113,12 +116,18 @@ export function OptionPicture({
         />
       ) : failed ? (
         <span dir="auto" className="line-clamp-4 px-1.5 text-center text-[11px] text-tertiary">
-          {alt}
+          {covered ? null : alt}
         </span>
       ) : (
         <ImageIcon aria-hidden className="size-5 text-secondary" />
       )}
     </span>
+  )
+  // The thumbnail sits in the button that picks the option, so its control goes beside it.
+  const hidable = (
+    <PrivateMedia itemKey={fileId} toggle={false} inert={false} className="flex shrink-0">
+      {thumbnail}
+    </PrivateMedia>
   )
   const side = failed
     ? {
@@ -137,7 +146,12 @@ export function OptionPicture({
 
   return (
     <div className="@container flex min-w-0 items-center gap-1.5">
-      <div className="min-w-0 flex-1">{children(thumbnail)}</div>
+      <div className="min-w-0 flex-1">{children(hidable)}</div>
+      <PrivateMediaToggle
+        itemKey={fileId}
+        coverClassName="static h-8 min-h-0 w-8 min-w-0 shrink-0"
+        revealedClassName="static shrink-0"
+      />
       <Button
         ref={trigger}
         type="button"
@@ -153,7 +167,7 @@ export function OptionPicture({
       </Button>
       {shown && (
         <ImageLightbox
-          images={[{ fileName: alt, url: shown }]}
+          images={[{ id: fileId, fileName: alt, url: shown }]}
           index={open ? 0 : null}
           onIndexChange={(index) => {
             if (index === null) close()

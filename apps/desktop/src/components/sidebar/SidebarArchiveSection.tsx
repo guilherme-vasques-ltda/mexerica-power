@@ -20,7 +20,7 @@ type Props = {
   archive: SidebarArchive
 }
 
-/** The archived list over the bottom of the pages, while the Settings menu has it open. */
+/** The archived list over the bottom of the pages, while a page's Archived button has it open. */
 export function SidebarArchiveSection({ listProps, row, archive }: Props) {
   if (!archive.available) return null
 
