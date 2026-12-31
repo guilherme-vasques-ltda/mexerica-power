@@ -9,13 +9,13 @@ import { projectNotesQuery, useProjectNotesEnabled } from '../../projects/querie
 import { formatShortDay } from './when'
 import { WikiBar } from './WikiBar'
 
-import type { ServerProject } from '../../projects/contract'
+import type { ProjectNote, ServerProject } from '../../projects/contract'
 
 export function WikiNotes({
   teamId,
   userId,
   project,
-  onOpenExistingWiki,
+  onOpenNote,
   onMap,
   onOpenChanges,
   onOpenSettings,
@@ -24,7 +24,7 @@ export function WikiNotes({
   teamId: string
   userId: string
   project: Pick<ServerProject, 'id'>
-  onOpenExistingWiki: () => void
+  onOpenNote: (note?: ProjectNote) => void
   onMap: () => void
   onOpenChanges: (pageId?: string) => void
   onOpenSettings: () => void
@@ -80,7 +80,7 @@ export function WikiNotes({
                 <li key={note.id}>
                   <button
                     type="button"
-                    onClick={onOpenExistingWiki}
+                    onClick={() => onOpenNote(note)}
                     className="flex w-[calc(100%+16px)] -mx-2 items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
                   >
                     <span className="min-w-0 flex-1 text-primary">{note.text}</span>

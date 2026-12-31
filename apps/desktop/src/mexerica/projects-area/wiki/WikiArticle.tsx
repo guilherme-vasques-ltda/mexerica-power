@@ -20,8 +20,10 @@ import { RelationLine } from './WikiGlyphs'
 import { WikiSources } from './WikiSources'
 
 import type { WikiBlock, WikiPage } from '../../../../shared/mexerica/project-wiki.ts'
-import type { BlockEdit } from './WikiBlockView'
+import type { ProjectNote, ServerProject } from '../../projects/contract'
+import type { AreaTask } from '../model'
 import type { RelationKind } from './book'
+import type { BlockEdit } from './WikiBlockView'
 
 export type SuggestionActions = {
   open: Record<string, boolean>
@@ -33,11 +35,12 @@ export type SuggestionActions = {
 
 export function WikiArticle({
   teamId,
-  projectId,
-  projectName,
+  project,
   page,
   pages,
   blocks,
+  notes,
+  tasks,
   whenText,
   activePart,
   editFor,
@@ -47,15 +50,17 @@ export function WikiArticle({
   onOpenMap,
   onOpenNuphosLink,
   onOpenConversation,
+  onOpenNote,
   onStartEdit,
   onCopyPart,
 }: {
   teamId: string
-  projectId: string
-  projectName: string
+  project: ServerProject
   page: WikiPage
   pages: WikiPage[]
   blocks: WikiBlock[]
+  notes: ProjectNote[]
+  tasks: AreaTask[]
   whenText: string
   activePart?: string
   editFor?: (block: WikiBlock) => BlockEdit | undefined
@@ -65,6 +70,7 @@ export function WikiArticle({
   onOpenMap: (pageId: string) => void
   onOpenNuphosLink?: (href: string, beside?: boolean) => boolean
   onOpenConversation?: (sessionId: string) => void
+  onOpenNote: (note?: ProjectNote) => void
   onStartEdit?: (block: WikiBlock) => void
   onCopyPart?: (block: WikiBlock) => void
 }) {
@@ -124,7 +130,7 @@ export function WikiArticle({
             page={page}
             pages={pages}
             teamId={teamId}
-            projectId={projectId}
+            projectId={project.id}
             byName={block.by === 'ai' ? undefined : byName(block.by)}
             edit={editFor?.(block)}
             suggestionOpen={Boolean(suggestion?.open[block.id])}
@@ -162,9 +168,13 @@ export function WikiArticle({
           </section>
         )}
         <WikiSources
+          teamId={teamId}
+          project={project}
           page={page}
           blocks={parts}
-          projectName={projectName}
+          notes={notes}
+          tasks={tasks}
+          onOpenNote={onOpenNote}
           onOpenConversation={onOpenConversation}
         />
         <nav aria-label={t('Previous and next page')} className="mt-9 grid grid-cols-2 gap-3">

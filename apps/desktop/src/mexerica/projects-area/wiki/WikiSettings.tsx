@@ -9,13 +9,13 @@ import { toast } from '../../../components/ui/toast'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
-import { useRuntimeInstancesQuery } from '../../../lib/query/runtime'
 import { agentDisplayName } from '../../../views/settings/agentPresentation'
 import { ProjectBridgeError } from '../project-bridge.ts'
 
 import { openProjectWiki } from './address'
 import { saveWikiSettings } from './client'
 import { useProjectWikiPagesEnabled, useWikiData, wikiKeys } from './queries'
+import { useWikiWriters } from './writers'
 
 import type { WikiAnswer, WikiSettingsInput } from '../../../../shared/mexerica/project-wiki.ts'
 import type { RuntimeInstance } from '../../../types/runtime'
@@ -57,7 +57,7 @@ export function WikiSettings({ teamId, projectId }: { teamId: string; projectId:
   const userId = useCurrentUser()?.id ?? ''
   const enabled = useProjectWikiPagesEnabled(teamId)
   const { page } = useWikiData(teamId, userId, projectId)
-  const runtimes = useRuntimeInstancesQuery(teamId)
+  const own = useWikiWriters(teamId, userId)
   const save = useMutation(
     {
       mutationFn: (settings: WikiSettingsInput) => saveWikiSettings(teamId, projectId, settings),
@@ -78,13 +78,6 @@ export function WikiSettings({ teamId, projectId }: { teamId: string; projectId:
         {t('Could not load the Wiki.')}
       </p>
     ) : null
-  const own = (runtimes.data ?? []).filter(
-    (runtime) =>
-      runtime.kind === 'local' &&
-      runtime.status === 'active' &&
-      runtime.local?.ownerUserId === userId &&
-      !runtime.local.shared,
-  )
   const currentRuntime = own.find((runtime) => runtime.id === wiki.auto.runtimeId)
   const currentDevice = currentRuntime ? deviceIdOf(currentRuntime) : ''
   const onDevice = own.filter((runtime) => deviceIdOf(runtime) === currentDevice)
@@ -139,20 +132,17 @@ export function WikiSettings({ teamId, projectId }: { teamId: string; projectId:
   }
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-6 pt-7 pb-12">
-      <h1 className="text-[22px] leading-[1.25] font-bold tracking-[-0.01em] text-primary">
-        {t('Wiki')}
-      </h1>
-      <p className="mt-1 mb-4 text-[15px] leading-[1.5] text-secondary">
+    <div>
+      <p className="mb-4 text-[15px] leading-[1.5] text-secondary">
         {t('It explains the project in chapters and keeps itself up to date.')}
       </p>
       <Button size="sm" onClick={() => openProjectWiki(teamId, projectId)}>
         <BookOpen aria-hidden className="size-4" />
         {t('Open Wiki')}
       </Button>
-      <h2 className="mt-8 mb-1 text-[15px] leading-[1.3] font-semibold text-primary">
+      <h3 className="mt-8 mb-1 text-[15px] leading-[1.3] font-semibold text-primary">
         {t('Automatic updates')}
-      </h2>
+      </h3>
       <Row
         title={t('Keep it up to date')}
         hint={t('When the main version changes, a task finishes or a decision is made.')}

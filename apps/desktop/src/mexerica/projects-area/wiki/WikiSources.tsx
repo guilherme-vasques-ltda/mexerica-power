@@ -1,146 +1,110 @@
-// "Where it came from": the pieces of the project a page reads.
+// "Where it came from": the files, notes, documents and Trabalhos a page was written from, each
+// opening where it lives.
+import { useQuery } from '@tanstack/react-query'
+
 import { Button } from '../../../components/ui/button'
-import { toast } from '../../../components/ui/toast'
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
+import { queryClient } from '../../../lib/query/client'
+import { openDeliverablesPage } from '../deliverables/navigation'
+import { deliverablesListQuery } from '../deliverables/queries'
+import { stateLabel } from '../model'
+
+import { fileUrl } from './address'
 
 import type { WikiBlock, WikiPage, WikiSource } from '../../../../shared/mexerica/project-wiki.ts'
+import type { ProjectNote, ServerProject } from '../../projects/contract'
+import type { AreaTask } from '../model'
 
-type Group = {
-  kind: WikiSource['kind']
-  label: string
-  items: { key: string; label: string; mono?: boolean; source: WikiSource }[]
-}
+type Item = { key: string; label: string; state?: string; path?: boolean; open?: () => void }
 
-const kindKey = (source: WikiSource) => {
-  if (source.kind === 'repo') return `repo:${source.repo}:${source.paths.join('|')}`
-  if (source.kind === 'note') return `note:${source.id}`
-  if (source.kind === 'deliverable') return `deliverable:${source.id}`
-  if (source.kind === 'work') return `work:${source.sessionId}`
-
-  return 'project'
-}
+const from = <Kind extends WikiSource['kind']>(sources: WikiSource[], kind: Kind) =>
+  sources.filter((source): source is Extract<WikiSource, { kind: Kind }> => source.kind === kind)
 
 export function WikiSources({
+  teamId,
+  project,
   page,
   blocks,
-  projectName,
+  notes,
+  tasks,
+  onOpenNote,
   onOpenConversation,
 }: {
+  teamId: string
+  project: Pick<ServerProject, 'id' | 'name' | 'repos'>
   page: WikiPage
   blocks: WikiBlock[]
-  projectName?: string
+  notes: ProjectNote[]
+  tasks: AreaTask[]
+  onOpenNote: (note?: ProjectNote) => void
   onOpenConversation?: (sessionId: string) => void
 }) {
-  const all = [...page.sources, ...blocks.flatMap((block) => block.sources)]
-  const seen = new Set<string>()
-  const unique = all.filter((source) => {
-    const key = kindKey(source)
-
-    if (seen.has(key)) return false
-    seen.add(key)
-
-    return true
-  })
-
-  if (unique.length === 0) return null
-
-  const paths = unique.filter(
-    (source): source is Extract<WikiSource, { kind: 'repo' }> => source.kind === 'repo',
+  const userId = useCurrentUser()?.id ?? ''
+  const sources = [page, ...blocks].flatMap((row) => row.sources)
+  const documents = from(sources, 'deliverable')
+  const { data: known = [] } = useQuery(
+    {
+      ...deliverablesListQuery(teamId, userId, project.id),
+      enabled: Boolean(userId) && documents.length > 0,
+    },
+    queryClient,
   )
-  const pathCount = paths.reduce((sum, source) => sum + Math.max(1, source.paths.length), 0)
-  const groups: Group[] = []
-
-  if (paths.length) {
-    const seenFiles = new Set<string>()
-    const files = paths
-      .flatMap((source) =>
-        source.paths.length
-          ? source.paths.map((path) => ({
-              key: `${source.repo}:${path}`,
-              label: path,
-              mono: true,
-              source,
-            }))
-          : [{ key: source.repo, label: source.repo, mono: true, source }],
-      )
-      .filter((item) => {
-        if (seenFiles.has(item.key)) return false
-        seenFiles.add(item.key)
-
-        return true
-      })
-
-    groups.push({
-      kind: 'repo',
-      label: pathCount > 1 ? t('Files') : t('File'),
-      items: files,
-    })
-  }
-  const project = unique.find((source) => source.kind === 'project')
-
-  if (project)
-    groups.push({
-      kind: 'project',
-      label: t('Project'),
-      items: [{ key: 'project', label: projectName ?? t('Project'), source: project }],
-    })
-  const notes = unique.filter(
-    (source): source is Extract<WikiSource, { kind: 'note' }> => source.kind === 'note',
+  const files = from(sources, 'repo').flatMap(({ repo, paths }): Item[] =>
+    (paths.length ? paths : ['']).map((path) => ({
+      key: `${repo}:${path}`,
+      label: path || repo,
+      path: true,
+      open: () => void window.api?.appOpenExternal?.(fileUrl(project, repo, path)),
+    })),
   )
-
-  if (notes.length)
-    groups.push({
-      kind: 'note',
+  const groups: { label: string; items: Item[] }[] = [
+    {
       label: t('Decisions and notes'),
-      items: notes.map((source) => ({
-        key: source.id,
-        label: t('Decision or note'),
-        source,
-      })),
-    })
-  const works = unique.filter(
-    (source): source is Extract<WikiSource, { kind: 'work' }> => source.kind === 'work',
-  )
+      items: from(sources, 'note').map(({ id }) => {
+        const note = notes.find((row) => row.id === id)
 
-  if (works.length)
-    groups.push({
-      kind: 'work',
+        return {
+          key: id,
+          label: note?.text.split('\n')[0] ?? t('Decision or note'),
+          open: () => onOpenNote(note),
+        }
+      }),
+    },
+    {
       label: t('Tasks'),
-      items: works.map((source) => ({
-        key: source.sessionId,
-        label: t('Task'),
-        source,
-      })),
-    })
-  const docs = unique.filter(
-    (source): source is Extract<WikiSource, { kind: 'deliverable' }> =>
-      source.kind === 'deliverable',
-  )
+      items: from(sources, 'work').map(({ sessionId }) => {
+        const task = tasks.find((row) => row.sessionId === sessionId)
 
-  if (docs.length)
-    groups.push({
-      kind: 'deliverable',
+        return {
+          key: sessionId,
+          label: task?.title ?? t('Task'),
+          ...(task ? { state: stateLabel(task.state) } : {}),
+          open: () => onOpenConversation?.(sessionId),
+        }
+      }),
+    },
+    {
       label: t('Documents'),
-      items: docs.map((source) => ({
-        key: source.id,
-        label: t('Document'),
-        source,
+      items: documents.map(({ id }) => ({
+        key: id,
+        label: known.find((row) => row.id === id)?.title ?? t('Document'),
+        open: () => openDeliverablesPage(teamId, project.id, id),
       })),
-    })
+    },
+    {
+      label: t('Project'),
+      items: from(sources, 'project').map(() => ({ key: 'project', label: project.name })),
+    },
+    { label: files.length > 1 ? t('Files') : t('File'), items: files },
+  ]
+    .map((group) => ({
+      ...group,
+      items: [...new Map(group.items.map((item) => [item.key, item])).values()],
+    }))
+    .filter((group) => group.items.length > 0)
 
-  const open = (source: WikiSource) => {
-    if (source.kind === 'work' && onOpenConversation) {
-      onOpenConversation(source.sessionId)
-
-      return
-    }
-    if (source.kind === 'note') toast.info(t('The decision opens in Decisions and notes.'))
-    else if (source.kind === 'work') toast.info(t('The task opens in its conversation.'))
-    else if (source.kind === 'deliverable')
-      toast.info(t('The document opens in the project Library.'))
-    else if (source.kind === 'repo')
-      toast.info(t('The file opens on GitHub, in the version that was read.'))
-  }
+  if (groups.length === 0) return null
 
   return (
     <section className="mt-10 border-t border-line-control pt-5">
@@ -149,22 +113,29 @@ export function WikiSources({
       </h2>
       <dl className="mt-2 grid grid-cols-[92px_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
         {groups.map((group) => (
-          <div key={group.kind} className="contents">
+          <div key={group.label} className="contents">
             <dt className="pt-0.5 text-secondary">{group.label}</dt>
             <dd className="m-0 flex min-w-0 flex-wrap gap-x-1 gap-y-0.5">
-              {group.items.map((item) => (
-                <Button
-                  key={item.key}
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => open(item.source)}
-                  className={`h-auto max-w-full justify-start rounded-md px-1.5 py-0.5 text-[13px] leading-[1.5] font-normal whitespace-normal hover:text-link ${
-                    item.mono ? 'font-mono text-[12px] break-words' : ''
-                  }`}
-                >
-                  {item.label}
-                </Button>
-              ))}
+              {group.items.map((item) =>
+                item.open ? (
+                  <Button
+                    key={item.key}
+                    size="xs"
+                    variant="ghost"
+                    onClick={item.open}
+                    className={`h-auto max-w-full justify-start rounded-md px-1.5 py-0.5 text-start text-[13px] leading-[1.5] font-normal whitespace-normal hover:text-link ${
+                      item.path ? 'font-mono text-[12px] break-all' : ''
+                    }`}
+                  >
+                    {item.label}
+                    {item.state && <span className="text-tertiary"> · {item.state}</span>}
+                  </Button>
+                ) : (
+                  <span key={item.key} className="px-1.5 py-0.5 leading-[1.5]">
+                    {item.label}
+                  </span>
+                ),
+              )}
             </dd>
           </div>
         ))}

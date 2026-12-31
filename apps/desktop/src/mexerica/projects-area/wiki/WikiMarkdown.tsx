@@ -60,7 +60,7 @@ export function WikiMarkdown({
 
   return (
     <div className={clsx('wiki-md', className)}>
-      <MessageResponse disableRawHtml teamId={teamId} onLinkClick={onLinkClick}>
+      <MessageResponse disableRawHtml bareDiagrams teamId={teamId} onLinkClick={onLinkClick}>
         {markdown}
       </MessageResponse>
     </div>

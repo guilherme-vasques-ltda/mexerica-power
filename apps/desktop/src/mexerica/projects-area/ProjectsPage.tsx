@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the Wiki book route adds its lines before the groups page */
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -25,7 +25,6 @@ import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
 import { ownsProjectBot, projectGroupsFilter, projectPlaceOf } from './home/address'
 import { ProjectHome } from './home/ProjectHome'
-import { useWorkListMemory } from './home/work-list-memory'
 import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectDecisionSource } from './ProjectDecisionSource'
@@ -93,20 +92,7 @@ function ProjectsArea({
   const hasBot = useProjectBotEnabled(teamId)
   const keepsWiki = useProjectWikiPagesEnabled(teamId)
   const catalog = useProjectCatalog(teamId)
-  const { projects, complete } = catalog
-  const workLists = useWorkListMemory()
-
-  useLayoutEffect(() => {
-    if (complete && hasBot)
-      workLists?.keepVisible(
-        teamId,
-        new Set(
-          projects
-            .filter((project) => project.visibility === 'private' && project.createdBy === userId)
-            .map((project) => project.id),
-        ),
-      )
-  }, [complete, hasBot, projects, teamId, userId, workLists])
+  const { projects } = catalog
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
@@ -215,27 +201,43 @@ function ProjectsArea({
 
   if (wikiPlace)
     return (
-      <ProjectWikiScreen
-        key={`${userId ?? ''}:${teamId}:${project.id}`}
-        teamId={teamId}
-        userId={userId ?? ''}
-        project={project}
-        place={wikiPlace}
-        tasks={tasksOf(project.id)}
-        host={chatHost}
-        onOpenConversation={onOpenConversation}
-        onLeave={() => onFilterChange(project.id)}
-        onOpenSettings={() => openProjectPage(teamId, project.id)}
-        onOpenExistingWiki={() => onFilterChange(`${project.id}/context/wiki`)}
-        onAsk={
-          ownsBot
-            ? (prefix) => {
-                setWikiPrompt({ text: prefix, nonce: nextWikiPromptNonce() })
-                onFilterChange(project.id)
-              }
-            : undefined
-        }
-      />
+      <>
+        <ProjectWikiScreen
+          key={`${userId ?? ''}:${teamId}:${project.id}`}
+          teamId={teamId}
+          userId={userId ?? ''}
+          project={project}
+          place={wikiPlace}
+          tasks={tasksOf(project.id)}
+          host={chatHost}
+          onOpenConversation={onOpenConversation}
+          onOpenTask={(task) => (task.sessionId ? onOpenConversation(task.sessionId) : act(task))}
+          onLeave={() => onFilterChange(project.id)}
+          onOpenSettings={() =>
+            ownsBot
+              ? onFilterChange(`${project.id}/context/wiki`)
+              : openProjectPage(teamId, project.id)
+          }
+          onOpenNote={(note) =>
+            onFilterChange(
+              note?.kind === 'decision' && note.structured
+                ? `${project.id}/wiki/${note.id}`
+                : ownsBot
+                  ? `${project.id}/context/wiki`
+                  : `${project.id}/wiki`,
+            )
+          }
+          onAsk={
+            ownsBot
+              ? (prefix) => {
+                  setWikiPrompt({ text: prefix, nonce: nextWikiPromptNonce() })
+                  onFilterChange(project.id)
+                }
+              : undefined
+          }
+        />
+        {detail}
+      </>
     )
 
   const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
@@ -255,7 +257,6 @@ function ProjectsArea({
           place={place}
           tasks={tasksOf(project.id)}
           tasksSettled={native.settled && external.settled}
-          now={now}
           host={chatHost}
           onNavigate={onFilterChange}
           onOpenConversation={onOpenConversation}
@@ -264,7 +265,7 @@ function ProjectsArea({
           onPromptConsumed={() => setWikiPrompt(null)}
           actions={
             talkTo && (
-              <Button size="sm" variant="ghost" onClick={() => setChat({ draft: '' })}>
+              <Button size="sm" variant="secondary" onClick={() => setChat({ draft: '' })}>
                 {t('Talk to the captain')}
               </Button>
             )

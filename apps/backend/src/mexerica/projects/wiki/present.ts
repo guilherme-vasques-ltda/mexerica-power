@@ -9,7 +9,7 @@ import { usedToday } from './store'
 
 import type { ProjectDoc } from '../schema'
 import type { ProjectActor } from '../service'
-import type { WikiBlock, WikiDoc, WikiPage } from './schema'
+import type { WikiBlock, WikiDoc, WikiOutdated, WikiPage } from './schema'
 import type { WikiVersionHead } from './store'
 
 const pageView = ({ changedAt, ...page }: WikiPage) => ({
@@ -17,9 +17,14 @@ const pageView = ({ changedAt, ...page }: WikiPage) => ({
   changedAt: changedAt.toISOString(),
 })
 
+const outdatedView = ({ at, sources: _sources, ...outdated }: WikiOutdated) => ({
+  ...outdated,
+  at: at.toISOString(),
+})
+
 export const blockView = ({ outdated, ...block }: WikiBlock) => ({
   ...block,
-  ...(outdated ? { outdated: { ...outdated, at: outdated.at.toISOString() } } : {}),
+  ...(outdated ? { outdated: outdatedView(outdated) } : {}),
 })
 
 export async function wikiView(

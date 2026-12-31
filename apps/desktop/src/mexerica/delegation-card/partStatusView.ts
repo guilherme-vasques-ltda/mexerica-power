@@ -9,7 +9,6 @@ import type { PartStatus } from './delegation'
 export const PART_STATUSES = {
   ...STATUSES,
   queued: { Icon: Clock, tone: 'text-tertiary', label: () => t('Queued') },
-  stopped: { Icon: Ban, tone: 'text-tertiary', label: () => t('Stopped') },
   skipped: { Icon: Ban, tone: 'text-tertiary', label: () => t('Skipped') },
 }
 

@@ -59,7 +59,7 @@ export function App() {
 
   if (estado === 'config')
     return (
-      <div className="min-h-screen bg-surface-sheet">
+      <div className="min-h-screen bg-surface-sheet px-6 py-7">
         <WikiSettings teamId={TEAM} projectId={P} />
       </div>
     )
@@ -72,9 +72,10 @@ export function App() {
       place={place}
       tasks={tasks}
       onOpenConversation={() => {}}
+      onOpenTask={() => {}}
       onLeave={() => {}}
       onOpenSettings={() => {}}
-      onOpenExistingWiki={() => {}}
+      onOpenNote={() => {}}
       onAsk={() => {}}
     />
   )

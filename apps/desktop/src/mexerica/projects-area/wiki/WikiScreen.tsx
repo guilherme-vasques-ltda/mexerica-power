@@ -2,6 +2,7 @@
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 
+import { openingOf } from './book-text'
 import { isAccessError } from './errors'
 import { useWikiScreen } from './useWikiScreen'
 import { WikiBar } from './WikiBar'
@@ -17,7 +18,7 @@ import { WikiRead } from './WikiRead'
 import { WikiScreenIndex } from './WikiScreenIndex'
 import { WikiSkeleton } from './WikiSkeleton'
 
-import type { ServerProject } from '../../projects/contract'
+import type { ProjectNote, ServerProject } from '../../projects/contract'
 import type { ProjectChatHost } from '../home/Chat'
 import type { AreaTask } from '../model'
 import type { WikiPlace } from './address'
@@ -31,9 +32,11 @@ export type ProjectWikiScreenProps = {
   tasks: AreaTask[]
   host?: ProjectChatHost
   onOpenConversation: (sessionId: string) => void
+  onOpenTask: (task: AreaTask) => void
   onLeave: () => void
   onOpenSettings: () => void
-  onOpenExistingWiki: () => void
+  /** The team's notes and decisions, on one of them when it is named. */
+  onOpenNote: (note?: ProjectNote) => void
   onAsk?: (prefix: string) => void
 }
 const noop = () => {}
@@ -46,9 +49,10 @@ export function ProjectWikiScreen({
   tasks,
   host,
   onOpenConversation,
+  onOpenTask,
   onLeave,
   onOpenSettings,
-  onOpenExistingWiki,
+  onOpenNote,
   onAsk,
 }: ProjectWikiScreenProps) {
   const projectId = project.id
@@ -58,6 +62,8 @@ export function ProjectWikiScreen({
     versionsQuery,
     wiki,
     versions,
+    blocks,
+    notes,
     refresh,
     stop,
     mapPick,
@@ -131,6 +137,7 @@ export function ProjectWikiScreen({
   }
   if (!wiki) return <WikiSkeleton />
   const done = Math.max(0, wiki.progress?.done ?? 0)
+  const partId = place.view === 'page' ? place.partId : undefined
   const currentPage =
     place.view === 'page' ? wiki.pages.find((item) => item.id === place.pageId) : undefined
   const ask = onAsk
@@ -150,7 +157,7 @@ export function ProjectWikiScreen({
       blocks={wiki.blocks}
       view={view}
       currentPageId={place.view === 'page' ? place.pageId : undefined}
-      notesCount={screen.noteCount}
+      notesCount={notes.length}
       updatedAt={wiki.updatedAt}
       closedRepos={wiki.closedRepos}
       writingFrom={writingFrom}
@@ -159,38 +166,43 @@ export function ProjectWikiScreen({
       onOpenNotes={openNotes}
       onOpenChanges={() => openChanges()}
       onBack={onLeave}
-      onGithubBound={() => void docQuery.refetch()}
     />
   )
-  const copyCurrent = currentPage ? () => copyPage(currentPage.id) : undefined
+  const reading = (
+    <WikiFrame aside={index(undefined, place.view === 'page' ? 'page' : 'home')}>
+      <WikiRead
+        teamId={teamId}
+        project={project}
+        summary={openingOf(wiki.pages, wiki.blocks) || undefined}
+        view={place.view === 'page' ? 'page' : 'home'}
+        page={currentPage}
+        partId={partId}
+        pages={wiki.pages}
+        blocks={blocks}
+        wiki={wiki}
+        versions={versions}
+        notes={notes}
+        tasks={tasks}
+        editFor={wiki.revision ? editFor : undefined}
+        suggestion={wiki.revision ? suggestionActions : undefined}
+        onStartEdit={wiki.revision ? startEdit : undefined}
+        onOpenPage={openPage}
+        onOpenMap={openMap}
+        onOpenChanges={openChanges}
+        onOpenSettings={onOpenSettings}
+        onAsk={ask}
+        onOpenConversation={onOpenConversation}
+        onOpenTask={onOpenTask}
+        onOpenNote={onOpenNote}
+        onOpenNuphosLink={host?.onOpenNuphosLink}
+        onCopyPage={currentPage && (() => copyPage(currentPage.id))}
+        onCopyPart={copyPart}
+      />
+    </WikiFrame>
+  )
 
   if (wiki.revision === 0) {
-    if (currentPage)
-      return (
-        <WikiFrame aside={index(undefined, 'page')}>
-          <WikiRead
-            teamId={teamId}
-            projectId={projectId}
-            projectName={project.name}
-            view="page"
-            page={currentPage}
-            pages={wiki.pages}
-            blocks={wiki.blocks}
-            wiki={wiki}
-            versions={versions}
-            tasks={tasks}
-            onOpenPage={openPage}
-            onOpenMap={openMap}
-            onOpenChanges={openChanges}
-            onOpenSettings={onOpenSettings}
-            onAsk={ask}
-            onOpenConversation={onOpenConversation}
-            onOpenNuphosLink={host?.onOpenNuphosLink}
-            onCopyPage={copyCurrent}
-            onCopyPart={copyPart}
-          />
-        </WikiFrame>
-      )
+    if (currentPage) return reading
     if (place.view === 'page')
       return <WikiNotAvailable aside={index(undefined, 'map')} bar={bar} onStart={openHome} />
     const writing = wiki.state !== 'failed' && (wiki.state === 'running' || wiki.pending)
@@ -201,6 +213,7 @@ export function ProjectWikiScreen({
         project={project}
         aside={writing ? index(done) : headerAside}
         bar={bar}
+        writerName={screen.writerName}
         waitingComputer={screen.waitingComputer}
         stopping={stop.isPending}
         refreshing={refresh.isPending}
@@ -257,7 +270,7 @@ export function ProjectWikiScreen({
           teamId={teamId}
           userId={userId}
           project={project}
-          onOpenExistingWiki={onOpenExistingWiki}
+          onOpenNote={onOpenNote}
           onMap={() => openMap()}
           onOpenChanges={openChanges}
           onOpenSettings={onOpenSettings}
@@ -266,33 +279,5 @@ export function ProjectWikiScreen({
       </WikiFrame>
     )
 
-  return (
-    <WikiFrame aside={index(undefined, place.view === 'page' ? 'page' : 'home')}>
-      <WikiRead
-        teamId={teamId}
-        projectId={projectId}
-        projectName={project.name}
-        summary={project.instructions.trim() || undefined}
-        view={place.view === 'page' ? 'page' : 'home'}
-        page={currentPage}
-        pages={wiki.pages}
-        blocks={wiki.blocks}
-        wiki={wiki}
-        versions={versions}
-        tasks={tasks}
-        editFor={editFor}
-        suggestion={suggestionActions}
-        onStartEdit={startEdit}
-        onOpenPage={openPage}
-        onOpenMap={openMap}
-        onOpenChanges={openChanges}
-        onOpenSettings={onOpenSettings}
-        onAsk={ask}
-        onOpenConversation={onOpenConversation}
-        onOpenNuphosLink={host?.onOpenNuphosLink}
-        onCopyPage={copyCurrent}
-        onCopyPart={copyPart}
-      />
-    </WikiFrame>
-  )
+  return reading
 }

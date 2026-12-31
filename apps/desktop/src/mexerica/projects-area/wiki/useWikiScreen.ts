@@ -137,9 +137,12 @@ export function useWikiScreen({
     },
     [go],
   )
-  const copyPage = (pageId: string) => copyLink(wikiPageHref(teamId, projectId, pageId))
-  const copyPart = (block: WikiBlock) =>
-    copyLink(wikiPageHref(teamId, projectId, block.page, block.id))
+  const copyPage = (pageId: string) => {
+    void copyLink(wikiPageHref(teamId, projectId, pageId))
+  }
+  const copyPart = (block: WikiBlock) => {
+    void copyLink(wikiPageHref(teamId, projectId, block.page, block.id))
+  }
 
   return {
     docQuery,

@@ -21,7 +21,6 @@ export function WikiScreenIndex({
   onOpenNotes,
   onOpenChanges,
   onBack,
-  onGithubBound,
 }: {
   teamId: string
   projectName: string
@@ -38,7 +37,6 @@ export function WikiScreenIndex({
   onOpenNotes: () => void
   onOpenChanges: () => void
   onBack: () => void
-  onGithubBound: () => void
 }) {
   const flat = readingOrder(pages)
 
@@ -67,7 +65,6 @@ export function WikiScreenIndex({
         onOpenNotes={onOpenNotes}
         onOpenChanges={onOpenChanges}
         onBack={onBack}
-        onGithubBound={onGithubBound}
       />
     </aside>
   )

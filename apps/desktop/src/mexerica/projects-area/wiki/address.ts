@@ -4,6 +4,8 @@
 import { openInApp } from '../../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 
+import type { ServerProject } from '../../projects/contract'
+
 const PROJECT_ID = /^[a-f0-9-]{36}$/u
 const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,79}$/u
 
@@ -79,4 +81,12 @@ export function wikiPageOfHref(
   const id = path.slice(expected.length)
 
   return id !== '_map' && id !== '_changes' && id !== '_notes' && PAGE_ID.test(id) ? id : undefined
+}
+
+/** The file or folder on GitHub, on the branch the project follows. */
+export function fileUrl(project: Pick<ServerProject, 'repos'>, repo: string, path = ''): string {
+  const branch = project.repos.find(({ fullName }) => fullName === repo)?.branch ?? 'HEAD'
+  const place = [...branch.split('/'), ...path.split('/').filter(Boolean)]
+
+  return `https://github.com/${repo}/blob/${place.map(encodeURIComponent).join('/')}`
 }

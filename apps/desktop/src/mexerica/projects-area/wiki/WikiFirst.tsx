@@ -17,6 +17,7 @@ export function WikiFirst({
   project,
   aside,
   bar,
+  writerName,
   waitingComputer,
   stopping,
   refreshing,
@@ -28,6 +29,8 @@ export function WikiFirst({
   project: ServerProject
   aside: ReactNode
   bar: ReactNode
+  /** The AI of this person that would write it. */
+  writerName?: string
   waitingComputer?: string
   stopping?: boolean
   refreshing?: boolean
@@ -97,9 +100,17 @@ export function WikiFirst({
           body={body}
           action={
             wiki.canEdit ? (
-              <Button size="sm" onClick={onRefresh} disabled={refreshing}>
-                {t('Write the Wiki')}
-              </Button>
+              <div className="grid justify-items-center gap-3">
+                <Button size="sm" onClick={onRefresh} disabled={refreshing}>
+                  {t('Write the Wiki')}
+                </Button>
+                {writerName && (
+                  <p className="text-[12.5px] text-tertiary">
+                    {t('Who writes')}: {writerName}.{' '}
+                    {t('Uses the plan of whoever turned on updates.')}
+                  </p>
+                )}
+              </div>
             ) : undefined
           }
         />

@@ -1,7 +1,6 @@
 // The opening page of the book: the project's summary, its chapters and what is moving.
 import { useMemo } from 'react'
 
-import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
 import { stateLabel } from '../model'
 
@@ -18,7 +17,7 @@ export function WikiHome({
   changes,
   tasks,
   onOpenPage,
-  onOpenConversation,
+  onOpenTask,
 }: {
   projectName: string
   summary?: string
@@ -26,7 +25,7 @@ export function WikiHome({
   changes: WikiChangeSummary[]
   tasks: AreaTask[]
   onOpenPage: (pageId: string) => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenTask: (task: AreaTask) => void
 }) {
   const chapters = childrenOf(pages, null)
   const moved = useMemo(
@@ -109,10 +108,7 @@ export function WikiHome({
           <li key={task.ref}>
             <button
               type="button"
-              onClick={() => {
-                if (task.sessionId && onOpenConversation) onOpenConversation(task.sessionId)
-                else toast.info(t('The task opens in its conversation.'))
-              }}
+              onClick={() => onOpenTask(task)}
               className="flex w-[calc(100%+16px)] -mx-2 items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
             >
               <span className="min-w-0 flex-1 text-primary">{task.title}</span>

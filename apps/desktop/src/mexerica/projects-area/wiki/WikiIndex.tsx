@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
-import { BindGithubDialog } from '../../../views/BindGithubDialog'
+import { connectPersonalCredential } from '../../../views/settings/personalCredentials'
 
 import { searchBook } from './book'
 import { formatMoment } from './when'
@@ -46,7 +46,6 @@ export function WikiIndex({
   onOpenNotes,
   onOpenChanges,
   onBack,
-  onGithubBound,
 }: {
   teamId: string
   projectName?: string
@@ -63,10 +62,8 @@ export function WikiIndex({
   onOpenNotes: () => void
   onOpenChanges: () => void
   onBack: () => void
-  onGithubBound: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [bindOpen, setBindOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const trimmed = query.trim()
@@ -245,19 +242,15 @@ export function WikiIndex({
                   closedRepos.join(', '),
                 )}
           </p>
-          <Button size="sm" variant="secondary" onClick={() => setBindOpen(true)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => void connectPersonalCredential('github', teamId)}
+          >
             {t('Link GitHub')}
           </Button>
         </div>
       )}
-      <BindGithubDialog
-        open={bindOpen}
-        teamId={teamId}
-        onClose={() => setBindOpen(false)}
-        onBound={() => {
-          onGithubBound()
-        }}
-      />
     </nav>
   )
 }

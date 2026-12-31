@@ -1,42 +1,36 @@
 // Takes out of the book what came from something that left the project: a forgotten note, a removed
-// repository, a deleted document. Its text goes at once and the page is written again without it.
+// repository, a deleted document. Its text and title go at once and the page is written again.
 import { withoutPages } from './creation'
-import { WIKI_LIMITS } from './schema'
+import { UNTITLED } from './schema'
 
-import type { WikiBook, WikiSource } from './schema'
+import type { WikiBlock, WikiBook, WikiPage, WikiSource } from './schema'
 
 export function pruneBook(
   book: WikiBook,
   alive: (source: WikiSource) => boolean,
-  project: string,
 ): { book: WikiBook; rewrite: string[] } {
-  const dead = (row: { sources: WikiSource[] }) => !row.sources.every(alive)
-  const lost = book.pages.filter(dead)
-  const renamed = new Set(lost.filter((page) => page.sources.some(alive)).map((page) => page.id))
-  const gone = new Set(lost.filter((page) => !renamed.has(page.id)).map((page) => page.id))
+  const dead = (sources: readonly WikiSource[]) => !sources.every(alive)
+  const ids = (pages: readonly WikiPage[]) => new Set(pages.map((page) => page.id))
+  const gone = ids(book.pages.filter((page) => !page.sources.some(alive)))
+  const partly = ids(book.pages.filter((page) => dead(page.sources) && !gone.has(page.id)))
   // A person's text is never deleted: it stays stored, hidden while its source is gone.
-  const leaves = (block: WikiBook['blocks'][number]) =>
-    block.by === 'ai' && (dead(block) || renamed.has(block.page))
-  const rewrite = new Set([...renamed, ...book.blocks.filter(leaves).map((block) => block.page)])
+  const leaves = (block: WikiBlock) =>
+    block.by === 'ai' && (dead(block.sources) || partly.has(block.page))
+  const rewrite = new Set([...partly, ...book.blocks.filter(leaves).map((block) => block.page)])
+  const pages = book.pages.map((page) =>
+    partly.has(page.id)
+      ? { ...page, title: UNTITLED, about: UNTITLED, sources: page.sources.filter(alive) }
+      : page,
+  )
+  const blocks = book.blocks
+    .filter((block) => !leaves(block))
+    .map(({ outdated, ...block }) => ({
+      ...block,
+      ...(outdated && !dead(outdated.sources) ? { outdated } : {}),
+    }))
 
   return {
-    book: withoutPages(
-      {
-        pages: book.pages.map((page) => {
-          if (!renamed.has(page.id)) return page
-          const sources = page.sources.filter(alive)
-          const [first] = sources
-          // The title and sentence may come from what left, so they go until the page is rewritten.
-          const name = (
-            first?.kind === 'repo' ? `${first.repo}: ${first.paths[0] ?? ''}` : project
-          ).slice(0, WIKI_LIMITS.pageTitle)
-
-          return { ...page, title: name, about: name, sources }
-        }),
-        blocks: book.blocks.filter((block) => !leaves(block)),
-      },
-      gone,
-    ),
+    book: withoutPages({ pages, blocks }, gone),
     rewrite: [...rewrite].filter((id) => !gone.has(id)),
   }
 }

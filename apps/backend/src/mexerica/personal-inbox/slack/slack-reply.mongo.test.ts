@@ -130,6 +130,17 @@ describe('personal Inbox: replying on Slack', () => {
     expect(new URL(started.authorizeUrl).searchParams.get('user_scope')).toContain('chat:write')
   })
 
+  test('connecting the same account again without writing keeps what writes', async () => {
+    const { accountId } = await thread()
+    const before = (await inboxAccounts().findOne({ _id: new ObjectId(accountId) }))!.grant
+
+    expect(await suite.connect(owner, 'T1:UANA')).toBe(accountId)
+    const after = (await inboxAccounts().findOne({ _id: new ObjectId(accountId) }))!
+
+    expect(after.scopes).toContain('chat:write')
+    expect(after.grant).toEqual(before)
+  })
+
   test('double click: one send, one result', async () => {
     const { accountId, key } = await thread()
     const operationId = operation()

@@ -16,21 +16,23 @@ import type {
   WikiPage,
   WikiVersions,
 } from '../../../../shared/mexerica/project-wiki.ts'
+import type { ProjectNote, ServerProject } from '../../projects/contract'
 import type { AreaTask } from '../model'
 import type { SuggestionActions } from './WikiArticle'
 import type { BlockEdit } from './WikiBlockView'
 
 export function WikiRead({
   teamId,
-  projectId,
-  projectName,
+  project,
   summary,
   view,
   page,
+  partId,
   pages,
   blocks,
   wiki,
   versions,
+  notes,
   tasks,
   editFor,
   suggestion,
@@ -40,21 +42,25 @@ export function WikiRead({
   onOpenSettings,
   onAsk,
   onOpenConversation,
+  onOpenTask,
+  onOpenNote,
   onOpenNuphosLink,
   onCopyPage,
   onCopyPart,
   onStartEdit,
 }: {
   teamId: string
-  projectId: string
-  projectName: string
+  project: ServerProject
   summary?: string
   view: 'home' | 'page'
   page?: WikiPage
+  /** The part an address names, shown first. */
+  partId?: string
   pages: WikiPage[]
   blocks: WikiBlock[]
   wiki: WikiAnswer
   versions?: WikiVersions
+  notes: ProjectNote[]
   tasks: AreaTask[]
   editFor?: (block: WikiBlock) => BlockEdit | undefined
   suggestion?: SuggestionActions
@@ -63,7 +69,9 @@ export function WikiRead({
   onOpenChanges: (pageId?: string) => void
   onOpenSettings: () => void
   onAsk?: () => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation: (sessionId: string) => void
+  onOpenTask: (task: AreaTask) => void
+  onOpenNote: (note?: ProjectNote) => void
   onOpenNuphosLink?: (href: string, beside?: boolean) => boolean
   onCopyPage?: () => void
   onCopyPart?: (block: WikiBlock) => void
@@ -84,7 +92,8 @@ export function WikiRead({
     const element = scroller.current
 
     if (element) element.scrollTop = 0
-  }, [pageId, view])
+    if (partId) document.getElementById(`wiki-part-${partId}`)?.scrollIntoView?.({ block: 'start' })
+  }, [pageId, partId, view])
 
   useEffect(() => {
     const element = scroller.current
@@ -173,23 +182,24 @@ export function WikiRead({
         {view === 'home' ? (
           <div className="grid grid-cols-[minmax(0,660px)] justify-center gap-12 px-8 pt-5">
             <WikiHome
-              projectName={projectName}
+              projectName={project.name}
               summary={summary}
               pages={pages}
               changes={wiki.changes}
               tasks={tasks}
               onOpenPage={onOpenPage}
-              onOpenConversation={onOpenConversation}
+              onOpenTask={onOpenTask}
             />
           </div>
         ) : page ? (
           <WikiArticle
             teamId={teamId}
-            projectId={projectId}
-            projectName={projectName}
+            project={project}
             page={page}
             pages={pages}
             blocks={blocks}
+            notes={notes}
+            tasks={tasks}
             whenText={whenOf(page, wiki, versions?.items)}
             activePart={activePart}
             editFor={editFor}
@@ -199,6 +209,7 @@ export function WikiRead({
             onOpenMap={(id) => onOpenMap(id)}
             onOpenNuphosLink={onOpenNuphosLink}
             onOpenConversation={onOpenConversation}
+            onOpenNote={onOpenNote}
             onStartEdit={onStartEdit}
             onCopyPart={onCopyPart}
           />

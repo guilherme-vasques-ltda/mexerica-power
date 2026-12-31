@@ -97,12 +97,6 @@ export async function askUpdate(run: WikiRun, request: UpdateRequest): Promise<W
         ]
       : []),
   ].join('\n\n')
-  const reply = await parseUpdateReply(
-    await run.ask(updatePrompt({ index: bookIndex(book.pages), data })),
-    { sent: asked, known: new Set(book.pages.map((page) => page.id)) },
-  )
-
-  if (!reply) throw new RunFailure('ai_failed', true)
   const sources = mergeSources(
     [
       ...[...request.pages, ...blocks].flatMap((row) => row.sources),
@@ -116,6 +110,12 @@ export async function askUpdate(run: WikiRun, request: UpdateRequest): Promise<W
     ],
     WIKI_LIMITS.blockPaths,
   )
+  const reply = await parseUpdateReply(
+    await run.ask(updatePrompt({ index: bookIndex(book.pages, sources), data })),
+    { sent: asked, known: new Set(book.pages.map((page) => page.id)) },
+  )
+
+  if (!reply) throw new RunFailure('ai_failed', true)
 
   return {
     reply,

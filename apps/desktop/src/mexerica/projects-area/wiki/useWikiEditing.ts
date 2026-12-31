@@ -175,25 +175,31 @@ export function useWikiEditing({
     },
     [revision, setEdits],
   )
-  const changeEdit = useCallback((blockId: string, draft: string) => {
-    setEdits((current) => {
-      const edit = current[blockId]
+  const changeEdit = useCallback(
+    (blockId: string, draft: string) => {
+      setEdits((current) => {
+        const edit = current[blockId]
 
-      if (!edit) return current
+        if (!edit) return current
 
-      return { ...current, [blockId]: { ...edit, draft } }
-    })
-  }, [setEdits])
-  const cancelEdit = useCallback((blockId: string) => {
-    setEdits((current) => {
-      if (!(blockId in current)) return current
-      const next = { ...current }
+        return { ...current, [blockId]: { ...edit, draft } }
+      })
+    },
+    [setEdits],
+  )
+  const cancelEdit = useCallback(
+    (blockId: string) => {
+      setEdits((current) => {
+        if (!(blockId in current)) return current
+        const next = { ...current }
 
-      delete next[blockId]
+        delete next[blockId]
 
-      return next
-    })
-  }, [setEdits])
+        return next
+      })
+    },
+    [setEdits],
+  )
   const saveEdit = useCallback(
     (blockId: string) => {
       const edit = edits[blockId]

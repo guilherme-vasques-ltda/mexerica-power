@@ -34,10 +34,6 @@ for (const key of ['Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'Point
 dom.localStorage.setItem('nuphos.locale', 'en')
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-mock.module('../../../views/BindGithubDialog', () => ({
-  BindGithubDialog: () => null,
-}))
-
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
@@ -277,7 +273,12 @@ async function api(
 Object.assign(dom, {
   api: {
     mexericaProjects: api,
-    appOpenExternal: async () => {},
+    appOpenExternal: async (url: string) => {
+      opened.push(url)
+    },
+    atlasStartPersonalCredential: async (provider: string) => ({
+      authorizeUrl: `https://example.invalid/${provider}`,
+    }),
     atlasListRuntimeInstances: async () => runtimes,
   },
 })
@@ -343,7 +344,8 @@ async function render(
   root = createRoot(container)
   const onLeave = () => opened.push('leave')
   const onOpenSettings = () => opened.push('settings')
-  const onOpenExistingWiki = () => opened.push('existing')
+  const onOpenNote = (note?: { id: string }) => opened.push(`note:${note?.id ?? ''}`)
+  const onOpenTask = (task: { ref: string }) => opened.push(`task:${task.ref}`)
   const onOpenConversation = (sessionId: string) => opened.push(`conversation:${sessionId}`)
   const projectValue = { ...project, canEdit: overrides.canEdit ?? true }
 
@@ -364,7 +366,8 @@ async function render(
             onOpenConversation,
             onLeave,
             onOpenSettings,
-            onOpenExistingWiki,
+            onOpenNote,
+            onOpenTask,
             onAsk: overrides.onAsk,
           }),
         ),
@@ -404,7 +407,7 @@ test('a Wiki address opens the home with chapters and what changed', async () =>
   assert.match(view.textContent ?? '', /Acme/)
   assert.match(view.textContent ?? '', /Chapters/)
   assert.match(view.textContent ?? '', /Start/)
-  assert.match(view.textContent ?? '', /A project about the site\./)
+  assert.match(view.textContent ?? '', /First paragraph of the start page\./)
   assert.ok(view.querySelector('[role="tree"]'))
   assert.ok(ops.some((op) => op.kind === 'wiki'))
 })
@@ -651,19 +654,27 @@ test('Wiki settings show the owner’s AI and computer and update the switch', a
     },
     {
       id: 'r2',
-      provider: 'codex',
-      label: 'Codex in Notebook',
+      provider: 'mexerica-engine',
+      label: 'Mexerica AI in Notebook',
       kind: 'local',
       status: 'active',
       local: { ownerUserId: 'ana', deviceId: 'd1', deviceLabel: 'Notebook', signedIn: true },
     },
     {
       id: 'r3',
-      provider: 'codex',
-      label: 'Codex in Office',
+      provider: 'claude-code',
+      label: 'Claude Code in Office',
       kind: 'local',
       status: 'active',
       local: { ownerUserId: 'ana', deviceId: 'd2', deviceLabel: 'Office', signedIn: true },
+    },
+    {
+      id: 'r4',
+      provider: 'codex',
+      label: 'Codex',
+      kind: 'local',
+      status: 'active',
+      local: { ownerUserId: 'ana', deviceId: 'd5', deviceLabel: 'Codex only', signedIn: true },
     },
     {
       id: 'shared',
@@ -691,7 +702,6 @@ test('Wiki settings show the owner’s AI and computer and update the switch', a
   doc = { ...doc, auto: { on: true, perDay: 6, mine: true, runtimeId: 'r2' } }
   const view = await renderSettings()
 
-  assert.equal(view.querySelector('h1')?.textContent, 'Wiki')
   assert.ok(buttonByText(view, 'Open Wiki'))
   const toggle = view.querySelector<HTMLElement>('[role="switch"]')
 
@@ -699,7 +709,7 @@ test('Wiki settings show the owner’s AI and computer and update the switch', a
   assert.equal(toggle.getAttribute('aria-checked'), 'true')
   assert.equal(
     view.querySelector<HTMLElement>('[aria-label="Who writes"]')?.textContent?.trim(),
-    'Codex',
+    'Built-in AI',
   )
   assert.equal(
     view.querySelector<HTMLElement>('[aria-label="Computer"]')?.textContent?.trim(),
@@ -722,6 +732,7 @@ test('Wiki settings show the owner’s AI and computer and update the switch', a
 
   assert.ok(options.has('Notebook'))
   assert.ok(options.has('Office'))
+  assert.equal(options.has('Codex only'), false)
   assert.equal(options.has('Shared computer'), false)
   assert.equal(options.has('Other computer'), false)
   await act(() => computer.click())
@@ -736,8 +747,8 @@ test('Wiki settings show values without controls to someone who cannot edit', as
   runtimes = [
     {
       id: 'r2',
-      provider: 'codex',
-      label: 'Codex in Notebook',
+      provider: 'mexerica-engine',
+      label: 'Mexerica AI in Notebook',
       kind: 'local',
       status: 'active',
       local: { ownerUserId: 'ana', deviceId: 'd1', deviceLabel: 'Notebook', signedIn: true },
@@ -750,7 +761,7 @@ test('Wiki settings show values without controls to someone who cannot edit', as
   assert.equal(view.querySelector('[aria-label="Who writes"]'), null)
   assert.equal(view.querySelector('[aria-label="Computer"]'), null)
   assert.equal(view.querySelector('[aria-label="Daily limit"]'), null)
-  assert.match(view.textContent ?? '', /Codex/)
+  assert.match(view.textContent ?? '', /Built-in AI/)
   assert.match(view.textContent ?? '', /Notebook/)
   assert.match(view.textContent ?? '', /12 updates/)
 })
@@ -762,4 +773,112 @@ test('without access the screen says so and shows no page title', async () => {
   assert.match(view.textContent ?? '', /access/i)
   assert.equal(view.querySelector('h1')?.textContent ?? '', 'You don’t have access to this Wiki.')
   assert.equal(view.textContent?.includes('Start'), false)
+})
+
+test('the first writing turns the Wiki on with an AI of the person that can write it', async () => {
+  runtimes = [
+    {
+      id: 'codex',
+      provider: 'codex',
+      label: 'Codex',
+      kind: 'local',
+      status: 'active',
+      local: { ownerUserId: 'ana', deviceId: 'd1', deviceLabel: 'Notebook', signedIn: true },
+    },
+    {
+      id: 'claude',
+      provider: 'claude-code',
+      label: 'Claude Code',
+      kind: 'local',
+      status: 'active',
+      local: { ownerUserId: 'ana', deviceId: 'd1', deviceLabel: 'Notebook', signedIn: true },
+    },
+  ]
+  doc = {
+    ...doc,
+    revision: 0,
+    pages: [],
+    blocks: [],
+    changes: [],
+    auto: { on: false, perDay: 6, mine: false },
+  }
+  const view = await render(`${P}/book`)
+
+  assert.match(view.textContent ?? '', /Who writes: Claude Code\./)
+  await act(() => buttonByText(view, 'Write the Wiki')?.click())
+  await wait()
+  assert.deepEqual(settingsCalls, [{ on: true, runtimeId: 'claude' }])
+  assert.equal(
+    ops.some((op) => op.kind === 'refreshWiki'),
+    false,
+  )
+})
+
+test('each source opens where it lives', async () => {
+  notes = [
+    {
+      id: 'n1',
+      kind: 'decision',
+      text: 'Ship on Fridays only',
+      version: 1,
+      authorId: 'ana',
+      updatedAt: at,
+      forgottenAt: null,
+      canManage: true,
+    },
+  ]
+  doc = {
+    ...doc,
+    pages: [
+      {
+        ...pageA,
+        sources: [
+          { kind: 'repo', repo: 'acme/site', paths: ['docs/start here.md'] },
+          { kind: 'note', id: 'n1' },
+          { kind: 'work', sessionId: 's1' },
+        ],
+      },
+      pageB,
+    ],
+  }
+  const view = await render(`${P}/book/start`, {
+    tasks: [{ ref: 't1', sessionId: 's1', title: 'New pricing page', state: 'done' }],
+  })
+
+  await act(() => buttonByText(view, 'docs/start here.md')?.click())
+  await act(() => buttonByText(view, 'Ship on Fridays only')?.click())
+  await act(() => buttonByText(view, 'New pricing page · Done')?.click())
+  assert.deepEqual(opened, [
+    'https://github.com/acme/site/blob/main/docs/start%20here.md',
+    'note:n1',
+    'conversation:s1',
+  ])
+})
+
+test('a closed repository offers to link the person’s own GitHub', async () => {
+  doc = { ...doc, closedRepos: ['acme/private'] }
+  const view = await render(`${P}/book`)
+
+  await act(() => buttonByText(view, 'Link GitHub')?.click())
+  await wait()
+  assert.deepEqual(opened, ['https://example.invalid/github'])
+})
+
+test('text being edited is kept after leaving the Wiki and when its part goes away', async () => {
+  const first = await render(`${P}/book/start`)
+
+  await act(() =>
+    first.querySelector<HTMLButtonElement>('button[aria-label="Edit this part"]')?.click(),
+  )
+  await setText(first.querySelector('textarea')!, 'Half a sentence')
+  await act(() => root.unmount())
+  container.remove()
+  doc = { ...doc, revision: doc.revision + 1, blocks: [blockA, blockC] }
+  queryClient.clear()
+  const view = await render(`${P}/book/start`)
+
+  assert.equal(view.querySelector('textarea')?.value, 'Half a sentence')
+  await act(() => buttonByText(view, 'Cancel')?.click())
+  assert.equal(view.querySelector('textarea'), null)
+  assert.doesNotMatch(view.textContent ?? '', /How it works/)
 })

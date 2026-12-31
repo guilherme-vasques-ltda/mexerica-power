@@ -48,6 +48,10 @@ const STREAMDOWN_CONTROLS = {
   table: { copy: true, download: true, fullscreen: true },
   mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
 }
+const BARE_DIAGRAMS = {
+  ...STREAMDOWN_CONTROLS,
+  mermaid: { download: false, copy: false, fullscreen: false, panZoom: false },
+}
 
 function extractText(node: ReactNode): string {
   if (node == null || node === false || node === true) return ''
@@ -300,6 +304,8 @@ type Props = {
   disableRawHtml?: boolean
   /** Show ```mermaid fences as code instead of drawing them. */
   disableDiagrams?: boolean
+  /** Draw diagrams alone, without their buttons and zoom. */
+  bareDiagrams?: boolean
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
   selectInlineCode?: boolean
@@ -317,6 +323,7 @@ export const MessageResponse = memo(
     streaming = false,
     disableRawHtml = false,
     disableDiagrams = false,
+    bareDiagrams = false,
     visualize = false,
     conclusionText = false,
     selectInlineCode = false,
@@ -378,7 +385,7 @@ export const MessageResponse = memo(
             <Streamdown
               mode={streaming ? 'streaming' : 'static'}
               isAnimating={streaming}
-              controls={STREAMDOWN_CONTROLS}
+              controls={bareDiagrams ? BARE_DIAGRAMS : STREAMDOWN_CONTROLS}
               mermaid={mermaid}
               translations={translations}
               lineNumbers={false}
@@ -404,6 +411,7 @@ export const MessageResponse = memo(
     prev.streaming === next.streaming &&
     prev.disableRawHtml === next.disableRawHtml &&
     prev.disableDiagrams === next.disableDiagrams &&
+    prev.bareDiagrams === next.bareDiagrams &&
     prev.visualize === next.visualize &&
     prev.conclusionText === next.conclusionText &&
     prev.selectInlineCode === next.selectInlineCode &&

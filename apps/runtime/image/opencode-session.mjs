@@ -168,9 +168,9 @@ export async function openCodeEndpoint() {
   return { port, password: randomBytes(24).toString('hex') }
 }
 
-const openCodeFetch = (endpoint, path, directory, options = {}) => {
-  const query = directory ? `?directory=${encodeURIComponent(directory)}` : ''
-  return fetch(`http://127.0.0.1:${endpoint.port}${path}${query}`, {
+const openCodeFetch = (endpoint, path, directory, options = {}, limit) => {
+  const query = new URLSearchParams({ ...(directory && { directory }), ...(limit && { limit }) })
+  return fetch(`http://127.0.0.1:${endpoint.port}${path}?${query}`, {
     signal: AbortSignal.timeout(5000),
     ...options,
     headers: {
@@ -268,6 +268,38 @@ export async function openCodeRefusal(endpoint, sessionId, directory) {
     return openCodeStatusRefusal(await response.json(), sessionId)
   } catch {
     return undefined
+  }
+}
+
+/**
+ * Takes a refused prompt back out of OpenCode's history. OpenCode stores a prompt before it asks
+ * the model and keeps it when the model refuses, so a message sent again until the allowance
+ * resets would add a copy each time, until the history no longer fits the model nor its own
+ * compaction. A turn that wrote anything or ran a tool stays. So does one that failed for
+ * anything but a 402 or 429, unless `cancelled` for its refusal. Says whether the prompt is gone.
+ */
+export async function forgetOpenCodePrompt(endpoint, sessionId, directory, since, cancelled) {
+  const messages = `/session/${encodeURIComponent(sessionId)}/message`
+  const signal = () => AbortSignal.timeout(1500)
+  try {
+    const recent = await openCodeFetch(endpoint, messages, directory, { signal: signal() }, 20)
+    const turn = (await read(recent)).filter(({ info }) => info.time.created >= since)
+    const answered = turn.some(
+      ({ info, parts }) =>
+        info.role === 'assistant' &&
+        parts.some(({ type }) => ['text', 'reasoning', 'tool'].includes(type)),
+    )
+    const refused =
+      cancelled || turn.some(({ info }) => [402, 429].includes(info.error?.data?.statusCode))
+    if (!turn.length || answered || !refused) return false
+    for (const { info } of turn.reverse())
+      await openCodeFetch(endpoint, `${messages}/${encodeURIComponent(info.id)}`, directory, {
+        method: 'DELETE',
+        signal: signal(),
+      }).then(read)
+    return true
+  } catch {
+    return false
   }
 }
 

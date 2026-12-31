@@ -439,6 +439,82 @@ test('send returns late: no sending again until a check says what happened', asy
   await view.close()
 })
 
+test('comment: says as whom, on which task, that it completes nothing, and posts once', async () => {
+  target = { as: 'ana@example.com', place: '', shared: false, allowed: true }
+  respond = async () => ({ state: 'sent' })
+  sent.length = 0
+  const view = await render({ sources: [], accounts: [account], items: [row(1)] })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  assert.match(said(view), /Comment as ana@example.com on Task 1, Compras/)
+  assert.match(said(view), /Commenting does not complete the task/)
+  assert.ok(view.container.querySelector('textarea[aria-label="Comment"]'))
+  assert.doesNotMatch(said(view), /Slack|Reply/)
+  await view.close()
+})
+
+test('comment: reading only, the button names comments and asks for that account', async () => {
+  target = { as: 'ana@example.com', place: '', shared: false, allowed: false }
+  follows.length = 0
+  const view = await render({
+    sources: [{ source: 'asana', available: true, canReply: true }],
+    accounts: [account],
+    items: [row(1)],
+  })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  assert.match(said(view), /Asana asks for one more permission/)
+  assert.equal(view.container.querySelector('textarea'), null)
+  const allow = [...view.container.querySelectorAll('button')].find(
+    (each) => each.textContent === 'Allow comments',
+  ) as unknown as HTMLButtonElement
+
+  await act(() => allow.click())
+  await settle()
+  assert.deepEqual(follows, [['team', 'asana', { accountId: 'a1', write: true }]])
+  await view.close()
+})
+
+for (const [choice, wasSent] of [
+  ['It is there', true],
+  ['It is not there', false],
+] as const)
+  test(`comment: still unsure after a check, "${choice}" settles it beside "Open in Asana"`, async () => {
+    target = { as: 'ana@example.com', place: '', shared: false, allowed: true }
+    respond = async () => ({ state: 'unknown' })
+    checked = { state: 'unknown', canResolve: true }
+    const view = await render({ sources: [], accounts: [account], items: [row(1)] })
+    const button = (label: string) =>
+      [...view.container.querySelectorAll('button')].find(
+        (each) => each.textContent === label,
+      ) as unknown as HTMLButtonElement | undefined
+    const press = async (label: string) => {
+      await act(() => button(label)!.click())
+      await settle()
+    }
+
+    await act(() => view.rows()[0]!.click())
+    await settle()
+    const field = view.container.querySelector('textarea') as unknown as HTMLTextAreaElement
+
+    await act(() => {
+      const proto = Object.getPrototypeOf(field) as object
+
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(field, 'on my way')
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    await press('Send')
+    await press('Check if it was sent')
+    assert.match(said(view), /Could not confirm that your comment arrived/)
+    assert.ok(button('Open in Asana'))
+    await press(choice)
+    assert.deepEqual(follows.at(-1), ['resolve', wasSent])
+    assert.equal(field.value, wasSent ? '' : 'on my way')
+    await view.close()
+  })
+
 test('with one source the label and the failure name only it', async () => {
   const view = await render({
     sources: [{ ...sources[0]!, available: false }, sources[1]!],
@@ -649,6 +725,21 @@ test('a server that does not take replies is not told which account signs in aga
   await act(() => button.click())
   await settle()
   assert.deepEqual(follows, [['team', 'slack', {}]])
+  await view.close()
+})
+
+test('without the write permission, an unconfirmed comment can still be checked', async () => {
+  target = { as: 'ana@example.com', place: '', shared: false, allowed: false }
+  const view = await render({
+    sources: [{ source: 'asana', available: true, canReply: true }],
+    accounts: [account],
+    items: [{ ...row(1), reply: elsewhere }],
+  })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  assert.match(said(view), /Check if it was sent/)
+  assert.doesNotMatch(said(view), /Allow comments/)
   await view.close()
 })
 
