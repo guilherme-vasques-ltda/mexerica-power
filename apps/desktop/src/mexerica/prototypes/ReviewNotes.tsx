@@ -10,6 +10,18 @@ import type { PickedElement } from '../../lib/browserAnnotate'
 
 export type PageMark = { picked: PickedElement; note: string; image: ArrayBuffer }
 
+// A capture keeps its row, and what was shown of it, when the ones before it are removed.
+const captureIds = new WeakMap<ArrayBuffer, number>()
+let captures = 0
+
+function captureId(image: ArrayBuffer) {
+  const id = captureIds.get(image) ?? ++captures
+
+  captureIds.set(image, id)
+
+  return id
+}
+
 function Capture({ image }: { image: ArrayBuffer }) {
   const itemKey = useId()
 
@@ -81,7 +93,7 @@ export function ReviewNotes({
           const label = t('Comment {number}', { number: String(index + 1) })
 
           return (
-            <li key={index} className="flex items-center gap-2">
+            <li key={captureId(image)} className="flex items-center gap-2">
               <span>{index + 1}</span>
               <Capture image={image} />
               <InputGroup className="min-w-0 flex-1">

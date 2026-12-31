@@ -504,6 +504,55 @@ test('a shown browser picture belongs to its conversation and tab', async () => 
   }
 })
 
+test('a capture does not inherit the one removed before it', async () => {
+  const first = { picked: {} as never, note: 'a', image: new ArrayBuffer(1) }
+  const second = { picked: {} as never, note: 'b', image: new ArrayBuffer(2) }
+  const notes = (rows: (typeof first)[]) =>
+    createElement(ReviewNotes, {
+      notes: rows,
+      change: nothing,
+      disabled: false,
+      pick: nothing,
+      ready: nothing,
+    })
+  const draw = await render(notes([first, second]))
+
+  await click(button('Show image')!)
+  assert.equal(shown(host().querySelector('img')), true)
+  await draw(notes([second]))
+  assert.equal(shown(host().querySelector('img')), false)
+})
+
+test('a new capture of the same local page starts covered', async () => {
+  const owner = Symbol('capture')
+  const publish = (image: string) =>
+    act(async () => {
+      localPreviewSnapshots.publish(
+        owner,
+        { userId: 'u', teamId: 'team' },
+        'http://localhost:4000/',
+        { image, title: 'Page' },
+      )
+    })
+
+  await publish(PIXEL)
+  await render(
+    createElement(
+      CurrentUserContext.Provider,
+      { value: { id: 'u' } as never },
+      createElement(LocalPreviewCard, {
+        url: { href: 'http://localhost:4000/', label: 'localhost:4000' } as never,
+        teamId: 'team',
+      }),
+    ),
+  )
+  await click(button('Show image')!)
+  await publish(PIXEL)
+  assert.equal(shown(host().querySelector('img')), true)
+  await publish('data:image/png;base64,iVBORw0KGgoAAAA=')
+  assert.equal(shown(host().querySelector('img')), false)
+})
+
 const thumb = (url: string) =>
   createElement(ImageAttachmentThumb, { key: url, url, fileName: 'secret-name' })
 
