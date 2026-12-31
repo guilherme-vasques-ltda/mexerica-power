@@ -19,6 +19,9 @@ export type Reading = { events: GoogleCalendarEvent[]; sources: FreshSource[] }
 
 type Accounts = GoogleCalendarState | null | undefined
 
+/** Two refreshes missed, with a little room for a calendar link's own five-minute copy. */
+const OLD_MS = 10.5 * 60_000
+
 export const freshKey = (source: Pick<FreshSource, 'kind' | 'id'>) => `${source.kind}:${source.id}`
 
 const eventKey = (event: GoogleCalendarEvent) =>
@@ -43,6 +46,44 @@ function expected(accounts: GoogleCalendarState): FreshSource[] {
       state: 'unread' as const,
     })),
   ]
+}
+
+/** The accounts and links whose events may be shown. */
+const active = (accounts: GoogleCalendarState) =>
+  new Set(
+    expected(accounts)
+      .filter((source) => source.state !== 'reconnect')
+      .map(freshKey),
+  )
+
+export function shownEvents(events: GoogleCalendarEvent[], accounts: Accounts) {
+  if (!accounts) return events
+  const kept = active(accounts)
+
+  return events.filter((event) => kept.has(eventKey(event)))
+}
+
+/** An account failed, or the answer brings one the list does not have yet. */
+export function outdatesAccounts(fresh: GoogleCalendarEvents, accounts: Accounts): boolean {
+  const listed = accounts && new Set(expected(accounts).map(freshKey))
+
+  return fresh.sources.some(
+    (source) =>
+      source.status === 'unavailable' ||
+      source.reason !== undefined ||
+      (listed && !listed.has(freshKey(source))),
+  )
+}
+
+/** A read this old no longer counts as up to date while the next one is on its way. */
+export function aged(sources: readonly FreshSource[], now: number, answeredAt: number) {
+  return sources.map((source): FreshSource => {
+    const readAt = source.readAt ? Date.parse(source.readAt) : answeredAt
+
+    return source.state === 'complete' && now - readAt > OLD_MS
+      ? { ...source, state: 'stale' }
+      : source
+  })
 }
 
 /** What is kept for a window after a new answer to it; `previous` is that same window's. */
@@ -80,11 +121,7 @@ export function mergeReading(previous: Reading | undefined, fresh: GoogleCalenda
  */
 export function pruneReading(reading: Reading, accounts: Accounts): Reading | null {
   if (!accounts) return null
-  const kept = new Set(
-    expected(accounts)
-      .filter((source) => source.state !== 'reconnect')
-      .map(freshKey),
-  )
+  const kept = active(accounts)
   const events = reading.events.filter((event) => kept.has(eventKey(event)))
   const sources = reading.sources.filter((source) => kept.has(freshKey(source)))
 
@@ -103,22 +140,23 @@ export function viewReading(
   { waiting, failed }: { waiting: boolean; failed: boolean },
 ): Reading {
   const listed = accounts ? expected(accounts) : []
-  const gone = new Set(listed.filter(({ state }) => state === 'reconnect').map(freshKey))
-  const known = new Map(reading?.sources.map((source) => [freshKey(source), source]))
+  const states = new Map(listed.map((source) => [freshKey(source), source.state]))
+  const known = new Set(reading?.sources.map(freshKey))
   const missing: FreshState = waiting && !failed ? 'reading' : 'unread'
-  const read = (reading?.sources ?? []).map((source): FreshSource => {
-    if (gone.has(freshKey(source))) return { ...source, state: 'reconnect', readAt: undefined }
-    if (failed && (source.state === 'complete' || source.state === 'partial'))
-      return { ...source, state: 'stale' }
+  // An answer asked before an account was removed still names it: the list has the last word.
+  const read = (reading?.sources ?? []).flatMap((source): FreshSource[] => {
+    const state = states.get(freshKey(source))
 
-    return source
+    if (accounts && !state) return []
+    if (state === 'reconnect') return [{ ...source, state, readAt: undefined }]
+    if (failed && (source.state === 'complete' || source.state === 'partial'))
+      return [{ ...source, state: 'stale' }]
+
+    return [source]
   })
   const added = listed
     .filter((source) => !known.has(freshKey(source)))
     .map((source) => (source.state === 'unread' ? { ...source, state: missing } : source))
 
-  return {
-    events: (reading?.events ?? []).filter((event) => !gone.has(eventKey(event))),
-    sources: [...read, ...added],
-  }
+  return { events: shownEvents(reading?.events ?? [], accounts), sources: [...read, ...added] }
 }

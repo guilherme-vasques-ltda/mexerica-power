@@ -8,7 +8,15 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { agendasKey, useAgendas } from '../agendas/use-agendas'
 
-import { freshKey, mergeReading, pruneReading, viewReading } from './calendarFreshness'
+import {
+  aged,
+  freshKey,
+  mergeReading,
+  outdatesAccounts,
+  pruneReading,
+  shownEvents,
+  viewReading,
+} from './calendarFreshness'
 import { googleWindow, hasCalendars } from './calendarGoogle'
 
 import type {
@@ -31,9 +39,7 @@ async function readWindow(teamId: string, from: string, to: string): Promise<Rea
   const accounts = queryClient.getQueryData<GoogleCalendarState | null>(agendasKey(teamId))
 
   // An account that stopped working shows it in the list; reading that never reads events again.
-  const unread = fresh.sources.some(({ status, reason }) => status === 'unavailable' || reason)
-
-  if (unread) void refreshAccounts(teamId)
+  if (outdatesAccounts(fresh, accounts)) void refreshAccounts(teamId)
 
   return mergeReading(kept && (pruneReading(kept, accounts) ?? kept), fresh)
 }
@@ -53,8 +59,10 @@ function pruneReadings(teamId: string, accounts: GoogleCalendarState) {
 export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
   const accounts = useAgendas(teamId)
   const state = accounts.data
-  // No list at all; a server from before calendars answers null. Stays so while it is read again.
-  const unlisted = state === undefined && accounts.errorUpdateCount > 0
+  // No answer to the list yet (a server from before calendars answers null): failed or without a
+  // connection, and it stays so while it is read again.
+  const unlisted = state === undefined && (accounts.errorUpdateCount > 0 || accounts.isPaused)
+  const listing = state === undefined && !unlisted
   const span = useMemo(() => googleWindow(days), [days])
   const enabled = hasCalendars(state) && span !== null
   const query = useQuery(
@@ -86,12 +94,11 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
     [data, state, isPlaceholderData, isPending, isFetching, isError, isPaused],
   )
   // Another window of this team stays on the grid while this one is read, marked as being read.
-  const events = isPlaceholderData ? (data?.events ?? NONE.events) : view.events
+  const events = isPlaceholderData ? shownEvents(data?.events ?? NONE.events, state) : view.events
 
-  function retry() {
-    if (unlisted) return void accounts.refetch()
-    void query.refetch()
-    void refreshAccounts(teamId)
+  async function retry() {
+    if (unlisted) await accounts.refetch()
+    else await Promise.all([query.refetch(), refreshAccounts(teamId)])
   }
 
   return {
@@ -102,6 +109,7 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
     retry,
     retrying: unlisted ? accounts.isFetching : isFetching,
     unlisted,
+    listing,
     answeredAt: query.dataUpdatedAt,
   }
 }
@@ -113,19 +121,24 @@ const NONE: Reading = { events: [], sources: [] }
  * whose events may be missing. `notShown` is a view or a filter with no calendar in it.
  */
 export function calendarReadings(
-  { sources, retry, retrying, answeredAt, unlisted }: ReturnType<typeof useGoogleCalendarLayer>,
+  layer: ReturnType<typeof useGoogleCalendarLayer>,
   now: Date,
   notShown: boolean,
   hidden: ReadonlySet<string>,
 ) {
+  const { retry, retrying, answeredAt, unlisted, listing } = layer
+  const at = Math.max(now.getTime(), answeredAt)
+  const sources = aged(layer.sources, at, answeredAt)
+
   return {
     // The screen's clock moves once a minute; an answer can be newer than it.
     freshness: {
       freshness: new Map(sources.map((source) => [freshKey(source), source])),
-      now: new Date(Math.max(now.getTime(), answeredAt)),
+      now: new Date(at),
     },
     notice: {
       unlisted: unlisted && !notShown,
+      listing: listing && !notShown,
       sources: notShown
         ? []
         : sources.filter((source) => source.state !== 'complete' && !hidden.has(freshKey(source))),
