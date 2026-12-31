@@ -191,19 +191,37 @@ export function formatCode(language: string, source: string): string {
   return language === 'sql' ? breakSql(source) : source
 }
 
-/** The message in Markdown, with a fence named `detected-<language>` around each part found. */
+/** The comma or period right after a block. Alone at the start of the next line it reads as a mistake. */
+function punctuationAfter(parts: MessagePart[], i: number): string {
+  const [part, next] = [parts[i], parts[i + 1]]
+
+  return part && 'source' in part && next && 'text' in next
+    ? (/^[.,;:]+(?=\s|$)/.exec(next.text)?.[0] ?? '')
+    : ''
+}
+
+/**
+ * The message in Markdown, with a fence named `detected-<language>` around each part found.
+ * Punctuation left alone after a block goes in the fence's info, out of sight.
+ */
 export function fenceDetectedCode(text: string, streaming = false): string {
   const parts = detectCode(text, streaming)
 
   if (!parts.some((part) => 'source' in part)) return text
 
   return parts
-    .map((part) => {
-      if ('text' in part) return part.text.trim() ? part.text.replace(/^[ \t]+/, '') : ''
+    .map((part, i) => {
+      if ('text' in part) {
+        const text = part.text.slice(punctuationAfter(parts, i - 1).length)
+
+        return text.trim() ? text.replace(/^[ \t]+/, '') : ''
+      }
       const longest = Math.max(2, ...(part.source.match(/`+/g) ?? []).map((run) => run.length))
       const fence = '`'.repeat(longest + 1)
 
-      return `\n\n${fence}detected-${part.language}\n${part.source}\n${fence}\n\n`
+      const info = `detected-${part.language} ${punctuationAfter(parts, i)}`.trim()
+
+      return `\n\n${fence}${info}\n${part.source}\n${fence}\n\n`
     })
     .join('')
     .trim()

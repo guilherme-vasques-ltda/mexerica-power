@@ -1,10 +1,12 @@
 export const DETECTED_CODE_ATTR = 'data-detected-code'
 
-const sources = new WeakMap<Element, string>()
+type Sent = { source: string; after: string }
 
-/** Remembers the text as it was sent, for the find bar. */
-export function keepSource(element: Element | null, source: string): void {
-  if (element) sources.set(element, source)
+const sources = new WeakMap<Element, Sent>()
+
+/** Remembers the text as it was sent, and the punctuation hidden after it, for the find bar. */
+export function keepSource(element: Element, sent: Sent): void {
+  sources.set(element, sent)
 }
 
 /** A stretch of a text node, and where it starts in the searched text. */
@@ -22,11 +24,18 @@ export function createTextCollector() {
   let size = 0
   let block: Element | null = null
   let source = ''
+  let after = ''
   let read = 0
 
   const append = (text: string) => {
+    if (!text) return
     chunks.push(text)
     size += text.length
+  }
+  const leaveBlock = () => {
+    append(after)
+    after = ''
+    block = null
   }
   const addPiece = (node: Text, from: number, to: number) => {
     if (to <= from) return
@@ -36,22 +45,27 @@ export function createTextCollector() {
 
   return {
     pieces,
-    text: () => chunks.join(''),
+    text: () => chunks.join('') + after,
     add(node: Text) {
       const host = node.parentElement?.closest(`[${DETECTED_CODE_ATTR}]`) ?? null
       const kept = host ? sources.get(host) : undefined
 
       if (!host || kept === undefined) {
-        block = null
-        addPiece(node, 0, node.data.length)
+        const left = block !== null
+
+        leaveBlock()
+        if (left && !node.data.trim()) append(' ')
+        else addPiece(node, 0, node.data.length)
 
         return
       }
       // The language name and the buttons are not part of the message.
       if (!node.parentElement?.closest('code')) return
       if (host !== block) {
+        leaveBlock()
         block = host
-        source = kept
+        source = kept.source
+        after = kept.after
         read = 0
         // The line break Markdown leaves between blocks stands for the space that was there.
         const last = pieces.at(-1)

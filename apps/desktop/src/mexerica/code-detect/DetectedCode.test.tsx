@@ -25,7 +25,7 @@ const { createTextCollector } = await import('./findText')
 const { setDetectCodeEnabled, useCodeFences } = await import('./preference')
 
 const rows = Array.from({ length: 12 }, (_, id) => ({ id, nome: `peça <b>${String(id)}</b>` }))
-const long = `/editar ${JSON.stringify({ cena: 'assinatura', rows })}`
+const long = `/editar ${JSON.stringify({ cena: 'assinatura', rows })}, e agora?`
 
 function Message({ text }: { text: string }) {
   return createElement(MessageResponse, null, useCodeFences()(text))
@@ -102,6 +102,17 @@ test('a query on one line gets a line for each clause', async () => {
   assert.deepEqual(
     [...container.querySelectorAll('code > span')].map((line) => line.textContent),
     ['select *', 'from pedidos', "where nome = 'a from b'", 'limit 5;'],
+  )
+})
+
+test('a line that wraps goes on under its own indentation', async () => {
+  const container = await show('{"a":{"b":1}}')
+
+  assert.deepEqual(
+    [...container.querySelectorAll<HTMLElement>('code > span')].map(
+      (line) => line.style.paddingInlineStart,
+    ),
+    ['0ch', '2ch', '4ch', '2ch', '0ch'],
   )
 })
 

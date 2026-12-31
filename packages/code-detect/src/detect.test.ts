@@ -67,6 +67,14 @@ test('while a reply is written, code found stays found', () => {
   assert.ok(before.length > 20)
 })
 
+test('punctuation left alone after a block stays out of sight', () => {
+  assert.equal(
+    fenceDetectedCode('Veja {"a":1,"b":2}, e agora?'),
+    'Veja \n\n```detected-json ,\n{"a":1,"b":2}\n```\n\ne agora?',
+  )
+  assert.equal(fenceDetectedCode('{"a":1,"b":2}?').endsWith('```\n\n?'), true)
+})
+
 test('a fence is longer than any inside the code', () => {
   const text = '{"a":"```","b":1}'
 

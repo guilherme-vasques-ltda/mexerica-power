@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo, useState } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeBlock,
   CodeBlockContainer,
@@ -18,6 +18,16 @@ import { PREFIX } from './languages'
 const FOLDED_LINES = 10
 const FOLDED_CHARS = 900
 const COLORED_CHARS = 60_000
+
+/** A line that wraps goes on under its own indentation, not at the margin. */
+function hangLines(element: HTMLElement) {
+  for (const line of element.querySelectorAll<HTMLElement>('code > span')) {
+    const indent = /^ */.exec(line.textContent ?? '')?.[0].length ?? 0
+
+    line.style.paddingInlineStart = `${String(indent)}ch`
+    line.style.textIndent = `-${String(indent)}ch`
+  }
+}
 
 /** A very long text as one piece, where a line and color at a time would freeze the window. */
 function PlainCodeBlock({ code, language }: { code: string; language: string }) {
@@ -55,7 +65,15 @@ function firstLines(code: string): string | undefined {
 }
 
 /** A block found by `useCodeFences`, drawn with the chat's own code block. */
-export function DetectedCode({ code: fenced, language }: { code: string; language: string }) {
+export function DetectedCode({
+  code: fenced,
+  language,
+  meta: after = '',
+}: {
+  code: string
+  language: string
+  meta?: string
+}) {
   // Markdown ends a fence's text with a line break the message does not have.
   const code = fenced.replace(/\n$/, '')
   const name = language.slice(PREFIX.length)
@@ -67,7 +85,21 @@ export function DetectedCode({ code: fenced, language }: { code: string; languag
   const folded = start !== undefined && !open && !finding
   const context = useContext(StreamdownContext)
   const layout = useMemo(() => ({ ...context, codeBlockMaxHeight: '70vh' }), [context])
-  const ref = useCallback((element: HTMLElement | null) => keepSource(element, code), [code])
+  const ref = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const element = ref.current
+
+    if (!element) return
+    keepSource(element, { source: code, after })
+    hangLines(element)
+    // The colored lines arrive after the first drawing.
+    const observer = new MutationObserver(() => hangLines(element))
+
+    observer.observe(element, { childList: true, subtree: true })
+
+    return () => observer.disconnect()
+  }, [code, after])
 
   return (
     <div ref={ref} {...{ [DETECTED_CODE_ATTR]: folded ? 'folded' : '' }}>
