@@ -45,7 +45,12 @@ import {
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
-import { searchAsks } from './mexerica/search-asks.mjs'
+import {
+  dshPagePatch,
+  grokPageHook,
+  grokTakesPlugins,
+  searchAsks,
+} from './mexerica/search-asks.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -79,6 +84,8 @@ const SESSION_ENV = new Set([
   'NUPHOS_PLAN_API_TOKEN',
   // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
   'MEXERICA_AI_MODELS',
+  // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
+  'MEXERICA_WEB_SEARCH_ASKS',
   // The backend clears these for a selected connector, so the runtime's own do
   // not beat it. Codex needs none of them: its shells inherit nothing.
   'AWS_ACCESS_KEY_ID',
@@ -108,7 +115,17 @@ export const PROVIDERS = {
     name: 'Grok Build',
     // --no-leader keeps tools in this process, so they run with this session's env
     // rather than in a leader shared by every conversation.
-    command: ['grok', 'agent', '--no-leader', 'stdio'],
+    command: (env) => [
+      'grok',
+      'agent',
+      '--no-leader',
+      ...(searchAsks(env) && env.GROK_WEB_FETCH !== '0'
+        ? ['--plugin-dir', grokPageHook(env.GROK_HOME)]
+        : []),
+      'stdio',
+    ],
+    // Grok reads its plugins as it starts.
+    boundTo: (session) => String(searchAsks(session)),
     home: (runtimeHome) => ({
       GROK_HOME: join(runtimeHome, '.grok'),
       GROK_DISABLE_AUTOUPDATER: '1',
@@ -200,7 +217,13 @@ export const PROVIDERS = {
   },
   dsh: {
     name: 'DeepSeek Harness',
-    command: ['dsh', '--profile', 'acp'],
+    command: (env) => [
+      'dsh',
+      '--profile',
+      'acp',
+      ...(searchAsks(env) ? ['--patch', dshPagePatch(env.DSH_HOME)] : []),
+    ],
+    boundTo: (session) => String(searchAsks(session)),
     // Its login (.credentials.yaml), profiles and sessions, in the runtime home.
     home: (runtimeHome) => ({ DSH_HOME: join(runtimeHome, '.dsh') }),
     instruct: null,
@@ -659,6 +682,12 @@ export function runShim({
       configHome?.close()
     }
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
+    if (
+      provider === 'grok' &&
+      searchAsks(env) &&
+      !(await grokTakesPlugins(env.NUPHOS_AGENT_EXECUTABLE || 'grok', env))
+    )
+      env = { ...env, GROK_WEB_FETCH: '0' }
     // A computer running the agent locally names its own CLI, which may be off PATH.
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
     // An adapter runs the CLI itself, named to it in its home's environment.

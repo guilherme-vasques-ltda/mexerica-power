@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { agentEnv } from '../image/acp-shim.mjs'
+import { PROVIDERS, agentEnv } from '../image/acp-shim.mjs'
+import { apply } from '../image/mexerica/dsh-page-asks.mjs'
+import { grokTakesPlugins } from '../image/mexerica/search-asks.mjs'
 
 const ASKS = { MEXERICA_WEB_SEARCH_ASKS: '1', NUPHOS_SESSION_ID: 'c1' }
 
@@ -35,11 +37,11 @@ const openCode = (t, session, config) => {
   }
 }
 
-test('OpenCode asks before it searches or starts a helper, which then searches as before', (t) => {
+test('OpenCode asks before it searches or starts a helper, which has no search of its own', (t) => {
   const found = openCode(t, ASKS)
 
   for (const name of ['all', 'build', 'plan']) assert.deepEqual(found[name], ['ask', 'ask'], name)
-  for (const name of ['general', 'explore']) assert.deepEqual(found[name], ['allow', 'deny'], name)
+  for (const name of ['general', 'explore']) assert.deepEqual(found[name], ['deny', 'deny'], name)
 })
 
 test('a search the person turned off stays off, and an older server changes nothing', (t) => {
@@ -117,4 +119,53 @@ test('the hook lets the call run, or stops it, as the server says', async (t) =>
     assert.equal((await hook(t, env)).action, 'block')
   }
   assert.equal((await hook(t, {})).action, 'block')
+})
+
+test('Grok and DeepSeek Harness start with what asks before a page, only where a server answers', (t) => {
+  const start = (provider, session) => {
+    const env = agentEnv(provider, { env: session }, { HOME: home(t), PATH: '/bin' })
+    return PROVIDERS[provider].command(env)
+  }
+
+  const [plugin] = start('grok', ASKS).slice(-2)
+  const { hooks } = JSON.parse(readFileSync(join(plugin, 'hooks', 'hooks.json'), 'utf8'))
+  assert.equal(hooks.PreToolUse[0].matcher, 'web_fetch|WebFetch')
+  assert.match(hooks.PreToolUse[0].hooks[0].command, /search-asks\.mjs" page$/u)
+  assert.match(readFileSync(start('dsh', ASKS).at(-1), 'utf8'), /file:.*dsh-page-asks\.mjs"$/mu)
+  const before = { NUPHOS_SESSION_ID: 'c1' }
+  assert.deepEqual(start('grok', before), ['grok', 'agent', '--no-leader', 'stdio'])
+  assert.deepEqual(start('dsh', before), ['dsh', '--profile', 'acp'])
+})
+
+test('a Grok that takes no plugin is told apart', async () => {
+  const takes = (run) => grokTakesPlugins('grok', {}, run)
+
+  assert.equal(await takes(async () => ({ stdout: '--plugin-dir <DIR>' })), true)
+  assert.equal(await takes(async () => ({ stdout: '--no-leader' })), false)
+  assert.equal(await takes(() => Promise.reject(new Error('missing'))), false)
+})
+
+test('a page of DeepSeek Harness opens only when the server lets it', async (t) => {
+  let refusal = 'Refused'
+  const server = createServer((_request, response) => response.end(refusal))
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const before = { ...process.env }
+  t.after(() => {
+    process.env = before
+  })
+  Object.assign(process.env, {
+    NUPHOS_BACKEND_URL: `http://127.0.0.1:${server.address().port}`,
+    NUPHOS_TOKEN: 'token',
+    NUPHOS_SESSION_ID: 'c1',
+    NUPHOS_TEAM_ID: 't1',
+  })
+  let execute
+  apply({ on: (_event, listener) => (execute = listener) })
+  const run = (name) => execute({ name }, async () => 'ran')
+
+  assert.equal((await run('web_fetch')).content[0].text, 'Refused')
+  assert.equal(await run('web_search'), 'ran')
+  refusal = ''
+  assert.equal(await run('web_fetch'), 'ran')
 })

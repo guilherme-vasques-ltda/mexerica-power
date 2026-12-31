@@ -125,11 +125,11 @@ function last(map, key, value) {
   map[key] = value
 }
 
-// OpenCode's own web search asks nobody (search-asks.mjs). A helper's question never reaches the person,
-// so a helper asks before it starts and then searches as before; it starts no helpers of its own.
+// OpenCode's own web search asks nobody (search-asks.mjs). A helper's question never reaches the server,
+// so a helper has no such search, asks before it starts, and starts no helpers of its own.
 function askToSearch(result, entries, helper) {
   const own = (tool) => entries.filter(([key]) => matches(key, tool))
-  last(result, 'websearch', restricted(own('websearch'), helper ? 'allow' : 'ask'))
+  last(result, 'websearch', helper ? 'deny' : restricted(own('websearch')))
   last(result, 'task', helper ? 'deny' : restricted(own('task')))
 }
 
