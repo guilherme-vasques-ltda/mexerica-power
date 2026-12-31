@@ -107,6 +107,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On a cloud computer, OpenCode can now use the computer’s screen, as Claude Code and Codex already do, and asks you first.",
+        "pt-BR": "Em um computador na nuvem, o OpenCode agora consegue usar a tela do computador, como o Claude Code e o Codex já faziam, e pergunta a você antes.",
+        "pt-PT": "Num computador na nuvem, o OpenCode já consegue usar o ecrã do computador, como o Claude Code e o Codex já faziam, e pergunta-lhe antes.",
+        "es": "En un ordenador en la nube, OpenCode ya puede usar la pantalla del ordenador, como ya hacían Claude Code y Codex, y te pregunta antes.",
+        "es-AR": "En una computadora en la nube, OpenCode ya puede usar la pantalla de la computadora, como ya hacían Claude Code y Codex, y te pregunta antes.",
+        "fr": "Sur un ordinateur dans le cloud, OpenCode peut désormais utiliser l’écran de l’ordinateur, comme Claude Code et Codex le faisaient déjà, et vous demande d’abord.",
+        "it": "Su un computer nel cloud, OpenCode ora può usare lo schermo del computer, come già facevano Claude Code e Codex, e prima te lo chiede.",
+        "de": "Auf einem Cloud-Computer kann OpenCode jetzt den Bildschirm des Computers benutzen, wie es Claude Code und Codex schon konnten, und fragt dich vorher.",
+        "pl": "Na komputerze w chmurze OpenCode może teraz korzystać z ekranu komputera, tak jak wcześniej Claude Code i Codex, i najpierw pyta o zgodę.",
+        "ru": "На облачном компьютере OpenCode теперь может пользоваться экраном компьютера, как уже умели Claude Code и Codex, и сначала спрашивает вас.",
+        "uk": "На хмарному комп’ютері OpenCode тепер може користуватися екраном комп’ютера, як уже вміли Claude Code і Codex, і спершу запитує вас.",
+        "id": "Di komputer cloud, OpenCode kini bisa memakai layar komputer, seperti yang sudah dilakukan Claude Code dan Codex, dan bertanya kepada Anda dulu.",
+        "ja": "クラウドコンピューターで、OpenCode も Claude Code や Codex と同じようにコンピューターの画面を使えるようになりました。使う前に確認します。",
+        "ko": "클라우드 컴퓨터에서 OpenCode도 이제 Claude Code와 Codex처럼 컴퓨터 화면을 사용할 수 있으며, 먼저 물어봅니다.",
+        "zh-CN": "在云端电脑上，OpenCode 现在也能像 Claude Code 和 Codex 一样使用电脑的屏幕，并会先询问你。",
+        "zh-TW": "在雲端電腦上，OpenCode 現在也能像 Claude Code 和 Codex 一樣使用電腦的螢幕，並會先詢問你。",
+        "th": "บนคอมพิวเตอร์บนคลาวด์ ตอนนี้ OpenCode ใช้หน้าจอของคอมพิวเตอร์ได้แล้ว เหมือนที่ Claude Code และ Codex ทำได้อยู่ก่อน และจะถามคุณก่อน",
+        "hi": "क्लाउड कंप्यूटर पर OpenCode अब कंप्यूटर की स्क्रीन का इस्तेमाल कर सकता है, जैसे Claude Code और Codex पहले से करते थे, और पहले आपसे पूछता है।",
+        "bn": "ক্লাউড কম্পিউটারে OpenCode এখন কম্পিউটারের স্ক্রিন ব্যবহার করতে পারে, যেমন Claude Code ও Codex আগে থেকেই পারত, এবং আগে আপনাকে জিজ্ঞাসা করে।",
+        "ur": "کلاؤڈ کمپیوٹر پر OpenCode اب کمپیوٹر کی اسکرین استعمال کر سکتا ہے، جیسے Claude Code اور Codex پہلے سے کرتے تھے، اور پہلے آپ سے پوچھتا ہے۔",
+        "gn": "Peteĩ computadora nube-pegua-pe, OpenCode ikatúma oipuru computadora pantalla, Claude Code ha Codex ojapoháicha voi, ha oporandu ndéve raẽ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "When you switch AI in your private chat with Berga, older corrections and limits are easier to carry forward.",
         "pt-BR": "Ao trocar de IA na conversa privada com o Berga, fica mais fácil retomar correções e limites anteriores.",
         "pt-PT": "Ao mudar de IA na conversa privada com o Berga, é mais fácil manter as correções e os limites anteriores.",
@@ -362,6 +388,32 @@
         "bn": "বাইরের এজেন্ট আপনার অনুরোধ নিয়েছে কি না এবং তার উত্তর সেভ হয়েছে কি না দেখুন।",
         "ur": "دیکھیں کہ بیرونی ایجنٹ نے آپ کی درخواست لی ہے اور اس کا جواب محفوظ ہوا ہے یا نہیں۔",
         "gn": "Ehecha pe Agente okapegua oguerahápa ne jerure ha oñeñongatúpa imbohovái."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, when an Agent asks several single-choice questions, you now see them one at a time. Picking an option opens the next one, and nothing is sent until you choose **Send**.",
+        "pt-BR": "No Desktop, quando um Agente faz várias perguntas de uma escolha só, elas agora aparecem uma por vez. Escolher uma opção abre a próxima, e nada é enviado até você tocar em **Enviar**.",
+        "pt-PT": "No Desktop, quando um Agente faz várias perguntas de uma só escolha, elas aparecem agora uma de cada vez. Escolher uma opção abre a seguinte, e nada é enviado até escolher **Enviar**.",
+        "es": "En Desktop, cuando un Agente hace varias preguntas de una sola opción, ahora aparecen de una en una. Al elegir una opción se abre la siguiente, y nada se envía hasta que eliges **Enviar**.",
+        "es-AR": "En Desktop, cuando un Agente hace varias preguntas de una sola opción, ahora aparecen de una en una. Al elegir una opción se abre la siguiente, y nada se envía hasta que elegís **Enviar**.",
+        "fr": "Sur Desktop, quand un Agent pose plusieurs questions à choix unique, elles apparaissent désormais une par une. Choisir une option ouvre la suivante, et rien n’est envoyé tant que vous n’avez pas choisi **Envoyer**.",
+        "it": "Su Desktop, quando un Agente fa più domande a scelta singola, ora compaiono una alla volta. Scegliendo un’opzione si apre la successiva, e nulla viene inviato finché non scegli **Invia**.",
+        "de": "Auf dem Desktop erscheinen mehrere Fragen eines Agent mit Einfachauswahl jetzt nacheinander. Eine Auswahl öffnet die nächste Frage, und gesendet wird erst mit **Senden**.",
+        "pl": "Na komputerze kilka pytań Agenta z jednym wyborem pojawia się teraz po kolei. Wybranie opcji otwiera następne pytanie, a nic nie jest wysyłane, dopóki nie wybierzesz **Wyślij**.",
+        "ru": "На компьютере несколько вопросов Агента с одним вариантом ответа теперь показываются по одному. Выбор варианта открывает следующий вопрос, и ничего не отправляется, пока вы не нажмёте **Отправить**.",
+        "uk": "На комп’ютері кілька запитань Агента з одним вибором тепер показуються по одному. Вибір варіанта відкриває наступне запитання, і нічого не надсилається, доки ви не натиснете **Надіслати**.",
+        "id": "Di Desktop, saat Agen mengajukan beberapa pertanyaan pilihan tunggal, kini pertanyaan muncul satu per satu. Memilih opsi membuka pertanyaan berikutnya, dan tidak ada yang dikirim sampai Anda memilih **Kirim**.",
+        "ja": "Desktopでは、エージェントが単一選択の質問を複数したとき、1問ずつ表示されるようになりました。選ぶと次の質問が開き、**送信** を選ぶまで何も送られません。",
+        "ko": "Desktop에서 에이전트가 하나만 고르는 질문을 여러 개 하면 이제 한 번에 하나씩 표시됩니다. 선택하면 다음 질문이 열리고, **보내기**를 누르기 전에는 아무것도 전송되지 않습니다.",
+        "zh-CN": "在桌面端，当智能体提出多个单选问题时，现在会一次显示一个。选择后会打开下一个问题，点击**发送**之前不会发送任何内容。",
+        "zh-TW": "在桌面版，當智慧體提出多個單選問題時，現在會一次顯示一個。選擇後會開啟下一個問題，按下**傳送**之前不會送出任何內容。",
+        "th": "บน Desktop เมื่อเอเจนต์ถามหลายคำถามแบบเลือกได้ข้อเดียว ตอนนี้จะแสดงทีละคำถาม การเลือกจะเปิดคำถามถัดไป และจะไม่มีอะไรถูกส่งจนกว่าคุณจะกด **ส่ง**",
+        "hi": "डेस्कटॉप पर, जब एजेंट एक विकल्प वाले कई सवाल पूछता है, तो अब वे एक-एक करके दिखते हैं। विकल्प चुनने पर अगला सवाल खुलता है, और **भेजें** चुनने तक कुछ नहीं भेजा जाता।",
+        "bn": "ডেস্কটপে এজেন্ট একটি করে বেছে নেওয়ার একাধিক প্রশ্ন করলে সেগুলো এখন একটি একটি করে দেখা যায়। বিকল্প বেছে নিলে পরের প্রশ্ন খোলে, আর **পাঠান** না বেছে নেওয়া পর্যন্ত কিছুই পাঠানো হয় না।",
+        "ur": "ڈیسک ٹاپ پر، جب ایجنٹ ایک انتخاب والے کئی سوال پوچھے تو اب وہ ایک ایک کر کے دکھائی دیتے ہیں۔ آپشن چننے پر اگلا سوال کھلتا ہے، اور **بھیجیں** چننے تک کچھ نہیں بھیجا جاتا۔",
+        "gn": "Desktop-pe, peteĩ Agente ojapóramo heta porandu ojeporavo hag̃ua peteĩ añónte, ko’ág̃a ojehechauka peteĩteĩ. Reiporavóvo ojepe’a upe oúva, ha mba’eve noñemondói reiporavo peve **Omondo**."
       }
     },
     {
@@ -622,6 +674,32 @@
         "bn": "শুধু Git-এ বাছাই করা সংস্করণ পাঠান আর নতুন খসড়া এই কম্পিউটারেই রাখুন। কিছু বাছাই না করলে ফোল্ডারের বাকি অংশ যোগ করবেন কি না, তা নিজে ঠিক করুন।",
         "ur": "صرف Git میں منتخب ورژن بھیجیں اور نئے مسودے اسی کمپیوٹر پر رکھیں۔ اگر کچھ منتخب نہیں تو طے کریں کہ فولڈر کا باقی حصہ شامل کرنا ہے یا نہیں۔",
         "gn": "Emondo umi versión ojeporavóva Git-pe añoite ha eheja umi borrador ipyahuvéva ko komputadórape. Nereiporavóiramo mba’eve, eiporavo embojútapa hembýva ñongatuhágui."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, See messages on a card shows what two of your Agents sent each other, and which messages were delivered.",
+        "pt-BR": "No computador, Ver recados em um cartão mostra o que dois dos seus Agentes trocaram e quais recados foram entregues.",
+        "pt-PT": "No computador, Ver recados num cartão mostra o que dois dos seus Agentes trocaram e que recados foram entregues.",
+        "es": "En el ordenador, Ver mensajes en una tarjeta muestra lo que dos de tus Agentes se enviaron y qué mensajes se entregaron.",
+        "es-AR": "En la computadora, Ver mensajes en una tarjeta muestra lo que dos de tus Agentes se enviaron y qué mensajes se entregaron.",
+        "fr": "Sur ordinateur, Voir les messages sur une carte montre ce que deux de vos Agents se sont envoyé et quels messages ont été remis.",
+        "it": "Sul computer, Vedi i messaggi su una scheda mostra cosa si sono inviati due dei tuoi Agenti e quali messaggi sono stati consegnati.",
+        "de": "Am Computer zeigt Nachrichten ansehen auf einer Karte, was zwei deiner Agenten einander geschickt haben und was zugestellt wurde.",
+        "pl": "Na komputerze opcja Zobacz wiadomości na karcie pokazuje, co dwóch Twoich Agentów sobie wysłało i które wiadomości dostarczono.",
+        "ru": "На компьютере кнопка «Посмотреть сообщения» на карточке показывает, что два ваших Агента отправили друг другу и что доставлено.",
+        "uk": "На комп’ютері кнопка «Переглянути повідомлення» на картці показує, що два ваші Агенти надіслали один одному та що доставлено.",
+        "id": "Di desktop, Lihat pesan pada kartu menampilkan pesan yang saling dikirim dua Agen Anda dan mana yang sudah terkirim.",
+        "ja": "デスクトップのカードの「メッセージを見る」で、2 つのエージェントが送り合った内容と、配信されたメッセージを確認できます。",
+        "ko": "데스크톱 카드의 메시지 보기에서 두 에이전트가 서로 보낸 내용과 전달된 메시지를 확인할 수 있습니다.",
+        "zh-CN": "在桌面端卡片上点按“查看消息”，可查看两个智能体互相发送的内容以及哪些消息已送达。",
+        "zh-TW": "在桌面版卡片上點一下「查看訊息」，可查看兩個代理互相傳送的內容以及哪些訊息已送達。",
+        "th": "บนเดสก์ท็อป ปุ่มดูข้อความบนการ์ดจะแสดงสิ่งที่เอเจนต์สองตัวของคุณส่งหากัน และข้อความใดส่งถึงแล้ว",
+        "hi": "डेस्कटॉप पर कार्ड का संदेश देखें बताता है कि आपके दो एजेंटों ने एक-दूसरे को क्या भेजा और कौन से संदेश पहुँचे।",
+        "bn": "ডেস্কটপে কার্ডের বার্তা দেখুন বোতামে আপনার দুটি এজেন্ট একে অন্যকে কী পাঠিয়েছে এবং কোন বার্তা পৌঁছেছে তা দেখা যায়।",
+        "ur": "ڈیسک ٹاپ پر کارڈ میں پیغامات دیکھیں سے پتا چلتا ہے کہ آپ کے دو ایجنٹس نے ایک دوسرے کو کیا بھیجا اور کون سے پیغامات پہنچے۔",
+        "gn": "Mohendahárape, Ehecha marandu’i peteĩ cartón-pe ohechauka mba’épa mokõi Agente nde mba’e omondo ojupe ha mávapa og̃uahẽ."
       }
     },
     {
@@ -937,6 +1015,58 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, an option in an Agent’s question can show a picture and what happens if you pick it. You can enlarge the picture without choosing, and the answer only goes when you choose **Send**.",
+        "pt-BR": "No Desktop, uma opção na pergunta do Agente pode mostrar uma imagem e o que acontece se você a escolher. Você pode ampliar a imagem sem escolher, e a resposta só sai em **Enviar**.",
+        "pt-PT": "No Desktop, uma opção na pergunta do Agente pode mostrar uma imagem e o que acontece se a escolher. Pode ampliar a imagem sem escolher, e a resposta só é enviada em **Enviar**.",
+        "es": "En Desktop, una opción en la pregunta del Agente puede mostrar una imagen y lo que pasa si la eliges. Puedes ampliar la imagen sin elegir, y la respuesta solo se envía con **Enviar**.",
+        "es-AR": "En Desktop, una opción en la pregunta del Agente puede mostrar una imagen y lo que pasa si la elegís. Podés ampliar la imagen sin elegir, y la respuesta solo se envía con **Enviar**.",
+        "fr": "Sur Desktop, une option d’une question de l’Agent peut montrer une image et ce qui se passe si vous la choisissez. Vous pouvez agrandir l’image sans choisir, et la réponse ne part qu’avec **Envoyer**.",
+        "it": "Su Desktop, un’opzione nella domanda dell’Agente può mostrare un’immagine e cosa succede se la scegli. Puoi ingrandire l’immagine senza scegliere, e la risposta parte solo con **Invia**.",
+        "de": "Auf dem Desktop kann eine Option in der Frage eines Agent ein Bild zeigen und was passiert, wenn du sie wählst. Du kannst das Bild vergrößern, ohne zu wählen, und die Antwort geht erst mit **Senden** raus.",
+        "pl": "Na komputerze opcja w pytaniu Agenta może pokazywać obraz i to, co się stanie po jej wybraniu. Obraz można powiększyć bez wybierania, a odpowiedź wychodzi dopiero po **Wyślij**.",
+        "ru": "На компьютере вариант ответа в вопросе Агента может показывать изображение и то, что произойдёт, если его выбрать. Изображение можно увеличить, не выбирая вариант, а ответ уходит только по кнопке **Отправить**.",
+        "uk": "На комп’ютері варіант у запитанні Агента може показувати зображення й те, що станеться, якщо його вибрати. Зображення можна збільшити, не вибираючи варіант, а відповідь надсилається лише кнопкою **Надіслати**.",
+        "id": "Di Desktop, opsi dalam pertanyaan Agen dapat menampilkan gambar dan apa yang terjadi jika Anda memilihnya. Anda bisa memperbesar gambar tanpa memilih, dan jawaban baru terkirim lewat **Kirim**.",
+        "ja": "Desktopでは、エージェントの質問の選択肢に、画像と選んだ場合にどうなるかが表示されることがあります。選ばずに画像を拡大でき、回答は **送信** を選んだときだけ送られます。",
+        "ko": "Desktop에서 에이전트 질문의 선택지에 이미지와 그 선택의 결과가 표시될 수 있습니다. 선택하지 않고도 이미지를 확대할 수 있으며, 답은 **보내기**를 눌러야 전송됩니다.",
+        "zh-CN": "在桌面端，智能体问题中的选项可以显示图片以及选择它会发生什么。你可以放大图片而不做选择，只有点击**发送**才会提交回答。",
+        "zh-TW": "在桌面版，智慧體問題中的選項可以顯示圖片以及選擇它會發生什麼事。你可以放大圖片而不做選擇，只有按下**傳送**才會送出回答。",
+        "th": "บน Desktop ตัวเลือกในคำถามของเอเจนต์อาจแสดงรูปภาพและสิ่งที่จะเกิดขึ้นหากคุณเลือก คุณขยายรูปได้โดยไม่ต้องเลือก และคำตอบจะถูกส่งเมื่อกด **ส่ง** เท่านั้น",
+        "hi": "डेस्कटॉप पर, एजेंट के सवाल का कोई विकल्प एक तस्वीर और उसे चुनने पर क्या होगा, दिखा सकता है। आप बिना चुने तस्वीर बड़ी कर सकते हैं, और जवाब **भेजें** पर ही जाता है।",
+        "bn": "ডেস্কটপে এজেন্টের প্রশ্নের কোনো বিকল্পে একটি ছবি এবং সেটি বেছে নিলে কী হবে তা দেখা যেতে পারে। না বেছেই ছবি বড় করে দেখা যায়, আর উত্তর যায় কেবল **পাঠান** দিলে।",
+        "ur": "ڈیسک ٹاپ پر، ایجنٹ کے سوال کا کوئی آپشن ایک تصویر اور اسے چننے پر کیا ہوگا، دکھا سکتا ہے۔ آپ چنے بغیر تصویر بڑی کر سکتے ہیں، اور جواب صرف **بھیجیں** پر جاتا ہے۔",
+        "gn": "Desktop-pe, Agente porandu opción ikatu ohechauka peteĩ ta’ãnga ha mba’épa oikóta reiporavóramo. Ikatu embotuicha ta’ãnga reiporavo’ỹre, ha mbohovái osẽ **Omondo** rupive añoite."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "**Download conversation**, in a job’s menu and in the sidebar menu of any conversation, saves a text file with who wrote, when, and the names of the attachments.",
+        "pt-BR": "**Baixar conversa**, no menu do trabalho e no menu de qualquer conversa na barra lateral, salva um arquivo de texto com quem escreveu, quando e os nomes dos anexos.",
+        "pt-PT": "**Transferir conversa**, no menu do trabalho e no menu de qualquer conversa na barra lateral, guarda um ficheiro de texto com quem escreveu, quando e os nomes dos anexos.",
+        "es": "**Descargar conversación**, en el menú del trabajo y en el de cualquier conversación de la barra lateral, guarda un archivo de texto con quién escribió, cuándo y los nombres de los adjuntos.",
+        "es-AR": "**Descargar conversación**, en el menú del trabajo y en el de cualquier conversación de la barra lateral, guarda un archivo de texto con quién escribió, cuándo y los nombres de los adjuntos.",
+        "fr": "**Télécharger la conversation**, dans le menu du travail et dans celui de toute conversation de la barre latérale, enregistre un fichier texte avec qui a écrit, quand et les noms des pièces jointes.",
+        "it": "**Scarica conversazione**, nel menu del lavoro e in quello di ogni conversazione nella barra laterale, salva un file di testo con chi ha scritto, quando e i nomi degli allegati.",
+        "de": "**Gespräch herunterladen** im Menü der Arbeit und im Menü jedes Gesprächs in der Seitenleiste speichert eine Textdatei mit Verfasser, Zeitpunkt und den Namen der Anhänge.",
+        "pl": "**Pobierz rozmowę** w menu pracy i w menu każdej rozmowy na pasku bocznym zapisuje plik tekstowy z autorami, godzinami i nazwami załączników.",
+        "ru": "**Скачать разговор** в меню работы и в меню любого разговора на боковой панели сохраняет текстовый файл: кто писал, когда и названия вложений.",
+        "uk": "**Завантажити розмову** в меню роботи та в меню будь-якої розмови на бічній панелі зберігає текстовий файл: хто писав, коли та назви вкладень.",
+        "id": "**Unduh percakapan**, di menu pekerjaan dan di menu percakapan mana pun di bilah samping, menyimpan file teks berisi siapa yang menulis, kapan, dan nama lampirannya.",
+        "ja": "作業のメニューとサイドバーの各会話のメニューにある**会話をダウンロード**で、誰がいつ書いたかと添付ファイル名を含むテキストファイルを保存できます。",
+        "ko": "작업 메뉴와 사이드바의 모든 대화 메뉴에 있는 **대화 다운로드**로 누가 언제 썼는지와 첨부 파일 이름이 담긴 텍스트 파일을 저장합니다.",
+        "zh-CN": "在工作的菜单和侧边栏任意对话的菜单中，**下载对话**会保存一个文本文件，包含谁写的、何时写的以及附件名称。",
+        "zh-TW": "在工作的選單和側邊欄任一對話的選單中，**下載對話**會儲存一個文字檔，包含誰寫的、何時寫的以及附件名稱。",
+        "th": "**ดาวน์โหลดการสนทนา** ในเมนูของงานและเมนูของการสนทนาใดก็ได้ในแถบด้านข้าง จะบันทึกไฟล์ข้อความที่บอกว่าใครเขียน เมื่อไร และชื่อไฟล์แนบ",
+        "hi": "काम के मेनू और साइडबार में किसी भी बातचीत के मेनू में **बातचीत डाउनलोड करें** एक टेक्स्ट फ़ाइल सहेजता है, जिसमें किसने कब लिखा और अटैचमेंट के नाम होते हैं।",
+        "bn": "কাজের মেনু ও সাইডবারে যেকোনো কথোপকথনের মেনুতে **কথোপকথন ডাউনলোড করুন** একটি টেক্সট ফাইল সংরক্ষণ করে, যাতে কে কখন লিখেছে ও সংযুক্তির নাম থাকে।",
+        "ur": "کام کے مینو اور سائڈبار میں کسی بھی گفتگو کے مینو میں **گفتگو ڈاؤن لوڈ کریں** ایک ٹیکسٹ فائل محفوظ کرتا ہے جس میں کس نے کب لکھا اور منسلکات کے نام ہوتے ہیں۔",
+        "gn": "**Emboguejy ñemongeta**, tembiapo menu-pe ha oimeraẽ ñemongeta menu-pe barra lateral-pe, oñongatu peteĩ archivo moñe’ẽrã: máva ohai, araka’épa ha adjunto réra."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
@@ -1018,7 +1148,7 @@
       "kind": "improved",
       "text": {
         "en": "In the **Calendar**, a Google event now shows its account and guests, and you can join the meeting, copy its link or open it in Google Calendar.",
-        "pt-BR": "Na **Agenda**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
+        "pt-BR": "No **Calendário**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
         "pt-PT": "Na **Agenda**, um evento do Google mostra agora a conta e os convidados, e pode entrar na reunião, copiar a ligação ou abrir no Google Calendar.",
         "es": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y puedes unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
         "es-AR": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y podés unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
@@ -1277,6 +1407,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Saving a new time for a Google event no longer holds the window: the calendar shows it at once and tells you if it could not be saved or confirmed.",
+        "pt-BR": "Salvar um novo horário de um evento do Google não prende mais a janela: o calendário já mostra a mudança e avisa se ela não foi salva ou confirmada.",
+        "pt-PT": "Guardar um novo horário de um evento do Google já não prende a janela: o calendário mostra logo a alteração e avisa se não foi guardada ou confirmada.",
+        "es": "Guardar un nuevo horario de un evento de Google ya no bloquea la ventana: el calendario lo muestra al instante y avisa si no se pudo guardar o confirmar.",
+        "es-AR": "Guardar un horario nuevo de un evento de Google ya no traba la ventana: el calendario lo muestra al instante y avisa si no se pudo guardar o confirmar.",
+        "fr": "Enregistrer un nouvel horaire d’un évènement Google ne bloque plus la fenêtre : l’agenda l’affiche aussitôt et signale s’il n’a pas pu être enregistré ou confirmé.",
+        "it": "Salvare un nuovo orario di un evento Google non blocca più la finestra: il calendario lo mostra subito e avvisa se non è stato possibile salvarlo o confermarlo.",
+        "de": "Eine neue Zeit für einen Google-Termin blockiert das Fenster nicht mehr: Der Kalender zeigt sie sofort und meldet, wenn sie nicht gespeichert oder bestätigt werden konnte.",
+        "pl": "Zapisywanie nowej godziny wydarzenia Google nie blokuje już okna: kalendarz od razu ją pokazuje i informuje, gdy nie udało się jej zapisać lub potwierdzić.",
+        "ru": "Сохранение нового времени события Google больше не блокирует окно: календарь сразу показывает его и сообщает, если сохранить или подтвердить не удалось.",
+        "uk": "Збереження нового часу події Google більше не блокує вікно: календар одразу показує його й повідомляє, якщо зберегти або підтвердити не вдалося.",
+        "id": "Menyimpan waktu baru acara Google tidak lagi menahan jendela: kalender langsung menampilkannya dan memberi tahu jika tidak bisa disimpan atau dikonfirmasi.",
+        "ja": "Google の予定の新しい時間を保存しても画面が待たされなくなりました。カレンダーにすぐ反映され、保存や確認ができなかった場合はお知らせします。",
+        "ko": "Google 일정의 새 시간을 저장할 때 창에서 기다릴 필요가 없습니다. 캘린더에 바로 표시되고, 저장하거나 확인하지 못하면 알려 줍니다.",
+        "zh-CN": "保存 Google 活动的新时间时不再需要停在窗口等待：日历会立即显示新时间，并在无法保存或确认时提醒你。",
+        "zh-TW": "儲存 Google 活動的新時間時不必再停在視窗等待：日曆會立即顯示新時間，並在無法儲存或確認時提醒您。",
+        "th": "การบันทึกเวลาใหม่ของกิจกรรม Google ไม่ต้องรออยู่ที่หน้าต่างอีกต่อไป ปฏิทินจะแสดงทันทีและแจ้งหากบันทึกหรือยืนยันไม่ได้",
+        "hi": "Google इवेंट का नया समय सहेजते समय अब विंडो पर रुकना नहीं पड़ता: कैलेंडर उसे तुरंत दिखाता है और सहेजा या पुष्टि न हो पाने पर बताता है।",
+        "bn": "Google ইভেন্টের নতুন সময় সংরক্ষণ করতে আর উইন্ডোতে অপেক্ষা করতে হয় না: ক্যালেন্ডার সঙ্গে সঙ্গে তা দেখায় এবং সংরক্ষণ বা নিশ্চিত করা না গেলে জানায়।",
+        "ur": "Google ایونٹ کا نیا وقت محفوظ کرتے وقت اب ونڈو پر رکنا نہیں پڑتا: کیلنڈر اسے فوراً دکھاتا ہے اور محفوظ یا تصدیق نہ ہو سکنے پر بتاتا ہے۔",
+        "gn": "Oñeñongatúvo aravo pyahu peteĩ mba’e Google-pegua ndopytái ovetã: agénda ohechauka pya’e ha omombe’u ndaikatúiramo oñongatu térã omoneĩ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
         "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
         "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
@@ -1355,6 +1511,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "When the Capy connection fails, the app now says why, what to do and when it was last updated.",
+        "pt-BR": "Quando a conexão com o Capy falha, o app agora diz o motivo, o que fazer e quando foi a última atualização.",
+        "pt-PT": "Quando a ligação ao Capy falha, a aplicação diz agora o motivo, o que fazer e quando foi a última atualização.",
+        "es": "Cuando falla la conexión con Capy, la aplicación ahora dice por qué, qué hacer y cuándo fue la última actualización.",
+        "es-AR": "Cuando falla la conexión con Capy, la app ahora dice por qué, qué hacer y cuándo fue la última actualización.",
+        "fr": "Quand la connexion à Capy échoue, l’application indique désormais pourquoi, quoi faire et quand a eu lieu la dernière mise à jour.",
+        "it": "Quando la connessione a Capy non riesce, l’app ora spiega il motivo, cosa fare e quando è avvenuto l’ultimo aggiornamento.",
+        "de": "Wenn die Verbindung zu Capy fehlschlägt, sagt die App jetzt warum, was zu tun ist und wann zuletzt aktualisiert wurde.",
+        "pl": "Gdy połączenie z Capy zawodzi, aplikacja mówi teraz dlaczego, co zrobić i kiedy była ostatnia aktualizacja.",
+        "ru": "Если подключение к Capy не работает, приложение теперь объясняет причину, что делать и когда данные обновлялись в последний раз.",
+        "uk": "Якщо підключення до Capy не працює, застосунок тепер пояснює причину, що робити і коли дані оновлювалися востаннє.",
+        "id": "Saat koneksi Capy gagal, aplikasi kini menjelaskan penyebabnya, apa yang harus dilakukan, dan kapan terakhir diperbarui.",
+        "ja": "Capy との接続に失敗したとき、理由と対処方法、最終更新の時刻が表示されるようになりました。",
+        "ko": "Capy 연결에 실패하면 이제 앱이 이유와 해야 할 일, 마지막 업데이트 시각을 알려 줍니다.",
+        "zh-CN": "Capy 连接失败时，应用现在会说明原因、该怎么做以及上次更新时间。",
+        "zh-TW": "Capy 連線失敗時，應用程式現在會說明原因、該怎麼做以及上次更新時間。",
+        "th": "เมื่อเชื่อมต่อ Capy ไม่สำเร็จ แอปจะบอกสาเหตุ สิ่งที่ต้องทำ และเวลาที่อัปเดตล่าสุด",
+        "hi": "जब Capy कनेक्शन विफल होता है, तो ऐप अब कारण, क्या करना है और आखिरी अपडेट का समय बताता है।",
+        "bn": "Capy সংযোগ ব্যর্থ হলে অ্যাপ এখন কারণ, কী করতে হবে এবং শেষ কখন হালনাগাদ হয়েছে তা জানায়।",
+        "ur": "Capy کنکشن ناکام ہونے پر ایپ اب وجہ، کیا کرنا ہے اور آخری تازہ کاری کا وقت بتاتی ہے۔",
+        "gn": "Capy ñembojuaju ndoikóiramo, tembipuru he’i ko’ág̃a mba’érepa, mba’épa ejapova’erã ha araka’épa oñembopyahu ipahaite."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "When you drag a conversation that is already open side by side to the middle of another pane, the app says which conversations will swap places.",
         "pt-BR": "Ao arrastar para o meio de outro painel uma conversa que já está aberta ao lado, o app diz quais conversas vão trocar de lugar.",
         "pt-PT": "Ao arrastar para o meio de outro painel uma conversa que já está aberta ao lado, a aplicação diz que conversas vão trocar de lugar.",
@@ -1405,6 +1587,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "When an **Agent** proposes changing a team skill that needs approval, the conversation can now compare the current and new instructions. Available in teams taking part in the pilot.",
+        "bn": "কোনো **Agent** অনুমোদন লাগে এমন দলের দক্ষতা বদলাতে চাইলে, এখন কথোপকথনেই বর্তমান ও নতুন নির্দেশনা তুলনা করা যায়। পাইলটে থাকা দলগুলোর জন্য।",
+        "de": "Wenn ein **Agent** eine genehmigungspflichtige Team-Skill ändern möchte, kannst du jetzt im Gespräch die aktuellen und neuen Anweisungen vergleichen. Für Teams im Pilotversuch.",
+        "es": "Cuando un **Agente** propone cambiar una habilidad del equipo que requiere aprobación, la conversación permite comparar las instrucciones actuales y las nuevas. Disponible en los equipos del piloto.",
+        "es-AR": "Cuando un **Agente** propone cambiar una habilidad del equipo que requiere aprobación, la conversación permite comparar las instrucciones actuales y las nuevas. Disponible en los equipos del piloto.",
+        "fr": "Lorsqu’un **Agent** propose de modifier une compétence d’équipe soumise à approbation, la conversation permet de comparer les instructions actuelles et nouvelles. Disponible dans les équipes du pilote.",
+        "gn": "Peteĩ **Agente** omoambuese jave atýpe katupyry oikotevẽva ñemoneĩ, ko’ág̃a ñomongetápe ikatu oñembojoja umi instrucción ko’ag̃agua ha pyahu. Atýpe oĩva piloto-pe.",
+        "hi": "जब कोई **Agent** अनुमोदन वाले टीम कौशल को बदलने का प्रस्ताव दे, तो अब बातचीत में मौजूदा और नए निर्देशों की तुलना की जा सकती है। पायलट में शामिल टीमों में उपलब्ध।",
+        "id": "Saat **Agen** mengusulkan perubahan keterampilan tim yang memerlukan persetujuan, percakapan kini bisa membandingkan instruksi saat ini dan yang baru. Tersedia di tim peserta uji coba.",
+        "it": "Quando un **Agente** propone di modificare una competenza del team che richiede approvazione, nella conversazione puoi confrontare le istruzioni attuali e nuove. Disponibile nei team del progetto pilota.",
+        "ja": "**Agent** が承認の必要なチームスキルの変更を提案すると、会話内で現在の指示と新しい指示を比較できるようになりました。試験導入中のチームで利用できます。",
+        "ko": "**Agent**가 승인이 필요한 팀 스킬의 변경을 제안하면 이제 대화에서 현재 지침과 새 지침을 비교할 수 있습니다. 파일럿에 참여한 팀에서 사용할 수 있습니다.",
+        "pl": "Gdy **Agent** proponuje zmianę umiejętności zespołu wymagającej zatwierdzenia, w rozmowie można porównać obecne i nowe instrukcje. Dostępne w zespołach objętych pilotażem.",
+        "pt-BR": "Quando um **Agente** propõe mudar uma habilidade da equipe que precisa de aprovação, agora dá para comparar na conversa as instruções atuais e as novas. Disponível nas equipes do piloto.",
+        "pt-PT": "Quando um **Agente** propõe alterar uma competência da equipa que precisa de aprovação, já é possível comparar na conversa as instruções atuais e as novas. Disponível nas equipas do projeto-piloto.",
+        "ru": "Когда **Agent** предлагает изменить навык команды, требующий одобрения, в разговоре можно сравнить текущие и новые инструкции. Доступно командам из пилота.",
+        "th": "เมื่อ **Agent** เสนอให้เปลี่ยนทักษะของทีมที่ต้องได้รับอนุมัติ ตอนนี้เปรียบเทียบคำสั่งปัจจุบันกับคำสั่งใหม่ได้ในการสนทนา ใช้ได้ในทีมที่ร่วมโครงการนำร่อง",
+        "uk": "Коли **Agent** пропонує змінити навичку команди, що потребує схвалення, у розмові можна порівняти поточні й нові інструкції. Доступно командам пілоту.",
+        "ur": "جب کوئی **Agent** منظوری والی ٹیم مہارت بدلنے کی تجویز دے تو اب گفتگو میں موجودہ اور نئی ہدایات کا موازنہ کیا جا سکتا ہے۔ پائلٹ میں شامل ٹیموں کے لیے۔",
+        "zh-CN": "当 **Agent** 提议修改需要审批的团队技能时，现在可以在对话中比较当前和新的说明。适用于参与试点的团队。",
+        "zh-TW": "當 **Agent** 提議修改需要核准的團隊技能時，現在可以在對話中比較目前和新的指示。適用於參與試行的團隊。"
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "What you type in a decision or a document is kept when someone else changes or archives it.",
@@ -1428,6 +1636,32 @@
         "bn": "কোনো সিদ্ধান্ত বা নথিতে আপনি যা লেখেন, অন্য কেউ মূলটি বদলালে বা আর্কাইভ করলেও তা থেকে যায়।",
         "ur": "کسی فیصلے یا دستاویز میں آپ جو لکھتے ہیں، وہ کسی اور کے اصل کو بدلنے یا آرکائیو کرنے پر بھی باقی رہتا ہے۔",
         "gn": "Umi mba’e rehaíva peteĩ decisión térã kuatiápe opyta ambue tapicha omoambue térã oarchiva jave pe ypykue."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "If you already use **Claude Code** or **Codex** on this computer, the first screen and a new job now offer to continue one of those conversations in Mexerica.",
+        "pt-BR": "Se você já usa o **Claude Code** ou o **Codex** neste computador, a primeira tela e um trabalho novo agora oferecem continuar uma dessas conversas no Mexerica.",
+        "pt-PT": "Se já usa o **Claude Code** ou o **Codex** neste computador, o primeiro ecrã e um trabalho novo oferecem agora continuar uma dessas conversas no Mexerica.",
+        "es": "Si ya usas **Claude Code** o **Codex** en este equipo, la primera pantalla y un trabajo nuevo ahora ofrecen continuar una de esas conversaciones en Mexerica.",
+        "es-AR": "Si ya usás **Claude Code** o **Codex** en esta computadora, la primera pantalla y un trabajo nuevo ahora ofrecen continuar una de esas conversaciones en Mexerica.",
+        "fr": "Si vous utilisez déjà **Claude Code** ou **Codex** sur cet ordinateur, le premier écran et un nouveau travail proposent désormais de reprendre une de ces conversations dans Mexerica.",
+        "it": "Se usi già **Claude Code** o **Codex** su questo computer, la prima schermata e un nuovo lavoro ora propongono di continuare una di quelle conversazioni in Mexerica.",
+        "de": "Wenn du **Claude Code** oder **Codex** schon auf diesem Computer nutzt, bieten der erste Bildschirm und eine neue Arbeit jetzt an, eines dieser Gespräche in Mexerica fortzusetzen.",
+        "pl": "Jeśli używasz już **Claude Code** lub **Codex** na tym komputerze, pierwszy ekran i nowa praca proponują teraz kontynuowanie jednej z tych rozmów w Mexerica.",
+        "ru": "Если вы уже пользуетесь **Claude Code** или **Codex** на этом компьютере, первый экран и новая работа теперь предлагают продолжить один из этих разговоров в Mexerica.",
+        "uk": "Якщо ви вже користуєтеся **Claude Code** або **Codex** на цьому комп’ютері, перший екран і нова робота тепер пропонують продовжити одну з цих розмов у Mexerica.",
+        "id": "Jika Anda sudah memakai **Claude Code** atau **Codex** di komputer ini, layar pertama dan pekerjaan baru kini menawarkan untuk melanjutkan salah satu percakapan itu di Mexerica.",
+        "ja": "このコンピューターで **Claude Code** や **Codex** を使っている場合、最初の画面と新しい作業から、その会話を Mexerica で続けられるようになりました。",
+        "ko": "이 컴퓨터에서 **Claude Code**나 **Codex**를 이미 쓰고 있다면, 이제 첫 화면과 새 작업에서 그 대화를 Mexerica에서 이어서 할 수 있습니다.",
+        "zh-CN": "如果你已在这台电脑上使用 **Claude Code** 或 **Codex**，首屏和新工作现在会提供在 Mexerica 中继续其中某个对话的选项。",
+        "zh-TW": "如果你已在這台電腦上使用 **Claude Code** 或 **Codex**，第一個畫面和新工作現在會提供在 Mexerica 中繼續其中某個對話的選項。",
+        "th": "หากคุณใช้ **Claude Code** หรือ **Codex** บนคอมพิวเตอร์นี้อยู่แล้ว หน้าจอแรกและงานใหม่จะเสนอให้สนทนาต่อจากการสนทนาเหล่านั้นใน Mexerica",
+        "hi": "अगर आप इस कंप्यूटर पर पहले से **Claude Code** या **Codex** इस्तेमाल करते हैं, तो पहली स्क्रीन और नया काम अब उनमें से कोई बातचीत Mexerica में जारी रखने का विकल्प देते हैं।",
+        "bn": "আপনি এই কম্পিউটারে আগে থেকেই **Claude Code** বা **Codex** ব্যবহার করলে, প্রথম স্ক্রিন ও নতুন কাজ এখন সেই কথোপকথনগুলোর একটি Mexerica-তে চালিয়ে যাওয়ার সুযোগ দেয়।",
+        "ur": "اگر آپ اس کمپیوٹر پر پہلے سے **Claude Code** یا **Codex** استعمال کرتے ہیں تو پہلی اسکرین اور نیا کام اب ان میں سے کوئی گفتگو Mexerica میں جاری رکھنے کی پیشکش کرتے ہیں۔",
+        "gn": "Reipurúma ramo **Claude Code** térã **Codex** ko computadora-pe, pe pantalla peteĩha ha tembiapo pyahu ko’ág̃a oikuave’ẽ remotenonde hag̃ua peteĩva umi ñemongeta Mexerica-pe."
       }
     },
     {
@@ -1613,29 +1847,55 @@
       }
     },
     {
-      "kind": "improved",
+      "kind": "new",
       "text": {
-        "en": "A project rule you have not saved waits for you when you leave the project and come back.",
-        "pt-BR": "Uma regra que você ainda não salvou espera por você quando sai do projeto e volta.",
-        "pt-PT": "Uma regra que ainda não guardou espera por si quando sai do projeto e volta.",
-        "es": "Una regla del proyecto que aún no guardaste te espera cuando sales del proyecto y vuelves.",
-        "es-AR": "Una regla del proyecto que todavía no guardaste te espera cuando salís del proyecto y volvés.",
-        "fr": "Une règle de projet pas encore enregistrée vous attend quand vous quittez le projet et y revenez.",
-        "it": "Una regola del progetto non ancora salvata ti aspetta quando esci dal progetto e ci torni.",
-        "de": "Eine noch nicht gespeicherte Projektregel wartet auf dich, wenn du das Projekt verlässt und zurückkommst.",
-        "pl": "Niezapisana reguła projektu czeka na Ciebie, gdy wyjdziesz z projektu i wrócisz.",
-        "ru": "Несохранённое правило проекта дождётся вас, если вы выйдете из проекта и вернётесь.",
-        "uk": "Незбережене правило проєкту чекатиме на вас, якщо ви вийдете з проєкту й повернетеся.",
-        "id": "Aturan proyek yang belum Anda simpan tetap menunggu saat Anda keluar dari proyek lalu kembali.",
-        "ja": "まだ保存していないプロジェクトのルールは、プロジェクトを離れて戻ってきても残っています。",
-        "ko": "아직 저장하지 않은 프로젝트 규칙은 프로젝트를 나갔다가 돌아와도 그대로 남아 있습니다.",
-        "zh-CN": "尚未保存的项目规则会在您离开项目再返回时保留。",
-        "zh-TW": "尚未儲存的專案規則會在您離開專案再返回時保留。",
-        "th": "กฎของโปรเจกต์ที่คุณยังไม่ได้บันทึกจะยังรออยู่เมื่อคุณออกจากโปรเจกต์แล้วกลับมา",
-        "hi": "प्रोजेक्ट का जो नियम आपने अभी सहेजा नहीं है, वह प्रोजेक्ट से बाहर जाकर लौटने पर भी बना रहता है।",
-        "bn": "প্রকল্পের যে নিয়ম আপনি এখনও সংরক্ষণ করেননি, প্রকল্প থেকে বেরিয়ে ফিরে এলেও তা থেকে যায়।",
-        "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
-        "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
+        "en": "On Desktop, while a workflow you created waits for an external service to confirm, the conversation shows what you need to do, the link if there is one, and the deadline. Opening the link does not confirm: the service does.",
+        "pt-BR": "No Desktop, enquanto um fluxo criado por você espera a confirmação de um serviço externo, a conversa mostra o que falta fazer, o link, se houver, e o prazo. Abrir o link não confirma: quem confirma é o serviço.",
+        "pt-PT": "No Desktop, enquanto um fluxo criado por si espera a confirmação de um serviço externo, a conversa mostra o que falta fazer, a ligação, se houver, e o prazo. Abrir a ligação não confirma: quem confirma é o serviço.",
+        "es": "En Desktop, mientras un flujo de trabajo que creaste espera la confirmación de un servicio externo, la conversación muestra lo que falta hacer, el enlace, si lo hay, y el plazo. Abrir el enlace no confirma: confirma el servicio.",
+        "es-AR": "En Desktop, mientras un flujo de trabajo que creaste espera la confirmación de un servicio externo, la conversación muestra lo que falta hacer, el enlace, si lo hay, y el plazo. Abrir el enlace no confirma: confirma el servicio.",
+        "fr": "Sur Desktop, tant qu’un workflow que vous avez créé attend la confirmation d’un service externe, la conversation montre ce qu’il reste à faire, le lien s’il y en a un, et l’échéance. Ouvrir le lien ne confirme rien : c’est le service qui confirme.",
+        "it": "Su Desktop, mentre un flusso di lavoro creato da te aspetta la conferma di un servizio esterno, la conversazione mostra cosa resta da fare, il link, se c’è, e la scadenza. Aprire il link non conferma: a confermare è il servizio.",
+        "de": "Solange ein von dir erstellter Arbeitsablauf auf die Bestätigung eines externen Dienstes wartet, zeigt das Gespräch auf dem Desktop, was noch zu tun ist, den Link, falls vorhanden, und die Frist. Das Öffnen des Links bestätigt nichts: Das macht der Dienst.",
+        "pl": "Na komputerze, gdy utworzony przez ciebie przepływ pracy czeka na potwierdzenie zewnętrznej usługi, rozmowa pokazuje, co trzeba zrobić, link, jeśli jest, i termin. Otwarcie linku niczego nie potwierdza: robi to usługa.",
+        "ru": "На компьютере, пока созданный вами рабочий процесс ждёт подтверждения от внешнего сервиса, в разговоре видно, что нужно сделать, ссылку, если она есть, и срок. Открытие ссылки ничего не подтверждает: подтверждает сервис.",
+        "uk": "На комп’ютері, поки створений вами робочий процес чекає на підтвердження від зовнішнього сервісу, розмова показує, що треба зробити, посилання, якщо воно є, і термін. Відкриття посилання нічого не підтверджує: підтверджує сервіс.",
+        "id": "Di Desktop, selagi alur kerja yang Anda buat menunggu konfirmasi dari layanan eksternal, percakapan menampilkan yang masih perlu dilakukan, tautan jika ada, dan tenggatnya. Membuka tautan tidak mengonfirmasi: layananlah yang mengonfirmasi.",
+        "ja": "Desktopでは、自分で作成したワークフローが外部サービスの確認を待つ間、やるべきこと、リンク（ある場合）、期限が会話に表示されます。リンクを開いても確認にはならず、確認するのはサービスです。",
+        "ko": "Desktop에서 직접 만든 워크플로가 외부 서비스의 확인을 기다리는 동안, 대화에 해야 할 일, 링크(있는 경우), 기한이 표시됩니다. 링크를 열어도 확인되지 않으며, 확인은 서비스가 합니다.",
+        "zh-CN": "在桌面端，当你创建的工作流等待外部服务确认时，对话中会显示还需要做什么、链接（如有）和截止时间。打开链接不代表确认，确认由该服务完成。",
+        "zh-TW": "在桌面版，當你建立的工作流程等待外部服務確認時，對話中會顯示還需要做什麼、連結（如有）和期限。開啟連結不代表確認，確認由該服務完成。",
+        "th": "บน Desktop ขณะที่เวิร์กโฟลว์ที่คุณสร้างรอการยืนยันจากบริการภายนอก การสนทนาจะแสดงสิ่งที่ต้องทำ ลิงก์ (ถ้ามี) และกำหนดเวลา การเปิดลิงก์ไม่ใช่การยืนยัน บริการเป็นผู้ยืนยัน",
+        "hi": "डेस्कटॉप पर, जब आपका बनाया कार्यप्रवाह किसी बाहरी सेवा की पुष्टि का इंतज़ार करता है, तो बातचीत में दिखता है कि क्या करना बाकी है, लिंक (अगर हो) और समय-सीमा। लिंक खोलने से पुष्टि नहीं होती: पुष्टि सेवा करती है।",
+        "bn": "ডেস্কটপে আপনার তৈরি কোনো কর্মপ্রবাহ বাইরের পরিষেবার নিশ্চিতকরণের অপেক্ষায় থাকলে, কথোপকথনে দেখা যায় কী করা বাকি, লিংক (থাকলে) এবং শেষ সময়। লিংক খুললে নিশ্চিত হয় না: নিশ্চিত করে পরিষেবাটি।",
+        "ur": "ڈیسک ٹاپ پر، جب آپ کا بنایا ہوا ورک فلو کسی بیرونی سروس کی تصدیق کا منتظر ہو تو گفتگو میں دکھائی دیتا ہے کہ کیا کرنا باقی ہے، لنک (اگر ہو) اور آخری وقت۔ لنک کھولنے سے تصدیق نہیں ہوتی: تصدیق سروس کرتی ہے۔",
+        "gn": "Desktop-pe, peteĩ tembiapo rape nde rejapova’ekue oha’arõ aja peteĩ servicio okapegua ñemoneĩ, ñemongeta ohechauka mba’épa ejapo va’erã, joaju, oĩramo, ha ára paha. Embojuruja joaju nomoneĩri: servicio omoneĩ."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "What you type in a document or a project rule and do not save now waits for you on this computer, even if the app closes. Signing out erases it.",
+        "pt-BR": "O que você escreve em um documento ou em uma regra de projeto e não salva agora espera por você neste computador, mesmo se o app fechar. Sair da conta apaga.",
+        "pt-PT": "O que escreve num documento ou numa regra de projeto e não guarda espera agora por si neste computador, mesmo que a aplicação feche. Terminar sessão apaga-o.",
+        "es": "Lo que escribes en un documento o en una regla de proyecto y no guardas ahora te espera en este equipo, aunque la aplicación se cierre. Al cerrar sesión se borra.",
+        "es-AR": "Lo que escribís en un documento o en una regla de proyecto y no guardás ahora te espera en esta computadora, aunque la aplicación se cierre. Al cerrar sesión se borra.",
+        "fr": "Ce que vous écrivez dans un document ou une règle de projet sans l’enregistrer vous attend maintenant sur cet ordinateur, même si l’application se ferme. La déconnexion l’efface.",
+        "it": "Quello che scrivi in un documento o in una regola di progetto e non salvi ora ti aspetta su questo computer, anche se l’app si chiude. Uscendo dall’account viene cancellato.",
+        "de": "Was du in einem Dokument oder einer Projektregel schreibst und nicht speicherst, wartet jetzt auf diesem Computer auf dich, auch wenn die App geschlossen wird. Beim Abmelden wird es gelöscht.",
+        "pl": "To, co wpiszesz w dokumencie lub regule projektu i czego nie zapiszesz, czeka teraz na Ciebie na tym komputerze, nawet gdy aplikacja się zamknie. Wylogowanie to usuwa.",
+        "ru": "Текст, который вы ввели в документе или правиле проекта и не сохранили, теперь ждёт вас на этом компьютере, даже если приложение закроется. При выходе из аккаунта он удаляется.",
+        "uk": "Текст, який ви ввели в документі або правилі проєкту й не зберегли, тепер чекає на вас на цьому комп’ютері, навіть якщо застосунок закриється. Після виходу з облікового запису він видаляється.",
+        "id": "Yang Anda tulis di dokumen atau aturan proyek dan belum disimpan kini menunggu Anda di komputer ini, meski aplikasi ditutup. Keluar dari akun akan menghapusnya.",
+        "ja": "ドキュメントやプロジェクトのルールに入力して保存していない内容は、アプリが閉じてもこのコンピューターに残るようになりました。サインアウトすると消去されます。",
+        "ko": "문서나 프로젝트 규칙에 쓰고 저장하지 않은 내용이 이제 앱이 닫혀도 이 컴퓨터에 남아 있습니다. 로그아웃하면 지워집니다.",
+        "zh-CN": "您在文档或项目规则中输入但未保存的内容，现在即使应用关闭也会保留在这台电脑上。退出登录后会被清除。",
+        "zh-TW": "您在文件或專案規則中輸入但未儲存的內容，現在即使應用程式關閉也會保留在這台電腦上。登出後會被清除。",
+        "th": "สิ่งที่คุณพิมพ์ในเอกสารหรือกฎของโปรเจกต์แล้วยังไม่ได้บันทึก ตอนนี้จะรอคุณอยู่บนคอมพิวเตอร์เครื่องนี้ แม้แอปจะปิดไป การออกจากระบบจะลบข้อความนั้น",
+        "hi": "दस्तावेज़ या प्रोजेक्ट के नियम में आप जो लिखते हैं और सहेजते नहीं, वह अब ऐप बंद होने पर भी इस कंप्यूटर पर बना रहता है। साइन आउट करने पर वह मिट जाता है।",
+        "bn": "কোনো নথি বা প্রকল্পের নিয়মে আপনি যা লেখেন কিন্তু সংরক্ষণ করেন না, অ্যাপ বন্ধ হলেও তা এখন এই কম্পিউটারে থেকে যায়। সাইন আউট করলে তা মুছে যায়।",
+        "ur": "کسی دستاویز یا پروجیکٹ کے اصول میں آپ جو لکھتے ہیں اور محفوظ نہیں کرتے، وہ اب ایپ بند ہونے پر بھی اس کمپیوٹر پر باقی رہتا ہے۔ سائن آؤٹ کرنے پر وہ مٹ جاتا ہے۔",
+        "gn": "Rehaíva peteĩ documento-pe térã tembiaporã rembipotápe ha neñongatúiva opyta ko’ág̃a nera’arõvo ko computadora-pe, oñembotýramo jepe pe aplicación. Resẽramo ne cuenta-gui oñembogue."
       }
     },
     {
@@ -2185,6 +2445,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In **Today**, **This week** now shows how your plan changed and why. The first week can appear as partial history.",
+        "pt-BR": "Em **Hoje**, **Esta semana** agora mostra como o seu plano mudou e por quê. A primeira semana pode aparecer como histórico parcial.",
+        "pt-PT": "Em **Hoje**, **Esta semana** mostra agora como o seu plano mudou e porquê. A primeira semana pode aparecer como histórico parcial.",
+        "es": "En **Hoy**, **Esta semana** ahora muestra cómo cambió tu plan y por qué. La primera semana puede aparecer como historial parcial.",
+        "es-AR": "En **Hoy**, **Esta semana** ahora muestra cómo cambió tu plan y por qué. La primera semana puede aparecer como historial parcial.",
+        "fr": "Dans **Aujourd’hui**, **Cette semaine** montre désormais comment votre programme a changé et pourquoi. La première semaine peut apparaître comme un historique partiel.",
+        "it": "In **Oggi**, **Questa settimana** ora mostra come è cambiato il tuo piano e perché. La prima settimana può comparire come cronologia parziale.",
+        "de": "Unter **Heute** zeigt **Diese Woche** jetzt, wie sich dein Plan geändert hat und warum. Die erste Woche kann als Teilverlauf erscheinen.",
+        "pl": "W widoku **Dzisiaj** sekcja **Ten tydzień** pokazuje teraz, jak i dlaczego zmienił się twój plan. Pierwszy tydzień może mieć częściową historię.",
+        "ru": "В разделе **Сегодня** блок **Эта неделя** теперь показывает, как и почему изменился ваш план. Первая неделя может отображаться с неполной историей.",
+        "uk": "У розділі **Сьогодні** блок **Цей тиждень** тепер показує, як і чому змінився ваш план. Перший тиждень може відображатися з неповною історією.",
+        "id": "Di **Hari ini**, **Minggu ini** kini menunjukkan bagaimana rencana Anda berubah dan alasannya. Minggu pertama bisa muncul sebagai riwayat sebagian.",
+        "ja": "**今日**の **今週** で、予定がどう変わったか、その理由がわかるようになりました。最初の週は一部の履歴として表示されることがあります。",
+        "ko": "**오늘**의 **이번 주**에서 계획이 어떻게, 왜 바뀌었는지 볼 수 있습니다. 첫 주는 일부 기록으로 표시될 수 있습니다.",
+        "zh-CN": "在**今天**中，**本周**现在会显示你的计划如何变化以及原因。第一周可能显示为部分记录。",
+        "zh-TW": "在**今天**中，**本週**現在會顯示你的計畫如何變動以及原因。第一週可能顯示為部分紀錄。",
+        "th": "ใน **วันนี้** ส่วน **สัปดาห์นี้** จะแสดงว่าแผนของคุณเปลี่ยนไปอย่างไรและเพราะอะไร สัปดาห์แรกอาจแสดงเป็นประวัติบางส่วน",
+        "hi": "**आज** में, **इस सप्ताह** अब दिखाता है कि आपकी योजना कैसे और क्यों बदली। पहला सप्ताह आंशिक इतिहास के रूप में दिख सकता है।",
+        "bn": "**আজ**-এ, **এই সপ্তাহ** এখন দেখায় আপনার পরিকল্পনা কীভাবে ও কেন বদলেছে। প্রথম সপ্তাহটি আংশিক ইতিহাস হিসেবে দেখা যেতে পারে।",
+        "ur": "**آج** میں، **اس ہفتے** اب دکھاتا ہے کہ آپ کا منصوبہ کیسے اور کیوں بدلا۔ پہلا ہفتہ جزوی تاریخچے کے طور پر دکھائی دے سکتا ہے۔",
+        "gn": "**Ko árape**-pe, **Ko arapokõindy** ko’ág̃a ohechauka mba’éichapa ha mba’érepa iñambue ne plan. Arapokõindy peteĩha ikatu osẽ tembiasakue pehẽngue ramo."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "An SVG file sent in a conversation, a page or a drawing that takes too long no longer holds the app: the preview closes by itself. A table with many columns shows them a part at a time.",
@@ -2598,6 +2884,58 @@
         "bn": "**অন্য সব ডিভাইস সাইন আউট করুন** এখন সংযুক্ত অ্যাপগুলোও বিচ্ছিন্ন করে, আপনার ব্যবহার করা ডিভাইসেও। নিশ্চিতকরণে তা জানানো হয়।",
         "ur": "**دیگر تمام آلات سے سائن آؤٹ کریں** اب منسلک ایپس کو بھی منقطع کرتا ہے، آپ کے زیر استعمال ڈیوائس پر بھی۔ تصدیق میں یہ بتایا جاتا ہے۔",
         "gn": "**Esẽ opaite ambue tembipuru’ígui** ko’ág̃a oipe’a avei app ojoajúva, tembipuru reipurúvape avei. Ñemoneĩ omombe’u upéva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "You can now let teammates use the team’s MCP servers in the conversations of an Agent that you share. It starts off: turn it on in the Agent’s settings, below **Public**.",
+        "pt-BR": "Agora você pode deixar colegas usarem os conectores próprios (MCP) da equipe nas conversas de um Agente que você compartilhar. Começa desligado: ligue nas configurações do Agente, abaixo de **Público**.",
+        "pt-PT": "Agora pode deixar os colegas usarem os conectores próprios (MCP) da equipa nas conversas de um Agente que partilhe. Começa desligado: ligue nas definições do Agente, abaixo de **Público**.",
+        "es": "Ahora puedes dejar que tus compañeros usen los conectores propios (MCP) del equipo en las conversaciones de un Agente que compartas. Empieza desactivado: actívalo en los ajustes del Agente, debajo de **Público**.",
+        "es-AR": "Ahora podés dejar que tus compañeros usen los conectores propios (MCP) del equipo en las conversaciones de un Agente que compartas. Empieza desactivado: activalo en los ajustes del Agente, debajo de **Público**.",
+        "fr": "Vous pouvez maintenant laisser vos coéquipiers utiliser les serveurs MCP de l’équipe dans les conversations d’un Agent que vous partagez. L’option est désactivée au départ : activez-la dans les réglages de l’Agent, sous **Public**.",
+        "it": "Ora puoi lasciare che i colleghi usino i server MCP del team nelle conversazioni di un Agente che condividi. All’inizio è disattivato: attivalo nelle impostazioni dell’Agente, sotto **Pubblico**.",
+        "de": "Du kannst Teamkollegen jetzt die MCP-Server des Teams in den Unterhaltungen eines Agenten verwenden lassen, die du teilst. Anfangs ist das aus: Schalte es in den Einstellungen des Agenten unter **Öffentlich** ein.",
+        "pl": "Możesz teraz pozwolić członkom zespołu używać serwerów MCP zespołu w udostępnianych przez Ciebie rozmowach Agenta. Na początku jest to wyłączone: włącz to w ustawieniach Agenta, pod opcją **Publiczne**.",
+        "ru": "Теперь вы можете разрешить коллегам использовать MCP-серверы команды в беседах Агента, которыми вы делитесь. Сначала это выключено: включите в настройках Агента, под пунктом **Общественный**.",
+        "uk": "Тепер ви можете дозволити колегам використовувати MCP-сервери команди в розмовах Агента, якими ви ділитеся. Спочатку це вимкнено: увімкніть у налаштуваннях Агента, під пунктом **Громадський**.",
+        "id": "Kini Anda dapat mengizinkan rekan tim memakai server MCP tim dalam percakapan Agen yang Anda bagikan. Awalnya nonaktif: aktifkan di pengaturan Agen, di bawah **Publik**.",
+        "ja": "あなたが共有したエージェントの会話で、チームメイトがチームの MCP サーバーを使えるようにできるようになりました。最初はオフです。エージェントの設定の **公開** の下でオンにしてください。",
+        "ko": "이제 공유한 에이전트의 대화에서 팀원이 팀의 MCP 서버를 사용하게 할 수 있습니다. 처음에는 꺼져 있으며, 에이전트 설정의 **공개** 아래에서 켤 수 있습니다.",
+        "zh-CN": "现在，你可以让队友在你分享的智能体对话中使用团队的 MCP 服务器。默认关闭：在智能体设置中的**公开**下方开启。",
+        "zh-TW": "現在，你可以讓隊友在你分享的智慧體對話中使用團隊的 MCP 伺服器。預設關閉：在智慧體設定中的**公開**下方開啟。",
+        "th": "ตอนนี้คุณให้เพื่อนร่วมทีมใช้เซิร์ฟเวอร์ MCP ของทีมในการสนทนาของเอเจนต์ที่คุณแชร์ได้แล้ว เริ่มต้นจะปิดอยู่ เปิดได้ในการตั้งค่าของเอเจนต์ ใต้ **สาธารณะ**",
+        "hi": "अब आप टीम के साथियों को अपनी साझा की गई एजेंट की बातचीत में टीम के MCP सर्वर इस्तेमाल करने दे सकते हैं। शुरू में यह बंद रहता है: इसे एजेंट की सेटिंग में **सार्वजनिक** के नीचे चालू करें।",
+        "bn": "এখন আপনি আপনার শেয়ার করা এজেন্টের কথোপকথনে টিমের সদস্যদের টিমের MCP সার্ভার ব্যবহার করতে দিতে পারেন। শুরুতে এটি বন্ধ থাকে: এজেন্টের সেটিংসে **পাবলিক**-এর নিচে চালু করুন।",
+        "ur": "اب آپ ٹیم کے ساتھیوں کو اپنی شیئر کی ہوئی ایجنٹ کی گفتگو میں ٹیم کے MCP سرورز استعمال کرنے دے سکتے ہیں۔ شروع میں یہ بند ہوتا ہے: اسے ایجنٹ کی ترتیبات میں **عوامی** کے نیچے آن کریں۔",
+        "gn": "Ko’ág̃a ikatu reheja ne iñirũnguérape oiporu equipo MCP servidor-kuéra umi ñemongeta peteĩ Agente rehegua rembohasávape. Oñepyrũ mboguepyre: emyandy Agente ñembohekohápe, **Público** guýpe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When you control a remote screen from a Mac, Command shortcuts and Option characters now arrive correctly.",
+        "pt-BR": "Ao controlar uma tela remota pelo Mac, os atalhos com Command e os caracteres com Option agora chegam certos.",
+        "pt-PT": "Ao controlar um ecrã remoto a partir do Mac, os atalhos com Command e os caracteres com Option chegam agora corretos.",
+        "es": "Al controlar una pantalla remota desde un Mac, los atajos con Command y los caracteres con Option ahora llegan bien.",
+        "es-AR": "Al controlar una pantalla remota desde una Mac, los atajos con Command y los caracteres con Option ahora llegan bien.",
+        "fr": "Lorsque vous contrôlez un écran distant depuis un Mac, les raccourcis Commande et les caractères Option arrivent correctement.",
+        "it": "Quando controlli uno schermo remoto da un Mac, le scorciatoie con Command e i caratteri con Option ora arrivano correttamente.",
+        "de": "Wenn Sie einen entfernten Bildschirm von einem Mac aus steuern, kommen Command-Kurzbefehle und Option-Zeichen jetzt richtig an.",
+        "pl": "Podczas sterowania zdalnym ekranem z Maca skróty z klawiszem Command i znaki z Option docierają teraz poprawnie.",
+        "ru": "При управлении удалённым экраном с Mac сочетания с Command и символы с Option теперь передаются правильно.",
+        "uk": "Під час керування віддаленим екраном із Mac скорочення з Command і символи з Option тепер передаються правильно.",
+        "id": "Saat mengendalikan layar jarak jauh dari Mac, pintasan Command dan karakter Option kini sampai dengan benar.",
+        "ja": "Mac からリモート画面を操作するとき、Command のショートカットと Option の文字が正しく届くようになりました。",
+        "ko": "Mac에서 원격 화면을 제어할 때 Command 단축키와 Option 문자가 이제 올바르게 전달됩니다.",
+        "zh-CN": "在 Mac 上控制远程屏幕时，Command 快捷键和 Option 字符现在能正确传送。",
+        "zh-TW": "在 Mac 上控制遠端螢幕時，Command 快速鍵和 Option 字元現在能正確傳送。",
+        "th": "เมื่อควบคุมหน้าจอระยะไกลจาก Mac ปุ่มลัด Command และอักขระ Option ส่งไปถูกต้องแล้ว",
+        "hi": "Mac से रिमोट स्क्रीन नियंत्रित करते समय Command शॉर्टकट और Option वर्ण अब सही पहुँचते हैं।",
+        "bn": "Mac থেকে রিমোট স্ক্রিন নিয়ন্ত্রণ করার সময় Command শর্টকাট ও Option অক্ষর এখন ঠিকভাবে পৌঁছায়।",
+        "ur": "Mac سے ریموٹ اسکرین کنٹرول کرتے وقت Command شارٹ کٹس اور Option حروف اب درست پہنچتے ہیں۔",
+        "gn": "Remaneja jave pantalla mombyrygua Mac guive, Command ñemboguata ha Option tai og̃uahẽ porã ko’ág̃a."
       }
     }
   ]

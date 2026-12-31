@@ -68,6 +68,7 @@ const STAYS: Record<string, string[]> = {
     'mexerica_deliverable_versions',
     'mexerica_memory_methods',
     'mexerica_project_deliverables',
+    'mexerica_skill_approvals',
     'mexerica_support_tickets',
     'mexerica_workflow_runs',
     'mexerica_workflows',

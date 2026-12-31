@@ -11,6 +11,7 @@ import {
   revokeUserSession,
 } from '@/lib/identity/sessions'
 import { revokeAllMcpOAuthGrants } from '@/lib/oauth/connections'
+import { markAppsSignedOut } from '@/mexerica/apps-signed-out'
 import { endConnectionsOf } from '@/mexerica/external-mcp/store'
 import { requireAuth } from '@/middleware/auth'
 
@@ -40,6 +41,11 @@ authSessions.delete('/', requireAuth, async (c) => {
   // clients still offer to do this again.
   await revokeAllMcpOAuthGrants(userId)
   const revoked = await revokeOtherUserSessions(userId, sessionId)
+
+  // Again after the sessions: another device may have approved an app meanwhile. The time comes
+  // first, so one still on its way finds it when it opens its connection.
+  await markAppsSignedOut(userId)
+  await revokeAllMcpOAuthGrants(userId)
 
   // After the sessions: a permission given meanwhile finds its session gone and takes itself back.
   await endConnectionsOf(userId)

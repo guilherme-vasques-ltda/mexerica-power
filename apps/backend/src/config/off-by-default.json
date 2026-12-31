@@ -60,6 +60,10 @@
       "reason": "Lets a private scheduled task check a date saved in People. Waits for a decision to ship it on.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_SKILL_CHANGE_CARD_TEAMS": {
+      "reason": "A pilot of the card that shows a proposed skill change in the conversation. Nobody sees it while the list is empty.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_SUPPORT_CHAT_ENABLED": {
       "reason": "Needs the management area and people to answer the support chat.",
       "decideBy": "2027-01-31"
@@ -78,6 +82,7 @@
     }
   },
   "openWhenEmpty": [
+    "MEXERICA_AGENT_EXCHANGES_PILOT",
     "MEXERICA_CODING_PLUGIN_TEAMS",
     "MEXERICA_DELIVERABLE_CORRECTIONS_PILOT",
     "MEXERICA_DELIVERABLE_SHORTCUTS_PILOT",

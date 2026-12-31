@@ -1035,7 +1035,8 @@ private func perform(_ request: Request) -> Evidence {
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
-        if request.mode == "background", fileParts.contains(role),
+        // In a list of Finder the name is a field that takes no focus, also in front.
+        if request.mode == "background" || role == "AXTextField", fileParts.contains(role),
            NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder",
            let chosen = chooseInFinder(hit, permitted: permitsWrite) {
             return Evidence(verified: chosen, via: "ax-press",

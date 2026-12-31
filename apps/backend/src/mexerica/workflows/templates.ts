@@ -15,6 +15,8 @@ export type WorkflowTemplate = {
   id: string
   title: string
   stages: WorkflowTemplateStage[]
+  /** A confirmation here may say what to do, shown in the creator's chat (MEP-2636). */
+  follow?: true
 }
 
 const REPAIR_TEMPLATES: readonly WorkflowTemplate[] = [
@@ -38,6 +40,7 @@ const CONFIRMATION_TEMPLATES: readonly WorkflowTemplate[] = [
   {
     id: 'confirmation-wait',
     title: 'Wait for a confirmation',
+    follow: true,
     stages: [
       {
         key: 'confirmation',

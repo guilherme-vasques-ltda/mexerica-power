@@ -25,6 +25,7 @@ const { claimComposerDrafts, saveComposerDraft } =
   await import('../../components/agent/panel/composerDrafts')
 const { writeDraft } = await import('../support-chat/draft')
 const { keepDesktopOpen, trackDesktopCapture } = await import('./restartActivity')
+const { claimUnsavedText, dropUnsavedText, keepUnsavedText } = await import('../unsaved-text/kept')
 const { useRestartProbe } = await import('./useRestartProbe')
 const { createRoot } = await import('react-dom/client')
 
@@ -91,6 +92,18 @@ test('a document left unsaved holds the restart after its page is closed', () =>
   assert.equal(idle(), false)
   dom.sessionStorage.removeItem(key)
   assert.equal(idle(), true)
+})
+
+test('a document left unsaved whose text is on disk lets the app restart', () => {
+  const key = JSON.stringify(['drive', 'ana', 'team', 'doc', false])
+
+  dom.sessionStorage.setItem(key, JSON.stringify({ draft: { title: 'Hours' }, version: 1 }))
+  claimUnsavedText('ana')
+  keepUnsavedText(key, { draft: { title: 'Hours' }, version: 1 })
+  assert.equal(idle(), true)
+  dropUnsavedText(key)
+  assert.equal(idle(), false)
+  dom.sessionStorage.removeItem(key)
 })
 
 test('text typed in any other field, an open dialog, a recording or a save holds the restart', () => {

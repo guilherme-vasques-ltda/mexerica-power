@@ -2,13 +2,13 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 
+import { NewChatButton } from '../../components/sidebar/NewChatButton'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
 import { BergaStart } from '../../mexerica/berga/BergaStart'
 import { BERGA_NAME } from '../../mexerica/berga/name'
 import { useBergaEnabled } from '../../mexerica/berga/queries'
-
-import { NewChatButton } from '../../components/sidebar/NewChatButton'
-import { t } from '../../i18n'
+import { ContinueSessions } from '../../mexerica/continue-sessions/ContinueSessions'
 
 import { CornerSidebarToggle } from './CornerSidebarToggle'
 
@@ -64,6 +64,7 @@ export function WorkspaceBotsStart({
                 empty
               />
             )}
+            <ContinueSessions teamId={teamId} shown={visible} onOpen={onOpen} />
           </div>
         </div>
       </div>

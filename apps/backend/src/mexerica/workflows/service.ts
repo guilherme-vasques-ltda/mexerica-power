@@ -2,13 +2,11 @@
 // is conditional on the run's version so concurrent replicas cannot apply a transition twice.
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 
 import { cancelRun, recordLateResult } from './cancel'
-import { confirmationReference } from './confirmation/model'
-import { checkConfirmationSources, workflowHasConfirmation } from './confirmation/source'
+import { confirmationStart } from './confirmation/start'
 import {
   applyDecision,
   applyStageOutcome,
@@ -45,6 +43,7 @@ export type StartRunInput = {
   expectedRevision?: number
   input?: string
   confirmationRequest?: string
+  confirmationLink?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
   automationRevision?: number
@@ -76,15 +75,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
       'workflow_creator_without_access',
       'Whoever created this workflow lost access to the project, or its Bot conversation left it',
     )
-  const confirmation = workflowHasConfirmation(definition)
-
-  if (confirmation && !config.mexericaWorkflowConfirmations)
-    throw new AppError(409, 'confirmations_off', 'Workflow confirmations are switched off')
-  const request = confirmationReference.safeParse(input.confirmationRequest ?? input.input?.trim())
-
-  if (confirmation && !request.success)
-    throw new AppError(400, 'invalid_confirmation_request', 'Provide an exact request reference')
-  if (confirmation) await checkConfirmationSources(definition.stages, teamId, createdBy, now)
+  const confirmation = await confirmationStart(definition, input, now)
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
@@ -120,7 +111,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     stageDeadlineAt: new Date(now.getTime() + first.timeoutMinutes * 60_000),
     idempotencyKey: `${runId}:${first.key}:0`,
     completedEffects: [],
-    ...(confirmation && request.success ? { confirmationRequest: request.data } : {}),
+    ...confirmation,
     ...(input.input === undefined ? {} : { input: input.input.slice(0, MAX_INPUT) }),
     ...repair,
     tokens: 0,

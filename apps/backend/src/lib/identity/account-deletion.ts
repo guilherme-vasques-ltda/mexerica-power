@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { db } from '@/lib/db'
 import { verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 import { clearAvatarReview, deleteUserAvatars } from '@/lib/identity/avatar-upload'
 import { signInWithPassword } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
@@ -12,6 +13,7 @@ import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
 import { setAsideSignIns } from '@/mexerica/credential-ends'
 import { endConnectionsOf } from '@/mexerica/external-mcp/store'
 import { ownsSharedTeam } from '@/mexerica/team-data/origin/account-teams'
+import { pauseLeaverBoxes } from '@/mexerica/team-data/origin/leaving-boxes'
 import { endLiveCallsOf } from '@/mexerica/voice/live-calls'
 
 import type { NuphosUser } from '@/lib/identity'
@@ -28,6 +30,8 @@ type DeletionRequest = {
   completedAt?: Date
   /** Asked for by the server's operators: due at once, with no 30 days to wait. */
   immediate?: true
+  /** Boxes in the person's own teams still to pause: all, or these (leaving-boxes.ts). */
+  boxesPending?: true | string[]
 }
 
 const requests = () => db().collection<DeletionRequest>('account_deletion_requests')
@@ -58,6 +62,10 @@ export async function requestAccountDeletion(user: NuphosUser, input: unknown) {
   // A repeat while the request is pending finishes the cleanup below, which may have failed.
   if (!(await requests().findOne({ _id: user.id }))) await storeRequest(user, body)
   await endAccountUse(user.id)
+  // A pause takes a while and nobody waits for it; one that fails is tried again every hour.
+  void pauseLeaverBoxes(user.id).catch((error: unknown) => {
+    logError('mexerica.leaving_box.pause_failed', error)
+  })
 
   return getDeletionRequest(user.id)
 }
@@ -102,6 +110,7 @@ async function storeRequest(user: NuphosUser, body: { code?: unknown; password?:
         dueAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
         status: 'requested',
         updatedAt: now,
+        boxesPending: true,
       },
     },
     { upsert: true },
