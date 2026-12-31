@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { runtimeTurnActive } from '../../../lib/runtimeExecution.ts'
 
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
 
-export type ThreadStatus = 'loading' | 'running' | 'waiting' | 'done' | 'stopped' | 'unavailable'
+export type ThreadStatus =
+  'loading' | 'running' | 'waiting' | 'done' | 'failed' | 'stopped' | 'unavailable'
 
 export function threadStatusOf(snapshot: RuntimeExecution | undefined): ThreadStatus {
   if (!snapshot) return 'loading'
@@ -13,5 +15,10 @@ export function threadStatusOf(snapshot: RuntimeExecution | undefined): ThreadSt
       : 'running'
   }
 
-  return snapshot.state === 'interrupted' || snapshot.state === 'disconnected' ? 'stopped' : 'done'
+  if (['failed', 'resume_failed'].includes(snapshot.phase ?? '')) return 'failed'
+
+  return ['interrupted', 'disconnected'].includes(snapshot.state) ||
+    ['cancelled', 'stopped'].includes(snapshot.phase ?? '')
+    ? 'stopped'
+    : 'done'
 }

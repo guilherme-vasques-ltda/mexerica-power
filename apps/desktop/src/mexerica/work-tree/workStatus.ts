@@ -22,6 +22,7 @@ type Conversation = Pick<
   | 'approvalCards'
   | 'readOnly'
   | 'workExecution'
+  | 'expiredApproval'
 >
 
 type Outcome = { stopReason?: string; result?: { stopReason?: string } | null; error?: unknown }
@@ -116,7 +117,11 @@ export function workStatusOf(
   }
   // The person stopped it: only its phase says so, since the turn comes back idle.
   if (runtime?.phase === 'cancelled') return 'stopped'
-  if (cut || ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? ''))
+  if (
+    cut ||
+    conversation.expiredApproval ||
+    ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? '')
+  )
     return 'unconfirmed'
 
   return (outcome?.result?.stopReason ?? outcome?.stopReason) === 'end_turn'

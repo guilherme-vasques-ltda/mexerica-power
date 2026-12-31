@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Check, ChevronRight, CircleAlert, Loader2, Square } from 'lucide-react'
+import { Check, ChevronRight, CircleAlert, CircleHelp, Loader2, Square } from 'lucide-react'
 
 import { t } from '../../../i18n'
 import { AgentExchangeButton } from '../../../mexerica/agent-exchanges/AgentExchangeButton'
@@ -24,8 +24,9 @@ import type { LucideIcon } from 'lucide-react'
 const STATUS: Record<ThreadStatus, { label: string; icon?: LucideIcon; tone: string }> = {
   loading: { label: '', tone: 'text-tertiary' },
   running: { label: t('Running'), icon: Loader2, tone: 'text-secondary' },
-  waiting: { label: t('Needs input'), icon: CircleAlert, tone: 'text-warning' },
+  waiting: { label: t('Waiting for you'), icon: CircleHelp, tone: 'text-warning' },
   done: { label: t('Done'), icon: Check, tone: 'text-success' },
+  failed: { label: t('Failed'), icon: CircleAlert, tone: 'text-error' },
   stopped: { label: t('Stopped'), icon: Square, tone: 'text-tertiary' },
   unavailable: { label: t('Unavailable'), tone: 'text-tertiary' },
 }
