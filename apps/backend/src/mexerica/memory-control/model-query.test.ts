@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, mock, setSystemTime, test } from 'bun:test'
 
 import { gatewayPayload } from '../ai-gateway-budget'
 
@@ -59,6 +59,9 @@ test('the guarded fallback sends only the search phrase once and uses gateway re
   expect(complete).not.toHaveBeenCalled()
   expect(await query('one')).toBe('anotar projetos da Aurora')
   expect(await query('one')).toBeUndefined()
+  setSystemTime(new Date(Date.now() + 11 * 60_000))
+  expect(await query('one')).toBeUndefined()
+  setSystemTime()
   expect(complete).toHaveBeenCalledTimes(1)
   expect(complete).toHaveBeenCalledWith(
     owner,
@@ -69,6 +72,8 @@ test('the guarded fallback sends only the search phrase once and uses gateway re
       routeId: muse.id,
       effort: 'low',
       maxTokens: 256,
+      zeroRetention: true,
+      retry: { delaysMs: [] },
     },
   )
   expect(gatewayPayload({}, muse, 256, false, 'low')).toEqual({

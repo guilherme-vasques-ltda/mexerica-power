@@ -66,15 +66,13 @@ export function narrowedPhrase(query: string, completion: string | null) {
   return selected
 }
 
-const calls = new Map<string, number>()
+const calls = new Set<string>()
 
+/** One call for the whole turn, however long it runs. */
 function claim(key: string) {
-  const now = Date.now()
-  const last = calls.get(key) ?? 0
-
-  if (now - last < 10 * 60_000) return false
+  if (calls.has(key)) return false
   if (calls.size >= 2048) calls.delete(calls.keys().next().value ?? '')
-  calls.set(key, now)
+  calls.add(key)
 
   return true
 }
@@ -101,6 +99,8 @@ export async function memoryQueryFallback(
     routeId: selection.id,
     effort: selection.effort,
     maxTokens: 256,
+    zeroRetention: true,
+    retry: { delaysMs: [] },
   })
 
   return narrowedPhrase(query, text)
