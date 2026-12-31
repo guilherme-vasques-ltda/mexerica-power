@@ -3418,3 +3418,167 @@ test('Return alone does not press whatever has the focus on a page nothing was t
   assert.deepEqual(mac.sent, [])
   assert.equal(counts.size, 0)
 })
+
+for (const [what, first, text] of [
+  ['a conversation found by name', 'Find a DM', 'Message Bruno'],
+  ['a reply with its subject', 'Subject', 'Body'],
+] as const)
+  test(what + ' is not sent as a form one field at a time', async () => {
+    const { all, mac, counts } = await pageWith(['AXTextField', first], ['AXTextArea', text])
+
+    await all([type(first, 'Ana')])
+    await all([{ action: 'type', role: 'AXTextArea', label: text, text: 'for Ana only' }])
+    const report = await all([press()])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+test('a contact form with a name, an email and a text still goes out one field at a time', async () => {
+  const { all, mac, counts } = await pageWith(
+    ['AXTextField', 'Name'],
+    ['AXTextField', 'Email'],
+    ['AXTextArea', 'Message'],
+  )
+
+  for (const step of [form[1]!, form[2]!]) await all([step])
+  await all([{ action: 'type', role: 'AXTextArea', label: 'Message', text: 'Hello' }])
+  await all([press()])
+
+  assert.equal(mac.sent.length, 1)
+  assert.equal(counts.size, 1)
+})
+
+const area = (label: string, text: string) => ({ action: 'type', role: 'AXTextArea', label, text })
+
+/** Ordinary forms, whose last field is where a longer text goes when it has `true`. */
+for (const [labels, long] of [
+  [['Nome do destinatário', 'Endereço', 'CEP', 'Observações'], true],
+  [['Recipient name', 'Address', 'Delivery instructions'], true],
+  [['Name', 'Destination', 'Special requests'], true],
+  [['Bezoekadres', 'Naam'], false],
+  [['Besuchsdatum', 'Name'], false],
+  [['Cercanía', 'Nombre'], false],
+  [['Website URL', 'Name'], false],
+  [['URL', 'Title'], false],
+] as const) {
+  const last = (at: number) => long && at === labels.length - 1
+  const page = () =>
+    pageWith(
+      ...labels.map((label, at): [string, string] => [
+        last(at) ? 'AXTextArea' : 'AXTextField',
+        label,
+      ]),
+    )
+  const fields = labels.map((label, at) => (last(at) ? area(label, 'value') : type(label, 'value')))
+
+  for (const [way, calls] of [
+    ['in one call', [[...fields, press()]]],
+    ['one field per call', [...fields.map((field) => [field]), [press()]]],
+  ] as const)
+    test('the form ' + labels.join(', ') + ' is sent ' + way, async () => {
+      const { all, mac, counts } = await page()
+
+      for (const steps of calls) await all([...steps])
+
+      assert.deepEqual(mac.sent, ['sent'])
+      assert.equal(counts.size, 1)
+    })
+}
+
+const contact = [type('Name', 'Ana'), type('Email', 'ana at lab'), area('Message', 'Hello')]
+
+for (const [way, calls, turn] of [
+  ['in one call', [[...contact, press()]], 'turn'],
+  ['one field per call', [...contact.map((field) => [field]), [press()]], 'turn'],
+  ['in one call of a later request', [[...contact, press()]], 'next'],
+  [
+    'one field per call of a later request',
+    [...contact.map((field) => [field]), [press()]],
+    'next',
+  ],
+] as const)
+  test('a trip search does not keep a contact form from being sent ' + way, async () => {
+    const { all, mac, window } = await pageWith(
+      ['AXTextField', 'From'],
+      ['AXTextField', 'To'],
+      ['AXTextField', 'Name'],
+      ['AXTextField', 'Email'],
+      ['AXTextArea', 'Message'],
+    )
+
+    window.controls.push({
+      role: 'AXButton',
+      label: 'Find',
+      press: () => {
+        mac.sent.push('found')
+        window.controls.push({ role: 'AXStaticText', label: 'Results' })
+      },
+    })
+    await all([])
+    assert.equal(
+      (await all([...route, click('Find', { what: 'form', ends: 'send' })]))?.status,
+      'done',
+    )
+    for (const steps of calls) await all([...steps], turn)
+
+    assert.deepEqual(mac.sent, ['found', 'sent'])
+  })
+
+for (const when of ['before the button', 'during the count'])
+  test('a website address changed ' + when + ' stops a split form', async () => {
+    const { all, mac, window, hold } = await pageWith(
+      ['AXTextField', 'Name'],
+      ['AXTextField', 'Email'],
+      ['AXTextField', 'Website URL'],
+    )
+    const change = () => {
+      window.controls[2]!.value = 'other.test'
+    }
+
+    for (const field of [form[1]!, form[2]!, type('Website URL', 'lab.test')]) await all([field])
+    if (when === 'before the button') change()
+    else
+      hold.subscribe((value) => {
+        if (value) change()
+      })
+    await all([press()])
+
+    assert.deepEqual(mac.sent, [])
+  })
+
+test("the browser's own address bar is not a field of the page's form", async () => {
+  const { all, mac, window, counts } = await pageWith(['AXTextArea', 'Message'])
+
+  window.controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of window.controls.slice(1)) control.inside = 0
+  window.controls.push({ role: 'AXTextField', label: 'Adress- und Suchfeld' })
+  await all([])
+  await all([type('Adress- und Suchfeld', 'lab'), area('Message', 'Hello'), press()])
+
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+for (const [to, text] of [
+  ['To recipients', 'Message Body'],
+  ['Destinatários', 'Corpo da mensagem'],
+  ['Para:', 'Observações'],
+] as const)
+  test('a mail addressed in ' + to + ' is not sent as a form', async () => {
+    const { all, mac, counts } = await pageWith(
+      ['AXTextField', to],
+      ['AXTextField', 'Subject'],
+      ['AXTextArea', text],
+    )
+
+    const written = [type(to, 'bruno'), type('Subject', 'Tonight'), area(text, 'At 8')]
+
+    await all([...written, press()])
+    await all(written)
+    await all([press()])
+
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })

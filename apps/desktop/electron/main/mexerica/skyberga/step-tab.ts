@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
-import { isDraft, recipientOf } from './recipient.ts'
+import { isBody, isField, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 
@@ -193,13 +193,15 @@ export async function filled(
     (steps[end]?.step?.action !== 'click' && steps[end - 1]?.step?.action !== 'type_text')
   )
     return false
-  const earlier = wrote.fields.filter(
-    (one) => isDraft(one) && !before.some((step) => sameField(one, step)),
-  )
-  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts)
+  const earlier = wrote.fields.filter((one) => !before.some((step) => sameField(one, step)))
+  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts, sight.own)
+  const typed = [...earlier, ...steps.slice(0, end)].filter((step) => isField(step, sight.own))
+  const others = typed.filter((step) => !isBody(step))
 
   const holds =
     !!form?.form &&
+    // A text and one more field may be a conversation and its list, or a reply and its subject.
+    (others.length === typed.length || others.some((step) => !sameField(step, others[0]!))) &&
     form.name === null &&
     (!form.pair || form.pair === sight.pair) &&
     !!(await sight.holds?.(earlier, wrote.generation))
