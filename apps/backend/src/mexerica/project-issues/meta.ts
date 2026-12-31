@@ -61,7 +61,9 @@ export async function readMeta(
 ) {
   return openLinked(owner, place, fetch, async (session, scope) => {
     const { ids, nextCursor: next } = await teamsInScope(session, scope, after)
-    const workspace = await session.read<{ issueLabels: Nodes<unknown> }>(WORKSPACE_LABELS_QUERY)
+    const workspace = await session.read<{ viewer: unknown; issueLabels: Nodes<unknown> }>(
+      WORKSPACE_LABELS_QUERY,
+    )
     const teams = []
 
     for (const id of ids) {
@@ -79,6 +81,6 @@ export async function readMeta(
       })
     }
 
-    return { teams, nextCursor: next }
+    return { viewer: workspace.viewer, teams, nextCursor: next }
   })
 }

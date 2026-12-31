@@ -63,6 +63,7 @@ Object.assign(dom, {
 
       return { error: 'personal_inbox_link_private' }
     },
+    mexericaPersonalInboxAckGap: async (...args: unknown[]) => void follows.push(args),
     mexericaPersonalInboxContext: async () => ({ entries: [], partial: false }),
     onPersonalInboxDeepLink: () => () => undefined,
   },
@@ -215,6 +216,28 @@ test('pasting a link: the chosen account is sent and a refusal is said in words'
     /Private channels and direct messages cannot be followed/,
   )
   await act(() => root.unmount())
+})
+
+test('a gap says its interval, and is put away only once it was read', async () => {
+  const gap = { from: '2026-05-04T09:00:00.000Z', to: '2026-05-04T10:30:00.000Z' }
+  const lacking = { ...account, source: 'slack' as const, coverage: 'partial' as const }
+  const view = await render({
+    sources: [],
+    accounts: [
+      { ...lacking, gap: { ...gap, recovering: true, truncated: false } },
+      { ...lacking, id: 'a2', gap: { ...gap, recovering: false, truncated: true } },
+    ],
+    items: [],
+  })
+  const [first, second] = view.container.querySelectorAll('[role="status"]')
+
+  assert.match(first!.textContent!, /May 4.*May 4.*Looking for what was missed/)
+  assert.equal(first!.querySelector('button'), null)
+  assert.match(second!.textContent!, /may be missing.*Only part of that interval/)
+  await act(() => (second!.querySelector('button') as unknown as HTMLButtonElement).click())
+  await settle()
+  assert.deepEqual(follows, [['team', 'a2', gap.to]])
+  await view.close()
 })
 
 test('a server without follow offers no such button', async () => {

@@ -6,9 +6,25 @@ import { answerOf } from './project-issues.answers.fixture'
 
 import type { LinearFetch } from '../linear/api'
 
-export type FakeIssue = { id: string; teamId: string; projectId: string | null; title: string }
-export type FakeComment = { id: string; body: string; issueId: string }
-export type Person = { org: string; teams: string[] }
+export type FakeIssue = {
+  id: string
+  teamId: string
+  projectId: string | null
+  title: string
+  parentId?: string | null
+  order?: number
+  state?: string
+}
+export type FakeReaction = { id: string; emoji: string; userId: string }
+export type FakeComment = {
+  id: string
+  body: string
+  issueId: string
+  userId: string
+  parentId?: string
+  reactions: FakeReaction[]
+}
+export type Person = { org: string; teams: string[]; viewerId: string }
 
 function fakeData() {
   const org = randomUUID()
@@ -36,7 +52,11 @@ function fakeData() {
     closed: new Set<string>(),
     /** Tokens Linear refuses. */
     refused: new Set<string>(),
-    faults: { ignoreFilter: false, dropAnswerOnce: false },
+    faults: {
+      ignoreFilter: false,
+      dropAnswerOnce: false,
+      refuseParent: null as object | null,
+    },
   }
 }
 
@@ -47,7 +67,7 @@ export function fakeWorkspace() {
   const people = new Map<string, Person>()
   const calls: { operation: string; token: string; variables: Record<string, unknown> }[] = []
   const addPerson = (token: string, teams: string[], organization = data.org) => {
-    people.set(token, { org: organization, teams })
+    people.set(token, { org: organization, teams, viewerId: `user-${token}` })
   }
   const respond = (url: string, init: RequestInit) => {
     const token = (new Headers(init.headers).get('authorization') ?? '').replace(/^Bearer /u, '')
