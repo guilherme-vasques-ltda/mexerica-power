@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
 
 import * as pendingMessages from '@/lib/agent/pending-messages'
@@ -57,6 +58,7 @@ import {
   recoverAbandonedComputerWait,
 } from './queries'
 import { promotionOriginalOf } from './rules'
+import { createComputerWaitRoutes } from './routes'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
 import * as storeModule from './store'
@@ -77,6 +79,7 @@ import {
 import type { ReceiptState } from './receipts'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
+import type { AuthVariables } from '@/middleware/auth'
 import type { UIMessage } from 'ai'
 
 const owner = new ObjectId().toHexString()
@@ -580,15 +583,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     await clearPendingUserMessages(owner, newSession)
   })
 
-  test('a first message keeps the project it was opened in while it waits', async () => {
-    const sessionId = `project-${new ObjectId().toHexString()}`
+  test('a first message keeps its project and its list of connections while it waits', async () => {
+    const sessionId = randomUUID()
     const projectId = randomUUID()
-    const message = {
-      id: `project-${new ObjectId().toHexString()}`,
-      role: 'user',
-      parts: [{ type: 'text', text: 'No projeto' }],
-    } as UIMessage
+    const app = new Hono<{ Variables: AuthVariables }>()
 
+    app.use(async (c, next) => {
+      c.set('userId', owner)
+      c.set('sessionId', 'signed-in-app')
+      await next()
+    })
+    app.route(
+      '/',
+      createComputerWaitRoutes(() => true),
+    )
     await projects().insertOne({
       _id: projectId,
       teamId,
@@ -597,25 +605,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       memberIds: [],
     } as unknown as ProjectDoc)
     try {
-      await admitComputerWait('p1', {
-        teamId,
-        body: {
+      const response = await app.request(`/conversations/${sessionId}/computer-waits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           id: sessionId,
-          messages: [message],
+          teamId,
           runtimeId,
+          messages: [
+            { id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'No projeto' }] },
+          ],
           computerWait: { intentId: 'p1' },
           mexericaProjectId: projectId,
-        },
-        conversation: null,
-        runOwnerUserId: owner,
-        userId: owner,
-        streamId: 'stream-project',
-        readOnlyResume: false,
-        clientView: [message],
-        context: { locale: 'pt-BR', localTools: false, signedIn: true as const },
-        credentialAccess: undefined,
+          credentialAccess: { githubInstallationIds: [] },
+        }),
       })
-      expect((await getConversationBySessionId(sessionId))?.mexericaProjectId).toBe(projectId)
+
+      expect(response.status).toBe(202)
+      const opened = await getConversationBySessionId(sessionId)
+
+      expect(opened?.mexericaProjectId).toBe(projectId)
+      expect(opened?.credentialAccess?.githubInstallationIds).toEqual([])
     } finally {
       await projects().deleteOne({ _id: projectId })
       await clearPendingUserMessages(owner, sessionId)

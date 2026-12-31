@@ -12,7 +12,6 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { placeNewTask } from '@/mexerica/projects/conversation'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
 import { readyUploadParts, retainAttachments, uploadParts } from './attachments'
@@ -271,8 +270,6 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
     )
   }
 
-  if (!args.conversation)
-    await placeNewTask(args.body, { sessionId, teamId, userId, actor: userId })
   await enqueueWaitingComputerWait(wait)
   logEvent('info', 'agent.computer_wait.accepted', {
     wait_id: wait._id,
