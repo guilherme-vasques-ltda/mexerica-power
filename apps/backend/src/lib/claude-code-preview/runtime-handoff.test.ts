@@ -15,6 +15,8 @@ import { replicaId } from '@/lib/redis'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
+import { appendAgentRunPhase, drainInFlightAgentRuns } from '@/routes/agent/run-frames'
+import { createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
@@ -830,6 +832,38 @@ test('shutdown hands on a turn that ended after its computer began keeping the a
 
   expect(await publishRuntimeHandoffs()).toBe(1)
   expect(published()).toEqual(['team:ended'])
+})
+
+test('shutdown lets go of a starting turn only once its Agent has the message', async () => {
+  const order: string[] = []
+
+  detach = () => Promise.resolve(order.push('detached') && {})
+  hold('starting', Promise.resolve({ ...snapshot, state: 'active' }))
+  const run = createAgentRun('owner', 'starting', 'stream-starting')
+
+  registerAgentRun(run)
+  appendAgentRunPhase(run, 'connecting-model')
+  const leaving = drainInFlightAgentRuns(0)
+
+  await Bun.sleep(80)
+  order.push('message received')
+  sessionsByConversation.get('team:starting')!.activeTurn = {
+    cancelled: false,
+    acceptedAt: Date.now() - 950,
+  }
+  expect(run.done).toBe(false)
+  await leaving
+
+  expect(run.done).toBe(true)
+  expect(order).toEqual(['message received', 'detached'])
+})
+
+test('shutdown does not wait forever for a turn that never reaches its Agent', async () => {
+  const run = { currentPhase: 'connecting-model', sessionId: 'stuck' }
+  const at = Date.now()
+
+  await detachRunningTurns(() => [run], 100)
+  expect(Date.now() - at).toBeLessThan(1_000)
 })
 
 test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {

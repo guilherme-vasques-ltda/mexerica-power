@@ -30,7 +30,8 @@ let refused = false
 // Attempts are numbered so a late answer never speaks over a newer one.
 let attempts = 0
 let judged = 0
-const newest = new Map<string, number>()
+// An attempt is dated when it gets an answer: a failed or unfinished one has no date.
+const newest = new Map<string, { attempt: number; answeredAt?: number }>()
 // These answer without proving that Capy still takes the key.
 const local = ['capabilities', 'capy-tree']
 
@@ -55,9 +56,15 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
     changed()
   }
   const attempt = ++attempts
+  const mine: { attempt: number; answeredAt?: number } = { attempt }
 
-  newest.set(id, attempt)
-  const superseded = () => owner !== connection || newest.get(id) !== attempt
+  newest.set(id, mine)
+  const superseded = () => owner !== connection || newest.get(id) !== mine
+  // Nothing read before counts, so no read may skip its next focus either.
+  const forget = () => {
+    reads.clear()
+    newest.forEach((read) => delete read.answeredAt)
+  }
   // Whether Capy takes the key is one answer for all reads: the latest attempt to tell decides.
   const judge = (refusal: boolean) => {
     if (attempt < judged) return
@@ -72,11 +79,12 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
 
       // Another window replaced or removed the connection: nothing read before still counts.
       if (answer.connected === false || (answer.revision && revision !== answer.revision)) {
-        if (revision) reads.clear()
+        if (revision) forget()
         revision = answer.revision
       }
       if (answer.connected === false || !local.includes(op.kind)) judge(false)
-      reads.set(id, { lastSuccessAt: Date.now() })
+      mine.answeredAt = Date.now()
+      reads.set(id, { lastSuccessAt: mine.answeredAt })
       changed()
     },
     failed(error: unknown) {
@@ -89,7 +97,7 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
       if (failure === 'no_access') judge(false)
       if (failure === 'connection_changed') {
         judge(false)
-        reads.clear()
+        forget()
       }
       reads.set(id, {
         failed: true,
@@ -99,6 +107,11 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
       changed()
     },
   }
+}
+
+/** When the newest attempt of this read was answered; 0 while it has no answer. */
+export function lastAnswer(scope: Scope | null, op: ReadOp) {
+  return hashKey(root(scope)) === owner ? (newest.get(hashKey([op]))?.answeredAt ?? 0) : 0
 }
 
 export function useCapyHealth(scope: Scope | null, op: ReadOp): CapyHealth {

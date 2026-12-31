@@ -70,6 +70,7 @@ export function OfficialMcpLogo({ id, size = 20 }: { id: OfficialMcpId; size?: n
   const dark = DARK[id]
   const image = (src: string, theme: string) => (
     <img
+      data-public-media=""
       src={src}
       alt=""
       width={size}

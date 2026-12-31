@@ -21,6 +21,7 @@ import {
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
+import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
 import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
 import { useFollowConfirmation } from '../../mexerica/follow-confirmation/useFollowConfirmation'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
@@ -139,6 +140,8 @@ export function ChannelPane({
   onOpenAgentSettings?: () => void
 }) {
   const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+
+  useHideAgainOnChange(user.id, teamId, channelId)
   const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
@@ -643,7 +646,11 @@ export function ChannelPane({
               reply={latest?.metadata?.sender?.id === bot ? latest.id : undefined}
             />
           )}
-          <div data-chat-pane="" className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            data-chat-pane=""
+            data-private-area=""
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+          >
             <div className="relative flex min-h-0 flex-1 flex-col">
               <div
                 ref={scrollRef}

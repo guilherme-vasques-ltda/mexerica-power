@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { Field } from '../connect-ai/ConnectAiParts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
@@ -101,11 +102,13 @@ export function ChatImageForm({
           <div className="flex items-center gap-3 rounded-lg border border-line-control p-2">
             <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-sunken">
               {preview.url && (
-                <img
-                  src={preview.url}
-                  alt={t('Image to edit')}
-                  className="size-full object-cover"
-                />
+                <PrivateMedia itemKey={source.id} compact className="block size-full">
+                  <img
+                    src={preview.url}
+                    alt={t('Image to edit')}
+                    className="size-full object-cover"
+                  />
+                </PrivateMedia>
               )}
             </div>
             <p className="min-w-0 flex-1 text-[12.5px] leading-5 text-secondary">
