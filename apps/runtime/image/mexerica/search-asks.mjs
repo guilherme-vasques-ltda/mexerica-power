@@ -121,7 +121,7 @@ const OWN_SEARCH =
 /** Their names, for the server, which knows what each one does with a search. */
 function searchServices(env) {
   const own = Object.keys(env).flatMap((name) => {
-    const [, service, server] = (env[name] && OWN_SEARCH.exec(name)) || []
+    const [, service, server] = (env[name]?.trim() && OWN_SEARCH.exec(name)) || []
     return service || server ? [(service ?? server).toLowerCase()] : []
   })
   return own.length ? [...new Set(own)].sort().join(',') : 'free'
