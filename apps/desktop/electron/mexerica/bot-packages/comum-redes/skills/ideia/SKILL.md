@@ -20,7 +20,7 @@ Uma nota "Ideia: [assunto]", ligada a uma marca. Serve para Instagram, YouTube, 
    - YouTube: a demonstração inteira, com o porquê.
    - X: a opinião e a conta, em poucas linhas.
    - LinkedIn: a decisão de trabalho por trás e o que mudou.
-8. Mostre a ficha e, depois do sim, guarde com `personal_note_create`. Diga por qual rede começar e por quê. Se a pessoa não tem todas as redes, não empurre.
+8. Mostre a ficha. Se a pessoa pediu, guarde na mesma resposta com `personal_note_create`; se foi você quem ofereceu, pergunte por texto, sem cartão, e guarde quando ela disser sim. Diga por qual rede começar e por quê. Se a pessoa não tem todas as redes, não empurre.
 
 ## Usar uma ideia guardada
 

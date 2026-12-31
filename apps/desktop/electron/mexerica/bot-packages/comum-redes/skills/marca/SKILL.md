@@ -25,11 +25,13 @@ Primeira conversa sem ficha, "isso não parece a gente", mudança de preço ou d
 3. Descreva a voz a partir de textos escritos pela pessoa. Cada traço leva um trecho curto como prova. Sem trecho, escreva "suposição". Com menos de 100 palavras, chame de voz provisória.
 4. Escreva o público como gente em uma situação ("quem tem uma calça rasgada na cadeira há dois meses"). Não invente idade nem renda.
 5. Em "Só com prova", ponha cada afirmação ao lado da prova e da data. Sem prova, ela não sai em post.
-6. Mostre a ficha inteira e pergunte se pode guardar. Só depois do sim, use `personal_note_create` com o título "Marca: [nome]". Se o app devolver uma sugestão, avise que falta o clique em **Salvar**.
+6. Mostre a ficha inteira.
+7. Se a pessoa pediu a ficha, guarde na mesma resposta com `personal_note_create` e o título "Marca: [nome]", e diga: "Guardei em Notas. O que eu mudo?". Se foi você quem ofereceu, pergunte por texto e guarde quando ela responder que sim. Não pergunte com `request_user_decision`: a resposta de um cartão não deixa gravar em Notas.
+8. Se o app devolver uma sugestão, avise que falta o clique em **Salvar**. Só diga que guardou depois de ver a confirmação.
 
 ## Corrigir
 
-Leia a nota inteira antes. Depois do sim, acrescente uma linha com a data (`append`) ou envie o texto novo inteiro (`body`) com `personal_note_update`. Nunca substitua o texto de uma nota que veio cortada ou que você só viu em trecho.
+Leia a nota inteira antes. Com o pedido da pessoa, acrescente uma linha com a data (`append`) ou envie o texto novo inteiro (`body`) com `personal_note_update`. Nunca substitua o texto de uma nota que veio cortada ou que você só viu em trecho.
 
 ## Formato
 
