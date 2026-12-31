@@ -260,7 +260,7 @@ export async function drainInFlightAgentRuns(forcePauseAtMs: number): Promise<vo
   await drainRunsUntilForcePause<AgentRun>({
     listInFlight: listInFlightAgentRuns,
     forcePauseAtMs,
-    beforeForcePause: detachRunningTurns,
+    beforeForcePause: () => detachRunningTurns(listInFlightAgentRuns),
     onWaitStart: (count) => {
       logEvent('info', 'agent.run.shutdown_drain_waiting', {
         in_flight_run_count: count,

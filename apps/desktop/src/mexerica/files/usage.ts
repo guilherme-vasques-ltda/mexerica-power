@@ -17,6 +17,24 @@ export function formatSize(bytes: number, language = 'en'): string {
   return `${number} ${UNITS[unit]}`
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+const freeOf = (free: unknown, left: number) => (isCount(free) ? free : Math.max(0, left))
+
+export function parseQuota(raw: unknown): StorageQuota | null {
+  if (!isObject(raw) || !isCount(raw.bytes)) return null
+  const limitBytes = isCount(raw.limitBytes) ? raw.limitBytes : null
+
+  return {
+    bytes: raw.bytes,
+    limitBytes,
+    freeBytes: limitBytes === null ? null : freeOf(raw.freeBytes, limitBytes - raw.bytes),
+  }
+}
+
 export type UsageLevel = 'ok' | 'near' | 'full'
 
 /** How full the quota is: near from 90%, full when nothing is left; a zero limit is full. */

@@ -681,7 +681,7 @@ fun HomeScreen(
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     ai.nuphos.android.ui.inbox.InboxNoTeam(onSetup = { showSetup = true })
                 }
-            } else if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded) {
+            } else if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded && (mexericaHome.searchOpen || current != HomePage.Areas)) {
                 // As iOS's AgentPage: the shared setup empty state, centred on the canvas.
                 Box(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.background)) {
                     ai.nuphos.android.ui.components.SetupEmptyState(stringResource(R.string.shell_no_team_title),

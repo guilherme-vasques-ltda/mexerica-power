@@ -10,6 +10,7 @@ import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
 import { SvgButton } from '../../mexerica/svg-frame/SvgButton'
 import { toast } from '../ui/toast'
+import { PrivateMedia } from '../../mexerica/broadcast-mode/PrivateMedia'
 
 import { ImageLightbox } from './panel/ImageLightbox'
 import { MEDIA_FRAME, viewerKind } from './panel/transferDownloads'
@@ -91,18 +92,26 @@ export function MarkdownImage({
 
   return (
     <>
-      <button
-        type="button"
-        className="max-w-full cursor-zoom-in align-middle"
-        aria-label={t('Preview {name}', { name })}
-        onClick={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          setPreview(0)
-        }}
-      >
-        <img src={src} alt={alt} width={width} height={height} className="max-w-full rounded-lg" />
-      </button>
+      <PrivateMedia itemKey={src}>
+        <button
+          type="button"
+          className="max-w-full cursor-zoom-in align-middle"
+          aria-label={t('Preview {name}', { name })}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setPreview(0)
+          }}
+        >
+          <img
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            className="max-w-full rounded-lg"
+          />
+        </button>
+      </PrivateMedia>
       <ImageLightbox
         images={[{ url: src, fileName: name }]}
         index={preview}

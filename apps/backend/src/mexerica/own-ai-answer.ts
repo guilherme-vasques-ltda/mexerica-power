@@ -20,11 +20,11 @@ export type ToollessClient = Pick<
   OpenAbAcpClient,
   'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
 >
-export type ToollessQuestion = {
+export type ToollessQuestion<Text = string> = {
   provider: OpenAbProvider | undefined
   endpoint: TeamRuntimeEndpoint
   system: string
-  text: string
+  text: Text
   model?: string
   nativeDecision?: boolean
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
@@ -52,10 +52,14 @@ function provesToolless(provider: OpenAbProvider | undefined, init: Record<strin
 const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
   OpenAbAcpClient.connect({ ...endpoint, callTimeoutMs: 15_000, promptTimeoutMs: 30_000 })
 
+/** A text that costs something to make: asked for only once the session is open and `ready`. */
+type LaterText = () => Promise<string>
+type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
+
 /** The answer, or nothing when the AI cannot prove it has no tools, is cut short or says nothing. */
-export async function ownAiAnswer(
-  question: ToollessQuestion,
-  connect: (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient> = dial,
+export async function ownAiAnswerLater(
+  question: ToollessQuestion<string | LaterText>,
+  connect: Connect = dial,
 ): Promise<string | undefined> {
   const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
 
@@ -68,7 +72,11 @@ export async function ownAiAnswer(
     if (sessionId) client.cancel(sessionId)
     client.close()
   }
-  const deadline = setTimeout(cancel, timeoutMs)
+  let expired = false
+  const deadline = setTimeout(() => {
+    expired = true
+    cancel()
+  }, timeoutMs)
 
   signal.addEventListener('abort', cancel, { once: true })
   try {
@@ -100,9 +108,12 @@ export async function ownAiAnswer(
     sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
     if (question.ready && !(await question.ready())) return
     if (signal.aborted) return
+    const asked = typeof text === 'function' ? await text() : text
+
+    if (signal.aborted || expired) return
     const result = await client.prompt(
       sessionId,
-      text,
+      asked,
       (delta) => {
         answer += delta
         if (answer.length > maxChars) cancel()
@@ -130,3 +141,9 @@ export async function ownAiAnswer(
     }
   }
 }
+
+/** The same with the text already in hand. */
+export const ownAiAnswer: (
+  question: ToollessQuestion,
+  connect?: Connect,
+) => Promise<string | undefined> = ownAiAnswerLater
