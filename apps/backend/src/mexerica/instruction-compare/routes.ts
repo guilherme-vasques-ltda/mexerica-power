@@ -3,7 +3,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
+
+import { config } from '@/config'
 
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -59,6 +62,10 @@ const choiceBody = zv(
 )
 
 const appSession = appSessionOnly('Sign in to the app to compare instructions')
+const switchedOn = createMiddleware<Env>(async (_c, next) => {
+  if (!config.mexericaInstructionCompare) throw new AppError(404, 'not_found', 'Not found')
+  await next()
+})
 const notFound = () => new AppError(404, 'not_found', 'Comparison not found')
 const busy = () => new AppError(409, 'interview_running', 'Another comparison is still running.')
 
@@ -99,7 +106,7 @@ export function createInstructionCompareRoutes({
       })
   }
 
-  app.get(PATH, appSession, async (c) => {
+  app.get(PATH, switchedOn, appSession, async (c) => {
     const bot = await ownBot(c)
     const open = await openComparisonOf(bot)
 
@@ -110,7 +117,7 @@ export function createInstructionCompareRoutes({
     })
   })
 
-  app.post(PATH, appSession, startBody, async (c) => {
+  app.post(PATH, switchedOn, appSession, startBody, async (c) => {
     const { id, caseIds, beforeRevision, afterRevision, teamId: team } = c.req.valid('json')
     const bot = await ownBot(c, team)
     const before = await readComparison(bot, id)
@@ -141,13 +148,13 @@ export function createInstructionCompareRoutes({
     return c.json({ item: comparisonView(opened.row) }, opened.created ? 202 : 200)
   })
 
-  app.get(`${PATH}/:id`, appSession, one, async (c) => {
+  app.get(`${PATH}/:id`, switchedOn, appSession, one, async (c) => {
     const bot = await ownBot(c)
 
     return c.json(await view(bot, c.req.valid('param').id))
   })
 
-  app.post(`${PATH}/:id/stop`, appSession, one, teamBody, async (c) => {
+  app.post(`${PATH}/:id/stop`, switchedOn, appSession, one, teamBody, async (c) => {
     const bot = await ownBot(c, c.req.valid('json').teamId)
     const { id } = c.req.valid('param')
 
@@ -159,7 +166,7 @@ export function createInstructionCompareRoutes({
     return c.json(stopped)
   })
 
-  app.post(`${PATH}/:id/resume`, appSession, one, teamBody, async (c) => {
+  app.post(`${PATH}/:id/resume`, switchedOn, appSession, one, teamBody, async (c) => {
     const bot = await ownBot(c, c.req.valid('json').teamId)
     const { id } = c.req.valid('param')
     const row = await readComparison(bot, id)
@@ -184,7 +191,7 @@ export function createInstructionCompareRoutes({
     return c.json({ item: comparisonView(claimed) }, 202)
   })
 
-  app.post(`${PATH}/:id/choices`, appSession, one, choiceBody, async (c) => {
+  app.post(`${PATH}/:id/choices`, switchedOn, appSession, one, choiceBody, async (c) => {
     const { caseId, choice, teamId: team } = c.req.valid('json')
     const bot = await ownBot(c, team)
     const { id } = c.req.valid('param')

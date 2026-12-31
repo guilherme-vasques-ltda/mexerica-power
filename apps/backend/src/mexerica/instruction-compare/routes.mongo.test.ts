@@ -14,10 +14,11 @@ import { BERGA_SOURCE } from '../berga/marker'
 import { INTERVIEWS_PER_DAY } from '../bot-interview/access'
 import { INTERVIEW_STALE_MS, interviews } from '../bot-interview/store'
 import { eraseRows } from '../bot-deletion/rows'
-import { instructionVersions } from '../instruction-versions/store'
+import { deleteInstructionVersion, instructionVersions } from '../instruction-versions/store'
 import { BOT_COMPARISON_TEAM_DATA } from '../team-data/bot-comparison-data'
 import { keyCheckCounters } from '../voice/key-store'
 
+import { instructionCompareCapabilities } from './capability'
 import { createInstructionCompareRoutes } from './routes'
 import { comparisons } from './store'
 
@@ -485,6 +486,70 @@ describe.skipIf(!hasMongo)('Comparing instructions with real sessions and MongoD
     expect((await settled(bot.sessionId, id)).json.item.status).toBe('choosing')
     expect(asked).toHaveLength(6)
     expect((await keyCheckCounters().findOne({ _id: counter }))?.count).toBe(4)
+  })
+
+  test('a deleted version takes its comparisons, and a run going on writes nothing back', async () => {
+    const bot = await makeBot()
+    const other = await makeBot()
+    const userId = ana.toHexString()
+    let release = () => {}
+    const kept = await signIn(ana)
+    const keptId = (await kept.start(other)).id
+
+    await kept.settled(other.sessionId, keptId)
+    const { asked, start, call } = await signIn(ana, {
+      ask: (_bot, question) =>
+        new Promise((resolve) => {
+          release = () => resolve({ answer: answerFor(question) })
+        }),
+    })
+    const { id } = await start(bot)
+
+    while (asked.length < 1) await Bun.sleep(10)
+    expect(await deleteInstructionVersion(bot.sessionId, userId, 1)).toBe('deleted')
+    release()
+    await Bun.sleep(50)
+    expect(asked).toHaveLength(1)
+    expect(await comparisons().countDocuments({ sessionId: bot.sessionId })).toBe(0)
+    expect((await call('GET', bot.sessionId, `/${id}`)).status).toBe(404)
+    expect(await comparisons().countDocuments({ sessionId: other.sessionId })).toBe(1)
+  })
+
+  test('newer instructions without a version leave nothing to compare', async () => {
+    const bot = await makeBot({ instructions: 'Texto que nenhuma versão guardou.' })
+    const { asked, call, start } = await signIn(ana)
+    const offer = (await call('GET', bot.sessionId)).json
+    const refused = await start(bot)
+
+    expect(offer.beforeRevision).toBeUndefined()
+    expect(offer.afterRevision).toBeUndefined()
+    expect(refused.status).toBe(409)
+    expect(refused.text).toContain('conflict')
+    expect(asked).toHaveLength(0)
+  })
+
+  test('switched off, it is not announced and every route is not found', async () => {
+    const bot = await makeBot()
+    const { asked, call, start } = await signIn(ana)
+    const id = crypto.randomUUID()
+    const was = config.mexericaInstructionCompare
+
+    config.mexericaInstructionCompare = false
+    try {
+      expect(instructionCompareCapabilities()).toEqual({})
+      expect((await call('GET', bot.sessionId)).status).toBe(404)
+      expect((await start(bot)).status).toBe(404)
+      expect((await call('GET', bot.sessionId, `/${id}`)).status).toBe(404)
+      for (const action of ['stop', 'resume'])
+        expect((await call('POST', bot.sessionId, `/${id}/${action}`, {})).status).toBe(404)
+      const body = { caseId: bot.caseIds[0], choice: 'a' }
+
+      expect((await call('POST', bot.sessionId, `/${id}/choices`, body)).status).toBe(404)
+    } finally {
+      config.mexericaInstructionCompare = was
+    }
+    expect(instructionCompareCapabilities()).toEqual({ instructionCompare: 1 })
+    expect(asked).toHaveLength(0)
   })
 
   test('goes with the Bot, the account and the team', async () => {

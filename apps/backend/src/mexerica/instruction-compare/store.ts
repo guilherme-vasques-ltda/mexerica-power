@@ -135,6 +135,13 @@ export async function claimStopped(bot: Owned, id: string, runId: string) {
   }
 }
 
+/** Every comparison that used an erased version; a run still going finds no row to write to. */
+export const forgetComparisonsOfVersion = (bot: Owned, revision: number) =>
+  comparisons().deleteMany({
+    ...owned(bot),
+    $or: [{ beforeRevision: revision }, { afterRevision: revision }],
+  })
+
 type Run = Pick<ComparisonDoc, '_id' | 'runId'>
 
 const ofRun = ({ _id, runId }: Run) => ({ _id, runId, status: 'running' as const })

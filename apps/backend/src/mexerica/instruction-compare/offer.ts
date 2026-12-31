@@ -15,15 +15,24 @@ export const MIN_CASES = 3
 export const MAX_CASES = 5
 
 type Owned = { sessionId: string; userId: string }
+type Instructed = Owned & { instructions?: string }
+
+/** The newest version, only while its text is the one the Bot follows. */
+async function versionInUse(bot: Instructed) {
+  const newest = await latestInstructionVersion(bot.sessionId)
+
+  return newest?.userId === bot.userId && newest.instructions === (bot.instructions ?? '')
+    ? newest
+    : null
+}
 
 const passed = async (bot: Owned) =>
   (await listInterviews(bot)).filter((row) => row.verdict === 'passed' && row.status === 'answered')
 
 const byPrompt = (rows: InterviewDoc[]) => new Map(rows.map((row) => [row.prompt, row]))
 
-export async function comparisonOffer(bot: Owned) {
-  const newest = await latestInstructionVersion(bot.sessionId)
-  const after = newest?.userId === bot.userId ? newest : null
+export async function comparisonOffer(bot: Instructed) {
+  const after = await versionInUse(bot)
   const before = after && (await previousInstructionVersion(bot.sessionId, bot.userId, after))
   // Newest first: a later repeat of a prompt wins over the earlier one.
   const cases = [...byPrompt((await passed(bot)).reverse()).values()]
@@ -57,10 +66,10 @@ export async function versionTexts(
 
 /** The texts for a new comparison: the newest version against an older, different one. */
 export async function newTexts(
-  bot: Owned,
+  bot: Instructed,
   revisions: { beforeRevision: number; afterRevision: number },
 ): Promise<Texts> {
-  const newest = await latestInstructionVersion(bot.sessionId)
+  const newest = await versionInUse(bot)
 
   if (newest?.revision !== revisions.afterRevision) throw stale()
   if (revisions.beforeRevision >= revisions.afterRevision) throw stale()

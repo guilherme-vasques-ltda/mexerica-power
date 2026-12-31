@@ -6,6 +6,7 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { findSecrets } from '@/lib/secrets/scan'
 import { forgetProposedInstructions } from '@/mexerica/chat-settings/forget'
+import { forgetComparisonsOfVersion } from '@/mexerica/instruction-compare/store'
 
 import { forgetImportedInstructions } from './imported'
 
@@ -157,8 +158,8 @@ export const getInstructionVersion = (sessionId: string, userId: string, revisio
   instructionVersions().findOne({ sessionId, userId, revision })
 
 /**
- * Erases one version's text for good, also from the cards that showed it and the record of the
- * import that brought it. Asked twice, the second finds nothing left to do. The newest one is the
+ * Erases one version's text for good, also from the cards that showed it, the record of the
+ * import that brought it and the comparisons answered with it. Asked twice, the second finds nothing left to do. The newest one is the
  * text in use, so it is never erased.
  */
 export async function deleteInstructionVersion(
@@ -177,6 +178,7 @@ export async function deleteInstructionVersion(
   // The copies first: once the version is gone, nothing knows which text to look for.
   await forgetProposedInstructions(sessionId, row.instructions)
   await forgetImportedInstructions(sessionId, userId, row.instructions)
+  await forgetComparisonsOfVersion({ sessionId, userId }, revision)
   await instructionVersions().deleteOne({ _id: row._id })
 
   return 'deleted'
