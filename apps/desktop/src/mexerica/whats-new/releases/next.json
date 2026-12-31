@@ -1485,6 +1485,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "In **Broadcast mode**, images and previews in chats, the viewer, deliverables and files now start covered. Choose **Show image** to see one.",
+        "pt-BR": "No **Modo apresentação**, imagens e prévias da conversa, do visualizador, das entregas e dos arquivos agora começam cobertas. Use **Mostrar imagem** para ver uma.",
+        "pt-PT": "No **Modo apresentação**, as imagens e pré-visualizações da conversa, do visualizador, das entregas e dos ficheiros começam agora tapadas. Use **Mostrar imagem** para ver uma.",
+        "es": "En el **Modo transmisión**, las imágenes y vistas previas del chat, el visor, las entregas y los archivos ahora empiezan cubiertas. Usa **Mostrar imagen** para ver una.",
+        "es-AR": "En el **Modo transmisión**, las imágenes y vistas previas del chat, el visor, las entregas y los archivos ahora empiezan cubiertas. Usá **Mostrar imagen** para ver una.",
+        "fr": "En **Mode diffusion**, les images et aperçus des conversations, de la visionneuse, des livrables et des fichiers sont désormais masqués au départ. Choisissez **Afficher l’image** pour en voir une.",
+        "it": "In **Modalità di trasmissione**, immagini e anteprime di chat, visualizzatore, consegne e file ora partono coperte. Scegli **Mostra immagine** per vederne una.",
+        "de": "Im **Broadcast-Modus** sind Bilder und Vorschauen in Chats, Betrachter, Ergebnissen und Dateien jetzt zunächst verdeckt. Mit **Bild anzeigen** siehst du eines.",
+        "pl": "W **Tryb nadawania** obrazy i podglądy na czacie, w przeglądarce, w dostarczonych wynikach i plikach są teraz domyślnie zakryte. Wybierz **Pokaż obraz**, aby zobaczyć jeden.",
+        "ru": "В **Режим трансляции** изображения и предпросмотры в чатах, просмотрщике, результатах и файлах теперь изначально скрыты. Нажмите **Показать изображение**, чтобы увидеть одно из них.",
+        "uk": "У **Режим трансляції** зображення та попередні перегляди в чатах, переглядачі, результатах і файлах тепер спочатку приховані. Натисніть **Показати зображення**, щоб побачити одне з них.",
+        "id": "Dalam **Mode siaran**, gambar dan pratinjau di obrolan, penampil, hasil kerja, dan berkas kini awalnya ditutup. Pilih **Tampilkan gambar** untuk melihat satu.",
+        "ja": "**ブロードキャストモード**では、チャット、ビューア、成果物、ファイルの画像とプレビューが最初は隠れるようになりました。見るには**画像を表示**を選びます。",
+        "ko": "**브로드캐스트 모드**에서는 대화, 뷰어, 결과물, 파일의 이미지와 미리보기가 이제 가려진 상태로 시작합니다. 하나를 보려면 **이미지 표시**를 선택하세요.",
+        "zh-CN": "在**演示模式**下，聊天、查看器、交付内容和文件中的图片与预览现在默认遮住。选择**显示图片**即可查看。",
+        "zh-TW": "在**簡報模式**下，聊天、檢視器、交付內容和檔案中的圖片與預覽現在預設遮住。選擇**顯示圖片**即可查看。",
+        "th": "ใน**โหมดนำเสนอ** รูปภาพและตัวอย่างในแชต โปรแกรมดู ผลงานที่ส่งมอบ และไฟล์ จะถูกปิดไว้ตั้งแต่แรก เลือก**แสดงรูปภาพ**เพื่อดูทีละรูป",
+        "hi": "**प्रसारण मोड** में चैट, व्यूअर, डिलीवर किए गए काम और फ़ाइलों की इमेज और प्रीव्यू अब पहले ढके रहते हैं। किसी एक को देखने के लिए **इमेज दिखाएँ** चुनें।",
+        "bn": "**ব্রডকাস্ট মোড** চ্যাট, ভিউয়ার, সরবরাহ করা কাজ ও ফাইলের ছবি এবং প্রিভিউ এখন শুরুতে ঢাকা থাকে। কোনো একটি দেখতে **ছবি দেখান** বেছে নিন।",
+        "ur": "**براڈکاسٹ موڈ** میں چیٹ، ویوَر، فراہم کردہ کام اور فائلوں کی تصاویر اور پیش منظر اب شروع میں ڈھکے رہتے ہیں۔ کوئی ایک دیکھنے کے لیے **تصویر دکھائیں** چنیں۔",
+        "gn": "**Modo de difusión rehegua**-pe, ta’ãnga ha jehecha mboyve ñemongetápe, visor-pe, tembiapo oñeme’ẽva ha marandurendápe oñeñomi ñepyrũ ko’ág̃a. Eiporavo **Ehechauka ta’ãnga** ehecha hag̃ua peteĩ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
         "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
         "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
@@ -1506,6 +1532,32 @@
         "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
         "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
         "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In **New → Quick question**, ask your AI without choosing an Agent. If you want, search the web and check the sources.",
+        "pt-BR": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "pt-PT": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "es": "En **Nuevo → Pregunta rápida**, pregúntale a tu IA sin elegir un Agente. Si quieres, busca en la web y revisa las fuentes.",
+        "es-AR": "En **Nuevo → Pregunta rápida**, preguntale a tu IA sin elegir un Agente. Si querés, buscá en la web y revisá las fuentes.",
+        "fr": "Dans **Nouveau → Question rapide**, posez votre question à votre IA sans choisir d’Agent. Si vous le voulez, recherchez sur le web et vérifiez les sources.",
+        "de": "Unter **Neu → Schnelle Frage** fragst du deine KI, ohne einen Agenten auszuwählen. Wenn du willst, suche im Web und prüfe die Quellen.",
+        "it": "In **Nuovo → Domanda rapida**, chiedi alla tua IA senza scegliere un Agente. Se vuoi, cerca sul web e controlla le fonti.",
+        "pl": "W **Nowy → Szybkie pytanie** zapytaj swoją AI bez wybierania Agenta. Jeśli chcesz, wyszukaj w sieci i sprawdź źródła.",
+        "ru": "В **Новый → Быстрый вопрос** спросите свой ИИ без выбора Агента. Если хотите, поищите в интернете и проверьте источники.",
+        "uk": "У **новий → Швидке запитання** спитайте свій ШІ без вибору Агента. За бажання пошукайте в мережі й перевірте джерела.",
+        "id": "Di **Baru → Pertanyaan cepat**, tanyakan kepada AI Anda tanpa memilih Agen. Jika mau, cari di web dan periksa sumbernya.",
+        "ja": "**新規 → クイック質問**で、Agentを選ばずにAIに質問できます。必要なら、ウェブを検索して情報源を確認できます。",
+        "ko": "**신규 → 빠른 질문**에서 Agent를 고르지 않고 AI에 질문할 수 있습니다. 원하면 웹을 검색하고 출처를 확인하세요.",
+        "zh-CN": "在**新 → 快速提问**中，无需选择 Agent 即可向你的 AI 提问。如果需要，可以搜索网页并查看来源。",
+        "zh-TW": "在**新 → 快速提問**中，無需選擇 Agent 即可向你的 AI 提問。如果需要，可以搜尋網頁並查看來源。",
+        "th": "ใน **ใหม่ → คำถามด่วน** ถาม AI ของคุณได้โดยไม่ต้องเลือก Agent หากต้องการ ค้นหาบนเว็บและตรวจสอบแหล่งที่มาได้",
+        "hi": "**नया → झटपट सवाल** में बिना कोई Agent चुने अपनी AI से पूछें। चाहें तो वेब पर खोजें और स्रोत देखें।",
+        "bn": "**নতুন → দ্রুত প্রশ্ন**-এ কোনো Agent না বেছেই আপনার AI-কে প্রশ্ন করুন। চাইলে ওয়েবে খুঁজে সূত্রগুলো দেখুন।",
+        "ur": "**نیا → فوری سوال** میں کوئی Agent چنے بغیر اپنے AI سے سوال کریں۔ اگر چاہیں تو ویب پر تلاش کریں اور ذرائع دیکھیں۔",
+        "gn": "**Ipyahúva → Porandu pya’e**-pe, peẽ nde AI-pe porandu Agente ndapoiporiha. Upéicha pejerure ramo, ehecha web-pe ha ehecha mba’épa oúva."
       }
     },
     {
@@ -1766,6 +1818,32 @@
         "bn": "আপনি এই কম্পিউটারে আগে থেকেই **Claude Code** বা **Codex** ব্যবহার করলে, প্রথম স্ক্রিন ও নতুন কাজ এখন সেই কথোপকথনগুলোর একটি Mexerica-তে চালিয়ে যাওয়ার সুযোগ দেয়।",
         "ur": "اگر آپ اس کمپیوٹر پر پہلے سے **Claude Code** یا **Codex** استعمال کرتے ہیں تو پہلی اسکرین اور نیا کام اب ان میں سے کوئی گفتگو Mexerica میں جاری رکھنے کی پیشکش کرتے ہیں۔",
         "gn": "Reipurúma ramo **Claude Code** térã **Codex** ko computadora-pe, pe pantalla peteĩha ha tembiapo pyahu ko’ág̃a oikuave’ẽ remotenonde hag̃ua peteĩva umi ñemongeta Mexerica-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Conversations with Capy Captains now open faster, showing the recent messages sooner.",
+        "pt-BR": "As conversas com Capitães do Capy agora abrem mais rápido e mostram antes as mensagens recentes.",
+        "pt-PT": "As conversas com Capitães do Capy abrem agora mais depressa e mostram mais cedo as mensagens recentes.",
+        "es": "Las conversaciones con Capitanes de Capy ahora se abren más rápido y muestran antes los mensajes recientes.",
+        "es-AR": "Las conversaciones con Capitanes de Capy ahora se abren más rápido y muestran antes los mensajes recientes.",
+        "fr": "Les conversations avec les Capitaines Capy s’ouvrent désormais plus vite et affichent plus tôt les messages récents.",
+        "it": "Le conversazioni con i Capitani di Capy ora si aprono più velocemente e mostrano prima i messaggi recenti.",
+        "de": "Unterhaltungen mit Capy-Kapitänen öffnen sich jetzt schneller und zeigen die neuesten Nachrichten früher an.",
+        "pl": "Rozmowy z Kapitanami Capy otwierają się teraz szybciej i wcześniej pokazują najnowsze wiadomości.",
+        "ru": "Беседы с капитанами Capy теперь открываются быстрее и раньше показывают последние сообщения.",
+        "uk": "Розмови з капітанами Capy тепер відкриваються швидше й раніше показують останні повідомлення.",
+        "id": "Percakapan dengan Kapten Capy kini terbuka lebih cepat dan lebih segera menampilkan pesan terbaru.",
+        "ja": "Capy のキャプテンとの会話がより速く開き、最近のメッセージが早く表示されるようになりました。",
+        "ko": "Capy 캡틴과의 대화가 이제 더 빨리 열리고 최근 메시지가 더 일찍 표시됩니다.",
+        "zh-CN": "与 Capy 队长的对话现在打开得更快，能更早看到最近的消息。",
+        "zh-TW": "與 Capy 隊長的對話現在開啟得更快，能更早看到最近的訊息。",
+        "th": "การสนทนากับกัปตัน Capy เปิดได้เร็วขึ้นแล้ว และแสดงข้อความล่าสุดได้ไวขึ้น",
+        "hi": "Capy कैप्टनों के साथ बातचीत अब तेज़ी से खुलती है और हाल के संदेश जल्दी दिखाती है।",
+        "bn": "Capy ক্যাপ্টেনদের সঙ্গে কথোপকথন এখন আরও দ্রুত খোলে এবং সাম্প্রতিক বার্তাগুলো আগে দেখায়।",
+        "ur": "Capy کیپٹنز کے ساتھ گفتگو اب تیزی سے کھلتی ہے اور حالیہ پیغامات جلد دکھاتی ہے۔",
+        "gn": "Ñomongeta Capy Capitán-kuéra ndive ojepe’a pya’evéma ha ohechauka tenonderãvoi umi marandu ramoguáva."
       }
     },
     {

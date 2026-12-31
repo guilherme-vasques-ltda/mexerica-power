@@ -154,6 +154,8 @@ export const localRuntimeStatusSchema = z.object({
   secureFileRead: z.boolean().optional(),
   whatsappBridge: z.boolean().optional(),
   secureFileWrite: z.boolean().optional(),
+  /** Mexerica: the AIs whose own web search asks the server before it goes out. */
+  webSearchAsks: z.array(z.string().max(50)).max(50).optional().catch(undefined),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
