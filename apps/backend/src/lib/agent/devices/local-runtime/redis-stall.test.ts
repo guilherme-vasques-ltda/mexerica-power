@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 
 import { useRedis } from '@/lib/test/doubles/redis'
 
@@ -43,9 +44,19 @@ useRedis({
   withRedis: async (op) => (stalled ? null : op(redis as never)),
 })
 
-const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+// The tunnel's windows are tens of ms here, so on the real clock a busy runner that paused the
+// process read as a silent computer. The test moves the clock itself, one ms at a time.
+const tick = async (ms: number) => {
+  for (let passed = 0; passed < ms; passed++) {
+    jest.advanceTimersByTime(1)
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+}
 
 describe('local runtime tunnel during a Redis stall', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
   test('keeps pinging the computer and keeps its tunnel open', async () => {
     stalled = false
     // Pub/sub that never delivers once Redis stalls.
