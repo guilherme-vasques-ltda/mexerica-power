@@ -131,3 +131,52 @@ test('a turn that already said its computer dropped only sends again', async () 
   expect((await lose(async () => true, true, true)).puts).toBe(1)
   expect((await lose(async () => false, true, true)).said).toEqual([])
 })
+
+test('a connection that drops under the question is asked again once it is back', async () => {
+  for (const [drops, puts] of [
+    ['reclaim', 1],
+    ['state', 0],
+  ] as const) {
+    appended = []
+    let asked = 0
+    const session = {
+      openabSessionId: 'sess-1',
+      reattached: Promise.resolve(true),
+      client: {
+        reclaimPrompt: async () => {
+          if (drops === 'reclaim') drop()
+
+          return drops === 'reclaim'
+        },
+        getSessionExecutionState: async () => {
+          drop()
+
+          return { state: 'idle' }
+        },
+      },
+    } as unknown as TeamSession
+    // The first question loses its connection, and the session comes back on another.
+    const drop = () => {
+      asked += 1
+      if (asked > 1) return
+      session.reattached = Promise.resolve(true)
+      throw new Error('OpenAB ACP connection closed')
+    }
+    let put = 0
+
+    sessionsByConversation.set('team:task', session)
+    await noteLostTurn({
+      ...target,
+      lost: {
+        id: 'prompt-1',
+        sentAt: new Date(),
+        putBack: async () => {
+          put += 1
+
+          return true
+        },
+      },
+    })
+    expect([asked, put, appended.length]).toEqual([2, puts, 1 - puts])
+  }
+})
