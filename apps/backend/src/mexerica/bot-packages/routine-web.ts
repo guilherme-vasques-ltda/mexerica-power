@@ -3,6 +3,7 @@
 import { config } from '@/config'
 import { toolError } from '@/lib/mcp/protocol'
 
+import { holdsGoogle } from '../chrome-extension/web-lock'
 import { RESEARCH_TOOLS, researchToolModuleWith } from '../research/module'
 import { WebSearchError } from '../websearch/engine'
 import { webSearchToolModule } from '../websearch/tools'
@@ -106,7 +107,7 @@ export async function routineWebModule(ctx: PreviewToolContext): Promise<Preview
 /** The web tools of any other turn, or of one that runs a package's routine. */
 export async function webModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {
   if (ctx.packageTurn && ctx.turnOrigin === 'trigger') return routineWebModule(ctx)
-  if (!config.mexericaResearch.enabled) return webSearchToolModule(ctx)
+  if (!config.mexericaResearch.enabled) return webSearchToolModule(ctx, { holdsGoogle })
   const { researchToolModule } = await import('../research/wiring')
 
   return researchToolModule(ctx)

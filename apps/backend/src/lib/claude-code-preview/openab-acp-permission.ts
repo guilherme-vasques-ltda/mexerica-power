@@ -77,6 +77,12 @@ function asksMcpCallById(value: Record<string, unknown>, call: Record<string, un
   )
 }
 
+/** CodeBuddy says which tool asks only by its own mark; its page reader is then a `fetch`, as elsewhere. */
+const pageReader = (meta: unknown) =>
+  (meta as Record<string, unknown> | null | undefined)?.['codebuddy.ai/toolName'] === 'WebFetch'
+    ? { kind: 'fetch' }
+    : {}
+
 function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null {
   if (!params || typeof params !== 'object') return null
   const value = params as Record<string, unknown>
@@ -120,7 +126,7 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       toolCallId: call.toolCallId as string,
       title: typeof call.title === 'string' ? call.title : 'OpenAB tool request',
       ...(typeof call.name === 'string' ? { name: call.name } : {}),
-      ...(typeof call.kind === 'string' ? { kind: call.kind } : {}),
+      ...(typeof call.kind === 'string' ? { kind: call.kind } : pageReader(call._meta)),
       ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
       ...realPathOf(call._meta),
       ...fileRequest(value, call),

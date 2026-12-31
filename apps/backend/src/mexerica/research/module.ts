@@ -110,9 +110,11 @@ export async function researchToolModuleWith(
         if (!turn) return toolError(OWNER_ONLY)
         const outcome = await runResearch(deps, bot, turn, call)
 
-        return outcome.ok
-          ? toolResult(outcome.answer)
-          : toolError(`${outcome.code}: ${outcome.message}`)
+        if (!outcome.ok) return toolError(`${outcome.code}: ${outcome.message}`)
+        // For the server's own use: what the Bot reads already says the limit in `note`.
+        const { pdfLimit: _, ...answer } = outcome.answer
+
+        return toolResult(answer)
       }
 
       return {

@@ -1,26 +1,46 @@
+import { useId } from 'react'
+
 import { MAX_PAGE_MARKS } from '../../../shared/mexerica/review-images'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { PrivateMediaPosition } from '../broadcast-mode/mediaLabel'
 
 import type { PickedElement } from '../../lib/browserAnnotate'
 
 export type PageMark = { picked: PickedElement; note: string; image: ArrayBuffer }
 
+// A capture keeps its row, and what was shown of it, when the ones before it are removed.
+const captureIds = new WeakMap<ArrayBuffer, number>()
+let captures = 0
+
+function captureId(image: ArrayBuffer) {
+  const id = captureIds.get(image) ?? ++captures
+
+  captureIds.set(image, id)
+
+  return id
+}
+
 function Capture({ image }: { image: ArrayBuffer }) {
+  const itemKey = useId()
+
   return (
-    <img
-      alt=""
-      className="h-12 w-16 rounded object-contain"
-      ref={(node) => {
-        if (!node) return
-        const src = URL.createObjectURL(new Blob([image], { type: 'image/png' }))
+    <PrivateMedia itemKey={itemKey} compact className="block shrink-0">
+      <img
+        alt=""
+        className="block h-12 w-16 rounded object-contain"
+        ref={(node) => {
+          if (!node) return
+          const src = URL.createObjectURL(new Blob([image], { type: 'image/png' }))
 
-        node.src = src
+          node.src = src
 
-        return () => URL.revokeObjectURL(src)
-      }}
-    />
+          return () => URL.revokeObjectURL(src)
+        }}
+      />
+    </PrivateMedia>
   )
 }
 
@@ -28,12 +48,15 @@ export function ReviewNotes({
   notes,
   change,
   disabled,
+  keep = disabled,
   pick,
   ready,
 }: {
   notes: PageMark[] | null
   change: (next: PageMark[] | null) => void
   disabled: boolean
+  /** Removal stays open during a drawing, to make room for it under the 5 MB. */
+  keep?: boolean
   pick: () => void
   ready: () => void
 }) {
@@ -45,7 +68,7 @@ export function ReviewNotes({
     )
 
   return (
-    <section className="w-full space-y-1" aria-label={t('Comments')}>
+    <section data-private-area="" className="w-full space-y-1" aria-label={t('Comments')}>
       <div className="flex flex-wrap items-center gap-2">
         <span aria-live="polite">
           {t('Comments')} · {notes.length}/{MAX_PAGE_MARKS}
@@ -74,9 +97,11 @@ export function ReviewNotes({
           const label = t('Comment {number}', { number: String(index + 1) })
 
           return (
-            <li key={index} className="flex items-center gap-2">
+            <li key={captureId(image)} className="flex items-center gap-2">
               <span>{index + 1}</span>
-              <Capture image={image} />
+              <PrivateMediaPosition value={notes.length > 1 ? index + 1 : undefined}>
+                <Capture image={image} />
+              </PrivateMediaPosition>
               <InputGroup className="min-w-0 flex-1">
                 <InputGroupInput
                   render={<textarea rows={2} />}
@@ -95,7 +120,7 @@ export function ReviewNotes({
               <Button
                 size="xs"
                 variant="ghost"
-                disabled={disabled}
+                disabled={keep}
                 aria-label={`${t('Remove')} · ${label}`}
                 onClick={() => change(notes.filter((_, i) => i !== index))}
               >

@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 
+import { holdsGoogle } from '../chrome-extension/web-lock'
 import { loadRecipeCatalog, selectRecipes } from '../websearch/catalog'
 import { createWebSearchEngine, WebSearchError } from '../websearch/engine'
 import { groupRisk } from '../whatsapp/group-dlp'
@@ -182,7 +183,7 @@ export const publicWords =
   }
 
 export const routineSearchEngine = (ctx: PreviewToolContext): WebSearchEngine =>
-  guardRoutineSearch(createWebSearchEngine(), publicWords(ctx))
+  guardRoutineSearch(createWebSearchEngine({ holdsGoogle }), publicWords(ctx))
 
 /** The web tools a routine can really use: a search needs a service that is on for this server. */
 export function routineWebTools(settings = config.mexericaWebsearch): string[] {
