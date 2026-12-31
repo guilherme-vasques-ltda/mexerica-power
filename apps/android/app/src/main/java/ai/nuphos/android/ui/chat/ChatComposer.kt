@@ -291,6 +291,10 @@ fun ChatComposer(
         TextFieldState(initial, TextRange(initial.length))
     }
     val text = fieldState.text.toString()
+    // Callbacks read the field through these: a keystroke and a tap can both land before the next
+    // composition, and `text` then lacks the keystroke.
+    fun typed() = fieldState.text.toString()
+    fun typedValue() = TextFieldValue(typed(), fieldState.selection)
     // Where the `/` menu was closed with Back; it stays closed until that `/` goes or the text is replaced.
     var slashDismissedAt by remember(draft) { mutableIntStateOf(-1) }
     fun updateText(value: String) {
@@ -407,10 +411,9 @@ fun ChatComposer(
     val haptics = LocalHapticFeedback.current
     val injectedVoice = LocalVoiceServices.current
     val voiceServices = remember(context, injectedVoice) { injectedVoice ?: deviceVoiceServices(context) }
-    val latestText by rememberUpdatedState(text)
     val latestWrite by rememberUpdatedState<(String) -> Boolean> { words ->
         if (!effectiveDraftingEnabled || savingSend) false else {
-            val appended = appendDictation(latestText, words)
+            val appended = appendDictation(typed(), words)
             updateText(appended)
             fieldState.text.toString() == appended
         }
@@ -675,7 +678,7 @@ fun ChatComposer(
             return
         }
         val key = draft?.key
-        val submittedText = text
+        val submittedText = typed()
         val submittedFiles = attachments.toList()
         savingSend = true
         scope.launch {
@@ -918,10 +921,10 @@ fun ChatComposer(
                         val called = SessionMention.personName(person)
                         // The email tells two people with one name apart.
                         MentionRow(called, detail = person.email.takeIf { it != called }, longDetail = true, onClick = {
-                            if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
+                            if (SessionMention.query(typedValue()) == activeMention && effectiveDraftingEnabled) {
                                 mentionLinks.remove("@$called")
                                 pickedPeople += PersonMention(person.id, called)
-                                updateText(SessionMention.insert(text, "@$called"))
+                                updateText(SessionMention.insert(typed(), "@$called"))
                             }
                         }) { Box(Modifier.clearAndSetSemantics {}) { NuphosAvatar(person.asUser(), 20.dp) } }
                     }
@@ -929,9 +932,9 @@ fun ChatComposer(
                         // Two computers with one name keep the short id that tells them apart; an offline one stays
                         // listed but cannot be picked, as before.
                         MentionRow(device.label, enabled = !device.unavailable, detail = DeviceMention.identity(device, deviceRows), onClick = {
-                            if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
+                            if (SessionMention.query(typedValue()) == activeMention && effectiveDraftingEnabled) {
                                 // Do not insert text on rejected selection; never interpret typed @text as IAM.
-                                if (devices!!.pick(device)) updateText(SessionMention.insert(text, "@" + device.label))
+                                if (devices!!.pick(device)) updateText(SessionMention.insert(typed(), "@" + device.label))
                                 else devicePickFailed = true
                             }
                         }) {
@@ -946,23 +949,23 @@ fun ChatComposer(
                                 if (agent.inactiveGuest && !reference) continue
                                 val action = stringResource(if (reference) R.string.mex_team_cite else R.string.mex_team_call)
                                 MentionRow(row.displayTitle, detail = action + " · " + agent.mentionOwner, onClick = {
-                                    if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
+                                    if (SessionMention.query(typedValue()) == activeMention && effectiveDraftingEnabled) {
                                         val label = agent.mentionLabel(reference)
                                         pickedPeople.removeAll { "@" + it.name == label }
                                         mentionLinks[label] = label
                                         botPicks[label] = agent.sessionId to if (reference) "reference" else "wake"
-                                        updateText(SessionMention.insert(text, label))
+                                        updateText(SessionMention.insert(typed(), label))
                                     }
                                 }) { AgentAvatar(row.sessionId, row.agentRuntime, 20.dp) }
                             }
                         } else MentionRow(row.displayTitle, onClick = {
                             // Recheck the current draft; never insert a result from a replaced query.
-                            if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
+                            if (SessionMention.query(typedValue()) == activeMention && effectiveDraftingEnabled) {
                                 val name = "@" + row.displayTitle
                                 // A chat's own agent is sent as its name, kept here so `@Ann Lee` is not read as a person called Ann.
                                 mentionLinks[name] = SessionMention.pickedLink(mentions, row.sessionId) ?: name
                                 pickedPeople.removeAll { "@" + it.name == name }
-                                updateText(SessionMention.insert(text, name))
+                                updateText(SessionMention.insert(typed(), name))
                             }
                         }) { AgentAvatar(row.sessionId, row.agentRuntime, 20.dp) }
                     }
@@ -973,7 +976,7 @@ fun ChatComposer(
                     slashRows.forEach { command ->
                         SlashRow(command) {
                             // Recheck the current draft; never write a command over a replaced query.
-                            if (SlashCommands.query(fieldValue) == activeSlash && effectiveDraftingEnabled) updateText(SlashCommands.insert(text, command))
+                            if (SlashCommands.query(typedValue()) == activeSlash && effectiveDraftingEnabled) updateText(SlashCommands.insert(typed(), command))
                         }
                     }
                 }
@@ -1149,7 +1152,7 @@ fun ChatComposer(
                                     uris += uri
                                 } else item.text?.let { pasted.append(it) }
                             }
-                            if (pasted.isNotEmpty()) updateText(text + pasted)
+                            if (pasted.isNotEmpty()) updateText(typed() + pasted)
                             if (uris.isNotEmpty()) loadSelection(uris, false, clip)
                         } catch (_: Exception) { pickerError = resources.getString(R.string.composer_paste_failed) }
                     }
