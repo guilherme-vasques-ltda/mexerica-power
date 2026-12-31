@@ -21,6 +21,7 @@ const endpoint = {
   provider: 'claude-code' as const,
 }
 const attachment = { openabSessionId: 'session', runtimeUrl: endpoint.url }
+let stored: typeof attachment | null = attachment
 const calls: string[] = []
 let sendAllowed = true
 let phase: string | undefined
@@ -50,6 +51,12 @@ const replacement = {
     loaded = true
 
     return { alive: true }
+  },
+  createSession: async () => {
+    calls.push('create')
+    loaded = true
+
+    return { sessionId: 'session' }
   },
   prompt: async (_session: string, text: string, ...rest: unknown[]) => {
     expect(loaded).toBe(true)
@@ -84,7 +91,10 @@ useAgentDb({
 
     return revoked
   },
-  getConversationPreviewAttachment: async () => attachment,
+  getConversationPreviewAttachment: async () => stored,
+  setConversationPreviewAttachment: async (_id: string, _team: string, value) => {
+    stored = value
+  },
   markConversationWorkLost: async (_id: string, _team: string, reason: string) => {
     workLost = reason
   },
@@ -109,7 +119,7 @@ useAgentDb({
 useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useSessionExecutionState({
   probeExecutionState: async (conversation) => {
-    expect(conversation.claudeCodePreview).toEqual(attachment)
+    expect(conversation.claudeCodePreview).toMatchObject(attachment)
     calls.push('observe-control')
     if (probeError) throw probeError
     if (probeLost) {
@@ -128,6 +138,7 @@ useSessionExecutionState({
   },
 })
 beforeEach(() => {
+  stored = attachment
   revoked = false
   revocationUnreadable = false
   retracted = false
@@ -458,13 +469,13 @@ for (const failure of [
   new OpenAbRpcError('Session busy', -32001),
 ]) {
   test(`resending preserves both pending notices after ${failure.message}`, async () => {
-    workLost = 'session_lost'
+    workLost = 'unreachable'
     retracted = true
     promptError = failure
     await expect(runFresh()).rejects.toThrow()
     promptError = undefined
     expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
-    expect(prompted).toContain('your background work is gone')
+    expect(prompted).toContain('contact was lost')
     expect(prompted).toContain('Disregard that message')
     expect(workLost).toBeNull()
     expect(retracted).toBe(false)
@@ -498,6 +509,36 @@ test('when that cannot be read, a lost connection stays one to send again', asyn
   await expect(run()).rejects.toMatchObject({ code: 'runtime_offline' })
 })
 
+for (const [step, lose] of [
+  [
+    'checking its state',
+    () => {
+      probeError = new OpenAbConnectionLostError('moved')
+    },
+  ],
+  [
+    'connecting to prompt it',
+    () =>
+      acquire
+        .mockResolvedValueOnce(replacement)
+        .mockRejectedValueOnce(new OpenAbConnectionLostError('moved')),
+  ],
+] as const) {
+  test(`a new session lost while ${step} still gets the history on the resend`, async () => {
+    stored = null
+    retracted = true
+    sessionsByConversation.delete('team:conversation')
+    lose()
+    expect(agentHostAway(await runFresh().catch((cause: unknown) => cause))).toBe(true)
+    probeError = undefined
+    expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+    expect(calls.filter((call) => call === 'create')).toHaveLength(1)
+    expect(prompted).toContain('your background work is gone')
+    // It never saw the message taken back, so it is not told to disregard one.
+    expect(prompted).not.toContain('Disregard that message')
+  })
+}
+
 test('an accepted prompt losing its transport is not treated as unsent', async () => {
   workLost = 'session_lost'
   retracted = true
@@ -510,7 +551,7 @@ test('an accepted prompt losing its transport is not treated as unsent', async (
 
 for (const step of ['refused', 'failed'] as const) {
   test(`a final check that ${step} before sending keeps both notices for the next turn`, async () => {
-    workLost = 'session_lost'
+    workLost = 'unreachable'
     retracted = true
     const result = runFresh(async () => {
       if (step === 'failed') throw new Error('access check failed')
@@ -522,7 +563,7 @@ for (const step of ['refused', 'failed'] as const) {
     else expect(await result).toMatchObject({ stopReason: 'cancelled', unsent: true })
     expect(calls).not.toContain('prompt')
     expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
-    expect(prompted).toContain('your background work is gone')
+    expect(prompted).toContain('contact was lost')
     expect(prompted).toContain('Disregard that message')
     expect(workLost).toBeNull()
     expect(retracted).toBe(false)
@@ -530,7 +571,7 @@ for (const step of ['refused', 'failed'] as const) {
 }
 
 test('cancelling during history preparation keeps both notices without taking the queued message', async () => {
-  workLost = 'session_lost'
+  workLost = 'unreachable'
   retracted = true
   const result = await runFresh(async () => {
     throw new Error('should not deliver')
@@ -538,6 +579,6 @@ test('cancelling during history preparation keeps both notices without taking th
 
   expect(result).toMatchObject({ stopReason: 'cancelled', unsent: true })
   expect(calls).not.toContain('prompt')
-  expect(workLost).toBe('session_lost')
+  expect(workLost).toBe('unreachable')
   expect(retracted).toBe(true)
 })
