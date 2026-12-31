@@ -1613,6 +1613,58 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",
+        "pt-BR": "Na árvore de **Trabalhos auxiliares**, agora você responde, para e tenta de novo sem abrir a conversa. O que aguarda você ou falhou vem primeiro.",
+        "pt-PT": "Na árvore de **Trabalhos auxiliares**, já podes responder, parar e tentar de novo sem abrir a conversa. O que espera por ti ou falhou vem primeiro.",
+        "es": "En el árbol de **Trabajos auxiliares**, ahora puedes responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "es-AR": "En el árbol de **Trabajos auxiliares**, ahora podés responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "fr": "Dans l’arbre des **Travaux auxiliaires**, vous pouvez maintenant répondre, arrêter et réessayer sans ouvrir la conversation. Ce qui vous attend ou a échoué vient en premier.",
+        "it": "Nell’albero dei **Lavori ausiliari** ora puoi rispondere, fermare e riprovare senza aprire la conversazione. Ciò che aspetta te o non è riuscito viene per primo.",
+        "de": "Im Baum der **Hilfsaufträge** kannst du jetzt antworten, stoppen und es erneut versuchen, ohne die Unterhaltung zu öffnen. Was auf dich wartet oder fehlgeschlagen ist, steht zuerst.",
+        "pl": "W drzewie **Zlecenia pomocnicze** możesz teraz odpowiadać, zatrzymywać i próbować ponownie bez otwierania rozmowy. To, co czeka na ciebie lub się nie powiodło, jest na początku.",
+        "ru": "В дереве **Вспомогательные работы** теперь можно ответить, остановить и попробовать ещё раз, не открывая чат. Сначала идёт то, что ждёт вас или завершилось ошибкой.",
+        "uk": "У дереві **Допоміжні доручення** тепер можна відповісти, зупинити й спробувати знову, не відкриваючи розмову. Спершу йде те, що чекає на вас або не вдалося.",
+        "id": "Di pohon **Pekerjaan pendukung**, kini kamu bisa membalas, menghentikan, dan mencoba lagi tanpa membuka percakapan. Yang menunggu kamu atau gagal muncul lebih dulu.",
+        "ja": "**補助ジョブ**のツリーで、会話を開かずに返信、停止、再試行ができるようになりました。あなたを待っているものや失敗したものが先に表示されます。",
+        "ko": "**보조 작업** 트리에서 이제 대화를 열지 않고도 답장하고, 중지하고, 다시 시도할 수 있습니다. 나를 기다리거나 실패한 작업이 먼저 표시됩니다.",
+        "zh-CN": "在**辅助工作**的树中，现在无需打开对话即可回复、停止和重试。等待你处理或失败的工作排在最前面。",
+        "zh-TW": "在**輔助工作**的樹狀結構中，現在不必開啟對話就能回覆、停止和再試一次。等待你處理或失敗的工作排在最前面。",
+        "th": "ในแผนผัง**ภารกิจเสริม** ตอนนี้คุณตอบ หยุด และลองอีกครั้งได้โดยไม่ต้องเปิดการสนทนา สิ่งที่รอคุณหรือล้มเหลวจะอยู่ก่อน",
+        "hi": "**सहायक काम** के ट्री में अब आप बातचीत खोले बिना जवाब दे सकते हैं, रोक सकते हैं और फिर से कोशिश कर सकते हैं। जो आपका इंतज़ार कर रहा है या विफल हुआ है, वह सबसे पहले आता है।",
+        "bn": "**সহায়ক জব** ট্রিতে এখন কথোপকথন না খুলেই উত্তর দিতে, থামাতে ও আবার চেষ্টা করতে পারবেন। যা আপনার অপেক্ষায় আছে বা ব্যর্থ হয়েছে, তা আগে দেখায়।",
+        "ur": "**معاون ٹاسک** کے ٹری میں اب آپ گفتگو کھولے بغیر جواب دے سکتے ہیں، روک سکتے ہیں اور دوبارہ کوشش کر سکتے ہیں۔ جو آپ کا منتظر ہے یا ناکام ہوا، وہ پہلے آتا ہے۔",
+        "gn": "**Tembiapo pytyvõrã** yvyrápe ikatúma reñembohovái, remombyta ha reñeha’ã jey reipe’a’ỹre pe ñemongeta. Nde rehe oha’arõva térã ndosẽporãiva osẽ tenonderã."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Inside a project, the panel beside the chat now shows its jobs as a tree, where you reply, stop and try again, and it can be closed. **Project settings** now has **Context**, **Library**, **Members** and **Wiki** in one place.",
+        "pt-BR": "Dentro do projeto, o painel ao lado da conversa agora mostra os trabalhos em árvore, onde você responde, para e tenta de novo, e pode ser fechado. **Configurações do projeto** agora reúne **Contexto**, **Biblioteca**, **Membros** e **Wiki**.",
+        "pt-PT": "Dentro do projeto, o painel ao lado da conversa mostra agora os trabalhos em árvore, onde responde, para e tenta de novo, e pode ser fechado. **Definições do projeto** reúne agora **Contexto**, **Biblioteca**, **Membros** e **Wiki**.",
+        "es": "Dentro de un proyecto, el panel junto a la conversación ahora muestra los trabajos en árbol, donde respondes, detienes y vuelves a intentar, y se puede cerrar. **Configuración del proyecto** ahora reúne **Contexto**, **Biblioteca**, **Miembros** y **Wiki**.",
+        "es-AR": "Dentro de un proyecto, el panel junto a la conversación ahora muestra los trabajos en árbol, donde respondés, detenés y volvés a intentar, y se puede cerrar. **Configuración del proyecto** ahora reúne **Contexto**, **Biblioteca**, **Miembros** y **Wiki**.",
+        "fr": "Dans un projet, le panneau à côté de la conversation affiche désormais les travaux en arbre, où vous répondez, arrêtez et réessayez, et il peut être fermé. **Réglages du projet** réunit désormais **Contexte**, **Bibliothèque**, **Membres** et **Wiki**.",
+        "it": "In un progetto, il pannello accanto alla conversazione ora mostra i lavori ad albero, dove rispondi, interrompi e riprovi, e si può chiudere. **Impostazioni del progetto** ora riunisce **Contesto**, **Libreria**, **Membri** e **Wiki**.",
+        "de": "In einem Projekt zeigt der Bereich neben der Unterhaltung die Aufträge jetzt als Baum, in dem du antwortest, stoppst und es erneut versuchst. Er lässt sich schließen. **Projekteinstellungen** vereint jetzt **Kontext**, **Bibliothek**, **Mitglieder** und **Wiki**.",
+        "pl": "W projekcie panel obok rozmowy pokazuje teraz zlecenia jako drzewo, w którym odpowiadasz, zatrzymujesz i ponawiasz próbę, i można go zamknąć. **Ustawienia projektu** gromadzi teraz **Kontekst**, **Biblioteka**, **Członkowie** i **Wiki**.",
+        "ru": "В проекте панель рядом с разговором теперь показывает работы деревом, где можно ответить, остановить и повторить, и её можно закрыть. В разделе **Настройки проекта** теперь собраны **Контекст**, **Библиотека**, **Члены** и **Вики**.",
+        "uk": "У проєкті панель поруч із розмовою тепер показує доручення деревом, де можна відповісти, зупинити й спробувати ще раз, і її можна закрити. У розділі **Налаштування проекту** тепер зібрано **Контекст**, **Бібліотека**, **Члени** та **Wiki**.",
+        "id": "Di dalam proyek, panel di samping percakapan kini menampilkan pekerjaan sebagai pohon, tempat Anda membalas, menghentikan, dan mencoba lagi, dan panel itu bisa ditutup. **Pengaturan proyek** kini memuat **Konteks**, **Pustaka**, **Anggota**, dan **Wiki**.",
+        "ja": "プロジェクトでは、会話の横のパネルにジョブがツリーで表示され、そこで返信、停止、再試行ができます。パネルは閉じることもできます。**プロジェクト設定**に**コンテキスト**、**ライブラリ**、**メンバー**、**Wiki**がまとまりました。",
+        "ko": "프로젝트에서 대화 옆 패널이 이제 작업을 트리로 보여 주며, 그 자리에서 답하고 중지하고 다시 시도할 수 있고 닫을 수도 있습니다. **프로젝트 설정**에 **컨텍스트**, **라이브러리**, **멤버**, **Wiki**이(가) 모였습니다.",
+        "zh-CN": "在项目中，对话旁的面板现在以树状显示工作，可在其中回复、停止和重试，也可以关闭。**项目设置**现在汇集了**Context**、**资料库**、**成员**和**Wiki**。",
+        "zh-TW": "在專案中，對話旁的面板現在以樹狀顯示工作，可在其中回覆、停止和重試，也可以關閉。**專案設定**現在彙集了**Context**、**資料庫**、**成員**和**Wiki**。",
+        "th": "ในโปรเจ็กต์ แผงข้างบทสนทนาแสดงภารกิจเป็นแผนผังต้นไม้แล้ว คุณตอบ หยุด และลองใหม่ได้ในที่เดียว และปิดแผงได้ **การตั้งค่าโปรเจกต์** รวม **Context**, **คลัง**, **สมาชิก** และ **Wiki** ไว้ด้วยกันแล้ว",
+        "hi": "प्रोजेक्ट में बातचीत के बगल का पैनल अब कामों को ट्री के रूप में दिखाता है, जहाँ आप जवाब देते, रोकते और फिर कोशिश करते हैं, और उसे बंद किया जा सकता है। **प्रोजेक्ट सेटिंग्स** में अब **प्रसंग**, **लाइब्रेरी**, **सदस्य** और **विकि** एक साथ हैं।",
+        "bn": "প্রকল্পে কথোপকথনের পাশের প্যানেল এখন জবগুলো ট্রি আকারে দেখায়, সেখানেই আপনি উত্তর দেন, থামান ও আবার চেষ্টা করেন, আর প্যানেলটি বন্ধ করা যায়। **প্রকল্প সেটিংস**-এ এখন **প্রসঙ্গ**, **লাইব্রেরি**, **সদস্যরা** ও **উইকি** একসঙ্গে আছে।",
+        "ur": "پروجیکٹ میں گفتگو کے ساتھ والا پینل اب ٹاسک درخت کی شکل میں دکھاتا ہے، جہاں آپ جواب دیتے، روکتے اور دوبارہ کوشش کرتے ہیں، اور اسے بند کیا جا سکتا ہے۔ **پروجیکٹ کی ترتیبات** میں اب **سیاق و سباق**، **لائبریری**، **ممبران** اور **ویکی** ایک جگہ ہیں۔",
+        "gn": "Proyecto ryepýpe, panel oĩva ñomongeta ykére ko’ág̃a ohechauka tembiapokuéra yvyráicha, upépe embohovái, ejoko ha eñeha’ã jey, ha ikatu emboty. **Proyecto ñemboheko**-pe oĩ ko’ág̃a **Contexto rehegua**, **Biblioteca**, **Miembro-kuéra** ha **Wiki** oñondive."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
