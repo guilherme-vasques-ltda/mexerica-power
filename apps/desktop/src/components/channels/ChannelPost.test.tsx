@@ -251,3 +251,22 @@ test('a post shows its reactions under the bubble, apart from any answer', () =>
   assert.doesNotMatch(markup, /Add reaction/)
   assert.match(markup, /disabled=""/)
 })
+
+test('a refused model is said in the chat with the way to choose another one', () => {
+  const show = (id: string) =>
+    renderToStaticMarkup(
+      <ChannelMessage
+        message={{ ...botPost, id }}
+        at={0}
+        first
+        fresh={false}
+        viewerId="viewer"
+        teamId="t"
+        links={{ channelId: 'c', renderLink: (_, children) => children }}
+        onOpenBot={() => {}}
+      />,
+    )
+
+  assert.match(show('chrome-model-bot-1-m0'), />Choose another model</)
+  assert.doesNotMatch(show('m1'), />Choose another model</)
+})

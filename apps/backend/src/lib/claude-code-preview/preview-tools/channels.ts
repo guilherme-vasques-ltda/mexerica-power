@@ -15,6 +15,7 @@ import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
 import { entityRef, entityRefPart } from '@/lib/agent/entity-refs'
 import { inviteToConversation } from '@/lib/agent/mentions'
 import { toolError } from '@/lib/mcp/protocol'
+import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
 import { recordNewsDelivery } from '@/mexerica/news-only/delivery'
 import { stampBotReply } from '@/mexerica/bot-chat-plan/reply-link'
 
@@ -219,6 +220,8 @@ export function channelToolModule(inChat = false): PreviewToolModule {
         const parsed = read.safeParse(args)
 
         if (!parsed.success) return toolError(parsed.error.message)
+        if (!(await mayReadChrome(ctx.sessionId, [parsed.data.channelId])))
+          return toolError(REFUSED_READ)
 
         return answer(
           memberChannel(ctx, parsed.data.channelId).then(async ({ channel, self }) =>

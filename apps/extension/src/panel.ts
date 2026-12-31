@@ -6,7 +6,7 @@ import { readCurrentPageInTab } from './content/read-page'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { createMentionsNotice, mentionsNoticeDue } from './mexerica/mentions-notice'
 import { checkConversation, checkNewChat, REFUSED_CALL } from './mexerica/model-check'
-import { modelAllowed } from './mexerica/model-policy'
+import { modelAllowed } from '../../../packages/model-policy/src/model-policy'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {

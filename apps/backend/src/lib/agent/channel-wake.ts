@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
 import { groupBotWakeAllowed } from '@/mexerica/group-bot-pause/state'
+import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { noticeAsk } from '@/mexerica/own-request/channel'
 
@@ -83,6 +84,8 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
+  // Its model may not get this: the notice waits for a turn of its own, which says so.
+  if (!(await mayReadChrome(agent.sessionId, [channel.sessionId]))) return false
   await ownerTyped.insertedUnsigned(agent.sessionId, channel.sessionId)
   try {
     const steer = {

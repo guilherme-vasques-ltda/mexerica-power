@@ -1,4 +1,5 @@
 import { toolError } from '@/lib/mcp/protocol'
+import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
 import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 import { idCandidates, mayReachAll } from '@/mexerica/reserved-bots/targets'
 
@@ -36,6 +37,9 @@ export async function mcpMayReach(
   return true
 }
 
+/** These return what a session holds. */
+const READS = new Set(['nuphos_ask', 'nuphos_check', 'nuphos_events', 'nuphos_files'])
+
 /** MCP tools that take a session id, under whatever argument name, answer "not found" for one inside a boundary the caller is not in. */
 export function withoutReservedSessions(
   tools: Record<string, ToolHandler>,
@@ -49,8 +53,10 @@ export function withoutReservedSessions(
     Object.entries(tools).map(([name, handler]) => [
       name,
       async (args: Record<string, unknown>) => {
-        if (!(await mayReachAll(observer, idCandidates({ args }))))
-          return toolError('Session not found')
+        const ids = idCandidates({ args })
+
+        if (!(await mayReachAll(observer, ids))) return toolError('Session not found')
+        if (READS.has(name) && !(await mayReadChrome(observer, ids))) return toolError(REFUSED_READ)
 
         return handler(args)
       },

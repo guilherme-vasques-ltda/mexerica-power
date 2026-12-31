@@ -4,6 +4,7 @@ import { createBot } from '@/lib/agent/bots'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 
+import { openedWithChrome } from './chrome-extension/model-lock'
 import { inheritConnectionPolicies } from './connection-policy-store'
 import { copyGrants } from './held-grants'
 import { keepAccounts } from './official-mcp/kept-accounts'
@@ -91,6 +92,7 @@ export async function openedByAgent(
   const { sessionId, userId, teamId } = conversation
   const { maker, credentialAccess } = await makerOf(caller, userId, teamId)
 
+  await openedWithChrome(sessionId, caller)
   if (maker) await passOn(maker, caller, sessionId, userId, teamId)
   else await keepAccounts(conversation, [])
 

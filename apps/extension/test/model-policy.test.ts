@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { checkConversation, checkNewChat, REFUSED_CALL } from '../src/mexerica/model-check'
 import { MexericaApiError } from '../src/api/mexerica-client'
-import { modelAllowed } from '../src/mexerica/model-policy'
+import { modelAllowed } from '../../../packages/model-policy/src/model-policy'
 
 import type { SessionConfigState } from '../src/api/mexerica-client'
 

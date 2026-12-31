@@ -17,7 +17,7 @@ Chrome Manifest V3 extension ready for unpacked development and Chrome Web Store
    - **Safety first**: top-layer notch (`popover="manual"` + closed Shadow DOM) with `isTrusted` Approve/Decline/Stop/Continue buttons, automatic blocking & handoff on password/card/OTP fields, and instant debugger detachment whenever the Side Panel closes.
 
 4. **Models that train on data**:
-   - Before a message or a step in Chrome goes out, the Side Panel asks the server which model answers it, and refuses the free models known to use the data to improve or train. The list is `src/mexerica/model-policy.ts`.
+   - Before a message or a step in Chrome goes out, the Side Panel asks the server which model answers it, and refuses the free models known to use the data to improve or train. The list is `packages/model-policy`, which the server uses too.
 
 ## Build & Test
 

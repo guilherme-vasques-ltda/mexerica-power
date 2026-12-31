@@ -1,6 +1,7 @@
 // Workflows (MEP-1389): real dispatch for agent steps and notice stages. Agent steps schedule one
 // reminder per effect key in the workflow's own conversation; notices land there without a turn.
 import { appendConversationMessages } from '@/lib/agent/db'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
@@ -40,6 +41,13 @@ export function workflowStageRunners(): StageRunners {
       if (!(await mayRunIn(run.projectId, room))) return { outcome: 'fail', reason: BOT_MISSING }
 
       await preserveStepReads(run, room)
+      // The prompt carries what the steps before it reported.
+      await passChrome(
+        sessionId,
+        run.definitionSnapshot.stages
+          .slice(0, run.stageIndex + 1)
+          .map((_, stageIndex) => stepRoom({ ...run, stageIndex }).sessionId),
+      )
       try {
         await createReminder({
           userId,
