@@ -47,7 +47,8 @@ function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platfo
     current: () => true,
     checkCapture: (given) => checkCapture(given),
     checkOpen: () => ({ kind: 'allowed' }),
-    checkKey: () => ({ kind: 'allowed' }),
+    checkKey: (_, __, { appPid }) =>
+      appPid === seen.front.appPid ? { kind: 'allowed' } : { kind: 'policy_denied', status: 403 },
     surface,
     focus: () => ({ role: 'AXTextArea' }),
     page: () => null,
@@ -74,7 +75,22 @@ function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platfo
       screenAllowed: () => true,
       appsAllowed: () => true,
       controller: { grant: () => grant },
-      runtime: { checkCapture },
+      runtime: {
+        checkCapture,
+        checkKey: (
+          given: SkybergaGrant,
+          _: string,
+          target: object,
+          ...rest: [Surface, boolean]
+        ) => {
+          const admitted = checkCapture(given, ...rest)
+
+          return admitted.kind === 'allowed' &&
+            admitted.surface.appPid === (target as Surface).appPid
+            ? { kind: 'allowed' }
+            : { kind: 'policy_denied', status: 403 }
+        },
+      },
       driver: { windowOf, focus: () => ({ role: 'AXTextArea' }), metadata: () => null },
     } as unknown as Parameters<typeof createBehind>[0],
     deps,

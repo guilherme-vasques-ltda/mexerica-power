@@ -16,7 +16,7 @@ import type { WorkStep } from './work-step.ts'
 type Session = NonNullable<ReturnType<typeof createDesktopSession>>
 type Core = Pick<Session, 'screenAllowed' | 'appsAllowed'> & {
   controller: Pick<Session['controller'], 'grant'>
-  runtime: Pick<Session['runtime'], 'checkCapture'>
+  runtime: Pick<Session['runtime'], 'checkCapture' | 'checkKey'>
   driver: Pick<Session['driver'], 'windowOf' | 'focus' | 'metadata'>
 }
 
@@ -59,6 +59,7 @@ export function createBehind(core: Core, deps: Deps) {
   const there = liveDirectTool({
     ...deps,
     checkCapture,
+    checkKey: (grant, keys, target) => runtime.checkKey(grant, keys, target, look(grant), true),
     surface: () => {
       const window = look(core.controller.grant())
 
