@@ -3181,3 +3181,66 @@ for (const what of ['message', 'form'])
     assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
     assert.deepEqual(mac.sent, [])
   })
+
+const bare = click('Send form')
+
+for (const [when, calls] of [
+  ['in the same call', [[site, form[1]!, form[2]!, site, sendForm]]],
+  ['in separate calls', [[site], [form[1]!], [form[2]!], [site], [sendForm]]],
+  ['with a button not marked as a form', [[form[1]!], [form[2]!], [site], [bare]]],
+] as const)
+  test('a site opened again after typing keeps its button back ' + when, async () => {
+    const { begin, steps: work, mac, counts } = await splitForm()
+    let report = null
+
+    for (const steps of calls) {
+      const { id } = begin([...steps])
+
+      do report = await work.wait(id, 20_000)
+      while (report?.status === 'running')
+    }
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
+test('typing in a page that was already open also keeps the button back', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Safari'
+  })
+
+  for (const steps of [[form[1]!], [form[2]!], [site]]) await all([...steps])
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('the button goes again once the fields are typed after the site is opened', async () => {
+  const { all, mac, counts } = await splitForm()
+
+  for (const steps of [[form[1]!], [form[2]!], [site]]) await all([...steps])
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  assert.equal(counts.size, 1)
+})
+
+for (const [when, calls, turn] of [
+  ['nothing was typed', [[site]], 'turn'],
+  ['only a search was typed', [[type('Search', 'lab')], [site]], 'turn'],
+  ['the typing was for an earlier request', [[form[1]!], [form[2]!]], 'next'],
+] as const)
+  test('a button alone is sent after the count when ' + when, async () => {
+    const { all, mac, window, counts } = await splitForm()
+
+    window.controls.push({ role: 'AXTextField', label: 'Search' })
+    for (const steps of calls) await all([...steps])
+    const report = await all(turn === 'next' ? [site, sendForm] : [sendForm], turn)
+
+    assert.equal(report?.status, 'done')
+    assert.equal(mac.sent.length, 1)
+    assert.equal(counts.size, 1)
+  })

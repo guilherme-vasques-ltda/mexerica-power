@@ -260,6 +260,7 @@ test('the Agent is told to prefer one call for a page form, and never to type it
   expect(description).toContain('do not type them again')
   expect(description).toContain('try the button once more')
   expect(description).toContain('what: form is never for a message')
+  expect(description).toContain('Opening the site again usually gives an empty form')
   expect(description).not.toContain('ask the person to press it')
 })
 

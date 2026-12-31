@@ -60,6 +60,7 @@ export const stepsToolDefinition = {
     'For the button of a page form whose fields you typed in earlier calls, do not type them ' +
     'again, which can write a text twice: look at the screen and try the button once more with ' +
     'what: form. Only if it is still refused, tell the person what is missing. ' +
+    'Opening the site again usually gives an empty form: then fill it and click in one call. ' +
     'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
     'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
     'approval_expired: do not retry. Ask the person for a new request. ' +

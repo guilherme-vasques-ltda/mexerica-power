@@ -2417,6 +2417,32 @@
         "ur": "Mac پر Skyberga اب ویب فارم اس وقت بھی بھیجتی ہے جب اس نے اسے ایک ایک خانہ کر کے بھرا ہو، انہی تین سیکنڈ کے بعد۔ اگر اس دوران کوئی خانہ بدل گیا ہو تو کچھ نہیں بھیجا جاتا۔",
         "gn": "Mac-pe, Skyberga ko’ág̃a omondo formulario web omyenyhẽramo jepe peteĩteĩ, umi mbohapy segundo rire avei. Peteĩ campo iñambuéramo upe aja, mba’eve noñemondói."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Skyberga no longer sends an empty form after it opens a site again.",
+        "pt-BR": "A Skyberga não envia mais um formulário vazio depois de abrir um site de novo.",
+        "pt-PT": "A Skyberga já não envia um formulário vazio depois de voltar a abrir um site.",
+        "es": "Skyberga ya no envía un formulario vacío después de volver a abrir un sitio.",
+        "es-AR": "Skyberga ya no envía un formulario vacío después de volver a abrir un sitio.",
+        "fr": "Skyberga n’envoie plus un formulaire vide après avoir rouvert un site.",
+        "it": "Skyberga non invia più un modulo vuoto dopo aver riaperto un sito.",
+        "de": "Skyberga sendet kein leeres Formular mehr, nachdem sie eine Website erneut geöffnet hat.",
+        "pl": "Skyberga nie wysyła już pustego formularza po ponownym otwarciu strony.",
+        "ru": "Skyberga больше не отправляет пустую форму после повторного открытия сайта.",
+        "uk": "Skyberga більше не надсилає порожню форму після повторного відкриття сайту.",
+        "id": "Skyberga tidak lagi mengirim formulir kosong setelah membuka situs lagi.",
+        "ja": "サイトを開き直したあとに、Skyberga が空のフォームを送信することはなくなりました。",
+        "ko": "이제 Skyberga는 사이트를 다시 연 뒤에 빈 양식을 보내지 않습니다.",
+        "zh-CN": "重新打开网站后，Skyberga 不会再发送空白表单。",
+        "zh-TW": "重新開啟網站後，Skyberga 不會再送出空白表單。",
+        "th": "Skyberga จะไม่ส่งแบบฟอร์มเปล่าหลังจากเปิดเว็บไซต์อีกครั้งแล้ว",
+        "hi": "साइट को दोबारा खोलने के बाद Skyberga अब खाली फ़ॉर्म नहीं भेजती।",
+        "bn": "সাইটটি আবার খোলার পর Skyberga আর খালি ফর্ম পাঠায় না।",
+        "ur": "سائٹ دوبارہ کھولنے کے بعد Skyberga اب خالی فارم نہیں بھیجتی۔",
+        "gn": "Skyberga nomondovéima formulario nandi oipe’a jey rire sitio web."
+      }
     }
   ]
 }

@@ -405,6 +405,8 @@ export function createStepWork(deps: Deps) {
       previous?.abort.abort()
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) effects = effectRecord(typed)
+      if (previous && previous.turnId !== turnId)
+        drafts = { at: drafts.at, waiting: drafts.waiting }
       const abort = new AbortController()
       const lookupClosed = dropped.turns.has(turnId)
 

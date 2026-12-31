@@ -127,8 +127,16 @@ export const isDraft = ({ step, selector }: WorkStep) =>
   selector?.role !== 'AXSearchField' &&
   (selector?.role === 'AXTextArea' || !SEARCH.test(selector?.redactedLabel ?? ''))
 
-/** Where the steps are, and the places left with text that was not sent. */
-export type Drafts = { at: string | null; waiting: ReadonlySet<string | null> }
+/**
+ * Where the steps are, and the places left with text that was not sent. `typed`: text was written in
+ * what may be a page. `emptied`: a site was opened after that, so its form may be empty.
+ */
+export type Drafts = {
+  at: string | null
+  waiting: ReadonlySet<string | null>
+  typed?: boolean
+  emptied?: boolean
+}
 export const NO_DRAFTS: Drafts = { at: null, waiting: new Set() }
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
@@ -137,17 +145,23 @@ const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
-export function afterStep({ at, waiting }: Drafts, step: WorkStep): Drafts {
+export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
+  const { at, waiting, typed } = drafts
   const { direct } = step
+  const left = (keep: (place: string | null) => boolean) => new Set([...waiting].filter(keep))
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
-    return { at: isBrowser(direct.app) ? PAGE : plain(direct.app), waiting }
+    return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
   if (direct?.action === 'open_url')
-    return { at: PAGE, waiting: new Set([...waiting].filter((place) => place !== PAGE)) }
-  if (isDraft(step)) return { at, waiting: new Set([...waiting, at]) }
-  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return { at, waiting }
+    return { ...drafts, at: PAGE, waiting: left((place) => place !== PAGE), emptied: typed }
+  if (isDraft(step)) {
+    const written = { ...drafts, waiting: new Set([...waiting, at]) }
 
-  return { at, waiting: new Set([...waiting].filter((place) => place !== at && place !== null)) }
+    return at === null || at === PAGE ? { ...written, typed: true, emptied: false } : written
+  }
+  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return drafts
+
+  return { ...drafts, waiting: left((place) => place !== at && place !== null) }
 }
 
 /** Whether there is text to send here. One written before any app was named may be in any of them. */
@@ -230,7 +244,9 @@ export function recipientOf(
 
   if (!next) return null
   const { ends, marked, mark, recipient } = next.step
-  const draft = hasDraft(steps.slice(0, next.end).reduce(afterStep, drafts))
+  const before = steps.slice(0, next.end).reduce(afterStep, drafts)
+  // After a site is opened again, a button alone would send its form empty.
+  const draft = hasDraft(before) || (before.at === PAGE && !!before.emptied)
   const form = mark?.what === 'form' && fillsForm(steps, next.end, draft)
   const field = steps[next.end - 1]
 
