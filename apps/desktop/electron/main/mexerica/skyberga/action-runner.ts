@@ -16,6 +16,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
+import { otherTab, tabOf } from './step-tab.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
@@ -62,6 +63,14 @@ type Prepared = {
   verify: (receipt: unknown, signal: AbortSignal) => Promise<DriverResult>
   discard: () => void
 }
+/** The window in front, with the helper's numbers for its tab when it has them. */
+type Front = {
+  windowId: number
+  windowTitle?: string
+  pages?: unknown
+  startTime?: string
+  stepTab?: string
+}
 type Options = {
   current: (grant: SkybergaGrant) => boolean
   admit: SessionDependencies['actionGate']
@@ -69,9 +78,9 @@ type Options = {
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
   /** The window in front, never one of ours. Tells a step that opened another window. */
-  front?: () => { windowId: number; windowTitle?: string; pages?: unknown } | null
+  front?: () => Front | null
   /** The same window from the helper already running, for the look right before the write. */
-  look?: (signal: AbortSignal) => Promise<ReturnType<NonNullable<Options['front']>>>
+  look?: (signal: AbortSignal) => Promise<Front | null>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -158,10 +167,20 @@ export function createActionRunner(options: Options) {
       redactedSummary,
       place: () => placeOf(state),
       tab: () => preparedIn.get(updated) ?? state.tab,
-      still: (signal) =>
-        options.look
-          ? options.look(signal).then((front) => stillThere(state, front))
-          : stillThere(state, options.front?.()),
+      still: (signal) => {
+        const same = (front: Front | null | undefined) => {
+          // Another tab since the preparation is what the step compares next. A new address alone
+          // is the page's own doing, and the preparation already compared it.
+          const tab = tabOf(front)
+          const before = preparedIn.get(updated) ?? state.tab
+
+          if (tab && (!before || otherTab(before, tab))) preparedIn.set(updated, tab)
+
+          return stillThere(state, front)
+        }
+
+        return options.look ? options.look(signal).then(same) : same(options.front?.())
+      },
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
         ax.lock ??

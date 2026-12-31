@@ -85,6 +85,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   prepared?: (action: string) => void
   /** Called after the control of an action was read, before the action is prepared. */
   marking?: () => void
+  /** Called as the window is asked about right before a write. */
+  looking?: () => void
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -223,6 +225,14 @@ export async function fakeSession(
     admit: () => ({ kind: 'allowed' }),
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
+    look: async () => {
+      mac.looking?.()
+      const seen = surface()
+      const tab = mac.front === null ? undefined : mac.windows[mac.front]?.tab
+      const [startTime, stepTab] = tab?.split('/') ?? []
+
+      return seen && { ...seen, startTime, stepTab }
+    },
     snapshot,
     highlight: async () => {
       mac.marking?.()

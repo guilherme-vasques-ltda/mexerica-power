@@ -2253,6 +2253,43 @@ for (const action of ['typed into', 'clicked'])
     assert.deepEqual(mac.sent, [])
   })
 
+for (const action of ['typed into', 'clicked'])
+  test('a twin tab that comes as the window is asked about is not ' + action, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    // Same title, another tab: only the number of the tab tells.
+    mac.looking = () => {
+      if (counted || action === 'typed into') window.tab = OTHER_TAB
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(window.controls[0]!.value, action === 'typed into' ? undefined : 'Ana')
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a look without the number of the tab keeps the one of the preparation', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.marking = () => {
+    window.tab = OTHER_TAB
+  }
+  mac.looking = () => {
+    delete window.tab
+  }
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[0]!.value, undefined)
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a page that changes its own address as it is filled is filled to the end', async () => {
   const { all, mac, window } = await shownTab()
 
