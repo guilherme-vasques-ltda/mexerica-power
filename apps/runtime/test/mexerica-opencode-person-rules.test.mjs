@@ -1,10 +1,12 @@
 // Mexerica: what the person denies in OpenCode's own configuration stays denied in a conversation.
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
+import { promisify } from 'node:util'
 
 import { agentEnv, runShim } from '../image/acp-shim.mjs'
 
@@ -247,4 +249,36 @@ test('a tool that takes one word is never given patterns', (t) => {
   for (const { permission } of [config, ...Object.values(config.agent)])
     for (const tool of ['webfetch', 'websearch', 'question', 'todowrite', 'doom_loop'])
       assert.ok(['string', 'undefined'].includes(typeof permission[tool]), tool)
+})
+
+test('a pattern without a star may be written twice', { timeout: 60_000 }, async (t) => {
+  const rule = (resource, effect) => ({ action: '?ead', resource, effect })
+  const twice = {
+    agent: { permission: { '?ead': 'deny' }, agent: { build: { permission: { '?ead': 'ask' } } } },
+    list: { permissions: [rule('*', 'deny'), rule('src/*', 'allow')] },
+  }
+  const image = new URL('../image/acp-shim.mjs', import.meta.url).href
+  const configs = {}
+  for (const [name, owner] of Object.entries(twice)) {
+    const root = mkdtempSync(join(tmpdir(), 'mexerica-person-rules-'))
+    t.after(() => rmSync(root, { recursive: true, force: true }))
+    writeFileSync(join(root, 'opencode.json'), JSON.stringify(owner))
+    // In a process of its own: a loop that never ends could not be stopped from this one.
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { agentEnv } from ${JSON.stringify(image)}
+        const env = { HOME: ${JSON.stringify(root)}, MEXERICA_OPENCODE_OWNER_CONFIG: ${JSON.stringify(root)} }
+        process.stdout.write(agentEnv('opencode', undefined, env, []).OPENCODE_CONFIG_CONTENT, () => process.exit(0))`,
+      ],
+      { timeout: 20_000 },
+    )
+    configs[name] = JSON.parse(stdout)
+  }
+  assert.equal(decides(configs.agent, 'read', 'a', 'plan'), 'deny')
+  assert.equal(decides(configs.agent, 'read', 'a', 'build'), 'ask')
+  assert.equal(decides(configs.list, 'read', 'a'), 'deny')
+  assert.notEqual(decides(configs.list, 'read', 'src/a'), 'deny')
 })
