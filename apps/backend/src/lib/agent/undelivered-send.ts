@@ -19,6 +19,7 @@ import { recordFiresDropped, triggerIdOf } from './trigger-missed-runs'
 import type { InputRequest } from './db/pending-decision'
 import type { LostPrompt } from './lost-prompt'
 import type { PendingUserMessage } from './pending-messages'
+import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 /** Stores a person's send that will not run, and why, where everyone in the conversation sees it. */
 export async function keepUndeliveredSend(
@@ -95,14 +96,38 @@ export async function lostTurnFate(data: {
 }): Promise<'restarted' | 'undelivered' | 'kept' | 'unknown'> {
   const session = sessionsByConversation.get(`${data.teamId}:${data.targetSessionId}`)
 
-  if (!session?.reattached) return 'unknown'
-  // A reattach that gave up lost the turn as surely as a restart (#5543).
-  const back = await session.reattached.catch(() => 'gave up' as const)
+  while (session?.reattached) {
+    const { reattached } = session
+    // A reattach that gave up lost the turn as surely as a restart (#5543).
+    const back = await reattached.catch(() => 'gave up' as const)
 
-  if (back === 'gave up') return 'restarted'
-  // False means superseded or shutting down; only a session back on the air says anything.
-  if (!back) return 'unknown'
-  const prompt = await reclaimLostPrompt(session, data.targetSessionId, data.lost)
+    if (back === 'gave up') return 'restarted'
+    // False means superseded or shutting down; only a session back on the air says anything.
+    if (!back) return 'unknown'
+    try {
+      return await askTurnFate(session, data, () => session.reattached !== reattached)
+    } catch (error) {
+      // The connection dropped under the question: it is asked again once the session is back.
+      if (session.reattached === reattached) throw error
+    }
+  }
+
+  return 'unknown'
+}
+
+async function askTurnFate(
+  session: TeamSession,
+  data: { targetSessionId: string; lost?: LostPrompt },
+  dropped: () => boolean,
+): Promise<'restarted' | 'undelivered' | 'kept' | 'unknown'> {
+  const prompt = await reclaimLostPrompt(session, data.targetSessionId, data.lost).catch(
+    (error: unknown) => {
+      if (dropped()) throw error
+
+      // An older runtime does not know the request.
+      return 'taken' as const
+    },
+  )
 
   if (prompt === 'undelivered') return 'undelivered'
   if (prompt === 'stopped') return 'unknown'
