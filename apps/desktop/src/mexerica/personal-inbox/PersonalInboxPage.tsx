@@ -34,7 +34,7 @@ export function PersonalInboxPage({ teamId }: { teamId: string }) {
         type="button"
         size="sm"
         disabled={start.isPending}
-        onClick={() => start.mutate(account.source)}
+        onClick={() => start.mutate({ source: account.source, accountId: account.id })}
       >
         {t('Sign in again')}
       </Button>
@@ -57,7 +57,7 @@ export function PersonalInboxPage({ teamId }: { teamId: string }) {
               smallLogo={<CloudLogo provider={source} size={28} />}
               accounts={read.data!.accounts.filter((each) => each.source === source).map(view)}
               bots={[]}
-              add={{ disabled: start.isPending, onClick: () => start.mutate(source) }}
+              add={{ disabled: start.isPending, onClick: () => start.mutate({ source }) }}
               empty={t('No account connected yet.')}
             />
             {followsLinks && (

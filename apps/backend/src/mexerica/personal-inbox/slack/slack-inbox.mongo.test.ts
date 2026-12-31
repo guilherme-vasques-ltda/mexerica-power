@@ -52,7 +52,7 @@ describe.skipIf(!testUri)('personal Inbox: Slack', () => {
     expect((await inbox(who(ana))).sources[0]).toEqual({
       source: 'slack',
       available: true,
-      canReply: false,
+      canReply: true,
       followsLinks: true,
     })
   })

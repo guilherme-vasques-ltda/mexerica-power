@@ -1,14 +1,13 @@
-import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ReactFlow, Background, Controls, ConnectionMode, MarkerType } from '@xyflow/react'
-import { useCallback, useLayoutEffect, useInsertionEffect, useRef, useState } from 'react'
-
-import { registerCanvas } from '../activeCanvas'
+import { useCallback, useInsertionEffect, useRef, useState } from 'react'
 
 import '@xyflow/react/dist/style.css'
 
 import { useTheme } from '../hooks/useTheme'
 import { DEFAULT_FIT_PADDING, reactFlowProps } from '../lib/reactFlow'
+import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
+import { useRegisterMapCanvas } from '../mexerica/viewer-canvas/useRegisterMapCanvas'
 
 import { Canvas3D } from './canvas/Canvas3D'
 import { buildFlowEdges, buildFlowNodes } from './canvas/graph'
@@ -75,24 +74,14 @@ export function DiagramCanvas(props: Props) {
     dragSnap,
   })
 
+  const canEdit = useCanEditTeam(teamId)
   const readOnly = mapWriteMode(diagram) === 'read-only'
-  const editing = !readOnly && !threeD && mode === 'edit'
+  const editing = canEdit && !readOnly && !threeD && mode === 'edit'
   const view: DiagramView | undefined =
     diagram.views.find((v) => v.id === viewId) ?? diagram.views[0]
   const selectedNode = editing ? (diagram.nodes.find((n) => n.id === selectedNodeId) ?? null) : null
 
-  const { isActive } = useWorkspaceTab()
-
-  useLayoutEffect(() => {
-    if (isActive && view) {
-      return registerCanvas(teamId, {
-        kind: 'map',
-        diagramId: diagram.id,
-        viewId: view.id,
-        nodeId: selectedNode?.id,
-      })
-    }
-  }, [isActive, teamId, diagram.id, view, selectedNode?.id])
+  useRegisterMapCanvas(teamId, diagram.id, view, selectedNode?.id)
 
   // Only the parent decides whether a link belongs in-app or in the browser.
   const openNodeUrl = useCallback(
@@ -160,10 +149,11 @@ export function DiagramCanvas(props: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar
-        onAsk={readOnly ? undefined : onAsk}
-        onCopy={readOnly ? undefined : onCopy}
+        onAsk={canEdit && !readOnly ? onAsk : undefined}
+        onCopy={canEdit && !readOnly ? onCopy : undefined}
         retry={retry}
         diagram={diagram}
+        canEdit={canEdit}
         editing={editing}
         readOnly={readOnly}
         threeD={threeD}
