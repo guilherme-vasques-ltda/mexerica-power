@@ -10,6 +10,7 @@ import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
+import { receivedMeta } from '@/mexerica/calm-shutdown/received-output'
 import { getSessionResumeFence } from '@/mexerica/handoff-admission'
 import { trackHandedTurn } from '@/mexerica/work-executor/handed'
 
@@ -147,6 +148,7 @@ export async function resumeSessionOn(
       session.systemPrompt,
       session.runtime,
       getSessionResumeFence(session),
+      receivedMeta(session.openabSessionId),
     )
   } catch (error) {
     if (session.client === client) {
