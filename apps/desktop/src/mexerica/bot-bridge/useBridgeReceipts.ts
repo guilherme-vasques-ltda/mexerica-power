@@ -69,6 +69,7 @@ export function useBridgeReceipts(
 
   return {
     receipts,
+    loading: reads.some((read) => read.isPending),
     failed: failed.length > 0,
     retry: () => failed.forEach((read) => void read.refetch()),
   }
