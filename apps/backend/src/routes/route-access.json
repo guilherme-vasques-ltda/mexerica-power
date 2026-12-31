@@ -289,6 +289,7 @@
   "GET /agent/channels/:sessionId/mexerica-storage/files/:fileId/download": "user",
   "GET /agent/channels/:sessionId/mexerica-storage/usage": "user",
   "GET /agent/channels/mentions": "user",
+  "GET /agent/channels/open": "user",
   "GET /agent/conversations": "user",
   "GET /agent/conversations/:sessionId": "user",
   "GET /agent/conversations/:sessionId/agents": "user",
@@ -1239,6 +1240,7 @@
   "PATCH /agent/conversations/:sessionId/credentials": "user",
   "PATCH /agent/conversations/:sessionId/model-config": "user",
   "PATCH /agent/conversations/:sessionId/resources/:resourceId/watch": "user",
+  "PATCH /agent/conversations/:sessionId/role": "user",
   "PATCH /agent/conversations/:sessionId/title": "user",
   "PATCH /agent/conversations/:sessionId/topics/:topicId": "user",
   "PATCH /agent/devices/:deviceId": "user",
@@ -2021,6 +2023,7 @@
   "POST /teams/:teamId/personal-inbox/accounts/:accountId/follow-link": "member",
   "POST /teams/:teamId/personal-inbox/complete": "member",
   "POST /teams/:teamId/personal-inbox/start": "member",
+  "PUT /teams/:teamId/personal-inbox/accounts/:accountId/gap": "member",
   "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow": "member",
   "PUT /teams/:teamId/personal-inbox/marks": "member",
   "DELETE /teams/:teamId/todoist/connections/:purpose": "member",
@@ -2133,5 +2136,9 @@
   "GET /teams/:teamId/mexerica-projects/:projectId/issues/meta": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId": "member",
   "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/:issueId": "member",
-  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments": "member"
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/children": "member",
+  "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions": "member",
+  "DELETE /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions/:reactionId": "member"
 }

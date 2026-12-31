@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { ResponseCharts } from '../chat-ui/chartDates'
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { AssistantMessage } from '../../components/agent/panel/AssistantMessage'
+import { AskedContext, askedBefore } from '../delegation-card/asked'
 
 import { BERGA_NAME } from './name'
 
@@ -78,7 +79,9 @@ export function BergaSpeech({
 export function BergaAssistantMessage({
   tab,
   ...props
-}: { tab: BergaSpeaker } & ComponentProps<typeof AssistantMessage>) {
+}: { tab: BergaSpeaker & Partial<Pick<Tab, 'messages'>> } & ComponentProps<
+  typeof AssistantMessage
+>) {
   return (
     <BergaSpeech
       tab={tab}
@@ -86,7 +89,11 @@ export function BergaAssistantMessage({
       skip={props.activityHistory}
     >
       <ResponseCharts.Provider value={useId()}>
-        <AssistantMessage {...props} />
+        <AskedContext.Provider
+          value={tab.berga ? askedBefore(tab.messages ?? [], props.message.id) : undefined}
+        >
+          <AssistantMessage {...props} />
+        </AskedContext.Provider>
       </ResponseCharts.Provider>
     </BergaSpeech>
   )

@@ -13,8 +13,12 @@ import { canEditProject } from '../projects/access'
 import { PROJECT_ID } from '../projects/schema'
 import { readProject } from '../projects/service'
 
+import { addReaction, createComment, removeReaction, updateComment } from './comments'
+import { listChildren } from './hierarchy'
 import {
+  childrenQuery,
   commentBody,
+  commentEdit,
   createBody,
   detailQuery,
   linkBody,
@@ -22,6 +26,7 @@ import {
   metaQuery,
   optionsQuery,
   patchBody,
+  reactionBody,
   syncBody,
 } from './input'
 import { readLink, saveLink, saveSync } from './link'
@@ -29,7 +34,7 @@ import { readMeta } from './meta'
 import { linkOptions } from './options'
 import { listIssues, readIssue } from './read'
 import { removeProjectIssueLink } from './store'
-import { createComment, createIssue, updateIssue } from './write'
+import { createIssue, updateIssue } from './write'
 
 import type { LinearDeps } from '../linear/connections'
 import type { TeamAuthVariables } from '../projects/route-env'
@@ -40,6 +45,20 @@ type Env = { Variables: TeamAuthVariables }
 
 const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }))
 const issue = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID), issueId: z.guid() }))
+
+const comment = zv(
+  'param',
+  z.object({ projectId: z.string().regex(PROJECT_ID), issueId: z.guid(), commentId: z.guid() }),
+)
+const reaction = zv(
+  'param',
+  z.object({
+    projectId: z.string().regex(PROJECT_ID),
+    issueId: z.guid(),
+    commentId: z.guid(),
+    reactionId: z.guid(),
+  }),
+)
 
 const enabled = createMiddleware(async (_c, next) => {
   requireLinear()
@@ -152,6 +171,38 @@ export function createIssueRoutes(live: ProjectDeps, deps: LinearDeps = {}) {
     const { owner, place } = await writer(c, projectId)
 
     return c.json(await createComment(owner, place, issueId, c.req.valid('json'), deps.fetch), 201)
+  })
+
+  app.get(`${base}/:issueId/children`, issue, zv('query', childrenQuery), async (c) => {
+    const { projectId, issueId } = c.req.valid('param')
+    const { owner, place } = await open(c, projectId)
+
+    return c.json(await listChildren(owner, place, issueId, c.req.valid('query'), deps.fetch))
+  })
+  app.patch(`${base}/:issueId/comments/:commentId`, comment, zv('json', commentEdit), async (c) => {
+    const { projectId, ...ids } = c.req.valid('param')
+    const { owner, place } = await writer(c, projectId)
+
+    return c.json(await updateComment(owner, place, ids, c.req.valid('json').body, deps.fetch))
+  })
+  app.post(
+    `${base}/:issueId/comments/:commentId/reactions`,
+    comment,
+    zv('json', reactionBody),
+    async (c) => {
+      const { projectId, ...ids } = c.req.valid('param')
+      const { owner, place } = await writer(c, projectId)
+
+      return c.json(await addReaction(owner, place, ids, c.req.valid('json'), deps.fetch), 201)
+    },
+  )
+  app.delete(`${base}/:issueId/comments/:commentId/reactions/:reactionId`, reaction, async (c) => {
+    const { projectId, ...ids } = c.req.valid('param')
+    const { owner, place } = await writer(c, projectId)
+
+    await removeReaction(owner, place, ids, deps.fetch)
+
+    return c.body(null, 204)
   })
 
   return app
