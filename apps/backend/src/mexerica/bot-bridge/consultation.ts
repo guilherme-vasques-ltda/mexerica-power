@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withTransaction } from '@/lib/db'
 
+import { consultationOpen } from '../berga/consultation'
 import { linkProvider, supportsDelivery } from './providers'
 import { saveReceipts } from './receipts'
 import {
@@ -15,7 +16,20 @@ import {
 import { canFetch, checkout } from './turn-deadline'
 import { touch } from './turns'
 
-import type { Grant, Link, Scope } from './store'
+import type { Grant, Link, Scope, Turn } from './store'
+
+/** Leaves out a Berga step's question that may not go out now. */
+export async function allowedOut(scope: Scope, turns: Turn[]) {
+  const open = await Promise.all(
+    turns.map(({ consultation, ...turn }) =>
+      consultation
+        ? consultationOpen(scope, { ...turn, consultation }, true)
+        : Promise.resolve(true),
+    ),
+  )
+
+  return turns.filter((_, index) => open[index])
+}
 
 /** Reserve the whole inbox result and record its evidence in one transaction. */
 export async function claimInbox(scope: Scope, binding: Link, grant: Grant, limit: number) {
@@ -39,14 +53,13 @@ export async function claimInbox(scope: Scope, binding: Link, grant: Grant, limi
       .next()
 
     if (!current) throw unavailable()
-    const ready = current.turns
-      .filter(
-        (turn) =>
-          turn.channel === grant.channel &&
-          turn.epoch === grant.epoch &&
-          canFetch(turn, current.mongoNow),
-      )
-      .slice(0, limit)
+    const fetchable = current.turns.filter(
+      (turn) =>
+        turn.channel === grant.channel &&
+        turn.epoch === grant.epoch &&
+        canFetch(turn, current.mongoNow),
+    )
+    const ready = (await allowedOut(scope, fetchable)).slice(0, limit)
 
     for (const turn of ready) {
       const claimed = await bridgeLinks().updateOne(

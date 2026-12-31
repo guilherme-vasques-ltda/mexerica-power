@@ -21,6 +21,7 @@ import {
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
 import { bergaCapabilities } from './capabilities'
+import { createConsultationRoutes } from './consultation-routes'
 import { createCouncilRoutes } from './council/routes'
 import { decisionRoutes } from './decision/routes'
 import { createDirectorRoutes } from './director-routes'
@@ -120,6 +121,7 @@ export function createBergaRoutes(options?: {
   app.route('/decisions', decisionRoutes()).route('/council', createCouncilRoutes())
   app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
   app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())
+  app.route('/', createConsultationRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),

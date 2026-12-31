@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
+import { consultationOpen, saveConsultationAnswer } from '../berga/consultation'
 import { claimInbox } from './consultation'
 import { pendingRooms } from './pending-rooms'
 import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
@@ -101,6 +102,10 @@ export async function connector(
 
       if (turn?.state === 'answered') return turn.answerHash === digest ? 'duplicate' : 'conflict'
       if (!turn || turn.state !== 'claimed') return 'rejected'
+      const { consultation } = turn
+
+      if (consultation && !(await consultationOpen(scope, { ...turn, consultation })))
+        return 'rejected'
       try {
         const result = await append(
           scope,
@@ -150,7 +155,12 @@ export async function connector(
               },
             )
 
-            if (!changed) throw conflict()
+            if (
+              !changed ||
+              (consultation &&
+                !(await saveConsultationAnswer(scope, { ...turn, consultation }, text, session)))
+            )
+              throw conflict()
             const answered = changed.turns.find((item) => item.id === id)
 
             if (track && answered) await saveReceipts(scope, binding._id, [answered], session)
