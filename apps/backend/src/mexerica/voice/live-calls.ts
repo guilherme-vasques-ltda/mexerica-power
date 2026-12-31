@@ -18,6 +18,9 @@ export function holdLiveCall(userId: string, end: () => void): () => void {
   }
 }
 
+/** How many live calls this process holds. */
+export const liveCallCount = () => [...calls.values()].reduce((sum, mine) => sum + mine.size, 0)
+
 /** Ends every live call of this person in this process, right now. */
 export function endLiveCallsOf(userId: string) {
   const mine = calls.get(userId)
