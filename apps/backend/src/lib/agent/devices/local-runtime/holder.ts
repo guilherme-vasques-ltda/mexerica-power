@@ -355,7 +355,7 @@ export async function attachRuntimeTunnel(
     closed(code, reason) {
       if (!ended) {
         logClosed(code, reason || 'The connection closed', own())
-        if (code === LINE_DROPPED) void markMoving(userId, deviceId)
+        if (code === LINE_DROPPED) void markMoving(userId, deviceId, true)
       }
       end()
     },
