@@ -12,6 +12,8 @@ export type ProjectIssueLink = {
   orgId: string
   scope: IssueScope
   sync: IssueSync
+  /** Creation was last switched on then: no Task older than that gets a new issue. */
+  createSince?: Date
   linkedBy: string
   revision: number
   /** Replaced when the organization or scope changes; never repeats, also after a new link. */
