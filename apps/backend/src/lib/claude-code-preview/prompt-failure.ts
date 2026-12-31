@@ -5,7 +5,7 @@ import { REQUIRED_MODEL_REFUSED, topicModelUnavailable } from '@/mexerica/bot-to
 
 import { OpenAbConnectError } from './openab-acp-connect'
 import { acpErrorCode, OpenAbRpcError } from './openab-acp-errors'
-import { chatModelRefusal } from './plain-failure'
+import { chatModelRefusal, codexAccountLookupFailed } from './plain-failure'
 import { refusal } from './runtime-refusal'
 
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -44,7 +44,7 @@ export async function promptFailure(
         ? error.kind === 'too_many_prompts'
         : error.code === -32000 && error.message.startsWith('Too many in-flight prompts')))
 
-  if (refused || error instanceof OpenAbConnectError) {
+  if (refused || error instanceof OpenAbConnectError || codexAccountLookupFailed(error)) {
     await restoreNotices(session, putBack)
 
     return refused ? refusal(error.message) : error

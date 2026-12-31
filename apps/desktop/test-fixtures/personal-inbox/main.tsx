@@ -1,4 +1,4 @@
-// ?scene=full|empty|partial|reconnect|down|two|slack|restarted, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
+// ?scene=full|empty|partial|reconnect|down|two|slack|restarted|gap|recovering, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
 // Every person, task and message here is invented.
 import { createRoot } from 'react-dom/client'
 
@@ -94,8 +94,15 @@ const threads = [
   }),
   thread(3, { title: 'Pode confirmar o horário?', place: '#loja', read: true }),
 ]
+const lacking = (recovering: boolean, truncated: boolean) => ({
+  ...slack,
+  coverage: 'partial' as const,
+  gap: { from: ago(60 * 27), to: ago(35), recovering, truncated },
+})
 const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
   slack: { accounts: [slack], items: threads },
+  recovering: { accounts: [lacking(true, false)], items: threads },
+  gap: { accounts: [lacking(false, true)], items: threads },
   // What a restart of the server leaves: the channel and the person, with no excerpt.
   restarted: {
     accounts: [{ ...slack, coverage: 'partial' }],
@@ -143,6 +150,7 @@ const known: Record<string, unknown> = {
     }
   },
   mexericaPersonalInboxFollowLink: async () => ({ error: 'personal_inbox_link_private' }),
+  mexericaPersonalInboxAckGap: async () => undefined,
   mexericaPersonalInboxContext: async () => ({
     entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],
     partial: false,

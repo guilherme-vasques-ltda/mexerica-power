@@ -33,10 +33,21 @@ function page([parent, ...replies]: FakeMessage[], params: URLSearchParams) {
   return { messages: all.slice(0, limit), has_more: all.length > limit }
 }
 
+/** History comes newest first, strictly inside the bounds. */
+function newest(messages: FakeMessage[], params: URLSearchParams) {
+  const [oldest, latest] = [Number(params.get('oldest') ?? 0), Number(params.get('latest') ?? 1e12)]
+  const inside = messages.filter(({ ts }) => Number(ts) > oldest && Number(ts) < latest).reverse()
+  const limit = Number(params.get('limit') ?? 1000)
+
+  return { messages: inside.slice(0, limit), has_more: inside.length > limit }
+}
+
 export function fakeSlack() {
   const tokens = new Map<string, { team: string; user: string }>()
   const channels = new Map<string, FakeChannel>()
   const threads = new Map<string, FakeMessage[]>()
+  /** Top-level messages of each channel, oldest first. */
+  const history = new Map<string, FakeMessage[]>()
   const calls: { method: string; user?: string }[] = []
   /** Method to what it answers instead: an HTTP 429, a dead network or a Slack error. */
   const failing = new Map<string, string>()
@@ -111,6 +122,9 @@ export function fakeSlack() {
 
       return ok({ permalink: `https://example.slack.com/archives/${channelId}/p${ts}` })
     }
+    if (method === 'conversations.history') {
+      return ok(newest(history.get(channelId) ?? [], params))
+    }
     if (method === 'conversations.replies') {
       return ok(page(threads.get(`${channelId}:${params.get('ts')!}`) ?? [], params))
     }
@@ -123,6 +137,7 @@ export function fakeSlack() {
     calls,
     channels,
     threads,
+    history,
     failing,
     tokens,
     count: (method: string) => calls.filter((call) => call.method === method).length,

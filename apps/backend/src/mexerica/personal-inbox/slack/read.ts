@@ -4,6 +4,7 @@ import { InboxError } from '../types'
 
 import { excerptFor } from './excerpts'
 import { channelOf, permalinkOf, personOf, sharedWith } from './lookups'
+import { beat, noticeOf, slackRecovery } from './recovery-store'
 import { settleHeld, slackReady, slackThreads } from './store'
 import { excerptOf, mentionedIds, timeOf } from './text'
 
@@ -62,33 +63,41 @@ async function itemOf(
   }
 }
 
-/** Asks again about the channels that could not be confirmed when their messages arrived. */
+/**
+ * Asks again about the channels that could not be confirmed when their messages arrived. True when
+ * more are waiting than one listing asks about.
+ */
 async function confirmHeld(account: InboxAccess, deps: InboxDeps, failures: InboxError[]) {
   const held = await slackThreads()
     .find({ accountId: account.accountId, 'unconfirmed.0': { $exists: true } })
-    .limit(ROWS)
+    .limit(ROWS + 1)
     .toArray()
 
-  for (const row of held) {
+  for (const row of held.slice(0, ROWS)) {
     try {
       const channel = await channelOf(account, row.channelId, deps)
-      const seen = (from: string) => sharedWith(channel, account.workspaceId, from)
+      const seen = (from: string) =>
+        channel.visible &&
+        (from === account.workspaceId || sharedWith(channel, account.workspaceId, from))
 
       await settleHeld(account.accountId, row, seen, deps.now?.() ?? Date.now())
     } catch (error) {
       if (!(error instanceof InboxError) || error.kind === 'auth') throw error
       failures.push(error)
 
-      return
+      break
     }
   }
+
+  return held.length > ROWS
 }
 
 /** The newest rows the person has not put away, and one more when there are others. */
 async function newestRows(accountId: string, dismissed: InboxDismissed) {
   const rows: SlackThreadRow[] = []
   const all = slackThreads()
-    .find({ accountId, version: { $gt: 0 } })
+    // A row with no reason to be there is not listed.
+    .find({ accountId, version: { $gt: 0 }, $or: [{ mentioned: true }, { following: true }] })
     .sort({ version: -1 })
 
   for await (const row of all) {
@@ -99,15 +108,31 @@ async function newestRows(accountId: string, dismissed: InboxDismissed) {
   return rows
 }
 
+/** Never complete while an interval in which nothing arrived is still to be acknowledged. */
 export async function listThreads(
   account: InboxAccess,
   deps: InboxDeps,
   dismissed: InboxDismissed = () => false,
 ): Promise<InboxListing> {
+  // So a silence shows even before the first turn after a restart.
+  await beat(deps.now?.() ?? Date.now(), account.accountId)
+  const listed = await rowsOf(account, deps, dismissed)
+  const gap = noticeOf(await slackRecovery().findOne({ accountId: account.accountId }))
+
+  if (!gap) return listed
+
+  return { ...listed, gap, coverage: 'partial', reason: listed.reason ?? 'gap' }
+}
+
+async function rowsOf(
+  account: InboxAccess,
+  deps: InboxDeps,
+  dismissed: InboxDismissed,
+): Promise<InboxListing> {
   await slackReady()
   const failures: InboxError[] = []
 
-  await confirmHeld(account, deps, failures)
+  const unasked = await confirmHeld(account, deps, failures)
   const found = await newestRows(account.accountId, dismissed)
   const rows = found.slice(0, ROWS)
   const channels = new Map<string, SlackChannel>()
@@ -134,12 +159,14 @@ export async function listThreads(
 
   if (failure && channels.size === 0) throw failure
 
+  const over = unasked || found.length > ROWS
+
   return {
     items,
-    coverage: failure || found.length > ROWS ? 'partial' : 'complete',
+    coverage: failure || over ? 'partial' : 'complete',
     ...(failure
       ? { reason: limited ? ('rate_limited' as const) : ('unreachable' as const) }
-      : found.length > ROWS && { reason: 'limit' as const }),
+      : over && { reason: 'limit' as const }),
     ...(limited?.retryAt && { retryAt: new Date(limited.retryAt).toISOString() }),
   }
 }

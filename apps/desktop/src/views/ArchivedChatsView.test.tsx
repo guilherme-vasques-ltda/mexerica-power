@@ -176,7 +176,7 @@ test('only the person’s own Bot can be deleted, once its name is typed', async
 
     assert.ok(dialog.textContent.includes('Delete Suporte?'))
     assert.ok(dialog.textContent.includes('There is no undo.'))
-    assert.ok(dialog.textContent.includes('Jobs, groups and shared files stay.'))
+    assert.ok(dialog.textContent.includes('Jobs, channels and shared files stay.'))
     assert.ok(!dialog.textContent.includes('Will be deleted'))
     await click(buttons('View details')[0])
     assert.ok(dialog.textContent.includes('3 · 2.5 MB'))

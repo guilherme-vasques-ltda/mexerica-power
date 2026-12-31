@@ -54,3 +54,7 @@ export function issueFilter(scope: IssueScope, filters: IssueFilters, publicOnly
 
   return parts.length ? { and: parts } : {}
 }
+
+/** The filter for the sub-issues connection of Linear: only sub-issues inside the link that may be shown. */
+export const childrenFilter = (session: { visible: (team: null) => boolean }, scope: IssueScope) =>
+  issueFilter(scope, {}, !session.visible(null))
