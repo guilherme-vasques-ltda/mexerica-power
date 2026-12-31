@@ -36,6 +36,32 @@ export function otherTab(shown: string | undefined, now: string | undefined, exa
   )
 }
 
+/**
+ * Whether a page that took the place of another is still in its tab. The helper gives each page
+ * loaded a new number, so the tab is told by its address, or by its name being the only one that
+ * changed: going to another tab changes none.
+ */
+export function sameTabLoaded(before: Loaded, after: Loaded) {
+  if (!before.tab || !after.tab) return false
+  const helperOf = (tab: string) => tab.split(':').slice(0, -2).join(':')
+  const addressOf = (tab: string) => tab.slice(tab.lastIndexOf(':'))
+
+  if (helperOf(before.tab) !== helperOf(after.tab)) return false
+  if (sameTab(before.tab, after.tab) || addressOf(before.tab) === addressOf(after.tab)) return true
+  if (!before.tabNames || before.tabNames.length !== after.tabNames?.length) return false
+  // Safari shows no tabs while there is only one.
+  if (!before.tabNames.length) return before.window.bundleId === 'com.apple.Safari'
+  const left = [...after.tabNames]
+
+  for (const name of before.tabNames) {
+    const at = left.indexOf(name)
+
+    if (at >= 0) left.splice(at, 1)
+  }
+
+  return left.length === 1
+}
+
 /** The tab a look at the front window saw: `started/helper:element:address`. */
 export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | undefined) =>
   seen?.stepTab && seen.startTime ? `${seen.startTime}/${seen.stepTab}` : undefined
@@ -43,6 +69,7 @@ export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | un
 /** What goes along with a key or a click, to ask again about the tab right before it. */
 export type TabWatch = { moved?: (tab: string | undefined) => boolean }
 
+type Loaded = Pick<Sight, 'tab' | 'tabNames'> & { window: Pick<StepWindow, 'bundleId'> }
 type Tabbed = { tab?: string; exact?: boolean }
 /** A place, with what goes along with its step. */
 export type InTab<P> = P & { binding?: StepBinding }

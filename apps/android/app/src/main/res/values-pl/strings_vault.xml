@@ -19,7 +19,6 @@
     <string name="vault_remove">Usuń</string>
     <string name="vault_remove_title">Usunąć %1$s ze swojego skarbca?</string>
     <string name="vault_remove_body">Przestanie otrzymywać nowe elementy.</string>
-    <string name="vault_items">Przedmioty</string>
     <string name="vault_empty">Twój skarbiec jest pusty.</string>
     <string name="vault_shared_with">Udostępnione %1$s</string>
     <string name="vault_add">Dodaj element</string>
