@@ -11,6 +11,21 @@ type Work = Pick<RecordOfWork, 'id' | 'turnId' | 'grant'> & {
   lookupClosed: boolean
 }
 
+type Cut = Pick<Work, 'turnId' | 'lookupClosed'> & {
+  asked: number
+  abort: AbortController
+  report: Pick<WorkReport, 'status'>
+}
+
+/** Cuts the work a stop reaches: its turn, or what was asked before. True when it was running. */
+export function cutWork(job: Cut | null, { at, turnId }: { at?: number; turnId?: string }) {
+  if (!job || !(turnId ? turnId === job.turnId : at === undefined || job.asked <= at)) return false
+  if (turnId !== undefined || at === undefined) job.lookupClosed = true
+  job.abort.abort()
+
+  return job.report.status === 'running'
+}
+
 async function settle(work: Work, ms: number) {
   const timer = new AbortController()
 

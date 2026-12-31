@@ -86,7 +86,9 @@ async function rig(holdMs = 5, change: (mac: FakeMac) => void = () => {}) {
 
   const stop = (at: number) => request({ owner, teamId, op: 'steps-stop', at })
 
-  return { ...session, mac, begin, ask, off, stop }
+  const status = () => request({ owner, teamId, op: 'status' })
+
+  return { ...session, mac, begin, ask, off, stop, status, request }
 }
 
 /** Runs `then` once, the moment the step of this number is told as over. */
@@ -215,6 +217,12 @@ for (const [name, change] of [
     'another record is in the same tab',
     (mac: FakeMac) => {
       mac.windows.Safari!.tab = '100:0/helper:1:2'
+    },
+  ],
+  [
+    'another site answers in the same window',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.site = 'https://other.test'
     },
   ],
 ] as const)
@@ -626,6 +634,38 @@ for (const [name, list] of [
     assert.equal(mac.sent.length, 1)
   })
 
+for (const [what, change, status, sent] of [
+  ['the form as typed goes out', () => {}, 'done', SENT],
+  ['a changed field keeps the send back', changed, 'failed', []],
+] as const)
+  test(`with a delete between a pause and the send, ${what}`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+    const { controls } = mac.windows.Safari!
+
+    controls.push(
+      {
+        role: 'AXButton',
+        label: 'Delete file',
+        press: () => {
+          controls.pop()
+        },
+      },
+      { role: 'AXStaticText', label: 'file.pdf' },
+    )
+    reading(mac)
+    const paused = after(steps, 3, () => work.pause())
+    const remove = { action: 'click', role: 'AXButton', label: 'Delete file', ends: 'delete' }
+    const id = begin([form[0]!, form[1]!, form[2]!, remove, send])
+
+    await until(paused)
+    change(mac)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, status, JSON.stringify(report))
+    assert.deepEqual(mac.sent, sent)
+  })
+
 test('with no pause, no field is read back before the send', async () => {
   const { begin, ask, mac } = await rig()
   let reads = 0
@@ -914,6 +954,22 @@ test('work that ended before the pause is told as over, with no screen', async (
   assert.deepEqual(mac.sent, SENT)
 })
 
+test('status says the person holds a pause, and gives no grant to act on', async (t) => {
+  const { controller, work, off, status } = await rig()
+
+  assert.ok((await status()) && 'grant' in ((await status()) as object))
+  work.pause()
+  assert.deepEqual(await status(), { kind: 'busy_human', status: 409, mode: 'act' })
+  t.mock.method(controller, 'snapshot', () => ({
+    state: 'paused_human',
+    pauseReason: 'secureInput',
+  }))
+  assert.equal(await status(), null)
+  t.mock.restoreAll()
+  off()
+  assert.equal(await status(), null)
+})
+
 test('work a new message dropped while paused stays dropped after Continue', async () => {
   const { controller, steps, work, hold, mac, stop } = await rig(400)
 
@@ -992,4 +1048,31 @@ test('a long form with a field changed during a pause in the countdown is not se
 
   assert.notEqual(report?.status, 'done')
   assert.deepEqual(mac.sent, [])
+})
+
+test('work is told to no other conversation or person, on pause or after it', async () => {
+  const { begin, ask, work, steps, hold, owner, request } = await rig(400)
+  const id = begin()
+  const others = [{ conversationId: 'another' }, { userId: 'another' }]
+  const asOther = async () => {
+    for (const other of others)
+      assert.equal(
+        await request({
+          owner: { ...owner, ...other },
+          teamId,
+          op: 'steps-wait',
+          work: id,
+          turnId: turn,
+        }),
+        null,
+      )
+  }
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  await asOther()
+  assert.equal((await ask(id))?.status, 'paused')
+  assert.equal(await work.resume(), true)
+  await steps.wait(id, 20_000)
+  await asOther()
 })

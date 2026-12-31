@@ -6,11 +6,9 @@ import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 
 import type { Drafts } from './recipient.ts'
-import type { SkybergaSessionController } from './session-controller.ts'
 import type { StepBinding } from './step-draft.ts'
 import type { WorkReport } from './step-left.ts'
 import type { Shown } from './step-place.ts'
-import type { SkybergaStepWork } from './step-work.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -251,45 +249,4 @@ export function shownAfter(
   const place = { window, content, form, tab: kept, exact: !told, wrote, reread: false }
 
   return { turnId, place, tabs: { typed, hold: typed, seen, wrote } }
-}
-
-/** The next request of a turn may come this much later and still be told it is in the same tab. */
-export const TAB_KEPT_MS = 120_000
-
-/**
- * `steps`, with the helper that numbers tabs kept alive from one request to the next and through a
- * pause: until the person stops them, the end of the session, or two minutes with nothing new.
- */
-export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>(
-  steps: T,
-  sessions: Pick<SkybergaSessionController, 'subscribe'>,
-  hold: (on: boolean, by: 'steps') => void,
-  platform = process.platform,
-): T {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const keep = (on: boolean) => {
-    // Only the Mac helper numbers tabs.
-    if (platform !== 'darwin') return
-    clearTimeout(timer)
-    hold(on, 'steps')
-    if (!on) return
-    timer = setTimeout(() => hold(false, 'steps'), TAB_KEPT_MS)
-    timer.unref?.()
-  }
-
-  steps.subscribe(({ status }) => {
-    // A pause neither lets the helper go nor gives it more time: the two minutes go on.
-    if (status !== 'paused') keep(status !== 'stopped')
-  })
-  sessions.subscribe(({ state }) => {
-    if (state === 'stopped') keep(false)
-  })
-
-  return {
-    ...steps,
-    drop(stop: Parameters<T['drop']>[0]) {
-      keep(false)
-      steps.drop(stop)
-    },
-  }
 }

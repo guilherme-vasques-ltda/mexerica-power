@@ -16,6 +16,8 @@ import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts
 import { registerSkybergaChatRoutes } from './chat-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
+import { status } from './session-status'
+import type { Closed } from './session-status'
 import { sameGrant, sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
 import { createSkybergaPolicy } from './session-policy'
@@ -97,24 +99,6 @@ export const connect: Link = async (ctx, device) => {
 }
 
 type Device = NonNullable<Awaited<ReturnType<Link>>>
-export async function status(link: Device, expected?: SkybergaGrant) {
-  const reply = (await link.request('status')) as Record<string, unknown> | null
-  const grant = reply?.grant
-
-  return isSkybergaGrant(grant) &&
-    sameOwner(link.owner, grant) &&
-    (!expected || sameGrant(grant, expected))
-    ? {
-        grant,
-        consent: reply?.cloudConsent === true,
-        contractVersion: typeof reply?.contractVersion === 'string' ? reply.contractVersion : '1.4',
-        inkEnabled: reply?.inkEnabled === true,
-        steps: reply?.steps === true && reply.recipients === true,
-        stepResult: reply?.stepResult === 1,
-        pointer: reply?.pointer === true,
-      }
-    : null
-}
 type App = Hono<SkybergaRouteEnv>
 export function registerSkybergaRoutes(app: App, on = enabled, open: Link = connect) {
   if (!on()) return
@@ -232,11 +216,11 @@ export function skybergaModules(
     stepsToolDefinition,
     ...(inkOn() ? [inkToolDefinition] : []),
   ]
-  const resolveLink = async (toolCtx: Context, device: string | undefined) => {
+  const resolveLink = async (toolCtx: Context, device: string | undefined, closed?: Closed) => {
     const link = await open(toolCtx, device)
 
     if (!link) return undefined
-    const live = await status(link)
+    const live = await status(link, undefined, closed)
 
     return live ? { ...live, request: link.request } : null
   }

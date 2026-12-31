@@ -2525,6 +2525,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "If you write to the Agent while you have Skyberga paused and your request needs the screen, it now asks you to press Continue. A message with only a file or a crop also drops what had been left to do.",
+        "pt-BR": "Se você escreve ao Agente com a Skyberga pausada por você e o pedido precisa da tela, ele agora pede que você toque em Continuar. Uma mensagem só com arquivo ou recorte também descarta o que tinha ficado por fazer.",
+        "pt-PT": "Se escrever ao Agente com a Skyberga em pausa por si e o pedido precisar do ecrã, ele agora pede que escolha Continuar. Uma mensagem só com ficheiro ou recorte também descarta o que tinha ficado por fazer.",
+        "es": "Si escribes al Agente mientras tienes Skyberga en pausa y tu pedido necesita la pantalla, ahora te pide que elijas Continuar. Un mensaje solo con un archivo o un recorte también descarta lo que había quedado pendiente.",
+        "es-AR": "Si le escribís al Agente mientras tenés Skyberga en pausa y tu pedido necesita la pantalla, ahora te pide que elijas Continuar. Un mensaje solo con un archivo o un recorte también descarta lo que había quedado pendiente.",
+        "fr": "Si vous écrivez à l’Agent alors que vous avez mis Skyberga en pause et que votre demande nécessite l’écran, il vous demande désormais de choisir Continuer. Un message contenant seulement un fichier ou une zone découpée abandonne aussi ce qui restait à faire.",
+        "it": "Se scrivi all’Agente mentre hai messo in pausa Skyberga e la richiesta ha bisogno dello schermo, ora ti chiede di premere Continua. Anche un messaggio con solo un file o un ritaglio annulla ciò che era rimasto da fare.",
+        "de": "Wenn du dem Agent schreibst, während du Skyberga pausiert hast, und deine Bitte den Bildschirm braucht, bittet er dich jetzt, auf Fortsetzen zu drücken. Auch eine Nachricht nur mit einer Datei oder einem Ausschnitt verwirft, was noch zu tun war.",
+        "pl": "Jeśli napiszesz do Agenta, gdy Skyberga jest przez Ciebie wstrzymana, a prośba wymaga ekranu, teraz poprosi Cię o wybranie Kontynuuj. Wiadomość z samym plikiem lub wycinkiem też porzuca to, co zostało do zrobienia.",
+        "ru": "Если написать Агенту, пока вы поставили Skyberga на паузу, и для просьбы нужен экран, он теперь попросит нажать «Продолжить». Сообщение только с файлом или вырезанной областью тоже отменяет то, что оставалось сделать.",
+        "uk": "Якщо написати Агенту, поки ви поставили Skyberga на паузу, і для прохання потрібен екран, він тепер попросить натиснути «Продовжити». Повідомлення лише з файлом чи вирізаною областю теж скасовує те, що лишалося зробити.",
+        "id": "Jika Anda menulis kepada Agen saat Skyberga Anda jeda dan permintaannya memerlukan layar, kini ia meminta Anda menekan Lanjutkan. Pesan yang hanya berisi file atau potongan layar juga membatalkan sisa pekerjaan.",
+        "ja": "Skyberga を一時停止している間にエージェントへ画面が必要な依頼を書き込むと、「続ける」を押すよう案内するようになりました。ファイルや切り抜きだけのメッセージでも、残っていた作業は破棄されます。",
+        "ko": "Skyberga를 일시 중지한 상태에서 에이전트에게 화면이 필요한 요청을 쓰면 이제 ‘계속’을 눌러 달라고 안내합니다. 파일이나 잘라낸 영역만 담은 메시지도 남은 작업을 버립니다.",
+        "zh-CN": "当你暂停了 Skyberga 时给智能体发消息，如果请求需要操作屏幕，它现在会请你按“继续”。只带文件或截取区域的消息也会丢弃剩下未做的事。",
+        "zh-TW": "當你暫停了 Skyberga 時傳訊息給智慧體，如果要求需要操作螢幕，它現在會請你按「繼續」。只附檔案或擷取區域的訊息也會捨棄尚未做完的事。",
+        "th": "หากคุณส่งข้อความถึงเอเจนต์ขณะที่คุณหยุด Skyberga ไว้ และคำขอนั้นต้องใช้หน้าจอ ตอนนี้เอเจนต์จะขอให้คุณกด ทำต่อ ข้อความที่มีเพียงไฟล์หรือภาพตัดก็จะยกเลิกสิ่งที่ค้างอยู่เช่นกัน",
+        "hi": "अगर आपने Skyberga रोक रखी है और आप एजेंट से कुछ ऐसा माँगते हैं जिसके लिए स्क्रीन चाहिए, तो वह अब आपसे “जारी रखें” दबाने को कहता है। सिर्फ़ फ़ाइल या कटा हुआ हिस्सा वाला संदेश भी बाकी बचा काम हटा देता है।",
+        "bn": "আপনি Skyberga বিরতিতে রেখে এজেন্টকে এমন কিছু লিখলে যার জন্য স্ক্রিন লাগে, সে এখন আপনাকে “চালিয়ে যান” চাপতে বলে। শুধু ফাইল বা কাটা অংশ থাকা বার্তাও বাকি থাকা কাজ বাতিল করে।",
+        "ur": "اگر آپ نے Skyberga روک رکھی ہو اور ایجنٹ سے ایسا کام کہیں جس کے لیے اسکرین چاہیے، تو وہ اب آپ سے “جاری رکھیں” دبانے کو کہتا ہے۔ صرف فائل یا کٹے ہوئے حصے والا پیغام بھی باقی رہ جانے والا کام چھوڑ دیتا ہے۔",
+        "gn": "Rehai ramo Agente-pe rembopytu aja Skyberga ha reikotevẽramo pe pantalla, ko’ág̃a ojerure ndéve rejopy hag̃ua Eku’ejey. Peteĩ marandu oguerekóva archivo térã recorte añoite avei omboyke pe opytava’ekue ojejapo’ỹre."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On the Mac, in Safari and Chrome, Skyberga now gets through forms on pages with many links instead of stopping halfway. If a page is too large for that, it may ask you to finish the form.",
         "pt-BR": "No Mac, no Safari e no Chrome, a Skyberga agora vai até o fim de formulários em páginas com muitos links, em vez de parar no meio. Se a página for grande demais, ela pode pedir que você termine o formulário.",
         "pt-PT": "No Mac, no Safari e no Chrome, a Skyberga agora chega ao fim de formulários em páginas com muitas ligações, em vez de parar a meio. Se a página for grande demais, pode pedir-te que termines o formulário.",
