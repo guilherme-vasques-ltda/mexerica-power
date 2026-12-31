@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "Все подключённые компьютеры и что ваши Агенты могут делать на каждом.",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Все подключенные провайдеры не ответили. Проверьте микросхемы ошибок выше или повторите попытку.",
   "Every day": "Каждый день",
-  "Every device except this one will need to sign in again.": "На всех устройствах, кроме этого, потребуется выполнить вход еще раз.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "На всех устройствах, кроме этого, потребуется выполнить вход еще раз. Подключённые приложения тоже будут отключены, в том числе на этом устройстве. Их можно подключить снова.",
   "Every device loses it. This cannot be undone.": "Каждое устройство теряет его. Это невозможно отменить.",
   "Every executor": "Каждый исполнитель",
   "Every hour": "Каждый час",

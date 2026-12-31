@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "연결된 모든 컴퓨터와 각각에서 에이전트가 할 수 있는 일.",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "연결된 모든 제공업체가 응답하지 않았습니다. 위의 오류 칩을 확인하거나 다시 시도하세요.",
   "Every day": "매일",
-  "Every device except this one will need to sign in again.": "이 기기를 제외한 모든 기기에서 다시 로그인해야 합니다.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "이 기기를 제외한 모든 기기에서 다시 로그인해야 합니다. 연결된 앱도 이 기기를 포함해 연결이 해제됩니다. 다시 연결할 수 있습니다.",
   "Every device loses it. This cannot be undone.": "모든 기기에서 사라지며 되돌릴 수 없습니다.",
   "Every executor": "모든 실행자",
   "Every hour": "매시간",

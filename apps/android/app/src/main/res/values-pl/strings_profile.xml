@@ -42,7 +42,7 @@
     <string name="profile_retry">Spróbuj ponownie</string>
     <string name="profile_devices_sign_out_all">Wyloguj się ze wszystkich pozostałych urządzeń</string>
     <string name="profile_devices_sign_out_all_confirm">Wylogować wszystkie inne urządzenia?</string>
-    <string name="profile_devices_sign_out_all_body">Każde urządzenie oprócz tego będzie musiało zalogować się ponownie.</string>
+    <string name="profile_devices_sign_out_all_body">Każde urządzenie oprócz tego będzie musiało zalogować się ponownie. Połączone aplikacje też zostaną odłączone, również na tym urządzeniu. Możesz połączyć je ponownie.</string>
     <string name="profile_devices_sign_out_device_body">To urządzenie będzie musiało zalogować się ponownie.</string>
     <string name="profile_devices_this_device">To urządzenie</string>
     <string name="profile_devices_last_active_unknown">Ostatnia aktywność: nieznana</string>

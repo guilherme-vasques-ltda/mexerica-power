@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "Opaite computadora oñembojoajúva ha mba’épa ikatu ojapo ne Agente-kuéra peteĩteĩme.",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Mayma proveedor oñembojoajúva nombohováiri. Ehecháke umi chip jejavy rehegua yvate, térã eñeha’ã jey.",
   "Every day": "Ára ha ára",
-  "Every device except this one will need to sign in again.": "Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey. App ojoajúva avei ojepe’áta, ko tembipurúpe avei. Ikatu embojoaju jey.",
   "Every device loses it. This cannot be undone.": "Opaite tembipuru operde upéva. Péva ndaikatúi ojedesatina.",
   "Every executor": "Mayma ejecutor",
   "Every hour": "Káda aravo’i",

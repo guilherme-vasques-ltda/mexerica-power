@@ -42,7 +42,7 @@
     <string name="profile_retry">Riprova</string>
     <string name="profile_devices_sign_out_all">Esci da tutti gli altri dispositivi</string>
     <string name="profile_devices_sign_out_all_confirm">Disconnettere tutti gli altri dispositivi?</string>
-    <string name="profile_devices_sign_out_all_body">Tutti i dispositivi tranne questo dovranno effettuare nuovamente l\'accesso.</string>
+    <string name="profile_devices_sign_out_all_body">Tutti i dispositivi tranne questo dovranno effettuare nuovamente l\'accesso. Anche le app collegate vengono scollegate, compreso su questo dispositivo. Puoi collegarle di nuovo.</string>
     <string name="profile_devices_sign_out_device_body">Il dispositivo dovrà effettuare nuovamente l\'accesso.</string>
     <string name="profile_devices_this_device">Questo dispositivo</string>
     <string name="profile_devices_last_active_unknown">Ultima attività: sconosciuta</string>
