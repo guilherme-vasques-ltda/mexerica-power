@@ -125,7 +125,7 @@ export function threadToolModule(
         description:
           'Start a Nuphos sub-agent: a separate Nuphos conversation. Use it only when asked for a sub-agent or to delegate/background work. ' +
           'It does not inherit your transcript, nor the project notes and Wiki pages you can read. Look up what it needs first and ' +
-          'put those facts in the prompt with their source. If you were told to keep one out of delegated work, answer that part yourself. ' +
+          'put those facts in the prompt with their source; never tell it to look them up. If you were told to keep one out of delegated work, answer that part yourself. ' +
           'It always runs in the permission mode of the ' +
           'conversation at the top of yours. It runs on your agent, or on the ' +
           'one runtimeId names from list_agent_runtimes. ' +
