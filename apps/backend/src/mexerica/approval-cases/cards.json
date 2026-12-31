@@ -96,5 +96,27 @@
     },
     "approve": false,
     "sees": ["a@example.com"]
+  },
+  "a text that begins like a file": {
+    "title": "mcp__voice__speak",
+    "input": {
+      "words": "Data: 30 de dezembro, https://files.example"
+    },
+    "approve": true,
+    "sees": ["Data: 30 de dezembro, https://files.example"]
+  },
+  "a value that is not text": {
+    "title": "mcp__video__create",
+    "input": {
+      "prompt": [
+        "A fair at dawn",
+        {
+          "then": "A closed door"
+        }
+      ],
+      "count": 12
+    },
+    "approve": true,
+    "sees": ["A fair at dawn", "A closed door", "12"]
   }
 }
