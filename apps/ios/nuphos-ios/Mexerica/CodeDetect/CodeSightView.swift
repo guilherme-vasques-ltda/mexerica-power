@@ -202,9 +202,9 @@ private struct CellTable: View {
                         value(cell(i / columns.count, i % columns.count)).modifier(Cell())
                     }
                 }
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             if shown < count { ShowMore { shown += 2 * part } }
         }

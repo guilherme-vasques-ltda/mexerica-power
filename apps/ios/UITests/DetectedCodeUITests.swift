@@ -42,13 +42,16 @@ final class DetectedCodeUITests: XCTestCase {
         XCTAssertEqual(visualize.count, 3, "The data, the table and the text")
         XCTAssertEqual(app.otherElements.matching(identifier: "chat.codeSight").count, 0, "It opens in the code")
         shot(dark ? "ver-codigo-escuro" : "ver-codigo-claro")
-        for i in 0..<3 where visualize.element(boundBy: i).isHittable { visualize.element(boundBy: i).tap() }
-        XCTAssertTrue(app.staticTexts["Recife"].firstMatch.waitForExistence(timeout: 5), "The data is not drawn")
-        shot(dark ? "ver-dados-escuro" : "ver-dados-claro")
+        for i in 1..<3 { visualize.element(boundBy: i).tap() }
+        XCTAssertTrue(app.staticTexts["Juice"].waitForExistence(timeout: 5), "The table is not drawn")
+        shot(dark ? "ver-tabela-escuro" : "ver-tabela-claro")
+        app.swipeDown()
+        visualize.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Recife"].waitForExistence(timeout: 5), "The data is not drawn")
         app.buttons["Copy"].firstMatch.tap()
-        app.swipeUp()
-        for i in 0..<visualize.count where visualize.element(boundBy: i).isHittable { visualize.element(boundBy: i).tap() }
-        shot(dark ? "ver-texto-escuro" : "ver-texto-claro")
+        shot(dark ? "ver-dados-escuro" : "ver-dados-claro")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "customer")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Recife"].waitForNonExistence(timeout: 5), "The group did not close")
     }
 
     private static let order = #"{"order":7,"customer":{"name":"Ana","city":"Recife"},"items":[{"id":12345678901234567890,"name":"Coffee","total":12.50},{"id":2,"name":"Orange juice","total":7.00}],"note":""}"#
