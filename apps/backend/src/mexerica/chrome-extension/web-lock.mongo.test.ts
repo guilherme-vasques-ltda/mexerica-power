@@ -23,7 +23,14 @@ import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-r
 
 import { chromeStepRefusal, markChromeRead, mayReadChrome } from './model-lock'
 import { startRuntime } from './model-lock.fixture'
-import { REFUSED_WEB } from './web-lock'
+import {
+  REFUSED_FREE_SEARCH,
+  REFUSED_SERVICE,
+  REFUSED_WEB,
+  holdsGoogle,
+  markGoogleRead,
+  webRefusal,
+} from './web-lock'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
@@ -348,6 +355,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await call()).not.toContain(REFUSED_WEB)
       await markChromeRead(chat)
       expect(await call()).toContain(REFUSED_WEB)
+    })
+
+    test('content from Google keeps off only the searches that may train a model', async () => {
+      await markGoogleRead(chat, 'notion')
+      expect(await webRefusal(chat, 'free')).toBeNull()
+      expect(await webRefusal(chat, 'exa')).toBeNull()
+      expect(await holdsGoogle(chat)).toBe(false)
+      await markGoogleRead(chat, 'gmail')
+      expect(await holdsGoogle(chat)).toBe(true)
+      expect(await webRefusal(chat, 'free')).toBe(REFUSED_FREE_SEARCH)
+      for (const services of ['exa', 'parallel', 'tavily', 'keenable', 'brave,exa'])
+        expect(await webRefusal(chat, services)).toBe(REFUSED_SERVICE)
+      for (const services of ['brave', 'firecrawl', 'perplexity', 'searxng', 'brave,firecrawl'])
+        expect(await webRefusal(chat, services)).toBeNull()
+      expect(await webRefusal(chat)).toBeNull()
+
+      await on('opencode', OPENCODE_OWN)
+      for (const call of [SEARCH, HELPER]) {
+        expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
+      expect(await asked(page('https://a.example/'))).toEqual({ answer: 'once', cards: 1 })
+      // No AI is refused for it, also where the app is from before it asked.
+      for (const provider of ['opencode', 'hermes', 'grok', 'minimax'] as const) {
+        state.model = 'anthropic/claude-opus-5-6'
+        await on(provider)
+        await send(provider)
+      }
+      expect(prompted).toHaveLength(4)
     })
 
     test('the hook of Claude Code stops a page, whatever the site, only with the mark', async () => {
