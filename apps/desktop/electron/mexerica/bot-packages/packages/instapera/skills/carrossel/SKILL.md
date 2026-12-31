@@ -17,8 +17,8 @@ Passo a passo, conta, comparação ou lista que alguém guardaria. Se cabe numa 
 4. **Miolo:** título curto e até 25 palavras de apoio. Todos os números numa tela só. Refaça a conta antes, para conferir, e não a escreva na tela nem na legenda: conta de conferência é interna.
 5. **Última:** um pedido, um só.
 6. Escreva a descrição de cada imagem para quem usa leitor de tela: o que se vê e o texto escrito nela.
-7. Passe a habilidade `conferir` no texto das telas antes de desenhar.
-8. Desenhe seguindo a habilidade `artes`, escreva a legenda e conte com `contar_post`.
+7. Escreva a legenda. Antes de desenhar, passe a habilidade `conferir` e chame `contar_post` (rede "instagram") com um item para o texto de cada tela e um para a legenda: a lista `confirmar` vale também para as telas.
+8. Desenhe seguindo a habilidade `artes`.
 
 ## Formato da resposta
 
