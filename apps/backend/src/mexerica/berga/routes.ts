@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
+import { onceEach } from '../request-reads/reads'
 import { createActionHistoryRoutes } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
@@ -128,7 +129,7 @@ export function createBergaRoutes(options?: {
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )
-  app.get('/tower', zv('query', page), async (c) => {
+  app.get('/tower', onceEach, zv('query', page), async (c) => {
     const owner = scope(c)
     const [work, requests, bots, proposalLists, autonomy] = await Promise.all([
       appTowerPage(owner, c.req.valid('query').cursor),

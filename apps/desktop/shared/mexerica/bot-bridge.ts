@@ -54,6 +54,8 @@ export type BridgeCapabilities = {
   requestReceipts?: 1
   personalCapy?: 3
   capyProjects?: 1
+  /** A Captain's files can be saved to the person's Drive. */
+  capyFiles?: 1
 }
 export type { CheckInHours }
 
