@@ -10,6 +10,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { isBergaStep } from '../berga/step-key'
 
 import { CONFERIR_CONTA, conferirConta } from './conta'
+import { CONTAR_POST, contarPost, SOCIAL_PACKAGES } from './contar-post'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
 
@@ -105,15 +106,17 @@ export async function botPackageToolModule(
 
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
   const conta = installed.packageId === 'contabilidade-brasil'
+  const social = SOCIAL_PACKAGES.has(installed.packageId)
 
   return {
-    definitions: conta ? [READ, CONFERIR_CONTA] : [READ],
+    definitions: [READ, ...(conta ? [CONFERIR_CONTA] : []), ...(social ? [CONTAR_POST] : [])],
     handlers: (current) => {
       const handlers: Record<string, ToolHandler> = {
         read_bot_package: (args) => read(current, args, deps),
       }
 
       if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
+      if (social) handlers.contar_post = (args) => Promise.resolve(contarPost(args))
 
       return handlers
     },

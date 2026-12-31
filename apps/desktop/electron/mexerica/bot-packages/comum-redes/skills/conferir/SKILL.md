@@ -12,7 +12,7 @@ Leia a peça como quem não conhece a marca. Faça uma volta de correção; na s
 3. **Corte:** tire uma frase de cada vez. Se nada se perde, ela sai.
 4. **Voz:** compare com os trechos da ficha. Tire abertura vazia, trio automático, frase de efeito no fim e palavra inchada. Se ainda soar duro, sugira a Humanana e diga o motivo.
 5. **Pedido:** um só, possível de cumprir agora.
-6. **Rede:** tamanho e formato conferidos na lista do Agente, que tem data. Se a data passou de 90 dias, avise. Conte caracteres com uma ferramenta (um comando, por exemplo), nunca de cabeça, e mostre o número. Sem ferramenta para contar, diga que o tamanho não foi conferido.
+6. **Rede:** tamanho e formato conferidos na lista do Agente, que tem data. Se a data passou de 90 dias, avise. Conte com `contar_post`, uma vez por versão entregue. Se a ferramenta não existir ou falhar, entregue o texto e diga que o tamanho não foi conferido. Não tente contar por comando, outro Agente ou de cabeça. Contado, mostre o número.
 
 Entregue assim: a peça; depois "Conferi" (em uma linha), "Falta você confirmar" (se houver) e "Antes de postar" (rótulo, imagem, autorização).
 Não dê nota de viral nem prometa alcance.
