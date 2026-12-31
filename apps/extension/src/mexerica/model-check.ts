@@ -1,6 +1,6 @@
 // Asks the server, right before a message or a step in Chrome goes out, which model will answer it.
 import { MexericaApiError } from '../api/mexerica-client'
-import { modelAllowed, runsOwnModels } from './model-policy'
+import { modelAllowed, runsOwnModels } from '../../../../packages/model-policy/src/model-policy'
 
 import type { MexericaClient, RuntimeSummary, SessionConfigState } from '../api/mexerica-client'
 

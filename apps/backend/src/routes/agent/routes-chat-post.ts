@@ -15,6 +15,7 @@ import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 import { reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { assertNotHeldChat } from './chat-held-message'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
@@ -173,6 +174,8 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       conversationForResume || body.resume || !teamId
         ? null
         : await openedByAgent(reservedObserver(c), { sessionId: id, userId, teamId })
+
+    if (conversationForResume && !body.resume) await passChrome(id, [reservedObserver(c)])
     const credentialAccess = requestedCredentialAccess?.access ?? opened?.credentialAccess
     const existingRun = agentRuns.get(runKey)
     const latest = clientView.at(-1)

@@ -6,6 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { agentNameOf } from './agent-name'
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
+import { markChromeRead, mayUseChrome } from './model-lock'
 import { listExtensionLinks } from './hub'
 import { NO_PANEL } from './no-panel'
 import { openDownload } from './open-download'
@@ -50,6 +51,10 @@ const OWNER_ONLY =
   "Refused: only this Bot's owner can ask to use their Chrome, and this turn has a request from someone else. " +
   "Tell the person plainly, in their language, that only this Bot's owner can ask to use the owner's Chrome. " +
   'Do not retry or look for another way into that Chrome, and answer the rest of the request normally.'
+
+const MODEL_REFUSED =
+  'Refused: this conversation runs on a free model that may use what it receives to improve or train, so it cannot use Chrome. Nothing was done. ' +
+  'Tell the person, in their language, to choose another model for this conversation and ask again. Do not retry or look for another way into Chrome.'
 
 function summarizeLink(link: ExtensionLinkRecord, sessionId?: string) {
   return {
@@ -210,6 +215,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
           ...(input.label ? { label: input.label } : {}),
         }
 
+        if (!(await mayUseChrome(ctx.sessionId))) return toolError(MODEL_REFUSED)
         const result = await callChrome({
           userId: ctx.userId,
           teamId: ctx.teamId,
@@ -219,6 +225,9 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
           params,
           ...(input.linkId ? { linkId: input.linkId } : {}),
         })
+
+        // With a code nothing of the page came back: the call ended before it.
+        if (!result.code) await markChromeRead(ctx.sessionId)
 
         // An extension from before batches answers that it does not know the operation.
         if (input.op === 'act_batch' && result.error?.startsWith('Unknown op')) {

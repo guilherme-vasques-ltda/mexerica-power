@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 
 import { OpenAbRpcError, runtimeProductStateMessage } from './openab-acp-errors'
 
@@ -105,6 +106,7 @@ export function plainTurnFailure(error: unknown): string | undefined {
 
   if (setup) return USER_SETUP_MESSAGE[setup]
   if (said(error, OPENCODE_START_COLLISION)) return OPENCODE_START_COLLISION_MESSAGE
+  if (isChromeModelRefused(error)) return error.message
   if (error instanceof AppError && error.code === CHAT_MODEL_INCOMPATIBLE_CODE)
     return CHAT_MODEL_INCOMPATIBLE_MESSAGE
 

@@ -15,6 +15,8 @@ import {
   requiringModel,
   topicModelUnavailable,
 } from '@/mexerica/bot-topics/model'
+import { confirmChromeModel } from '@/mexerica/chrome-extension/model-lock'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
 import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
@@ -115,7 +117,7 @@ async function promptTurn(
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
-  const [currentAttachment, { pick: promptModel, strict }] = await Promise.all([
+  const [currentAttachment, { pick: promptModel, strict, readChrome }] = await Promise.all([
     getConversationPreviewAttachment(args.conversationId, args.teamId),
     readPromptModel({
       sessionId: args.conversationId,
@@ -343,7 +345,25 @@ async function promptTurn(
             ),
         },
       )
-    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    // Nobody asked for a compaction of the server's own: it is left for when the model may read this.
+    const unasked = (error: unknown) => {
+      if (compactionTarget && isChromeModelRefused(error)) return true
+      throw error
+    }
+    const skipped =
+      readChrome &&
+      (await confirmChromeModel(client, session.openabSessionId, {
+        provider: args.endpoint.provider,
+        picked: nextContext.runtime.defaults?.model,
+        locale: args.locale,
+        restore: () => ({
+          cwd: RUNTIME_CWD,
+          mcpServers: nextContext.mcpServers,
+          ...sessionMeta(nextContext.systemPrompt, nextContext.runtime),
+        }),
+      }).then(() => false, unasked))
+
+    if (skipped || activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     if (args.endpoint.engineKind) {
       await captureReplyOrigin(
         args,

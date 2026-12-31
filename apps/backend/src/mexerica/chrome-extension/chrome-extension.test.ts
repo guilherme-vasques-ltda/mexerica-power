@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 
@@ -34,6 +35,18 @@ const TEAM_1 = '64b5f1c2e4b0a1d2c3e4f511'
 const PAUSE = '22222222-2222-4222-8222-222222222222'
 const SCOPE_A = { userId: USER_A, conversationId: 'sess-1' }
 const LINK_1 = '11111111-1111-4111-8111-111111111111'
+
+// The conversation keeps when it read Chrome; the lock itself is in model-lock.mongo.test.ts.
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        find: () => ({ toArray: async () => [] }),
+        findOne: async () => null,
+        updateOne: async () => ({ matchedCount: 1 }),
+      }),
+    }) as never,
+})
 
 useIdentity({
   authenticateToken: async (token: string) => {
