@@ -34,6 +34,7 @@ const lost = (text: string, channel = 'C1') => {
 
   return row
 }
+
 async function run(minutes: number, over: object = {}) {
   for (let n = 0; n < minutes * 4; n++) {
     suite.clock += 15_000
@@ -66,6 +67,7 @@ const hooked = (
     },
   }
 }
+
 type Account = {
   status: string
   coverage: string
@@ -75,6 +77,7 @@ const accountOf = async (owner: Owner) =>
   (await inbox(owner)).accounts[0]! as unknown as Account & { id: string }
 const has = (accountId: string, ts: string) =>
   slackThreads().countDocuments({ accountId, 'messages.ts': ts })
+
 /** What the person ends up with once the notice is put away. */
 async function afterNotice(owner: Owner, accountId: string, ts: string) {
   const seen = await accountOf(owner)
