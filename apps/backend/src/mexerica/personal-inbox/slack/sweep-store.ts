@@ -24,6 +24,8 @@ export type SweepRow = {
   /** Accounts whose token could not read it. */
   skip?: string[]
   sweptAt: Date
+  /** A page to try again is left alone until then. */
+  after?: Date
 }
 
 export const slackSweeps = (): Collection<SweepRow> =>

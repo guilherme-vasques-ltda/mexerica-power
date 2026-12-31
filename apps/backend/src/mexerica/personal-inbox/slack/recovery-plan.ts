@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { inboxAccounts } from '../store'
 
-import { slackRecovery } from './recovery-store'
+import { MARGIN_MS, slackRecovery } from './recovery-store'
 import { slackThreads } from './store'
 import { unwant, want } from './sweep-store'
 
@@ -13,8 +13,6 @@ import type { RecoveryRow, SweepPlan } from './recovery-store'
 import type { Wanted } from './sweep-store'
 
 export const WINDOW_MS = 24 * 60 * 60_000
-/** Read past both ends: Slack's clock is not this one, and a repeat changes nothing. */
-const MARGIN_MS = 60_000
 
 const tsOf = (at: number) => `${Math.floor(at / 1000)}.${String(at % 1000).padStart(3, '0')}000`
 
@@ -64,7 +62,7 @@ export async function planAccount(
   // Only the intervals planned here are taken: one that arrived meanwhile stays.
   await slackRecovery().updateOne(
     { accountId: row.accountId },
-    { $set: { plan }, $pullAll: { gaps: due } },
+    { $set: { plan }, $inc: { planned: 1 }, $pullAll: { gaps: due } },
   )
 }
 
