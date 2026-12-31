@@ -2111,5 +2111,16 @@
   "POST /teams/:teamId/box-accounts": "admin",
   "PATCH /teams/:teamId/box-accounts/:accountId": "admin",
   "DELETE /teams/:teamId/box-accounts/:accountId": "admin",
-  "DELETE /teams/:teamId/notice": "admin"
+  "DELETE /teams/:teamId/notice": "admin",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/link": "member",
+  "PUT /teams/:teamId/mexerica-projects/:projectId/issues/link": "member",
+  "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/link": "member",
+  "DELETE /teams/:teamId/mexerica-projects/:projectId/issues/link": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/options": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/meta": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId": "member",
+  "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/:issueId": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments": "member"
 }
