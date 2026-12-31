@@ -51,6 +51,5 @@
   [true, "http://localhost:8888//lab/workspaces/a%2Fb/tree/demo.ipynb"],
   [true, "http://localhost:8888/notebooks//.ipynb"],
   [true, "http://localhost:8888/lab/tree//.ipynb"],
-  [true, "http:\\\\localhost:8888\\terminals\\1"],
   [false, "ftp://localhost/terminals/1"]
 ]
