@@ -7,14 +7,24 @@ import { userSessions } from '@/lib/identity/sessions'
 
 /**
  * Step-up re-authentication. A session counts as recently verified for
- * WINDOW_MS after it was signed in to, or after its last `markVerified` (a
+ * a window after it was signed in to, or after its last `markVerified` (a
  * code entered on POST /auth/mfa/reauth). With MFA on, sign-in itself needed
  * the second factor, so either moment is a second-factor check.
  *
  * MFA is optional, so accounts without it are only asked for a recent sign-in
  * where `forEveryAccount` says so (turning MFA on); elsewhere they pass.
  */
-const WINDOW_MS = 10 * 60 * 1000
+const WINDOW_MS = 30 * 60 * 1000
+/** For what cannot be undone, and for a new way into the account. */
+const SHORT_WINDOW_MS = 10 * 60 * 1000
+const FINAL: [string, RegExp][] = [
+  ['DELETE', /^\/teams\/[^/]+\/?$/],
+  ['POST', /^\/teams\/[^/]+\/transfer-ownership\/?$/],
+  ['POST', /^\/auth\/account-deletion\/?$/],
+]
+
+export const stepUpWindow = (method: string, path: string): number =>
+  FINAL.some(([m, p]) => m === method && p.test(path)) ? SHORT_WINDOW_MS : WINDOW_MS
 
 /** Where a tool or cloud credential is bound to a team. */
 const CONNECTORS = [
@@ -72,6 +82,9 @@ const STEP_UP: [RegExp, RegExp][] = [
   [/^POST$/, /^\/auth\/cli-tokens\/?$/],
   [/^POST$/, /^\/auth\/device\/approve\/?$/],
   [/^POST$/, /^\/agent\/devices\/join-tokens\/?$/],
+  // Letting someone else in.
+  [/^POST$/, /^\/teams\/[^/]+\/invitations\/?$/],
+  [/^PUT$/, /^\/teams\/[^/]+\/allowed-email-domains\/?$/],
   // The team and the account themselves.
   [/^DELETE$/, /^\/teams\/[^/]+\/?$/],
   [/^PATCH$/, /^\/teams\/[^/]+\/members\/[^/]+\/?$/],
@@ -97,6 +110,7 @@ export async function requireRecentVerification(
   userId: string,
   sessionId: string | undefined,
   forEveryAccount = false,
+  windowMs = forEveryAccount ? SHORT_WINDOW_MS : WINDOW_MS,
 ): Promise<void> {
   const mfa = await isMfaEnabled(userId)
 
@@ -109,7 +123,7 @@ export async function requireRecentVerification(
   )
   const verifiedAt = session?.verifiedAt ?? session?.createdAt
 
-  if (verifiedAt && Date.now() - verifiedAt.getTime() < WINDOW_MS) return
+  if (verifiedAt && Date.now() - verifiedAt.getTime() < windowMs) return
   // `method` tells the app what to ask for: a code, or signing in again.
   throw new AppError(
     403,
@@ -117,6 +131,21 @@ export async function requireRecentVerification(
     mfa ? 'Enter a code from your authenticator app to continue.' : 'Sign in again to continue.',
     { method: mfa ? 'mfa' : 'sign_in' },
   )
+}
+
+/** The same rule for a page that asks for the code itself instead of answering an error. */
+export async function isRecentlyVerified(
+  userId: string,
+  sessionId: string | undefined,
+): Promise<boolean> {
+  try {
+    await requireRecentVerification(userId, sessionId)
+
+    return true
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'reauth_required') return false
+    throw error
+  }
 }
 
 export async function markVerified(sessionId: string): Promise<void> {
