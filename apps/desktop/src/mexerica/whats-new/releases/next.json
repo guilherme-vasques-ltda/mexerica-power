@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "fixed",
+      "text": {
+        "en": "The notice that a pull request’s checks finished now counts all of them, and a failed check is no longer hidden by another one with the same name.",
+        "pt-BR": "O aviso de que as verificações de um pull request terminaram agora conta todas, e uma que falhou não fica mais escondida por outra com o mesmo nome.",
+        "pt-PT": "O aviso de que as verificações de um pull request terminaram conta agora todas, e uma que falhou já não fica escondida por outra com o mesmo nome.",
+        "es": "El aviso de que terminaron las comprobaciones de un pull request ahora las cuenta todas, y una que falló ya no queda oculta por otra con el mismo nombre.",
+        "es-AR": "El aviso de que terminaron las verificaciones de un pull request ahora las cuenta todas, y una que falló ya no queda oculta por otra con el mismo nombre.",
+        "fr": "L’avis indiquant que les vérifications d’une pull request sont terminées les prend désormais toutes en compte, et une vérification en échec n’est plus masquée par une autre du même nom.",
+        "it": "L’avviso che i controlli di una pull request sono terminati ora li conta tutti, e un controllo fallito non resta più nascosto da un altro con lo stesso nome.",
+        "de": "Die Meldung, dass die Prüfungen eines Pull Requests fertig sind, berücksichtigt jetzt alle, und eine fehlgeschlagene Prüfung wird nicht mehr von einer gleichnamigen verdeckt.",
+        "pl": "Powiadomienie o zakończeniu kontroli pull requesta uwzględnia teraz wszystkie, a nieudana nie jest już zasłaniana przez inną o tej samej nazwie.",
+        "ru": "Уведомление о завершении проверок pull request теперь учитывает их все, и неудачная проверка больше не скрывается за другой с тем же названием.",
+        "uk": "Сповіщення про завершення перевірок pull request тепер враховує їх усі, і невдала перевірка більше не ховається за іншою з такою самою назвою.",
+        "id": "Pemberitahuan bahwa pemeriksaan pull request telah selesai kini menghitung semuanya, dan pemeriksaan yang gagal tidak lagi tertutup oleh pemeriksaan lain yang namanya sama.",
+        "ja": "プルリクエストのチェック完了の通知が、すべてのチェックを数えるようになりました。失敗したチェックが同じ名前の別のチェックに隠れることもなくなりました。",
+        "ko": "풀 리퀘스트 검사가 끝났다는 알림이 이제 모든 검사를 반영하며, 실패한 검사가 같은 이름의 다른 검사에 가려지지 않습니다.",
+        "zh-CN": "拉取请求检查完成的通知现在会统计全部检查，失败的检查也不再被同名的另一项掩盖。",
+        "zh-TW": "拉取請求檢查完成的通知現在會統計全部檢查，失敗的檢查也不再被同名的另一項蓋過。",
+        "th": "การแจ้งว่าการตรวจสอบของ pull request เสร็จแล้วตอนนี้นับครบทุกรายการ และรายการที่ไม่ผ่านจะไม่ถูกรายการอื่นที่ชื่อเดียวกันบังอีก",
+        "hi": "pull request की जाँचें पूरी होने की सूचना अब सभी जाँचों को गिनती है, और कोई विफल जाँच अब उसी नाम वाली दूसरी जाँच के पीछे नहीं छिपती।",
+        "bn": "কোনো pull request-এর পরীক্ষা শেষ হওয়ার বিজ্ঞপ্তি এখন সবগুলো গণনা করে, আর ব্যর্থ পরীক্ষা একই নামের অন্যটির আড়ালে থাকে না।",
+        "ur": "pull request کی جانچ مکمل ہونے کی اطلاع اب تمام جانچوں کو شمار کرتی ہے، اور ناکام جانچ اب اسی نام کی دوسری جانچ کے پیچھے نہیں چھپتی۔",
+        "gn": "Marandu he’íva pull request jehecha opa hague ko’ág̃a oipapa opavave, ha peteĩ ndoikóiva noñeñomivéima ambue héra joguáva rapykuépe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the **Control tower**, each request shows how many steps are in progress and how many are waiting.",
