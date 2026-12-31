@@ -795,6 +795,7 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/linear/scripts/issue-create.sh
 - apps/backend/src/lib/agent/builtin-skills/skills/nuphos-api/references/gui-routes.md
+- apps/backend/src/lib/byos/plaud.test.ts
 - apps/backend/src/lib/byos/plaud.ts
 - apps/backend/src/lib/byos/posthog-oauth.ts
 - apps/backend/src/lib/identity/google.ts
