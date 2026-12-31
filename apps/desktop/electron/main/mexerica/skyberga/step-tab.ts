@@ -1,0 +1,144 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Which tab of a browser the steps are in. The helper numbers the page's element and its address
+// apart, and only the numbers leave it: `started/helper:element:address`.
+import type { SkybergaSessionController } from './session-controller.ts'
+import type { StepBinding } from './step-draft.ts'
+import type { WorkReport } from './step-left.ts'
+import type { SkybergaStepWork } from './step-work.ts'
+import type { Sight } from './window-view.ts'
+import type { WorkStep } from './work-step.ts'
+
+/**
+ * Another tab, and with `exact` also another address in the same one, told by the one helper that
+ * saw both. Numbers from two helpers, or from a browser opened again, cannot be compared: they say
+ * nothing, as a missing one. A page changes its own address as it is filled, so `exact` is only
+ * for what was shown, while nothing was done on it.
+ */
+export function otherTab(shown: string | undefined, now: string | undefined, exact = false) {
+  if (!shown || !now) return false
+  const read = (tab: string) => {
+    const parts = tab.split(':')
+    const address = parts.pop()
+    const element = parts.pop()
+
+    return { helper: parts.join(':'), element, address }
+  }
+  const before = read(shown)
+  const after = read(now)
+
+  return (
+    before.helper === after.helper &&
+    (before.element !== after.element || (exact && before.address !== after.address))
+  )
+}
+
+/** The tab a look at the front window saw: `started/helper:element:address`. */
+export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | undefined) =>
+  seen?.stepTab && seen.startTime ? `${seen.startTime}/${seen.stepTab}` : undefined
+
+/** What goes along with a key or a click, to ask again about the tab right before it. */
+export type TabWatch = { moved?: (tab: string | undefined) => boolean }
+
+type Tabbed = { tab?: string; exact?: boolean }
+/** A place, with what goes along with its step. */
+export type InTab<P> = P & { binding?: StepBinding }
+
+/**
+ * Runs a step held to the tab of its place or, when none is known there, to the first one it sees.
+ * That one comes back with the result, for the steps that only fill after it.
+ */
+export async function inTab<P extends Tabbed & { content: string | null }, R>(
+  place: P | null,
+  act: (place: InTab<P> | null) => Promise<R>,
+): Promise<R & { tab?: string }> {
+  let tab = place?.tab
+  const moved = (now: string | undefined) => {
+    if (otherTab(tab, now, place?.exact)) return true
+    tab ??= now
+
+    return false
+  }
+  const binding = { ...(place?.content && { place: place.content }), moved }
+  const result = await act(place && { ...place, binding })
+
+  return { ...result, ...(tab && { tab }) }
+}
+
+/** A step that only fills is held to its tab as it acts. Once refused, it looks before trying again. */
+export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbed | null>) {
+  return place?.tab && otherTab(place.tab, (await look())?.tab) ? 'changed' : 'here'
+}
+
+/**
+ * The tabs that go from one call to the next. `typed` was typed in and not acted on since. `seen`
+ * is the one last shown, unless a step since may have loaded another page (`moved`). `hold` is the
+ * one to keep when another is in front.
+ */
+export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean }
+
+/** After a step went out. A scroll changes no tab, so it also holds the one seen before it. */
+export function heldTabs({ step, direct }: WorkStep, at?: string, tabs: Tabs = {}): Tabs {
+  if (step?.action === 'type_text') return { typed: at, hold: at }
+  if (direct?.action !== 'window_scroll') return { moved: true }
+
+  return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen }
+}
+
+/**
+ * What the steps leave on screen, for the next call to go on from: in the tab held, when another is
+ * in front. With none, what is in front is what was shown. After `target_changed` the Agent knows
+ * to look again, so the next call goes on from there.
+ */
+export function shownAfter(
+  { window, content, tab }: Sight,
+  { turnId, tabs = {}, report }: { turnId: string; tabs?: Tabs; report: Pick<WorkReport, 'steps'> },
+  form: string | null,
+) {
+  const told = report.steps.at(-1)?.reason === 'target_changed'
+  const kept = !told && otherTab(tabs.hold, tab) ? tabs.hold : tab
+  const place = { window, content, form, tab: kept, exact: !told }
+  const typed = tabs.typed && kept
+
+  return { turnId, place, tabs: { typed, hold: typed, seen: tabs.moved ? undefined : kept } }
+}
+
+/** The next request of a turn may come this much later and still be told it is in the same tab. */
+export const TAB_KEPT_MS = 120_000
+
+/**
+ * `steps`, with the helper that numbers tabs kept alive from one request to the next and through a
+ * pause: until the person stops them, the end of the session, or two minutes with nothing new.
+ */
+export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>(
+  steps: T,
+  sessions: Pick<SkybergaSessionController, 'subscribe'>,
+  hold: (on: boolean, by: 'steps') => void,
+  platform = process.platform,
+): T {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const keep = (on: boolean) => {
+    // Only the Mac helper numbers tabs.
+    if (platform !== 'darwin') return
+    clearTimeout(timer)
+    hold(on, 'steps')
+    if (!on) return
+    timer = setTimeout(() => hold(false, 'steps'), TAB_KEPT_MS)
+    timer.unref?.()
+  }
+
+  steps.subscribe(({ status }) => {
+    // A pause neither lets the helper go nor gives it more time: the two minutes go on.
+    if (status !== 'paused') keep(status !== 'stopped')
+  })
+  sessions.subscribe(({ state }) => {
+    if (state === 'stopped') keep(false)
+  })
+
+  return {
+    ...steps,
+    drop(stop: Parameters<T['drop']>[0]) {
+      keep(false)
+      steps.drop(stop)
+    },
+  }
+}

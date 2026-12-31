@@ -31,6 +31,7 @@ export function createSurfaceProbe<T>({
   let child: Pipe | undefined
   let idle: ReturnType<typeof setTimeout> | undefined
   let held = false
+  const holders = new Set<string>()
   const pending = new Map<number, (sample: T | null) => void>()
 
   function close() {
@@ -104,13 +105,15 @@ export function createSurfaceProbe<T>({
   }
 
   /**
-   * While a crop waits, the same process answers, because it is the one that knows its tab. What it
-   * knows goes away with it as soon as the crop is over.
+   * While a crop waits, or steps may go on, the same process answers, because it is the one that
+   * knows the tab. What it knows goes away with it as soon as neither holds it.
    */
-  function hold(on: boolean) {
-    if (held === on) return
-    held = on
-    if (on) clearTimeout(idle)
+  function hold(on: boolean, by: 'crop' | 'steps' = 'crop') {
+    if (on) holders.add(by)
+    else holders.delete(by)
+    if (held === holders.size > 0) return
+    held = !held
+    if (held) clearTimeout(idle)
     else if (!pending.size) close()
   }
 

@@ -742,6 +742,45 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test("a step's key is not sent once another tab came in front", async () => {
+  for (const switched of [false, true]) {
+    let tab = 'helper:1:1'
+    const f = quickFixture(
+      {
+        verification: 'unknown',
+        evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+      },
+      { probe: async () => ({ ...surface, startTime: '100:0', stepTab: tab }) },
+    )
+
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const result = await f.runtime.quickInput(
+        f.runtime.controller.grant()!,
+        { action: 'live_keys', keys: 'enter' },
+        {
+          ...quickTarget,
+          moved: (now) => {
+            // The person switches while the key is being prepared.
+            const gone = now !== '100:0/helper:1:1'
+
+            if (switched) tab = 'helper:2:1'
+
+            return gone
+          },
+        },
+        new AbortController().signal,
+      )
+
+      assert.equal(result, switched ? 'refused' : 'sent')
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
 test('a late input result cannot clear a pause or an error from another step', async () => {
   const f = runtimeFixture()
   const { controller } = f.runtime
