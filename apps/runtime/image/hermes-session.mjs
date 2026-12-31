@@ -14,6 +14,8 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { userInfo } from 'node:os'
 import { join } from 'node:path'
 
+import { hermesSearchHook } from './mexerica/search-asks.mjs'
+
 // - standalone: the profile's own daemon, not one in the root serving every profile.
 // - The daemon exits 30 s after the conversation's agent stops, not after 10 minutes.
 // - Hermes's long-term memory is off: Nuphos memory, over MCP, is the only one.
@@ -93,6 +95,7 @@ export function hermesProfile(
   runtimeHome,
   sessionHome,
   workspace = process.cwd(),
+  searchAsks = false,
   computer = false,
   ownerHome = systemHome(runtimeHome),
 ) {
@@ -113,7 +116,7 @@ export function hermesProfile(
   const owners = [join(ownerHome, '.hermes'), join(ownerHome, 'AppData', 'Local', 'hermes')]
   const installs =
     computer && ![root, ...owners].some((dir) => installsOff(join(dir, 'config.yaml')))
-  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills, installs)}`
+  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills, installs)}${searchAsks ? hermesSearchHook() : ''}`
   replace(join(home, 'config.yaml'), config)
   const env = readIfPresent(join(root, '.env'))
   if (env === undefined) rmSync(join(home, '.env'), { force: true })

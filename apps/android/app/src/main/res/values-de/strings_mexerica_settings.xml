@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">Du</string>
     <string name="mexerica_settings_agents">Deine Agenten</string>
-    <string name="mexerica_settings_team">Team und Geräte</string>
     <string name="mexerica_settings_help">Hilfe</string>
     <string name="mexerica_settings_security">Privatsphäre und Sicherheit</string>
     <string name="mexerica_settings_mode">Wie viel die Einstellungen zeigen</string>

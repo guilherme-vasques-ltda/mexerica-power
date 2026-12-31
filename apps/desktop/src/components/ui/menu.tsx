@@ -240,6 +240,7 @@ export {
   MenuGroupLabel,
   MenuRadioGroup,
   MenuRadioItem,
+  MenuSegments,
   MenuSeparator,
   MenuSubmenuTrigger,
 } from './menu-extras'

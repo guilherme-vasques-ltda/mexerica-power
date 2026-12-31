@@ -114,7 +114,14 @@ test('installs stay off when the user turned them off where Hermes keeps its fil
     const hermes = join(owner, 'AppData', 'Local', 'hermes')
     mkdirSync(hermes, { recursive: true })
     writeFileSync(join(hermes, 'config.yaml'), 'security:\n  allow_lazy_installs: false\n')
-    const profile = hermesProfile(join(dir, 'nuphos'), join(dir, 'session'), dir, true, owner)
+    const profile = hermesProfile(
+      join(dir, 'nuphos'),
+      join(dir, 'session'),
+      dir,
+      false,
+      true,
+      owner,
+    )
     assert.match(readFileSync(join(profile, 'config.yaml'), 'utf8'), /allow_lazy_installs: false/u)
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -131,12 +138,12 @@ test("installs stay off when the user's own Hermes, outside Nuphos's home, turne
       join(owner, '.hermes', 'config.yaml'),
       'security:\n  allow_lazy_installs: false\n',
     )
-    const profile = hermesProfile(home, join(dir, 'session'), dir, true, owner)
+    const profile = hermesProfile(home, join(dir, 'session'), dir, false, true, owner)
     assert.match(readFileSync(join(profile, 'config.yaml'), 'utf8'), /allow_lazy_installs: false/u)
     // A config that cannot be read, here a directory, keeps them off instead of stopping anything.
     rmSync(join(owner, '.hermes', 'config.yaml'))
     mkdirSync(join(owner, '.hermes', 'config.yaml'))
-    hermesProfile(home, join(dir, 'session'), dir, true, owner)
+    hermesProfile(home, join(dir, 'session'), dir, false, true, owner)
     assert.match(readFileSync(join(profile, 'config.yaml'), 'utf8'), /allow_lazy_installs: false/u)
   } finally {
     rmSync(dir, { recursive: true, force: true })

@@ -38,6 +38,7 @@ export const restrictedCapabilities = (review: boolean, people = false): GestaoC
   ...MODERATION_CAPABILITIES,
   ...(review ? PUBLICATION_CAPABILITIES : []),
   ...(people ? PEOPLE_PACKAGE_CAPABILITIES : []),
+  ...STOCK_PACKAGE_CAPABILITIES,
 ]
 
 export const PEOPLE_PACKAGE_CAPABILITIES = [
@@ -46,6 +47,11 @@ export const PEOPLE_PACKAGE_CAPABILITIES = [
   'people.read',
   'people.act',
 ] as const
+
+export const STOCK_PACKAGE_CAPABILITIES = ['stock.read', 'stock.write'] as const
+
+export const isStockCapability = (capability: GestaoCapability) =>
+  STOCK_PACKAGE_CAPABILITIES.some((stock) => stock === capability)
 
 export const isPeopleCapability = (capability: GestaoCapability) =>
   capability === 'people.read' || capability === 'people.act'
