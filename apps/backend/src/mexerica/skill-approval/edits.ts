@@ -48,7 +48,7 @@ export async function keepEdit(
   removeKeys: ReadonlySet<string>,
   waiting: HeldEdit | undefined,
   replaces = false,
-): Promise<{ edit: HeldEdit; saved: HeldObject[] }> {
+): Promise<{ edit: HeldEdit; saved: HeldObject[]; continued: boolean }> {
   const current =
     waiting && !replaces && sameSkillEtags(etagsOf(waiting.base), before) ? waiting : undefined
   const changed = new Map(current?.changed.map((file) => [file.key, file]))
@@ -89,6 +89,7 @@ export async function keepEdit(
       removed: [...removed],
     },
     saved,
+    continued: Boolean(current),
   }
 }
 

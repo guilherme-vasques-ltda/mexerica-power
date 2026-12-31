@@ -129,7 +129,7 @@ export async function gateTeamSkillWrite(
 
   if (waiting && !waiting.edit) return null
   if (policy === 'block') throw skillEditBlocked()
-  const { edit, saved } = await keepEdit(
+  const { edit, saved, continued } = await keepEdit(
     scope,
     before,
     change.writes,
@@ -137,6 +137,11 @@ export async function gateTeamSkillWrite(
     waiting?.edit,
     waiting?.source === 'import' && actor.source === 'import',
   )
+
+  // A conversation only shows an edit that is wholly its own: one that adds to what a person or
+  // another conversation saved is reviewed in the queue.
+  const ownConversation =
+    actor.source === 'agent' && (!continued || waiting?.conversationId === actor.conversationId)
 
   await active.store.hold({
     scope,
@@ -146,8 +151,7 @@ export async function gateTeamSkillWrite(
     source: actor.source,
     requestedAt: new Date(),
     edit,
-    ...(actor.source === 'agent' &&
-      actor.conversationId && { conversationId: actor.conversationId }),
+    ...(ownConversation && actor.conversationId && { conversationId: actor.conversationId }),
   })
 
   return saved

@@ -747,3 +747,28 @@ describe('the changes an Agent proposed in a conversation', () => {
     expect(store.skills.get(`${SCOPE}|notes`)?.conversationId).toBeUndefined()
   })
 })
+
+test('an edit that mixes people or conversations belongs to no conversation', async () => {
+  const restoreStore = useSkillApproval({ enabled: () => true, store, isAdmin: async () => false })
+  const change = { writes: [], removeKeys: new Set<string>() }
+  const before = { 'skills/notes/SKILL.md': 'e1' }
+  const agent = (conversationId: string) => ({ userId: MEMBER, source: 'agent', conversationId })
+  const conversation = () => store.skills.get(`${SCOPE}|notes`)?.conversationId
+  const save = (actor: Parameters<typeof gateTeamSkillWrite>[4]) =>
+    gateTeamSkillWrite(SCOPE, 'notes', before, change, actor)
+
+  store.skills.clear()
+  store.policies.set(TEAM, 'require_approval')
+  await save(agent('chat-1'))
+  await save(agent('chat-1'))
+  expect(conversation()).toBe('chat-1')
+  await save(agent('chat-2'))
+  expect(conversation()).toBeUndefined()
+  await save(agent('chat-2'))
+  expect(conversation()).toBeUndefined()
+  store.skills.clear()
+  await save(desktop(MEMBER))
+  await save(agent('chat-1'))
+  expect(conversation()).toBeUndefined()
+  restoreStore()
+})
