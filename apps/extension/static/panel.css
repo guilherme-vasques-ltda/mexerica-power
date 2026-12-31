@@ -309,6 +309,18 @@
   flex-shrink: 0;
 }
 
+.error-banner-action {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ─── Chat Timeline ─── */
 .chat-list {
   flex: 1;
@@ -1279,4 +1291,15 @@
 .access-card p,
 .access-card h2 {
   margin: 0;
+}
+
+.mentions-notice .opts-switch-row {
+  align-items: flex-start;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mentions-notice .opts-switch-desc {
+  line-height: 1.45;
+  color: var(--mx-text-secondary);
 }

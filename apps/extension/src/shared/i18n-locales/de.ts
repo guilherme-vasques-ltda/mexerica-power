@@ -40,6 +40,11 @@ export const DE: Record<MessageKey, string> = {
   modelLabel: 'Modell',
   runtimeAuto: 'Engine: Automatisch',
   modelAuto: 'Modell: Standard',
+  modelRefused:
+    'Dieses kostenlose Modell kann deine Daten verwenden, um KI zu verbessern oder zu trainieren. Wähle ein anderes Modell, um Mexerica in Chrome zu nutzen.',
+  modelUnknown:
+    'Das Modell dieser Unterhaltung konnte nicht bestätigt werden. Wähle ein Modell und sende erneut.',
+  modelChoose: 'Modell wählen',
   prefsToggle: 'Einstellungen',
   composerPlaceholder: 'Frag etwas zu dieser Seite oder gib einen Auftrag im Browser…',
   send: 'Senden',
@@ -77,6 +82,7 @@ export const DE: Record<MessageKey, string> = {
   xMentionDefaultAsk:
     'Fasse diesen Beitrag und den Thread darüber kurz zusammen und analysiere sie.',
   xMentionReceived: 'X-Thread an Mexerica gesendet',
+  noticeClose: 'Verstanden',
   xLinkLabel: 'Dein X-Konto',
   xLinkDesc:
     '@mexericabot antwortet auf X nur auf Erwähnungen von dem X-Konto, das du hier verknüpfst.',

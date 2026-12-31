@@ -40,6 +40,11 @@ export const ES_AR: Record<MessageKey, string> = {
   modelLabel: 'Modelo',
   runtimeAuto: 'Motor: Automático',
   modelAuto: 'Modelo: Predeterminado',
+  modelRefused:
+    'Este modelo gratuito puede usar tus datos para mejorar o entrenar la IA. Para usar Mexerica en Chrome, elegí otro modelo.',
+  modelUnknown:
+    'No se pudo confirmar el modelo de esta conversación. Elegí un modelo y enviá de nuevo.',
+  modelChoose: 'Elegir modelo',
   prefsToggle: 'Preferencias',
   composerPlaceholder: 'Preguntá sobre esta página o pedí un trabajo en el navegador…',
   send: 'Enviar',
@@ -76,6 +81,7 @@ export const ES_AR: Record<MessageKey, string> = {
     'El Agente seleccionado para las menciones en X no está disponible en este espacio de trabajo. Elegí otro en Configuración.',
   xMentionDefaultAsk: 'Resumí y analizá esta publicación y el contexto del hilo de arriba.',
   xMentionReceived: 'Hilo de X enviado a Mexerica',
+  noticeClose: 'Entendido',
   xLinkLabel: 'Tu cuenta de X',
   xLinkDesc:
     '@mexericabot solo responde en X a las menciones hechas desde la cuenta de X que vinculés acá.',

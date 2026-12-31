@@ -1,39 +1,9 @@
 // What the card asks: where it goes, where the address came from and what a yes means.
+import { AFTER, ASK } from './verb-copy'
+
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 import type { Handing } from './handing'
 import type { ReadFrom } from './store'
-
-const ASK: Record<SupportedLanguage, Record<Handing, string>> = {
-  en: { send: 'Send to {to}?', share: 'Share with {to}?', pay: 'Pay {to}?' },
-  'pt-BR': { send: 'Enviar para {to}?', share: 'Compartilhar com {to}?', pay: 'Pagar para {to}?' },
-  'pt-PT': { send: 'Enviar para {to}?', share: 'Partilhar com {to}?', pay: 'Pagar a {to}?' },
-  es: { send: '¿Enviar a {to}?', share: '¿Compartir con {to}?', pay: '¿Pagar a {to}?' },
-  'es-AR': { send: '¿Enviar a {to}?', share: '¿Compartir con {to}?', pay: '¿Pagarle a {to}?' },
-  fr: { send: 'Envoyer à {to} ?', share: 'Partager avec {to} ?', pay: 'Payer {to} ?' },
-  it: { send: 'Inviare a {to}?', share: 'Condividere con {to}?', pay: 'Pagare {to}?' },
-  de: { send: 'An {to} senden?', share: 'Mit {to} teilen?', pay: 'An {to} zahlen?' },
-  pl: { send: 'Wysłać do {to}?', share: 'Udostępnić {to}?', pay: 'Zapłacić {to}?' },
-  ru: { send: 'Отправить на {to}?', share: 'Поделиться с {to}?', pay: 'Заплатить {to}?' },
-  uk: { send: 'Надіслати на {to}?', share: 'Поділитися з {to}?', pay: 'Заплатити {to}?' },
-  hi: { send: '{to} को भेजें?', share: '{to} के साथ साझा करें?', pay: '{to} को भुगतान करें?' },
-  bn: {
-    send: '{to}-কে পাঠাবেন?',
-    share: '{to}-এর সঙ্গে শেয়ার করবেন?',
-    pay: '{to}-কে পেমেন্ট করবেন?',
-  },
-  ur: { send: '{to} کو بھیجیں؟', share: '{to} کے ساتھ شیئر کریں؟', pay: '{to} کو ادائیگی کریں؟' },
-  gn: { send: '¿Emondo {to}-pe?', share: '¿Emoherakuã {to} ndive?', pay: '¿Ehepyme’ẽ {to}-pe?' },
-  id: { send: 'Kirim ke {to}?', share: 'Bagikan dengan {to}?', pay: 'Bayar ke {to}?' },
-  ja: {
-    send: '{to} に送信しますか？',
-    share: '{to} と共有しますか？',
-    pay: '{to} に支払いますか？',
-  },
-  ko: { send: '{to}(으)로 보낼까요?', share: '{to}와(과) 공유할까요?', pay: '{to}에 결제할까요?' },
-  th: { send: 'ส่งไปที่ {to} ไหม', share: 'แชร์กับ {to} ไหม', pay: 'จ่ายให้ {to} ไหม' },
-  'zh-Hans': { send: '发送到 {to}？', share: '与 {to} 共享？', pay: '付款给 {to}？' },
-  'zh-Hant': { send: '傳送到 {to}？', share: '與 {to} 共用？', pay: '付款給 {to}？' },
-}
 
 const CAME: Record<SupportedLanguage, Record<ReadFrom, string>> = {
   en: {
@@ -161,114 +131,6 @@ const CAME: Record<SupportedLanguage, Record<ReadFrom, string>> = {
     page: '這個地址來自一個網頁，不是你提供的。',
     file: '這個地址來自一個檔案，不是你提供的。',
     service: '這個地址來自已連接的服務，不是你提供的。',
-  },
-}
-
-const AFTER: Record<SupportedLanguage, Record<Handing, string>> = {
-  en: {
-    send: 'If you approve, the Agent will not ask again to send to it.',
-    share: 'If you approve, the Agent will not ask again to share with it.',
-    pay: 'If you approve, the Agent will not ask again to pay it.',
-  },
-  'pt-BR': {
-    send: 'Se aprovar, o Agente não pergunta de novo para enviar a ele.',
-    share: 'Se aprovar, o Agente não pergunta de novo para compartilhar com ele.',
-    pay: 'Se aprovar, o Agente não pergunta de novo para pagar a ele.',
-  },
-  'pt-PT': {
-    send: 'Se aprovar, o Agente não volta a perguntar para enviar para ele.',
-    share: 'Se aprovar, o Agente não volta a perguntar para partilhar com ele.',
-    pay: 'Se aprovar, o Agente não volta a perguntar para lhe pagar.',
-  },
-  es: {
-    send: 'Si la apruebas, el Agente no volverá a preguntar para enviar a ella.',
-    share: 'Si la apruebas, el Agente no volverá a preguntar para compartir con ella.',
-    pay: 'Si la apruebas, el Agente no volverá a preguntar para pagar a ella.',
-  },
-  'es-AR': {
-    send: 'Si la aprobás, el Agente no vuelve a preguntar para enviar a ella.',
-    share: 'Si la aprobás, el Agente no vuelve a preguntar para compartir con ella.',
-    pay: 'Si la aprobás, el Agente no vuelve a preguntar para pagar a ella.',
-  },
-  fr: {
-    send: 'Si vous approuvez, l’Agent ne redemandera plus pour y envoyer quelque chose.',
-    share: 'Si vous approuvez, l’Agent ne redemandera plus pour partager avec elle.',
-    pay: 'Si vous approuvez, l’Agent ne redemandera plus pour la payer.',
-  },
-  it: {
-    send: 'Se approvi, l’Agente non lo chiederà più per inviare a questo indirizzo.',
-    share: 'Se approvi, l’Agente non lo chiederà più per condividere con questo indirizzo.',
-    pay: 'Se approvi, l’Agente non lo chiederà più per pagare questo indirizzo.',
-  },
-  de: {
-    send: 'Wenn du zustimmst, fragt der Agent nicht mehr nach, bevor er an sie sendet.',
-    share: 'Wenn du zustimmst, fragt der Agent nicht mehr nach, bevor er mit ihr teilt.',
-    pay: 'Wenn du zustimmst, fragt der Agent nicht mehr nach, bevor er an sie zahlt.',
-  },
-  pl: {
-    send: 'Jeśli zatwierdzisz, Agent nie zapyta ponownie przed wysłaniem na ten adres.',
-    share: 'Jeśli zatwierdzisz, Agent nie zapyta ponownie przed udostępnieniem temu adresowi.',
-    pay: 'Jeśli zatwierdzisz, Agent nie zapyta ponownie przed płatnością na ten adres.',
-  },
-  ru: {
-    send: 'Если вы одобрите, Агент больше не будет спрашивать, чтобы отправить на него.',
-    share: 'Если вы одобрите, Агент больше не будет спрашивать, чтобы поделиться с ним.',
-    pay: 'Если вы одобрите, Агент больше не будет спрашивать, чтобы заплатить ему.',
-  },
-  uk: {
-    send: 'Якщо ви схвалите, Агент більше не питатиме, щоб надіслати на неї.',
-    share: 'Якщо ви схвалите, Агент більше не питатиме, щоб поділитися з нею.',
-    pay: 'Якщо ви схвалите, Агент більше не питатиме, щоб заплатити їй.',
-  },
-  hi: {
-    send: 'मंज़ूरी देने पर एजेंट इस पते पर भेजने के लिए दोबारा नहीं पूछेगा।',
-    share: 'मंज़ूरी देने पर एजेंट इस पते के साथ साझा करने के लिए दोबारा नहीं पूछेगा।',
-    pay: 'मंज़ूरी देने पर एजेंट इस पते को भुगतान करने के लिए दोबारा नहीं पूछेगा।',
-  },
-  bn: {
-    send: 'অনুমোদন দিলে এজেন্ট এই ঠিকানায় পাঠাতে আর জিজ্ঞাসা করবে না।',
-    share: 'অনুমোদন দিলে এজেন্ট এই ঠিকানার সঙ্গে শেয়ার করতে আর জিজ্ঞাসা করবে না।',
-    pay: 'অনুমোদন দিলে এজেন্ট এই ঠিকানায় পেমেন্ট করতে আর জিজ্ঞাসা করবে না।',
-  },
-  ur: {
-    send: 'منظوری دینے پر ایجنٹ اس پتے پر بھیجنے کے لیے دوبارہ نہیں پوچھے گا۔',
-    share: 'منظوری دینے پر ایجنٹ اس پتے کے ساتھ شیئر کرنے کے لیے دوبارہ نہیں پوچھے گا۔',
-    pay: 'منظوری دینے پر ایجنٹ اس پتے کو ادائیگی کرنے کے لیے دوبارہ نہیں پوچھے گا۔',
-  },
-  gn: {
-    send: 'Remoneĩramo, Agente noporanduvéima omondo hag̃ua ko dirección-pe.',
-    share: 'Remoneĩramo, Agente noporanduvéima omoherakuã hag̃ua ko dirección ndive.',
-    pay: 'Remoneĩramo, Agente noporanduvéima ohepyme’ẽ hag̃ua ko dirección-pe.',
-  },
-  id: {
-    send: 'Jika disetujui, Agen tidak akan bertanya lagi untuk mengirim ke alamat ini.',
-    share: 'Jika disetujui, Agen tidak akan bertanya lagi untuk berbagi dengan alamat ini.',
-    pay: 'Jika disetujui, Agen tidak akan bertanya lagi untuk membayar ke alamat ini.',
-  },
-  ja: {
-    send: '承認すると、エージェントはこの宛先への送信について再び確認しません。',
-    share: '承認すると、エージェントはこの宛先との共有について再び確認しません。',
-    pay: '承認すると、エージェントはこの宛先への支払いについて再び確認しません。',
-  },
-  ko: {
-    send: '승인하면 에이전트가 이 주소로 보낼 때 다시 묻지 않습니다.',
-    share: '승인하면 에이전트가 이 주소와 공유할 때 다시 묻지 않습니다.',
-    pay: '승인하면 에이전트가 이 주소에 결제할 때 다시 묻지 않습니다.',
-  },
-  th: {
-    send: 'หากอนุมัติ เอเจนต์จะไม่ถามอีกเมื่อส่งไปยังที่อยู่นี้',
-    share: 'หากอนุมัติ เอเจนต์จะไม่ถามอีกเมื่อแชร์กับที่อยู่นี้',
-    pay: 'หากอนุมัติ เอเจนต์จะไม่ถามอีกเมื่อจ่ายให้ที่อยู่นี้',
-  },
-  'zh-Hans': {
-    send: '批准后，智能体向此地址发送时不会再询问。',
-    share: '批准后，智能体与此地址共享时不会再询问。',
-    pay: '批准后，智能体向此地址付款时不会再询问。',
-  },
-  'zh-Hant': {
-    send: '核准後，智慧體傳送到此地址時不會再詢問。',
-    share: '核准後，智慧體與此地址共用時不會再詢問。',
-    pay: '核准後，智慧體付款給此地址時不會再詢問。',
   },
 }
 

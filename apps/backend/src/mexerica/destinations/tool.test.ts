@@ -63,6 +63,7 @@ test('a yes is kept, and the same address never asks again', async () => {
 test.each([
   ['send', 'chat'],
   ['pay', 'chat:pay'],
+  ['forward', 'chat:forward'],
 ] as const)('a yes to %s is kept for what the card said', async (handing, key) => {
   const { deps } = person('approved')
   const keys: string[] = []

@@ -735,6 +735,43 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
 })
 
+test('a proven note app types under a title that sounds like a terminal', () => {
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+  const note = { bundleId: 'com.apple.Notes', appName: 'Notas', noteApp: true }
+
+  for (const windowTitle of ['SSH keys', 'Google Cloud Console']) {
+    const f = fixture()
+
+    f.setSurface({ ...note, windowTitle })
+    for (const text of ['echo $HOME', 'total $(a+b)'])
+      assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, windowTitle)
+    assert.equal(press(f, ['cmd+v', 'return']), null, windowTitle)
+    for (const text of [
+      'rm -rf x',
+      'claude --dangerously-skip-permissions',
+      'cl${X}aude --dangerously-skip-permissions',
+    ])
+      assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+    // Without the proof the title still counts.
+    f.setSurface({ ...note, noteApp: undefined, windowTitle })
+    assert.deepEqual(f.gate.action(type('echo $HOME')), denied, windowTitle)
+  }
+})
+
+test('the note proof never opens a terminal or an app that holds a shell', () => {
+  const f = fixture()
+  const typed: ActionIntent = { ...intent, action: 'type_text', args: { text: 'echo $HOME' } }
+
+  for (const app of [
+    { bundleId: 'com.apple.Terminal', appName: 'Terminal' },
+    { bundleId: 'com.microsoft.VSCode', appName: 'Code' },
+  ]) {
+    f.setSurface({ ...app, windowTitle: 'SSH keys', noteApp: true })
+    assert.deepEqual(f.gate.action(typed), denied, app.bundleId)
+  }
+})
+
 test('two ordinary text fields can be filled without sending either field', () => {
   const f = fixture()
   const first = typeText('a'.repeat(1400))

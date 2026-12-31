@@ -40,6 +40,10 @@ export const KO: Record<MessageKey, string> = {
   modelLabel: '모델',
   runtimeAuto: '엔진: 자동',
   modelAuto: '모델: 기본값',
+  modelRefused:
+    '이 무료 모델은 AI 개선이나 학습에 내 데이터를 사용할 수 있습니다. Chrome에서 Mexerica를 사용하려면 다른 모델을 선택하세요.',
+  modelUnknown: '이 대화의 모델을 확인할 수 없습니다. 모델을 선택하고 다시 보내세요.',
+  modelChoose: '모델 선택',
   prefsToggle: '환경설정',
   composerPlaceholder: '이 페이지에 대해 묻거나 브라우저 작업을 부탁하세요…',
   send: '보내기',
@@ -76,6 +80,7 @@ export const KO: Record<MessageKey, string> = {
     'X 멘션용으로 선택한 에이전트를 이 워크스페이스에서 사용할 수 없습니다. 설정에서 다른 에이전트를 선택하세요.',
   xMentionDefaultAsk: '이 게시물과 위 스레드 내용을 요약하고 분석해 주세요.',
   xMentionReceived: 'X 스레드를 Mexerica로 보냈습니다',
+  noticeClose: '확인',
   xLinkLabel: '내 X 계정',
   xLinkDesc: '@mexericabot은 여기에 연결한 X 계정에서 보낸 멘션에만 답장합니다.',
   xLinkConnect: '내 X 계정 연결',

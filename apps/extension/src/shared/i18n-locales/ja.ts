@@ -40,6 +40,11 @@ export const JA: Record<MessageKey, string> = {
   modelLabel: 'モデル',
   runtimeAuto: 'エンジン: 自動',
   modelAuto: 'モデル: 標準',
+  modelRefused:
+    'この無料モデルは、AI の改善や学習にあなたのデータを使うことがあります。Chrome で Mexerica を使うには、別のモデルを選んでください。',
+  modelUnknown:
+    'この会話のモデルを確認できませんでした。モデルを選んで、もう一度送信してください。',
+  modelChoose: 'モデルを選ぶ',
   prefsToggle: '設定',
   composerPlaceholder: 'このページについて質問するか、ブラウザ作業を頼んでください…',
   send: '送信',
@@ -76,6 +81,7 @@ export const JA: Record<MessageKey, string> = {
     'X のメンション用に選択したエージェントは、このワークスペースでは利用できません。設定で別のエージェントを選んでください。',
   xMentionDefaultAsk: 'この投稿と上のスレッドの内容を要約して分析してください。',
   xMentionReceived: 'X スレッドを Mexerica に送りました',
+  noticeClose: 'わかりました',
   xLinkLabel: 'あなたの X アカウント',
   xLinkDesc: '@mexericabot は、ここで連携した X アカウントからのメンションにだけ返信します。',
   xLinkConnect: 'X アカウントを連携',

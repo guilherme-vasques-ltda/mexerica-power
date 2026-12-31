@@ -96,6 +96,26 @@ test('which tools send, share, invite or pay', () => {
     ),
   ).toEqual(['send', 'share', 'pay'])
   expect(handingOf('GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('share')
+  for (const tool of [
+    'GMAIL_CREATE_FILTER',
+    'GMAIL_CREATE_FORWARDING_ADDRESS',
+    'GMAIL_UPDATE_AUTO_FORWARDING',
+    'OUTLOOK_CREATE_EMAIL_RULE',
+  ])
+    expect([tool, handingOf(tool)]).toEqual([tool, 'forward'])
+  expect(handingOf('create_rule', { actions: { forwardTo: 'x' } })).toBe('forward')
+  expect(handingOf('create_rule', { actions: { copyTo: 'x' } })).toBe('forward')
+  expect(handingOf('SALESFORCE_CREATE_SHARING_RULE', { user: 'x' })).toBe('share')
+  expect(handingOf('create_invoice', { payee: 'x' })).toBe('pay')
+  expect(['GMAIL_FORWARD_MESSAGE', 'send_invoice'].map((tool) => handingOf(tool))).toEqual([
+    'send',
+    'send',
+  ])
+  expect(['create_charge', 'pix_create', 'pay_invoice'].map((tool) => handingOf(tool))).toEqual([
+    'pay',
+    'pay',
+    'pay',
+  ])
   expect(continues('GMAIL_REPLY_TO_THREAD', {})).toBe(true)
   expect(continues('GMAIL_SEND_EMAIL', { thread_id: 't' })).toBe(true)
   expect(continues('GOOGLECALENDAR_PATCH_EVENT', {})).toBe(true)
