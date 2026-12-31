@@ -12491,6 +12491,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "Diese Unterhaltung ist privat. Teile sie mit dem Team, um Auszüge im Wiki zu speichern.",
   "This conversation is resolved. Write here to open it again.|support chat": "Dieses Gespräch ist gelöst. Schreibe hier, um es wieder zu öffnen.",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "Dieses Gespräch ist zu lang für das Modell. Beginne ein neues oder wähle ein Modell, das längere Gespräche zulässt.",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "Dieses Gespräch ist zu lang für das Modell. Deine nächste Nachricht macht mit dem letzten Teil weiter. Wenn es wieder passiert, sende eine kürzere Nachricht oder wähle ein Modell, das längere Gespräche annimmt.",
   "This conversation keeps working as it does today.": "Diese Unterhaltung funktioniert weiter wie bisher.",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "Die Dateien dieser Unterhaltung überschreiten das Limit zum Verschieben. Nur die Unterhaltung wird verschoben; ihre Dateien gehen nicht mit.",
   "This conversation’s model can no longer be used. Choose another.": "Das Modell dieser Unterhaltung kann nicht mehr verwendet werden. Wähle ein anderes.",

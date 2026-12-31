@@ -12491,6 +12491,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "此对话为私密对话。请与团队共享，以便将摘录保存到 Wiki。",
   "This conversation is resolved. Write here to open it again.|support chat": "此对话已解决。在此留言即可重新打开。",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "此对话太长，超出模型的上限。请开始新对话，或选择支持更长对话的模型。",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "此对话对模型来说太长了。你的下一条消息会从最近的部分继续。如果再次发生，请发送更短的消息，或选择支持更长对话的模型。",
   "This conversation keeps working as it does today.": "此对话仍会像现在一样正常使用。",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "此对话的文件超过移动上限。只移动对话；其文件不会一起移动。",
   "This conversation’s model can no longer be used. Choose another.": "此对话使用的模型已无法使用。请另选一个。",

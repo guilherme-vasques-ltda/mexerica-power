@@ -12491,6 +12491,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "Этот разговор личный. Поделитесь им с командой, чтобы сохранять фрагменты в Вики.",
   "This conversation is resolved. Write here to open it again.|support chat": "Эта беседа решена. Напишите здесь, чтобы открыть её снова.",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "Этот разговор слишком длинный для модели. Начните новый или выберите модель, которая принимает более длинные разговоры.",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "Этот разговор слишком длинный для модели. Следующее сообщение продолжит его с недавней части. Если это повторится, отправьте сообщение короче или выберите модель, которая принимает более длинные разговоры.",
   "This conversation keeps working as it does today.": "Эта беседа работает как сейчас.",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "Файлы этого диалога превышают лимит для переноса. Переносится только диалог; его файлы не отправляются вместе с ним.",
   "This conversation’s model can no longer be used. Choose another.": "Модель этого разговора больше нельзя использовать. Выберите другую.",

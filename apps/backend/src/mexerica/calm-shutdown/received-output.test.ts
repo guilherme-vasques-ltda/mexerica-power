@@ -1,0 +1,34 @@
+import { expect, test } from 'bun:test'
+
+import { newOutput, outputIncomplete, receivedMeta } from './received-output'
+
+const piece = (sessionId: string, output?: Record<string, unknown>) => ({
+  sessionId,
+  ...(output ? { _meta: { 'ai.mexerica/output': output } } : {}),
+})
+
+test('a piece that already arrived is not heard twice, whichever line brings it', () => {
+  expect(newOutput(piece('once', { run: 'a', n: 1 }))).toBe(true)
+  expect(newOutput(piece('once', { run: 'a', n: 2 }))).toBe(true)
+  expect(newOutput(piece('once', { run: 'a', n: 2 }))).toBe(false)
+  expect(newOutput(piece('once', { run: 'a', n: 1 }))).toBe(false)
+  expect(receivedMeta('once')).toEqual({ 'ai.mexerica/outputReceived': { run: 'a', n: 2 } })
+})
+
+test('a restarted computer counts from one again and is heard', () => {
+  newOutput(piece('restart', { run: 'a', n: 9 }))
+  expect(newOutput(piece('restart', { run: 'b', n: 1 }))).toBe(true)
+  expect(receivedMeta('restart')).toEqual({ 'ai.mexerica/outputReceived': { run: 'b', n: 1 } })
+})
+
+test('an older app sends no number: everything passes and nothing is asked back', () => {
+  expect(newOutput(piece('old'))).toBe(true)
+  expect(newOutput(piece('old'))).toBe(true)
+  expect(receivedMeta('old')).toBeUndefined()
+})
+
+test('a hole in the answer is told once', () => {
+  newOutput(piece('hole', { run: 'a', n: 5, gap: true }))
+  expect(outputIncomplete('hole')).toBe(true)
+  expect(outputIncomplete('hole')).toBe(false)
+})
