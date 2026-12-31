@@ -40,6 +40,7 @@ test("a conversation cannot reach the sender's private role by leaving the role 
     ctx.set('teamRole', 'EDITOR')
     ctx.set('userId', 'sender')
     ctx.set('agent', { userId: 'sender', sessionId: 's', conversationOwnerUserId: 'owner' })
+    ctx.set('conversationMayUseShared', true)
     await next()
   })
   root.route('/:accountId', accountScoped as never)
