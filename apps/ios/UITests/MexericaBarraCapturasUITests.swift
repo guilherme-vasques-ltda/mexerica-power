@@ -403,6 +403,9 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         mode.buttons["Completo"].tap()
         XCTAssertTrue(app.staticTexts["Tudo à vista. Nada muda de lugar."].waitForExistence(timeout: 5), "The mode did not change")
         shot("ajustes-completo-\(style)")
+        // The choice stays on the device, and the next test starts in Simple.
+        mode.buttons["Simples"].tap()
+        XCTAssertTrue(app.staticTexts["Só o que a maioria usa."].waitForExistence(timeout: 5), "Simple did not come back")
     }
 
     /// Picks a grouping from the menu and waits for the header to say it, so a menu still moving is not missed.

@@ -17,17 +17,7 @@ final class MexericaVaultEntryUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": file.path]
         app.launch()
 
-        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
-        app.accountEntry.tap()
-        // Account opens a menu; its Settings row opens the account page.
-        let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        settings.tap()
-        let vault = app.descendants(matching: .any).matching(identifier: "profile-vault").firstMatch
-        XCTAssertTrue(vault.waitForExistence(timeout: 8))
-        for _ in 0..<6 where !vault.isHittable { app.swipeUp() }
-        XCTAssertTrue(vault.isHittable, "Account must open the Vault")
-        vault.tap()
+        app.openSettings("vault")
         XCTAssertTrue(app.navigationBars["Vault"].waitForExistence(timeout: 8))
         let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         capture.name = "account-vault"
