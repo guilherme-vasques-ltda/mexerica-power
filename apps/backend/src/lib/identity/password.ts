@@ -197,8 +197,10 @@ async function updateVerifiedPassword(
   const passwordHash = await passwordWork(() =>
     Bun.password.hash(password, { algorithm: 'argon2id' }),
   )
-  const changedAt = new Date()
+  let changedAt = new Date()
+  // A transaction may run this again: the time is that of the attempt that stands.
   const change = async (session?: ClientSession) => {
+    changedAt = new Date()
     const result = await users().updateOne(
       {
         _id: new ObjectId(id),
