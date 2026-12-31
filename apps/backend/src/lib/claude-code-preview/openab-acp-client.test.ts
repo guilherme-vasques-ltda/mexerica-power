@@ -214,6 +214,22 @@ describe('OpenAbAcpClient', () => {
     expect(h.socket().closeCalls).toBe(1)
   })
 
+  test('only a cancel that asks for it ends background work', async () => {
+    const h = harness()
+    const client = await OpenAbAcpClient.connect({
+      url: 'wss://openab.example/acp',
+      authKey: 'transport-key',
+      socketFactory: h.connect,
+    })
+
+    client.cancel('sess-1', true)
+    client.cancel('sess-1', true, true)
+    expect(h.socket().sent.map((frame) => JSON.parse(frame).params)).toEqual([
+      { sessionId: 'sess-1' },
+      { sessionId: 'sess-1', _meta: { 'dev.openab/stopBackground': true } },
+    ])
+  })
+
   test('the automation deadline begins at admission, cancels once and leaves the transport usable', async () => {
     const h = harness()
     const client = await OpenAbAcpClient.connect({

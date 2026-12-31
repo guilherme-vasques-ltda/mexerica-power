@@ -68,13 +68,20 @@ export function runtimeProductStateMessage(error: unknown): string | undefined {
     : runtimeUsageExhaustedMessage(error)
 }
 
-export function cancelSession(socket: SessionSocket, sessionId: string): boolean {
+export function cancelSession(
+  socket: SessionSocket,
+  sessionId: string,
+  stopBackground = false,
+): boolean {
   try {
     socket.send(
       JSON.stringify({
         jsonrpc: '2.0',
         method: 'session/cancel',
-        params: { sessionId },
+        params: {
+          sessionId,
+          ...(stopBackground ? { _meta: { 'dev.openab/stopBackground': true } } : {}),
+        },
       }),
     )
 

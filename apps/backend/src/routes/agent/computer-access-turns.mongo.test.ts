@@ -194,6 +194,8 @@ async function begin(sessionId: string, userId: string) {
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('losing a computer', () => {
   const stopped: string[] = []
+  /** Whether each cancel also asked to end what earlier turns left running. */
+  const endedBackground: boolean[] = []
   /** Runs once, while the first cancel is still being delivered. */
   let duringCancel: (() => Promise<void>) | undefined
   const connects = async (device: AgentDevice) => {
@@ -205,6 +207,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('losing a computer', () => {
   const expectStopped = async (...turns: string[]) => {
     await Bun.sleep(500)
     expect(new Set(stopped)).toEqual(new Set(turns))
+    expect(endedBackground.every((ended) => ended === true)).toBe(true)
   }
 
   beforeAll(async () => {
@@ -224,8 +227,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('losing a computer', () => {
 
       return {
         initialize: () => Promise.resolve(),
-        cancel: (sessionId: string) => {
+        cancel: (sessionId: string, _delivery: boolean, stopBackground: boolean) => {
           stopped.push(sessionId)
+          endedBackground.push(stopBackground)
         },
         getSessionExecutionState: async () => {
           const run = duringCancel
@@ -242,6 +246,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('losing a computer', () => {
 
   beforeEach(async () => {
     stopped.length = 0
+    endedBackground.length = 0
     disconnectAll()
     offline = false
     duringCancel = undefined
