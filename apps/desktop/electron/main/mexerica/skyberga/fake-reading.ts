@@ -8,8 +8,7 @@ const frame = { x: 0, y: 0, width: 800, height: 600 }
 export const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 
 export function fakeReading(window: FakeWindow, id: string, whole?: boolean): AxSnapshot {
-  const end = whole ? undefined : window.short
-  const controls = window.controls.slice(0, end)
+  const controls = whole || !window.short ? window.controls : window.controls.slice(0, window.short)
 
   return {
     snapshot_id: id,

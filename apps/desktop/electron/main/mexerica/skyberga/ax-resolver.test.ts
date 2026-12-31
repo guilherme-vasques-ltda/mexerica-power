@@ -972,7 +972,7 @@ test('the whole window is asked for only when told, with a ceiling, and a cut on
   assert.deepEqual([asked[1]!.max_elements, asked[1]!.timeout_ms], [2500, 3000])
   assert.deepEqual([short.screen.cut, whole.screen.cut], [true, undefined])
   // What was around in the short read is how the whole one begins.
-  assert.equal(whole.startOf(short.rows), short.around)
+  assert.equal(whole.start!.of(short.start!.rows), short.around)
   assert.notEqual(whole.around, short.around)
   // What goes to the Agent does not grow with what is read.
   assert.equal(whole.screen.controls.length, 150)

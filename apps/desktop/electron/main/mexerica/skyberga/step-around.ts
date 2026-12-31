@@ -7,7 +7,8 @@ import type { Sight } from './window-view.ts'
 /**
  * What typing leaves as it is, since the first text of a send still to come. A long page is read
  * only to a cut, and one thing added above it drops the last one off: a whole reading then has to
- * begin with all that was there, in the same order. Nothing is taken on trust for what fell.
+ * begin with all that was there, and with all that is read now, in the same order. Nothing is
+ * taken on trust for what fell.
  */
 export function surroundings(whole: () => Promise<Sight | null>) {
   let kept: Sight | null = null
@@ -24,12 +25,14 @@ export function surroundings(whole: () => Promise<Sight | null>) {
       if (now.around === kept.around) return true
       if (!now.screen.cut) return false
       const long = await whole()
+      const begins = ({ start, around }: Sight) => !!start && long?.start?.of(start.rows) === around
 
       return (
         !!long &&
         sameSurface(long.window, now.window) &&
         !otherTab(now.tab, long.tab) &&
-        long.startOf(kept.rows) === kept.around
+        begins(kept) &&
+        begins(now)
       )
     },
   }

@@ -38,8 +38,7 @@ export type Sight = {
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
   /** How many elements `around` is made of, and what it would be of only the first ones. */
-  rows: number
-  startOf: (rows: number) => string
+  start?: { rows: number; of: (rows: number) => string }
   /** The tabs of a browser: the same form may be open in another one, about someone else. */
   tabs?: string
   /** The helper's number for the tab and address in front. Compared here, never sent. */
@@ -226,8 +225,10 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),
-    rows: nodes.length,
-    startOf: (rows) => contentOf({ ...snapshot, nodes: nodes.slice(0, rows) }),
+    start: {
+      rows: nodes.length,
+      of: (rows) => contentOf({ ...snapshot, nodes: nodes.slice(0, rows) }),
+    },
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),

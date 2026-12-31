@@ -195,7 +195,7 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
-  const snapshot = async (read?: { whole?: boolean }): Promise<AxSnapshot | null> => {
+  const snapshot = async (read?: { target?: unknown; whole?: boolean }) => {
     if (read?.whole) mac.whole++
     const start = performance.now()
 
