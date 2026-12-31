@@ -63,6 +63,16 @@ export type ActionFacts = {
 
 /** Shown next to a passport or a product as well as to a card. */
 const DATE_WORDS = new Set(['expiration date', 'expiry date', 'validade', 'data de validade'])
+/** Buttons that put a hidden secret on the page or in the clipboard, where the Agent reads it. */
+const REVEALS =
+  /(?<!\p{L})(?:show|reveal|unmask|view|display|copy|toggle|mostrar|mostre|exibir|ver|revelar|copiar|visualizar)(?!\p{L})/iu
+const HIDDEN_SECRET =
+  /passw|senha|contrase|(?<!palabras? )clave(?! del? (?:produ|art))|secret(?!a?r)|token|(?:api|access|private|recovery)[\s_-]*key|chave (?:de api|privada|secreta|de acesso)|(?<!\p{L})pin(?!\p{L})|(?:recovery|backup)[\s_-]*code|c[oó]digos? de (?:recupera|backup)/iu
+
+/** They speak of a secret and show none: a rule, a count, a way to choose another. */
+const ABOUT_SECRETS =
+  /pol[ií]ti|policy|usage|(?<!\p{L})uso(?!\p{L})|requisit|require|help|ajuda|ayuda|forgot|esque[cç]|olvid|reset|redefin|restablec|alterar|cambiar|trocar|change/iu
+
 const VAULT_WORDS = ['vault', 'cofre', 'boveda', 'coffre', 'totp', '2fa']
 
 const plain = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim()
@@ -644,5 +654,11 @@ export function actionLock(action: BrowserAction, facts: ActionFacts): ActionLoc
   if (hasWord(shown, cardWords)) return 'payment'
   if (facts.secret && TYPING_KINDS.has(action.kind)) return 'vault'
 
-  return hasWord(`${facts.label} ${shown}`, VAULT_WORDS) ? 'vault' : null
+  const words = `${facts.label} ${shown}`
+
+  const reveals = REVEALS.test(words) && HIDDEN_SECRET.test(words) && !ABOUT_SECRETS.test(words)
+
+  if (POINTER_KINDS.has(action.kind) && reveals) return 'vault'
+
+  return hasWord(words, VAULT_WORDS) ? 'vault' : null
 }

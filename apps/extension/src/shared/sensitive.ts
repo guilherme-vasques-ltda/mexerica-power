@@ -86,7 +86,7 @@ export function holdsSecret(field: FieldDescriptor, rules: typeof FIELD_RULES): 
   if (new RegExp(rules.autocomplete, 'i').test(field.autocomplete ?? '')) return true
   if (type === 'search') return false
   const names = [field.name, field.id, field.ariaLabel, field.placeholder, field.shown].flatMap(
-    (name) => (name ? [name.normalize('NFC')] : []),
+    (name) => (name ? [name.normalize('NFC').replace(/([a-z\d])([A-Z])/g, '$1_$2')] : []),
   )
   const says = (rule: string) => names.some((name) => new RegExp(rule, 'i').test(name))
 
@@ -116,13 +116,13 @@ const MASK = '[REDACTED]'
 
 /** Names whose value is a password, a key or a session. */
 const KEY_NAME_RE =
-  /passw|passphrase|pwd|senha|contrase[nñ]a|secret(?!ar)|token|(?:api|access|private|encryption|signing|subscription|account|master)[-_.]?key|authorization|cookie|credential|sess(?:ion)?[-_.]?id|csrf|xsrf|jwt|signature|client[-_.]?assertion|samlresponse|code[-_]?verifier|cvv|cvc|card[-_.]?number|(?:^|[-_.])t?otp$/i
+  /passw|passphrase|pwd|senha|contrase[nñ]a|secret(?!ar)|token|(?:api|access|private|encryption|signing|subscription|account|master)[-_.]?key|authorization|cookie|credential|sess(?:ion)?[-_.]?id|csrf|xsrf|jwt|signature|client[-_.]?assertion|samlresponse|code[-_]?verifier|(?:^|[-_.])clave$|num(?:ero)?[-_.]?(?:d[eo][-_.]?)?(?:cart[aã]o|tarjeta)|cvv|cvc|card[-_.]?number|(?:^|[-_.])t?otp$/i
 const SHORT_KEY_NAME_RE = /^(?:sid|sig|pin|pass)$/i
 /** They say something of a key and are none: of what kind, until when. */
 const ABOUT_KEYS_RE =
   /(?:type|count|limit|usage|expir\w*|expiry|[-_](?:in|at)|length|name|enabled|required|policy|ur[il])$/i
 /** Their value may be only digits. */
-const DIGITS_KEY_RE = /passw|pwd|senha|contrase|pin$|cvv|cvc|card|otp$/i
+const DIGITS_KEY_RE = /passw|pwd|senha|contrase|clave|pin$|cvv|cvc|card|cart|tarjeta|otp$/i
 
 const holdsKey = (name: string) =>
   (KEY_NAME_RE.test(name) ||
@@ -142,6 +142,8 @@ const KEY_SHAPES: [RegExp, string][] = [
     /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bA[KS]IA[A-Z\d]{12,}|\bAIza[\w-]{20,}|\bya29\.[\w-]{10,}|(?<!\d)\d{6,}:[\w-]{30,}/g,
     MASK,
   ],
+  // The password of an address of any kind, such as a database.
+  [/\b([a-z][a-z\d+.-]{1,20}:\/\/[^\s:/@"'\\]{0,100}):[^\s/@"'\\]{1,200}@/gi, `$1:${MASK}@`],
   [/\b(Bearer\s+)[\w.~+/=-]{8,}/gi, `$1${MASK}`],
   [/(\bAuthorization\W{1,6}(?:Basic|Digest|Token|ApiKey)\s+)[^\r\n"'\\]+/gi, `$1${MASK}`],
 ]
@@ -164,8 +166,13 @@ const looksRandom = (value: string) =>
 const KEY_PATH_RE =
   /reset|token|verif|invit|convite|confirm|activat|ativa|magic|recover|recupera|senha/i
 
+/** A page chooses how long its addresses are, and how many it puts inside one another. */
+const MAX_URL = 8000
+const MAX_NESTED = 3
+
 /** Masks the keys an address carries, and leaves the rest for whoever looks into an error. */
-export function redactUrl(url: string, maxLen = 1000): string {
+export function redactUrl(full: string, maxLen = 1000, depth = 0): string {
+  const url = full.slice(0, MAX_URL)
   if (/^data:/i.test(url)) return url.slice(0, 64)
   const cut = url.search(/[?#]/)
   const path = (cut < 0 ? url : url.slice(0, cut))
@@ -190,7 +197,7 @@ export function redactUrl(url: string, maxLen = 1000): string {
         return `${mark}${name}=${MASK}`
 
       return /^https?:\/\//i.test(plain)
-        ? `${mark}${name}=${encodeURIComponent(redactUrl(plain))}`
+        ? `${mark}${name}=${depth < MAX_NESTED ? encodeURIComponent(redactUrl(plain, 1000, depth + 1)) : MASK}`
         : whole
     },
   )
@@ -202,9 +209,11 @@ const ADDRESS_RE = /\bhttps?:\/\/[^\s"'<>\\`]+/gi
 const COOKIE_LINE_RE = /^([ \t]*(?:set-)?cookie[ \t]*:[ \t]*)[^\r\n]+/gim
 const ELEMENT_RE = /<([\w:.-]{2,64})((?:\s[^<>]*)?>)([^<]+)(?=<\/\1>)/g
 const FIELD_TAG_RE = /<(?:input|meta)\b[^>]*>/gi
+const NAMED_VALUE_RE =
+  /("(?:name|key|field)"\s*:\s*"([^"\\]{2,64})"\s*,\s*"value"\s*:\s*)"(?:[^"\\]|\\.)*(?:"|$)/g
 /** A name and its value: quoted, escaped, a list or bare, in JSON, code, a form or a log. */
 const PAIR_RE =
-  /(?<![\w.-])([\w.-]{2,64})((?:\\*["'])?\s*[:=]\s*)(\\+["'][^"'\\]*|"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|\[[^\]{}]*(?:\]|$)|[^\s"',;&{}[\]<>\\]+)/g
+  /(?<![\w\u00c0-\u017f.-])([\w\u00c0-\u017f.-]{2,64})((?:\\*["'])?\s*[:=]\s*)(\\+["'][^"'\\]*|"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|\[[^\]{}]*(?:\]|$)|[^\s"',;&{}[\]<>\\]+)/g
 
 function maskPair(whole: string, name: string, between: string, value: string): string {
   // A response may carry another one as text.
@@ -248,6 +257,9 @@ export function redactSecretsInText(input: string, maxLen = 12_000): string {
     .replace(FIELD_TAG_RE, maskFieldTag)
     .replace(ELEMENT_RE, (whole, name: string, rest: string) =>
       holdsKey(name) ? `<${name}${rest}${MASK}` : whole,
+    )
+    .replace(NAMED_VALUE_RE, (whole, before: string, name: string) =>
+      holdsKey(name) ? `${before}"${MASK}"` : whole,
     )
     .replace(PAIR_RE, maskPair)
 

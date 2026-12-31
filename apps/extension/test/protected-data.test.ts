@@ -46,6 +46,13 @@ describe('fields only the person fills in, in Portuguese and Spanish', () => {
     'cardInfo',
     'pin_code',
     'loginOtp',
+    'passAgain',
+    'passAtual',
+    'passAdmin',
+    'claveLogin',
+    'secretResponse',
+    'otpArray',
+    'pinCode',
   ])('%s', (name) => {
     expect(isSensitiveField({ tag: 'input', type: 'text', name })).toBe(true)
     expect(isSensitiveField({ tag: 'input', type: 'text', placeholder: name })).toBe(true)
@@ -123,6 +130,7 @@ describe('addresses in the network log', () => {
     ['https://site.example/x?access_token=abc123&page=2', 'abc123'],
     ['https://site.example/x?user%5Bpassword%5D=abc123', 'abc123'],
     ['https://site.example/x?senha=abc123', 'abc123'],
+    ['https://site.example/x?clave=abc123', 'abc123'],
     ['https://site.example/x?key=abc123', 'abc123'],
     ['https://site.example/x?sid=abc123', 'abc123'],
     ['https://bucket.example/f.pdf?X-Amz-Expires=60&X-Amz-Signature=abc123', 'abc123'],
@@ -169,6 +177,11 @@ describe('responses and console', () => {
     ['{"user_password": "a\\"b abc123xyz"}', 'abc123xyz'],
     ['{"senha":"abc123xyz"}', 'abc123xyz'],
     ['{"pin":4821}', '4821'],
+    ['{"contraseña":"abc123xyz"}', 'abc123xyz'],
+    ['{"clave":"abc123xyz"}', 'abc123xyz'],
+    ['{"numeroCartao":4000123412341234}', '4000123412341234'],
+    ['postgres://ana:abc123xyz@db.example/x', 'abc123xyz'],
+    ['{"name":"password","value":"abc123xyz"}', 'abc123xyz'],
     ['{"cvv":123}', '123'],
     ['{"sessionId":"abc123xyz"}', 'abc123xyz'],
     ['{"refreshTokens":["abc123xyz","def456"]}', 'def456'],
@@ -212,6 +225,24 @@ describe('responses and console', () => {
     redactSecretsInText('a'.repeat(2_000_000), 4000)
     redactSecretsInText('"token":"'.repeat(20_000), 4000)
     redactSecretsInText('<a b="'.repeat(20_000), 4000)
+    redactSecretsInText('a.'.repeat(1_000_000))
+    redactSecretsInText('"name":"a","value":'.repeat(50_000))
     expect(performance.now() - started).toBeLessThan(1500)
+  })
+
+  test('a page cannot hold the extension with a long address', () => {
+    const started = performance.now()
+
+    redactUrl('https://a/?'.repeat(100_000))
+    redactUrl(`https://a/${'?a=http%3A%2F%2F'.repeat(60_000)}`)
+    redactSecretsInText(`https://a/${'?a=http%3A%2F%2F'.repeat(3000)}`)
+    expect(performance.now() - started).toBeLessThan(500)
+  })
+
+  test('addresses inside one another never bring a key out', () => {
+    let url = 'https://a.example/?token=abc123'
+
+    for (let i = 0; i < 6; i++) url = `https://a.example/?next=${encodeURIComponent(url)}`
+    expect(redactUrl(url)).not.toContain('abc123')
   })
 })
