@@ -1923,6 +1923,32 @@
         "ur": "اگر آپ نے Skyberga روک رکھی ہو اور ایجنٹ سے ایسا کام کہیں جس کے لیے اسکرین چاہیے، تو وہ اب آپ سے “جاری رکھیں” دبانے کو کہتا ہے۔ صرف فائل یا کٹے ہوئے حصے والا پیغام بھی باقی رہ جانے والا کام چھوڑ دیتا ہے۔",
         "gn": "Rehai ramo Agente-pe rembopytu aja Skyberga ha reikotevẽramo pe pantalla, ko’ág̃a ojerure ndéve rejopy hag̃ua Eku’ejey. Peteĩ marandu oguerekóva archivo térã recorte añoite avei omboyke pe opytava’ekue ojejapo’ỹre."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "A shared Mac screen appears sooner, adapts to slow internet and recovers better from connection losses.",
+        "pt-BR": "A tela de um Mac compartilhada aparece mais rápido, se adapta à internet lenta e se recupera melhor de falhas na conexão.",
+        "pt-PT": "O ecrã partilhado de um Mac aparece mais depressa, adapta-se a uma Internet lenta e recupera melhor de falhas na ligação.",
+        "es": "La pantalla compartida de un Mac aparece antes, se adapta a Internet lento y se recupera mejor de los cortes de conexión.",
+        "es-AR": "La pantalla compartida de una Mac aparece antes, se adapta a Internet lento y se recupera mejor de los cortes de conexión.",
+        "fr": "L’écran partagé d’un Mac s’affiche plus vite, s’adapte à une connexion lente et se remet mieux des pertes de connexion.",
+        "it": "Lo schermo condiviso di un Mac appare prima, si adatta a Internet lenta e recupera meglio dalle perdite di connessione.",
+        "de": "Der geteilte Bildschirm eines Mac erscheint schneller, passt sich langsamem Internet an und erholt sich besser von Verbindungsverlusten.",
+        "pl": "Udostępniony ekran Maca pojawia się szybciej, dostosowuje się do wolnego internetu i lepiej radzi sobie z utratą połączenia.",
+        "ru": "Общий экран Mac появляется быстрее, подстраивается под медленный интернет и лучше восстанавливается после потерь связи.",
+        "uk": "Спільний екран Mac з’являється швидше, пристосовується до повільного інтернету та краще відновлюється після втрат з’єднання.",
+        "id": "Layar Mac yang dibagikan tampil lebih cepat, menyesuaikan dengan internet lambat, dan lebih baik pulih dari gangguan koneksi.",
+        "ja": "共有した Mac の画面がより早く表示され、低速な回線に合わせて調整し、接続の乱れからより確実に回復します。",
+        "ko": "공유한 Mac 화면이 더 빨리 나타나고, 느린 인터넷에 맞춰 조정되며, 연결 손실에서 더 잘 복구됩니다.",
+        "zh-CN": "共享的 Mac 屏幕显示得更快，能适应较慢的网络，并能更好地从连接丢包中恢复。",
+        "zh-TW": "共享的 Mac 螢幕顯示得更快，能適應較慢的網路，並能更好地從連線遺失中恢復。",
+        "th": "หน้าจอ Mac ที่แชร์แสดงเร็วขึ้น ปรับตามอินเทอร์เน็ตที่ช้า และกู้คืนจากการเชื่อมต่อที่สะดุดได้ดีขึ้น",
+        "hi": "साझा की गई Mac स्क्रीन जल्दी दिखती है, धीमे इंटरनेट के अनुसार ढलती है और कनेक्शन की रुकावटों से बेहतर उबरती है।",
+        "bn": "শেয়ার করা Mac স্ক্রিন দ্রুত দেখা যায়, ধীর ইন্টারনেটের সঙ্গে মানিয়ে নেয় এবং সংযোগ বিচ্ছিন্নতা থেকে ভালোভাবে সেরে ওঠে।",
+        "ur": "شیئر کی گئی Mac اسکرین جلدی نظر آتی ہے، سست انٹرنیٹ کے مطابق ڈھلتی ہے اور کنکشن کی رکاوٹوں سے بہتر سنبھلتی ہے۔",
+        "gn": "Mac pantalla ojekuaaukáva ojehechave pyaʼe, oñemohenda Internet mbeguépe ha oñemyatyrõ porãve oñekytĩramo joaju."
+      }
     }
   ]
 }
