@@ -98,6 +98,7 @@ export async function upsertConversationShell(
     ...(data.botStarter ? { botStarter: data.botStarter } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.readChrome ? { mexericaChromeReadAt: now } : {}),
     ...(data.projectWork
       ? {
           mexericaProjectId: data.projectWork.projectId,
