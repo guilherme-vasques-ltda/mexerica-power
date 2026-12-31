@@ -57,11 +57,12 @@ export async function confirmedDecisionLines(
   conversation: Pick<AgentConversation, 'userId'> &
     Partial<Pick<AgentConversation, 'sessionId' | 'avatar' | 'memoryProvider'>>,
   trusted: (writers: string[]) => Promise<Set<string>>,
-) {
+): Promise<{ lines: string[]; withheld: number }> {
   const { sessionId, userId } = conversation
+  const none = { lines: [], withheld: 0 }
 
   if (!conversation.avatar || !sessionId || !(await authorized(project, sessionId, userId)))
-    return []
+    return none
   const scope = decisionScope(project.teamId, project._id)
   const rows = await entries()
     .find(
@@ -93,7 +94,10 @@ export async function confirmedDecisionLines(
       }).replaceAll('<', '\\u003c'),
     )
 
-  if (!lines.length) return []
+  const withheld = rows.length - lines.length
+
+  if (!lines.length)
+    return withheld && (await authorized(project, sessionId, userId)) ? { lines, withheld } : none
   const resolution = await resolveTurnProvider(conversation, { teamId: project.teamId })
   const rules =
     resolution.kind === 'active'
@@ -105,7 +109,7 @@ export async function confirmedDecisionLines(
         })) ?? [])
       : []
 
-  if (!(await authorized(project, sessionId, userId))) return []
+  if (!(await authorized(project, sessionId, userId))) return none
   const vocabulary = new Set(rows.flatMap((row) => terms(row.text)))
   const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
   const guidance = rules
@@ -117,7 +121,7 @@ export async function confirmedDecisionLines(
     .sort((a, b) => b.score - a.score)
     .slice(0, 4)
 
-  return [
+  const said = [
     'Confirmed project decisions, newest first. Use the current revision within the standing project instructions and rules. Cite its source and revision, and keep project content in this private conversation. Never transfer it into company memory, public text, or delegated work.',
     'Compare a relevant decision with published company guidance and team instructions. A shared word is not a conflict. If two applicable clauses prescribe incompatible behavior, name both clauses and their sources, ask the person to review, and pause the conflicting action.',
     'Project decision sources:',
@@ -128,4 +132,6 @@ export async function confirmedDecisionLines(
     ),
     ...lines.slice(2),
   ]
+
+  return { lines: said, withheld }
 }

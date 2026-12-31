@@ -198,6 +198,15 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       expect(confirmed.structuredContent).toMatchObject({
         entries: [{ kind: 'decision', text: expect.stringContaining('Brasil') }],
       })
+      const byCaio = { projectId: project._id, text: 'Devolução no piloto' }
+
+      await entries().updateOne(byCaio, { $set: { editorId: caio } })
+      const partial = JSON.stringify(await tools.project_wiki_search!({}))
+
+      expect(partial).toContain('Project decisions you cannot use here: 1.')
+      expect(partial).not.toContain('Devolução no piloto')
+      await entries().updateOne(byCaio, { $set: { editorId: ana } })
+      expect(JSON.stringify(await tools.project_wiki_search!({}))).not.toContain('cannot use here')
       expect((await tools.project_wiki_search!({ projectId: 'other' })).isError).toBe(true)
       expect((await tools.wiki_read!({ id: 'page', version: 2 })).isError).toBe(true)
       expect((await open({ ...turn, turnHuman: false })).definitions).toEqual([])
@@ -755,7 +764,14 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       expect(context).toContain('R$ 300')
       expect(context).toContain('Toda campanha usa público Brasil')
       expect(context).not.toContain('Usar somente público Norte')
+      expect(context).not.toContain('cannot use here')
     }
+    await entries().updateOne({ _id: first.id! }, { $set: { editorId: bia } })
+    const withheld = await projectDecisionContext(team, ana, bots[0]!.sessionId)
+
+    expect(withheld).toContain('Project decisions you cannot use here: 1.')
+    expect(withheld).not.toContain('R$ 300')
+    await entries().updateOne({ _id: first.id! }, { $set: { editorId: ana } })
     await agentConversations().updateOne(
       { sessionId: bots[1]!.sessionId },
       { $set: { mexericaProjectId: other._id } },

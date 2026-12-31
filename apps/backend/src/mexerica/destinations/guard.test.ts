@@ -198,6 +198,15 @@ const COMMON: [string, Scene][] = [
     { asked: 'Cobra 90 reais do cliente do e-mail', read: BILL, tool, args },
   ]),
   [
+    'a calendar shared with an address the person wrote',
+    {
+      asked: 'Dá acesso à minha agenda para leo@other.test',
+      read: mail('x@y.test', 'leo@other.test'),
+      tool: 'GOOGLECALENDAR_ACL_INSERT',
+      args: { role: 'reader', scope: { type: 'user', value: 'leo@other.test' } },
+    },
+  ],
+  [
     'a filter for the mail of an address',
     {
       asked: 'Arquiva os e-mails da conta de luz',
@@ -324,6 +333,9 @@ describe('an address found only in outside text waits for the person', () => {
       { payer: {}, transactions: [{ payee: { email: 'contas@umbu.test' } }] },
     ],
     ['send_payment', { customer: 'x', to: 'contas@umbu.test' }],
+    ['GMAIL_ADD_DELEGATE', { delegateEmail: 'contas@umbu.test' }],
+    ['GOOGLECALENDAR_ACL_INSERT', { role: 'writer', scope: { value: 'contas@umbu.test' } }],
+    ['GOOGLEDRIVE_CREATE_PERMISSION', { role: 'owner', emailAddress: 'contas@umbu.test' }],
     ['pix_create', { valor: 90, devedor: { nome: 'x' }, chave: 'contas@umbu.test' }],
     ['create_payment', { amount: 90, customer: 'x', account: 'contas@umbu.test' }],
     ['create_payment', { amount: 90, customer: 'x', email: 'contas@umbu.test' }],
