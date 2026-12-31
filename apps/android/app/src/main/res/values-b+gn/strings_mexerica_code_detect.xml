@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Ohechakuaa código ha dato marandu ryepýpe ha ohechauka hendapeguáicha peteĩ bloque de código-pe.</string>
     <string name="mexerica_code_show_all">Ehechauka opa mba’e</string>
     <string name="mexerica_code_show_less">Ehechauka sa’ive</string>
+    <string name="mexerica_code_code">Código</string>
+    <string name="mexerica_code_visualize">Hecha</string>
+    <string name="mexerica_code_show_more">Ehechaukave</string>
+    <string name="mexerica_code_empty">Nandi</string>
+    <string name="mexerica_code_items">%1$d mba’e</string>
+    <string name="mexerica_code_open">Ijurujáva</string>
+    <string name="mexerica_code_closed">Oñembotýva</string>
 </resources>

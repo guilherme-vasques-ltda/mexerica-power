@@ -257,6 +257,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.datetime)
     implementation(libs.markdown.renderer)
+    implementation(libs.snakeyaml.engine)
     implementation(libs.markdown.renderer.m3)
     implementation(libs.markdown.renderer.coil3)
     testImplementation(libs.junit)

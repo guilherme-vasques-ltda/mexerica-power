@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Reconhece código e dados nas mensagens e mostra-os com avanço, num bloco de código.</string>
     <string name="mexerica_code_show_all">Mostrar tudo</string>
     <string name="mexerica_code_show_less">Mostrar menos</string>
+    <string name="mexerica_code_code">Código</string>
+    <string name="mexerica_code_visualize">Visualizar</string>
+    <string name="mexerica_code_show_more">Mostrar mais</string>
+    <string name="mexerica_code_empty">Vazio</string>
+    <string name="mexerica_code_items">%1$d itens</string>
+    <string name="mexerica_code_open">Aberto</string>
+    <string name="mexerica_code_closed">Fechado</string>
 </resources>

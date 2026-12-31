@@ -1,7 +1,6 @@
 package ai.nuphos.android.mexerica.codedetect
 
 import ai.nuphos.android.R
-import ai.nuphos.android.ui.components.CodeBlockFrame
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import android.graphics.Typeface
@@ -62,7 +61,7 @@ internal fun DetectedCodeBlock(source: String, language: String) {
     val shown = remember(source, language) { formatCode(language, source) }
     val start = remember(shown) { firstLines(shown) }
     var open by rememberSaveable { mutableStateOf(false) }
-    CodeBlockFrame(shown, language) {
+    SwitchingCodeBlock(shown, language, source) {
         CodeLines(if (start != null && !open) start else shown)
         if (start != null) Text(
             stringResource(if (open) R.string.mexerica_code_show_less else R.string.mexerica_code_show_all),
