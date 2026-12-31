@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Пароли</string>
+    <string name="mexerica_vault_keys">Ключи доступа</string>
+    <string name="mexerica_vault_documents">Документы</string>
+    <string name="mexerica_vault_personal">Личные данные</string>
+    <string name="mexerica_vault_notes">Примечания</string>
+    <string name="mexerica_vault_passwords_hint">Для сайта, приложения или устройства</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub и другие сервисы</string>
+    <string name="mexerica_vault_documents_hint">PDF или фото со сроком действия</string>
+    <string name="mexerica_vault_personal_hint">Имя, адрес и телефон</string>
+    <string name="mexerica_vault_notes_hint">Любой личный текст</string>
+    <string name="mexerica_vault_all">Все</string>
+    <string name="mexerica_vault_add">Добавить</string>
+    <string name="mexerica_vault_search">Поиск в Хранилище</string>
+    <string name="mexerica_vault_choose">Что вы хотите сохранить?</string>
+    <string name="mexerica_vault_app_or_device">Приложение или устройство</string>
+    <string name="mexerica_vault_for_agents">Для ваших Агентов</string>
+    <string name="mexerica_vault_for_programs">Для программ и терминала</string>
+    <string name="mexerica_vault_used_by_programs">Используется программами</string>
+    <string name="mexerica_vault_security">Устройства и безопасность</string>
+    <string name="mexerica_vault_security_waiting">Здесь нужно ваше участие.</string>
+    <string name="mexerica_vault_security_hint">Какие устройства открывают ваше Хранилище и его пароль.</string>
+</resources>
