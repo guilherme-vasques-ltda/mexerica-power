@@ -25,6 +25,8 @@ export const CAPY_KEY = `capy_${'k'.repeat(43)}`
 export const DOWNLOAD_URL = 'https://files.fixture.invalid/signed?signature=secret-signature'
 export const TEXT = new TextEncoder().encode('made-up report\n'.repeat(20))
 
+export const markOf = (sha: string) => createHash('sha256').update(sha).digest('hex')
+
 const captain = {
   id: 'jam_fixture',
   projectId: 'project_fixture',
@@ -45,13 +47,24 @@ export async function capySaveFixture(testUri: string | undefined) {
     file: { fileId: 'file_report', name: 'Report.txt', size: TEXT.byteLength, sha: 'abc' },
     version: 'v1' as string | undefined,
     removed: false,
+    /** The report is on the page before the latest one. */
+    paged: false,
     url: DOWNLOAD_URL,
     /** What the download host answers; replaced by a test. */
     host: (): Response | Promise<Response> => new Response(TEXT),
     downloads: [] as { url: string; headers: unknown }[],
   }
   const messages = () => [
-    { id: 'msg_user', source: 'user', text: 'Send the report' },
+    {
+      id: 'msg_user',
+      source: 'user',
+      text: 'Send the report',
+      attachments: [
+        {
+          file: { fileId: 'file_report', name: 'Report.txt', mediaType: 'text/plain', sizeBytes: 3 },
+        },
+      ],
+    },
     {
       id: 'msg_report',
       source: 'assistant',
@@ -105,8 +118,15 @@ export async function capySaveFixture(testUri: string | undefined) {
 
       return Response.json({ url: state.url, expiresAt: '2030-01-01T00:00:00Z' })
     }
-    if (url.pathname.endsWith('/messages'))
-      return Response.json({ items: messages(), cursor: null, beforeCursor: null })
+    if (url.pathname.endsWith('/messages')) {
+      const latest = state.paged && url.searchParams.get('before') !== 'cursor_page_two'
+
+      return Response.json({
+        items: latest ? [] : messages(),
+        cursor: null,
+        beforeCursor: latest ? 'cursor_page_two' : null,
+      })
+    }
     if (url.pathname.endsWith('/captains'))
       return Response.json({ items: [state.captain], cursor: null })
 
@@ -192,6 +212,7 @@ export async function capySaveFixture(testUri: string | undefined) {
             name: state.file.name,
             size: state.file.size,
             ...(state.version ? { version: state.version } : {}),
+            mark: markOf(state.file.sha),
           },
           ...change,
         },
@@ -228,6 +249,7 @@ export async function capySaveFixture(testUri: string | undefined) {
       file: { fileId: 'file_report', name: 'Report.txt', size: TEXT.byteLength, sha: 'abc' },
       version: 'v1',
       removed: false,
+      paged: false,
       url: DOWNLOAD_URL,
       host: () => new Response(TEXT),
       downloads: [],
@@ -236,6 +258,7 @@ export async function capySaveFixture(testUri: string | undefined) {
 
   return {
     state,
+    download,
     settings,
     bridge,
     person,

@@ -25,7 +25,7 @@ type Props = {
   target: CapyTarget
   captain: string
   delivery: Delivery
-  reread: () => Promise<CapyFile | undefined>
+  refresh: () => void
   onSaved: (file: CapyFile, id: string) => void
   onClose: () => void
 }
@@ -65,19 +65,18 @@ export function CapySaveDialog(props: Props) {
             name: file.name,
             size: file.size,
             ...(file.version ? { version: file.version } : {}),
+            ...(file.mark ? { mark: file.mark } : {}),
           },
         }),
       onSuccess: (result) => props.onSaved(file, result.file.id),
-      onError: async (error) => {
-        const { code } = parseAtlasError(error)
+      onError: (error) => {
+        const { code, details } = parseAtlasError(error)
+        const fresh = (details as { file?: CapyFile } | undefined)?.file
 
-        if (code === 'capy_file_changed') {
-          const fresh = await props.reread()
-
-          if (fresh) {
-            setFile(fresh)
-            setChanged(true)
-          } else toast.error(title, t('This file is no longer available in Capy.'))
+        if (code === 'capy_file_changed' && fresh) {
+          setFile(fresh)
+          setChanged(true)
+          props.refresh()
 
           return
         }

@@ -1,6 +1,9 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { createServer } from 'node:net'
 
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Collection, ObjectId } from 'mongodb'
+
+import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 import { userSessions } from '@/lib/identity/sessions'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
@@ -9,12 +12,23 @@ import { publicFile } from '../bot-storage/file-view'
 import { createPendingFile } from '../bot-storage/files'
 import { copyFile } from '../bot-storage/copy-file'
 import { storageContext } from '../bot-storage/context'
-import { storageFiles, storageQuotas, storageSpaces } from '../bot-storage/store'
+import {
+  storageFiles,
+  storageQuotas,
+  storageSpaces,
+  storageUsage,
+} from '../bot-storage/store'
 import { trashFile, restoreFile } from '../bot-storage/trash'
-import { createFolder } from '../drive/folders'
+import { createFolder, deleteFolder, renameFolder } from '../drive/folders'
 
 import { agentAccounts, connectAgent } from './agents'
-import { capySaveFixture, CAPY_KEY, DOWNLOAD_URL, TEXT } from './personal-capy-save.fixture'
+import {
+  capySaveFixture,
+  CAPY_KEY,
+  DOWNLOAD_URL,
+  markOf,
+  TEXT,
+} from './personal-capy-save.fixture'
 
 import type { CapySaveFixture } from './personal-capy-save.fixture'
 
@@ -99,6 +113,7 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
         size: TEXT.byteLength,
         type: 'text/plain',
         version: 'v1',
+        mark: markOf('abc'),
       },
     ])
     expect(items[2]).toMatchObject({ text: '', files: [{ id: 'file_only', size: 3 }] })
@@ -439,5 +454,316 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
 
     for (const secret of ['secret-signature', 'files.fixture.invalid', CAPY_KEY, 'made-up report'])
       expect(all).not.toContain(secret)
+  })
+
+  type Person = Awaited<ReturnType<CapySaveFixture['person']>>
+
+  const refusedWith = async (answer: ReturnType<Person['save']>) => {
+    const { status, body } = await answer
+
+    return [status, body.error?.code]
+  }
+  const until = async (check: () => Promise<boolean>) => {
+    for (let i = 0; i < 200 && !(await check()); i++) await Bun.sleep(20)
+    expect(await check()).toBe(true)
+  }
+  const patient = () =>
+    fx.bridge({
+      capyDownload: { fetch: fx.download, limits: { totalMs: 30_000, idleMs: 20_000 } },
+    })
+  const gate = () => {
+    let open!: () => void
+    const wait = new Promise<void>((resolve) => {
+      open = resolve
+    })
+
+    return { wait, open }
+  }
+
+  test('refuses a connection that is not the one the app was showing', async () => {
+    const person = await fx.person()
+
+    expect(await refusedWith(person.save({ revision: 'b'.repeat(64) }))).toEqual([
+      404,
+      'capy_file_unavailable',
+    ])
+    expect(fx.state.downloads).toEqual([])
+    await nothingKept(person)
+  })
+
+  test('refuses a Captain of another project and a file from a person’s message', async () => {
+    const person = await fx.person()
+
+    for (const change of [{ projectId: 'project_other' }, { message: 'msg_user' }])
+      expect(await refusedWith(person.save(change))).toEqual([404, 'capy_file_unavailable'])
+    expect(fx.state.downloads).toEqual([])
+    await nothingKept(person)
+  })
+
+  test('finds a message that moved to the second page', async () => {
+    const person = await fx.person()
+
+    fx.state.paged = true
+    expect((await person.save()).body.existing).toBe(false)
+  })
+
+  test('takes one page cursor, never both', async () => {
+    const person = await fx.person()
+    const both = { before: 'cursor_page_two', after: 'cursor_page_two' }
+
+    expect((await person.save(both)).status).toBe(400)
+    expect(
+      (await person.request({ kind: 'capy-history', ...person.target, ...both })).status,
+    ).toBe(400)
+    await nothingKept(person)
+  })
+
+  test('asks again, with the file as it is now, when only its content changed', async () => {
+    const person = await fx.person()
+
+    fx.state.version = undefined
+    const expected = { name: 'Report.txt', size: TEXT.byteLength, mark: markOf('abc') }
+
+    fx.state.file.sha = 'other'
+    for (const seen of [expected, { ...expected, mark: undefined }]) {
+      const refused = await person.save({ expected: seen })
+
+      expect(refused.status).toBe(409)
+      expect(refused.body.error as unknown).toMatchObject({
+        code: 'capy_file_changed',
+        details: {
+          file: {
+            id: 'file_report',
+            name: 'Report.txt',
+            size: TEXT.byteLength,
+            mark: markOf('other'),
+          },
+        },
+      })
+      expect(refused.text).not.toContain('contentSha')
+    }
+    expect(fx.state.downloads).toEqual([])
+    await nothingKept(person)
+    expect((await person.save()).body.existing).toBe(false)
+  })
+
+  test('drops invisible and direction-changing characters from names', async () => {
+    const person = await fx.person()
+
+    fx.state.file.name = 'Report\u202Efdp\u200B\u2066.txt'
+    const shown = await person.request({ kind: 'capy-history', ...person.target, files: true })
+
+    expect(shown.text).toContain('"name":"Reportfdp.txt"')
+    const saved = await person.save({
+      expected: {
+        name: 'Reportfdp.txt',
+        size: TEXT.byteLength,
+        version: 'v1',
+        mark: markOf('abc'),
+      },
+    })
+
+    expect(saved.body.file.name).toBe('Reportfdp.txt')
+  })
+
+  test('never reaches a private address, even where the operator allows them', async () => {
+    const person = await fx.person()
+    const real = fx.bridge({ capyDownload: { fetch: pinnedFetch } })
+    const { outbound } = config.byos
+    const allowed = outbound.allowPrivateHosts
+    let connections = 0
+    const server = createServer((socket) => {
+      connections++
+      socket.destroy()
+    })
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as { port: number }
+
+    outbound.allowPrivateHosts = true
+    try {
+      for (const url of [`https://127.0.0.1:${port}/x`, `https://localhost:${port}/x`]) {
+        fx.state.url = url
+        expect(await refusedWith(person.save({}, real))).toEqual([502, 'capy_file_incomplete'])
+      }
+    } finally {
+      outbound.allowPrivateHosts = allowed
+      server.close()
+    }
+    expect(connections).toBe(0)
+    await nothingKept(person)
+  })
+
+  const access = async (person: Person) => {
+    const space = (await storageSpaces().findOne({ kind: 'personal', ref: person.userId }))!
+
+    return { space, userId: person.userId, folder: (path: string) => path }
+  }
+
+  const inFolder = async () => {
+    const person = await fx.person()
+    const first = (await person.save()).body.file.id
+
+    await storageFiles().deleteMany({ _id: first })
+    await storageUsage().deleteMany({ _id: person.userId })
+    const { space } = await access(person)
+
+    await createFolder(space, 'Reports')
+
+    return person
+  }
+
+  test('a folder deleted during the download does not come back', async () => {
+    const person = await inFolder()
+
+    fx.state.host = async () => {
+      await deleteFolder(
+        storageContext(fx.settings),
+        (await access(person)) as never,
+        'Reports',
+      )
+
+      return new Response(TEXT)
+    }
+    expect(await refusedWith(person.save({ folder: 'Reports' }))).toEqual([
+      404,
+      'capy_folder_unavailable',
+    ])
+    expect(await person.files()).toEqual([])
+    expect((await access(person)).space.folders ?? []).not.toContain('Reports')
+    await nothingKept(person)
+  })
+
+  test('a folder renamed during the download takes the copy with it', async () => {
+    const person = await inFolder()
+
+    fx.state.host = async () => {
+      await renameFolder((await access(person)) as never, 'Reports', 'Sales')
+
+      return new Response(TEXT)
+    }
+    expect((await person.save({ folder: 'Reports' })).body.file.folder).toBe('Sales')
+  })
+
+  test('a copy restored while it was being read keeps being the copy', async () => {
+    const person = await fx.person()
+    const first = (await person.save()).body.file.id
+    const real = Collection.prototype.findOne
+    let stale = true
+    const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+      this: Collection,
+      ...args: unknown[]
+    ) {
+      const found = await (real as (...all: unknown[]) => Promise<unknown>).apply(this, args)
+
+      if (!stale || !found || !('origin.delivery' in (args[0] as object))) return found as never
+      stale = false
+
+      return { ...(found as object), trashedAt: new Date() } as never
+    } as never)
+
+    try {
+      expect((await person.save()).body).toMatchObject({ existing: true, file: { id: first } })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(stale).toBe(false)
+    expect(await person.files()).toHaveLength(1)
+  })
+
+  test('tells a waiting request nothing once its connection is gone', async () => {
+    const person = await fx.person()
+    const first = (await person.save()).body.file.id
+    const claim = (state: 'uploading' | 'ready') =>
+      storageFiles().updateOne({ _id: first }, { $set: { state, updatedAt: new Date() } })
+
+    await claim('uploading')
+    const waiting = person.save()
+
+    await Bun.sleep(600)
+    await agentAccounts().deleteMany({ userId: person.userId })
+    await claim('ready')
+    expect(await refusedWith(waiting)).toEqual([404, 'capy_file_unavailable'])
+  })
+
+  test('a running save keeps saying it is alive', async () => {
+    const person = await fx.person()
+    const held = gate()
+
+    fx.state.host = async () => {
+      await held.wait
+
+      return new Response(TEXT)
+    }
+    const saving = person.save({}, patient())
+
+    await until(async () => (await person.files()).length === 1)
+    const [before] = await person.files()
+
+    await Bun.sleep(3400)
+    const [after] = await person.files()
+
+    held.open()
+    expect(after!.updatedAt.getTime()).toBeGreaterThan(before!.updatedAt.getTime())
+    expect((await saving).body.existing).toBe(false)
+  }, 15_000)
+
+  for (const when of ['before the bytes start', 'in the middle of the bytes'] as const)
+    test(`a live save taken over ${when} publishes nothing and keeps no room`, async () => {
+      const person = await fx.person()
+      const held = gate()
+
+      fx.state.host = async () => {
+        if (when === 'before the bytes start') {
+          await held.wait
+
+          return new Response(TEXT)
+        }
+        let part = 0
+
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              if (part === 0) controller.enqueue(TEXT.slice(0, 10))
+              else {
+                await held.wait
+                controller.enqueue(TEXT.slice(10))
+                controller.close()
+              }
+              part++
+            },
+          }),
+        )
+      }
+      const slow = person.save({}, patient())
+      const state = when === 'before the bytes start' ? 'pending' : 'uploading'
+
+      await until(async () => (await person.files())[0]?.state === state)
+      const [silent] = await person.files()
+
+      await storageFiles().updateOne({ _id: silent!._id }, { $set: { updatedAt: new Date(0) } })
+      fx.state.host = () => new Response(TEXT)
+      const taken = await person.save()
+
+      held.open()
+      expect(taken.body.existing).toBe(false)
+      expect(await refusedWith(slow)).toEqual([502, 'capy_file_incomplete'])
+      expect((await person.files()).map((file) => [file._id, file.state])).toEqual([
+        [taken.body.file.id, 'ready'],
+      ])
+      expect(await person.usage()).toEqual({ bytes: TEXT.byteLength, reserved: 0 })
+    })
+
+  test('a save the clean-up claimed first asks to try again', async () => {
+    const person = await fx.person()
+
+    fx.state.host = async () => {
+      await storageFiles().updateMany({ teamId: person.teamId }, { $set: { state: 'discarding' } })
+
+      return new Response(TEXT)
+    }
+    expect(await refusedWith(person.save())).toEqual([502, 'capy_file_incomplete'])
+    expect(await person.files()).toEqual([])
+    await nothingKept(person)
   })
 })

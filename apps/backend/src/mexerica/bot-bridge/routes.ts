@@ -90,8 +90,11 @@ export function createBotBridge({
     c.header('Cache-Control', 'no-store')
     const message = error instanceof BellSetupError ? error.message : 'Operação indisponível.'
 
-    if (error instanceof CapyFileError)
-      return c.json({ error: { code: error.code, message: error.message } }, error.status)
+    if (error instanceof CapyFileError) {
+      const { code, details, status } = error
+
+      return c.json({ error: { code, message: error.message, details } }, status)
+    }
     if (error instanceof BellSetupError || (error instanceof AppError && error.status < 500))
       return c.json({ error: { code: error.code, message } }, error.status)
 

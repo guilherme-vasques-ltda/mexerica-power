@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
 import { capyId } from './personal-capy-schema'
+import { hash } from './store'
 
 import type { capyView } from './personal-capy-view'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -17,7 +18,9 @@ export class CapyFileError extends AppError {}
 const refusal = (status: ContentfulStatusCode, code: string, message: string) => () =>
   new CapyFileError(status, code, message)
 
-export const fileChanged = refusal(409, 'capy_file_changed', 'This file changed in Capy.')
+/** Carries the file as it is now, so the app asks again without reading the conversation. */
+export const fileChanged = (file: object) =>
+  new CapyFileError(409, 'capy_file_changed', 'This file changed in Capy.', { file })
 export const fileUnavailable = refusal(404, 'capy_file_unavailable', 'This file is not available.')
 export const fileTooLarge = refusal(413, 'storage_file_too_large', 'This file is too large')
 export const noRoom = refusal(507, 'storage_quota_exceeded', 'There is no room left for this file')
@@ -81,6 +84,8 @@ export function messageFiles(
           size,
           type: display(mediaType, 127),
           ...(version ? { version } : {}),
+          // Tells two contents apart without saying anything about Capy's hash.
+          ...(contentSha ? { mark: hash(contentSha) } : {}),
           contentSha,
         },
       ]

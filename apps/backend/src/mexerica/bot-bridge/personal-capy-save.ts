@@ -21,6 +21,7 @@ import {
   incompleteDownload,
   messageFiles,
   placeOffline,
+  shownFile,
 } from './personal-capy-files'
 import { findCapyMessage, requireCapyTarget } from './personal-capy-target'
 import { capyView } from './personal-capy-view'
@@ -124,9 +125,10 @@ export async function saveCapyFile(
   if (
     file.name !== op.expected.name ||
     file.size !== op.expected.size ||
-    file.version !== op.expected.version
+    file.version !== op.expected.version ||
+    file.mark !== op.expected.mark
   )
-    throw fileChanged()
+    throw fileChanged(shownFile(file))
   const settings = files.settings()
   const ctx = openStorage(files, settings)
 
@@ -162,8 +164,12 @@ export async function saveCapyFile(
         throw incompleteDownload()
       })
     },
-    async () => {
+    async (pendingId) => {
       if (delivery((await readOrigin()).file) !== kept) throw fileUnavailable()
+      // A folder deleted meanwhile must not come back; a renamed one took the pending file along.
+      const pending = await storageFiles().findOne({ _id: pendingId })
+
+      if (pending) await requireFolder(space, pending.folder)
     },
   )
 
@@ -192,7 +198,14 @@ async function ownDrive({ teamId, userId }: Scope, folder: string): Promise<Stor
     payerUserId: actor.userId,
   })
 
-  if (!folder) return space
+  await requireFolder(space, folder)
+
+  return space
+}
+
+/** A folder is there while the person made it or something kept is in it. */
+async function requireFolder(space: StorageSpace, folder: string) {
+  if (!folder) return
   const inside = folderSubtree(folder)
   const found = await Promise.all([
     storageSpaces().findOne({ _id: space._id, folders: inside }, { projection: { _id: 1 } }),
@@ -209,6 +222,4 @@ async function ownDrive({ teamId, userId }: Scope, folder: string): Promise<Stor
   ])
 
   if (!found.some(Boolean)) throw folderGone()
-
-  return space
 }

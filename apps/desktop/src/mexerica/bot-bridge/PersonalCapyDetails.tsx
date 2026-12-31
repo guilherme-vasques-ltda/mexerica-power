@@ -48,8 +48,7 @@ export function CapyHistory({
     scope,
     target,
     captain: name,
-    items: data?.items,
-    reread: async () => (await history.refetch()).data?.items,
+    refresh: () => void history.refetch(),
   })
 
   return (

@@ -28,7 +28,7 @@ export type CapySaveFile = {
   message: string
   file: string
   folder: string
-  expected: { name: string; size: number; version?: string }
+  expected: { name: string; size: number; version?: string; mark?: string }
 }
 
 export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp {
@@ -71,7 +71,7 @@ export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp
       return { kind: op.kind, ...target(), ...page(), ...(op.files === true && { files: true }) }
     case 'capy-save-file': {
       const seen = (op.expected ?? {}) as Partial<CapySaveFile['expected']>
-      const { name, size, version } = seen
+      const { name, size, version, mark } = seen
 
       if (
         typeof name !== 'string' ||
@@ -90,7 +90,12 @@ export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp
         message: remoteId(op.message),
         file: remoteId(op.file),
         folder: op.folder,
-        expected: { name, size: size!, ...(version === undefined ? {} : { version }) },
+        expected: {
+          name,
+          size: size!,
+          ...(version === undefined ? {} : { version }),
+          ...(mark === undefined ? {} : { mark: match(mark, /^[a-f0-9]{64}$/u) }),
+        },
       }
     }
     case 'capy-crew':

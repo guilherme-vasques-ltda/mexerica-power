@@ -51,7 +51,7 @@ export async function openDownload(
 
   try {
     if (new URL(address).protocol !== 'https:') throw new Error('Not https')
-    const response = await within(fetch(address, { signal: stop.signal }))
+    const response = await within(fetch(address, { signal: stop.signal, publicOnly: true }))
 
     if (response.status !== 200 || !response.body) {
       void response.body?.cancel().catch(() => undefined)

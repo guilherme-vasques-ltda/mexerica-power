@@ -129,6 +129,10 @@ export const operation = z.discriminatedUnion('kind', [
           name: z.string().max(255),
           size: z.number().int().min(0),
           version: z.string().max(100).optional(),
+          mark: z
+            .string()
+            .regex(/^[a-f0-9]{64}$/u)
+            .optional(),
         })
         .strict(),
     })

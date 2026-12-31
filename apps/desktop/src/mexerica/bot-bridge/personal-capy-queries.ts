@@ -34,7 +34,15 @@ export type Captain = {
   /** Absent for a preset face and on an older server: draw the Capy mark. */
   face?: { emoji: string; background?: string }
 }
-export type CapyFile = { id: string; name: string; size: number; type: string; version?: string }
+export type CapyFile = {
+  id: string
+  name: string
+  size: number
+  type: string
+  version?: string
+  /** Changes with the content, where Capy says enough to tell. */
+  mark?: string
+}
 export type CapyFilePage = { before?: string; after?: string }
 export type Catalog =
   | { connected: false }

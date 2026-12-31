@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+
+import { request } from '../drive/client'
+import { parseFile } from '../files/contract'
 
 import { driveLinkFilterForFile, openDriveFile } from './capy-drive'
 import { CapySaveDialog } from './PersonalCapySaveDialog'
@@ -12,21 +15,29 @@ export type Delivery = { message: Message; file: CapyFile; page: CapyFilePage }
 /** What this window already saved: only the Drive id, for one person, delivery and details. */
 const saved = new Map<string, string>()
 
+/** True only when the Drive itself says so: no answer at all is not "gone". */
+async function copyGone(teamId: string, id: string) {
+  try {
+    const op = { kind: 'fileInfo', target: { scope: 'personal' }, id } as const
+
+    return Boolean(parseFile(await request(teamId, op))?.trashedAt)
+  } catch (error) {
+    return (error as { status?: number }).status === 404
+  }
+}
+
 type Props = {
   scope: Scope
   target: CapyTarget
   captain: string
-  items: Message[] | undefined
-  /** Reads the conversation again, to show a file that changed. */
-  reread: () => Promise<Message[] | undefined>
+  /** Reads the conversation again, so its rows show a file that changed. */
+  refresh: () => void
 }
 
-const fileIn = (items: Message[] | undefined, message: string, file: string) =>
-  items?.find((item) => item.id === message)?.files?.find((item) => item.id === file)
-
-export function useSavingCapyFile({ scope, target, captain, reread }: Props) {
+export function useSavingCapyFile({ scope, target, captain, refresh }: Props) {
   const [open, setOpen] = useState<Delivery>()
   const [, setSavedCount] = useState(0)
+  const checking = useRef(false)
   const key = ({ message, file }: Pick<Delivery, 'message' | 'file'>) =>
     JSON.stringify([
       scope.userId,
@@ -38,15 +49,25 @@ export function useSavingCapyFile({ scope, target, captain, reread }: Props) {
       file.name,
       file.size,
       file.version,
+      file.mark,
     ])
 
   return {
     savedId: (delivery: Delivery) => saved.get(key(delivery)),
-    open: (delivery: Delivery) => {
-      const id = saved.get(key(delivery))
+    open: async (delivery: Delivery) => {
+      const at = key(delivery)
+      const id = saved.get(at)
 
-      if (id) openDriveFile(scope.teamId, driveLinkFilterForFile(scope.userId, id))
-      else setOpen(delivery)
+      if (!id) return setOpen(delivery)
+      if (checking.current) return
+      checking.current = true
+      const gone = await copyGone(scope.teamId, id)
+
+      checking.current = false
+      if (!gone) return openDriveFile(scope.teamId, driveLinkFilterForFile(scope.userId, id))
+      saved.delete(at)
+      setSavedCount((count) => count + 1)
+      setOpen(delivery)
     },
     dialog: open && (
       <CapySaveDialog
@@ -54,7 +75,7 @@ export function useSavingCapyFile({ scope, target, captain, reread }: Props) {
         target={target}
         captain={captain}
         delivery={open}
-        reread={async () => fileIn(await reread(), open.message.id, open.file.id)}
+        refresh={refresh}
         onSaved={(file, id) => {
           saved.set(key({ message: open.message, file }), id)
           if (saved.size > 256) saved.delete(saved.keys().next().value!)

@@ -4,6 +4,7 @@ import { MongoServerError } from 'mongodb'
 import { AppError } from '@/lib/errors'
 
 import { createPendingFile, now, providerFor, receiveFile } from '../bot-storage/files'
+import { LocalDiskProvider } from '../bot-storage/providers/local'
 import { discardUpload } from '../bot-storage/quota'
 import { storageFiles } from '../bot-storage/store'
 
@@ -29,8 +30,12 @@ const byDelivery = (space: StorageSpace, delivery: string) => ({
   'origin.delivery': delivery,
 })
 
+/** Only while still in the trash or on its way out: one just restored keeps its claim. */
 const release = (file: StorageFile) =>
-  storageFiles().updateOne({ _id: file._id }, { $unset: { 'origin.delivery': '' } })
+  storageFiles().updateOne(
+    { _id: file._id, $or: [{ trashedAt: { $exists: true } }, { state: 'discarding' }] },
+    { $unset: { 'origin.delivery': '' } },
+  )
 
 /** Gives back an upload that will never be ready: its name for this delivery and its room. */
 async function dropAttempt(ctx: BotStorageContext, fileId: string) {
@@ -42,8 +47,14 @@ async function dropAttempt(ctx: BotStorageContext, fileId: string) {
 
   if (left?.state === 'pending') await discardUpload(left, { state: 'pending' })
   // Bytes that may still land stay for the clean-up; what is known to be in goes now.
-  if (left?.state !== 'discarding' || left.sending) return
-  await (await providerFor(ctx, left.location)).remove(left.objectKey)
+  if (left?.state !== 'discarding') return
+  const provider = await providerFor(ctx, left.location)
+
+  // This writer is done. On the server's disk the fence shuts out anything it had left to land,
+  // and works where a clean-up already fenced the file. Elsewhere, only unsent bytes are known.
+  if (provider instanceof LocalDiskProvider) await provider.removeFenced(left.objectKey)
+  else if (left.sending) return
+  else await provider.remove(left.objectKey)
   await discardUpload(left, { state: 'discarding' })
 }
 
@@ -68,6 +79,8 @@ const refused = (error: unknown): AppError | undefined => {
   if (code === 'storage_file_too_large') return fileTooLarge()
   if (code === 'storage_quota_exceeded') return noRoom()
   if (code === 'storage_size_mismatch') return incompleteDownload()
+  // Another request took this attempt's place while it was silent.
+  if (code === 'storage_upload_used') return incompleteDownload()
 
   return undefined
 }
@@ -76,7 +89,7 @@ async function fill(
   ctx: BotStorageContext,
   pending: StorageFile,
   open: () => Promise<Download>,
-  confirm: () => Promise<void>,
+  confirm: (pendingId: string) => Promise<void>,
 ) {
   const beat = setInterval(() => {
     void storageFiles()
@@ -91,12 +104,17 @@ async function fill(
   try {
     download = await open()
 
-    return await receiveFile(ctx, pending._id, download.body, confirm)
+    return await receiveFile(ctx, pending._id, download.body, () => confirm(pending._id))
   } catch (error) {
+    // A request that took this one's place also took its claim on the delivery.
+    const claim = { _id: pending._id, 'origin.delivery': { $exists: true } }
+    const takenOver = !(await storageFiles().findOne(claim))
+
     await dropAttempt(ctx, pending._id).catch(() => undefined)
     if (download?.failed()) throw incompleteDownload()
     // Our own refusals, the session's and the origin's keep their words.
     if (error instanceof AppError) throw error
+    if (takenOver) throw incompleteDownload()
     throw refused(error) ?? (download ? placeOffline() : error)
   } finally {
     clearInterval(beat)
@@ -109,7 +127,7 @@ export async function keptCopy(
   space: StorageSpace,
   input: Input,
   open: () => Promise<Download>,
-  confirm: () => Promise<void>,
+  confirm: (pendingId: string) => Promise<void>,
 ): Promise<{ file: StorageFile; existing: boolean }> {
   const delivery = input.origin.delivery!
   const deadline = Date.now() + WAIT_MS
