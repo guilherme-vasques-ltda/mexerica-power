@@ -19,6 +19,9 @@ export const delivering = new Map<string, { triggerId: ObjectId; fireId: string 
 /** What a claimed window keeps its deliveries under; nothing while this is off. */
 export const keepUnder = (fireId: string) => (config.mexericaOwedWakes.enabled ? fireId : undefined)
 
+/** A slow database does not hold the sender's answer; a write that lands later is swept away. */
+const KEEP_WITHIN_MS = 500
+
 /** Never holds the delivery back: without it, only a server dying right now would lose it. */
 export async function keepDelivery(
   trigger: AgentTrigger,
@@ -27,8 +30,8 @@ export async function keepDelivery(
   fireId: string,
 ): Promise<void> {
   if (!config.mexericaOwedWakes.enabled) return
-  try {
-    await agentTriggers().updateOne(
+  const written = agentTriggers()
+    .updateOne(
       { _id: trigger._id, 'keptDeliveries.fireId': { $ne: fireId } },
       {
         $push: {
@@ -36,9 +39,11 @@ export async function keepDelivery(
         },
       },
     )
-  } catch (error) {
-    logError('webhook.keep_failed', error, { trigger_id: String(trigger._id) })
-  }
+    .catch((error: unknown) => {
+      logError('webhook.keep_failed', error, { trigger_id: String(trigger._id) })
+    })
+
+  await Promise.race([written, Bun.sleep(KEEP_WITHIN_MS)])
 }
 
 export const forgetKept = (triggerId: ObjectId, fireId: string) =>
