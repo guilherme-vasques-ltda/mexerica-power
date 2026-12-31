@@ -39,9 +39,13 @@ export async function openApp(
   account: Account,
 ): Promise<Open> {
   const log = openSync(join(out, `app-${account.name}.log`), 'a')
+  // The signed-in account is also kept in the home folder, for the CLI.
+  const home = join(account.root, 'home')
   const child = spawn(executable, [`--remote-debugging-port=${String(account.port)}`], {
     env: {
       ...process.env,
+      HOME: home,
+      USERPROFILE: home,
       NUPHOS_E2E: '1',
       MEXERICA_SMOKE_HOME: account.root,
       MEXERICA_API_URL: server,
@@ -65,16 +69,21 @@ export async function openApp(
   return { ...account, page, browser, child }
 }
 
-/** Closes the window as its X does, so the app may still ask about what was not saved. */
-export async function close(app: Open) {
+/** Asks the app to close as a person does, then ends it. Whether it closed when asked. */
+export async function close(app: Open): Promise<boolean> {
   const gone = new Promise<void>((done) => app.child.once('exit', () => done()))
 
-  await app.browser
+  // Never answered when a page keeps the app open.
+  void app.browser
     .newBrowserCDPSession()
     .then((session) => session.send('Browser.close'))
     .catch(() => {})
   await Promise.race([gone, sleep(20_000)])
-  if (app.child.exitCode === null) app.child.kill()
+  const closed = app.child.exitCode !== null
+
+  if (!closed) app.child.kill()
   await app.browser.close().catch(() => {})
   await sleep(3000)
+
+  return closed
 }

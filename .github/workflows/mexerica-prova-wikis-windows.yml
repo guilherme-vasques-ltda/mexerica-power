@@ -60,7 +60,7 @@ jobs:
             "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED/cloudflared-linux-amd64"
           echo "$CLOUDFLARED_SHA256  $RUNNER_TEMP/cloudflared" | sha256sum --check --strict
           chmod +x "$RUNNER_TEMP/cloudflared"
-          "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --url http://127.0.0.1:39500 > "$RUNNER_TEMP/tunel.log" 2>&1 &
+          "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --url http://127.0.0.1:19500 > "$RUNNER_TEMP/tunel.log" 2>&1 &
           for _ in $(seq 60); do
             endereco=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/tunel.log" | head -1 || true)
             [ -n "$endereco" ] && break

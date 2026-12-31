@@ -11,7 +11,8 @@ import { startStorage } from './storage.ts'
 
 import type { IncomingMessage } from 'node:http'
 
-const FRONT = Number(process.env.PORTA ?? 39500)
+// Below the ephemeral range, where an outbound connection could hold it (processes.ts).
+const FRONT = 19500
 const BACKEND = resolve(import.meta.dirname, '../../apps/backend')
 const [mongoPort, port, storagePort] = await freePorts(3)
 const mongoUri = startMongo(mongoPort)
