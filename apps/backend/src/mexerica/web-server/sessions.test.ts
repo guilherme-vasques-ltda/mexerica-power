@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { digest, seal, unseal } from './seal'
-import { ABSOLUTE_MS, IDLE_MS, createSessions } from './sessions'
+import { ABSOLUTE_MS, IDLE_MS, KEEP_MS, createSessions } from './sessions'
 import { createStore, StoreUnavailable } from './store'
 import { limitedRedisUser, REDIS_URL, webKeys } from './test-support'
 
@@ -92,15 +92,62 @@ describe.skipIf(!REDIS_URL)('the session in Redis', () => {
     expect(ended).toHaveLength(1)
   })
 
-  test('is gone from Redis by itself after 7 days, use or not', async () => {
+  test('still ends in the API a session whose cookie comes back on the 8th day', async () => {
+    const id = await sessions().start(TOKEN)
+    const left = await user.admin.pttl(`mexerica:web:session:${digest(id)}`)
+
+    // The key outlives the session, or there would be no token left to end.
+    expect(left).toBeGreaterThan(KEEP_MS - 60_000)
+    expect(KEEP_MS).toBeGreaterThan(8 * 24 * 60 * 60_000)
+    now += 8 * 24 * 60 * 60_000
+    expect(await sessions().use(id)).toBeNull()
+    expect(ended).toEqual([`DELETE /auth/sessions/current Bearer ${TOKEN}`])
+  })
+
+  test('writes the last use at most once a minute', async () => {
     const id = await sessions().start(TOKEN)
     const key = `mexerica:web:session:${digest(id)}`
+    const first = await user.admin.get(key)
 
+    now += 59_000
     await sessions().use(id)
-    const left = await user.admin.pttl(key)
+    expect(await user.admin.get(key)).toBe(first)
+    now += 2000
+    await sessions().use(id)
+    expect(await user.admin.get(key)).not.toBe(first)
+  })
 
-    expect(left).toBeGreaterThan(ABSOLUTE_MS - 60_000)
-    expect(left).toBeLessThanOrEqual(ABSOLUTE_MS)
+  test('keeps the session when the token cannot be held for ending', async () => {
+    const id = await sessions().start(TOKEN)
+
+    await user.admin.call('ACL', 'SETUSER', 'web-sessions-test', '-hset')
+    try {
+      await expect(sessions().end(id)).rejects.toBeInstanceOf(StoreUnavailable)
+    } finally {
+      await user.admin.call('ACL', 'SETUSER', 'web-sessions-test', '+hset')
+    }
+    expect(await sessions().use(id)).toBe(TOKEN)
+  })
+
+  test('still holds the token when the session cannot be removed', async () => {
+    const id = await sessions().start(TOKEN)
+
+    await user.admin.call('ACL', 'SETUSER', 'web-sessions-test', '-del')
+    try {
+      await expect(sessions().end(id)).rejects.toBeInstanceOf(StoreUnavailable)
+    } finally {
+      await user.admin.call('ACL', 'SETUSER', 'web-sessions-test', '+del')
+    }
+    await sessions().retryPending()
+    expect(ended).toEqual([`DELETE /auth/sessions/current Bearer ${TOKEN}`])
+  })
+
+  test('takes two sign-outs at the same moment', async () => {
+    const id = await sessions().start(TOKEN)
+
+    await Promise.all([sessions().end(id), sessions().end(id)])
+    expect(ended.length).toBeGreaterThan(0)
+    expect(await webKeys(user.admin)).toEqual({})
   })
 
   test('leaves the page at once with the API down, and ends it there later', async () => {
@@ -155,6 +202,7 @@ describe.skipIf(!REDIS_URL)('the session in Redis', () => {
     await user.admin.call('ACL', 'SETUSER', 'web-sessions-test', '-set')
     try {
       await expect(sessions().start(TOKEN)).rejects.toBeInstanceOf(StoreUnavailable)
+      now += 61_000
       await expect(sessions().use(id)).rejects.toBeInstanceOf(StoreUnavailable)
     } finally {
       await user.admin.call('ACL', 'SETUSER', 'web-sessions-test', '+set')

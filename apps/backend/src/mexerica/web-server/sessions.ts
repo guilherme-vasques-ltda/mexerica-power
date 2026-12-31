@@ -6,6 +6,11 @@ import type { Store } from './store'
 export const SESSION_COOKIE = '__Host-mexerica'
 export const IDLE_MS = 12 * 60 * 60_000
 export const ABSOLUTE_MS = 7 * 24 * 60 * 60_000
+/** How long the key and the cookie live: the API's own idle limit, so that a browser that comes
+ * back after its session ran out still brings the number that ends it there. */
+export const KEEP_MS = 14 * 24 * 60 * 60_000
+/** The last use is written at most this often; a page asks more than once a second. */
+const TOUCH_MS = 60_000
 /** A session of the API lasts at most this long, so nothing older is left to end. */
 const API_SESSION_MS = 30 * 24 * 60 * 60_000
 
@@ -28,16 +33,14 @@ export function createSessions(store: Store, apiUrl: string, now: () => number =
     }
   }
 
-  async function revoke(token: string) {
-    // Written first, so a stop in the middle still ends it later.
-    await store.hold(token, now())
-    if (await endInApi(token)) await store.release(digest(token))
-  }
-
+  /** Held first: with Redis or the API out in the middle, the token is not lost. */
   async function end(id: string) {
-    const stored = await store.take<Stored>('session', id)
+    const stored = await store.read<Stored>('session', id)
 
-    if (stored) await revoke(stored.token)
+    if (!stored) return
+    await store.hold(stored.token, now())
+    await store.drop('session', id)
+    if (await endInApi(stored.token)) await store.release(digest(stored.token))
   }
 
   return {
@@ -45,9 +48,7 @@ export function createSessions(store: Store, apiUrl: string, now: () => number =
       const id = newId()
       const at = now()
 
-      // The key lives the whole 7 days, so a session idle for too long can still be ended in the
-      // API when its cookie comes back.
-      await store.put('session', id, { token, startedAt: at, usedAt: at }, ABSOLUTE_MS)
+      await store.put('session', id, { token, startedAt: at, usedAt: at }, KEEP_MS)
 
       return id
     },
@@ -63,7 +64,8 @@ export function createSessions(store: Store, apiUrl: string, now: () => number =
 
         return null
       }
-      await store.replace('session', id, { ...stored, usedAt: at })
+      if (at - stored.usedAt >= TOUCH_MS)
+        await store.replace('session', id, { ...stored, usedAt: at })
 
       return stored.token
     },
