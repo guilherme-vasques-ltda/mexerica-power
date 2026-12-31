@@ -1,4 +1,5 @@
 // What the check of outside text keeps, for the registry (MEP-1744). No text and no key.
+import { eraseAccountDestinations } from '../destinations/store'
 import { eraseAccountOutsideCheck } from '../outside-check/store'
 import { suspectTurns } from '../outside-check/suspect-turn'
 
@@ -21,5 +22,13 @@ export const OUTSIDE_CHECK_DATA: TeamDataEntry[] = [
     why: 'A mark that is over once the owner writes again',
     eraseTeam: (teamId) => suspectTurns().deleteMany({ teamId: sameTeam(teamId) }),
     expiresWithin: '36 hours',
+  },
+  {
+    collection: 'mexerica_outside_destinations',
+    holds:
+      'Which addresses the Agents of each person read in outside text, as a hash with the names beside them, and the ones the person approved',
+    exported: false,
+    why: "A person's own approvals, not team data",
+    eraseAccount: eraseAccountDestinations,
   },
 ]

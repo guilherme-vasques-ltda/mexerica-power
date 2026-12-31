@@ -14685,6 +14685,7 @@
   "{count} wait for you": "{count} menunggu Anda",
   "{count} waiting": "{count} menunggu",
   "{count} waiting for you": "{count} menunggu Anda",
+  "{count} waiting|step": "{count} menunggu",
   "{count} waits for you": "{count} menunggu Anda",
   "{count} with errors": "{count} gagal",
   "{count}d from now": "{count}h lagi",
