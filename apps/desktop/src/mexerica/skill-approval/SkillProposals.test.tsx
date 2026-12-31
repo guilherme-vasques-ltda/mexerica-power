@@ -15,10 +15,10 @@ const browser: Record<string, unknown> = {
 
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+// The window only dispatches its own events.
+browser.Event = dom.Event
 for (const [key, value] of Object.entries(browser))
-  Object.defineProperty(globalThis, 'Event', { configurable: true, value: dom.Event })
-Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
-Object.defineProperty(globalThis, 'Event', { configurable: true, value: dom.Event })
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const opened: string[] = []
 
