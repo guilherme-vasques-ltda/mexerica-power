@@ -99,7 +99,7 @@ In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture 
 
 On Desktop, **New tab** shows favorites and up to six recent destinations. Search also finds tools in collapsed sections. Type a web address to open it in the browser. Hold Ctrl or ⌘ while clicking a destination or pressing Enter to request another tab. Look under **Advanced** for terminals, monitoring and the session computer when available.
 
-The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
+The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close. Dragging a tab shows where it will land. The order changes only when you release the pointer on another tab. Escape, leaving the window, hiding the document, or a cancelled pointer puts the tabs back without saving.
 
 To see two conversations side by side, drag one from the sidebar to an edge of the conversation area. Drop it in the middle of a pane to open it there. If it is already open in another pane, the hint says the two conversations will swap places before you let go, the same as when you drag a pane by the handle at its top. In presentation mode the hint does not show their names. Press Esc while dragging to cancel. This needs an updated Desktop app. An older one swaps them but says **Open here**.
 

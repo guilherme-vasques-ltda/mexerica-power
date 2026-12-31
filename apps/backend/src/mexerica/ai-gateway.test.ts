@@ -594,6 +594,53 @@ describe('IA do Mexerica gateway', () => {
     expect(sent).toHaveLength(0)
   })
 
+  test('keeps a memory route out of every chat', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = { id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' }
+    const routes = app({
+      upstream,
+      settings: settings({ routes: [memory, { id: 'mexerica', route: 'dynamic/mexerica' }] }),
+    })
+    const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })
+    const caps = await routes.request('/mexerica-ai/capabilities', auth('alice-session'))
+    const models = await routes.request('/mexerica-ai/v1/models', auth('alice-turn'))
+
+    expect(await caps.json()).toEqual({ mexericaAi: { version: 1, models: ['mexerica'] } })
+    expect(await models.json()).toMatchObject({ data: [{ id: 'mexerica' }] })
+    expect((await routes.request(request(ask({ model: 'memoria' })))).status).toBe(400)
+    expect(sent).toHaveLength(0)
+
+    const alone = app({ upstream, settings: settings({ routes: [memory] }) })
+    const none = await alone.request('/mexerica-ai/capabilities', auth('alice-session'))
+
+    expect(await none.json()).toEqual({})
+  })
+
+  test('sends a memory search once, only to providers that do not keep it', async () => {
+    const bodies: unknown[] = []
+    const send = (route: string) =>
+      forwardChatCompletion({
+        settings: settings({ routes: [{ id: 'memoria', route }] }),
+        store: memoryStore().store,
+        caller: { userId: alice.id, teamId: null, plan: 'power' },
+        body: ask({ model: 'memoria' }),
+        zeroRetention: true,
+        retry: { delaysMs: [] },
+        fetch: ((_url: string, init: RequestInit) => {
+          bodies.push(JSON.parse(init.body as string))
+
+          return Promise.reject(Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }))
+        }) as unknown as typeof fetch,
+      })
+
+    expect((await send('openrouter/meta/muse-ember-1.1')).status).toBe(502)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]).toMatchObject({ provider: { zdr: true } })
+    await send('anthropic/claude-test')
+    expect(bodies).toHaveLength(2)
+    expect(bodies[1]).not.toHaveProperty('provider')
+  })
+
   test('with the flag off, announces nothing and serves nothing', async () => {
     const { sent, upstream } = gateway(completion)
     const routes = app({ upstream, settings: settings({ enabled: false }) })
@@ -1841,7 +1888,12 @@ describe('IA do Mexerica pre-stream retry', () => {
       expect(record).toHaveBeenCalledTimes(1)
       expect(meter).toHaveBeenCalledTimes(1)
       expect(usage).toHaveLength(1)
-      expect(usage[0]).toMatchObject({ status: 200, totalTokens: 15, usageKnown: true, retries: 2 })
+      expect(usage[0]).toMatchObject({
+        status: 200,
+        totalTokens: 15,
+        usageKnown: true,
+        retries: 2,
+      })
       const retryLogs = log.mock.calls.filter(([, event]) => event === 'mexerica_ai.gateway_retry')
 
       expect(retryLogs).toEqual([
