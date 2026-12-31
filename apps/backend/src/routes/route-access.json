@@ -2073,6 +2073,7 @@
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/write": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/read": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user",
+  "GET /teams/:teamId/mexerica-projects/confirmation-waits/:sessionId": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/workflows": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/workflows/stopped-automations": "member",

@@ -34,6 +34,7 @@ import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
+import { FollowConfirmationSlot } from '../../../mexerica/follow-confirmation/FollowConfirmationSlot'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
@@ -567,6 +568,18 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     />
                   </>
                 )}
+                {teamId &&
+                  c.visible &&
+                  c.showingConversationPage &&
+                  !shown.foreign &&
+                  !shown.readOnly &&
+                  serverHasConversation(shown) && (
+                    <FollowConfirmationSlot
+                      teamId={teamId}
+                      sessionId={shown.sessionId}
+                      streaming={shown.streaming}
+                    />
+                  )}
                 <MexericaLiveCall tab={shown} panel={c} teamId={teamId} />
                 <TurnPauseSlot
                   streamId={shown.streamId}

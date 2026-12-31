@@ -52,6 +52,8 @@ export type WorkflowRun = {
   openSlot?: number
   input?: string
   confirmationRequest?: string
+  /** Where the creator acts for this request; only they read it. */
+  confirmationLink?: string
   confirmationReceipts?: ConfirmationReceipt[]
   confirmationDeadlineNotices?: ConfirmationDeadlineNotice[]
   /** Set only while the run waits for a person because its agent step failed. */
