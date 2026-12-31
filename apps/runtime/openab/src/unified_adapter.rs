@@ -412,6 +412,7 @@ done
     /// nobody has reattached by the time the turn ends.
     #[tokio::test]
     async fn an_admitted_prompt_with_no_client_reaches_the_agent_and_leaves_an_outcome() {
+        let _alone = crate::tests::SAVED_SESSIONS.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let (script, received) = (dir.path().join("agent.sh"), dir.path().join("received"));
         std::fs::write(&script, AGENT).unwrap();
