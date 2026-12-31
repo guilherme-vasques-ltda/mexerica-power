@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Passwords</string>
+    <string name="mexerica_vault_keys">Access keys</string>
+    <string name="mexerica_vault_documents">Documents</string>
+    <string name="mexerica_vault_personal">Personal data</string>
+    <string name="mexerica_vault_notes">Notes</string>
+    <string name="mexerica_vault_passwords_hint">For a website, an app or a device</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub and other services</string>
+    <string name="mexerica_vault_documents_hint">A PDF or photo, with its expiry date</string>
+    <string name="mexerica_vault_personal_hint">Name, address and phone</string>
+    <string name="mexerica_vault_notes_hint">Any private text</string>
+    <string name="mexerica_vault_all">All</string>
+    <string name="mexerica_vault_add">Add</string>
+    <string name="mexerica_vault_search">Search the Vault</string>
+    <string name="mexerica_vault_choose">What do you want to save?</string>
+    <string name="mexerica_vault_app_or_device">App or device</string>
+    <string name="mexerica_vault_for_agents">For your Agents</string>
+    <string name="mexerica_vault_for_programs">For programs and the terminal</string>
+    <string name="mexerica_vault_used_by_programs">Used by programs</string>
+    <string name="mexerica_vault_security">Devices and security</string>
+    <string name="mexerica_vault_security_waiting">Something here needs you.</string>
+    <string name="mexerica_vault_security_hint">Which devices open your Vault, and its password.</string>
+</resources>

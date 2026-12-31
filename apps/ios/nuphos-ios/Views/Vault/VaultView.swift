@@ -11,7 +11,9 @@ struct VaultView: View {
     @State private var deleting: VaultAPI.Summary?
     @State private var adding = false
     @State private var busy = false
-    @State private var itemQuery = ""
+    // Mexerica: devices and password fold until opened, or until something there waits.
+    @State private var securityToggled: Bool?
+    @State private var securityWaited = false
     @State private var actionError: String?
 
     // Mexerica: typed Vault entries (MEP-561).
@@ -42,13 +44,16 @@ struct VaultView: View {
                 .listRowBackground(Theme.surface)
             case .loaded:
                 thisDeviceSection
-                if store.canOpenItems, let entries {
-                    VaultEntriesSection(model: entries)
-                }
                 // What people come for first; what keeps the Vault safe comes after.
-                itemsSection
-                VaultPasswordSection(model: password, store: store)
-                devicesSection
+                if store.canOpenItems {
+                    itemsSection
+                    VaultSecurityRow(open: securityOpen, waiting: securityWaits) { securityToggled = !securityOpen }
+                        .onChange(of: securityWaits, initial: true) { if securityWaits { securityWaited = true } }
+                }
+                if securityOpen {
+                    VaultPasswordSection(model: password, store: store)
+                    devicesSection
+                }
                 VaultRestartSection(model: restart, store: store, token: token, userId: userId)
             }
             if let actionError {
@@ -62,7 +67,8 @@ struct VaultView: View {
         .toolbar {
             if store.canOpenItems {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { adding = true } label: { LucideIcon("plus") }.accessibilityLabel("New item")
+                    Button { adding = true } label: { LucideIcon("plus") }.accessibilityLabel("Add")
+                        .disabled(entries?.asked != true)
                 }
             }
         }
@@ -75,7 +81,13 @@ struct VaultView: View {
             await model.start()
         }
         .refreshable { await store.load() }
-        .sheet(isPresented: $adding) { VaultItemEditor(store: store, name: nil, value: "", seen: nil, sharedWith: nil) }
+        .sheet(isPresented: $adding) {
+            if let entries, entries.available {
+                VaultAddSheet(model: entries, store: store)
+            } else {
+                VaultItemEditor(store: store, name: nil, value: "", seen: nil, sharedWith: nil)
+            }
+        }
         .alert(approveTitle, isPresented: shown($approving), presenting: approving) { device in
             Button("Approve") { run { try await store.approve(device, confirmed: store.fingerprint(of: device)) } }
             Button("Cancel", role: .cancel) {}
@@ -172,44 +184,39 @@ struct VaultView: View {
         .listRowBackground(Theme.surface)
     }
 
-    private var shownItems: [VaultAPI.Summary] {
-        HomeSearch.normalized(itemQuery).isEmpty || store.items.count <= 5
-            ? store.items : store.items.filter { HomeSearch.matches(itemQuery, [$0.name]) }
+    private var securityWaits: Bool {
+        (password.status.available && password.status.set && !password.status.unlockedHere) || store.devices.contains { device in
+            guard let mine = store.mine, device.id != mine.deviceId else { return false }
+            return device.state == .pending || !store.trust.isConfirmed(device, me: mine)
+        }
     }
 
+    private var securityOpen: Bool { !store.canOpenItems || (securityToggled ?? securityWaited) }
+
+    @ViewBuilder
     private var itemsSection: some View {
-        Section("Items") {
-            if store.items.isEmpty {
-                Text("No items yet.").foregroundStyle(Theme.muted)
-            }
-            if store.items.count > 5 {
-                HStack(spacing: 10) {
-                    MexericaIcon("search", size: 18).foregroundStyle(Theme.muted)
-                    TextField("Search items", text: $itemQuery)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .accessibilityIdentifier("vault.items.search")
+        let lines = (entries?.entries ?? []).map { VaultLine($0) } + store.items.map { VaultLine($0) }
+        let loading = entries?.asked != true || (entries?.available == true && entries?.entries == nil && entries?.failure == nil)
+        if loading || lines.isEmpty || entries?.failure != nil {
+            Section {
+                if let failure = entries?.failure {
+                    Text(failure).foregroundStyle(.red)
+                } else if loading {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else {
+                    Text("Your Vault is empty.").foregroundStyle(Theme.muted)
                 }
             }
-            if !store.items.isEmpty, shownItems.isEmpty {
-                Text("Nothing found").foregroundStyle(Theme.muted)
-            }
-            ForEach(shownItems) { item in
-                NavigationLink {
-                    VaultItemView(store: store, name: item.name)
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.name).font(.body.weight(.medium)).foregroundStyle(Theme.heading).lineLimit(1)
-                        Text("Shared with \(store.deviceNames(item.deviceIds))")
-                            .font(.footnote).foregroundStyle(Theme.muted).lineLimit(2)
-                    }
-                }
-                .swipeActions {
-                    Button("Delete", role: .destructive) { deleting = item }
+            .listRowBackground(Theme.surface)
+        }
+        if !lines.isEmpty {
+            VaultListSections(lines: lines, onDelete: { deleting = $0 }) { line in
+                switch line.source {
+                case .entry(let entry): if let entries { VaultEntryView(model: entries, summary: entry) }
+                case .item(let item): VaultItemView(store: store, name: item.name)
                 }
             }
         }
-        .listRowBackground(Theme.surface)
     }
 
     private func badge(_ title: LocalizedStringKey) -> some View {

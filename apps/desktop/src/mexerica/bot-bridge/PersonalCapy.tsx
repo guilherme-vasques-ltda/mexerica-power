@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 
 import { capyReason } from './personal-capy-failure'
 import { useCapyRefused } from './personal-capy-health'
+import { captainNeedsYou, rowMark } from './personal-capy-needs-you'
 import { useCapy } from './personal-capy-queries'
 import {
   openCaptain,
@@ -20,6 +21,7 @@ import { capyErrorText } from './personal-capy-text'
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
 import { CapyHeading } from './PersonalCapyHeading'
+import { NeedsYouMark } from './PersonalCapyNeedsYou'
 import { CaptainPicker } from './PersonalCapyPicker'
 import { CapyProjectLinks } from './PersonalCapyProjects'
 import { CapyAvatar, QueryState } from './PersonalCapyStates'
@@ -178,7 +180,7 @@ function ConnectedCapy({
   manage: boolean
   close: () => void
 }) {
-  const { session, ids, pins, visible } = useChosenCaptains(scope, data.revision)
+  const { session, ids, pins, health, visible } = useChosenCaptains(scope, data.revision)
   const opened = useSyncExternalStore(subscribeCapyConnection, () => openedCaptain(session))
   const tree = useCapyTree(scope.teamId)
 
@@ -191,7 +193,13 @@ function ConnectedCapy({
       <div data-capy-item="" className="space-y-1">
         <h3 className={SIDEBAR_GROUP_TITLE_CLASS}>{t('Capy Captains')}</h3>
         {loose.map((captain) => (
-          <CapyCrew key={captain.id} scope={scope} captain={captain} revision={data.revision} />
+          <CapyCrew
+            key={captain.id}
+            scope={scope}
+            captain={captain}
+            revision={data.revision}
+            health={health}
+          />
         ))}
       </div>
     ) : null
@@ -204,13 +212,15 @@ function ConnectedCapy({
         <ul className="space-y-0.5">
           {visible.map((captain) => {
             const selected = Boolean(current) && captain.id === opened
+            const mark = rowMark(captainNeedsYou(captain), health)
+            const name = captain.name || 'Capy'
 
             return (
               <li key={captain.id} data-capy-item="" data-sidebar-row="">
                 <button
                   type="button"
                   aria-current={selected ? 'page' : undefined}
-                  title={captain.name || 'Capy'}
+                  title={mark?.stale ? `${name} · ${mark.hint}` : name}
                   className={clsx(
                     'flex h-9 w-full items-center gap-2 rounded-lg px-1.5 text-start text-[13px] text-main',
                     selected
@@ -226,6 +236,7 @@ function ConnectedCapy({
                   <span dir="auto" className="min-w-0 flex-1 truncate">
                     {captain.name || 'Capy'}
                   </span>
+                  {mark && <NeedsYouMark {...mark} />}
                 </button>
               </li>
             )

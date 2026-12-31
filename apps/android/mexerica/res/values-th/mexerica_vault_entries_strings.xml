@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">รายการ</string>
-    <string name="mexerica_vault_entries_new">รายการใหม่</string>
-    <string name="mexerica_vault_entries_search">ค้นหาตามชื่อเรื่อง</string>
-    <string name="mexerica_vault_entries_all_types">ทุกประเภท</string>
-    <string name="mexerica_vault_entries_empty">ยังไม่มีรายการ</string>
     <string name="mexerica_vault_entries_no_match">ไม่พบรายการที่ตรงกัน</string>
     <string name="mexerica_vault_entries_clear">ล้างตัวกรอง</string>
     <string name="mexerica_vault_entries_unavailable">ใช้ไม่ได้บนอุปกรณ์นี้</string>

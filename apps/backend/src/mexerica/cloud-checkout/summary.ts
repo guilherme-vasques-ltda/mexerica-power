@@ -2,19 +2,45 @@
 // No quote, address or billing reference leaves from here.
 
 import { cloudCheckouts } from './store'
+import { stockOrders } from '../cloud-stock/store'
 
 export async function saleSummaries(limit = 500) {
   const records = await cloudCheckouts().find().sort({ createdAt: -1 }).limit(limit).toArray()
 
-  return records.map((record) => ({
-    orderId: record._id,
-    machineId: record.machineId,
-    state: record.phase,
-    payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
-    blockedBy: record.review ?? null,
-    createdAt: record.createdAt,
-    checkoutOpenedAt: record.session?.openedAt ?? null,
-    confirmedAt: record.confirmedAt ?? null,
-    closedAt: record.closedAt ?? null,
-  }))
+  const summaries = await Promise.all(
+    records.map(async (record) => {
+      const units = record.units ?? [
+        {
+          orderId: record._id,
+          unit: 1,
+          machineId: record.machineId,
+          generation: record.generation,
+        },
+      ]
+      const orders = await stockOrders()
+        .find(
+          { _id: { $in: units.map(({ orderId }) => orderId) } },
+          { projection: { linkIssue: 1 } },
+        )
+        .toArray()
+      const linkIssues = new Map(orders.map((order) => [order._id, order.linkIssue]))
+
+      return units.map((unit) => ({
+        orderId: unit.orderId,
+        ...(record.units && record.units.length > 1
+          ? { purchaseId: record._id, unit: unit.unit }
+          : {}),
+        machineId: unit.machineId,
+        state: record.phase,
+        payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
+        blockedBy: record.review ?? linkIssues.get(unit.orderId) ?? null,
+        createdAt: record.createdAt,
+        checkoutOpenedAt: record.session?.openedAt ?? null,
+        confirmedAt: record.confirmedAt ?? null,
+        closedAt: record.closedAt ?? null,
+      }))
+    }),
+  )
+
+  return summaries.flat()
 }

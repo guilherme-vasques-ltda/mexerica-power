@@ -12,6 +12,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { hermesSearchHook } from './mexerica/search-asks.mjs'
+
 // - standalone: the profile's own daemon, not one in the root serving every profile.
 // - The daemon exits 30 s after the conversation's agent stops, not after 10 minutes.
 // - Hermes's long-term memory is off: Nuphos memory, over MCP, is the only one.
@@ -62,7 +64,12 @@ function replace(file, content) {
 }
 
 /** Prepares the profile for `sessionHome` and returns its HERMES_HOME. */
-export function hermesProfile(runtimeHome, sessionHome, workspace = process.cwd()) {
+export function hermesProfile(
+  runtimeHome,
+  sessionHome,
+  workspace = process.cwd(),
+  searchAsks = false,
+) {
   const root = join(runtimeHome, '.hermes')
   // Hermes accepts at most 64 characters of [a-z0-9_-]: a teammate's home name is longer.
   const home = join(root, 'profiles', createHash('sha256').update(sessionHome).digest('hex'))
@@ -75,7 +82,7 @@ export function hermesProfile(runtimeHome, sessionHome, workspace = process.cwd(
     skills.push(join(sessionHome, '.agents', 'skills'))
     mkdirSync(skills[1], { recursive: true, mode: 0o700 })
   }
-  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills)}`
+  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills)}${searchAsks ? hermesSearchHook() : ''}`
   replace(join(home, 'config.yaml'), config)
   const env = readIfPresent(join(root, '.env'))
   if (env === undefined) rmSync(join(home, '.env'), { force: true })
