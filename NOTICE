@@ -1895,6 +1895,20 @@ Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 - apps/backend/src/routes/agent-sessions/plaud.test.ts
 - apps/backend/src/routes/agent-sessions/plaud.ts
 
+Inherited files modified for the member roles behind shared connections, adapted
+from later Nuphos changes:
+
+- apps/backend/src/lib/agent/session-resource-github-access.test.ts
+- apps/backend/src/lib/agent/session-resource-lookup.ts
+- apps/backend/src/lib/identity/request-variables.ts
+- apps/backend/src/middleware/auth/binding-access.test.ts
+- apps/backend/src/middleware/auth/binding-access.ts
+- apps/backend/src/middleware/auth/core.ts
+- apps/backend/src/routes/agent-sessions/aws-reselect-access.test.ts
+- apps/backend/src/routes/agent-sessions/gcp-credentials.test.ts
+- apps/backend/src/routes/agent-sessions/gcp-firebase.test.ts
+- apps/backend/src/routes/github-installations-token.test.ts
+
 Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.86.0).
 The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
 binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
