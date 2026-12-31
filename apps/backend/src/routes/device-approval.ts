@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
 
 import { AppError } from '@/lib/errors'
-import { authenticateSession } from '@/lib/identity/auth'
+import { authenticateSession, signInTime } from '@/lib/identity/auth'
 import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device-login'
 import { deviceGuessQuota, redisQuota } from '@/lib/identity/device-login-quota'
 import { providerName, providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
@@ -135,6 +135,7 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
 
     if (site && site !== 'same-origin')
       throw new AppError(403, 'forbidden', 'Approve from this page only')
+    const signedInAt = signInTime()
     const user = await signedInUser(c)
 
     if (!user) throw new AppError(401, 'unauthorized', 'Sign in first')
@@ -142,7 +143,7 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
     const form = await c.req.parseBody()
     const deny = form.decision === 'deny'
 
-    await decideDeviceLogin(form.code, user, { decision: deny ? 'deny' : 'personal' })
+    await decideDeviceLogin(form.code, user, { decision: deny ? 'deny' : 'personal' }, signedInAt)
 
     return c.html(
       page(deny ? `<p>${browserCopy.device.denied}</p>` : `<p>${browserCopy.device.approved}</p>`),

@@ -1015,6 +1015,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Calendar**, a Google event now shows its account and guests, and you can join the meeting, copy its link or open it in Google Calendar.",
+        "pt-BR": "Na **Agenda**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
+        "pt-PT": "Na **Agenda**, um evento do Google mostra agora a conta e os convidados, e pode entrar na reunião, copiar a ligação ou abrir no Google Calendar.",
+        "es": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y puedes unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
+        "es-AR": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y podés unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
+        "fr": "Dans le **Calendrier**, un événement Google affiche désormais le compte et les invités, et vous pouvez rejoindre la réunion, copier son lien ou l’ouvrir dans Google Agenda.",
+        "it": "Nel **Calendario**, un evento Google ora mostra l’account e gli invitati, e puoi partecipare alla riunione, copiarne il link o aprirlo in Google Calendar.",
+        "de": "Im **Kalender** zeigt ein Google-Termin jetzt Konto und Gäste, und du kannst an der Besprechung teilnehmen, den Link kopieren oder den Termin in Google Kalender öffnen.",
+        "pl": "W **Kalendarzu** wydarzenie Google pokazuje teraz konto i gości, a do spotkania można dołączyć, skopiować link lub otworzyć je w Kalendarzu Google.",
+        "ru": "В **Календаре** событие Google теперь показывает аккаунт и гостей: можно присоединиться к встрече, скопировать ссылку или открыть событие в Google Календаре.",
+        "uk": "У **Календарі** подія Google тепер показує обліковий запис і гостей: можна приєднатися до зустрічі, скопіювати посилання або відкрити подію в Google Календарі.",
+        "id": "Di **Kalender**, acara Google kini menampilkan akun dan tamunya, dan Anda bisa bergabung ke rapat, menyalin link, atau membukanya di Google Kalender.",
+        "ja": "**カレンダー**の Google の予定にアカウントとゲストが表示され、会議への参加、リンクのコピー、Google カレンダーで開く操作ができるようになりました。",
+        "ko": "**캘린더**의 Google 일정에 이제 계정과 참석자가 표시되며, 회의에 참여하거나 링크를 복사하거나 Google 캘린더에서 열 수 있습니다.",
+        "zh-CN": "在**日历**中，Google 活动现在会显示账号和邀请对象，你还可以加入会议、复制链接或在 Google 日历中打开。",
+        "zh-TW": "在**日曆**中，Google 活動現在會顯示帳戶和邀請對象，你也可以加入會議、複製連結或在 Google 日曆中開啟。",
+        "th": "ใน**ปฏิทิน** กิจกรรมของ Google จะแสดงบัญชีและผู้ได้รับเชิญ และคุณเข้าร่วมประชุม คัดลอกลิงก์ หรือเปิดใน Google ปฏิทินได้",
+        "hi": "**कैलेंडर** में Google इवेंट अब खाता और मेहमान दिखाता है, और आप मीटिंग में शामिल हो सकते हैं, लिंक कॉपी कर सकते हैं या इसे Google Calendar में खोल सकते हैं।",
+        "bn": "**ক্যালেন্ডার**-এ Google ইভেন্টে এখন অ্যাকাউন্ট ও অতিথি দেখা যায়, আর আপনি মিটিংয়ে যোগ দিতে, লিংক কপি করতে বা Google Calendar-এ খুলতে পারেন।",
+        "ur": "**کیلنڈر** میں Google ایونٹ اب اکاؤنٹ اور مہمان دکھاتا ہے، اور آپ میٹنگ میں شامل ہو سکتے ہیں، لنک کاپی کر سکتے ہیں یا اسے Google Calendar میں کھول سکتے ہیں۔",
+        "gn": "**Arange**-pe, peteĩ evento Google-pegua ohechauka ko’ág̃a cuenta ha umi oñeinvitáva, ha ikatu reike ñembyatýpe, rekopia joajuha térã rembojuruja Google Calendar-pe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "**Incognito** no longer shows an error on its own when you come back to the app. It speaks only when you open it.",
