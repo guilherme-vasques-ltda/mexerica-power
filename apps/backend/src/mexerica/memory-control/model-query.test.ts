@@ -61,11 +61,19 @@ test('keep code, negation, destination and names out of the reformulation path',
 
 test('the guarded fallback sends only the search phrase once and uses gateway reasoning', async () => {
   const complete = mock(async () => 'anotar projetos da Aurora')
-  const deps = { catalog: async () => catalog, saved: async () => prefs, complete }
+  let mayLeave = false
+  const deps = {
+    catalog: async () => catalog,
+    saved: async () => prefs,
+    mayLeave: async () => mayLeave,
+    complete,
+  }
   const question = 'onde prefiro anotar projetos da Aurora'
   const query = (id: string, allow = true) =>
     memoryQueryFallback(owner, 'private', id, question, async () => allow, deps)
 
+  expect(await query('kept here')).toBeUndefined()
+  mayLeave = true
   expect(await query('denied', false)).toBeUndefined()
   expect(complete).not.toHaveBeenCalled()
   expect(await query('one')).toBe('anotar projetos da Aurora')
