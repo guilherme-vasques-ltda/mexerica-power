@@ -5661,6 +5661,7 @@
   "Internal server error": "เกิดข้อผิดพลาดของเซิร์ฟเวอร์ โปรดลองอีกครั้งภายหลัง",
   "Internal+LB": "ภายใน+LB",
   "International": "ระหว่างประเทศ",
+  "Internet image not loaded": "ไม่ได้โหลดรูปจากอินเทอร์เน็ต",
   "Interrupt": "Interrupt",
   "Interrupt this work? Work already performed remains in the service.": "Interrupt this work? Work already performed remains in the service.",
   "Interrupted": "ถูกขัดจังหวะ",

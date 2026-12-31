@@ -27,7 +27,7 @@ function Data({ read }: { read: Extract<CodeView, { kind: 'data' }>['read'] }) {
 }
 
 function Page({ code }: { code: string }) {
-  const html = useMemo(() => inertPage(code), [code])
+  const html = useMemo(() => inertPage(code, t('Internet image not loaded')), [code])
 
   return <FilePreviewFrame html={html} title={t('Preview')} className="h-96 w-full rounded" />
 }

@@ -5661,6 +5661,7 @@
   "Internal server error": "서버 오류가 발생했습니다. 나중에 다시 시도하세요.",
   "Internal+LB": "내부+LB",
   "International": "국제",
+  "Internet image not loaded": "인터넷 이미지를 불러오지 않았습니다",
   "Interrupt": "Interrupt",
   "Interrupt this work? Work already performed remains in the service.": "이 작업을 중단할까요? 이미 수행한 작업은 서비스에 남습니다.",
   "Interrupted": "중단됨",

@@ -5661,6 +5661,7 @@
   "Internal server error": "服务器出错。请稍后再试。",
   "Internal+LB": "内部+LB",
   "International": "国际站",
+  "Internet image not loaded": "未加载互联网图片",
   "Interrupt": "Interrupt",
   "Interrupt this work? Work already performed remains in the service.": "Interrupt this work? Work already performed remains in the service.",
   "Interrupted": "已中断",

@@ -1,12 +1,13 @@
 import { CodeBlock, CodeBlockCopyButton } from 'streamdown'
 
 import { COLORED_CHARS } from './limits'
+import { useFenceCode } from './longFences'
 import { PlainCodeBlock } from './PlainCodeBlock'
 import { WITH_CONTROL, useCodeView } from './useCodeView'
 
 /** A fence whose language may show as more than code, in the chat's own code block. */
 export function FencedCode({
-  code,
+  code: written,
   language,
   isIncomplete,
 }: {
@@ -14,6 +15,7 @@ export function FencedCode({
   language: string
   isIncomplete: boolean
 }) {
+  const code = useFenceCode(written)
   const { control, preview } = useCodeView({ language, code, ready: !isIncomplete })
 
   return (

@@ -23,6 +23,7 @@ const { MessageResponse } = await import('../../components/agent/MessageResponse
 const { FILE_PREVIEW_SANDBOX } = await import('../../components/agent/artifacts/filePreviewSandbox')
 const { setActivityFindQuery } = await import('../activity-detail/find')
 const { useCodeFences } = await import('../code-detect/preference')
+const { liftLongFences } = await import('./longFences')
 const { inertPage } = await import('./inertPage')
 
 let unmount = () => {}
@@ -119,6 +120,21 @@ test('a long table is drawn a part at a time', async () => {
   assert.equal(container.querySelectorAll('tbody tr').length, 300)
 })
 
+test('a very long block goes around Markdown and arrives whole', () => {
+  const body = `nome,total\n${'Ana,1\n'.repeat(12_000)}x \`\`\`\nfim,2`
+  const text = `Antes **a**\n\n\`\`\`csv\n${body}\n\`\`\`\n\nDepois\n\n\`\`\`ts\nconst a = 1\n\`\`\`\n`
+  const { markdown, bodies } = liftLongFences(text)
+  const [[name, kept] = []] = [...bodies]
+
+  assert.equal(kept, body)
+  assert.ok(markdown.length < 200)
+  assert.equal(
+    markdown.replace(name ?? '', () => body),
+    text,
+  )
+  assert.equal(liftLongFences('x'.repeat(70_000)).bodies.size, 0)
+})
+
 test('a page is drawn in the frame that runs, loads and opens nothing', async () => {
   const container = await preview('```html\n<h1>Olá</h1><a href="https://x.test">ir</a>\n```')
   const frame = container.querySelector('iframe')
@@ -136,10 +152,26 @@ test('nothing in a page can run, load or lead away', () => {
       '<form action="https://x.test/6"><button formaction="https://x.test/7">b</button></form>' +
       '<iframe src="https://x.test/8"></iframe><object data="https://x.test/9"></object>' +
       '<svg><a xlink:href="https://x.test/10"><text>c</text></a></svg><p>fica</p>',
+    'aviso',
   )
 
   assert.doesNotMatch(page, /x\.test|<script/)
   assert.match(page, /<p>fica<\/p>/)
+})
+
+test('a picture from outside gives its place to a notice, and one in the page stays', () => {
+  const inside = 'data:image/png;base64,AAAA'
+  const page = inertPage(
+    `<img src="https://x.test/1.png" srcset="https://x.test/2.png 2x">` +
+      `<picture><source srcset="https://x.test/3.png"><img src="${inside}"></picture>` +
+      `<img src="https://x.test/4.gif" width="1" height="1">` +
+      `<svg><image href="https://x.test/5.png"></image><rect></rect></svg>`,
+    'aviso <b>',
+  )
+
+  assert.doesNotMatch(page, /x\.test/)
+  assert.equal(page.match(/aviso &lt;b&gt;/g)?.length, 2)
+  assert.ok(page.includes(inside))
 })
 
 test('only what helps has the switch', async () => {

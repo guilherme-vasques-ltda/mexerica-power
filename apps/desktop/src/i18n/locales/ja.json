@@ -5661,6 +5661,7 @@
   "Internal server error": "サーバーエラーが発生しました。後で再試行してください。",
   "Internal+LB": "内部+LB",
   "International": "国際版",
+  "Internet image not loaded": "インターネットの画像は読み込まれません",
   "Interrupt": "Interrupt",
   "Interrupt this work? Work already performed remains in the service.": "この作業を中断しますか？すでに完了した作業はサービスに残ります。",
   "Interrupted": "中断",

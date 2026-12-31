@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { useActivityFindActive } from '../activity-detail/find'
 import { COLORED_CHARS } from '../code-views/limits'
+import { useFenceCode } from '../code-views/longFences'
 import { PlainCodeBlock } from '../code-views/PlainCodeBlock'
 import { WITH_CONTROL, useCodeView } from '../code-views/useCodeView'
 
@@ -52,7 +53,7 @@ export function DetectedCode({
   meta?: string
 }) {
   // Markdown ends a fence's text with a line break the message does not have.
-  const code = fenced.replace(/\n$/, '')
+  const code = useFenceCode(fenced).replace(/\n$/, '')
   const name = language.slice(PREFIX.length)
   const shown = useMemo(() => formatCode(name, code), [name, code])
   const start = useMemo(() => firstLines(shown), [shown])
