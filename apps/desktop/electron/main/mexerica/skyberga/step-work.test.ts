@@ -2539,8 +2539,7 @@ test('a long page that changed while it was first read whole gets nothing typed'
 })
 
 /** The same tab element, at another address: another record, that may start just the same. */
-const atAnotherAddress = (tab: string) =>
-  tab.replace(/\d+$/, (address) => String(Number(address) + 1))
+const atAnotherAddress = (tab: string) => tab + '9'
 
 for (const [when, now] of [
   ['before it is read whole', (whole: boolean) => whole],
