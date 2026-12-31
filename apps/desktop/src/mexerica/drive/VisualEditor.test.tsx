@@ -48,6 +48,8 @@ const doc: DriveDoc = {
 }
 const saved: string[] = []
 const errors: string[] = []
+/** A test holds a save back by replacing this. */
+let answer = Promise.resolve()
 const rendered: { source: string; teamId?: string; safe?: boolean }[] = []
 
 mock.module('../../lib/workspaceRowLink', () => ({
@@ -59,6 +61,7 @@ mock.module('./client', () => ({
   request: async () => false,
   listDocuments: async () => [],
   changeDocument: async (_team: string, _id: string, _version: number, action: unknown) => {
+    await answer
     saved.push((action as { content: string }).content)
 
     return { ...doc, version: 2, sequence: 8, content: saved.at(-1) }
@@ -83,7 +86,11 @@ mock.module('../../components/agent/MessageResponse', () => ({
 mock.module('../../components/ui/menu', () => ({
   Menu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   MenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  MenuTrigger: ({ children }: { children: ReactNode }) => <button>{children}</button>,
+  MenuTrigger: (props: { children: ReactNode; title?: string; disabled?: boolean }) => (
+    <button title={props.title} disabled={props.disabled}>
+      {props.children}
+    </button>
+  ),
   MenuItem: ({ children }: { children: ReactNode }) => <button>{children}</button>,
 }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
@@ -96,13 +103,13 @@ let root: ReturnType<typeof createRoot>
 
 dom.document.body.append(container)
 
-async function render(input: DriveDoc) {
+async function render(input: DriveDoc, bots: { id: string; name: string }[] = []) {
   await act(async () =>
     root.render(
       <Editor
         doc={input}
         teamId="team"
-        choices={{ users: [], groups: [], bots: [] }}
+        choices={{ users: [], groups: [], bots }}
         wiki={false}
         onAsk={() => {}}
         onClose={() => {}}
@@ -466,23 +473,22 @@ async function mount(content: string, locked = false) {
   const handle: { current: { insert: (kind: 'table') => void } | null } = { current: null }
 
   root = createRoot(container as unknown as HTMLElement)
-  const show = (value: string, lock: boolean) =>
-    act(async () =>
-      root.render(
-        <VisualEditor
-          ref={handle}
-          content={value}
-          locked={lock}
-          teamId="team"
-          onEdit={(next) => {
-            edits.push(next)
-            void show(next, lock)
-          }}
-        />,
-      ),
+  // The new content arrives in the same pass as the change, as in the editor.
+  const show = (value: string) =>
+    root.render(
+      <VisualEditor
+        ref={handle}
+        content={value}
+        locked={locked}
+        teamId="team"
+        onEdit={(next) => {
+          edits.push(next)
+          show(next)
+        }}
+      />,
     )
 
-  await show(content, locked)
+  await act(async () => show(content))
 
   return { edits, handle }
 }
@@ -647,4 +653,170 @@ test('nested items are indented on the side the text starts', async () => {
   const style = named('Item 2, level 2').closest('li')!.getAttribute('style')
 
   assert.match(style!, /margin-inline-start: 2\.5rem/)
+})
+
+/** The same document, changed by someone else while it was clean here. */
+const outside = (content: string) => render({ ...doc, version: 2, sequence: 8, content })
+const active = () => dom.document.activeElement as unknown as Field
+const nothingFocused = () => assert.equal(active(), dom.document.body as unknown)
+
+async function select(field: Field, start: number, end = start) {
+  await act(async () => {
+    field.focus()
+    field.setSelectionRange(start, end)
+  })
+}
+
+test('the caret and selection follow an item when one is added above it', async () => {
+  await open('- milk\n- eggs')
+  await select(named('Item 2'), 1, 3)
+  await outside('- bread\n- milk\n- eggs')
+  assert.equal(active(), named('Item 3'))
+  assert.equal(active().value, 'eggs')
+  assert.deepEqual([active().selectionStart, active().selectionEnd], [1, 3])
+})
+
+test('the focus is dropped when its item was removed or changed', async () => {
+  for (const next of ['- a\n- c', '- a\n- b!\n- c']) {
+    await open('- a\n- b\n- c')
+    await focus(named('Item 2'))
+    await outside(next)
+    nothingFocused()
+    await act(async () => root.unmount())
+    dom.sessionStorage.clear()
+  }
+  await open('x')
+})
+
+test('the caret follows a table row when one is added above it', async () => {
+  await open('| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |')
+  await select(named('b, row 2'), 1)
+  await outside('| a | b |\n| - | - |\n| 0 | 0 |\n| 1 | 2 |\n| 3 | 4 |')
+  assert.equal(active(), named('b, row 3'))
+  assert.equal(active().value, '4')
+})
+
+test('the focus is dropped rather than guessed between identical items', async () => {
+  await open('- milk\n- milk')
+  await focus(named('Item 2'))
+  await outside('- bread\n- milk\n- milk')
+  nothingFocused()
+})
+
+test('a button of an item loses the focus when the items change from outside', async () => {
+  await open('- a\n- b')
+  const remove = button('Remove item 2')!
+
+  await act(async () => remove.focus())
+  await outside('- z\n- a\n- b')
+  nothingFocused()
+})
+
+test('an open text block follows its text and never writes over another block', async () => {
+  await open('- x\n\nnotes')
+  await click('Edit text')
+  await select(named('Text of block 2'), 2)
+  await outside('intro\n\n- x\n\nnotes')
+  assert.equal(active(), named('Text of block 3'))
+  assert.equal(active().value, 'notes')
+  assert.equal(active().selectionStart, 2)
+  await outside('intro\n\n- x\n\nother notes')
+  assert.equal(textFields().length, 0)
+  nothingFocused()
+})
+
+test('a save that returns while typing moves nothing', async () => {
+  let release = () => {}
+
+  answer = new Promise((done) => {
+    release = done
+  })
+  await open('- milk\n- eggs')
+  const field = named('Item 2')
+
+  await type(field, 'eggs 1')
+  await act(async () => {
+    field.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        key: 's',
+        ctrlKey: true,
+        bubbles: true,
+      }) as unknown as Event,
+    )
+  })
+  await type(field, 'eggs 12')
+  await select(field, 3)
+  await act(async () => release())
+  assert.deepEqual(saved, ['- milk\n- eggs 1'])
+  assert.equal(active(), field)
+  assert.equal(field.value, 'eggs 12')
+  assert.equal(field.selectionStart, 3)
+})
+
+test('a document already over the limit can still be shortened', async () => {
+  await open(`- ${'a'.repeat(250_010)}`)
+  await type(named('Item 1'), 'a'.repeat(250_005))
+  assert.equal(named('Item 1').value.length, 250_005)
+  assert.deepEqual(errors, [])
+})
+
+test('the window losing focus keeps an open text block open', async () => {
+  await open('words')
+  await click('Edit text')
+  const field = named('Text of block 1')
+
+  await act(async () => {
+    field.dispatchEvent(new dom.FocusEvent('focusout', { bubbles: true }) as unknown as Event)
+  })
+  assert.equal(named('Text of block 1'), field)
+})
+
+test('an insert reads an open text block again before choosing its place', async () => {
+  const { edits, handle } = await mount('words')
+
+  await click('Edit text')
+  await type(named('Text of block 1'), 'words\n\n```js\ncode')
+  await act(async () => handle.current!.insert('table'))
+  assert.equal(textFields().length, 0)
+  assert.match(edits.at(-1)!, /^words\n\n\|[\s\S]*\n\n```js\ncode$/)
+})
+
+test('link definitions are added to text blocks only', async () => {
+  await open('```\ncode\n```\n\nsee [it][ref]\n\n[ref]: https://example.com')
+  assert.ok(rendered.some((item) => item.source === '```\ncode\n```'))
+  assert.ok(rendered.some((item) => item.source === 'see [it][ref]\n\n[ref]: https://example.com'))
+})
+
+test('the text selected in a field stays selected for Ask', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  const bots = [{ id: 'b', name: 'Helper' }]
+
+  await render({ ...doc, content: '- milk' }, bots)
+  await click('Visual')
+  const field = named('Item 1')
+
+  await select(field, 0, 3)
+  // The second key up selects nothing new, so only the check on the whole area runs.
+  for (let times = 0; times < 2; times++)
+    await act(async () => {
+      field.dispatchEvent(
+        new dom.KeyboardEvent('keyup', { key: 'Shift', bubbles: true }) as unknown as Event,
+      )
+    })
+  const ask = all<HTMLButtonElement>('button').find((item) =>
+    item.textContent.includes('Ask about selection'),
+  )!
+
+  assert.equal(ask.title, 'mil')
+  assert.equal(ask.disabled, false)
+})
+
+test('an open text block stays on its text when blocks change above and below it', async () => {
+  await open('a\n\nnotes\n\nz')
+  await act(async () => all<HTMLButtonElement>('[data-field="edit"]')[1]!.click())
+  await select(named('Text of block 2'), 5)
+  await outside('new\n\na\n\nnotes\n\nz, changed')
+  assert.equal(active(), named('Text of block 3'))
+  await type(active(), 'notes!')
+  assert.equal(await source(), 'new\n\na\n\nnotes!\n\nz, changed')
 })

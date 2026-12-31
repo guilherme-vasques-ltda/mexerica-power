@@ -110,14 +110,14 @@ export function VisualEditor({
   teamId: string
   onEdit: (content: string) => void
 }) {
-  const { state, editing, root, actions } = useVisualDocument({ content, locked, onEdit })
+  const { state, editing, root, scope, actions } = useVisualDocument({ content, locked, onEdit })
   const definitions = useMemo(() => linkDefinitions(state.blocks), [state.blocks])
 
   useImperativeHandle(ref, () => ({ insert: actions.insert }), [actions])
   const empty = editing === null && state.blocks.every((block) => !block.text)
 
   return (
-    <div ref={root} className="min-w-0 space-y-3">
+    <div ref={root} data-visual={scope} className="min-w-0 space-y-3">
       {state.blocks.map((block, index) => (
         <VisualBlock
           key={block.id}

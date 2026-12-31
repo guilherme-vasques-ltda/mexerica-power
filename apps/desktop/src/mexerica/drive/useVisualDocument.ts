@@ -3,7 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { useFollowFocus } from './useFollowFocus'
 import { changeBlock, insertBlock, lineEnd, readDocument } from './visualDocument'
+import { follow } from './visualFollow'
 
 import type { Block, Change, Insert, VisualDocument } from './visualDocument'
 
@@ -25,8 +27,18 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
   const pointer = useRef(false)
   const leaving = useRef<(() => void) | null>(null)
 
+  const { scope, hold } = useFollowFocus(root)
+
   // Text that arrives from elsewhere is shown at once.
-  if (state.source !== content) setState(readDocument(content, state))
+  if (state.source !== content) {
+    const next = readDocument(content, state)
+
+    setState(next)
+    hold(state.blocks, next.blocks)
+    // An open text block goes where its text went, and closes rather than write over another.
+    if (editing !== null)
+      setEditing(follow(state.blocks, next.blocks, editing, 'text')?.id ?? null)
+  }
 
   useLayoutEffect(() => {
     current.current = state
@@ -165,5 +177,5 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
     }
   })
 
-  return { state, editing, root, actions }
+  return { state, editing, root, scope, actions }
 }

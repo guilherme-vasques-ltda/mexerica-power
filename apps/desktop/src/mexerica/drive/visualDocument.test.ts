@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { changeBlock, insertBlock, readDocument, writeDocument } from './visualDocument.ts'
+import { follow } from './visualFollow.ts'
 import { pasteItems, removeItem, splitItem } from './visualListEdits.ts'
 import {
   checkItem,
@@ -384,4 +385,28 @@ test('a block rewritten as text holds nothing read from the old text', () => {
 
   assert.equal(written.blocks[0]!.kind, 'other')
   assert.equal(written.source, '- three')
+})
+
+test('a one-column table keeps the closing pipe on a rewritten row', () => {
+  const written = writeTable(setCell(table('| a\n| -\n| 1'), 0, 0, 'b'))
+
+  assert.equal(written, '| a\n| -\n| b |')
+})
+
+test('a line break left at the end of an item is kept', () => {
+  for (const text of ['- a\n', '- a\r\n', '- a\n  b\n'])
+    assert.equal(writeItem(parseItem({ before: '', text })!), text)
+})
+
+test('what had the focus is found again only when its text is in one place', () => {
+  const read = (source: string) => readDocument(source).blocks
+  const before = read('- milk\n- eggs\n\n| a |\n| - |\n| 1 |')
+  const after = read('- bread\n- milk\n- eggs\n\n| a |\n| - |\n| 0 |\n| 1 |')
+
+  assert.equal(follow(before, after, before[0]!.id, 'i1')!.field, 'i2')
+  assert.equal(follow(before, after, before[1]!.id, 'c0.0')!.field, 'c1.0')
+  assert.equal(follow(before, after, before[1]!.id, 'c-1.0')!.field, 'c-1.0')
+  assert.equal(follow(before, read('- eggs\n- eggs'), before[0]!.id, 'i1'), null)
+  assert.equal(follow(read('- eggs\n- eggs'), after, 0, 'i0'), null)
+  assert.equal(follow(read('- a\n- '), read('- \n- a'), 0, 'i1'), null)
 })
