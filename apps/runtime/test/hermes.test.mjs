@@ -107,6 +107,20 @@ test("a computer's profile keeps installs off when its owner turned them off", (
   }
 })
 
+test('installs stay off when the user turned them off where Hermes keeps its files on Windows', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hermes-runtime-'))
+  try {
+    const owner = join(dir, 'owner')
+    const hermes = join(owner, 'AppData', 'Local', 'hermes')
+    mkdirSync(hermes, { recursive: true })
+    writeFileSync(join(hermes, 'config.yaml'), 'security:\n  allow_lazy_installs: false\n')
+    const profile = hermesProfile(join(dir, 'nuphos'), join(dir, 'session'), dir, true, owner)
+    assert.match(readFileSync(join(profile, 'config.yaml'), 'utf8'), /allow_lazy_installs: false/u)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("installs stay off when the user's own Hermes, outside Nuphos's home, turned them off", () => {
   const dir = mkdtempSync(join(tmpdir(), 'hermes-runtime-'))
   try {

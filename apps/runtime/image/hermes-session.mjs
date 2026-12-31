@@ -108,10 +108,11 @@ export function hermesProfile(
     skills.push(join(sessionHome, '.agents', 'skills'))
     mkdirSync(skills[1], { recursive: true, mode: 0o700 })
   }
-  // The user's own Hermes counts too: Desktop carries only its model into Nuphos's home.
+  // The user's own Hermes counts too: Desktop carries only its model into Nuphos's home. On Windows
+  // Hermes keeps it under AppData, looked up from the home: LOCALAPPDATA here is the app's own.
+  const owners = [join(ownerHome, '.hermes'), join(ownerHome, 'AppData', 'Local', 'hermes')]
   const installs =
-    computer &&
-    ![root, join(ownerHome, '.hermes')].some((dir) => installsOff(join(dir, 'config.yaml')))
+    computer && ![root, ...owners].some((dir) => installsOff(join(dir, 'config.yaml')))
   const config = `${model ? `${model}\n` : ''}${SETTINGS(skills, installs)}`
   replace(join(home, 'config.yaml'), config)
   const env = readIfPresent(join(root, '.env'))
