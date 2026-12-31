@@ -1,8 +1,10 @@
-import { parseXml, parseYaml } from './documents.ts'
-import { drawingIn, PAGE_MAX } from './inertPage.ts'
-import { isJson, parseJson, parseTable } from './nodes.ts'
+import { isJson, parseJson, parseTable } from '../../../../../packages/code-detect/src/nodes.ts'
+import { parseXml } from '../../../../../packages/code-detect/src/xml.ts'
 
-import type { DataNode } from './nodes.ts'
+import { parseYaml } from './documents.ts'
+import { drawingIn, PAGE_MAX } from './inertPage.ts'
+
+import type { DataNode } from '../../../../../packages/code-detect/src/nodes.ts'
 
 export type CodeView =
   | { kind: 'data'; read: () => DataNode | null }
