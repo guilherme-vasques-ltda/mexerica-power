@@ -214,6 +214,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   /** Mexerica: when it first read, or was given, content of the person's Chrome (chrome-extension/model-lock.ts). */
   mexericaChromeReadAt?: Date
+  /** When it first read the person's Gmail, Drive or Calendar (chrome-extension/web-lock.ts). */
+  mexericaGoogleReadAt?: Date
   /** The sites its person lets the AI open without asking, or `*` for all (chrome-extension/web-lock.ts). */
   mexericaOpensPages?: string[]
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
