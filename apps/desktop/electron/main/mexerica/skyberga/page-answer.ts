@@ -106,7 +106,11 @@ export async function answeredBy(
       async () => {
         const after = await look()
 
-        return after && pageAnswered(before, after, typed) ? true : null
+        const yes = !!after && pageAnswered(before, after, typed)
+
+        console.log(`BENCH_ANSWER ${JSON.stringify({ at: Date.now(), yes, window: after?.screen.controls.length, more: after?.screen.more, was: before.pageTexts?.length, page: after?.pageTexts?.length, site: before.window.site === after?.window.site, tab: !!after && otherTab(before.tab, after.tab) })}`)
+
+        return yes ? true : null
       },
       signal,
       ANSWER,
