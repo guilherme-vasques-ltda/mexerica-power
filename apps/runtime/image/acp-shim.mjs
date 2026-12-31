@@ -45,6 +45,7 @@ import {
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
+import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -571,6 +572,18 @@ export function runShim({
   }
   let initialize
   let agent
+  // Mexerica: what OpenCode 1.x's subagents ask and do (mexerica/opencode-subagents.mjs).
+  const subagents = openCodeSubagents({
+    write,
+    log,
+    isOpen: (sessionId) => sessionDirectories.has(sessionId),
+    isWorking: (sessionId) => prompting(sessionId),
+    active: (sessionId, report) => {
+      heard.set(sessionId, Date.now())
+      const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
+      if (call) write(toolUpdate(sessionId, call[0], 'in_progress'))
+    },
+  })
   const compatibleBridge =
     provider === 'opencode' ? runtimeEnv.MEXERICA_COMPATIBLE_BRIDGE : undefined
   const initializeCache =
@@ -608,6 +621,7 @@ export function runShim({
     piConfirmed.clear()
     piSettingModel.clear()
     previous?.kill('SIGTERM')
+    subagents.stop()
     let endpoint
     const originalEnv = env
     const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
@@ -738,7 +752,8 @@ export function runShim({
       if (agent === child) fromAgent(message)
     }
     // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
-    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
+    const callFirst = openCodeCallFirst(relay)
+    const deliver = provider === 'opencode' ? (message) => callFirst(subagentTitle(message)) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -874,6 +889,7 @@ export function runShim({
     if (message.method === undefined && prompts.has(message.id)) {
       const promptSession = prompts.get(message.id)
       prompts.delete(message.id)
+      subagents.ended(promptSession)
       const turn = turns.get(promptSession)
       turns.delete(promptSession)
       const replyId = turn?.clientId ?? message.id
@@ -967,7 +983,11 @@ export function runShim({
       }
     const status = message.params?.update?.status
     if (kind === 'tool_call')
-      tools.set(toolCallId, { kind: message.params.update.kind, started: Date.now() })
+      tools.set(toolCallId, {
+        kind: message.params.update.kind,
+        started: Date.now(),
+        session: sessionId,
+      })
     if ((status === 'completed' || status === 'failed') && tools.has(toolCallId)) {
       const tool = tools.get(toolCallId)
       tools.delete(toolCallId)
@@ -1218,6 +1238,7 @@ export function runShim({
   const handle = async (message) => {
     trace('client', message)
     if (restarting) await restarting
+    if (subagents.answered(message)) return
     if (message.method === 'initialize') {
       // OpenAB offers to run terminals itself, in the gateway's environment rather
       // than this session's. The agent runs its own commands, as Claude and Codex do.
@@ -1369,6 +1390,7 @@ export function runShim({
     // Not waited for: a stop must not wait behind it. The agent reads its skills from disk.
     void globalThis.nuphosRefreshSkills?.()
     if (spec.refusal) watchRefusal(message.id, sessionId)
+    subagents.follow(agentEndpoint, sessionDirectories.get(sessionId), sessionId)
     write(sessionState(sessionId, 'active'))
     // Mexerica (MEP-1981): a compaction goes alone, or the agent reads its command as text.
     const { prompt } = message.params
