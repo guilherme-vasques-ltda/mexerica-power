@@ -21,6 +21,7 @@ import {
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
+import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
@@ -650,6 +651,12 @@ export function ChannelPane({
                       faces={detail.faces}
                       title={title}
                       bot={Boolean(bot)}
+                      start={
+                        controls.modelSession &&
+                        controls.runtime?.value?.provider === 'opencode' && (
+                          <ChooseModelStart session={controls.modelSession} />
+                        )
+                      }
                       banner={questions.banner}
                       onOpenEarlier={
                         earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined

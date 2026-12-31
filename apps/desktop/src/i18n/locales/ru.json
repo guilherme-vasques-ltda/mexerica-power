@@ -1900,6 +1900,7 @@
   "Choose a file with a name.": "Выберите файл с именем.",
   "Choose a file…": "Выберите файл…",
   "Choose a future date or clear the field.": "Выберите будущую дату или очистите поле.",
+  "Choose a model to start": "Выберите модель, чтобы начать",
   "Choose a name and username without offensive language.": "Выберите имя и имя пользователя без оскорбительных выражений.",
   "Choose a new place for {name}.": "Выберите новое место для «{name}».",
   "Choose a permission. {access} lets Nuphos send mail and nothing else — prefer it unless Nuphos needs to manage domains or audiences.": "Выберите разрешение. {access} позволяет Nuphos отправлять почту и ничего больше — предпочтите его, если Nuphos не требуется управлять доменами или аудиторией.",
