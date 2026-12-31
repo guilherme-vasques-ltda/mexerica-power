@@ -92,6 +92,46 @@ export async function removeUserFromTeam(
   return removed ? 'removed' : 'member_not_found'
 }
 
+/**
+ * Marks a team deleted and ends its Mexerica Plugins connections; false when it is already gone.
+ * Refused while one of its Boxes holds the only copy of something in a person's Vault, or when
+ * its Boxes are no longer the ones `listed`.
+ */
+export async function markTeamDeleted(
+  teamId: string,
+  listed?: { userId: string; deviceId: string }[],
+  owner: { ownerID?: MongoObjectId } = {},
+): Promise<boolean> {
+  let deleted = false
+
+  await withTransaction(async (session) => {
+    deleted = false
+    const current = {
+      _id: new MongoObjectId(teamId),
+      deletedAt: { $exists: false as const },
+      ...owner,
+    }
+    const claimed = await teams().updateOne(
+      current,
+      { $set: { updatedAt: new Date() } },
+      { session },
+    )
+
+    if (!claimed.matchedCount) return
+    await protectTeamBoxes(teamId, session, listed)
+    const result = await teams().updateOne(
+      current,
+      { $set: { deletedAt: new Date(), updatedAt: new Date() } },
+      { session },
+    )
+
+    deleted = result.modifiedCount > 0
+  })
+  if (deleted) await revokeComposioOnTeamDeletion(teamId)
+
+  return deleted
+}
+
 export type DeleteTeamResult = 'deleted' | 'team_not_found' | 'forbidden'
 
 /**
@@ -122,32 +162,7 @@ export async function deleteTeam(
   if (!team.ownerID.equals(actorObjectId)) return 'forbidden'
   await beforeDelete?.(teamId)
 
-  let deleted = false
-
-  await withTransaction(async (session) => {
-    deleted = false
-    const current = {
-      _id: teamObjectId,
-      deletedAt: { $exists: false as const },
-      ownerID: actorObjectId,
-    }
-    const claimed = await teams().updateOne(
-      current,
-      { $set: { updatedAt: new Date() } },
-      { session },
-    )
-
-    if (!claimed.matchedCount) return
-    await protectTeamBoxes(teamId, session, listed)
-    const result = await teams().updateOne(
-      current,
-      { $set: { deletedAt: new Date(), updatedAt: new Date() } },
-      { session },
-    )
-
-    deleted = result.modifiedCount > 0
-  })
-  if (deleted) await revokeComposioOnTeamDeletion(teamId)
+  const deleted = await markTeamDeleted(teamId, listed, { ownerID: actorObjectId })
 
   return deleted ? 'deleted' : 'team_not_found'
 }

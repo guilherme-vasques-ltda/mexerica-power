@@ -36,6 +36,7 @@ import { createBotForCaller } from '@/mexerica/bot-from-maker'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
+import { setTeammatesMcp } from '@/mexerica/mcp-admin-only'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
 import { instructionSourceOf } from '@/mexerica/instruction-versions/source'
 import {
@@ -150,17 +151,30 @@ agent.post('/conversations/:sessionId/instructions/review', async (c) => {
   return c.json(await reviewBotInstructions({ sessionId, userId, teamId, instructions }))
 })
 
-const visibilityBody = z.object({ public: z.boolean(), teamId: z.string().optional() }).strict()
+const visibilityBody = z.union([
+  z.object({ public: z.boolean(), teamId: z.string().optional() }).strict(),
+  z.object({ teammatesMcp: z.boolean(), teamId: z.string().optional() }).strict(),
+])
 
 // The owner makes a Bot public, so any teammate may find it and bring it into a chat, or private.
 agent.patch('/conversations/:sessionId/visibility', async (c) => {
   const body = visibilityBody.safeParse(await c.req.json().catch(() => ({})))
 
-  if (!body.success) throw new AppError(400, 'invalid_request', 'public must be true or false')
+  if (!body.success)
+    throw new AppError(400, 'invalid_request', 'public or teammatesMcp must be true or false')
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
 
   if (!teamId) throw new AppError(403, 'forbidden', 'Workspace membership is required')
   const sessionId = c.req.param('sessionId')
+
+  if ('teammatesMcp' in body.data) {
+    const { teammatesMcp } = body.data
+
+    if (!(await setTeammatesMcp(sessionId, c.get('userId'), teamId, teammatesMcp)))
+      throw new AppError(404, 'not_found', 'Bot not found')
+
+    return c.json({ teammatesMcp })
+  }
   const left = await setBotPublic(sessionId, c.get('userId'), teamId, body.data.public)
 
   if (!left) throw new AppError(404, 'not_found', 'Bot not found')

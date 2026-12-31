@@ -14,7 +14,7 @@ import { byosIntegrationsConfig } from './config/byos-integrations'
 import { claudeCodePreviewConfig } from './config/claude-code-preview'
 import { coreConfig } from './config/core'
 import { dashboardsConfig } from './config/dashboards'
-import { bool, optionalList } from './config/env'
+import { bool, optional, optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
@@ -45,6 +45,7 @@ import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaModerationConfig } from './config/mexerica-moderation'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
+import { legalConsentVersion } from './config/mexerica-legal-consent'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
@@ -74,6 +75,7 @@ import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
+import { mexericaAgentExchangesConfig } from './config/mexerica-agent-exchanges'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
@@ -139,6 +141,7 @@ export const config = {
   voice: voiceConfig(),
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
+  mexericaLegalConsentVersion: legalConsentVersion(optional('MEXERICA_LEGAL_CONSENT_VERSION')),
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
@@ -214,6 +217,7 @@ export const config = {
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
+  mexericaAgentExchanges: mexericaAgentExchangesConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),

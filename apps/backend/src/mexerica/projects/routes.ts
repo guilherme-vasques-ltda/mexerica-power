@@ -14,6 +14,7 @@ import { registerSelection, wikiCapabilities } from './selection'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
+import { createConfirmationFollowRoutes } from '../workflows/confirmation/follow-routes'
 import { createWorkflowRoutes } from '../workflows/routes'
 
 import { createAreaRoutes } from './area-routes'
@@ -276,6 +277,7 @@ export function createProjectRoutes(
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
+  app.route('/', createConfirmationFollowRoutes(live.now, workflowsOn))
   app.route('/', projectCrudRoutes(live, actor))
 
   return app

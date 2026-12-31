@@ -113,6 +113,8 @@ describe('a database limited to a list of people', () => {
 
     expect(result).toMatchObject({ listed: 0, detail: 403, queried: false })
     expect(result.notice).toContain('ask an Administrator to add the owner')
+    expect(result.notice).toContain('open a conversation of your own')
+    expect(result.notice).not.toContain('Tell the person')
     expect(result.message).toBe(result.notice ?? '')
   })
 })
