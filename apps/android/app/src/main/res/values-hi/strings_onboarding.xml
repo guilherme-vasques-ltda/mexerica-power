@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">अधिक</string>
     <string name="onboarding_switch_account">खाता बदलें</string>
@@ -101,7 +102,6 @@
     <string name="onboarding_claim_slow">सामान्य से अधिक समय लग रहा है</string>
     <string name="onboarding_claim_ready">तैयार</string>
     <string name="onboarding_claim_instabox_body">InstaBox कंप्यूटर चलाता है। आपका Nuphos कंप्यूटर उन्हीं में से एक है, इसलिए आपके एजेंट अपनी फ़ाइलें और टूल एक ही जगह रखते हैं और आपका फ़ोन लॉक होने पर भी काम करते रहते हैं।</string>
-    <string name="onboarding_claim_instabox_visit">instabox.sh पर जाएँ</string>
     <string name="onboarding_claim_failed">मुफ़्त कंप्यूटर शुरू नहीं हुआ। आप अपना कंप्यूटर उपयोग कर सकते हैं।</string>
     <string name="onboarding_claim_nubie_failed">Mexeriquinha सेट नहीं हो सका। फिर प्रयास करें।</string>
     <string name="onboarding_connector_connect">%1$s कनेक्ट करें</string>
