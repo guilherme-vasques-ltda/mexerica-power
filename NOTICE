@@ -803,6 +803,8 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/byos/plaud.test.ts
 - apps/backend/src/lib/byos/plaud.ts
 - apps/backend/src/lib/byos/posthog-oauth.ts
+- apps/backend/src/lib/claude-code-preview/codex-turn-failure.test.ts
+- apps/backend/src/lib/claude-code-preview/codex-turn-failure.ts
 - apps/backend/src/lib/identity/google.ts
 - apps/backend/src/lib/identity/mfa-passkeys.ts
 - apps/backend/src/lib/identity/mfa.test.ts
