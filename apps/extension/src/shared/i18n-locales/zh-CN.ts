@@ -40,6 +40,10 @@ export const ZH_CN: Record<MessageKey, string> = {
   modelLabel: '模型',
   runtimeAuto: '引擎：自动',
   modelAuto: '模型：默认',
+  modelRefused:
+    '此免费模型可能会使用你的数据来改进或训练 AI。要在 Chrome 中使用 Mexerica，请选择其他模型。',
+  modelUnknown: '无法确认此对话的模型。请选择模型后重新发送。',
+  modelChoose: '选择模型',
   prefsToggle: '偏好设置',
   composerPlaceholder: '询问关于当前页面的问题，或让我在浏览器中帮忙…',
   send: '发送',
@@ -75,6 +79,7 @@ export const ZH_CN: Record<MessageKey, string> = {
   xMentionsBotUnavailable: '为 X 提及选择的智能体在此工作区不可用。请在设置中选择其他智能体。',
   xMentionDefaultAsk: '总结并分析这条帖子和上面的讨论串。',
   xMentionReceived: 'X 讨论串已发送到 Mexerica',
+  noticeClose: '知道了',
   xLinkLabel: '你的 X 账号',
   xLinkDesc: '@mexericabot 只会回复你在这里绑定的 X 账号发出的提及。',
   xLinkConnect: '绑定我的 X 账号',

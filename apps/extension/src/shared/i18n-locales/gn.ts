@@ -40,6 +40,10 @@ export const GN: Record<MessageKey, string> = {
   modelLabel: 'Modelo',
   runtimeAuto: 'Motor: Ijehegui',
   modelAuto: 'Modelo: Tenondegua',
+  modelRefused:
+    'Ko modelo gratuito ikatu oipuru ne datokuéra omoporãve térã ombokatupyry hag̃ua IA. Eipuru hag̃ua Mexerica Chrome-pe, eiporavo ambue modelo.',
+  modelUnknown: 'Ndaikatúi oñemoañete ko ñomongeta modelo. Eiporavo peteĩ modelo ha emondo jey.',
+  modelChoose: 'Eiporavo modelo',
   prefsToggle: 'Jeporavopyre',
   composerPlaceholder: 'Eporandu ko página rehegua térã ejerure tembiapo navegador-pe…',
   send: 'Emondo',
@@ -76,6 +80,7 @@ export const GN: Record<MessageKey, string> = {
     'Pe Agente reiporavóva X imandu’ahápe g̃uarã ndojeporukuaái ko mba’apohápe. Eiporavo ambue Ñembohekópe.',
   xMentionDefaultAsk: 'Emombyky ha ehesa’ỹijo ko post ha hilo yvatéva.',
   xMentionReceived: 'X hilo oñemondo Mexerica-pe',
+  noticeClose: 'Aikũmby',
   xLinkLabel: 'Nde kuenta X',
   xLinkDesc: '@mexericabot ombohovái X-pe mension oúva nde kuenta X embojoajúva ápe añónte.',
   xLinkConnect: 'Embojoaju che kuenta X',

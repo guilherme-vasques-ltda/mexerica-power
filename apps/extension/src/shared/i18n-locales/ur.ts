@@ -40,6 +40,10 @@ export const UR: Record<MessageKey, string> = {
   modelLabel: 'ماڈل',
   runtimeAuto: 'انجن: خودکار',
   modelAuto: 'ماڈل: طے شدہ',
+  modelRefused:
+    'یہ مفت ماڈل AI کو بہتر بنانے یا تربیت دینے کے لیے آپ کا ڈیٹا استعمال کر سکتا ہے۔ Chrome میں Mexerica استعمال کرنے کے لیے دوسرا ماڈل منتخب کریں۔',
+  modelUnknown: 'اس گفتگو کے ماڈل کی تصدیق نہیں ہو سکی۔ کوئی ماڈل منتخب کریں اور دوبارہ بھیجیں۔',
+  modelChoose: 'ماڈل منتخب کریں',
   prefsToggle: 'ترجیحات',
   composerPlaceholder: 'اس صفحے کے بارے میں پوچھیں یا براؤزر کا کوئی ٹاسک بتائیں…',
   send: 'بھیجیں',
@@ -76,6 +80,7 @@ export const UR: Record<MessageKey, string> = {
     'X پر تذکروں کے لیے منتخب ایجنٹ اس ورک اسپیس میں دستیاب نہیں ہے۔ ترتیبات میں دوسرا ایجنٹ منتخب کریں۔',
   xMentionDefaultAsk: 'اس پوسٹ اور اوپر کے تھریڈ کا خلاصہ اور تجزیہ کریں۔',
   xMentionReceived: 'X تھریڈ Mexerica کو بھیج دیا گیا',
+  noticeClose: 'سمجھ گیا',
   xLinkLabel: 'آپ کا X اکاؤنٹ',
   xLinkDesc: '@mexericabot صرف اسی X اکاؤنٹ کے مینشنز کا جواب دیتا ہے جو آپ یہاں جوڑیں۔',
   xLinkConnect: 'میرا X اکاؤنٹ جوڑیں',

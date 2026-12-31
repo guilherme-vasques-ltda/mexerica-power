@@ -40,6 +40,10 @@ export const ID: Record<MessageKey, string> = {
   modelLabel: 'Model',
   runtimeAuto: 'Mesin: Otomatis',
   modelAuto: 'Model: Bawaan',
+  modelRefused:
+    'Model gratis ini dapat memakai data Anda untuk meningkatkan atau melatih AI. Untuk memakai Mexerica di Chrome, pilih model lain.',
+  modelUnknown: 'Model percakapan ini tidak dapat dipastikan. Pilih model lalu kirim lagi.',
+  modelChoose: 'Pilih model',
   prefsToggle: 'Preferensi',
   composerPlaceholder: 'Tanyakan tentang halaman ini atau minta pekerjaan di browser…',
   send: 'Kirim',
@@ -76,6 +80,7 @@ export const ID: Record<MessageKey, string> = {
     'Agen yang dipilih untuk sebutan di X tidak tersedia di ruang kerja ini. Pilih Agen lain di Pengaturan.',
   xMentionDefaultAsk: 'Ringkas dan analisis postingan ini beserta utas di atas.',
   xMentionReceived: 'Utas X dikirim ke Mexerica',
+  noticeClose: 'Mengerti',
   xLinkLabel: 'Akun X Anda',
   xLinkDesc:
     '@mexericabot hanya membalas di X untuk sebutan dari akun X yang Anda hubungkan di sini.',
