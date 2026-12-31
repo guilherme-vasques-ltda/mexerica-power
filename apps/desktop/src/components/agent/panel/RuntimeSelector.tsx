@@ -2,6 +2,7 @@
 
 import { Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useAgentUpdates } from '../../../hooks/useAgentUpdates'
 import { useThisComputer } from '../../../hooks/useThisComputer'
@@ -13,7 +14,7 @@ import { agentProvider } from '../../../types/runtime'
 import { useAgentDevices } from '../../../views/settings/useAgentDevices'
 import { ConfirmDialog } from '../../ConfirmDialog'
 import { SharedComputerLearnMore } from '../../SharedComputerLearnMore'
-import { Menu, MenuContent, MenuItem, MenuSeparator } from '../../ui/menu'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow } from '../summary/ChatSummaryRows'
 
 import { AgentProviderIcon } from './icons'
@@ -175,7 +176,10 @@ export function RuntimeSelector({
         />
       )}
       <Menu open={open} onOpenChange={setOpen}>
-        {anchor ? null : asRow ? (
+        {anchor ? (
+          // The menu library ties the computers' submenus to the list through its trigger.
+          createPortal(<MenuTrigger hidden tabIndex={-1} aria-hidden />, document.body)
+        ) : asRow ? (
           <SummaryMenuRow
             aria-label={t('Runtime: {label}', { label })}
             title={title}

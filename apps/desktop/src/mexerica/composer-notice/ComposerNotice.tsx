@@ -28,12 +28,16 @@ export function ComposerNotice({
       role="group"
       aria-labelledby={titleId}
       data-composer-overlay=""
-      className="mb-2 flex flex-wrap items-start gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2"
+      className={clsx(
+        'mb-2 flex flex-wrap gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2',
+        children ? 'items-start' : 'items-center',
+      )}
     >
       <Icon
         aria-hidden
         className={clsx(
-          'mt-0.5 h-4 w-4 shrink-0',
+          'h-4 w-4 shrink-0',
+          children && 'mt-0.5',
           tone === 'error' && 'text-error',
           tone === 'warning' && 'text-warning',
           tone === 'neutral' && 'text-tertiary',

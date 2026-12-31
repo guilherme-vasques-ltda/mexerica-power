@@ -16,6 +16,9 @@ import type { Page } from 'playwright-core'
 
 const LABEL = 'E2E move mini'
 const HOME = 'E2E fixture agent'
+
+export const MOVE_WAITS =
+  /"path":"\/agent\/conversations\/[^"]+\/runtime","status":409,"error_code":"conversation_busy"/
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 
 /** Two clicks: the chip in the message box, then the computer. */
@@ -71,6 +74,8 @@ function workIn(mongoUri: string, marker: string, path: string) {
 export const moveMenuScenarios: Scenario[] = [
   {
     name: 'a conversation moves to a second computer and back from the message box',
+    // The move asks again until the response ends.
+    expected: MOVE_WAITS,
     run: async (page, stack) => {
       const release = join(artifacts, 'move-release')
       const computer = await startSecondComputer(stack, LABEL, {
