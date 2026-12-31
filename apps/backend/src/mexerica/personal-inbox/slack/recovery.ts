@@ -13,7 +13,7 @@ import { InboxError } from '../types'
 import { applyMessage, readMessage } from './apply'
 import { asAccount } from './client'
 import { channelOf } from './lookups'
-import { beat, recoveryReady, slackRecovery } from './recovery-store'
+import { beat, noteFinished, recoveryReady, slackRecovery } from './recovery-store'
 import { slackThreads } from './store'
 
 import type { InboxAccountRow } from '../store'
@@ -232,6 +232,7 @@ export async function sweepAccount(accountId: string, deps: InboxDeps = {}): Pro
     }
     await sweepOne(account, lease.id, 'history', deps)
     await sweepOne(account, lease.id, 'replies', deps)
+    await noteFinished(held, now)
   } finally {
     await slackRecovery().updateOne(held, { $unset: { lease: '' } })
   }

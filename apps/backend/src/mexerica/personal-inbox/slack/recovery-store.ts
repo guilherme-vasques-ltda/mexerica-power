@@ -1,7 +1,7 @@
 // Knowing when nothing was being received. While this server runs and an account can be read, a
 // sign of life is written for it every few seconds. A longer silence, a lost authorization or a
 // delivery that failed here is an interval to recover, with its cursors. Ids and times only.
-import { ObjectId } from 'mongodb'
+import { MongoBulkWriteError, ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
@@ -11,8 +11,13 @@ import type { Owner } from '../store'
 import type { Collection } from 'mongodb'
 
 export const BEAT_MS = 15_000
-/** Slack delivers again for some minutes; a silence shorter than this loses nothing. */
-export const SILENCE_MS = 90_000
+/**
+ * Slack delivers again almost at once, after a minute and after five: a silence shorter than the
+ * last one loses nothing.
+ */
+export const SILENCE_MS = 4 * 60_000
+/** How long the notice of a finished recovery stays if nobody puts it away. */
+export const NOTICE_MS = 24 * 60 * 60_000
 
 export type Interval = { from: Date; to: Date }
 
@@ -35,6 +40,7 @@ export type SweepPlan = Interval & {
   /** Part of it could not be read: older than the window, or past the page cap. */
   truncated: boolean
   targets: SweepTarget[]
+  finishedAt?: Date
 }
 
 export type RecoveryRow = Owner & {
@@ -69,53 +75,86 @@ export function recoveryReady(): Promise<unknown> {
   return index
 }
 
+type Watched = Owner & { _id: ObjectId; status: string; createdAt: Date }
+
+/** A row for each account that has none yet. */
+async function watch(accounts: Watched[]) {
+  const ids = accounts.map(({ _id }) => _id.toHexString())
+  const known = new Set(await slackRecovery().distinct('accountId', { accountId: { $in: ids } }))
+  const fresh = accounts.filter(({ _id }) => !known.has(_id.toHexString()))
+
+  if (fresh.length === 0) return
+  const rows = fresh.map(({ _id, teamId, userId, membership, createdAt }) => ({
+    accountId: _id.toHexString(),
+    teamId,
+    userId,
+    membership,
+    aliveAt: createdAt,
+    broken: false,
+    gaps: [],
+  }))
+
+  await slackRecovery()
+    .insertMany(rows, { ordered: false })
+    .catch((error: unknown) => {
+      // Another process made it first.
+      if (!(error instanceof MongoBulkWriteError && error.code === 11_000)) throw error
+    })
+}
+
 /** The sign of life, for every Slack account or for one. A new account counts from its creation. */
 export async function beat(now: number, accountId?: string): Promise<void> {
   await recoveryReady()
   const accounts = await inboxAccounts()
     .find({ source: 'slack', ...(accountId && { _id: new ObjectId(accountId) }) })
-    .project<Owner & { _id: { toHexString(): string }; status: string; createdAt: Date }>({
-      teamId: 1,
-      userId: 1,
-      membership: 1,
-      status: 1,
-      createdAt: 1,
-    })
+    .project<Watched>({ teamId: 1, userId: 1, membership: 1, status: 1, createdAt: 1 })
     .toArray()
+  const idsOf = (active: boolean) =>
+    accounts
+      .filter(({ status }) => (status === 'active') === active)
+      .map(({ _id }) => _id.toHexString())
   const at = new Date(now)
+  const silent = { $gt: [{ $subtract: [at, '$aliveAt'] }, SILENCE_MS] }
 
-  for (const { _id, teamId, userId, membership, status, createdAt } of accounts) {
-    const id = _id.toHexString()
-
-    await slackRecovery().updateOne(
-      { accountId: id },
-      { $setOnInsert: { teamId, userId, membership, aliveAt: createdAt, broken: false, gaps: [] } },
-      { upsert: true },
-    )
-    if (status !== 'active') {
-      await slackRecovery().updateOne({ accountId: id }, { $set: { broken: true } })
-      continue
-    }
-    // One update, so of two processes only the first sees the silence.
-    await slackRecovery().updateOne({ accountId: id }, [
-      {
-        $set: {
-          gaps: {
-            $cond: [
-              {
-                $or: ['$broken', { $gt: [{ $subtract: [at, '$aliveAt'] }, SILENCE_MS] }],
-              },
-              { $concatArrays: ['$gaps', [{ from: '$aliveAt', to: at }]] },
-              '$gaps',
-            ],
-          },
-          aliveAt: { $max: ['$aliveAt', at] },
-          broken: false,
+  await watch(accounts)
+  await slackRecovery().updateMany(
+    { accountId: { $in: idsOf(false) }, broken: false },
+    { $set: { broken: true } },
+  )
+  // One update per row, so of two processes only the first sees the silence.
+  await slackRecovery().updateMany({ accountId: { $in: idsOf(true) } }, [
+    {
+      $set: {
+        gaps: {
+          $cond: [
+            { $or: ['$broken', silent] },
+            { $concatArrays: ['$gaps', [{ from: '$aliveAt', to: at }]] },
+            '$gaps',
+          ],
         },
+        aliveAt: { $max: ['$aliveAt', at] },
+        broken: false,
       },
-    ])
-  }
+    },
+  ])
+  // A finished recovery stops being news on its own.
+  await slackRecovery().updateMany(
+    { gaps: { $size: 0 }, 'plan.finishedAt': { $lte: new Date(now - NOTICE_MS) } },
+    { $unset: { plan: '' } },
+  )
 }
+
+/** Marks the recovery finished once nothing is left to read. */
+export const noteFinished = (held: Record<string, string>, now: number) =>
+  slackRecovery().updateOne(
+    {
+      ...held,
+      plan: { $exists: true },
+      'plan.finishedAt': { $exists: false },
+      'plan.targets': { $not: { $elemMatch: { done: false } } },
+    },
+    { $set: { 'plan.finishedAt': new Date(now) } },
+  )
 
 export const markBroken = (accountIds: string[]) =>
   slackRecovery().updateMany({ accountId: { $in: accountIds } }, { $set: { broken: true } })

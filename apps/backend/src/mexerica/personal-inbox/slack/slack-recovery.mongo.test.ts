@@ -46,6 +46,13 @@ function lost(text: string, over: { channel?: string; thread_ts?: string } = {})
 
   return row
 }
+/** A day of a server that keeps running, in steps too short to count as silence. */
+async function runHours(hours: number) {
+  for (let n = 0; n < hours * 20; n++) {
+    suite.clock += 3 * MINUTE
+    await tick()
+  }
+}
 const account = async () => {
   const [first] = (await inbox(owner)).accounts
 
@@ -105,6 +112,24 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
     expect((await account()).coverage).toBe('partial')
     await acknowledgeGap(owner, listed.id, listed.gap!.to)
     expect(await account()).toMatchObject({ coverage: 'complete' })
+    expect(await account()).not.toHaveProperty('gap')
+  })
+
+  test('the notice of a finished recovery goes away a day later', async () => {
+    await known()
+    silence(10 * MINUTE)
+    await run(2)
+    expect((await account()).gap).toMatchObject({ recovering: false })
+    await runHours(23)
+    expect(await account()).toHaveProperty('gap')
+    await runHours(2)
+    expect(await account()).toMatchObject({ coverage: 'complete' })
+  }, 30_000)
+
+  test('a restart shorter than the last redelivery of Slack raises no notice', async () => {
+    await known()
+    silence(3 * MINUTE)
+    await run(1)
     expect(await account()).not.toHaveProperty('gap')
   })
 
