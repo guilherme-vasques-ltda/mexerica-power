@@ -93,7 +93,7 @@ On the computer, in your own chat with an Agent, its reply appears while it is s
 
 It works for Agents on Claude, with a Claude subscription, an Anthropic key, or another address that sends the text in pieces; some services send it all at once, and then the reply appears whole, as before. Groups, topics with other people, chats from other apps, other AIs and phones show the reply when it is posted. A server with several copies may also show it only then.
 
-To see replies only when they are ready, turn off **Settings → Appearance → Replies as they are written**. It is on by default and counts for this computer. Whoever runs the server can also turn it off for everyone.
+To see replies only when they are ready, turn off **Settings → Appearance → Show more options → Replies as they are written**. It is on by default and counts for this computer. Whoever runs the server can also turn it off for everyone.
 
 ### Tips while you wait
 
