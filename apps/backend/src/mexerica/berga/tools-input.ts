@@ -42,7 +42,14 @@ const repeating = delegation.extend({
     ),
 })
 const allSteps = repeating.extend({ method: requiredMethodShape.optional() })
-const all = noEdit.extend({ steps: z.array(allSteps).min(1).max(6) })
+const named = noEdit.extend({
+  title: text(60)
+    .optional()
+    .describe(
+      'Short name for the whole request, in the owner’s language. Not the first step’s title.',
+    ),
+})
+const all = named.extend({ steps: z.array(allSteps).min(1).max(6) })
 
 export function request(): typeof all {
   const shape = config.mexericaBergaUntil ? repeating : delegation
@@ -50,7 +57,7 @@ export function request(): typeof all {
     ? shape.extend({ method: requiredMethodShape.optional() })
     : shape
 
-  return noEdit.extend({ steps: z.array(offered).min(1).max(6) }) as unknown as typeof all
+  return named.extend({ steps: z.array(offered).min(1).max(6) }) as unknown as typeof all
 }
 
 export const methodAction = z.discriminatedUnion('action', [
