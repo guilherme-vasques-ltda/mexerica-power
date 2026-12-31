@@ -7,12 +7,12 @@ import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
-import { pauseFor, watchFor } from './step-evidence.ts'
+import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
 import { inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
-import { finishSave } from './save-sheet.ts'
+import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
@@ -36,7 +36,11 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string; another?: true }
+type StepResult = Awaited<ReturnType<typeof finishSave>> & {
+  tab?: string
+  another?: true
+  askedName?: true
+}
 type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
   readsBack: boolean
@@ -63,10 +67,14 @@ type Deps = ReadBackDeps & {
     only: StepBinding & { signal: AbortSignal },
   ) => Promise<ActionResult>
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
+  /** Whether the browser that opens addresses is closed right now. */
+  browserClosed?: () => Promise<boolean>
 }
 
 /** A page or an app may take this long to show what the next step needs. */
 const APPEAR = { watchMs: 8000, pollMs: 250 }
+/** A browser that was closed first starts, then loads the page. */
+const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
@@ -167,6 +175,7 @@ export function createStepHands(deps: Deps) {
     }
 
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
+    const closed = planned.action === 'open_url' && (await deps.browserClosed?.()) === true
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
@@ -180,11 +189,17 @@ export function createStepHands(deps: Deps) {
           return state && showsPage(state) && state.site === wanted ? true : null
         },
         either,
-        APPEAR,
+        closed ? BROWSER_STARTS : APPEAR,
       )
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
+
+    const unseen = !outcome.ok && outcome.reason === 'unconfirmed'
+
+    if (unseen && planned.action === 'keys' && savesWith(planned.keys) && place)
+      if (await nameAsked(() => read(grant, either), place.window, either))
+        return { outcome: toolDone, sent: true, askedName: true }
 
     return {
       outcome,

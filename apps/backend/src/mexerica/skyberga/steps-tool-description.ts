@@ -17,6 +17,7 @@ export const STEPS_DESCRIPTION =
   'It does not prove delivery or reading. Without it, do not claim the message was sent or send it again. ' +
   'On the save step use what: file or note, and to: the exact name. Only saved: true proves a ' +
   'save; savedOnDesktop: true confirms the Desktop folder. Do not reopen the file to check. ' +
+  'askedName: true means nothing is saved yet: the app asked for a name. Look at screen and finish the save there. ' +
   'unconfirmed: no effect was seen. Do not repeat it. ' +
   'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
   'running or paused: call again with only work, the id you got. Never start a ' +

@@ -710,6 +710,14 @@ Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md
 
+Additional inherited files modified for where and how long a two-factor check
+counts, adapted from later Nuphos changes:
+
+- apps/backend/src/lib/cookie-auth.ts
+- apps/backend/src/lib/identity/step-up.test.ts
+- apps/backend/src/routes/device-approval.mongo.test.ts
+- apps/backend/src/routes/oauth/account-state.mongo.test.ts
+
 Additional inherited files modified so the Desktop shows and opens the
 Mexerica addresses:
 
