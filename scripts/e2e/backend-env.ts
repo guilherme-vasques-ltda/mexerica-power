@@ -28,8 +28,7 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     // planned outage outside channel-away is about 8 s (question-scenarios).
     NUPHOS_TURN_OFFLINE_GRACE_MS: '20000',
     NUPHOS_SESSION_REATTACH_DELAYS_MS: '0,1000,2000,5000,10000,15000',
-    NUPHOS_TUNNEL_HEARTBEAT_MS: String(E2E_TUNNEL.heartbeatMs),
-    NUPHOS_TUNNEL_IDLE_TIMEOUT_MS: String(E2E_TUNNEL.backendIdleMs),
+    // Bench only: the tunnel keeps the production timers (5 s ping, 12 s for the Desktop, 15 s here).
     // The dashboard refresh scheduler looks for due slots every 2 s instead of once a minute.
     NUPHOS_DASHBOARD_SCHEDULE_SWEEP_MS: '2000',
     // A failed webhook delivery is first retried after about 1 s instead of 10 s.

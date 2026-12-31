@@ -1,6 +1,15 @@
 #!/bin/bash
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
+if [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]; then
+  case ${GITHUB_REF_NAME:-} in
+    test/sky-doubts-* | test/sky-42-*) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" baseline42 ;;
+    test/sky-cold-*) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" cold20 ;;
+    test/desktop-42-before | test/desktop-42-before-clean | test/desktop-42-after) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" baseline42 ;;
+    test/desktop-journeys) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" ;;
+    test/desktop-journeys-model) exec bash "$(dirname "$0")/../../../scripts/e2e/replay/mac.sh" models-only ;;
+  esac
+fi
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
 source tests/support/suites.sh

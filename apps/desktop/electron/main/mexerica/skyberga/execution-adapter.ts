@@ -46,7 +46,12 @@ type Clock = { uptime: bigint; receivedAt: number }
 
 /** An executor that says when it is ready, and waits for its one request. */
 function launch(executable: string, warm = false) {
-  const child = spawn(executable, warm ? ['--warm'] : [], { stdio: ['pipe', 'pipe', 'ignore'] })
+  const child = spawn(executable, warm ? ['--warm'] : [], { stdio: ['pipe', 'pipe', 'pipe'] })
+  // Bench only: numbers from the executor about when the first key was due, nothing about the screen.
+  child.stderr.on('data', (chunk) => {
+    for (const [, ms, started, parts] of String(chunk).matchAll(/^BENCH_KEY (-?\d{1,7}) ([01]) (\d{1,4})$/gm))
+      console.log(`BENCH_KEY {"at":${Date.now()},"ms":${ms},"started":${started === '1'},"parts":${parts}}`)
+  })
   const lines = createInterface({ input: child.stdout })
   const clock = new Promise<Clock | null>((resolve) => {
     const failed = () => resolve(null)

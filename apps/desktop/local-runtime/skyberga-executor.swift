@@ -510,6 +510,14 @@ private func webKeys(_ text: String, role: String) -> [String]? {
     return part.isEmpty ? parts : parts + [part]
 }
 
+/// Bench only: how long since the control's position was read, when the first key is due. The deadline
+/// is that reading plus 1,000 ms. `parts` 0 is a refusal before the text was split into keys.
+private func benchKey(_ deadline: UInt64, _ parts: Int, _ started: Bool) {
+    let left = Int64(deadline) - Int64(DispatchTime.now().uptimeNanoseconds)
+    let ms = 1_000 - Double(left) / 1_000_000
+    FileHandle.standardError.write(Data("BENCH_KEY \(Int(ms.rounded())) \(started ? 1 : 0) \(parts)\n".utf8))
+}
+
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
     now < deadline && (parts == 1 || deadline - now >= 250_000_000)
 }
@@ -956,9 +964,9 @@ private func perform(_ request: Request) -> Evidence {
     if webText && !hasFocus() {
         guard permitsWrite(),
               AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
-        else { return refused }
+        else { benchKey(deadline, 0, false); return refused }
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
-        guard hasFocus() else { return refused }
+        guard hasFocus() else { benchKey(deadline, 0, false); return refused }
     }
     // A name asked for again, as after choosing the folder, is not written twice.
     if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
@@ -977,7 +985,12 @@ private func perform(_ request: Request) -> Evidence {
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
             guard let keys = prepareKeys(part), hasFocus(), permitsWrite() else {
+                if index == 0 { benchKey(deadline, parts.count, false) }
                 return index == 0 ? refused : unsure
+            }
+            if index == 0 {
+                benchKey(deadline, parts.count,
+                         canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds))
             }
             if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
                 return refused
