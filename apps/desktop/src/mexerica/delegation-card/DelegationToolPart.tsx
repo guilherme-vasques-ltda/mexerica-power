@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 
 import { agentSessionUrl } from '../../components/agent/sessionUrl'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -10,6 +10,7 @@ import { openControlTower } from '../berga/navigation'
 import { towerQuery, useBergaEnabled } from '../berga/queries'
 import { mergePages, withRequestAttention } from '../berga/tower-model'
 
+import { AskedContext, requestName } from './asked'
 import { followedRequest } from './delegation'
 import { DelegationCard } from './DelegationCard'
 
@@ -26,6 +27,7 @@ export function DelegationToolPart({
   teamId: string
   onOpen: OpenLink | undefined
 }) {
+  const asked = useContext(AskedContext)
   const userId = useCurrentUser()?.id ?? ''
   const enabled = useBergaEnabled(teamId)
   const tower = useInfiniteQuery({ ...towerQuery(teamId, userId), enabled }, queryClient)
@@ -41,9 +43,11 @@ export function DelegationToolPart({
     [tower.data, runtimes, questions],
   )
 
+  const request = followedRequest(handed, page)
+
   return (
     <DelegationCard
-      request={followedRequest(handed, page)}
+      request={{ ...request, title: requestName(request, asked) }}
       botName={(botId) => page?.bots.find((bot) => bot.botId === botId)?.name}
       onOpenWork={
         onOpen &&

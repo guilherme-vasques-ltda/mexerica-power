@@ -53,7 +53,7 @@ createRoot(document.getElementById('root')!).render(
           <DelegationCard
             request={{
               id,
-              title: steps.length > 1 ? `${steps[0].title} (+${steps.length - 1})` : steps[0].title,
+              title: 'Organizar a mudança do escritório',
               status: 'running',
               createdAt: '2026-12-31T12:00:00.000Z',
               originSessionId: 'berga',
