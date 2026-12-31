@@ -2,6 +2,7 @@ import { PanelRight } from 'lucide-react'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { failureText } from './failures'
 import { isLinkOp, linkAnswer, projectsBridge } from './links'
 
 import type { BridgeOp } from '../../shared/mexerica/bot-bridge'
@@ -14,6 +15,9 @@ const second = 'c'.repeat(24)
 let user = first
 let epoch = 1
 let state = params.get('state') ?? 'connected'
+// `?fail=<reason>`: the conversation is read once, then every read of it fails that way.
+const fail = params.get('fail')
+let reads = 0
 const sent = new Map<string, { id: string; source: 'user'; text: string; captain: string }>()
 const listeners = new Set<(epoch: number) => void>()
 const names = [
@@ -106,6 +110,7 @@ Object.assign(window, {
         const captain = items.find((entry) => entry.id === op.captain)
 
         if (!captain) throw new Error('No access')
+        if (fail && reads++ > 0) throw new Error(failureText(fail))
         if (op.before)
           return {
             captain,

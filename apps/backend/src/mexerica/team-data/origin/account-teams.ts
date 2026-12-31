@@ -32,7 +32,7 @@ async function composioLeft(teamId: string) {
   return false
 }
 
-const othersActive = (oid: ObjectId) => ({
+export const othersActive = (oid: ObjectId) => ({
   members: { $elemMatch: { userId: { $ne: oid }, deletedAt: { $exists: false } } },
 })
 
@@ -161,6 +161,20 @@ export const accountTeams: Domain = {
     owned: await teams().countDocuments({ ownerID: target.oid }),
     children: await childrenOpen(target),
   }),
+}
+
+/** Whether the team's owner asked to delete their account: its data is kept until its own erasure. */
+export async function ownerIsLeaving(teamId: string): Promise<boolean> {
+  if (!ObjectId.isValid(teamId)) return false
+  const team = await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { ownerID: 1 } })
+
+  return Boolean(
+    team &&
+    (await deletionRequests().findOne(
+      { _id: team.ownerID.toHexString() },
+      { projection: { _id: 1 } },
+    )),
+  )
 }
 
 export const deletionRequests = () =>
