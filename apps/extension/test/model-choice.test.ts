@@ -273,8 +273,13 @@ describe.skipIf(!chromePath)('what may use a model that trains on it', () => {
       document.getElementById('btn-send').click();`,
       panelPage,
     )
-  const chooseFromBanner = (model: string) =>
-    inExtension<boolean>(
+  /** The list shows the model refused, although it was changed elsewhere. */
+  const chosen = () =>
+    inExtension<string>(`return document.getElementById('sel-model').value`, panelPage)
+  const chooseFromBanner = async (model: string) => {
+    while ((await chosen()) !== FREE) await Bun.sleep(20)
+
+    return inExtension<boolean>(
       `document.querySelector('#error-banner button').click();
       const open = !document.getElementById('prefs-drawer').hidden;
       const select = document.getElementById('sel-model');
@@ -283,6 +288,7 @@ describe.skipIf(!chromePath)('what may use a model that trains on it', () => {
       return open;`,
       panelPage,
     )
+  }
 
   test('the panel keeps the message until another model is chosen', async () => {
     chats.length = 0
@@ -372,6 +378,11 @@ describe.skipIf(!chromePath)('what may use a model that trains on it', () => {
       on: true,
       text: expect.stringContaining('@mexericabot'),
     })
+    const asksForChrome = () =>
+      inExtension<boolean>(`return !document.getElementById('access-slot').hidden`, panelPage)
+
+    // The question about using this Chrome comes after it, so the message box stays in view.
+    expect(await asksForChrome()).toBe(false)
     // Nothing waits for an answer.
     chats.length = 0
     await pressSend('with-the-notice-open')
@@ -385,6 +396,7 @@ describe.skipIf(!chromePath)('what may use a model that trains on it', () => {
     ).toBe(false)
     await inExtension(`document.querySelector('.mentions-notice button').click()`, panelPage)
     expect(await notice()).toBeNull()
+    expect(await asksForChrome()).toBe(true)
     await reopen()
     expect(await notice()).toBeNull()
   }, 30_000)

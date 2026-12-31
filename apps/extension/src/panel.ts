@@ -1109,7 +1109,8 @@ function renderAccessCard(): void {
   const slot = document.getElementById('access-slot')
 
   if (!slot) return
-  const unanswered = settings.browserAccess === undefined
+  // One card at a time: both would push the message box out of a short panel.
+  const unanswered = settings.browserAccess === undefined && !mentionsNotice
 
   slot.hidden = !unanswered
   slot.replaceChildren(...(unanswered ? [createAccessCard()] : []))
@@ -1120,11 +1121,13 @@ async function renderMentionsNotice(): Promise<void> {
   const slot = document.getElementById('mentions-slot')
 
   if (!slot || !mentionsNotice) return
+  renderAccessCard()
   slot.hidden = false
   slot.replaceChildren(
     createMentionsNotice(settings.xMentionsEnabled, () => {
       mentionsNotice = false
       slot.hidden = true
+      renderAccessCard()
     }),
   )
 }
@@ -2947,6 +2950,8 @@ function showModelRefusal(verdict: Exclude<ModelVerdict, 'allowed'>): void {
   modelRefusal = t(verdict === 'refused' ? 'modelRefused' : 'modelUnknown')
   errorBanner = modelRefusal
   updateErrorBanner()
+  // It may have been changed elsewhere: the list has to show the one refused.
+  void refreshModelOptions()
 }
 
 function openModelPicker(): void {
