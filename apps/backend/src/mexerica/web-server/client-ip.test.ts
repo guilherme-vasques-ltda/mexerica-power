@@ -8,6 +8,7 @@ import {
   openVisitor,
   signVisitor,
   WEB_CLIENT_HEADER,
+  WEB_CLIENT_REFUSED,
   webClientAddress,
 } from '@/mexerica/web-client-channel'
 
@@ -79,14 +80,14 @@ describe.each(SOURCES)('the API with CLIENT_IP_SOURCE $kind', (source) => {
     ],
     ['not a signature at all', () => '198.51.100.9'],
   ])('refuses a header %s', async (_name, header) => {
-    expect((await who({ [WEB_CLIENT_HEADER]: header() })).status).toBe(401)
+    expect((await who({ [WEB_CLIENT_HEADER]: header() })).status).toBe(403)
   })
 
   test('takes one signature once', async () => {
     const once = signed()
 
     expect((await who({ [WEB_CLIENT_HEADER]: once })).status).toBe(200)
-    expect((await who({ [WEB_CLIENT_HEADER]: once })).status).toBe(401)
+    expect((await who({ [WEB_CLIENT_HEADER]: once })).status).toBe(403)
   })
 })
 
@@ -117,7 +118,7 @@ describe('the API without a key', () => {
         },
       })
 
-      expect(answer.status).toBe(401)
+      expect(answer.status).toBe(403)
     } finally {
       config.web.ipKey = before
     }
@@ -175,6 +176,22 @@ describe.skipIf(!REDIS_URL)('through the page’s server', () => {
   })
 
   afterAll(() => web.close())
+
+  test('asks to try again, and keeps the session, when the API does not take the signature', async () => {
+    web.answer(() => new Response('{}', { status: 403, headers: { [WEB_CLIENT_REFUSED]: '1' } }))
+    const answer = await fetch(`${web.origin}/api/agent/conversations`, {
+      headers: web.headers(cookie),
+    })
+
+    expect(answer.status).toBe(503)
+    expect(answer.headers.get('set-cookie')).toBeNull()
+    web.answer((request) => {
+      // Read while the request is alive.
+      seen = { headers: new Headers(request.headers), url: new URL(request.url) }
+
+      return new Response('{}')
+    })
+  })
 
   test('signs what it saw, whatever the browser sent', async () => {
     await fetch(`${web.origin}/api/agent/conversations?limit=1`, {

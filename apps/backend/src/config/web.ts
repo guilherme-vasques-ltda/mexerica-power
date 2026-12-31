@@ -5,13 +5,23 @@ import { parseClientIpSource } from './core'
 
 const origin = () => optional('MEXERICA_WEB_ORIGIN')?.replace(/\/$/, '')
 
+/** The key of the signed address; unset is fine for the API, short never is. */
+function ipKey() {
+  const key = optional('MEXERICA_WEB_IP_KEY')
+
+  if (key !== undefined && key.length < 32)
+    throw new Error('MEXERICA_WEB_IP_KEY needs at least 32 characters')
+
+  return key
+}
+
 /** What the API reads. Unset, nothing about the API changes. */
 export function webConfig() {
   return {
     enabled: bool('MEXERICA_WEB', false),
     origin: origin(),
     // Signs the visitor's address from the page's server to the API.
-    ipKey: optional('MEXERICA_WEB_IP_KEY'),
+    ipKey: ipKey(),
   }
 }
 
@@ -20,7 +30,10 @@ export function webServerConfig() {
   const apiUrl = required('MEXERICA_WEB_API_URL').replace(/\/$/, '')
   const secret = required('MEXERICA_WEB_SECRET')
 
+  const signingKey = ipKey()
+
   if (secret.length < 32) throw new Error('MEXERICA_WEB_SECRET needs at least 32 characters')
+  if (!signingKey) throw new Error('MEXERICA_WEB_IP_KEY environment variable is required')
 
   return {
     origin: new URL(required('MEXERICA_WEB_ORIGIN')).origin,
@@ -31,7 +44,7 @@ export function webServerConfig() {
     apiPublicUrl: (optional('MEXERICA_WEB_API_PUBLIC_URL') ?? apiUrl).replace(/\/$/, ''),
     redisUrl: required('MEXERICA_WEB_REDIS_URL'),
     secret,
-    ipKey: required('MEXERICA_WEB_IP_KEY'),
+    ipKey: signingKey,
     clientIpSource: parseClientIpSource(optional('MEXERICA_WEB_CLIENT_IP_SOURCE')),
   }
 }

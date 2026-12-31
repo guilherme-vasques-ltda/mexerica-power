@@ -7,6 +7,8 @@ import { CHANNEL_WINDOW_MS, NonceMemory, signChannel } from '@/mexerica/gestao/c
 import type { Context, MiddlewareHandler } from 'hono'
 
 export const WEB_CLIENT_HEADER = 'x-mexerica-web-client'
+/** Marks a refusal as this check's, so the page's server does not read it as a sign-out. */
+export const WEB_CLIENT_REFUSED = 'x-mexerica-web-refused'
 
 /** Where a visitor is, as the web page's server saw it. Empty means it could not tell. */
 export type Visitor = { ip: string; city: string; country: string }
@@ -87,11 +89,15 @@ export function webClientAddress(key: () => string | undefined): MiddlewareHandl
         nonces,
       )
 
-      if (!visitor)
+      // Not 401: the app reads that as a session that ended, and the fault is a key or a clock.
+      if (!visitor) {
+        c.header(WEB_CLIENT_REFUSED, '1')
+
         return c.json(
           { error: { code: 'invalid_web_client', message: 'This request was not accepted' } },
-          401,
+          403,
         )
+      }
       visitors.set(c, visitor)
     }
 
