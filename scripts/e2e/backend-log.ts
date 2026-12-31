@@ -48,6 +48,11 @@ const OPTIONAL_READ_REFUSALS = [
     'gmail_accounts_disabled',
   ],
   [/^\/agent\/conversations\/[a-f0-9-]{36}\/guest-chats$/, 403, 'public_bots_disabled'],
+  [
+    /^\/teams\/[a-f0-9]{24}\/mexerica-skill-approval\/proposals$/,
+    404,
+    'mexerica_skill_proposals_disabled',
+  ],
 ] as const
 
 function optionalReadRefusal(line: string): boolean {

@@ -1,15 +1,10 @@
 // Forking a teammate's Task: the fork is yours, so it runs on your agent and not on theirs.
 import { joinTeam } from './dashboard-scenarios.ts'
+import { inDatabase } from './database.ts'
+import { laptopOnline } from './laptop-fixture.ts'
 import { listed, rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
-import {
-  inDatabase,
-  invite,
-  laptopOnline,
-  myId,
-  onLaptop,
-  sharedTask,
-} from './shared-task-helpers.ts'
+import { invite, myId, onLaptop, sharedTask } from './shared-task-helpers.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
