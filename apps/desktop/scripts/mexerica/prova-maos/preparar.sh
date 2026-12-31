@@ -9,6 +9,7 @@ defaults write -g AppleLanguages '("pt-BR")'; defaults write -g AppleLocale pt_B
 xcrun swiftc -O "$T/olho.swift" -o /tmp/lab/olho || exit 1
 xcrun swiftc -O "$T/sonda.swift" -o /tmp/lab/sonda || exit 1
 xcrun swiftc -O "$T/painel.swift" -o /tmp/lab/painel || exit 1
+xcrun swiftc -O "$T/mira.swift" -o /tmp/lab/mira || exit 1
 for h in guard capture executor overlay; do P=""; [ $h = capture ] && P=-parse-as-library
  xcrun swiftc $P -O -target arm64-apple-macosx14.0 "$W/local-runtime/skyberga-$h.swift" -o "$RT/skyberga-$h" || exit 1; done
 xcrun swiftc -O -target arm64-apple-macosx12.0 "$W/local-runtime/computer-use-permission.swift" -o "$RT/cua-permission"

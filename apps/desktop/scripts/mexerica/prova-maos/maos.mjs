@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Everyday mouse and keyboard, by the app's own session, guard, driver, executor and steps, on real
 // apps of a disposable Mac. No model runs here. How to run it: README.md in this folder.
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 import {
   AJUSTES,
@@ -295,25 +295,48 @@ async function conta(nome, antes, chamadas, valeu, palavra) {
 }
 const nomeia = (texto) => ({ action: 'type', role: 'AXTextField', text: texto })
 const temos = (f) => until(() => readdirSync(PASTA).some((x) => x.normalize('NFC') === f))
-for (let v = 1; v <= 3; v++) {
-  await conta('renomear passo a passo ' + v, pasta, [
-    [{ action: 'click', role: 'AXImage', label: 'zebra.txt' }],
-    [{ action: 'keys', keys: 'return' }],
-    [{ action: 'keys', keys: 'cmd+a' }],
-    [nomeia('girafa.txt')],
-    [{ action: 'keys', keys: 'return' }],
-  ], () => temos('girafa.txt'))
-  await conta('renomear de uma vez ' + v, pasta, [[
-    { action: 'click', role: 'AXImage', label: 'zebra.txt' },
-    { action: 'keys', keys: 'return' },
-    { action: 'keys', keys: 'cmd+a' },
-    nomeia('girafa.txt'),
-    { action: 'keys', keys: 'return' },
-  ]], () => temos('girafa.txt'))
+const MESA = process.env.HOME + '/Desktop'
+const limpa = () => { for (const f of readdirSync(MESA)) rmSync(MESA + '/' + f, { recursive: true, force: true }) }
+const mesa = (abre) => async () => {
+  limpa()
+  writeFileSync(MESA + '/rascunho 1.txt', 'um')
+  writeFileSync(MESA + '/rascunho 2.txt', 'dois')
+  mkdirSync(MESA + '/Pagas', { recursive: true })
+  sh('/usr/bin/killall', 'Finder')
+  await wait(3000)
+  sh('/usr/bin/open', '-a', 'Finder')
+  await wait(1500)
+  if (abre) { sh('/usr/bin/open', MESA); await wait(1500) }
 }
-await conta('mover para pasta', pasta, [[
-  { action: 'drag', role: 'AXImage', label: 'ação.txt', to_role: 'AXImage', to_label: 'Destino' },
-]], () => until(() => existsSync(PASTA + '/Destino/ação.txt'), 6000))
+const nos = async () => {
+  const g = controller.grant(), s = driver.surface()
+  const v = g && s && (await driver.snapshot({ grant: g, target: s }, AbortSignal.timeout(8000)).catch((e) => String(e)))
+  console.log('JANELA', JSON.stringify(s && { t: s.windowTitle, id: s.windowId, f: v?.windowFrame }))
+  console.log('NOS', JSON.stringify(v?.nodes?.filter((n) => /rascunho|Pagas/.test([n.label, n.title, n.description].join())).map((n) => [n.index, n.parent_index, n.role, n.frame])))
+  console.log(sh('/tmp/lab/mira', 'rascunho 2.txt'))
+}
+const na = (f) => until(() => readdirSync(MESA).some((x) => x.normalize('NFC') === f))
+const clica = [{ action: 'click', role: 'AXImage', label: 'rascunho 2.txt' }]
+for (const [nome, abre] of [['janela da Mesa', true], ['so a Mesa', false]]) {
+  const caso = 'renomear ' + nome
+  await conta(caso, mesa(abre), [
+    abre ? [{ action: 'keys', keys: 'cmd+shift+d' }] : [{ action: 'open_app', app: 'Finder' }],
+    clica,
+    [{ action: 'keys', keys: 'return' }],
+    [{ action: 'type', role: 'AXTextField', text: 'contrato.txt' }],
+    [{ action: 'keys', keys: 'return' }],
+  ], () => na('contrato.txt'), 'rascunho')
+  await nos()
+  await conta('mover ' + nome, mesa(abre), [
+    abre ? [{ action: 'keys', keys: 'cmd+shift+d' }] : [{ action: 'open_app', app: 'Finder' }],
+    [{ action: 'drag', role: 'AXImage', label: 'rascunho 2.txt', to_role: 'AXImage', to_label: 'Pagas' }],
+  ], () => until(() => existsSync(MESA + '/Pagas/rascunho 2.txt'), 6000), 'rascunho')
+  await nos()
+}
+await controller.shutdown()
+runtime.dispose()
+overlay.dispose()
+process.exit(0)
 const recado = async () => {
   rmSync(PASTA, { recursive: true, force: true })
   writeFileSync(DOCS + '/recado.txt', 'Reunião às 9h')
