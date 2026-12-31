@@ -1,6 +1,7 @@
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
 import { useServerProjects } from '../projects/queries'
 
+import { useCapyHealth } from './personal-capy-health'
 import { useCapy } from './personal-capy-queries'
 import { usePersonalCapyScope } from './usePersonalCapy'
 
@@ -19,6 +20,7 @@ export function useCapyTree(teamId: string, active = true) {
   const offered = supported && readCapabilities(capability.data).capyProjects === 1
   const enabled = Boolean(wanted && scope && !changing && offered)
   const query = useCapy<CapyTree>(scope, { kind: 'capy-tree' }, enabled)
+  const health = useCapyHealth(scope, { kind: 'capy-tree' })
   const data = enabled && query.isSuccess && query.data.connected ? query.data : null
   const visible = new Set(projects.map((project) => project.id))
 
@@ -27,6 +29,7 @@ export function useCapyTree(teamId: string, active = true) {
     projects,
     enabled,
     query,
+    health,
     pending: enabled && query.isPending,
     revision: data?.revision,
     links: data?.links.filter((link) => visible.has(link.mexericaProject)) ?? none,

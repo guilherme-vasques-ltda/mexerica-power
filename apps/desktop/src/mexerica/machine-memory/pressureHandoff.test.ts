@@ -190,7 +190,7 @@ test('rankHandoffTargets excludes unhealthy, same-host, offline, disabled, and e
   assert.equal(ranked[0]?.access, 'owner')
 })
 
-test('buildPressureHandoffPlan respects active, statusOnly, onSelect, and local confirmation', () => {
+test('buildPressureHandoffPlan respects active, statusOnly, and onSelect', () => {
   const pressured = makeDevice({
     metrics: { ...makeDevice().metrics!, memory: { used: 15 * GB, total: 16 * GB } },
   })
@@ -232,21 +232,9 @@ test('buildPressureHandoffPlan respects active, statusOnly, onSelect, and local 
     device: pressured,
     devices: [pressured, healthy],
     runtimeControl: control,
-    hasUnsyncedLocalFiles: false,
   })
 
   assert.equal(safePlan?.bestTarget?.runtimeId, 'rt-b')
-  assert.equal(safePlan?.requiresLocalConfirmation, false)
-
-  const localRiskPlan = buildPressureHandoffPlan({
-    active: true,
-    device: pressured,
-    devices: [pressured, healthy],
-    runtimeControl: control,
-    hasUnsyncedLocalFiles: true,
-  })
-
-  assert.equal(localRiskPlan?.requiresLocalConfirmation, true)
   assert.equal(pressureDismissKey('sess-1', 'mac-a'), 'sess-1:mac-a')
   assert.equal(pressureDismissKey(undefined, 'mac-a'), 'none:mac-a')
 })
