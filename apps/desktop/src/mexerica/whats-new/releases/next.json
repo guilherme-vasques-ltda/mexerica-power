@@ -1275,6 +1275,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
+        "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
+        "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
+        "es": "El **Calendario** del ordenador ahora muestra cuándo se leyó cada agenda y avisa cuando un horario vacío puede no estar libre.",
+        "es-AR": "El **Calendario** de la computadora ahora muestra cuándo se leyó cada agenda y avisa cuando un horario vacío puede no estar libre.",
+        "fr": "Le **Calendrier** sur ordinateur indique désormais quand chaque agenda a été lu et vous avertit quand un créneau vide n’est peut-être pas libre.",
+        "it": "Il **Calendario** sul computer ora mostra quando è stata letta ogni agenda e avvisa quando un orario vuoto potrebbe non essere libero.",
+        "de": "Der **Kalender** am Computer zeigt jetzt, wann jeder Kalender zuletzt gelesen wurde, und warnt, wenn eine leere Zeit vielleicht nicht frei ist.",
+        "pl": "**Kalendarz** na komputerze pokazuje teraz, kiedy odczytano każdy kalendarz, i ostrzega, gdy pusta godzina może nie być wolna.",
+        "ru": "**Календарь** на компьютере теперь показывает, когда был прочитан каждый календарь, и предупреждает, если пустое время может быть занято.",
+        "uk": "**Календар** на комп’ютері тепер показує, коли прочитано кожен календар, і попереджає, якщо порожній час може бути зайнятий.",
+        "id": "**Kalender** di komputer kini menampilkan kapan setiap kalender dibaca, dan memberi tahu jika waktu kosong mungkin tidak bebas.",
+        "ja": "パソコンの**カレンダー**で、各カレンダーを最後に読み込んだ時刻が分かるようになりました。空いて見える時間に予定があるかもしれないときは知らせます。",
+        "ko": "컴퓨터의 **캘린더**에서 각 캘린더를 언제 읽었는지 보여 주고, 빈 시간이 비어 있지 않을 수 있으면 알려 줍니다.",
+        "zh-CN": "电脑版**日历**现在会显示每个日历的读取时间，并在空白时间未必有空时提醒你。",
+        "zh-TW": "電腦版**行事曆**現在會顯示每個行事曆的讀取時間，並在空白時段不一定有空時提醒你。",
+        "th": "**ปฏิทิน**บนคอมพิวเตอร์แสดงแล้วว่าอ่านแต่ละปฏิทินเมื่อไร และเตือนเมื่อเวลาที่ว่างอาจไม่ว่างจริง",
+        "hi": "कंप्यूटर पर **कैलेंडर** अब दिखाता है कि हर कैलेंडर कब पढ़ा गया, और बताता है जब खाली समय शायद खाली न हो।",
+        "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
+        "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
+        "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",

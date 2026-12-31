@@ -11,11 +11,13 @@ import {
   calendarsOfAccount,
   checkWindow,
   eventView,
+  googleFailure,
   guarded,
   MAX_CALENDARS,
   MAX_EVENTS,
   refused,
 } from './events-model'
+import { readFailure, withoutReading } from './freshness'
 import { feedEvents, feedsAvailable, listFeeds } from './feeds/feeds'
 import { listEvents } from './google'
 import { notFound } from './tokens'
@@ -29,6 +31,7 @@ import type {
   Owner,
 } from './events-model'
 import type { FeedEventView, FeedSource } from './feeds/feeds'
+import type { SourceReading } from './freshness'
 import type { GoogleCalendarConnection } from './store'
 
 /** Calendars of one account read from Google at the same time. */
@@ -130,7 +133,7 @@ export type SourceStatus = {
   id: string
   name: string
   status: 'complete' | 'partial' | 'unavailable'
-}
+} & SourceReading
 
 /**
  * The person's events in a window from every Google account they connected. A Bot sees only the
@@ -161,11 +164,15 @@ export async function eventsFor(
     } catch {
       continue
     }
+    const readAt = new Date(deps.now?.() ?? Date.now()).toISOString()
+
     try {
       const { calendars, events: readEvents } = await calendarReader(connection, deps, agent)
       const allowed = calendars.filter((calendar) => actor.kind === 'person' || !calendar.hidden)
       const visible = allowed.slice(0, MAX_CALENDARS)
       let partial = agent !== undefined || allowed.length > visible.length
+      let answered = false
+      let failure: unknown
 
       for (let at = 0; at < visible.length; at += atOnce) {
         const limit = MAX_EVENTS - events.length
@@ -183,6 +190,8 @@ export async function eventsFor(
         // In the calendars' order, whichever answered first; each was read up to `limit`, so
         // together they can bring more than fits.
         for (const page of pages) {
+          if (page.status === 'rejected') failure ??= page.reason
+          else answered = true
           const { truncated, events: found } =
             page.status === 'fulfilled' ? page.value : { truncated: true, events: [] }
 
@@ -194,18 +203,23 @@ export async function eventsFor(
           break
         }
       }
+      const none = actor.kind === 'person' && failure !== undefined && !answered
+
       sources.push({
         kind: 'google',
         id: connection._id.toHexString(),
         name,
         status: partial ? 'partial' : 'complete',
+        // With a status of partial, a reason says nothing of this account was read.
+        ...(none ? { reason: readFailure(googleFailure(failure)) } : { readAt }),
       })
-    } catch {
+    } catch (error) {
       sources.push({
         kind: 'google',
         id: connection._id.toHexString(),
         name,
         status: 'unavailable',
+        reason: readFailure(error),
       })
     }
   }
@@ -217,7 +231,7 @@ export async function eventsFor(
   sources.push(...linked.sources)
   events.sort((a, b) => a.start.localeCompare(b.start))
 
-  return { events, sources }
+  return { events, sources: actor.kind === 'person' ? sources : sources.map(withoutReading) }
 }
 
 /** The person's accounts and the calendars a Bot may use in them, for the Bot to choose from. */

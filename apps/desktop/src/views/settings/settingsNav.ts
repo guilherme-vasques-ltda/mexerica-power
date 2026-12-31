@@ -42,6 +42,8 @@ export type SettingsNavItem = {
 
 export type SettingsNavGroup = {
   title: string
+  /** The Settings page these sections are on. */
+  page?: string
   items: SettingsNavItem[]
 }
 

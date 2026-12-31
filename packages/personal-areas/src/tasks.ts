@@ -12,7 +12,7 @@ export type Area = 'personal' | 'work'
 export type RepeatInput = { every: 'day' | 'week' | 'month'; interval: number; until?: string }
 export type Repeat = RepeatInput & { day?: number }
 export type Feature =
-  'details' | 'repeat' | 'archive' | 'blocks' | 'completionNotices' | 'meetingTasks'
+  'details' | 'repeat' | 'archive' | 'weekPlan' | 'blocks' | 'completionNotices' | 'meetingTasks'
 export type Fields = {
   title: string
   notes?: string
@@ -80,10 +80,33 @@ export type Command =
   | { kind: 'list.move'; id: string; baseRev: number; direction: 'up' | 'down' }
   | { kind: 'list.delete'; id: string; baseRev: number; moveToInbox: boolean }
 export type Operation = Command & { opId: string }
+export type WeekCause =
+  | 'create'
+  | 'edit'
+  | 'restore'
+  | 'complete'
+  | 'reopen'
+  | 'archive'
+  | 'unarchive'
+  | 'delete'
+  | 'repeat'
+export type WeekMovement = { taskId: string; cause: WeekCause; at: string }
+/** `opening` is absent when the week is only partly recorded, from `since` on. */
+export type Week = {
+  start: string
+  end: string
+  since: string | null
+  partial: boolean
+  opening?: number
+  current: number
+  entries: WeekMovement[]
+  exits: WeekMovement[]
+}
 /** `list` asks for the whole list as saved, next to the revision; an older server ignores it. */
 export type Request =
   | { kind: 'capability' | 'snapshot' }
   | { kind: 'meeting-links'; noteId: string }
+  | { kind: 'week'; zone: string; weekStart: number }
   | { kind: 'apply'; operation: Operation; list?: true }
 export type Reply =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; offsets?: string[] }

@@ -15,11 +15,15 @@ import { MEMORY_SETTINGS_SECTION, memoryTabTarget } from '../mexerica/memory-cen
 import {
   BOTS_SECTION,
   CONNECTORS_SECTION,
+  KEYS_SECTION,
   WIKI_SECTION,
   resolveSection,
 } from '../mexerica/settings/catalog'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
+import { pageOf, settingsPageList } from '../mexerica/settings/pages'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
+import { completeSettings, OptionsShown } from '../mexerica/settings/settings-mode'
+import { SettingsHub } from '../mexerica/settings/SettingsHub'
 import { leaveSettings } from '../mexerica/settings-link/leaveGuard'
 import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
 import { currentVoiceToTextAccount } from '../mexerica/voice/voice-to-text'
@@ -93,10 +97,13 @@ export function SettingsPage({
   const origin = voiceOrigin?.scope === scope ? voiceOrigin : undefined
 
   if (voiceOrigin && !origin) setVoiceOrigin(undefined)
-  const setSection = (key: string) => {
+  // Something the person looked for opens with every option in view.
+  const [found, setFound] = useState(false)
+  const setSection = (key: string, wasFound = false) => {
     setVoiceOrigin(undefined)
     setVisit((last) => last + 1)
     setLanding(resolveSection(key))
+    setFound(wasFound)
   }
   const openBotsFromVoice = () => {
     setVoiceOrigin({ scope, top: scroller.current?.scrollTop ?? 0 })
@@ -138,7 +145,7 @@ export function SettingsPage({
       <BillingSection
         teamId={team.id}
         isAdmin={team.role === 'ADMINISTRATOR'}
-        onOpenByok={() => setSection('workspace.general')}
+        onOpenByok={() => setSection(KEYS_SECTION, true)}
       />
     ) : (
       <NoTeam />
@@ -181,9 +188,15 @@ export function SettingsPage({
   }
   const fullHeightSection = fullHeightSections[section]
   const navGroups = useSettingsGroups(user.id, team?.id)
-  const select = (key: string) =>
+  const page = pageOf(section)
+  const listing = page?.key === section
+  const complete = completeSettings.use()
+  const sections = navGroups.find((group) => group.page === page?.key)?.items ?? []
+  const select = (key: string, wasFound = false) =>
     leaveSettings(() =>
-      key === CONNECTORS_SECTION && onOpenConnectors ? onOpenConnectors() : setSection(key),
+      key === CONNECTORS_SECTION && onOpenConnectors
+        ? onOpenConnectors()
+        : setSection(key, wasFound),
     )
 
   return (
@@ -195,8 +208,9 @@ export function SettingsPage({
       <div className="flex min-h-0 flex-1">
         <SettingsNav
           key={landing.anchor === CHAT_SETTINGS_ENTRY ? CHAT_SETTINGS_ENTRY : undefined}
+          pages={settingsPageList(navGroups, { full: complete, section })}
           groups={navGroups}
-          section={section}
+          section={page?.key ?? section}
           onSelect={select}
           onBack={() => leaveSettings(onClose)}
         />
@@ -204,64 +218,79 @@ export function SettingsPage({
         <main className="flex flex-1 min-h-0 min-w-0 flex-col">
           {/* The settings page is one sheet, starting under the title-bar row. */}
           <div className="workspace-content-surface !mt-0 flex flex-1 min-h-0 flex-col overflow-hidden">
-            {fullHeightSection ?? (
-              <HeaderEdge ref={scroller} className="flex-1 overflow-y-auto scrollbar-thin">
-                <div
-                  className={
-                    section === 'account.voice'
-                      ? 'mx-auto max-w-[1080px] px-4 py-6 md:px-8'
-                      : 'max-w-[640px] mx-auto py-10 px-8'
-                  }
-                >
-                  {team && section === BOTS_SECTION && origin && (
-                    <Button
-                      ref={focusVoiceBack}
-                      size="sm"
-                      variant="ghost"
-                      className="mb-3"
-                      onClick={() =>
-                        leaveSettings(() => setLanding(resolveSection('account.voice')))
-                      }
+            {page && !listing && !page.searchOnly && !origin && (
+              <div className="px-4 pt-3">
+                <Button size="sm" variant="ghost" onClick={() => select(page.key)}>
+                  <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+                  {page.title}
+                </Button>
+              </div>
+            )}
+            <OptionsShown value={found || Boolean(landing.anchor)}>
+              {fullHeightSection ?? (
+                <HeaderEdge ref={scroller} className="flex-1 overflow-y-auto scrollbar-thin">
+                  <div
+                    className={
+                      section === 'account.voice'
+                        ? 'mx-auto max-w-[1080px] px-4 py-6 md:px-8'
+                        : 'max-w-[640px] mx-auto py-10 px-8'
+                    }
+                  >
+                    {team && section === BOTS_SECTION && origin && (
+                      <Button
+                        ref={focusVoiceBack}
+                        size="sm"
+                        variant="ghost"
+                        className="mb-3"
+                        onClick={() =>
+                          leaveSettings(() => setLanding(resolveSection('account.voice')))
+                        }
+                      >
+                        <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+                        {t('Back to Voice')}
+                      </Button>
+                    )}
+                    <SettingsHub
+                      page={listing ? page : undefined}
+                      items={sections}
+                      onSelect={select}
                     >
-                      <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-                      {t('Back to Voice')}
-                    </Button>
-                  )}
-                  <MexericaSettingsSection
-                    section={section}
-                    anchor={landing.anchor}
-                    botEditor={landing.botEditor}
-                    visit={visit}
-                    onClose={onClose}
-                    teamId={team?.id}
-                    teamName={team?.name}
-                    userId={user.id}
-                    onSelect={setSection}
-                    onOpenConversation={onOpenConversation}
-                    onOpenShortcutsHelp={onOpenShortcutsHelp}
-                    fallback={
-                      <SettingsSectionBody
-                        key={section === 'account.voice' ? scope : undefined}
+                      <MexericaSettingsSection
                         section={section}
                         anchor={landing.anchor}
+                        botEditor={landing.botEditor}
+                        visit={visit}
+                        onClose={onClose}
+                        teamId={team?.id}
+                        userId={user.id}
                         onSelect={setSection}
-                        team={team}
-                        user={user}
-                        onUserUpdated={onUserUpdated}
-                        onTeamUpdated={onTeamUpdated}
-                        onTeamRemoved={onTeamRemoved}
-                        onSignOut={onSignOut}
                         onOpenConversation={onOpenConversation}
-                        onOpenBotsFromVoice={team ? openBotsFromVoice : undefined}
-                        voiceCardRef={
-                          section === 'account.voice' && origin ? restoreVoiceCard : undefined
+                        onOpenShortcutsHelp={onOpenShortcutsHelp}
+                        fallback={
+                          <SettingsSectionBody
+                            key={section === 'account.voice' ? scope : undefined}
+                            section={section}
+                            anchor={landing.anchor}
+                            onSelect={setSection}
+                            team={team}
+                            user={user}
+                            onUserUpdated={onUserUpdated}
+                            onTeamUpdated={onTeamUpdated}
+                            onTeamRemoved={onTeamRemoved}
+                            onSignOut={onSignOut}
+                            onOpenConversation={onOpenConversation}
+                            onOpenBotsFromVoice={team ? openBotsFromVoice : undefined}
+                            voiceCardRef={
+                              section === 'account.voice' && origin ? restoreVoiceCard : undefined
+                            }
+                          />
                         }
                       />
-                    }
-                  />
-                </div>
-              </HeaderEdge>
-            )}
+                    </SettingsHub>
+                  </div>
+                </HeaderEdge>
+              )}
+            </OptionsShown>
           </div>
         </main>
       </div>

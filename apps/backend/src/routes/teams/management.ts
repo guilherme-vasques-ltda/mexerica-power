@@ -1,14 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
-import { deleteTeamBoxes } from '@/lib/agent/devices/box-delete'
-import { listTeamBoxes } from '@/lib/agent/devices/store'
 import { revokeDepartedMember } from '@/lib/byos/departing-member'
 import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
 import { extractEmailDomain, hasPublicEmailDomain, isPublicEmailDomain } from '@/lib/email-domains'
 import { AppError } from '@/lib/errors'
 import {
-  deleteTeam,
   getTeamMembers,
   leaveTeam,
   removeUserFromTeam,
@@ -22,6 +20,7 @@ import { setTeamAvatar } from '@/lib/identity/avatar-upload'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { avatarBodyLimit } from '@/routes/auth'
+import { registerTeamDisbandRoute } from '@/routes/teams/disband'
 
 import type { NuphosTeam } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -228,22 +227,7 @@ export function registerTeamManagementRoutes(teamScoped: Hono<{ Variables: TeamA
     throw new AppError(409, 'cannot_remove_last_admin', 'The last team admin cannot be removed')
   })
 
-  // Disband the whole team. Owner-only (enforced inside deleteTeam); the
-  // ADMINISTRATOR gate just rejects non-admins early with a clean 403.
-  teamScoped.delete('/', requireTeamRole('ADMINISTRATOR'), async (c) => {
-    const boxes = await listTeamBoxes(c.get('teamId'))
-    const result = await deleteTeam(c.get('teamId'), c.get('userId'), boxes)
-
-    if (result === 'deleted') {
-      await deleteTeamBoxes(c.get('teamId'), boxes)
-
-      return c.body(null, 204)
-    }
-    if (result === 'team_not_found') {
-      throw new AppError(404, 'team_not_found', 'Team not found')
-    }
-    throw new AppError(403, 'forbidden', 'Only the team owner can delete the team')
-  })
+  registerTeamDisbandRoute(teamScoped)
 
   // Owner-only (enforced inside transferTeamOwnership); the role gate rejects non-admins early.
   teamScoped.post(

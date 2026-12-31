@@ -58,6 +58,13 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Who sent the latest turn; in a shared conversation, not always its owner. Kept after the turn
+   * ends: what it left running is still theirs. */
+  activeTurnUserId?: string
+  /** The turn whose sender lost the computer while it was active; it is not sent to the Agent. */
+  revokedTurnKey?: string
+  /** The computer was told to stop what someone who lost it had there. */
+  revokedStopAt?: Date
   /** Native model submitted for this turn, independent of subsequent picker changes. */
   replyOrigin?: ReplyOrigin
   /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
