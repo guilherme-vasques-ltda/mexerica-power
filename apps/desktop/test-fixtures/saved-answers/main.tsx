@@ -76,6 +76,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaKeepableQuestion: () =>
     Promise.resolve({
       canKeep: true,
+      said: { question, body: details, answer: { choices: [options[1]] } },
       places: Object.fromEntries(
         Object.entries(places).map(([scope, { exists: _exists, ...place }]) => [scope, place]),
       ),

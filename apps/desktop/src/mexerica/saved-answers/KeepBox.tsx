@@ -17,6 +17,8 @@ import type {
   SavedAnswerValue,
 } from '../../../shared/mexerica/saved-answers'
 
+type Said = NonNullable<KeepableQuestion['said']>
+
 export type Kept = {
   id: string
   version: number
@@ -49,15 +51,11 @@ function saveLabel(pending: boolean, replacing: boolean) {
 function Preview({
   scope,
   project,
-  question,
-  body,
-  answer,
+  said: { question, body, answer },
 }: {
   scope: 'project' | 'team'
   project: string | undefined
-  question: string
-  body: string | undefined
-  answer: SavedAnswerValue
+  said: Said
 }) {
   let audience = t('Who will see it: everyone in the team.')
 
@@ -88,22 +86,19 @@ function Preview({
 export function KeepBox({
   teamId,
   requestId,
-  question,
-  body,
-  answer,
+  said,
   places,
   onKept,
   onCancel,
 }: {
   teamId: string
   requestId: string
-  question: string
-  body: string | undefined
-  answer: SavedAnswerValue
+  said: Said
   places: KeepableQuestion['places']
   onKept: (kept: Kept) => void
   onCancel: () => void
 }) {
+  const { answer } = said
   const scopes = SAVED_ANSWER_SCOPES.filter((scope) => places[scope])
   const writable = scopes.filter((scope) => places[scope]?.canWrite)
   const [picked, setPicked] = useState<SavedAnswerScope | undefined>()
@@ -160,15 +155,7 @@ export function KeepBox({
           }
         })}
       />
-      {scope !== 'agent' && (
-        <Preview
-          scope={scope}
-          project={names.project}
-          question={question}
-          body={body}
-          answer={answer}
-        />
-      )}
+      {scope !== 'agent' && <Preview scope={scope} project={names.project} said={said} />}
       {saved && (
         <p dir="auto" role="status" className="mt-2 break-words text-[12.5px]">
           {already

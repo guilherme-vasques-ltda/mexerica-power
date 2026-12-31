@@ -7,9 +7,13 @@ import type { Part } from '../../components/agent/panel/parts.ts'
 
 const TOOL = /(?:^|__|: )use_saved_answer$/u
 
-/** Claude hands a tool result over as its content blocks; other runtimes as the object. */
+/** Claude hands a tool result over as its content blocks, OpenCode as text beside its own notes. */
 function payload(output: unknown) {
-  if (!Array.isArray(output)) return payloadOf(output)
+  if (!Array.isArray(output)) {
+    const value = payloadOf(output)
+
+    return typeof value?.output === 'string' ? objectOf(value.output) : value
+  }
   const block = output.length === 1 ? objectOf(output[0]) : undefined
 
   return block?.type === 'text' ? objectOf(block.text) : undefined

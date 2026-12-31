@@ -1,4 +1,5 @@
 // Under an answered question: "use this answer next time", and what it became.
+import clsx from 'clsx'
 import { Bookmark } from 'lucide-react'
 import { useContext, useRef, useState } from 'react'
 
@@ -21,7 +22,6 @@ import {
 } from './queries'
 import { answeredValue } from './value'
 
-import type { SavedAnswerValue } from '../../../shared/mexerica/saved-answers'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { Kept } from './KeepBox'
 
@@ -30,8 +30,6 @@ export function KeepAnswerSlot({
   category,
   several,
   requestId,
-  question,
-  body,
   options,
   sent,
   recorded,
@@ -39,8 +37,6 @@ export function KeepAnswerSlot({
   category: string
   several: boolean
   requestId: string | undefined
-  question: string
-  body: string | undefined
   options: string[]
   sent: DecisionAnswer | undefined
   recorded: string | undefined
@@ -54,29 +50,27 @@ export function KeepAnswerSlot({
     <KeepAnswer
       teamId={teamId}
       requestId={requestId}
-      question={question}
-      body={body}
-      answer={answer}
+      answer={JSON.stringify(answer)}
+      className="ps-7 sm:ps-[50px]"
     />
   )
 }
 
-function KeepAnswer({
+export function KeepAnswer({
   teamId,
   requestId,
-  question,
-  body,
   answer,
+  className,
 }: {
   teamId: string
   requestId: string
-  question: string
-  body: string | undefined
-  answer: SavedAnswerValue
+  /** Told apart so a changed answer is read again; what is kept comes from the server. */
+  answer: string
+  className?: string
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const offered = useSavedAnswersOffered(teamId).data === true
-  const keepable = useKeepableQuestion(teamId, requestId, JSON.stringify(answer), offered)
+  const keepable = useKeepableQuestion(teamId, requestId, answer, offered)
   const [kept, setKept] = useHeld<Kept>(queryKeys.savedAnswerKept(teamId, userId, requestId))
   const [open, setOpen] = useState(false)
   const focusUndo = useRef(false)
@@ -92,6 +86,7 @@ function KeepAnswer({
   if (kept)
     return (
       <KeptLine
+        className={className}
         teamId={teamId}
         kept={kept}
         gone={Boolean(
@@ -105,11 +100,11 @@ function KeepAnswer({
         }}
       />
     )
-  if (!data?.canKeep) return null
+  if (!data?.canKeep || !data.said) return null
 
   return (
     <div
-      className="ps-7 sm:ps-[50px]"
+      className={className}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return
         event.stopPropagation()
@@ -132,9 +127,7 @@ function KeepAnswer({
         <KeepBox
           teamId={teamId}
           requestId={requestId}
-          question={question}
-          body={body}
-          answer={answer}
+          said={data.said}
           places={data.places}
           onKept={(next) => {
             focusUndo.current = true
@@ -149,12 +142,14 @@ function KeepAnswer({
 }
 
 function KeptLine({
+  className,
   teamId,
   kept,
   gone,
   focusRef,
   onUndone,
 }: {
+  className?: string
   teamId: string
   kept: Kept
   /** Changed or deleted somewhere else since. */
@@ -175,7 +170,12 @@ function KeptLine({
   )
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-7 sm:ps-[50px] text-[12.5px] text-secondary">
+    <div
+      className={clsx(
+        'flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-secondary',
+        className,
+      )}
+    >
       <Bookmark aria-hidden className="size-3.5 shrink-0 text-status-success" />
       <span role="status" className="min-w-0 break-words">
         {gone ? (

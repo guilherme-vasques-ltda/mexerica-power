@@ -22,6 +22,11 @@ const { ChoiceCard } = await import('../../components/agent/panel/ChoiceCard')
 const { DecisionAnswersContext } = await import('../../components/agent/panel/decisionAnswers')
 
 const TICK = 'Use this answer next time'
+const said = {
+  question: 'What size do I ask for?',
+  body: 'For the blue shirt.',
+  answer: { choices: ['Show the chart'] },
+}
 const places = {
   agent: { canWrite: true, name: 'Nina', agentSessionId: 'nina' },
   project: { canWrite: true, name: 'Ipê Store', projectId: 'p1' },
@@ -54,14 +59,14 @@ const holding = (scope: keyof typeof places) => ({
 
 /** As the server does: what was kept shows in the next read of the question. */
 const keeps = (scope: keyof typeof places) => () => {
-  server.question = () => ({ canKeep: true, places: holding(scope) })
+  server.question = () => ({ canKeep: true, said, places: holding(scope) })
 
   return answer({ scope })
 }
 
 beforeEach(() => {
   resetServer()
-  server.question = () => ({ canKeep: true, places })
+  server.question = () => ({ canKeep: true, said, places })
   server.keep = keeps('agent')
 })
 afterEach(unmount)
@@ -96,7 +101,7 @@ test('for a project it shows the exact words and who will read them', async () =
 })
 
 test('a place that does not exist is not drawn', async () => {
-  server.question = () => ({ canKeep: true, places: { agent: places.agent } })
+  server.question = () => ({ canKeep: true, said, places: { agent: places.agent } })
   await card()
   await click(TICK)
   expect(text()).not.toContain('This project')
@@ -126,7 +131,7 @@ test('an answer deleted somewhere else since is not called kept', async () => {
 test('a place that already answers is named, replaced, and Undo puts the old one back', async () => {
   const saved = { id: 'old', version: 3, answer: { choices: ['Ask the size'] } }
 
-  server.question = () => ({ canKeep: true, places: { agent: { ...places.agent, saved } } })
+  server.question = () => ({ canKeep: true, said, places: { agent: { ...places.agent, saved } } })
   server.change = () => answer({ id: 'old', version: 4 })
   await card()
   await click(TICK)
@@ -147,7 +152,7 @@ test('a place that already answers is named, replaced, and Undo puts the old one
 test('the same answer already there cannot be kept twice', async () => {
   const saved = { id: 'old', version: 3, answer: { choices: ['Show the chart'] } }
 
-  server.question = () => ({ canKeep: true, places: { agent: { ...places.agent, saved } } })
+  server.question = () => ({ canKeep: true, said, places: { agent: { ...places.agent, saved } } })
   await card()
   await click(TICK)
   expect(text()).toContain('This answer is already kept there.')

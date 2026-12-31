@@ -11,6 +11,7 @@ import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 import { toolError } from '@/lib/mcp/protocol'
 import { logError, logEvent } from '@/lib/observability'
 
+import { noteUsedAnswer } from './posted'
 import { handOver, usableAnswers } from './turn'
 import { viewsFor } from './view'
 
@@ -40,6 +41,10 @@ async function used(ctx: PreviewToolContext, id: string) {
   if (!row) throw new Error(UNAVAILABLE)
   const { canManage: _manage, ...savedAnswer } = await viewsFor(ctx).view(row)
 
+  // Only what the person sees of it: the answer itself was already handed over.
+  await noteUsedAnswer(ctx, savedAnswer).catch((error: unknown) =>
+    logError('mexerica.saved_answers.note_failed', error, { session_id: ctx.sessionId }),
+  )
   logEvent('info', 'mexerica.saved_answers.used', { scope: row.scope })
 
   return {

@@ -25,7 +25,13 @@ const blocks = [{ type: 'text', text: JSON.stringify(payload) }]
 
 test('both output shapes read the same, under any server prefix', () => {
   for (const name of ['use_saved_answer', 'mcp__preview__use_saved_answer'])
-    for (const output of [payload, blocks, JSON.stringify(payload), { content: blocks }])
+    for (const output of [
+      payload,
+      blocks,
+      JSON.stringify(payload),
+      { content: blocks },
+      { metadata: { truncated: false }, output: JSON.stringify(payload, null, 2) },
+    ])
       assert.equal(readUsedSavedAnswer(name, output)?.id, 'a1')
 })
 

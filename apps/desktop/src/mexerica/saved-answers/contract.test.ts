@@ -78,8 +78,10 @@ test('the list skips rows it cannot read and refuses an answer that is no list',
 })
 
 test('a question keeps only the places that exist', async () => {
+  const said = { question: 'Which size?', body: 'For the blue shirt.', answer: { text: 'M' } }
   const answered = server({
     canKeep: true,
+    said,
     places: {
       agent: { exists: false, canWrite: false },
       project: { exists: true, canWrite: false, name: 'Ipê', projectId: 'p' },
@@ -89,6 +91,7 @@ test('a question keeps only the places that exist', async () => {
 
   assert.deepEqual(await keepableQuestion('t', 'r/1', answered.send), {
     canKeep: true,
+    said,
     places: { project: { canWrite: false, name: 'Ipê', projectId: 'p' }, team: { canWrite: true } },
   })
   assert.equal(answered.sent[0]?.[1], '/teams/t/mexerica-saved-answers/question/r%2F1')

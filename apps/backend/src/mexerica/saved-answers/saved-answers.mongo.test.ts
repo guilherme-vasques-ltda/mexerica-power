@@ -4,11 +4,13 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { withoutToolOutputs } from '@/lib/agent/db/transcript-tool-output'
 import { agentRuns } from '@/lib/agent/run-admission'
 import * as computer from '@/lib/claude-code-preview/computer-desktop'
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
+import { askOwner } from '@/lib/claude-code-preview/preview-tools/owner-question'
 import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview/preview-transcript'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -34,6 +36,8 @@ import {
 import { createAgentRun } from '@/routes/agent/run-registry'
 
 import { createSavedAnswerRoutes } from './routes'
+import { keptUsedAnswers } from './mark'
+import { takeUsedAnswers } from './posted'
 import { savedAnswers } from './store'
 import { savedAnswerToolModule } from './tool'
 import * as turns from './turn'
@@ -808,6 +812,44 @@ mongoSuite('answer once', () => {
     expect((await keep(ana, await answered(source), 'team')).status).toBe(403)
   })
 
+  test("a post in the owner's chat carries what its turn used, once and without names", async () => {
+    const item = await kept(await chat(), 'team')
+    const agent = await bot()
+    const direct = await chat({ kind: 'channel', agentSessionIds: [agent.sessionId] })
+    const group = await chat({ kind: 'channel', group: true, agentSessionIds: [agent.sessionId] })
+    const ctx = await turn(agent)
+
+    expect((await use(ctx, item.id)).error).toBe(false)
+    expect(await takeUsedAnswers(ctx, group, agent)).toEqual([])
+    expect(await takeUsedAnswers({ ...ctx, turnKey: 'later' }, direct, agent)).toEqual([])
+    const [used, ...more] = await takeUsedAnswers(ctx, direct, agent)
+
+    expect(more).toEqual([])
+    expect(used).toMatchObject({ id: item.id, question: QUESTION, keptBy: { userId: ana } })
+    expect(used?.keptBy).not.toHaveProperty('name')
+    expect(await takeUsedAnswers(ctx, direct, agent)).toEqual([])
+    const post = (source: string) => keptUsedAnswers({ source, usedAnswers: [used] })
+
+    expect(post('agent.thread')).toEqual({ usedAnswers: [used!] })
+    expect(post('nuphos')).toEqual({})
+  })
+
+  test('a question sent with a post says no card opened, instead of asking for another', async () => {
+    const conversation = await chat()
+
+    await kept(conversation, 'team')
+    const asked = (await askOwner(await turn(await chat()), {
+      category: 'preference',
+      question: QUESTION,
+      body: 'For the chart.',
+      options: ['Warm', 'Cool'],
+    } as never)) as { error: string; next: string }
+
+    expect(asked.error).toStartWith('Not asked')
+    expect(asked.next).toContain('no card')
+    expect(asked.next).not.toContain('request_user_decision')
+  })
+
   test('the screen learns what can be kept, where, and what is already there', async () => {
     const shared = await project('team')
     const mine = await bot({ mexericaProjectId: shared })
@@ -817,6 +859,7 @@ mongoSuite('answer once', () => {
 
     expect((await question(ana, requestId)).body).toEqual({
       canKeep: true,
+      said: { question: QUESTION, body: 'For the chart.', answer: { choices: ['Warm'] } },
       places: {
         agent: { exists: true, canWrite: true, name: 'Example', agentSessionId: mine.sessionId },
         project: { exists: true, canWrite: true, name: shared, projectId: shared },
@@ -938,7 +981,7 @@ mongoSuite('answer once', () => {
         toolCallId: callId,
       })
       expect(view.history()).toHaveLength(1)
-      expect(JSON.stringify(view.history()[0])).toContain('used_saved_answer')
+      expect(JSON.stringify(withoutToolOutputs(view.history()))).toContain('used_saved_answer')
     },
   )
 

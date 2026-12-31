@@ -43,6 +43,8 @@ export type SavedAnswerPlace = {
 /** Only the places that exist for this question are here. */
 export type KeepableQuestion = {
   canKeep: boolean
+  /** The words the server would keep. */
+  said?: { question: string; body?: string; answer: SavedAnswerValue }
   places: Partial<Record<SavedAnswerScope, SavedAnswerPlace>>
 }
 
@@ -131,6 +133,16 @@ export function parseUsedSavedAnswer(value: unknown): UsedSavedAnswer | null {
   }
 }
 
+/** The kept answers an Agent's post says its turn used; whatever cannot be read is left out. */
+export function usedAnswersOf(metadata: { source?: unknown; usedAnswers?: unknown }): {
+  usedAnswers?: UsedSavedAnswer[]
+} {
+  if (metadata.source !== 'agent.thread' || !Array.isArray(metadata.usedAnswers)) return {}
+  const usedAnswers = metadata.usedAnswers.flatMap((each) => parseUsedSavedAnswer(each) ?? [])
+
+  return usedAnswers.length ? { usedAnswers } : {}
+}
+
 export function parseSavedAnswer(value: unknown): SavedAnswer {
   const answer = parseUsedSavedAnswer(value)
 
@@ -167,10 +179,23 @@ function parsePlace(value: unknown): SavedAnswerPlace | null {
   }
 }
 
+function parseSaid(value: unknown): KeepableQuestion['said'] | null {
+  const answer = isObject(value) && parseValue(value.answer)
+
+  if (!answer || !text(value.question)) return null
+
+  return {
+    question: value.question as string,
+    ...(text(value.body) ? { body: value.body as string } : {}),
+    answer,
+  }
+}
+
 export function parseKeepableQuestion(value: unknown): KeepableQuestion {
   const places: KeepableQuestion['places'] = {}
+  const said = isObject(value) && parseSaid(value.said)
 
-  if (!isObject(value) || value.canKeep !== true || !isObject(value.places))
+  if (!isObject(value) || value.canKeep !== true || !isObject(value.places) || !said)
     return { canKeep: false, places }
   for (const scope of SAVED_ANSWER_SCOPES) {
     const place = parsePlace(value.places[scope])
@@ -178,5 +203,5 @@ export function parseKeepableQuestion(value: unknown): KeepableQuestion {
     if (place) places[scope] = place
   }
 
-  return { canKeep: Object.values(places).some((place) => place.canWrite), places }
+  return { canKeep: Object.values(places).some((place) => place.canWrite), said, places }
 }

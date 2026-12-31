@@ -11,6 +11,7 @@ import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { useStudioPost } from '../../mexerica/chat/useStudioPost'
 import { GuestBadge } from '../../mexerica/guest-bot/GuestBot'
+import { KeepPostedAnswer, PostedSavedAnswers } from '../../mexerica/saved-answers/PostedAnswers'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
 import { linkMentions } from '../agent/panel/messageMentionText'
@@ -185,6 +186,14 @@ export const ChannelMessage = memo(function ChannelMessage({
           )}
           {chips}
           {answered}
+          {metadata.requestId && (
+            <KeepPostedAnswer
+              teamId={teamId}
+              requestId={metadata.requestId}
+              answer={text}
+              at={at}
+            />
+          )}
         </div>
         <div className="w-[33px] shrink-0">
           {first && (
@@ -255,6 +264,14 @@ export const ChannelMessage = memo(function ChannelMessage({
               )}
               {metadata.guest && <GuestBadge />}
             </div>
+          )}
+          {agentId && metadata.usedAnswers && (
+            <PostedSavedAnswers
+              teamId={teamId}
+              channelId={links.channelId}
+              botId={agentId}
+              used={metadata.usedAnswers}
+            />
           )}
           {!text && quote}
           {files}
