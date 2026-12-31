@@ -3176,6 +3176,17 @@ for (const [which, before, after] of [
     assert.deepEqual(session.mac.sent, [])
   })
 
+test('a form button alone is refused where no field can be read back', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  mac.readsNoFields = true
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a button refused for a changed field says nothing of a pause', async () => {
   const { all, window } = await splitForm()
 

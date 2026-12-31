@@ -131,7 +131,7 @@ export function registerDesktopLive(
       allowAct: () => core.values().allowAct,
       appsAllowed,
       checkCapture: runtime.checkCapture,
-      checkDraft: driver.checkDraft,
+      ...driver.reading,
       written: driver.written,
       knownWindow: driver.surface,
       focus: driver.focus,

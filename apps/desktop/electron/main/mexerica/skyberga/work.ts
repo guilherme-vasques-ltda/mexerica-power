@@ -11,6 +11,8 @@ import type { SkybergaSessionController } from './session-controller.ts'
 /** The executor has 2.5 s to be gone after a pause, so Continue waits a little longer than that. */
 const READY_MS = 3000
 
+const BY_HAND = new Set<string>(['manual', 'escape', 'takeover', 'mouse', 'keyboard'])
+
 const NOTHING: Activity = { step: null, needs: null, hold: false, missed: false, job: null }
 
 export type Go = {
@@ -121,6 +123,12 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     }
   })
   const paused = () => session()?.snapshot.state === 'paused_human'
+  /** By the person's own hand: not by a safety check or a lost connection. */
+  const pausedByPerson = () => {
+    const now = session()?.snapshot
+
+    return now?.state === 'paused_human' && BY_HAND.has(now.pauseReason)
+  }
   const ready = () => {
     const now = session()?.snapshot
 
@@ -133,6 +141,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   return {
     ...halt,
     paused,
+    pausedByPerson,
     /** Cuts the queue and the step in course before it returns. */
     pause() {
       pauses++

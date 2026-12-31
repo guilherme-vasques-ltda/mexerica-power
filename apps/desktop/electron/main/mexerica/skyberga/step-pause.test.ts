@@ -7,6 +7,7 @@ import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { isBarUpdate } from './host-wire.ts'
 import { desktopRequest } from './session-link.ts'
+import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -48,11 +49,12 @@ const until = async (ready: () => boolean) => {
 const statuses = (report: WorkReport | null) => report?.steps.map(({ status }) => status)
 
 /** A computer asked as the server asks it, where a pause takes the grant away as on the Mac. */
-async function rig(holdMs = 5) {
+async function rig(holdMs = 5, change: (mac: FakeMac) => void = () => {}) {
   const mac = fakeMac()
 
   mac.actMs = 20
   mac.readMs = 20
+  change(mac)
   const session = await fakeSession(mac, { holdMs, bar: true })
   const { controller, owner, steps, work } = session
   let allowed = true
@@ -100,15 +102,18 @@ function after(steps: Awaited<ReturnType<typeof rig>>['steps'], over: number, th
   return () => done
 }
 
-/** Runs `then` as soon as the first field gets its text: the step is still going out. */
-function midTyping(mac: FakeMac, then: () => void) {
+/**
+ * Runs `then` as soon as the first field gets its text: the step is still going out. `keeps` is what
+ * of that text the field is left with.
+ */
+function midTyping(mac: FakeMac, then: () => void, keeps = (text: string) => text) {
   let value: string | undefined
   let done = false
 
   Object.defineProperty(mac.windows.Safari!.controls[0]!, 'value', {
     get: () => value,
     set: (next: string) => {
-      value = next
+      value = done ? next : keeps(next)
       if (done) return
       done = true
       then()
@@ -117,6 +122,16 @@ function midTyping(mac: FakeMac, then: () => void) {
 
   return () => done
 }
+
+/** Fields read back as what they hold now, as the helper of a computer does. */
+function reading(mac: FakeMac) {
+  mac.checkDraft = ({ bounds, text }) =>
+    textFingerprint(mac.windows.Safari!.controls[(bounds.y - 10) / 30]!.value ?? '') === text
+}
+
+const half = (text: string) => text.slice(0, 1)
+const typedName = (mac: FakeMac) =>
+  mac.acted.filter((one) => one === 'Safari:type_text:Name').length
 
 function countingReads(mac: FakeMac) {
   let reads = 0
@@ -150,22 +165,126 @@ test('while paused a wait answers paused, with no screen and no reading', async 
   assert.deepEqual(mac.sent, [])
 })
 
-test('a list cut by the pause answers paused, and only after Continue says what ran', async () => {
+for (const [left, keeps, status, ran, sent] of [
+  ['the whole text goes on', undefined, 'done', ['done', 'done', 'done', 'done'], SENT],
+  ['half the text is in doubt', half, 'uncertain', ['done', 'uncertain'], []],
+  [
+    'text that was there before is in doubt',
+    (text: string) => 'old ' + text,
+    'uncertain',
+    ['done', 'uncertain'],
+    [],
+  ],
+] as const)
+  test('a field cut by the pause and left with ' + left + ', typed once', async () => {
+    const { begin, ask, work, mac } = await rig()
+
+    reading(mac)
+    const paused = midTyping(mac, () => work.pause(), keeps)
+    const id = begin()
+
+    await until(paused)
+    const during = await ask(id)
+
+    assert.equal(during?.status, 'paused')
+    assert.equal(during?.screen, null)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, status)
+    assert.equal(report?.resumed, true)
+    assert.deepEqual(statuses(report), ran)
+    assert.equal(typedName(mac), 1)
+    assert.deepEqual(mac.sent, sent)
+  })
+
+for (const [name, change] of [
+  [
+    'the field was changed',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.controls[0]!.value = 'Zeca'
+    },
+  ],
+  [
+    'another window is open',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.title = 'Another record'
+    },
+  ],
+  [
+    'another record is in the same tab',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.tab = '100:0/helper:1:2'
+    },
+  ],
+] as const)
+  test(`a cut field stays in doubt when ${name} during the pause`, async () => {
+    const { begin, ask, work, mac } = await rig()
+
+    mac.windows.Safari!.tab = '100:0/helper:1:1'
+    reading(mac)
+    const paused = midTyping(mac, () => work.pause())
+    const id = begin()
+
+    await until(paused)
+    await ask(id)
+    change(mac)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'uncertain')
+    assert.deepEqual(statuses(report), ['done', 'uncertain'])
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a second pause while the cut field is read back still ends in one send', async () => {
   const { begin, ask, work, mac } = await rig()
+
+  reading(mac)
   const paused = midTyping(mac, () => work.pause())
   const id = begin()
 
   await until(paused)
-  const during = await ask(id)
-
-  assert.equal(during?.status, 'paused')
-  assert.equal(during?.screen, null)
+  mac.readMs = 1000
+  assert.equal(await work.resume(), true)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  work.pause()
+  await new Promise((resolve) => setTimeout(resolve, 2000))
   assert.equal(await work.resume(), true)
   const report = await ask(id)
 
+  assert.deepEqual(statuses(report), ['done', 'done', 'done', 'done'])
+  assert.equal(typedName(mac), 1)
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('a field cut by a lost connection stays in doubt', async () => {
+  const { begin, ask, work, controller, mac } = await rig()
+
+  reading(mac)
+  const lost = midTyping(mac, () => controller.revokeOnDisconnect())
+  const id = begin()
+
+  await until(lost)
+  await work.comeBack()
+  const report = await ask(id)
+
   assert.equal(report?.status, 'uncertain')
-  assert.equal(report?.resumed, true)
   assert.deepEqual(statuses(report), ['done', 'uncertain'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('where no field can be read back, a cut one is in doubt before Continue', async () => {
+  const { begin, ask, work, mac, steps } = await rig(5, (made) => {
+    made.readsNoFields = true
+  })
+  const paused = midTyping(mac, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  await until(() => statuses(steps.current())?.length === 2)
+  assert.equal(await work.resume(), true)
+  assert.deepEqual(statuses(await ask(id)), ['done', 'uncertain'])
   assert.deepEqual(mac.sent, [])
 })
 
@@ -288,13 +407,16 @@ test('a lost connection is not told as a pause of the person', async () => {
 })
 
 test('a field cut while being typed is on the bar as not confirmed', async () => {
-  const { begin, work, mac, steps, controller } = await rig()
-  const paused = midTyping(mac, () => work.pause())
+  const { begin, ask, work, mac, steps, controller } = await rig()
+
+  reading(mac)
+  const paused = midTyping(mac, () => work.pause(), half)
   const id = begin()
 
   await until(paused)
   await steps.wait(id, 5000)
   assert.equal(await work.resume(), true)
+  await ask(id)
   const job = steps.onBar(controller.grant()!.sessionId)
 
   assert.equal(job?.half, true)
