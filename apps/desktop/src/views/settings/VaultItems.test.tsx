@@ -25,13 +25,12 @@ const { createRoot } = await import('react-dom/client')
 const { api } = await import('../../api')
 const { toast } = await import('../../components/ui/toast')
 const { VAULT_CONFIRM_DECLINED } = await import('../../mexerica/vault-confirm-contract')
-const { VaultItems } = await import('./VaultItems')
+const { VaultItemDetail } = await import('./VaultItems')
 
 const declined = new Error(
   `Error invoking remote method 'vault:get': Error: ${VAULT_CONFIRM_DECLINED}`,
 )
 const original = {
-  items: api.vaultItems,
   get: api.vaultGet,
   share: api.vaultShare,
   apiError: toast.apiError,
@@ -39,7 +38,6 @@ const original = {
 const toasts: string[] = []
 
 afterEach(() => {
-  api.vaultItems = original.items
   api.vaultGet = original.get
   api.vaultShare = original.share
   toast.apiError = original.apiError
@@ -57,9 +55,6 @@ const device = (id: string, name: string) => ({
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
 async function render() {
-  api.vaultItems = async () => [
-    { name: 'stripe', updatedAt: '2026-12-01T00:00:00Z', deviceIds: ['mac'] },
-  ]
   toast.apiError = ((title: string) => {
     toasts.push(title)
   }) as typeof toast.apiError
@@ -74,10 +69,12 @@ async function render() {
       createElement(
         QueryClientProvider,
         { client },
-        createElement(VaultItems, {
+        createElement(VaultItemDetail, {
           userId: 'u-fixture',
           thisDeviceId: 'mac',
           devices: [device('mac', 'This Mac'), device('studio', 'Studio Mac')],
+          item: { name: 'stripe', updatedAt: '2026-12-01T00:00:00Z', deviceIds: ['mac'] },
+          onReplace: () => {},
         }),
       ),
     )
@@ -146,8 +143,7 @@ test('sharing with another device not confirmed changes nothing and says nothing
     shared.push(ids)
     throw declined
   }
-  // The item row's chip, after the new item form's own picker.
-  const trigger = Array.from(view.container.querySelectorAll('[aria-label="Shared with"]')).at(-1)
+  const trigger = view.container.querySelector('[aria-label="Shared with"]')
 
   assert.ok(trigger)
   await act(async () => (trigger as unknown as HTMLElement).click())

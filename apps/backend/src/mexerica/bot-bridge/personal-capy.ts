@@ -168,9 +168,18 @@ async function capyRead(
         if (!text && !files.length) return []
         seen.add(item.id)
 
+        const clientKey = item.source === 'user' ? item.clientKey : undefined
         const delivered = files.length ? { files, ...sentAt(item) } : {}
 
-        return [{ id: opaque(item.id), source: item.source, text, ...delivered }]
+        return [
+          {
+            id: opaque(item.id),
+            source: item.source,
+            text,
+            ...(clientKey && { clientKey }),
+            ...delivered,
+          },
+        ]
       }),
     }
   }
@@ -196,6 +205,7 @@ async function capyRead(
         id: opaque(front.id),
         title: display(front.title ?? '', 100),
         status: front.status,
+        ...view.attention(front),
       })),
     }
   }

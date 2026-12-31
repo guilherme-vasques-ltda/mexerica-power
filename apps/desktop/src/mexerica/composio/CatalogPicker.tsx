@@ -45,6 +45,7 @@ export function ServiceLogo({
     >
       {logo ? (
         <img
+          data-public-media=""
           src={logo}
           alt=""
           referrerPolicy="no-referrer"
