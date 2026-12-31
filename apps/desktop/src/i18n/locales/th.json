@@ -7765,6 +7765,8 @@
   "Older skills are also unavailable if the check is incomplete.": "สกิลเก่าจะใช้ไม่ได้เช่นกันหากตรวจสอบไม่เสร็จ",
   "Older than 30 days": "เก่ากว่า 30 วัน",
   "Older than 90 days": "เก่ากว่า 90 วัน",
+  "Oldest of the loaded ones · {time}": "เก่าที่สุดในที่โหลดแล้ว · {time}",
+  "Oldest · {time}": "เก่าที่สุด · {time}",
   "Omitted": "ไม่รวมในการส่ง",
   "On": "เปิด",
   "On GitHub": "บน GitHub",

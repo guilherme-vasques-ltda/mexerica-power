@@ -7765,6 +7765,8 @@
   "Older skills are also unavailable if the check is incomplete.": "Старые навыки также недоступны, если проверка не завершена.",
   "Older than 30 days": "Старше 30 дней",
   "Older than 90 days": "Старше 90 дней",
+  "Oldest of the loaded ones · {time}": "Самая старая из загруженных · {time}",
+  "Oldest · {time}": "Самая старая · {time}",
   "Omitted": "Не включено",
   "On": "Вкл.",
   "On GitHub": "На GitHub",

@@ -7765,6 +7765,8 @@
   "Older skills are also unavailable if the check is incomplete.": "검사가 완료되지 않은 기존 스킬도 사용할 수 없습니다.",
   "Older than 30 days": "30일 이전",
   "Older than 90 days": "90일 이전",
+  "Oldest of the loaded ones · {time}": "불러온 것 중 가장 오래된 것 · {time}",
+  "Oldest · {time}": "가장 오래된 것 · {time}",
   "Omitted": "제외됨",
   "On": "켬",
   "On GitHub": "GitHub에서 보기",

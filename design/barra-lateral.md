@@ -41,3 +41,7 @@ Junto de Não lidas, as setas aparecem só quando uma resposta não lida fica fo
 Em uma conversa inativa com título, **Rascunho** fica junto ao nome na lista e abaixo do nome nos fixados. O texto fica no campo de mensagem. A marca aparece somente para texto por enviar neste computador, na conta e equipe atuais. Uma aprovação pendente mantém a indicação de que a pessoa precisa agir.
 
 Quando um Agente já fixado na prateleira visível passa a esperar sua resposta, a célula ganha por 1,6 segundo um fundo suave em `status.attention`. O destaque preserva posição e foco. Com movimento reduzido, a cor aparece e some sem transição. Ao voltar para a lista ou trocar de equipe, os pedidos que já estavam esperando aparecem na Caixa de entrada. Mensagens não lidas mantêm a indicação própria.
+
+## Caixa de entrada: a pergunta que espera há mais tempo
+
+`mexerica/inbox-oldest/*` (Desktop): com duas ou mais perguntas elegíveis na lista já filtrada, um item em `surface.sunken` fica acima da lista, sem mudar a ordem. Mostra a idade ("Mais antiga · há 2 dias"), o título numa linha e **Abrir** (`secondary`, `xs`), que só seleciona essa pergunta e abre a Caixa. Aprovação de ferramenta, `approval` e `computer` ficam de fora. Se a listagem parou antes da última página, a idade diz "Mais antiga das carregadas".

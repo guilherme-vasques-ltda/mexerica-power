@@ -7765,6 +7765,8 @@
   "Older skills are also unavailable if the check is incomplete.": "Les anciennes compétences sont également indisponibles si la vérification est incomplète.",
   "Older than 30 days": "Plus de 30 jours",
   "Older than 90 days": "Plus de 90 jours",
+  "Oldest of the loaded ones · {time}": "La plus ancienne parmi celles chargées · {time}",
+  "Oldest · {time}": "La plus ancienne · {time}",
   "Omitted": "Omis",
   "On": "Activé",
   "On GitHub": "Sur GitHub",

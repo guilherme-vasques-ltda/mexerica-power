@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
 import { onInputRequestsRefresh } from '../../lib/inputRequestRefresh.ts'
@@ -13,12 +13,20 @@ import type { AgentConversation } from '../../api/agent-types'
 
 // Bounded, as the other listings are: a cursor never repeats a page.
 const MAX_PAGES = 10
+// On the array the cache keeps. The query's own array is not that one once sharing runs.
+const truncated = new WeakMap<readonly AgentConversation[], true>()
+
+/** True when the listing stopped before the last page, so it is not every waiting conversation. */
+export function inboxListingTruncated(rows: readonly AgentConversation[] | undefined): boolean {
+  return rows ? truncated.has(rows) : false
+}
 
 /** Every page of the team's readable conversations with an open question. */
 async function listPending(teamId: string, signal: AbortSignal): Promise<AgentConversation[]> {
   const conversations: AgentConversation[] = []
   const kept = keptSnapshot()
   let cursor: string | undefined
+  let stoppedEarly = false
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const listed = await api.agentListConversations(teamId, {
@@ -35,6 +43,7 @@ async function listPending(teamId: string, signal: AbortSignal): Promise<AgentCo
     const next = listed.nextCursor ?? undefined
 
     if (!next) {
+      stoppedEarly = listed.hasMore
       if (kept && !listed.hasMore)
         void pruneClosedDrafts(
           kept,
@@ -46,17 +55,44 @@ async function listPending(teamId: string, signal: AbortSignal): Promise<AgentCo
         ).catch(() => {})
       break
     }
-    if (next === cursor || signal.aborted) break
+    if (next === cursor || signal.aborted) {
+      stoppedEarly = true
+      break
+    }
     cursor = next
+    stoppedEarly = true
   }
 
+  if (stoppedEarly) truncated.set(conversations, true)
+
   return conversations
+}
+
+/**
+ * The default share, plus the incomplete mark on the array the cache keeps.
+ * Same rows and the same completeness stay one reference. A completeness
+ * change copies, or the screen would keep the previous label.
+ */
+function shareListing(oldData: unknown, newData: unknown) {
+  const shared = replaceEqualDeep(oldData, newData)
+
+  if (!Array.isArray(newData) || !Array.isArray(shared)) return shared
+  const incomplete = truncated.has(newData)
+
+  if (incomplete === truncated.has(shared)) return shared
+  const next = shared === oldData ? shared.slice() : shared
+
+  if (incomplete) truncated.set(next, true)
+  else truncated.delete(next)
+
+  return next
 }
 
 export const inboxListingQuery = (teamId: string) =>
   queryOptions({
     queryKey: queryKeys.inbox(teamId),
     queryFn: ({ signal }) => listPending(teamId, signal),
+    structuralSharing: shareListing,
     staleTime: 0,
   })
 

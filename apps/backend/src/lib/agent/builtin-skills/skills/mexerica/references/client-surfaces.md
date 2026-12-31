@@ -162,6 +162,8 @@ On the computer, clicking a Mexerica notification opens exactly what it was abou
 
 In the Desktop Inbox, the command, file changes, input, and risk notice come before the Agent’s explanation. A long explanation can scroll on its own, with the choices still visible. If the command and details do not fit, the whole card scrolls and the choices come after them. Press Tab and use the arrow keys to read the explanation. Opening another request starts at the top.
 
+When two or more questions are waiting in the list you are looking at, the one that has waited longest sits above that list. **Open** only shows that question: it does not send, approve, pay, or publish. A tool approval, a risky action, and a request to hand over a computer are left out. If the list stopped before the last page, the label says it is the oldest of the ones loaded.
+
 ### Coming back after a restart
 
 When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart an Agent's finished work. Two things that were still pending can continue without a click: a message you wrote while offline is sent once the app is open with a connection, and the Agent then replies to it; and, when its conversation or job reopens, a port forward that an Agent had asked this computer to start, and that was still waiting, can run again.
