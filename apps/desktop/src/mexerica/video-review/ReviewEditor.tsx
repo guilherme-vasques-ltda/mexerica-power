@@ -52,7 +52,7 @@ export function ReviewEditor({
         />
       </label>
       {edit.image && (
-        <div>
+        <div className="space-y-2">
           <ReviewImage
             image={edit.image}
             crop={edit.crop}

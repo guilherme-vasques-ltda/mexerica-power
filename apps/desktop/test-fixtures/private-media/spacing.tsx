@@ -31,9 +31,18 @@ createRoot(document.getElementById('root')!).render(
       editing={false}
       onCancel={nothing}
     />
-  ) : which === 'review' ? (
+  ) : which === 'review' || which === 'crop' ? (
     <ReviewEditor
-      edit={{ id: 1, time: 1, text: 'note', image } as never}
+      edit={
+        {
+          id: 1,
+          time: 1,
+          text: 'note',
+          image,
+          // With a region selected, its fields are a second block under the picture.
+          crop: which === 'crop' ? { left: 0, top: 0, width: 1, height: 1 } : undefined,
+        } as never
+      }
       change={nothing}
       onSave={nothing}
       busy={false}

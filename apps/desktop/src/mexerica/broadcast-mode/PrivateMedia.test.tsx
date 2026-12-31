@@ -170,6 +170,21 @@ const { PdfView } = await import('../../views/PdfView')
 const { AttachmentChips } = await import('../../components/agent/panel/composerAttachments')
 const { S3ObjectPreviewPanel } = await import('../../views/cloud/s3-object-preview')
 
+const { ScreenshotPicker } = await import('../support/ScreenshotPicker')
+
+const screenshots = (count: number) =>
+  createElement(ScreenshotPicker, {
+    shots: Array.from({ length: count }, (_, i) => ({
+      id: `shot-${i}`,
+      base64: '',
+      url: PIXEL,
+      marked: true,
+    })),
+    budget: 1,
+    disabled: false,
+    onChange: nothing,
+  })
+
 const s3Panel = () =>
   createElement(S3ObjectPreviewPanel, {
     scope: 's',
@@ -225,6 +240,7 @@ const AREAS: [string, () => ReactNode][] = [
     () => createElement(PreviewVideo, { id: 'clip', src: VIDEO, name: 'secret-name' }),
   ],
   ['s3 object image', s3Panel],
+  ['support report screenshot', () => screenshots(1)],
   ['markdown image', () => createElement(MarkdownImage, { src: PIXEL, alt: 'secret-name' })],
   [
     'cited reply image',
@@ -700,6 +716,15 @@ test('a deferred image chip has no tooltip naming the file', async () => {
   assert.equal(host().querySelector('[title*="secret-name"]'), null)
   await act(async () => setBroadcastMode(false))
   assert.ok(host().querySelector('[title="/files/secret-name.png"]'))
+})
+
+test('support report screenshots are shown one at a time, by number', async () => {
+  await render(screenshots(2))
+  await click(button('Show image · 2')!)
+  const [first, second] = [...host().querySelectorAll('img')]
+
+  assert.equal(shown(first), false)
+  assert.equal(shown(second), true)
 })
 
 const thumb = (url: string) =>

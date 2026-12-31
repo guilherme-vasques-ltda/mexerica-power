@@ -8,18 +8,21 @@ import { createServer } from 'vite'
 
 const desktop = fileURLToPath(new URL('../..', import.meta.url))
 
-// `box` is the picture's own box inside the stack; `space` is what the stack's class gives.
+// `box` is the picture's own box, `stack` the one whose class gives `space` between its children.
 const CASES = [
-  { name: 'progress', box: 'div.h-64', space: 12 },
-  { name: 'review', box: 'form img', space: 8 },
-  { name: 'conclusion', box: 'img[alt="Preview"]', space: 12 },
+  { name: 'progress', box: 'div.h-64', stack: '.space-y-3', space: 12 },
+  { name: 'review', box: 'form img', stack: 'form', space: 8 },
+  // The fields of the selected region, under the picture they belong to.
+  { name: 'crop', box: 'form .grid-cols-2', stack: '.space-y-2:not(form)', space: 8 },
+  { name: 'conclusion', box: 'img[alt="Preview"]', stack: '.space-y-3', space: 12 },
 ]
 
 /** From the box up to the stack's child, then down to the bottom of the child before it. */
-function gap(box) {
+function gap(box, stack) {
   let child = box
 
-  while (!/(^| )space-y-/.test(child.parentElement.className)) child = child.parentElement
+  // Without the wrapper the box has no such ancestor: its own neighbour is what it sits under.
+  while (box.closest(stack) && !child.parentElement.matches(stack)) child = child.parentElement
   const above = child.previousElementSibling.getBoundingClientRect().bottom
 
   return Math.round((box.getBoundingClientRect().top - above) * 10) / 10
@@ -42,13 +45,13 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 let failed = false
 
 try {
-  for (const { name, box, space } of CASES) {
+  for (const { name, box, stack, space } of CASES) {
     const page = await browser.newPage({ viewport: { width: 900, height: 900 } })
 
     await page.goto(`${url}spacing.html?case=${name}`)
     await page.locator(box).waitFor({ state: 'attached', timeout: 180_000 })
     await page.waitForTimeout(500)
-    const measured = await page.locator(box).evaluate(gap)
+    const measured = await page.locator(box).evaluate(gap, stack)
 
     failed ||= measured !== space
     console.log(
