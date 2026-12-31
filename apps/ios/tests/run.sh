@@ -374,7 +374,7 @@ chat_sources=(
   nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
   nuphos-ios/Services/Chat/AgentChatAPI.swift \
   nuphos-ios/Models/SessionAccess.swift \
-  nuphos-ios/Services/LaunchCache.swift \
+  nuphos-ios/Services/LaunchCache.swift nuphos-ios/Mexerica/KeptChats/KeptChats.swift \
   nuphos-ios/Views/Home/ComposerAttachment.swift \
   nuphos-ios/Views/Chat/VideoFrame.swift \
   nuphos-ios/Services/Chat/TransferFiles.swift \

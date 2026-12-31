@@ -815,7 +815,7 @@ struct HomeView: View {
                 openChat = .init(channel: channel)
             } catch {
                 guard team == store.selectedTeam?.id, before == openChat?.id else { return }
-                store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: error.localizedDescription) {
+                store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: KeptChats.unread(error)) {
                     openBot(id, in: store)
                 }
             }

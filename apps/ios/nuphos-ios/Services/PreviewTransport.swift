@@ -36,6 +36,11 @@ nonisolated final class PreviewTransport: URLProtocol, @unchecked Sendable {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let entry = items.reversed().lazy.compactMap { responses["\(key)?\($0.name)=\($0.value ?? "")"] as? [String: Any] }.first
             ?? responses[key] as? [String: Any]
+        // `offline` fails the request as a device without internet does.
+        if entry?["offline"] as? Bool == true {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         let status = entry?["status"] as? Int ?? 404
         let body = entry?["body"] ?? ["error": ["message": "No preview response for \(key)"]]
         // `$FIXTURE_DIR` in a body is the fixture's folder, so a transfer link can name a local image:
