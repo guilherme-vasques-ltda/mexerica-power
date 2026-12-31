@@ -29,9 +29,9 @@ const SEARCH = anyOf(
   '\\bsearch\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
 )
-// A comma or "&" joins people of a group, so it never splits a name from another.
 /** A field of its own for the text of a message. */
 const MESSAGE = /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u
+// A comma or "&" joins people of a group, so it never splits a name from another.
 const BETWEEN = / [-–—·•/] |\||: /u
 
 const plain = (text: string) =>
