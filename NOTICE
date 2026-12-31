@@ -2071,6 +2071,28 @@ changes:
 - apps/backend/src/routes/mcp/ask.test.ts
 - apps/backend/src/routes/mcp/ask.ts
 
+Inherited files modified for the records kept for outside chats, adapted from later
+Nuphos changes:
+
+- apps/backend/src/lib/agent/db/conversation-parent.test.ts
+- apps/backend/src/lib/agent/db/maintenance.ts
+- apps/backend/src/lib/agent/db/read-state.ts
+- apps/backend/src/lib/agent/reminders.ts
+- apps/backend/src/lib/agent/thread-bridge.ts
+- apps/backend/src/lib/agent/trigger-executor-authorization.ts
+- apps/backend/src/lib/agent/trigger-service/shared.ts
+- apps/backend/src/routes/agent/conversation-open-runtime-probe.test.ts
+- apps/backend/src/routes/agent/external-record-gate.ts
+- apps/backend/src/routes/agent/external-record.mongo.test.ts
+- apps/backend/src/routes/agent/message-retract.test.ts
+- apps/backend/src/routes/agent/router.ts
+- apps/backend/src/routes/agent/routes-auto-mode.ts
+- apps/backend/src/routes/agent/routes-conversations-archive.test.ts
+- apps/backend/src/routes/agent/routes-conversations-instructions.test.ts
+- apps/backend/src/routes/agent/routes-group-photo.test.ts
+- apps/backend/src/routes/mcp/credentials.ts
+- apps/backend/src/routes/mcp/sessions.ts
+
 Mexerica iOS and Android also ship selected provider icons from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
 The full license ships with the iOS app as lobe-icons-MIT.txt and with the

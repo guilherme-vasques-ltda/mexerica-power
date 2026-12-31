@@ -115,6 +115,11 @@ test('every resumable session is listed, however many newer ones there are', asy
       sessions.map((session) => session.title),
       titles.toReversed(),
     )
+    // A screen that needs only the latest reads no further.
+    assert.deepEqual(
+      (await listLocalAgentSessions('claude-code', 2)).map((session) => session.title),
+      ['Side task 28', 'Side task 27'],
+    )
   } finally {
     process.env.HOME = previousHome
     fs.rmSync(home, { recursive: true, force: true })
