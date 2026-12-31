@@ -73,6 +73,7 @@ type Places = ReadonlySet<string | null>
  * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
  * where it was written who a text is for, and `written` where the text of a message was. `typed`:
  * the sites where text was written, '' for one not known. `emptied`: one of them was opened after.
+ * `reopened`: some site was, which may lead to one of them.
  * `site`: that of the page in front. `opened`: the one asked for, while nothing but typing was
  * done since, as an address may lead to another.
  */
@@ -83,6 +84,7 @@ export type Drafts = {
   written: Places
   typed?: ReadonlySet<string>
   emptied?: boolean
+  reopened?: boolean
   site?: string | null
   opened?: string
 }
@@ -97,6 +99,7 @@ export const newRequest = (drafts: Drafts): Drafts => ({
   ...drafts,
   typed: undefined,
   emptied: false,
+  reopened: false,
 })
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
@@ -124,14 +127,25 @@ function reopened(drafts: Drafts, url: string): Drafts {
   const { typed } = drafts
   const emptied = !!typed && (!origin || typed.has(origin) || typed.has(''))
 
-  return { ...without(drafts, PAGE), at: PAGE, site: origin, opened: origin, emptied }
+  return {
+    ...without(drafts, PAGE),
+    at: PAGE,
+    site: origin,
+    opened: origin,
+    emptied,
+    reopened: !!typed,
+  }
 }
 
 /** `drafts` after text written in what may be a page. */
 function typedOnPage({ typed, site, opened }: Drafts) {
   const sites = [site, opened].filter((origin): origin is string => !!origin)
 
-  return { typed: new Set([...(typed ?? []), ...(sites.length ? sites : [''])]), emptied: false }
+  return {
+    typed: new Set([...(typed ?? []), ...(sites.length ? sites : [''])]),
+    emptied: false,
+    reopened: false,
+  }
 }
 
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
@@ -237,13 +251,13 @@ export function formPair(field: string, button: string) {
  * The name the window has to show before the step at `index` types or sends: null when it needs
  * none. Its `name` is null when a message says nothing of who it is for. `form`: a page needs no
  * name, and a program still does. A button only known by its name, such as Reply or Share, counts as
- * sending once there is text, also from the call before: `drafts`.
+ * sending once there is text, also from the call before: `drafts`. `sight`: what is in front.
  */
 export function recipientOf(
   steps: readonly WorkStep[],
   index: number,
   drafts: Drafts,
-  own?: Own,
+  sight?: { own?: Own; window: { site?: string | null } },
 ): { name: string | null; form: boolean; pair?: string } | null {
   const next = sending(steps, index)
 
@@ -251,9 +265,11 @@ export function recipientOf(
   const { ends, marked, mark, recipient } = next.step
   const then = steps.slice(0, next.end).reduce(afterStep, drafts)
   // After a site is opened again, a button alone would send its form empty.
-  const draft = hasDraft(then) || (then.at === PAGE && !!then.emptied)
+  const site = sight?.window.site
+  const led = !!then.reopened && !!site && !!then.typed?.has(site)
+  const draft = hasDraft(then) || (then.at === PAGE && (!!then.emptied || led))
   const calledForm = mark?.what === 'form' && !hasMessage(then)
-  const form = calledForm && fillsForm(steps, next.end, draft, own)
+  const form = calledForm && fillsForm(steps, next.end, draft, sight?.own)
   const field = steps[next.end - 1]
 
   if (

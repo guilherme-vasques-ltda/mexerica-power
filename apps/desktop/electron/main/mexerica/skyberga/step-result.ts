@@ -37,6 +37,8 @@ export type Job = RecordOfWork & {
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
   tabs?: Tabs
+  /** How many steps were done when the person paused. */
+  heldAt?: number
 }
 
 function actionOf(step: WorkStep): ResultLine['action'] {
@@ -110,10 +112,18 @@ export function jobOf(
 
   if (status === 'unknown') return null
   const { status: ending, reason } = report.steps.at(-1) ?? {}
+  // A field cut while it was being typed may be half written: the bar says so.
+  const half = report.steps.some(
+    (item) =>
+      item.status === 'uncertain' &&
+      item.reason === 'cancelled' &&
+      actionOf(steps[item.index]) === 'type',
+  )
 
   return {
     over: status === 'finished',
     ...(receiptId && { receiptId }),
+    ...(half && { half: true as const }),
     goals: steps.flatMap((step, index) => {
       const action = actionOf(step)
       const outcome = lines[index]?.outcome ?? 'waiting'

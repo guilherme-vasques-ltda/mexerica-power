@@ -11,11 +11,12 @@ import {
   goesOnIn,
   openedOrigin,
   reader,
-  readOn,
+  readingAfter,
   refreshedForm,
   safariForm,
   settledPage,
 } from './step-retry.ts'
+import { wholeToType } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, moves, needsPlace, opens } from './work-step.ts'
@@ -40,7 +41,6 @@ type Deps = {
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
-  /** Makes the reads of a window whole from here on, or with null short again. */
   readWhole?: (window: StepWindow | null) => void
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
@@ -73,11 +73,14 @@ export function createStepPlace({
   /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => needsPlace(afterTyping(index))
 
+  /** The reading after the last step, when it is still to be made. */
+  let unread: (() => Promise<boolean>) | null = null
   const read = reader(look, wait)
+  /** Typing left this step with no known place: what is open now may be somewhere else. */
+  const lost = (index: number) =>
+    !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content
 
   return {
-    /** Typing left this step with no known place: what is open now may be somewhere else. */
-    lost: (index: number) => !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content,
     /**
      * Whether this step still belongs to what is in front. After a pause only an unchanged window
      * says so. `unreadable`: there is no window to tell. `recipient`: the window does not say it is
@@ -96,6 +99,12 @@ export function createStepPlace({
 
         return 'here'
       }
+      // A reading that a pause cut is made now, before anything is judged by it.
+      if (paused && unread) {
+        if (!(await unread())) return 'unreadable'
+        unread = null
+      }
+      if (lost(index)) return 'changed'
       if (paused && !place?.content) {
         if (!dropped || feeds(index)) return 'changed'
         const sight = await read((seen) => goesOnIn(seen, step, steps[index - 1], place))
@@ -154,7 +163,7 @@ export function createStepPlace({
       if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight.own)) =>
+      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
         !asked ||
         (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
         (asked.name !== null && sight.names.includes(asked.name))
@@ -193,7 +202,9 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
-      if (otherTab(place.tab, sight.tab, place.exact)) return 'changed'
+      if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
+      // While it was paused the person may have opened another record in the same tab.
+      if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
@@ -214,13 +225,11 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
-      if (readWhole && sight.longer && step.step?.action === 'type_text') {
-        const whole = await readOn(sight, read, readWhole)
+      const whole = await wholeToType(sight, step, read, readWhole)
 
-        if (typeof whole === 'string') return whole
-        sight = whole
-        firstForm &&= safariForm(sight)
-      }
+      if (typeof whole === 'string') return whole
+      if (whole !== sight) firstForm &&= safariForm(whole)
+      sight = whole
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }
@@ -288,6 +297,7 @@ export function createStepPlace({
     /** This step is over: where the next one belongs. */
     async settle(index: number, confirmed = true) {
       firstForm = null
+      unread = null
       const step = steps[index]!
 
       unsettled = moves(step) && !editsDraft(step)
@@ -297,25 +307,18 @@ export function createStepPlace({
         place.form = null
         place.exact = false
         const linked = feeds(index)
+        const at = place
+        const keep = readingAfter(at, step, {
+          read: linked ? () => read() : look,
+          around: linked ? around : undefined,
+          drafted: () => {
+            pending.set(app(at.window), { ...at, turnId })
+          },
+        })
 
-        if (!unsettled && confirmed && (linked || isDraft(step))) {
-          const sight = linked ? await read() : await look()
-
-          // Moved while it was being written: nothing after it belongs to what is open now.
-          if (
-            sight &&
-            sameSurface(sight.window, place.window) &&
-            !otherTab(place.tab, sight.tab) &&
-            (!linked || sight.around === around)
-          ) {
-            place.content = sight.content
-            if (isDraft(step) && !sight.page) {
-              place.window = sight.window
-              place.draft = sight.draft?.(step) ?? null
-              pending.set(app(place.window), { ...place, turnId })
-            }
-          }
-        }
+        // Only what is held to the fields' surroundings can safely be read later.
+        if (!unsettled && confirmed && (linked || isDraft(step)) && !(await keep()) && linked)
+          unread = keep
       }
       if (unsettled) {
         around = null

@@ -930,3 +930,29 @@ test('the hold while a crop goes out is not said to be a pause, and any other pa
   assert.equal(title(held, false), 'Pausado')
   assert.equal(title(fixtures.paused_human, true), 'Pausado')
 })
+
+test('a field cut while being typed never ends as ready, also after the next list', async () => {
+  const cut = {
+    over: true,
+    goals: [{ action: 'submit' as const, outcome: 'skipped' as const }],
+    yours: false,
+    half: true as const,
+    receiptId: '00000000-0000-4000-8000-000000000001',
+  }
+  const view = barView({
+    snapshot: fixtures.idle!,
+    update: { ...NO_ACTIVITY, job: cut },
+    language: 'pt-BR',
+  })
+
+  assert.equal(view.title, 'Preciso de você')
+  assert.ok(view.results.some(({ text }) => text === 'Digitação · Sem confirmação'))
+  assert.equal(view.toClose, true)
+  const { container, render } = await mount(fixtures.idle!, { job: cut })
+
+  await render({
+    job: { over: true, goals: [], yours: false, receiptId: '00000000-0000-4000-8000-000000000002' },
+  })
+  assert.match(container.textContent ?? '', /Typing · Not confirmed|Digitação · Sem confirmação/)
+  assert.doesNotMatch(container.textContent ?? '', /\bReady\b|Pronto/)
+})

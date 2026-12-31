@@ -331,7 +331,7 @@ export function skybergaModules(
           ]),
         ),
         skyberga_steps: (raw: Record<string, unknown>) =>
-          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, mark, wait }),
+          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, open, mark, wait }),
         ...(inkOn()
           ? {
               skyberga_ink: (raw: Record<string, unknown>) =>

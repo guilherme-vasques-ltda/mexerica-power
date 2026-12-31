@@ -99,6 +99,9 @@ function takeExecutor(executable: string) {
   return job
 }
 
+/** The X11 helper has no way to read a field back: it takes no `--check-draft`. */
+export const readsFields = (executable: string) => !executable.endsWith('.py')
+
 export async function checkNativeDraft(
   executable: string,
   target: Pick<Request, 'pid' | 'startTime' | 'windowId'>,

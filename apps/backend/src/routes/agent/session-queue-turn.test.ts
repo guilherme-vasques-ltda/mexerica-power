@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import {
@@ -15,6 +15,7 @@ import { installQueuedTurnStarter, requeueTurnQueue } from '@/lib/agent/session-
 import { traceParent } from '@/lib/agent/trace-store/span'
 import { queuedRefusal, refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError, errorHandler } from '@/lib/errors'
+import * as skybergaStop from '@/mexerica/skyberga/steps-stop'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
@@ -1176,4 +1177,56 @@ test('queued messages keep the selection from the sending tab', () => {
   } as unknown as Parameters<typeof queuedChatContext>[0]
 
   expect(queuedChatContext(c, 'pt-BR', {}, undefined).canvasContext).toBe(canvasContext)
+})
+
+test('a typed message that leaves the queue drops what Skyberga had left in the chat', async () => {
+  const stop = spyOn(skybergaStop, 'stopSkybergaSteps').mockResolvedValue()
+  const queued = (name: string, composer: boolean) => {
+    const input = message(name)
+
+    return {
+      ...buildPendingUserMessage({ renderedText: name, source: 'app' }),
+      id: input.id,
+      actorUserId: OWNER,
+      chat: {
+        streamId: `stream-${name}`,
+        message: input,
+        locale: 'en' as const,
+        localTools: true,
+        ...(composer && { composer }),
+      },
+    }
+  }
+
+  installAgentDb({
+    agentMessages: () => ({ findOne: () => Promise.resolve(null) }),
+    getConversationWithMessages: async () => ({ conversation, messages: [] }),
+  })
+  installAgentTranscript({ persistAcceptedConversationTurn: async () => ({ isNew: false }) })
+  installPreviewRuntime({
+    resolveConversationChatRuntime: async () => ({
+      runtime: 'claude-code',
+      endpoint: { url: 'wss://openab.local/acp', authKey: 'k' },
+    }),
+  })
+  installPreviewTurn({ runClaudeCodePreviewChatTurn: async () => {} })
+  try {
+    for (const item of [queued('typed-input', true), queued('other-input', false)]) {
+      let released = false
+
+      await launchQueuedChatTurn(conversation, item, () => {
+        released = true
+      })
+      await settled(() => released)
+    }
+    expect(stop.mock.calls).toEqual([[conversation]])
+  } finally {
+    stop.mockRestore()
+    agentRuns.delete(`${OWNER}:stream-typed-input`)
+    agentRuns.delete(`${OWNER}:stream-other-input`)
+    installAgentDb()
+    installAgentTranscript()
+    installPreviewRuntime()
+    installPreviewTurn()
+  }
 })

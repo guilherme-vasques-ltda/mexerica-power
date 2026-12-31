@@ -61,3 +61,10 @@ test('a page is not taken for a drawing by its own links, icon or background', (
   assert.equal(heavy(`${'<a href="#c">x</a>'.repeat(30)}<main id="c">${text}</main>`), false)
   assert.equal(heavy(`<body>${links}${nested(8, 10, use)}</body>`), true)
 })
+
+test('a very long source is not read, and is left to the frame', () => {
+  const source = `<svg>${'<use href="#a"/>'.repeat(30)}${' '.repeat(100_000)}</svg>`
+  const read = () => assert.fail('read')
+
+  assert.equal(isHeavyDrawing(source, read), false)
+})

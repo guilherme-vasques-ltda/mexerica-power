@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a reading of one window of the small Mac in fake-mac.ts says, as the driver would.
+import { readDisplayMessage } from './step-draft.ts'
+
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { FakeWindow } from './fake-mac.ts'
+import type { FakeMac, FakeWindow } from './fake-mac.ts'
 
 const frame = { x: 0, y: 0, width: 800, height: 600 }
 
@@ -37,4 +39,16 @@ export function fakeReading(window: FakeWindow, id: string, whole = false): AxSn
       element_token: id + ':' + String(index),
     })),
   }
+}
+
+type Asked = { id: string; whole: boolean; probe?: Parameters<typeof readDisplayMessage>[2] }
+
+/** One reading asked of that Mac, counted when it is a whole one, with the message looked for. */
+export function fakeRead(mac: FakeMac, window: FakeWindow, { id, whole, probe }: Asked) {
+  if (whole) mac.whole++
+  const state = fakeReading(window, id, whole)
+
+  if (probe && mac.displayed) readDisplayMessage(state, { observations: mac.displayed() }, probe)
+
+  return state
 }

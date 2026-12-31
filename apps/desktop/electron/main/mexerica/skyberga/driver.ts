@@ -26,6 +26,7 @@ import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
+  readsFields,
   prepareNativeExecution,
   spareExecutor,
   verifyNativeAction,
@@ -237,6 +238,28 @@ export function desktopDriver(
   })
   const { browser, refresh: refreshBrowser } = isolated
 
+  const checkDraft = async (
+    target: SurfaceIdentity,
+    draft: DraftCheck,
+    keys: string | undefined,
+    signal: AbortSignal,
+  ) => {
+    const active = grant()
+
+    if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
+    const sample = await probe.read(signal)
+
+    if (!sample || !sameSurface(sample, target) || !current(active)) return false
+
+    return checkNativeDraft(
+      executorPath,
+      { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+      draft,
+      keys,
+      signal,
+    )
+  }
+
   return {
     surface,
     probe: probe.read,
@@ -245,27 +268,7 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written: fileMark(executorPath),
-    checkDraft: async (
-      target: SurfaceIdentity,
-      draft: DraftCheck,
-      keys: string | undefined,
-      signal: AbortSignal,
-    ) => {
-      const active = grant()
-
-      if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
-      const sample = await probe.read(signal)
-
-      if (!sample || !sameSurface(sample, target) || !current(active)) return false
-
-      return checkNativeDraft(
-        executorPath,
-        { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
-        draft,
-        keys,
-        signal,
-      )
-    },
+    reading: { checkDraft, readsBack: readsFields(executorPath) },
     snapshot,
     locate,
     metadata,

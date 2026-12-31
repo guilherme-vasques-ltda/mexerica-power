@@ -6,10 +6,10 @@ import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
 import { longReads } from './driver-read.ts'
-import { display, fakeReading } from './fake-reading.ts'
+import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { SkybergaSessionController } from './session-controller.ts'
-import { readDisplayMessage } from './step-draft.ts'
+import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
 import { createStepWork } from './step-work.ts'
 import { createWork } from './work.ts'
@@ -58,6 +58,8 @@ export type FakeWindow = {
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  /** As a computer whose helper has no way to read a field back: it answers that none matches. */
+  readsNoFields?: boolean
   focusRole?: () => string
   /** Whether the window in front is the field where Finder edits a name. */
   nameField?: () => boolean
@@ -221,12 +223,7 @@ export async function fakeSession(
     const id = 'read-' + String(++reads)
 
     readings.set(id, window)
-    if (whole) mac.whole++
-    const state = fakeReading(window, id, whole)
-
-    if (probe && mac.displayed) readDisplayMessage(state, { observations: mac.displayed() }, probe)
-
-    return state
+    return fakeRead(mac, window, { id, whole, probe })
   })
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
@@ -405,7 +402,8 @@ export async function fakeSession(
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
     focus,
-    checkDraft: async (_, draft) => mac.checkDraft?.(draft) !== false,
+    readsBack: !mac.readsNoFields,
+    checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
     checkCapture,

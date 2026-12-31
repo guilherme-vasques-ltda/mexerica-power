@@ -21,6 +21,9 @@ export const STEPS_DESCRIPTION =
   'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
   'running or paused: call again with only work, the id you got. Never start a ' +
   'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +
+  'After three paused answers in a row, end your reply: say it is paused, that Continue in the bar ' +
+  'runs what is left, a send counting down again (if a step is uncertain, nothing more runs: say which to check). ' +
+  'To have it run they press Continue before writing again, as a new message drops what was left. Then the work id no longer answers: look at screen first and never repeat a send. ' +
   'unreachable: never repeat an action. Stop unless the error explicitly allows a lookup. ' +
   'left lists steps not performed. On failure check screen, correct only what did not run and ' +
   'continue. Never repeat a completed step. ' +

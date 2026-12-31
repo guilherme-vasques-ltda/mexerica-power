@@ -62,7 +62,7 @@ export function registerDesktopLive(
   const device = {
     runtime,
     binding: core.active,
-    current: core.current,
+    ...{ current: core.current, usable: core.usable },
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
@@ -131,7 +131,7 @@ export function registerDesktopLive(
       allowAct: () => core.values().allowAct,
       appsAllowed,
       checkCapture: runtime.checkCapture,
-      checkDraft: driver.checkDraft,
+      ...driver.reading,
       written: driver.written,
       knownWindow: driver.surface,
       focus: driver.focus,

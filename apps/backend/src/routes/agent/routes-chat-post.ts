@@ -26,6 +26,7 @@ import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost, askRuntime } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -379,6 +380,8 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       const run = createAgentRun(runOwnerUserId, id, streamId, runTrace, { humanTurn: true })
 
       acceptAgentRun(run, messages, Boolean(storedTurn))
+      // What Skyberga had left for an earlier message must not run after a new one; never waited on.
+      if (composer && conversationForResume) void stopSkybergaSteps(conversationForResume)
       keepAdopting()
       launchChatWithAttachments(media, {
         ...turn,

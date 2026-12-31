@@ -27,6 +27,7 @@ import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-
 import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { deliveryOf, recordStarting } from '@/mexerica/queue-delivery/record'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
 import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
 
@@ -334,6 +335,7 @@ export async function launchQueuedChatTurn(
     waited_ms: Date.now() - Date.parse(item.receivedAt),
   })
   acceptAgentRun(run, item.computerWait ? [] : messages)
+  if (item.chat.composer) void stopSkybergaSteps(conversation)
   launchAcceptedChatTurn({
     run,
     chatCtx,

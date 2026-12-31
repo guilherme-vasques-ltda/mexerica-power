@@ -2499,6 +2499,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "After you pause and continue, Skyberga now goes on from where it stopped. If a field was left half written, it tells you.",
+        "pt-BR": "Depois de pausar e continuar, a Skyberga agora segue de onde parou. Se um campo ficou pela metade, ela avisa.",
+        "pt-PT": "Depois de pausar e continuar, a Skyberga segue agora a partir de onde parou. Se um campo ficou a meio, avisa.",
+        "es": "Después de pausar y continuar, Skyberga ahora sigue desde donde se detuvo. Si un campo quedó a medias, te avisa.",
+        "es-AR": "Después de pausar y continuar, Skyberga ahora sigue desde donde se detuvo. Si un campo quedó a medias, te avisa.",
+        "fr": "Après une pause, quand vous continuez, Skyberga reprend désormais là où elle s’était arrêtée. Si un champ est resté à moitié rempli, elle vous le signale.",
+        "it": "Dopo aver messo in pausa e continuato, Skyberga ora riprende da dove si era fermata. Se un campo è rimasto a metà, ti avvisa.",
+        "de": "Nach Pausieren und Fortfahren macht Skyberga jetzt dort weiter, wo sie aufgehört hat. Ist ein Feld nur halb ausgefüllt, sagt sie dir Bescheid.",
+        "pl": "Po wstrzymaniu i wznowieniu Skyberga kontynuuje teraz od miejsca, w którym się zatrzymała. Jeśli jakieś pole zostało wypełnione do połowy, daje o tym znać.",
+        "ru": "После паузы и продолжения Skyberga теперь идёт дальше с того места, где остановилась. Если поле осталось заполненным наполовину, она об этом сообщит.",
+        "uk": "Після паузи та продовження Skyberga тепер іде далі з того місця, де зупинилася. Якщо поле лишилося заповненим наполовину, вона про це повідомить.",
+        "id": "Setelah dijeda lalu dilanjutkan, Skyberga kini meneruskan dari tempat ia berhenti. Jika ada kolom yang baru terisi separuh, ia memberi tahu Anda.",
+        "ja": "一時停止してから続行すると、Skyberga は停止したところから作業を続けるようになりました。入力が途中のままの欄がある場合はお知らせします。",
+        "ko": "일시 중지했다가 계속하면 이제 Skyberga가 멈춘 곳부터 이어서 진행합니다. 입력이 절반만 된 칸이 있으면 알려 줍니다.",
+        "zh-CN": "暂停后继续时，Skyberga 现在会从停下的地方接着做。如果某个字段只填了一半，它会告诉你。",
+        "zh-TW": "暫停後繼續時，Skyberga 現在會從停下的地方接著做。如果某個欄位只填了一半，它會告訴你。",
+        "th": "เมื่อหยุดชั่วคราวแล้วทำต่อ ตอนนี้ Skyberga จะทำต่อจากจุดที่หยุดไว้ หากมีช่องที่กรอกค้างครึ่งเดียว ระบบจะแจ้งให้ทราบ",
+        "hi": "रोककर फिर जारी रखने पर Skyberga अब वहीं से आगे बढ़ती है जहाँ रुकी थी। अगर कोई फ़ील्ड आधा भरा रह गया हो, तो वह आपको बताती है।",
+        "bn": "বিরতি দিয়ে আবার চালু করলে Skyberga এখন যেখানে থেমেছিল সেখান থেকেই কাজ চালিয়ে যায়। কোনো ঘর অর্ধেক লেখা থেকে গেলে সে আপনাকে জানায়।",
+        "ur": "روکنے کے بعد دوبارہ جاری کرنے پر Skyberga اب وہیں سے آگے بڑھتی ہے جہاں رکی تھی۔ اگر کوئی خانہ آدھا لکھا رہ جائے تو وہ آپ کو بتاتی ہے۔",
+        "gn": "Ombopytu rire ha osegi jey rire, Skyberga ko’ág̃a osegi opyta haguégui. Peteĩ campo opyta ramo mbytépe, omomarandu ndéve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On the Mac, in Safari and Chrome, Skyberga now gets through forms on pages with many links instead of stopping halfway. If a page is too large for that, it may ask you to finish the form.",
         "pt-BR": "No Mac, no Safari e no Chrome, a Skyberga agora vai até o fim de formulários em páginas com muitos links, em vez de parar no meio. Se a página for grande demais, ela pode pedir que você termine o formulário.",
         "pt-PT": "No Mac, no Safari e no Chrome, a Skyberga agora chega ao fim de formulários em páginas com muitas ligações, em vez de parar a meio. Se a página for grande demais, pode pedir-te que termines o formulário.",

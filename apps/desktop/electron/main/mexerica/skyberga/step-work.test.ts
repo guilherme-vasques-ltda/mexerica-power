@@ -3529,6 +3529,65 @@ test('a new request of the person does not send a form filled before it', async 
   assert.deepEqual(mac.sent, [])
 })
 
+const pauseAndGoOn = async ({ work }: Split) => {
+  work.pause()
+  await work.resume()
+}
+
+for (const [which, before, after] of [
+  ['both fields were', [form[1]!, form[2]!], []],
+  ['the first field was', [form[1]!], [form[2]!]],
+] as const)
+  test('a button refused alone says ' + which + ' typed before a pause', async () => {
+    const session = await splitForm()
+
+    for (const step of before) await session.all([step])
+    await pauseAndGoOn(session)
+    for (const step of after) await session.all([step])
+    const report = await session.all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.equal(report.fieldsBeforePause, true)
+    assert.deepEqual(session.mac.sent, [])
+  })
+
+test('a form button alone is refused where no field can be read back', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  mac.readsNoFields = true
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a button refused for a changed field says nothing of a pause', async () => {
+  const { all, window } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  window.controls[0]!.value = 'other'
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, undefined)
+})
+
+test('a field typed before a pause keeps the button back though more were typed after', async () => {
+  const session = await splitForm()
+
+  session.window.controls.push({ role: 'AXTextField', label: 'City' })
+  await session.all([form[1]!])
+  await pauseAndGoOn(session)
+  await session.all([form[2]!])
+  await session.all([type('City', 'Recife')])
+  const report = await session.all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, true)
+  assert.deepEqual(session.mac.sent, [])
+})
+
 for (const [label, calls] of [
   ['a draft that was already there', [[form[2]!]]],
   ['a recipient the page does not show', [[form[1]!], [form[2]!]]],
@@ -4034,6 +4093,23 @@ test('typing where the address is not known keeps the button back after any site
   assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
   assert.deepEqual(mac.sent, [])
 })
+
+for (const [when, typedIn, opened] of [
+  ['another address', 'https://www.lab.test', site.url],
+  ['another site', 'https://lab.test', elsewhere.url],
+] as const)
+  test(when + ' that leads to the site typed in keeps its button back', async () => {
+    const { all, mac, window, counts } = await splitForm()
+
+    window.site = typedIn
+    for (const steps of [[form[1]!], [form[2]!], [{ action: 'open_url', url: opened }]])
+      await all([...steps])
+    const report = await all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
 
 test('an address that leads to another one is still the site typed in', async () => {
   const { all, mac, window } = await splitForm()

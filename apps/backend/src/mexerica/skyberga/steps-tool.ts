@@ -123,7 +123,8 @@ export function stepActions(pointer: boolean) {
 }
 
 type Device = {
-  grant: SkybergaGrant
+  /** Missing only when the computer is asked about work while it shows no session. */
+  grant?: SkybergaGrant
   steps: boolean
   stepResult?: boolean
   pointer?: boolean
@@ -138,6 +139,8 @@ type Params = {
     ctx: PreviewToolContext,
     device: string | undefined,
   ) => Promise<Device | null | undefined>
+  /** The computer itself: paused, it shows no session, and its work is still asked for. */
+  open?: (...to: Parameters<Params['resolveLink']>) => Promise<Pick<Device, 'request'> | null>
   mark: (ctx: PreviewToolContext, turnId: string) => Promise<void>
   now?: () => number
   wait?: (ms: number) => Promise<unknown>
@@ -146,7 +149,7 @@ type Params = {
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function handleSkybergaSteps(params: Params) {
-  const { raw, ctx, enabled, resolveLink, mark, now = Date.now, wait = pause } = params
+  const { raw, ctx, enabled, resolveLink, open, mark, now = Date.now, wait = pause } = params
   const { device, work, steps = [], ...rest } = raw
   const turnId = ctx.turnKey
 
@@ -183,8 +186,9 @@ export async function handleSkybergaSteps(params: Params) {
       const found = await resolveLink(ctx, device)
 
       if (found === undefined) throw new Error('The computer is not connected')
+      const paused = !found && work !== undefined ? await open?.(ctx, device) : null
 
-      return found
+      return found ?? (paused && { steps: true, request: paused.request })
     })
     let lost = false
 
@@ -225,7 +229,7 @@ export async function handleSkybergaSteps(params: Params) {
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')
-      if (report.status === 'running') {
+      if (report.status === 'running' || report.status === 'paused') {
         if (now() < deadline) continue
         void notify?.()
       }
