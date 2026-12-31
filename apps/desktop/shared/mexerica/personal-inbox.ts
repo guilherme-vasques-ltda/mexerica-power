@@ -13,7 +13,14 @@ export type InboxSource = (typeof INBOX_SOURCES)[number]
 export const INBOX_SOURCE_NAMES: Record<InboxSource, string> = { slack: 'Slack', asana: 'Asana' }
 
 export const INBOX_COVERAGES = ['complete', 'partial', 'unavailable'] as const
-export const INBOX_REASONS = ['rate_limited', 'unreachable', 'limit', 'access', 'changed'] as const
+export const INBOX_REASONS = [
+  'rate_limited',
+  'unreachable',
+  'limit',
+  'access',
+  'changed',
+  'gap',
+] as const
 export const INBOX_ITEM_REASONS = ['assigned', 'comment', 'mention', 'following'] as const
 export const INBOX_MARKS = ['read', 'unread', 'dismiss', 'snooze', 'restore'] as const
 
@@ -39,6 +46,8 @@ export type InboxAccount = {
   reason?: (typeof INBOX_REASONS)[number]
   checkedAt: string
   retryAt?: string
+  /** An interval in which the source did not reach the server. */
+  gap?: { from: string; to: string; recovering: boolean; truncated: boolean }
 }
 
 export type InboxItem = {

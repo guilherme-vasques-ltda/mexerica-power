@@ -191,6 +191,8 @@ export const catalogPreloadApi = {
   ) => ipcRenderer.invoke('mexerica:personalInboxFollow', teamId, accountId, key, following),
   mexericaPersonalInboxFollowLink: (teamId: string, accountId: string, link: string) =>
     ipcRenderer.invoke('mexerica:personalInboxFollowLink', teamId, accountId, link),
+  mexericaPersonalInboxAckGap: (teamId: string, accountId: string, until: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxAckGap', teamId, accountId, until),
   mexericaPersonalInboxContext: (teamId: string, accountId: string, key: string) =>
     ipcRenderer.invoke('mexerica:personalInboxContext', teamId, accountId, key),
   mexericaTodoistList: (teamId: string) => ipcRenderer.invoke('mexerica:todoistList', teamId),

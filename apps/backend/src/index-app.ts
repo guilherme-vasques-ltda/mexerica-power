@@ -87,6 +87,8 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { availableProvider } from '@/mexerica/personal-inbox/availability'
+import { startSlackRecovery } from '@/mexerica/personal-inbox/slack/recovery'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
@@ -385,6 +387,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopComputerWaitSweep = startComputerWaitSweep()
   await startOwedWakesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
+  if (availableProvider('slack')) startSlackRecovery()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()

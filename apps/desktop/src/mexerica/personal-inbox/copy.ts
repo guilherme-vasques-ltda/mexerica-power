@@ -1,5 +1,5 @@
 import { INBOX_SOURCE_NAMES } from '../../../shared/mexerica/personal-inbox'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 import type {
   InboxAccount,
@@ -31,11 +31,36 @@ export function sourcesText(inbox: PersonalInbox | null | undefined): string {
 export const openInText = (source: InboxItem['source']) =>
   t('Open in {name}', { name: INBOX_SOURCE_NAMES[source] })
 
+const momentText = (at: string) =>
+  new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(at))
+
+function gapText(name: string, gap: NonNullable<InboxAccount['gap']>): string {
+  const about = { name, from: momentText(gap.from), to: momentText(gap.to) }
+
+  if (gap.recovering)
+    return t(
+      '{name} did not reach Mexerica between {from} and {to}. Looking for what was missed.',
+      about,
+    )
+  const seen = t(
+    '{name} did not reach Mexerica between {from} and {to}. A mention in a channel not seen before, or a reply in a thread you do not follow, may be missing.',
+    about,
+  )
+
+  return gap.truncated ? `${seen} ${t('Only part of that interval could be read.')}` : seen
+}
+
 /** The one line that says what is wrong with an account. */
 export function noticeText(account: InboxAccount): string {
   const name = `${INBOX_SOURCE_NAMES[account.source]} (${account.name})`
 
   if (account.status === 'reconnect') return t('{name} needs to be connected again.', { name })
+  if (account.gap) return gapText(name, account.gap)
   if (account.reason === 'rate_limited')
     return t('{name} asked to wait, so the list may be missing items.', { name })
   if (account.coverage === 'partial')

@@ -23,6 +23,7 @@ export type PersonalInboxWindowApi = {
     accountId: string,
     link: string,
   ): Promise<{ error?: string }>
+  mexericaPersonalInboxAckGap(teamId: string, accountId: string, until: string): Promise<void>
   mexericaPersonalInboxContext(
     teamId: string,
     accountId: string,
