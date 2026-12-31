@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "W trybie incognito każda wiadomość zaczyna od nowa, więc nie ma czego kompaktować.",
   "In incognito the Bot answers with {engine}, without tools.": "W trybie incognito Agent odpowiada za pomocą {engine}, bez użycia narzędzi.",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "Podczas rozmów na żywo z Agentem dźwięk między urządzeniem a dostawcą usługi głosowej przechodzi przez ten serwer. Gdy używasz własnego klucza, serwer wysyła dostawcy nagranie dyktanda lub tekst do odczytania.",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "W wiadomościach, które wysyłasz Agentowi osobiście, i w rutynach dołączonych do kompletnego Agenta.",
   "In other words": "Innymi słowy",
   "In parallel (independent work)": "Równolegle (praca samodzielna)",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "W prywatnych rozmowach Agenci mogą zapisywać preferencje w pamięci, decyzje w sekcji Notatki i kontakty w sekcji Ludzie.",

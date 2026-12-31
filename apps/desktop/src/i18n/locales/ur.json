@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "پوشیدہ موڈ میں ہر پیغام نئے سرے سے شروع ہوتا ہے، اس لیے مختصر کرنے کے لیے کچھ نہیں۔",
   "In incognito the Bot answers with {engine}, without tools.": "پوشیدگی میں ایجنٹ بغیر ٹولز کے {engine} کے ساتھ جواب دیتا ہے۔",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "ایجنٹ کے ساتھ لائیو کال میں آپ کے آلے اور صوتی سروس فراہم کنندہ کے درمیان آواز اس سرور سے گزرتی ہے۔ اپنی کلید استعمال کرنے پر سرور آپ کی ڈکٹیشن کی ریکارڈنگ یا پڑھ کر سنانے والا متن فراہم کنندہ کو بھیجتا ہے۔",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "ان پیغامات میں جو آپ خود ایجنٹ کو بھیجتے ہیں، اور ان معمولات میں جو مکمل ایجنٹ کے ساتھ آتے ہیں۔",
   "In other words": "دوسرے لفظوں میں",
   "In parallel (independent work)": "متوازی (آزاد کام)",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "نجی گفتگو میں ایجنٹ ترجیحات کو یادداشت میں، فیصلوں کو نوٹس میں اور رابطوں کو لوگ میں محفوظ کر سکتے ہیں۔",

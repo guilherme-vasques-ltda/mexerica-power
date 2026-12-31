@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "ইনকগনিটোতে প্রতিটি বার্তা নতুন করে শুরু হয়, তাই সংক্ষিপ্ত করার কিছু নেই।",
   "In incognito the Bot answers with {engine}, without tools.": "ছদ্মবেশীতে এজেন্ট {engine} দিয়ে, টুল ছাড়াই উত্তর দেয়।",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "এজেন্টের সঙ্গে সরাসরি কলে আপনার ডিভাইস ও ভয়েস পরিষেবা প্রদানকারীর মধ্যে অডিও এই সার্ভার দিয়ে যায়। নিজের কী ব্যবহার করলে সার্ভার আপনার বলা কথার রেকর্ডিং বা পড়ে শোনানোর লেখা প্রদানকারীকে পাঠায়।",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "আপনি নিজে এজেন্টকে যে বার্তা পাঠান তাতে, আর সম্পূর্ণ এজেন্টের সঙ্গে আসা রুটিনে।",
   "In other words": "অন্যভাবে বললে",
   "In parallel (independent work)": "সমান্তরালে (স্বাধীন কাজ)",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "ব্যক্তিগত কথোপকথনে এজেন্টরা পছন্দগুলো মেমরিতে, সিদ্ধান্তগুলো নোটে এবং পরিচিতিদের তথ্য মানুষ বিভাগে রাখতে পারে।",

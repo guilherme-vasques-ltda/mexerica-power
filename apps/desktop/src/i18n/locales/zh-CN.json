@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "在无痕模式中，每条消息都重新开始，因此没有可压缩的内容。",
   "In incognito the Bot answers with {engine}, without tools.": "在无痕模式下，智能体用 {engine} 回答，不使用工具。",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "与智能体实时通话时，设备和语音服务商之间的音频会经过此服务器。使用自己的密钥时，服务器会将听写录音或要朗读的文本发给服务商。",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "用于您亲自发给智能体的消息，以及完整智能体自带的例行任务。",
   "In other words": "换句话说",
   "In parallel (independent work)": "并行（独立工作）",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "在私密对话中，智能体可以将偏好保存到记忆中，将决定保存到“笔记”中，将联系人保存到“成员”中。",

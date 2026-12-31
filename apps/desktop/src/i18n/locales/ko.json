@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "시크릿에서는 메시지마다 새로 시작하므로 압축할 내용이 없습니다.",
   "In incognito the Bot answers with {engine}, without tools.": "시크릿에서는 에이전트가 도구 없이 {engine}(으)로 답합니다.",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "에이전트와 실시간 통화를 할 때 기기와 음성 서비스 제공업체 간에 오가는 오디오는 이 서버를 거칩니다. 본인 키를 사용하면 서버가 받아쓰기 녹음이나 읽어 줄 텍스트를 제공업체에 보냅니다.",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "내가 직접 에이전트에게 보내는 메시지와 완성된 에이전트에 포함된 루틴에서 사용합니다.",
   "In other words": "쉽게 말하면",
   "In parallel (independent work)": "병렬(독립 작업)",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "비공개 대화에서 에이전트가 선호 사항은 기억에, 결정 사항은 메모에, 연락처는 사용자에 저장할 수 있습니다.",

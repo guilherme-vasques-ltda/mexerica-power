@@ -86,6 +86,9 @@ function sourceOf(value: unknown, isManaged: boolean): ResearchSource[] {
   ]
 }
 
+/** Whether the call is one of Mexerica's own searches or page reads, whatever came of it. */
+export const isResearchCall = (part: ResearchPart) => TOOL.test(part.toolName)
+
 type ResearchPart = { toolName: string; state?: string; output?: unknown; errorText?: string }
 
 export function readResearchSources(part: ResearchPart): ResearchSources | null {
@@ -102,7 +105,7 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
 /** A routine's search that did not run for lack of a service, a key or this Agent's permission. */
 export const researchNotSetUp = (part: ResearchPart): boolean =>
   part.state === 'output-error' &&
-  TOOL.test(part.toolName) &&
+  isResearchCall(part) &&
   // Each runtime wraps an error its own way, so the code is not always the first word.
   part.errorText?.includes('research_not_set_up: ') === true
 

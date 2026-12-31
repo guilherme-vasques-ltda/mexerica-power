@@ -219,29 +219,34 @@ test('without permission to read the Bot it says so, once that is known', async 
   )
 })
 
+const missing = 'research_not_set_up: research_key_missing: No working key.'
+const unsearched = (id: string, errorText: string) => ({
+  id,
+  role: 'assistant',
+  createdAt: new Date().toISOString(),
+  parts: [
+    {
+      type: 'tool',
+      toolCallId: id,
+      toolName: 'mcp__nuphos-tools__research_search',
+      state: 'output-error',
+      input: { query: 'synthetic' },
+      errorText,
+    },
+  ],
+})
+
 test('of the searches a routine could not make, only the newest shows its card in the chat', () =>
   botChat(async ({ deliver, cards }) => {
-    const turn = (id: string, errorText: string) => ({
-      id,
-      role: 'assistant',
-      createdAt: new Date().toISOString(),
-      parts: [
-        {
-          type: 'tool',
-          toolCallId: id,
-          toolName: 'mcp__nuphos-tools__research_search',
-          state: 'output-error',
-          input: { query: 'synthetic' },
-          errorText,
-        },
-      ],
-    })
-    const missing = 'research_not_set_up: research_key_missing: No working key.'
-
-    await deliver([
-      turn('first', missing),
-      turn('second', missing),
-      turn('refused', 'private_data_refused: Nothing was sent.'),
-    ])
+    await deliver([unsearched('first', missing), unsearched('second', missing)])
     assert.deepEqual(cards(), ['card-second'])
+  }))
+
+test('after a search that had a key, the chat no longer asks for one', () =>
+  botChat(async ({ deliver, cards }) => {
+    await deliver([
+      unsearched('first', missing),
+      unsearched('second', 'private_data_refused: Nothing was sent.'),
+    ])
+    assert.deepEqual(cards(), [])
   }))

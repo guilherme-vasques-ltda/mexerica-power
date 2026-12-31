@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "Dalam mode penyamaran setiap pesan dimulai dari awal, jadi tidak ada yang perlu diringkas.",
   "In incognito the Bot answers with {engine}, without tools.": "Dalam penyamaran, Agen menjawab dengan {engine}, tanpa alat.",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "Saat menelepon Agen secara langsung, audio antara perangkat dan penyedia suara melewati server ini. Jika Anda memakai kunci sendiri, server mengirim audio dikte atau teks yang akan dibacakan ke penyedia.",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "Dalam pesan yang Anda kirim sendiri ke Agen, dan dalam rutinitas bawaan Agen lengkap.",
   "In other words": "Dengan kata lain",
   "In parallel (independent work)": "Secara paralel (pekerjaan mandiri)",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "Dalam percakapan pribadi, Agen dapat menyimpan preferensi di memori, keputusan di Catatan dan kontak di Orang.",

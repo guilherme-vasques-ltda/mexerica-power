@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "Ñemihápe opa marandu oñepyrũ jey, upévare ndaipóri mba'e oñemombyky haguã.",
   "In incognito the Bot answers with {engine}, without tools.": "En incógnito umi Agente ombohovái {engine} ndive, tembipuru’ỹre.",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "Reñe’ẽ jave Agente ndive, pe ñe’ẽ ohasa ko mohendahavusu rupi ne mba’e’oka ha ñe’ẽ me’ẽhára apytépe. Reiporúramo nde llave, pe mohendahavusu omondo me’ẽhárape ne ñe’ẽ ryapu térã moñe’ẽrã oñemoñe’ẽ hatã hag̃ua.",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "Umi ñe’ẽmondo nde voi remondóva Agente-pe ha umi tembiapo jepigua oguerúva peteĩ Agente oĩmbáva.",
   "In other words": "Ambue ñe’ẽme",
   "In parallel (independent work)": "Paralelo-pe (tembiapo independiente).",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "Ñemongeta ñemíme Agente-kuéra ikatu oñongatu ndegustáva mandu’ápe, marandu reiporavóva Notas-pe ha tapichakuéra marandu Tapichakuéra rendápe.",

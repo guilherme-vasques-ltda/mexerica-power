@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "シークレットではメッセージごとに新しく始まるため、圧縮するものはありません。",
   "In incognito the Bot answers with {engine}, without tools.": "シークレットでは、エージェントはツールを使わずに {engine} で答えます。",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "エージェントとのライブ通話では、端末と音声サービス提供元の間で、このサーバーを経由して音声をやり取りします。ご自身のキーを使うと、サーバーは音声入力の録音または読み上げるテキストを提供元に送ります。",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "あなた自身がエージェントに送るメッセージと、すぐ使えるエージェントに付属する定期実行で使われます。",
   "In other words": "言い換えると",
   "In parallel (independent work)": "並列（独立した作業）",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "非公開の会話で、エージェントは好みを記憶に、決定事項を「メモ」に、連絡先を「ユーザー」に保存できます。",

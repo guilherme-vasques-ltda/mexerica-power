@@ -5637,6 +5637,7 @@
   "In incognito every message starts fresh, so there is nothing to compact.": "ในโหมดไม่ระบุตัวตน ทุกข้อความเริ่มต้นใหม่ จึงไม่มีอะไรให้ย่อ",
   "In incognito the Bot answers with {engine}, without tools.": "ในโหมดไม่ระบุตัวตน เอเจนต์ตอบด้วย {engine} โดยไม่ใช้เครื่องมือ",
   "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.": "เมื่อคุยกับเอเจนต์แบบสด เสียงระหว่างอุปกรณ์ของคุณกับผู้ให้บริการเสียงจะผ่านเซิร์ฟเวอร์นี้ หากใช้คีย์ของคุณเอง เซิร์ฟเวอร์จะส่งเสียงที่คุณพูดเพื่อป้อนข้อความหรือข้อความที่จะอ่านออกเสียงให้ผู้ให้บริการ",
+  "In messages you send to the Bot yourself, and in the routines a complete Bot brought.": "ในข้อความที่คุณส่งถึงเอเจนต์เอง และในกิจวัตรที่มากับเอเจนต์แบบครบชุด",
   "In other words": "พูดอีกอย่างคือ",
   "In parallel (independent work)": "แบบขนาน (งานอิสระ)",
   "In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.": "ในการสนทนาส่วนตัว เอเจนต์สามารถเก็บความชอบไว้ในความจำ ข้อตกลงไว้ในบันทึก และรายชื่อติดต่อไว้ในบุคคล",
