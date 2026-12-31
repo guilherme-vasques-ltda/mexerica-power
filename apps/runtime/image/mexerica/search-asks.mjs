@@ -78,8 +78,7 @@ export function pageRefusal(env = process.env) {
   })
 }
 
-const UNCHECKED =
-  'Mexerica could not check whether this may run, so it did not. Try once more.'
+const UNCHECKED = 'Mexerica could not check whether this may run, so it did not. Try once more.'
 
 /** Any of these gives Hermes a search service the person chose; with none, it uses free ones. */
 const OWN_SEARCH =
