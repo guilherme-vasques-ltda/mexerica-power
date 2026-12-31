@@ -176,6 +176,24 @@ export async function sendReply(
   return settle(opened.row, outcome, now())
 }
 
+/**
+ * The replies not settled yet, by item key: any device of the person can check them, since the
+ * check needs no text.
+ */
+export async function openReplies(owner: Owner, now: number) {
+  await repliesReady()
+  const rows = await inboxReplies()
+    .find({ ...owner, open: true })
+    .toArray()
+
+  return new Map(
+    rows.map((row) => [
+      row.key,
+      { operationId: row.operationId, state: stale(row, now) ? ('unknown' as const) : row.state },
+    ]),
+  )
+}
+
 /** Looks at the source for a reply whose answer never came. */
 export async function checkReply(
   owner: Owner,

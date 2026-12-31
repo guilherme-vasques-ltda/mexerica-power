@@ -226,6 +226,19 @@ describe('personal Inbox: replying on Slack', () => {
     expect((await check(operationId)).state).toBe('sent')
   })
 
+  test('unconfirmed reply on another device: the list carries it and checking needs no text', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+
+    suite.slack.failing.set('chat.postMessage', 'lost')
+    await send({ accountId, key, operationId })
+    const [item] = await suite.items(owner)
+
+    expect(item!.reply).toEqual({ operationId, state: 'unknown' })
+    expect((await check(item!.reply!.operationId)).state).toBe('sent')
+    expect((await suite.items(owner))[0]!.reply).toBeUndefined()
+  })
+
   test('restart in the middle of a send: it becomes unknown and is never sent again', async () => {
     const { accountId, key } = await thread()
     const operationId = operation()

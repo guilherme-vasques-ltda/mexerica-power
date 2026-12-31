@@ -75,6 +75,15 @@ function parseDue(value: unknown): InboxItem['due'] {
   return time(due?.at) ? { at: due.at } : undefined
 }
 
+function parseOpenReply(value: unknown): Pick<InboxItem, 'reply'> {
+  const reply = record(value)
+
+  if (!reply || !text(reply.operationId)) return {}
+  const state = oneOf(reply.state, INBOX_REPLY_STATES) ? reply.state : 'unknown'
+
+  return { reply: { operationId: reply.operationId, state } }
+}
+
 function parseItem(value: unknown): InboxItem | null {
   const row = record(value)
 
@@ -109,6 +118,7 @@ function parseItem(value: unknown): InboxItem | null {
     read: row.read === true,
     ...(time(row.snoozedUntil) && { snoozedUntil: row.snoozedUntil }),
     ...(typeof row.following === 'boolean' && { following: row.following }),
+    ...parseOpenReply(row.reply),
   }
 }
 

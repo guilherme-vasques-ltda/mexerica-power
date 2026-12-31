@@ -9,7 +9,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { signInProblem } from './copy'
-import { readDraft, settleDraft } from './reply-draft'
+import { settleDraft } from './reply-draft'
 import { applyMark } from './view'
 
 import type {
@@ -155,16 +155,15 @@ export function useSendReply(teamId: string, item: InboxItem) {
 export function useCheckReply(teamId: string, item: InboxItem) {
   return useMutation(
     {
-      mutationFn: async () => {
-        const { operationId } = readDraft(item.key)
-
-        if (!operationId) return
+      mutationFn: async (operationId: string) => {
         const outcome = await window.api
           .mexericaPersonalInboxCheckReply(teamId, operationId)
           .catch(() => ({ error: 'no_answer' }))
 
         settleDraft(item.key, operationId, outcome)
         if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+
+        return outcome
       },
       onSettled: () => refresh(teamId),
     },

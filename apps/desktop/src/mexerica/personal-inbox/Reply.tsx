@@ -27,7 +27,13 @@ export function Reply({
   const aboutId = useId()
   const about = { account: target.as, channel: target.place, person: target.person ?? '' }
   const sending = send.isPending
-  const unconfirmed = !sending && draft.problem === UNCONFIRMED
+  // What the server still has open may come from another device, with no draft here.
+  const pending =
+    item.reply?.operationId ?? (draft.problem === UNCONFIRMED ? draft.operationId : undefined)
+  const unconfirmed = !sending && pending !== undefined
+  // A check of another device's reply leaves no draft to carry why it was not sent.
+  const refused = check.data && 'state' in check.data && check.data.state === 'failed'
+  const problem = unconfirmed ? UNCONFIRMED : (draft.problem ?? (refused ? 'not_found' : undefined))
   const ready = !sending && !unconfirmed && draft.text.trim() !== ''
 
   if (!target.allowed) {
@@ -48,10 +54,10 @@ export function Reply({
     )
   }
   const submit = () => {
-    const { text, operationId = crypto.randomUUID(), problem } = readDraft(item.key)
+    const { text, operationId = crypto.randomUUID(), problem: marked } = readDraft(item.key)
 
     // Marked before anything leaves, so a second press finds it already on its way.
-    if (!ready || problem === UNCONFIRMED) return
+    if (!ready || marked === UNCONFIRMED) return
     writeDraft(item.key, { text, operationId, problem: UNCONFIRMED })
     send.mutate({ operationId, text })
   }
@@ -92,7 +98,7 @@ export function Reply({
             size="xs"
             variant="secondary"
             disabled={check.isPending}
-            onClick={() => check.mutate()}
+            onClick={() => check.mutate(pending!)}
           >
             {t('Check if it was sent')}
           </Button>
@@ -102,7 +108,7 @@ export function Reply({
           </Button>
         )}
         <span role="status" className="min-w-0 flex-1 text-secondary">
-          {!sending && draft.problem && replyProblem(draft.problem)}
+          {!sending && problem && replyProblem(problem)}
         </span>
       </div>
     </div>

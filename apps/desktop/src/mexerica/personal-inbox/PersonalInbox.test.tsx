@@ -508,3 +508,26 @@ test('opening an unread row reads its conversation once', async () => {
   await view.close()
   assert.equal(asked, 1)
 })
+
+const elsewhere = { operationId: 'operation-from-the-other-device', state: 'unknown' as const }
+
+test('unconfirmed reply from another device: checking shows with no draft here', async () => {
+  const view = await answering('a1', [{ ...mention(1), reply: elsewhere }])
+
+  assert.equal(view.field().value, '')
+  assert.equal(view.field().readOnly, true)
+  assert.equal(view.button('Send'), undefined)
+  checked = { state: 'failed', reason: 'not_found' }
+  await view.press('Check if it was sent')
+  assert.deepEqual(follows[0], ['check', elsewhere.operationId])
+  await view.close()
+})
+
+test('a server without the open reply field: an empty draft just offers sending', async () => {
+  const view = await answering()
+
+  assert.equal(view.button('Check if it was sent'), undefined)
+  assert.equal(view.field().readOnly, false)
+  assert.ok(view.button('Send'))
+  await view.close()
+})

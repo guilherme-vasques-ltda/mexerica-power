@@ -66,6 +66,8 @@ export type InboxItem = {
   snoozedUntil?: string
   /** Present only when the server can follow this item's thread. */
   following?: boolean
+  /** A reply to it that is not settled, sent from this device or another. */
+  reply?: { operationId: string; state: (typeof INBOX_REPLY_STATES)[number] }
 }
 
 export type PersonalInbox = {

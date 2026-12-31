@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { accountNotFound, ownedAccount } from './accounts'
 import { availableProvider, inboxAvailable, requireProvider } from './availability'
 import { keyOf, markedItem, marksOf, refOf } from './marks'
+import { openReplies } from './replies'
 import { inboxAccounts, ready } from './store'
 import { withAccess } from './tokens'
 import { INBOX_SOURCES, InboxError } from './types'
@@ -119,7 +120,9 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
     owner,
     kept.map(({ row }) => row._id.toHexString()),
   )
-  const checkedAt = new Date(deps.now?.() ?? Date.now()).toISOString()
+  const now = deps.now?.() ?? Date.now()
+  const checkedAt = new Date(now).toISOString()
+  const replies = await openReplies(owner, now)
   const items = new Map<string, ReturnType<typeof itemOf>>()
 
   for (const { row, result } of kept) {
@@ -146,6 +149,7 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
     })),
     items: [...items.values()]
       .flatMap((item) => markedItem(item, marks.get(item.key)) ?? [])
+      .map((item) => ({ ...item, ...(replies.has(item.key) && { reply: replies.get(item.key) }) }))
       .toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at)),
   }
 }
