@@ -159,7 +159,7 @@ export function wakeIssueSync() {
 export function startIssueSyncSweeper(enabled = linearEnabled()): void {
   if (timer || !enabled) return
   onIssueWake(wakeIssueSync)
-  timer = setInterval(sweep, ISSUE_SYNC_SWEEP_MS)
+  timer = setInterval(wakeIssueSync, ISSUE_SYNC_SWEEP_MS)
   timer.unref()
 }
 
