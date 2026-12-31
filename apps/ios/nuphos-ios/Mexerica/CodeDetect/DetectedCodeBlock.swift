@@ -33,34 +33,58 @@ enum MessageParts {
     }()
 
     /// The parts as shown, or the whole text when code is not looked for.
-    static func shown(_ text: String, finds: Bool, streaming: Bool = false) -> [MessagePart] {
-        guard finds else { return [MessagePart(text: text)] }
-        if !streaming, let entry = kept.object(forKey: text as NSString) { return entry.parts }
-        let parts = CodeDetect.shown(CodeDetect.parts(of: text, streaming: streaming)).map { part in
+    /// A finished Markdown message also has the code blocks its author wrote set apart when they have more to see.
+    static func shown(_ text: String, finds: Bool, streaming: Bool = false, markdown: Bool = false) -> [MessagePart] {
+        let fences = markdown && !streaming
+        guard finds || fences else { return [MessagePart(text: text)] }
+        let key = "\(finds)\(fences)\(text)" as NSString
+        if !streaming, let entry = kept.object(forKey: key) { return entry.parts }
+        let parts = !finds ? [MessagePart(text: text)] : CodeDetect.shown(CodeDetect.parts(of: text, streaming: streaming)).map { part in
             guard let language = part.language else { return part }
             return MessagePart(text: CodeDetect.formatted(part.text, language), language: language)
         }
         if streaming { return parts }
-        kept.setObject(Entry(parts), forKey: text as NSString)
-        return parts
+        let all = fences ? parts.flatMap { $0.language == nil ? CodeDetect.fences(in: $0.text) : [$0] } : parts
+        kept.setObject(Entry(all), forKey: key)
+        return all
     }
 }
 
-/// Code found in a message, in the chat's own code block. A long one starts at its first lines: the block is
+/// A block of code of a message, in the chat's own code block, with "Code" and "Visualize" when seeing it
+/// helps: it opens in the code and the choice stays with it. A long one found by the app starts at its first lines: the block is
 /// whole and only its height is cut, so its Copy button always takes everything.
 struct DetectedCodeBlock: View {
     let code: String
     let language: String
     var theme = AssistantMarkdown.theme
+    var isFence = false
+    var isStreaming = false
 
     private static let foldedLines = 10
 
     @State private var open = false
+    @State private var visual = false
+    @State private var sight: CodeSight?
     @Environment(\.transcriptReadingInteraction) private var readingInteraction
 
     var body: some View {
+        Group {
+            if visual, let sight {
+                CodeSightBlock(sight: sight, code: code, language: language, theme: theme, visual: change)
+            } else {
+                source
+            }
+        }
+        .onChange(of: isStreaming ? "" : code, initial: true) { sight = isStreaming ? nil : CodeSight.of(code, language) }
+    }
+
+    private var change: Binding<Bool> {
+        Binding { visual } set: { value in disclose(readingInteraction) { visual = value } }
+    }
+
+    @ViewBuilder private var source: some View {
         // Two more lines cost less room than the button.
-        let long = code.utf8.count { $0 == 10 } + 1 > Self.foldedLines + 2
+        let long = !isFence && code.utf8.count { $0 == 10 } + 1 > Self.foldedLines + 2
         let folded = long && !open
         VStack(alignment: .leading, spacing: 8) {
             AssistantMarkdown(text: CodeDetect.fenced(code, language), theme: theme)
@@ -68,6 +92,10 @@ struct DetectedCodeBlock: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: folded ? foldedHeight : nil, alignment: .top)
                 .clipShape(RoundedRectangle(cornerRadius: folded ? 8 : 0, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    // Beside the bar's own two buttons.
+                    if sight != nil { CodeSwitch(visual: change).frame(height: theme.fonts.code.lineHeight + 16).padding(.trailing, 70) }
+                }
             if long {
                 Button(open ? "Show less" : "Show all") {
                     disclose(readingInteraction) { open.toggle() }

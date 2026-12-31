@@ -14,7 +14,7 @@ const LINKS = 'a,area,form,button,input,animate,set,animateMotion,animateTransfo
 const parseInert: HtmlParser = (html) => new DOMParser().parseFromString(html, 'text/html')
 
 const CENTERED =
-  '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;padding:12px;box-sizing:border-box}body>svg{max-width:100%;max-height:100%}</style>'
+  '<style>html,body{height:100%;margin:0}body{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:12px;box-sizing:border-box}body>svg{max-width:100%;max-height:100%}</style>'
 
 const DECLARATION = /\s+|<\?xml[^>]*>|<!--[^]*?-->|<!doctype[^>[]*>/iy
 

@@ -39,6 +39,8 @@ struct AssistantMarkdown: View {
     var drawsBlocks = false
     /// A message: code written in it without a fence shows in a code block too.
     var detectsCode = false
+    /// Inside the view of a code block: a page in it stays code.
+    var isInert = false
     var onTextAppear: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -47,7 +49,7 @@ struct AssistantMarkdown: View {
     @AppStorage(DetectCodePreference.key) private var findsCode = true
 
     var body: some View {
-        let parts = MessageParts.shown(text, finds: detectsCode && findsCode, streaming: streaming)
+        let parts = MessageParts.shown(text, finds: detectsCode && findsCode, streaming: streaming, markdown: detectsCode)
         if parts.count == 1, parts[0].language == nil {
             words(parts[0].text, selectionRequest: selectionRequest)
         } else {
@@ -55,7 +57,7 @@ struct AssistantMarkdown: View {
             VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     if let language = part.language {
-                        DetectedCodeBlock(code: part.text, language: language, theme: theme)
+                        DetectedCodeBlock(code: part.text, language: language, theme: theme, isFence: part.isFence, isStreaming: streaming)
                     } else {
                         words(part.text, selectionRequest: index == firstWords ? selectionRequest : 0)
                     }
@@ -66,7 +68,7 @@ struct AssistantMarkdown: View {
 
     @ViewBuilder
     private func words(_ text: String, selectionRequest: Int) -> some View {
-        let segments = MarkdownImages.segments(of: text, visualize: MexericaVisualize.enabled && !streaming)
+        let segments = MarkdownImages.segments(of: text, visualize: MexericaVisualize.enabled && !streaming && !isInert)
         let firstText = segments.firstIndex { if case .markdown = $0 { return true }; return false }
         if segments.count == 1, case .markdown(let text) = segments[0] {
             markdownWithBlocks(text, selectionRequest: selectionRequest)
