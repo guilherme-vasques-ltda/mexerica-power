@@ -237,6 +237,21 @@ test("a group chat says so, so a client never takes it for a Bot's 1:1 chat", as
   expect(chat?.group).toBeUndefined()
 })
 
+test('a row says whether its new activity is pushed, which a large conversation leaves to polls', async () => {
+  const of = (count: number) => Array.from({ length: count }, (_, i) => `person-${i}`)
+  const rows = await serializeConversationList(
+    [
+      conversation('alone'),
+      { ...conversation('small'), participantIds: of(9) },
+      { ...conversation('large'), participantIds: of(10) },
+    ],
+    { id: 'user-a' } as never,
+    'team-a',
+  )
+
+  expect(rows.map((row) => row.activityPushed)).toEqual([true, true, false])
+})
+
 test('a list that asks also says where the lifecycle filter puts each row, its own state unchanged', async () => {
   const rows = [
     { ...conversation('never'), taskCompletionNever: ['user-a'] },
