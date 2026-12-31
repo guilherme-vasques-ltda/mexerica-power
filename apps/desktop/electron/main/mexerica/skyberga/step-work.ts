@@ -316,7 +316,12 @@ export function createStepWork(deps: Deps) {
     const seen = go && (await watchFor(view, signal, { watchMs }))
     const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
 
-    if (sight) current.report.screen = sight.screen
+    if (sight) {
+      // A cut tells why a list stopped. One that ran through has nothing to say about it.
+      const { cut, ...screen } = sight.screen
+
+      current.report.screen = ending && cut ? sight.screen : screen
+    }
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}

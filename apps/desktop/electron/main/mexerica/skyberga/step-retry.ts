@@ -136,7 +136,8 @@ export async function readOn(
 
 /**
  * What a call typed and did not send is checked by the next one, so the long page it leaves is read
- * whole too. Without a tab number, or too long even for that, it is left as it was read.
+ * whole too, as far as a whole read reaches. Without a tab number, or when it changed meanwhile,
+ * it is left as it was read.
  */
 export async function leftWhole(
   sight: Sight,
@@ -147,10 +148,7 @@ export async function leftWhole(
   if (!wrote || !sight.longer) return sight
   const whole = await readOn(sight, look, readWhole)
 
-  if (typeof whole === 'object' && !whole.screen.cut) return whole
-  readWhole(null)
-
-  return sight
+  return typeof whole === 'object' ? whole : sight
 }
 
 /**

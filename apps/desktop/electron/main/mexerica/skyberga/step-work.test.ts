@@ -2675,8 +2675,8 @@ test('a long page whose end changed between filling and the button is not sent',
   assert.deepEqual(mac.sent, [])
 })
 
-// Cut even when read whole, it gains nothing by it: the next call reads it as before.
-test('a page too long even to be read whole, filled alone, is left as it was read', async () => {
+// A list that ran through has no use for the cut: told of it, the Agent would not send.
+test('a page too long even to be read whole, filled alone, is not told as cut', async () => {
   const { all, window } = await longPage()
 
   window.cut = true
@@ -2713,6 +2713,75 @@ for (const [what, change, sent] of [
     await split.all([sendForm])
 
     assert.deepEqual(split.mac.sent, sent)
+  })
+
+test('a page too long even to be read whole, filled one field per call, is never told as cut', async () => {
+  const split = await splitForm(longPage)
+
+  split.window.cut = true
+  for (const steps of [[site, form[1]!], [form[2]!], [], [scroll]])
+    assert.equal((await split.all(steps))?.screen?.cut, undefined)
+  await split.all([sendForm])
+
+  assert.equal(split.mac.sent.length, 1)
+})
+
+// The whole read reaches further than a short one, even when the page goes on past it.
+test('a page too long to be read whole, changed past a short read, is not sent', async () => {
+  const split = await splitForm(longPage)
+
+  split.window.cut = true
+  assert.equal((await split.all(form.slice(0, 3)))?.status, 'done')
+  split.window.controls.at(-2)!.label = 'Client: Mary'
+  const report = await split.all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(split.mac.sent, [])
+})
+
+// Only typing turns a long page whole: any other step goes by the short read it was checked with.
+test('a step that sends without typing does not read a long page whole', async () => {
+  const { all, mac, window } = await longPage()
+
+  window.controls.splice(3, 0, {
+    role: 'AXButton',
+    label: 'Remove',
+    row: 0,
+    press: () => {
+      window.title = 'Removed'
+    },
+  })
+  window.short = window.controls.length - 1
+  const report = await all([site, click('Remove', { ends: 'delete' })])
+
+  assert.equal(report?.status, 'done')
+  assert.equal(mac.whole, 0)
+})
+
+for (const [what, during] of [
+  [
+    'is read whole from another window',
+    ({ window }: { window: FakeMac['windows'][string] }, whole: boolean, id: number) => {
+      window.id = whole ? id + 1 : id
+    },
+  ],
+  [
+    'went to another tab and back while it was read whole',
+    ({ window }: { window: FakeMac['windows'][string] }, whole: boolean) => {
+      window.tab = whole ? OTHER_TAB : TAB
+    },
+  ],
+] as const)
+  test('a long page that ' + what + ' gets nothing typed', async () => {
+    const session = await longPage()
+    const { id } = session.window
+
+    session.mac.reading = (whole) => during(session, whole, id)
+    const report = await session.all(form)
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(textIn(session.window), [undefined, undefined])
+    assert.deepEqual(session.mac.sent, [])
   })
 
 test('a long page is read whole until the request ends', async () => {
