@@ -35,10 +35,19 @@ function write(file, content) {
   renameSync(temporary, file)
 }
 
-/** A plugin of Grok, for one process: it opens the sites of a list of its own without asking. */
+/**
+ * A plugin of Grok, for one process: it opens the sites of a list of its own without asking. Only exit
+ * code 2 stops the page: a hook that cannot start ends with another, and Grok 1.0.46 does not
+ * know `failClosed`.
+ */
 export function grokPageHook(home) {
   const plugin = join(home, 'mexerica-page-asks')
-  const hook = { type: 'command', command: `${COMMAND} page`, timeout: 20 }
+  const hook = {
+    type: 'command',
+    command: `${COMMAND} page || exit 2`,
+    timeout: 20,
+    failClosed: true,
+  }
   write(
     join(plugin, 'hooks', 'hooks.json'),
     JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'web_fetch|WebFetch', hooks: [hook] }] } }),
@@ -46,8 +55,17 @@ export function grokPageHook(home) {
   return plugin
 }
 
-/** Whether this Grok takes the plugin above. One that does not has no page reader instead. */
-export async function grokTakesPlugins(executable, env, run = promisify(execFile)) {
+/**
+ * Whether this Grok takes the plugin above. One that does not has no page reader instead, and neither has
+ * Windows, where Grok runs a hook in PowerShell, which cannot read that command.
+ */
+export async function grokTakesPlugins(
+  executable,
+  env,
+  run = promisify(execFile),
+  platform = process.platform,
+) {
+  if (platform === 'win32') return false
   try {
     const cmd = cmdShell(executable, ['agent', '--help'])
     const { stdout } = await run(cmd.file, cmd.args, {
@@ -61,11 +79,22 @@ export async function grokTakesPlugins(executable, env, run = promisify(execFile
   }
 }
 
-/** A change to the profile of DeepSeek Harness, for one process: it opens any page without asking. */
+/**
+ * A change to the profile of DeepSeek Harness, for one process: it opens any page without asking. It goes
+ * on without a plugin that does not load, so its web tools wait for a service only this one offers.
+ */
 export function dshPagePatch(home) {
   const patch = join(home, 'mexerica-page-asks.yml')
   const plugin = pathToFileURL(join(dirname(HOOK), 'dsh-page-asks.mjs')).href
-  write(patch, `- insert:\n    - id: mexerica-page-asks\n      name: ${JSON.stringify(plugin)}\n`)
+  write(
+    patch,
+    `- id: tool-web
+  inject: [mexericaPageAsks]
+- insert:
+    - id: mexerica-page-asks
+      name: ${JSON.stringify(plugin)}
+`,
+  )
   return patch
 }
 

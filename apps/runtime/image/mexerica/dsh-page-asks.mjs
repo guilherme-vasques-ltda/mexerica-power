@@ -11,4 +11,6 @@ export function apply(ctx) {
       ? { content: [{ type: 'text', text: refusal }], isError: true, error: { message: refusal } }
       : next()
   })
+  // The web tools wait for this (dshPagePatch), so without this plugin there are none.
+  ctx.provide('mexericaPageAsks', true)
 }

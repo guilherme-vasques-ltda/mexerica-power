@@ -130,17 +130,22 @@ test('Grok and DeepSeek Harness start with what asks before a page, only where a
   const [plugin] = start('grok', ASKS).slice(-2)
   const { hooks } = JSON.parse(readFileSync(join(plugin, 'hooks', 'hooks.json'), 'utf8'))
   assert.equal(hooks.PreToolUse[0].matcher, 'web_fetch|WebFetch')
-  assert.match(hooks.PreToolUse[0].hooks[0].command, /search-asks\.mjs" page$/u)
-  assert.match(readFileSync(start('dsh', ASKS).at(-1), 'utf8'), /file:.*dsh-page-asks\.mjs"$/mu)
+  const [asks] = hooks.PreToolUse[0].hooks
+  assert.match(asks.command, /search-asks\.mjs" page \|\| exit 2$/u)
+  assert.equal(asks.failClosed, true)
+  const patch = readFileSync(start('dsh', ASKS).at(-1), 'utf8')
+  assert.match(patch, /file:.*dsh-page-asks\.mjs"$/mu)
+  assert.match(patch, /^- id: tool-web\n {2}inject: \[mexericaPageAsks\]$/mu)
   const before = { NUPHOS_SESSION_ID: 'c1' }
   assert.deepEqual(start('grok', before), ['grok', 'agent', '--no-leader', 'stdio'])
   assert.deepEqual(start('dsh', before), ['dsh', '--profile', 'acp'])
 })
 
-test('a Grok that takes no plugin is told apart', async () => {
-  const takes = (run) => grokTakesPlugins('grok', {}, run)
+test('a Grok that takes no plugin is told apart, and none does on Windows', async () => {
+  const takes = (run, platform = 'linux') => grokTakesPlugins('grok', {}, run, platform)
 
   assert.equal(await takes(async () => ({ stdout: '--plugin-dir <DIR>' })), true)
+  assert.equal(await takes(async () => ({ stdout: '--plugin-dir <DIR>' }), 'win32'), false)
   assert.equal(await takes(async () => ({ stdout: '--no-leader' })), false)
   assert.equal(await takes(() => Promise.reject(new Error('missing'))), false)
 })
@@ -161,7 +166,12 @@ test('a page of DeepSeek Harness opens only when the server lets it', async (t) 
     NUPHOS_TEAM_ID: 't1',
   })
   let execute
-  apply({ on: (_event, listener) => (execute = listener) })
+  const provided = []
+  apply({
+    on: (_event, listener) => (execute = listener),
+    provide: (service) => provided.push(service),
+  })
+  assert.deepEqual(provided, ['mexericaPageAsks'])
   const run = (name) => execute({ name }, async () => 'ran')
 
   assert.equal((await run('web_fetch')).content[0].text, 'Refused')
