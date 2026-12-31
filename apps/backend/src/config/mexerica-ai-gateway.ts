@@ -85,6 +85,10 @@ export function gatewayUrl(
 /** One name the app shows and asks for, and the gateway route it stands for. */
 export type MexericaAiRoute = { id: string; route: string }
 
+/** A route named `memoria` (or `memoria-…`) only shortens memory searches, never a chat. */
+export const chatRoutes = (routes: readonly MexericaAiRoute[]) =>
+  routes.filter(({ id }) => !/^memoria(?:-|$)/u.test(id))
+
 /** The names the app accepts, the same rule on both sides: one the app would drop is refused here. */
 export const MEXERICA_AI_ROUTE_NAME = /^[\w.:@-]{1,100}$/u
 

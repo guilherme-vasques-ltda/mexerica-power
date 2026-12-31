@@ -356,6 +356,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
     expect(await withMexericaAiTurn({ runtimeEnv: { A: '1' } }, shared, false)).toEqual({
       runtimeEnv: { A: '1' },
     })
+    const memoryOnly = [{ id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' }]
+
+    expect(await withMexericaAiTurn({ runtimeEnv: { A: '1' } }, shared, true, memoryOnly)).toEqual({
+      runtimeEnv: { A: '1' },
+    })
     const on = await withMexericaAiTurn<{ runtimeEnv: Record<string, string> }>(
       { runtimeEnv: { A: '1' } },
       shared,
@@ -363,6 +368,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       [
         { id: 'mexerica', route: 'dynamic/mexerica' },
         { id: 'fast', route: 'dynamic/fast' },
+        { id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' },
       ],
     )
 
