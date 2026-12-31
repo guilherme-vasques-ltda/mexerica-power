@@ -211,10 +211,7 @@ export function WorkspaceSplits({
         <SidebarSlotHost slot={sidebar} />
       </div>
       <div className="workspace-desk relative min-w-0 flex-1">
-        <LiveCallAway
-          pane={() => stores.get(activeId)}
-          focusSession={focusSession}
-        />
+        <LiveCallAway pane={() => stores.get(activeId)} focusSession={focusSession} />
         {/* Flat keyed leaves stay mounted even when the split tree changes shape. */}
         {rects.map((rect) => {
           let registerStore = registrations.get(rect.id)

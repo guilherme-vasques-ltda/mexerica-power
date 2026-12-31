@@ -39,6 +39,7 @@ const { createWorkspaceState, teamScopeOf } =
   await import('../../../app/workspace/store/workspaceState')
 const { LiveCallAway } = await import('./LiveCallAway')
 const { liveCalls } = await import('./store')
+const { onReveal } = await import('./scopes')
 
 test('the name on the bar goes back to the conversation and leaves the call as it was', async () => {
   const focused: string[] = []
@@ -48,6 +49,9 @@ test('the name on the bar goes back to the conversation and leaves the call as i
   const root = createRoot(container)
 
   document.body.append(container)
+  const revealed: string[] = []
+
+  onReveal((sessionId) => revealed.push(sessionId))
   liveCalls.start(
     { sessionId: 'conversa-a', teamId: 'loja', provider: 'openai', language: 'pt' },
     'Atendente da Loja',
@@ -79,6 +83,8 @@ test('the name on the bar goes back to the conversation and leaves the call as i
   expect(asked).toEqual(['conversa-a'])
   expect(sent).toEqual(['start'])
   expect(liveCalls.current()?.muted).toBe(true)
+  // A pane whose panel covers the conversation hears it must come into view.
+  expect(revealed).toEqual(['conversa-a'])
   act(() => root.unmount())
   liveCalls.dismiss()
 })

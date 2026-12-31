@@ -8,7 +8,7 @@ import { confirmConversationAccess } from '../../notification-target/access'
 import { LiveCallBar } from './LiveCallBar'
 import { placeCall } from './place-call'
 import { returnToCall } from './return-to-call'
-import { callable, onScopeChange } from './scopes'
+import { callable, onScopeChange, revealConversation } from './scopes'
 import { liveCalls, useLiveCallState } from './store'
 
 import type { WorkspaceStore } from '../../../app/workspace/store/workspaceStore'
@@ -44,6 +44,7 @@ export function LiveCallAway({
       confirmAccess: confirmConversationAccess,
       open: (id, teamId) => {
         if (!focusSession(id, teamId)) pane()?.actions.selectSession(id, { teamId })
+        revealConversation(id)
       },
       refused: () => toast.info(t('You can no longer open this conversation.')),
     })
