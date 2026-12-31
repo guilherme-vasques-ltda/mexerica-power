@@ -69,6 +69,12 @@ export async function installDesktop() {
     await import('../../../apps/desktop/src/mexerica/bot-bridge/personal-capy-session.ts')
   const { queryClient } = await import('../../../apps/desktop/src/lib/query/client.ts')
 
+  // The app reads the clock through Date.now, so it follows the simulated time too. It never goes
+  // back between scenarios.
+  let epoch = 1_700_000_000_000
+
+  Date.now = () => epoch + now
+
   async function settle() {
     for (let i = 0; i < 12; i++) {
       await react.act(async () => {
@@ -110,6 +116,7 @@ export async function installDesktop() {
     /** Holds a reply for that much simulated time. */
     wait: (ms: number) => new Promise<void>((done) => add(done, ms)),
     reset: () => {
+      epoch += now + 3_600_000
       timers.length = 0
       now = 0
     },

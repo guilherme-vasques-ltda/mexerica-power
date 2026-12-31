@@ -9,6 +9,7 @@ import { transport } from './server.ts'
 const POLL_WINDOW_MS = 600_000
 const FOCUS_CHANGES = 10
 const FOCUS_GAP_MS = 200
+const AWAY_MS = 6000
 
 export async function measureApp() {
   const ui = await installDesktop()
@@ -41,10 +42,16 @@ export async function measureApp() {
   })
 
   const { createElement } = ui.react
-  const Reader = ({ teamId }: { teamId: string }) => {
+  const Reader = ({ teamId, before }: { teamId: string; before?: string }) => {
     ui.useCapy(
       { teamId, userId: 'person', epoch: 1, connectionVersion: ui.connectionVersion },
-      { kind: 'capy-history', captain: CAPTAIN_ID, projectId: PROJECT_ID, revision: REVISION },
+      {
+        kind: 'capy-history',
+        captain: CAPTAIN_ID,
+        projectId: PROJECT_ID,
+        revision: REVISION,
+        ...(before ? { before } : {}),
+      },
     )
 
     return null
@@ -70,7 +77,7 @@ export async function measureApp() {
     providerCalls: providerCalls - start.providerCalls,
   })
 
-  async function scenario<T>(windows: number, run: () => Promise<T>) {
+  async function scenario<T>(windows: number, run: () => Promise<T>, before?: string) {
     reads = 0
     providerCalls = 0
     ui.queryClient.clear()
@@ -86,7 +93,7 @@ export async function measureApp() {
           ui.QueryClientProvider,
           { client: ui.queryClient },
           Array.from({ length: windows }, (_, index) =>
-            createElement(Reader, { key: index, teamId: `window-${String(index)}` }),
+            createElement(Reader, { key: index, teamId: `window-${String(index)}`, before }),
           ),
         ),
       )
@@ -102,8 +109,8 @@ export async function measureApp() {
     return result
   }
 
-  const polling = (windows: number) =>
-    scenario(windows, async () => {
+  const polling = (windows: number, before?: string) => {
+    const run = async () => {
       const start = counted()
 
       await ui.advance(60_000)
@@ -123,37 +130,48 @@ export async function measureApp() {
         readsPerMinute: total.reads / minutes,
         providerCallsPerMinute: total.providerCalls / minutes,
       }
-    })
-  const focusing = (waitForEach: boolean) =>
+    }
+
+    return scenario(windows, run, before)
+  }
+  // `idle` lets simulated time pass before the first change, `gap` between changes. Without a gap
+  // each change waits for the last read, and then `rest`.
+  const focusing = (idle: number, gap?: number, rest = 0) =>
     scenario(1, async () => {
+      await ui.advance(idle)
       const start = counted()
-      const from = ui.now()
       let merged = 0
+      let skipped = 0
 
       for (let i = 0; i < FOCUS_CHANGES; i++) {
+        await ui.advance(rest)
         const before = reads
 
         await focus()
         if (reads === before) {
-          if (inFlight === 0) throw new Error('dead harness: a focus change produced no read')
-          merged += 1
+          if (inFlight === 0) skipped += 1
+          else merged += 1
         }
-        if (waitForEach) await drain()
-        else await ui.advance(FOCUS_GAP_MS)
+        if (gap === undefined) await drain()
+        else await ui.advance(gap)
       }
       await drain()
       const sent = since(start)
 
-      if (sent.reads === 0) throw new Error('dead harness: focus produced no read')
-      if (ui.now() - from >= 15_000) throw new Error('a poll could fall inside the focus run')
-
-      return { changes: FOCUS_CHANGES, sent: sent.reads, merged, ...sent }
+      return { changes: FOCUS_CHANGES, sent: sent.reads, merged, skipped, ...sent }
     })
 
   const oneWindow = await polling(1)
   const twoWindows = await polling(2)
-  const quickFocus = await focusing(false)
-  const spacedFocus = await focusing(true)
+  const olderPage = await polling(1, `${'0'.repeat(20)}002000`)
+  const quickFocus = await focusing(0, FOCUS_GAP_MS)
+  const spacedFocus = await focusing(0)
+  const returningFocus = await focusing(AWAY_MS, FOCUS_GAP_MS)
+  const awayFocus = await focusing(0, undefined, AWAY_MS)
+
+  // Proof that focus reaches the query at all: once a read is old enough it must read again.
+  if (awayFocus.sent !== FOCUS_CHANGES)
+    throw new Error('dead harness: a focus change after a while away produced no read')
   const hiddenWindow = await scenario(1, async () => {
     Object.defineProperty(ui.dom.document, 'visibilityState', {
       configurable: true,
@@ -171,10 +189,14 @@ export async function measureApp() {
   return {
     history: 'long',
     focusGapMs: FOCUS_GAP_MS,
+    awayMs: AWAY_MS,
     oneWindow,
     twoWindows,
+    olderPage,
     quickFocus,
     spacedFocus,
+    returningFocus,
+    awayFocus,
     hiddenWindow,
   }
 }

@@ -96,6 +96,7 @@ printTable(
 const appRows = [
   ['one open conversation, per minute', app.oneWindow],
   ['two windows, per minute', app.twoWindows],
+  ['one page of older messages, per minute', app.olderPage],
 ].map(([label, row]) => {
   const { readsPerMinute, providerCallsPerMinute, firstMinute } = row as typeof app.oneWindow
 
@@ -108,10 +109,12 @@ const appRows = [
 for (const [label, row] of [
   [`10 focus changes, ${String(app.focusGapMs)} ms apart`, app.quickFocus],
   ['10 focus changes, each after the last read', app.spacedFocus],
+  [`10 focus changes, ${String(app.focusGapMs)} ms apart, 6 s after a read`, app.returningFocus],
+  ['10 focus changes, each 6 s after the last read', app.awayFocus],
 ] as const)
   appRows.push([
     label,
-    `${String(row.sent)} reads sent, ${String(row.merged)} merged into one in flight, ${String(row.providerCalls)} provider calls`,
+    `${String(row.sent)} reads sent, ${String(row.merged)} merged into one in flight, ${String(row.skipped)} skipped, ${String(row.providerCalls)} provider calls`,
   ])
 appRows.push([
   `hidden window, ${String(app.hiddenWindow.minutes)} minutes`,
