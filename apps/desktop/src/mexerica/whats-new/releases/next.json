@@ -55,6 +55,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "The Control tower now says why each step runs on that AI and how much of its plan was used. A step held by a spend limit shows as not started, and you can change the limit or start it anyway.",
+        "pt-BR": "A Torre de controle agora diz por que cada etapa roda naquela IA e quanto do plano dela já foi usado. Uma etapa segurada por um teto de gasto aparece como não começada, e você pode mudar o teto ou começar mesmo assim.",
+        "pt-PT": "A Torre de controlo diz agora porque é que cada etapa corre nessa IA e quanto do plano já foi usado. Uma etapa retida por um limite de gastos aparece como não iniciada, e pode mudar o limite ou começar mesmo assim.",
+        "es": "La Torre de control ahora dice por qué cada etapa se ejecuta en esa IA y cuánto de su plan ya se usó. Una etapa retenida por un límite de gasto aparece como no empezada, y puedes cambiar el límite o empezarla de todos modos.",
+        "es-AR": "La Torre de control ahora dice por qué cada etapa corre en esa IA y cuánto de su plan ya se usó. Una etapa retenida por un límite de gasto aparece como no empezada, y podés cambiar el límite o empezarla igual.",
+        "fr": "La Tour de contrôle indique désormais pourquoi chaque étape s’exécute sur cette IA et quelle part de son forfait est utilisée. Une étape retenue par une limite de dépenses s’affiche comme non commencée : vous pouvez changer la limite ou la commencer quand même.",
+        "it": "La Torre di controllo ora dice perché ogni passaggio usa quell’IA e quanto del suo piano è già stato usato. Un passaggio fermato da un limite di spesa risulta non iniziato: puoi cambiare il limite o avviarlo comunque.",
+        "de": "Der Kontrollturm sagt jetzt, warum jeder Schritt auf dieser KI läuft und wie viel ihres Tarifs verbraucht ist. Ein Schritt, den ein Ausgabenlimit aufhält, gilt als nicht begonnen, und du kannst das Limit ändern oder ihn trotzdem starten.",
+        "pl": "Wieża kontrolna mówi teraz, dlaczego dany krok działa na tej AI i ile jej planu zużyto. Krok wstrzymany przez limit wydatków jest oznaczony jako nierozpoczęty, a Ty możesz zmienić limit albo mimo to go zacząć.",
+        "ru": "Центр управления теперь говорит, почему шаг работает на этом ИИ и сколько его тарифа израсходовано. Шаг, который удержал лимит расходов, отмечен как не начатый: можно изменить лимит или всё равно начать.",
+        "uk": "Центр керування тепер пояснює, чому крок працює на цьому ШІ і скільки його тарифу використано. Крок, який стримав ліміт витрат, позначено як не розпочатий: можна змінити ліміт або все одно почати.",
+        "id": "Menara kontrol kini menjelaskan mengapa tiap langkah berjalan di AI itu dan berapa paketnya yang sudah terpakai. Langkah yang tertahan batas pengeluaran tampil sebagai belum dimulai, dan Anda bisa mengubah batasnya atau tetap memulainya.",
+        "ja": "コントロールタワーで、各ステップがその AI で動く理由とプランの使用量が分かるようになりました。支出上限で止まったステップは未開始と表示され、上限を変更するか、そのまま開始できます。",
+        "ko": "이제 관제탑에서 각 단계가 그 AI에서 실행되는 이유와 요금제 사용량을 알려 줍니다. 지출 한도로 멈춘 단계는 시작 안 됨으로 표시되며, 한도를 바꾸거나 그대로 시작할 수 있습니다.",
+        "zh-CN": "控制塔现在会说明每个步骤为何使用该 AI，以及其套餐已用多少。因支出上限而暂停的步骤会显示为未开始，您可以更改上限，或仍然开始。",
+        "zh-TW": "控制塔現在會說明每個步驟為何使用該 AI，以及其方案已用多少。因支出上限而暫停的步驟會顯示為未開始，您可以變更上限，或仍然開始。",
+        "th": "หอควบคุมบอกแล้วว่าทำไมแต่ละขั้นตอนใช้ AI นั้น และใช้แพ็กเกจไปเท่าไร ขั้นตอนที่ถูกพักเพราะวงเงินใช้จ่ายจะแสดงว่ายังไม่เริ่ม และคุณเปลี่ยนวงเงินหรือเริ่มต่อไปได้เลย",
+        "hi": "कंट्रोल टावर अब बताता है कि हर चरण उस AI पर क्यों चलता है और उसके प्लान का कितना हिस्सा उपयोग हुआ। खर्च सीमा से रुका चरण शुरू नहीं हुआ दिखता है, और आप सीमा बदल सकते हैं या उसे फिर भी शुरू कर सकते हैं।",
+        "bn": "কন্ট্রোল টাওয়ার এখন জানায় প্রতিটি ধাপ কেন ওই AI-তে চলে এবং তার প্ল্যানের কতটা ব্যবহৃত হয়েছে। খরচের সীমায় আটকে থাকা ধাপ শুরু হয়নি বলে দেখায়, আর আপনি সীমা বদলাতে বা তবুও শুরু করতে পারেন।",
+        "ur": "کنٹرول ٹاور اب بتاتا ہے کہ ہر مرحلہ اس AI پر کیوں چلتا ہے اور اس کے پلان کا کتنا حصہ استعمال ہوا۔ خرچ کی حد سے رکا مرحلہ شروع نہیں ہوا دکھائی دیتا ہے، اور آپ حد تبدیل کر سکتے ہیں یا اسے پھر بھی شروع کر سکتے ہیں۔",
+        "gn": "Torre de control he’i ko’ág̃a mba’érepa peteĩteĩ omba’apo upe IA-pe ha mboýpa ojeporúma iplan-gui. Pe tembiapo ojokóva límite de gasto ojehechauka noñepyrũiha, ha ikatu remoambue límite térã reñepyrũ jepe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Open **Check for updates** from your profile menu to see your version and update progress.",
         "pt-BR": "Abra **Buscar atualizações** pelo menu da sua foto para ver a versão e o andamento da atualização.",
         "pt-PT": "Abra **Pesquisar atualizações** no menu do seu perfil para ver a versão e o progresso da atualização.",
