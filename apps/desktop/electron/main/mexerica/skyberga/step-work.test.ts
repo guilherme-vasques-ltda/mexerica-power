@@ -2253,6 +2253,71 @@ for (const action of ['typed into', 'clicked'])
     assert.deepEqual(mac.sent, [])
   })
 
+for (const action of ['typed into', 'clicked'])
+  test('a twin tab that comes as the window is asked about is not ' + action, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    // Same title, another tab: only the number of the tab tells.
+    mac.looking = () => {
+      if (counted || action === 'typed into') window.tab = OTHER_TAB
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(window.controls[0]!.value, action === 'typed into' ? undefined : 'Ana')
+    assert.deepEqual(mac.sent, [])
+  })
+
+// The preparation saw it: neither a new helper nor the first tab back takes that away.
+for (const [later, tab] of [
+  ['a new helper numbered it again', '100:0/another:2:1'],
+  ['the first tab is back in front', TAB],
+])
+  test('a twin tab seen by the preparation stops the send even if ' + later, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+    let looked = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    mac.marking = () => {
+      if (counted) window.tab = looked ? tab : OTHER_TAB
+    }
+    mac.looking = () => {
+      if (!counted) return
+      looked = true
+      window.tab = tab
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a look without the number of the tab keeps the one of the preparation', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.marking = () => {
+    window.tab = OTHER_TAB
+  }
+  mac.looking = () => {
+    delete window.tab
+  }
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[0]!.value, undefined)
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a page that changes its own address as it is filled is filled to the end', async () => {
   const { all, mac, window } = await shownTab()
 
@@ -2364,6 +2429,36 @@ test('a page opened by the request itself is filled with nothing sent', async ()
   assert.equal((await all([site, ...fields]))?.status, 'done')
   assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
 })
+
+// A step with no tab of its own yet may first see the page that is still leaving.
+for (const before of ['the site is opened', 'Next is clicked'])
+  test(
+    'a page that arrives during the first try at a field is filled after ' + before,
+    async () => {
+      const { all, mac } = await rig()
+      const window = mac.windows.Safari!
+      const next = before === 'Next is clicked'
+      const arrives = () => {
+        window.tab = OTHER_TAB
+      }
+
+      window.tab = TAB
+      if (next)
+        window.controls.push({
+          role: 'AXButton',
+          label: 'Next',
+          press: () => {
+            mac.marking = arrives
+          },
+        })
+      else mac.marking = arrives
+      const report = await all([site, ...(next ? [click('Next')] : []), ...fields])
+
+      assert.equal(window.tab, OTHER_TAB)
+      assert.equal(report?.status, 'done')
+      assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+    },
+  )
 
 test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
   const { begin, work, window } = await shownTab()
