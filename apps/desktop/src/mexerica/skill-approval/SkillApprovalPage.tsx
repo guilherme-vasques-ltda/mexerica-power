@@ -47,11 +47,14 @@ export function SkillApprovalPage({
   teamId,
   offered,
   queue,
+  initial,
   members,
   onClose,
   onChanged,
   onView,
 }: {
+  /** The skill to show first in the queue, as asked from a conversation. */
+  initial?: string
   teamId: string
   offered: SkillPolicy[]
   queue: QueueState
@@ -91,6 +94,7 @@ export function SkillApprovalPage({
             </h2>
             <WaitingSkills
               teamId={teamId}
+              initial={initial}
               queue={data}
               members={members}
               onView={onView}

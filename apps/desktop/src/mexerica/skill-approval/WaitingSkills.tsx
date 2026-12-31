@@ -7,17 +7,20 @@ import { useState } from 'react'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
 import { FileStatusIcon } from '../../views/github-repo/FileStatusIcon'
 import { SkillFileList } from '../../views/skills/SkillFilesReview'
 
-import type { PendingSkill, SkillApprovalQueue, SkillFileChange } from './contract'
+import { addedBy } from './addedBy'
+
+import type { SkillApprovalQueue, SkillFileChange } from './contract'
 import type { TeamMember } from '../../types'
 
 export function WaitingSkills({
   teamId,
   queue,
   members,
+  initial,
   onView,
   onFailed,
   onDecided,
@@ -25,16 +28,19 @@ export function WaitingSkills({
   teamId: string
   queue: SkillApprovalQueue
   members: TeamMember[]
+  /** The skill to show first, as asked from a conversation. */
+  initial?: string
   onView: (name: string) => void
   /** A decision failed, perhaps because the skill changed: read the queue again. */
   onFailed: () => void
   onDecided: () => void
 }) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState<number>()
   const [declining, setDeclining] = useState(false)
   const [busy, setBusy] = useState(false)
   const total = queue.pending.length
-  const at = Math.min(index, Math.max(total - 1, 0))
+  const first = queue.pending.findIndex((entry) => entry.name === initial)
+  const at = Math.min(index ?? Math.max(first, 0), Math.max(total - 1, 0))
   const skill = queue.pending[at]
 
   if (!skill) return <p className="mt-2 text-[13px] text-tertiary">{t('No skills are waiting.')}</p>
@@ -185,24 +191,4 @@ function ChangedFiles({ name, changes }: { name: string; changes: SkillFileChang
       ))}
     </ul>
   )
-}
-
-function addedBy(skill: PendingSkill, members: TeamMember[]): string {
-  const name =
-    members.find((member) => member.id === skill.requestedBy)?.name ?? t('a former member')
-  const when = skill.requestedAt
-    ? new Date(skill.requestedAt).toLocaleString(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      })
-    : ''
-
-  if (skill.kind === 'edit')
-    return skill.byBot
-      ? t('Changed by a Bot for {name} · {when}', { name, when })
-      : t('Changed by {name} · {when}', { name, when })
-
-  return skill.byBot
-    ? t('Added by a Bot for {name} · {when}', { name, when })
-    : t('Added by {name} · {when}', { name, when })
 }

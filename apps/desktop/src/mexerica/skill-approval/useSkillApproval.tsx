@@ -3,10 +3,11 @@
 // opens in place of the list.
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { CountBadge } from '../../components/ui/count-badge'
 import { t } from '../../i18n'
+import { askedSkillApproval } from './asked'
 import { skillApprovalQueueKey as queueKey } from './query-keys'
 import { SkillApprovalPage } from './SkillApprovalPage'
 
@@ -44,7 +45,8 @@ export function useSkillApproval(
   },
 ): { button: ReactNode; page: ReactElement | null; columns: (columns: Columns) => Columns } {
   const offered = useQuery(capabilityQuery(teamId)).data ?? null
-  const [open, setOpenState] = useState(false)
+  const [asked] = useState(() => (showButton ? askedSkillApproval() : undefined))
+  const [open, setOpenState] = useState(asked !== undefined)
   const queue = useQuery({
     queryKey: queueKey(teamId),
     queryFn: () => window.api.mexericaSkillApprovalQueue(teamId),
@@ -55,6 +57,15 @@ export function useSkillApproval(
     setOpenState(next)
     on.openChange?.(next)
   }
+
+  const openedByRequest = asked !== undefined && offered !== null
+  const { openChange } = on
+
+  useEffect(() => {
+    if (openedByRequest) openChange?.(true)
+    // Once, when the queue asked for from a conversation first shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openedByRequest])
 
   if (offered === null) return { button: null, page: null, columns: (columns) => columns }
   const waiting = queue.data?.pending.length ?? 0
@@ -85,6 +96,7 @@ export function useSkillApproval(
           retry: () => void queue.refetch(),
         }}
         members={members}
+        initial={asked}
         onClose={() => setOpen(false)}
         onChanged={on.changed}
         onView={(name) => {

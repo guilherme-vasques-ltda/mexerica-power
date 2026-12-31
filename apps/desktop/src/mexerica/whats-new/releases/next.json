@@ -1041,6 +1041,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "When an **Agent** proposes changing a team skill that needs approval, the conversation can now compare the current and new instructions. Available in teams taking part in the pilot.",
+        "bn": "কোনো **Agent** অনুমোদন লাগে এমন দলের দক্ষতা বদলাতে চাইলে, এখন কথোপকথনেই বর্তমান ও নতুন নির্দেশনা তুলনা করা যায়। পাইলটে থাকা দলগুলোর জন্য।",
+        "de": "Wenn ein **Agent** eine genehmigungspflichtige Team-Skill ändern möchte, kannst du jetzt im Gespräch die aktuellen und neuen Anweisungen vergleichen. Für Teams im Pilotversuch.",
+        "es": "Cuando un **Agente** propone cambiar una habilidad del equipo que requiere aprobación, la conversación permite comparar las instrucciones actuales y las nuevas. Disponible en los equipos del piloto.",
+        "es-AR": "Cuando un **Agente** propone cambiar una habilidad del equipo que requiere aprobación, la conversación permite comparar las instrucciones actuales y las nuevas. Disponible en los equipos del piloto.",
+        "fr": "Lorsqu’un **Agent** propose de modifier une compétence d’équipe soumise à approbation, la conversation permet de comparer les instructions actuelles et nouvelles. Disponible dans les équipes du pilote.",
+        "gn": "Peteĩ **Agente** omoambuese jave atýpe katupyry oikotevẽva ñemoneĩ, ko’ág̃a ñomongetápe ikatu oñembojoja umi instrucción ko’ag̃agua ha pyahu. Atýpe oĩva piloto-pe.",
+        "hi": "जब कोई **Agent** अनुमोदन वाले टीम कौशल को बदलने का प्रस्ताव दे, तो अब बातचीत में मौजूदा और नए निर्देशों की तुलना की जा सकती है। पायलट में शामिल टीमों में उपलब्ध।",
+        "id": "Saat **Agen** mengusulkan perubahan keterampilan tim yang memerlukan persetujuan, percakapan kini bisa membandingkan instruksi saat ini dan yang baru. Tersedia di tim peserta uji coba.",
+        "it": "Quando un **Agente** propone di modificare una competenza del team che richiede approvazione, nella conversazione puoi confrontare le istruzioni attuali e nuove. Disponibile nei team del progetto pilota.",
+        "ja": "**Agent** が承認の必要なチームスキルの変更を提案すると、会話内で現在の指示と新しい指示を比較できるようになりました。試験導入中のチームで利用できます。",
+        "ko": "**Agent**가 승인이 필요한 팀 스킬의 변경을 제안하면 이제 대화에서 현재 지침과 새 지침을 비교할 수 있습니다. 파일럿에 참여한 팀에서 사용할 수 있습니다.",
+        "pl": "Gdy **Agent** proponuje zmianę umiejętności zespołu wymagającej zatwierdzenia, w rozmowie można porównać obecne i nowe instrukcje. Dostępne w zespołach objętych pilotażem.",
+        "pt-BR": "Quando um **Agente** propõe mudar uma habilidade da equipe que precisa de aprovação, agora dá para comparar na conversa as instruções atuais e as novas. Disponível nas equipes do piloto.",
+        "pt-PT": "Quando um **Agente** propõe alterar uma competência da equipa que precisa de aprovação, já é possível comparar na conversa as instruções atuais e as novas. Disponível nas equipas do projeto-piloto.",
+        "ru": "Когда **Agent** предлагает изменить навык команды, требующий одобрения, в разговоре можно сравнить текущие и новые инструкции. Доступно командам из пилота.",
+        "th": "เมื่อ **Agent** เสนอให้เปลี่ยนทักษะของทีมที่ต้องได้รับอนุมัติ ตอนนี้เปรียบเทียบคำสั่งปัจจุบันกับคำสั่งใหม่ได้ในการสนทนา ใช้ได้ในทีมที่ร่วมโครงการนำร่อง",
+        "uk": "Коли **Agent** пропонує змінити навичку команди, що потребує схвалення, у розмові можна порівняти поточні й нові інструкції. Доступно командам пілоту.",
+        "ur": "جب کوئی **Agent** منظوری والی ٹیم مہارت بدلنے کی تجویز دے تو اب گفتگو میں موجودہ اور نئی ہدایات کا موازنہ کیا جا سکتا ہے۔ پائلٹ میں شامل ٹیموں کے لیے۔",
+        "zh-CN": "当 **Agent** 提议修改需要审批的团队技能时，现在可以在对话中比较当前和新的说明。适用于参与试点的团队。",
+        "zh-TW": "當 **Agent** 提議修改需要核准的團隊技能時，現在可以在對話中比較目前和新的指示。適用於參與試行的團隊。"
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "What you type in a decision or a document is kept when someone else changes or archives it.",
