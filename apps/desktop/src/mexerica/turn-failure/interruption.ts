@@ -56,6 +56,13 @@ const NEXT_STEPS: [RegExp, () => string][] = [
       ),
   ],
   [
+    /^This conversation is too long for the model\. Your next message continues/u,
+    () =>
+      t(
+        'This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.',
+      ),
+  ],
+  [
     /^This conversation is too long for the model\./u,
     () =>
       t(

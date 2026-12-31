@@ -27,6 +27,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When a conversation is too long for the AI even after it is shortened, your next message now continues in it from its recent part, instead of failing every time.",
+        "pt-BR": "Quando uma conversa é longa demais para a IA mesmo depois de resumida, sua próxima mensagem agora continua nela a partir da parte recente, em vez de falhar sempre.",
+        "pt-PT": "Quando uma conversa é demasiado longa para a IA mesmo depois de resumida, a sua próxima mensagem continua agora nela a partir da parte recente, em vez de falhar sempre.",
+        "es": "Cuando una conversación es demasiado larga para la IA incluso después de resumirla, tu próximo mensaje ahora continúa en ella desde la parte reciente, en lugar de fallar siempre.",
+        "es-AR": "Cuando una conversación es demasiado larga para la IA incluso después de resumirla, tu próximo mensaje ahora sigue en ella desde la parte reciente, en lugar de fallar siempre.",
+        "fr": "Quand une conversation est trop longue pour l’IA même une fois raccourcie, votre prochain message la poursuit désormais à partir de sa partie récente, au lieu d’échouer à chaque fois.",
+        "it": "Quando una conversazione è troppo lunga per l’IA anche dopo essere stata riassunta, il tuo prossimo messaggio ora continua dalla parte recente, invece di fallire ogni volta.",
+        "de": "Wenn eine Unterhaltung auch gekürzt noch zu lang für die KI ist, geht sie mit deiner nächsten Nachricht jetzt ab dem letzten Teil weiter, statt jedes Mal zu scheitern.",
+        "pl": "Gdy rozmowa jest za długa dla AI nawet po skróceniu, Twoja następna wiadomość kontynuuje ją teraz od ostatniej części, zamiast za każdym razem kończyć się błędem.",
+        "ru": "Если беседа слишком длинная для ИИ даже после сокращения, следующее сообщение теперь продолжает её с недавней части, а не завершается ошибкой каждый раз.",
+        "uk": "Якщо розмова задовга для ШІ навіть після скорочення, ваше наступне повідомлення тепер продовжує її з недавньої частини, а не завершується помилкою щоразу.",
+        "id": "Saat percakapan terlalu panjang untuk AI meski sudah diringkas, pesan Anda berikutnya kini melanjutkannya dari bagian terbaru, bukan selalu gagal.",
+        "ja": "要約しても AI にとって長すぎる会話では、毎回失敗する代わりに、次のメッセージが最近の部分から会話を続けるようになりました。",
+        "ko": "요약한 뒤에도 AI가 처리하기에 너무 긴 대화에서는 이제 매번 실패하는 대신 다음 메시지가 최근 부분부터 대화를 이어 갑니다.",
+        "zh-CN": "对话即使压缩后对 AI 来说仍然太长时，您的下一条消息现在会从最近的部分继续对话，而不是每次都失败。",
+        "zh-TW": "對話即使壓縮後對 AI 來說仍然太長時，您的下一則訊息現在會從最近的部分繼續對話，而不是每次都失敗。",
+        "th": "เมื่อการสนทนายาวเกินไปสำหรับ AI แม้จะย่อแล้ว ข้อความถัดไปของคุณจะสนทนาต่อจากส่วนล่าสุด แทนที่จะล้มเหลวทุกครั้ง",
+        "hi": "जब कोई बातचीत छोटी करने के बाद भी AI के लिए बहुत लंबी हो, तो आपका अगला संदेश अब हर बार विफल होने के बजाय उसके हाल के हिस्से से आगे बढ़ता है।",
+        "bn": "সংক্ষিপ্ত করার পরেও কোনো কথোপকথন AI-এর জন্য খুব দীর্ঘ হলে, আপনার পরের বার্তা এখন প্রতিবার ব্যর্থ না হয়ে সাম্প্রতিক অংশ থেকে সেটি চালিয়ে যায়।",
+        "ur": "جب کوئی گفتگو مختصر کرنے کے بعد بھی AI کے لیے بہت لمبی ہو تو آپ کا اگلا پیغام اب ہر بار ناکام ہونے کے بجائے اس کے حالیہ حصے سے جاری رہتا ہے۔",
+        "gn": "Peteĩ ñemongeta ipukuetereírõ IA-pe g̃uarã oñemombyky rire jepe, nde marandu oúva oku’e jey ko’ág̃a pe ñemongetápe ipahague guive, ofalla rangue tapiaite."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, a group chat is now a **channel**, like #sales, with the same people, Agents, messages and links. Beside the conversation you see who is in it and what each Agent does, and the message box says who can answer. **Find a channel** lists the channels open to your team.",
@@ -50,6 +76,58 @@
         "bn": "ডেস্কটপে গ্রুপ চ্যাট এখন #বিক্রয় এর মতো একটি **চ্যানেল**, একই মানুষ, এজেন্ট, বার্তা ও লিংক নিয়ে। কথোপকথনের পাশে দেখা যায় কে কে আছেন ও প্রতিটি এজেন্ট কী করে, আর বার্তার বাক্স জানায় কে উত্তর দিতে পারে। **একটি চ্যানেল খুঁজুন** আপনার টিমের জন্য খোলা চ্যানেলগুলো দেখায়।",
         "ur": "ڈیسک ٹاپ پر گروپ چیٹ اب #فروخت جیسا ایک **چینل** ہے، جس میں وہی لوگ، ایجنٹ، پیغامات اور لنکس ہیں۔ گفتگو کے ساتھ نظر آتا ہے کہ چینل میں کون ہے اور ہر ایجنٹ کیا کرتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے سکتا ہے۔ **کوئی چینل تلاش کریں** آپ کی ٹیم کے لیے کھلے چینل دکھاتا ہے۔",
         "gn": "Desktop-pe, pe ñomongeta aty rehegua ha’e ko’ág̃a peteĩ **canal**, #vendas-icha, umi tapicha, Agente, marandu ha joaju peteĩchagua reheve. Ñomongeta ykére rehecha máva oĩ ha mba’épa ojapo peteĩteĩ Agente, ha marandu ryru he’i máva ikatu ombohovái. **Ejuhu peteĩ canal** ohechauka umi canal ojepe’áva ne atýpe g̃uarã."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",
+        "pt-BR": "Na árvore de **Trabalhos auxiliares**, agora você responde, para e tenta de novo sem abrir a conversa. O que aguarda você ou falhou vem primeiro.",
+        "pt-PT": "Na árvore de **Trabalhos auxiliares**, já podes responder, parar e tentar de novo sem abrir a conversa. O que espera por ti ou falhou vem primeiro.",
+        "es": "En el árbol de **Trabajos auxiliares**, ahora puedes responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "es-AR": "En el árbol de **Trabajos auxiliares**, ahora podés responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "fr": "Dans l’arbre des **Travaux auxiliaires**, vous pouvez maintenant répondre, arrêter et réessayer sans ouvrir la conversation. Ce qui vous attend ou a échoué vient en premier.",
+        "it": "Nell’albero dei **Lavori ausiliari** ora puoi rispondere, fermare e riprovare senza aprire la conversazione. Ciò che aspetta te o non è riuscito viene per primo.",
+        "de": "Im Baum der **Hilfsaufträge** kannst du jetzt antworten, stoppen und es erneut versuchen, ohne die Unterhaltung zu öffnen. Was auf dich wartet oder fehlgeschlagen ist, steht zuerst.",
+        "pl": "W drzewie **Zlecenia pomocnicze** możesz teraz odpowiadać, zatrzymywać i próbować ponownie bez otwierania rozmowy. To, co czeka na ciebie lub się nie powiodło, jest na początku.",
+        "ru": "В дереве **Вспомогательные работы** теперь можно ответить, остановить и попробовать ещё раз, не открывая чат. Сначала идёт то, что ждёт вас или завершилось ошибкой.",
+        "uk": "У дереві **Допоміжні доручення** тепер можна відповісти, зупинити й спробувати знову, не відкриваючи розмову. Спершу йде те, що чекає на вас або не вдалося.",
+        "id": "Di pohon **Pekerjaan pendukung**, kini kamu bisa membalas, menghentikan, dan mencoba lagi tanpa membuka percakapan. Yang menunggu kamu atau gagal muncul lebih dulu.",
+        "ja": "**補助ジョブ**のツリーで、会話を開かずに返信、停止、再試行ができるようになりました。あなたを待っているものや失敗したものが先に表示されます。",
+        "ko": "**보조 작업** 트리에서 이제 대화를 열지 않고도 답장하고, 중지하고, 다시 시도할 수 있습니다. 나를 기다리거나 실패한 작업이 먼저 표시됩니다.",
+        "zh-CN": "在**辅助工作**的树中，现在无需打开对话即可回复、停止和重试。等待你处理或失败的工作排在最前面。",
+        "zh-TW": "在**輔助工作**的樹狀結構中，現在不必開啟對話就能回覆、停止和再試一次。等待你處理或失敗的工作排在最前面。",
+        "th": "ในแผนผัง**ภารกิจเสริม** ตอนนี้คุณตอบ หยุด และลองอีกครั้งได้โดยไม่ต้องเปิดการสนทนา สิ่งที่รอคุณหรือล้มเหลวจะอยู่ก่อน",
+        "hi": "**सहायक काम** के ट्री में अब आप बातचीत खोले बिना जवाब दे सकते हैं, रोक सकते हैं और फिर से कोशिश कर सकते हैं। जो आपका इंतज़ार कर रहा है या विफल हुआ है, वह सबसे पहले आता है।",
+        "bn": "**সহায়ক জব** ট্রিতে এখন কথোপকথন না খুলেই উত্তর দিতে, থামাতে ও আবার চেষ্টা করতে পারবেন। যা আপনার অপেক্ষায় আছে বা ব্যর্থ হয়েছে, তা আগে দেখায়।",
+        "ur": "**معاون ٹاسک** کے ٹری میں اب آپ گفتگو کھولے بغیر جواب دے سکتے ہیں، روک سکتے ہیں اور دوبارہ کوشش کر سکتے ہیں۔ جو آپ کا منتظر ہے یا ناکام ہوا، وہ پہلے آتا ہے۔",
+        "gn": "**Tembiapo pytyvõrã** yvyrápe ikatúma reñembohovái, remombyta ha reñeha’ã jey reipe’a’ỹre pe ñemongeta. Nde rehe oha’arõva térã ndosẽporãiva osẽ tenonderã."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Inside a project, the panel beside the chat now shows its jobs as a tree, where you reply, stop and try again, and it can be closed. **Project settings** now has **Context**, **Library**, **Members** and **Wiki** in one place.",
+        "pt-BR": "Dentro do projeto, o painel ao lado da conversa agora mostra os trabalhos em árvore, onde você responde, para e tenta de novo, e pode ser fechado. **Configurações do projeto** agora reúne **Contexto**, **Biblioteca**, **Membros** e **Wiki**.",
+        "pt-PT": "Dentro do projeto, o painel ao lado da conversa mostra agora os trabalhos em árvore, onde responde, para e tenta de novo, e pode ser fechado. **Definições do projeto** reúne agora **Contexto**, **Biblioteca**, **Membros** e **Wiki**.",
+        "es": "Dentro de un proyecto, el panel junto a la conversación ahora muestra los trabajos en árbol, donde respondes, detienes y vuelves a intentar, y se puede cerrar. **Configuración del proyecto** ahora reúne **Contexto**, **Biblioteca**, **Miembros** y **Wiki**.",
+        "es-AR": "Dentro de un proyecto, el panel junto a la conversación ahora muestra los trabajos en árbol, donde respondés, detenés y volvés a intentar, y se puede cerrar. **Configuración del proyecto** ahora reúne **Contexto**, **Biblioteca**, **Miembros** y **Wiki**.",
+        "fr": "Dans un projet, le panneau à côté de la conversation affiche désormais les travaux en arbre, où vous répondez, arrêtez et réessayez, et il peut être fermé. **Réglages du projet** réunit désormais **Contexte**, **Bibliothèque**, **Membres** et **Wiki**.",
+        "it": "In un progetto, il pannello accanto alla conversazione ora mostra i lavori ad albero, dove rispondi, interrompi e riprovi, e si può chiudere. **Impostazioni del progetto** ora riunisce **Contesto**, **Libreria**, **Membri** e **Wiki**.",
+        "de": "In einem Projekt zeigt der Bereich neben der Unterhaltung die Aufträge jetzt als Baum, in dem du antwortest, stoppst und es erneut versuchst. Er lässt sich schließen. **Projekteinstellungen** vereint jetzt **Kontext**, **Bibliothek**, **Mitglieder** und **Wiki**.",
+        "pl": "W projekcie panel obok rozmowy pokazuje teraz zlecenia jako drzewo, w którym odpowiadasz, zatrzymujesz i ponawiasz próbę, i można go zamknąć. **Ustawienia projektu** gromadzi teraz **Kontekst**, **Biblioteka**, **Członkowie** i **Wiki**.",
+        "ru": "В проекте панель рядом с разговором теперь показывает работы деревом, где можно ответить, остановить и повторить, и её можно закрыть. В разделе **Настройки проекта** теперь собраны **Контекст**, **Библиотека**, **Члены** и **Вики**.",
+        "uk": "У проєкті панель поруч із розмовою тепер показує доручення деревом, де можна відповісти, зупинити й спробувати ще раз, і її можна закрити. У розділі **Налаштування проекту** тепер зібрано **Контекст**, **Бібліотека**, **Члени** та **Wiki**.",
+        "id": "Di dalam proyek, panel di samping percakapan kini menampilkan pekerjaan sebagai pohon, tempat Anda membalas, menghentikan, dan mencoba lagi, dan panel itu bisa ditutup. **Pengaturan proyek** kini memuat **Konteks**, **Pustaka**, **Anggota**, dan **Wiki**.",
+        "ja": "プロジェクトでは、会話の横のパネルにジョブがツリーで表示され、そこで返信、停止、再試行ができます。パネルは閉じることもできます。**プロジェクト設定**に**コンテキスト**、**ライブラリ**、**メンバー**、**Wiki**がまとまりました。",
+        "ko": "프로젝트에서 대화 옆 패널이 이제 작업을 트리로 보여 주며, 그 자리에서 답하고 중지하고 다시 시도할 수 있고 닫을 수도 있습니다. **프로젝트 설정**에 **컨텍스트**, **라이브러리**, **멤버**, **Wiki**이(가) 모였습니다.",
+        "zh-CN": "在项目中，对话旁的面板现在以树状显示工作，可在其中回复、停止和重试，也可以关闭。**项目设置**现在汇集了**Context**、**资料库**、**成员**和**Wiki**。",
+        "zh-TW": "在專案中，對話旁的面板現在以樹狀顯示工作，可在其中回覆、停止和重試，也可以關閉。**專案設定**現在彙集了**Context**、**資料庫**、**成員**和**Wiki**。",
+        "th": "ในโปรเจ็กต์ แผงข้างบทสนทนาแสดงภารกิจเป็นแผนผังต้นไม้แล้ว คุณตอบ หยุด และลองใหม่ได้ในที่เดียว และปิดแผงได้ **การตั้งค่าโปรเจกต์** รวม **Context**, **คลัง**, **สมาชิก** และ **Wiki** ไว้ด้วยกันแล้ว",
+        "hi": "प्रोजेक्ट में बातचीत के बगल का पैनल अब कामों को ट्री के रूप में दिखाता है, जहाँ आप जवाब देते, रोकते और फिर कोशिश करते हैं, और उसे बंद किया जा सकता है। **प्रोजेक्ट सेटिंग्स** में अब **प्रसंग**, **लाइब्रेरी**, **सदस्य** और **विकि** एक साथ हैं।",
+        "bn": "প্রকল্পে কথোপকথনের পাশের প্যানেল এখন জবগুলো ট্রি আকারে দেখায়, সেখানেই আপনি উত্তর দেন, থামান ও আবার চেষ্টা করেন, আর প্যানেলটি বন্ধ করা যায়। **প্রকল্প সেটিংস**-এ এখন **প্রসঙ্গ**, **লাইব্রেরি**, **সদস্যরা** ও **উইকি** একসঙ্গে আছে।",
+        "ur": "پروجیکٹ میں گفتگو کے ساتھ والا پینل اب ٹاسک درخت کی شکل میں دکھاتا ہے، جہاں آپ جواب دیتے، روکتے اور دوبارہ کوشش کرتے ہیں، اور اسے بند کیا جا سکتا ہے۔ **پروجیکٹ کی ترتیبات** میں اب **سیاق و سباق**، **لائبریری**، **ممبران** اور **ویکی** ایک جگہ ہیں۔",
+        "gn": "Proyecto ryepýpe, panel oĩva ñomongeta ykére ko’ág̃a ohechauka tembiapokuéra yvyráicha, upépe embohovái, ejoko ha eñeha’ã jey, ha ikatu emboty. **Proyecto ñemboheko**-pe oĩ ko’ág̃a **Contexto rehegua**, **Biblioteca**, **Miembro-kuéra** ha **Wiki** oñondive."
       }
     },
     {
