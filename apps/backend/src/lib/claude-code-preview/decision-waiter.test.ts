@@ -17,6 +17,11 @@ class FakeRedis {
 
     return 'OK'
   }
+
+  /** A session another suite left open clears its state here when its connection ends. */
+  async del(key: string) {
+    return Number(this.strings.delete(key))
+  }
 }
 
 const redis = new FakeRedis()
