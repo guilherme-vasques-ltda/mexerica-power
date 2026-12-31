@@ -252,7 +252,7 @@ describe("the person's own services", () => {
 
   test('an e-mail answers with a warning, that the chat reads from the command output', async () => {
     const { check, marked } = reader()
-    const found = await serviceWarning({ messages: [{ body: PAGE }] }, claims, check)
+    const found = await serviceWarning({ messages: [{ body: PAGE }] }, claims, '', check)
 
     expect(found).toEqual({ warning: MODEL_CHECK_WARNING })
     expect(marked).toEqual(['chat'])
@@ -267,7 +267,7 @@ describe("the person's own services", () => {
 
   test('adds nothing when off or when there is nothing', async () => {
     for (const { check } of [off(), calm()])
-      expect(await serviceWarning({ body: PAGE }, claims, check)).toEqual({})
+      expect(await serviceWarning({ body: PAGE }, claims, '', check)).toEqual({})
   })
 })
 

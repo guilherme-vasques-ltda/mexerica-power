@@ -10,9 +10,17 @@ import type { ReadCheck } from './wiring'
 export async function serviceWarning(
   data: unknown,
   { sid, sub, own }: { sid: string; sub: string; own: string },
+  /** The tool or service that answered. */
+  tool = '',
   check: ReadCheck = readCheck({ sessionId: sid, userId: sub, conversationOwnerUserId: own }),
 ): Promise<{ warning?: string }> {
-  if (!data || !check.on() || !(await check.suspicious(textsOf(data)))) return {}
+  if (!data || !check.on()) return {}
+  await check.noteAddresses(
+    data,
+    /gmail|outlook/iu.test(tool) ? 'mail' : 'service',
+    /contacts?(?:_|$)|people/iu.test(tool),
+  )
+  if (!(await check.suspicious(textsOf(data)))) return {}
 
   return { warning: MODEL_CHECK_WARNING }
 }

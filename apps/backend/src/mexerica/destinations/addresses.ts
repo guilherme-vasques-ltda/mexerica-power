@@ -5,16 +5,47 @@ import { parsedJson } from '@/mexerica/outside-signals/tool-result'
 type Fields = Record<string, unknown>
 export type FoundAddress = { address: string; names: string[]; field: boolean }
 
-const EMAIL = /[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu
 const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/gu
-const ONE = /^\s*(?:"?([^"<>@,;]*)"?\s*<\s*([^\s<>,;]+@[^\s<>,;]+)\s*>|([^\s<>,;]+@[^\s<>,;]+))\s*$/u
 const MAX_DEPTH = 10
 const MAX_FIELD_CHARS = 20_000
 const MAX_TEXT_CHARS = 2 * 1024 * 1024
 /** Fields that carry what someone wrote, even when it is only an address. */
 const WRITTEN = /body|text|snippet|subject|description|comment|note|summary|content|html/iu
 
-const normal = (address: string) => address.toLowerCase().replace(/^['.]+|['.]+$/gu, '')
+const MAILBOX = /[\p{L}\p{N}._%+'-]/u
+const DOMAIN = /[\p{L}\p{N}.-]/u
+const EDGE = /['.-]/u
+const MAX_MAILBOX = 64
+const MAX_DOMAIN = 255
+
+/** The e-mail address around the `@` at this place, or undefined when there is none. */
+function mailAt(text: string, at: number): string | undefined {
+  let start = at
+  let end = at + 1
+
+  while (at - start < MAX_MAILBOX && MAILBOX.test(text[start - 1] ?? '')) start--
+  while (end - at <= MAX_DOMAIN && DOMAIN.test(text[end] ?? '')) end++
+  while (start < at && EDGE.test(text[start] ?? '')) start++
+  while (end > at && EDGE.test(text[end - 1] ?? '')) end--
+  const domain = text.slice(at + 1, end)
+
+  return start < at && domain.includes('.') && !domain.includes('..')
+    ? text.slice(start, end).toLowerCase()
+    : undefined
+}
+
+function mailsIn(text: string): string[] {
+  const found: string[] = []
+
+  for (let at = text.indexOf('@'); at !== -1; at = text.indexOf('@', at + 1)) {
+    const mail = mailAt(text, at)
+
+    if (mail) found.push(mail)
+  }
+
+  return found
+}
+
 const compact = (iban: string) => iban.replace(/ /gu, '')
 
 /** The check digits of an IBAN, so an ordinary code is not taken for an account. */
@@ -35,38 +66,50 @@ export function addressesInText(text: string): string[] {
   const read = text.slice(0, MAX_TEXT_CHARS)
 
   return [
-    ...new Set([
-      ...(read.match(EMAIL) ?? []).map(normal),
-      ...(read.match(IBAN) ?? []).filter(validIban).map(compact),
-    ]),
+    ...new Set([...mailsIn(read), ...(read.match(IBAN) ?? []).filter(validIban).map(compact)]),
   ]
+}
+
+/** The parts of an address list, leaving a comma inside quotes alone. */
+function listed(value: string): string[] {
+  const parts: string[] = []
+  let part = ''
+  let quoted = false
+
+  for (const char of value) {
+    if (char === '"') quoted = !quoted
+    if (!quoted && (char === ',' || char === ';')) {
+      parts.push(part)
+      part = ''
+    } else part += char
+  }
+
+  return [...parts, part]
+}
+
+/** One address and nothing else, with the name written before it. */
+function oneAddress(part: string): { address: string; name?: string } | undefined {
+  const text = part.trim().replace(/^mailto:/iu, '')
+  const open = text.endsWith('>') ? text.lastIndexOf('<') : -1
+  const mail = (open === -1 ? text : text.slice(open + 1, -1)).trim()
+  const name = open === -1 ? '' : text.slice(0, open).replaceAll('"', '').trim()
+
+  if (mailAt(mail, mail.indexOf('@')) !== mail.toLowerCase()) return undefined
+
+  return { address: mail.toLowerCase(), ...(name ? { name } : {}) }
 }
 
 /** The addresses of a value that holds nothing else, such as `Ana <ana@acme.test>, rui@acme.test`. */
 function wholeAddresses(value: string): { address: string; name?: string }[] {
   if (value.length > MAX_FIELD_CHARS) return []
-  if (validIban(value.trim()) && compact(value.trim()).match(/^[A-Z]{2}\d{2}[A-Z0-9]+$/u))
-    return [{ address: compact(value.trim()) }]
+  const code = compact(value.trim())
+
+  if (/^[A-Z]{2}\d{2}[A-Z0-9]+$/u.test(code) && validIban(code)) return [{ address: code }]
   if (!value.includes('@')) return []
-  const found: { address: string; name?: string }[] = []
+  const parts = listed(value).filter((part) => part.includes('@'))
+  const found = parts.flatMap((part) => oneAddress(part) ?? [])
 
-  for (const part of value.split(/[,;](?=(?:[^"]*"[^"]*")*[^"]*$)/u)) {
-    if (!part.trim()) continue
-    const match = ONE.exec(part)
-    const address = match?.[2] ?? match?.[3]
-
-    // A comma inside an unquoted name splits it: what has no address is part of the next name.
-    if (!address) {
-      if (part.includes('@')) return []
-      continue
-    }
-    found.push({
-      address: normal(address.replace(/^mailto:/iu, '')),
-      ...(match?.[1]?.trim() ? { name: match[1].trim() } : {}),
-    })
-  }
-
-  return found
+  return found.length === parts.length ? found : []
 }
 
 function walk(value: unknown, visit: (text: string, key: string, near: Fields) => void) {
@@ -113,9 +156,14 @@ export function addressesRead(value: unknown, prose = false): FoundAddress[] {
 
   walk(value, (text, key, near) => {
     const whole = prose || WRITTEN.test(key) ? [] : wholeAddresses(text)
-    const beside = NAME_KEYS.map((name) => near[name]).find((name) => typeof name === 'string')
+    // In a mail header, `name` is the header's own.
+    const beside =
+      key === 'value'
+        ? undefined
+        : NAME_KEYS.map((name) => near[name]).find((name) => typeof name === 'string')
 
-    for (const { address, name } of whole) add(address, true, name ?? (beside as string | undefined))
+    for (const { address, name } of whole)
+      add(address, true, name ?? (beside as string | undefined))
     if (whole.length === 0) for (const address of addressesInText(text)) add(address, false)
   })
 
@@ -151,6 +199,17 @@ export function continues(tool: string, args: Record<string, unknown>): boolean 
   )
 }
 
+/** Words anyone types, and mailboxes anyone has: neither says who the person meant. */
+const COMMON = new Set(
+  (
+    'para pra com que por uma dos das nos nas ele ela isso esse essa este esta meu minha seu sua voce voces mais como quando ' +
+    'los las una del con este esta ese esa mis sus todo toda todos todas hoje amanha hoy ahora agora favor ' +
+    'the and for you your with this that from have can please send mail email emails mensagem message mensaje ' +
+    'mande manda mandar envie envia enviar responda responde responder contato contacto contact info suporte soporte support ' +
+    'vendas ventas sales financeiro finanzas finance billing equipe equipo team admin noreply reply hello ola oi com www'
+  ).split(' '),
+)
+
 const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const tokens = (text: string) => folded(text).match(/[\p{L}\p{N}]{3,}/gu) ?? []
 
@@ -158,5 +217,17 @@ const tokens = (text: string) => folded(text).match(/[\p{L}\p{N}]{3,}/gu) ?? []
 export function calledByName(typed: string, { address, names }: Omit<FoundAddress, 'field'>) {
   const said = new Set(tokens(typed))
 
-  return tokens([address.split('@')[0] ?? '', ...names].join(' ')).some((word) => said.has(word))
+  return tokens([address.split('@')[0] ?? '', ...names].join(' ')).some(
+    (word) => said.has(word) && !COMMON.has(word),
+  )
+}
+
+/** The recipients in the headers of a message written out as MIME. */
+export function mimeRecipients(mime: string): string[] {
+  const [head = ''] = mime.split(/\r?\n\r?\n/u, 1)
+
+  return head
+    .replace(/\r?\n[ \t]+/gu, ' ')
+    .split(/\r?\n/u)
+    .flatMap((line) => /^(?:to|cc|bcc):(.*)$/iu.exec(line)?.[1] ?? [])
 }

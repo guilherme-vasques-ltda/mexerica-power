@@ -27,8 +27,7 @@ const KEPT_MS = 7 * 24 * 60 * 60 * 1000
 const MAX_PER_READ = 500
 const MAX_NAMES = 5
 
-export const destinations = () =>
-  db().collection<DestinationDoc>('mexerica_outside_destinations')
+export const destinations = () => db().collection<DestinationDoc>('mexerica_outside_destinations')
 
 export const setupDestinationIndexes = () =>
   destinations().createIndexes([
@@ -39,7 +38,9 @@ export const setupDestinationIndexes = () =>
 export const eraseAccountDestinations = (userId: string) => destinations().deleteMany({ userId })
 
 const idOf = (userId: string, address: string) =>
-  createHash('sha256').update(JSON.stringify([userId, address])).digest('hex')
+  createHash('sha256')
+    .update(JSON.stringify([userId, address]))
+    .digest('hex')
 
 export async function rememberRead(
   userId: string,

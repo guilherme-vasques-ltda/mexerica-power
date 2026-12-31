@@ -21,25 +21,23 @@ export type Known = {
   /** False in a turn nobody is there to answer. */
   answerable: (who: Sender) => Promise<boolean>
   outside: (userId: string, addresses: string[]) => Promise<OutsideAddress[]>
-  /** What the person wrote: their messages in this conversation and the Agent's instructions. */
-  typed: (who: Sender) => Promise<string>
+  /** What the person wrote here and in the Agent's instructions, and their latest messages alone. */
+  typed: (who: Sender) => Promise<{ all: string; latest: string }>
   /** The team's addresses and the saved contacts. */
   people: (who: Sender) => Promise<string[]>
 }
 
 const MAX_PARENTS = 8
 const MAX_MESSAGES = 2000
+/** A name counts only in what the person is asking for now. */
+const LATEST = 5
 
 async function chain(sessionId: string, userId: string) {
-  const found = []
+  const found: { sessionId: string; parentSessionId?: string; instructions?: string }[] = []
   let next: string | undefined = sessionId
 
   while (next && found.length < MAX_PARENTS) {
-    const row: {
-      sessionId: string
-      parentSessionId?: string
-      instructions?: string
-    } | null = await agentConversations().findOne(
+    const row: (typeof found)[number] | null = await agentConversations().findOne(
       { sessionId: next, userId },
       { projection: { _id: 0, sessionId: 1, parentSessionId: 1, instructions: 1 } },
     )
@@ -52,7 +50,7 @@ async function chain(sessionId: string, userId: string) {
   return found
 }
 
-async function typed({ sessionId, userId, teamId }: Sender): Promise<string> {
+async function typed({ sessionId, userId, teamId }: Sender) {
   const conversations = await chain(sessionId, userId)
   const channels = await turnChannels({ sessionId, userId, teamId, locale: 'en' })
   const messages = await agentMessages()
@@ -71,13 +69,16 @@ async function typed({ sessionId, userId, teamId }: Sender): Promise<string> {
     .sort({ createdAt: -1 })
     .limit(MAX_MESSAGES)
     .toArray()
-  const texts = messages.flatMap(({ parts }) =>
-    (parts as { type?: unknown; text?: unknown }[]).flatMap((part) =>
-      part.type === 'text' && typeof part.text === 'string' ? [part.text] : [],
-    ),
+  const texts = messages.map(({ parts }) =>
+    (parts as { type?: unknown; text?: unknown }[])
+      .flatMap((part) => (part.type === 'text' && typeof part.text === 'string' ? [part.text] : []))
+      .join('\n'),
   )
 
-  return [...texts, ...conversations.map((one) => one.instructions ?? '')].join('\n')
+  return {
+    all: [...texts, ...conversations.map((one) => one.instructions ?? '')].join('\n'),
+    latest: texts.slice(0, LATEST).join('\n'),
+  }
 }
 
 async function people({ userId, teamId }: Sender): Promise<string[]> {
@@ -113,7 +114,7 @@ const known: Known = {
       run: { channelIds: await turnChannels({ sessionId, userId, teamId, locale: 'en' }) },
     })
   },
-  outside: readOutside,
+  outside: (userId, addresses) => readOutside(userId, addresses),
   typed,
   people,
 }
@@ -139,9 +140,9 @@ export async function waitingDestinations(
 
   if (strangers.length === 0) return []
   const text = await deps.typed(who)
-  const written = new Set(addressesInText(text))
+  const written = new Set(addressesInText(text.all))
   const waiting = strangers.filter(
-    (one) => !written.has(one.address) && !(one.field && calledByName(text, one)),
+    (one) => !written.has(one.address) && !(one.field && calledByName(text.latest, one)),
   )
 
   return waiting.length > 0 && (await deps.answerable(who)) ? waiting : []
