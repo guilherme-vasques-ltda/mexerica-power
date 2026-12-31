@@ -1,5 +1,6 @@
 import { logError } from '@/lib/observability'
 
+import { cancelConsultations } from './consultation-queue'
 import { bergaDispatchDeps, botActor, reasonOf, stepField } from './dispatch-deps'
 import {
   bergaRequests,
@@ -54,6 +55,7 @@ export async function stopRequest(doc: BergaRequestDoc, scope: BergaScope) {
   const stopped = await bergaRequests().findOne({ _id: doc._id })
 
   if (stopped?.status !== 'stopped') return
+  await cancelConsultations(stopped)
   for (const step of stopped.steps)
     if (!isTerminal(step.status) || isAwaitingOutcome(step)) await stopStep(stopped, scope, step)
 }

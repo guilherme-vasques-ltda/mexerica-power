@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withTransaction } from '@/lib/db'
 
+import { allowedOut } from './held-questions'
 import { linkProvider, supportsDelivery } from './providers'
 import { saveReceipts } from './receipts'
 import {
@@ -39,14 +40,13 @@ export async function claimInbox(scope: Scope, binding: Link, grant: Grant, limi
       .next()
 
     if (!current) throw unavailable()
-    const ready = current.turns
-      .filter(
-        (turn) =>
-          turn.channel === grant.channel &&
-          turn.epoch === grant.epoch &&
-          canFetch(turn, current.mongoNow),
-      )
-      .slice(0, limit)
+    const fetchable = current.turns.filter(
+      (turn) =>
+        turn.channel === grant.channel &&
+        turn.epoch === grant.epoch &&
+        canFetch(turn, current.mongoNow),
+    )
+    const ready = (await allowedOut(scope, fetchable)).slice(0, limit)
 
     for (const turn of ready) {
       const claimed = await bridgeLinks().updateOne(
