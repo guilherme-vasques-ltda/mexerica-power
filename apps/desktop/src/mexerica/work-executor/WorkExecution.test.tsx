@@ -94,7 +94,7 @@ test('the tree keeps one Tab stop, and each name says how to reach the details',
   assert.equal(stops.length, 1)
   const name = view.item('new').getAttribute('aria-label')!
 
-  assert.match(name, /Differs from asked · Confirmed: claude-sonnet-5-5 \+1 · Codex in Studio/)
+  assert.match(name, /Differs from asked · Configured: claude-sonnet-5-5 \+1 · Codex in Studio/)
   assert.match(name, /Shift\+F10 for details/)
   assert.doesNotMatch(view.item('old').getAttribute('aria-label')!, /Asked|reported|F10/)
   assert.equal(view.node.querySelectorAll('[data-details]').length, 1, 'old server: no button')
@@ -113,7 +113,7 @@ for (const [key, shift] of [
     const text = view.popup()!.textContent!
 
     assert.match(text, /Asked for when delegated.*opus \(chosen\)/)
-    assert.match(text, /Confirmed in the last turn.*claude-sonnet-5-5.*claude-haiku-5/)
+    assert.match(text, /Last turn.*claude-sonnet-5-5.*claude-haiku-5.*does not confirm which/)
     assert.match(text, /Could not be applied.*Effort: high/)
     assert.match(text, /not the one asked for.*changed after this was delegated/)
     await view.press('Escape')
@@ -121,6 +121,21 @@ for (const [key, shift] of [
     assert.equal(document.activeElement, view.item('new'))
     await view.close()
   })
+
+test('a model that answered is confirmed, without the caveat', async () => {
+  const view = await mount([
+    chat('new', { lastTurn: { ...execution.lastTurn!, modelSource: 'responded' } }),
+  ])
+
+  await act(() => view.item('new').focus())
+  await view.press('F10', true)
+  const text = view.popup()!.textContent!
+
+  assert.match(view.item('new').getAttribute('aria-label')!, /Confirmed: claude-sonnet-5-5/)
+  assert.match(text, /Confirmed in the last turn/)
+  assert.doesNotMatch(text, /does not confirm which/)
+  await view.close()
+})
 
 test('the popover leads to the step, where the model picker is', async () => {
   const view = await mount([chat('new', { lastTurn: { ...execution.lastTurn!, models: null } })])

@@ -64,7 +64,14 @@ function Confirmed({ turn }: { turn: WorkExecution['lastTurn'] }) {
     <>
       <p className="text-tertiary">{new Date(turn.at).toLocaleString(locale)}</p>
       {turn.models ? (
-        turn.models.map((model) => <Row key={model} label={t('Model')} value={model} />)
+        <>
+          {turn.models.map((model) => (
+            <Row key={model} label={t('Model')} value={model} />
+          ))}
+          {turn.modelSource !== 'responded' && (
+            <p>{t('The connection does not confirm which model answered.')}</p>
+          )}
+        </>
       ) : (
         <p>{t('The connection did not report the model.')}</p>
       )}
@@ -100,7 +107,13 @@ export function ExecutionDetails({
       <Part title={t('Asked for when delegated')}>
         <Asked asked={asked} />
       </Part>
-      <Part title={t('Confirmed in the last turn')}>
+      <Part
+        title={
+          lastTurn?.models && lastTurn.modelSource === 'responded'
+            ? t('Confirmed in the last turn')
+            : t('Last turn')
+        }
+      >
         <Confirmed turn={lastTurn} />
       </Part>
       {refused.length > 0 && (

@@ -24,19 +24,22 @@ const picker = [
 ] as SessionConfigOption[]
 
 describe('models a connection reported', () => {
-  test('one, several and none', () => {
-    expect(reportedModels({}, quota('claude-opus-5-5'))).toEqual(['claude-opus-5-5'])
-    expect(reportedModels({}, quota('claude-opus-5-5', 'claude-haiku-5'))).toEqual([
+  test('one, several and none, all from quota and so only configured', () => {
+    expect(reportedModels({}, quota('claude-opus-5-5'))).toEqual({
+      models: ['claude-opus-5-5'],
+      source: 'configured',
+    })
+    expect(reportedModels({}, quota('claude-opus-5-5', 'claude-haiku-5')).models).toEqual([
       'claude-opus-5-5',
       'claude-haiku-5',
     ])
-    expect(reportedModels({ inputTokens: 5, outputTokens: 2 }, undefined)).toEqual([])
+    expect(reportedModels({ inputTokens: 5, outputTokens: 2 }, undefined).models).toEqual([])
     expect(
-      reportedModels({}, { model_usage: [{ model: 'x', token_count: { totalTokens: 0 } }] }),
+      reportedModels({}, { model_usage: [{ model: 'x', token_count: { totalTokens: 0 } }] }).models,
     ).toEqual([])
   })
 
-  test("the Mexerica engine's own calls", () => {
+  test("the engine's calls respond only on a route that reads the provider's answer", () => {
     const call = {
       id: '0b54a3f2-7c1d-4f0e-9a65-1d2c3b4a5f60',
       route: 'openai-responses',
@@ -46,7 +49,14 @@ describe('models a connection reported', () => {
       inputTokens: 3,
     }
 
-    expect(reportedModels({ modelCalls: [call] }, undefined)).toEqual(['vendor-large-2'])
+    const gemini = { ...call, route: 'google-generate-content', modelId: 'gemini-large-2' }
+
+    expect(reportedModels({ modelCalls: [call] }, undefined)).toEqual({
+      models: ['vendor-large-2'],
+      source: 'configured',
+    })
+    expect(reportedModels({ modelCalls: [gemini] }, undefined).source).toBe('responded')
+    expect(reportedModels({ modelCalls: [gemini, call] }, undefined).source).toBe('configured')
   })
 })
 

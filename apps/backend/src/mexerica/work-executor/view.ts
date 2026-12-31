@@ -27,6 +27,7 @@ export function workExecutionOf(request: unknown, turn: unknown): WorkExecution 
         ended: last.ended,
         runtimeLabel: last.runtimeLabel,
         models: last.models,
+        modelSource: last.modelSource,
         comparison: last.comparison,
         repicked: last.repicked,
       },

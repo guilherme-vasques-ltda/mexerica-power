@@ -5,7 +5,7 @@ import { logError } from '@/lib/observability'
 import { compareModels } from './compare'
 import { reportedModels } from './reported'
 
-import type { LastTurn, TurnEnding } from './contract'
+import type { LastTurn, ModelSource, TurnEnding } from './contract'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
 
@@ -29,17 +29,23 @@ export function watchTurnExecution(
   onUsage?: (report: TurnUsageReport) => void,
 ): { usage: (report: TurnUsageReport) => void; end: (ended: TurnEnding) => void } {
   const models = new Set<string>()
+  let configured = false
 
   return {
     usage: (report) => {
-      for (const model of reportedModels(report.usage, report.quota)) models.add(model)
+      const reported = reportedModels(report.usage, report.quota)
+
+      for (const model of reported.models) models.add(model)
+      if (reported.models.length && reported.source === 'configured') configured = true
       onUsage?.(report)
     },
     end: (ended) => {
       if (turn.skip) return
       const reported = models.size ? [...models].slice(0, MAX_MODELS) : null
 
-      void recordLastTurn(turn, ended, reported, new Date()).catch((error: unknown) => {
+      const source = configured ? 'configured' : 'responded'
+
+      void recordLastTurn(turn, ended, reported, new Date(), source).catch((error: unknown) => {
         logError('agent.work_executor.record_failed', error, {
           session_id: turn.sessionId,
           team_id: turn.teamId,
@@ -55,6 +61,7 @@ export async function recordLastTurn(
   ended: TurnEnding,
   models: string[] | null,
   at: Date,
+  source: ModelSource = 'configured',
 ): Promise<void> {
   const conversation = await getConversationBySessionId(turn.sessionId)
 
@@ -64,6 +71,7 @@ export async function recordLastTurn(
     at,
     ended,
     models,
+    ...(models ? { modelSource: source } : {}),
     ...(turn.runtimeId ? { runtimeId: turn.runtimeId } : {}),
     ...(turn.runtimeId === conversation.runtimeId && conversation.runtimeLabel
       ? { runtimeLabel: conversation.runtimeLabel }

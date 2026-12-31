@@ -18,6 +18,12 @@ export type WorkRequest = Partial<Record<WorkSetting, AskedSetting>> & {
   agentChosen: boolean
 }
 
+/**
+ * `responded`: the provider's own response named the model. `configured`: the connection named the
+ * model it was set to, which does not prove which one answered. Absent reads as `configured`.
+ */
+export type ModelSource = 'responded' | 'configured'
+
 /** The last turn only. `models` is what the connection reported, null when it reported none. */
 export type LastTurn = {
   startedAt: Date
@@ -26,6 +32,7 @@ export type LastTurn = {
   runtimeId?: string
   runtimeLabel?: string
   models: string[] | null
+  modelSource?: ModelSource
   comparison?: 'same' | 'different' | 'unknown'
   repicked?: true
 }
@@ -53,6 +60,7 @@ export const workExecutionSchema = z.strictObject({
       ended: z.enum(TURN_ENDINGS),
       runtimeLabel: z.string().optional(),
       models: z.array(z.string()).nullable(),
+      modelSource: z.enum(['responded', 'configured']).optional(),
       comparison: z.enum(['same', 'different', 'unknown']).optional(),
       repicked: z.literal(true).optional(),
     })

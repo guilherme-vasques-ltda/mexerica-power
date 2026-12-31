@@ -18,7 +18,10 @@ export function executionLine(
     if (first) {
       const shown = others.length ? `${first} +${String(others.length)}` : first
 
-      model = t('Confirmed: {model}', { model: shown })
+      model =
+        lastTurn.modelSource === 'responded'
+          ? t('Confirmed: {model}', { model: shown })
+          : t('Configured: {model}', { model: shown })
     }
     const differs = lastTurn.comparison === 'different' && t('Differs from asked')
 

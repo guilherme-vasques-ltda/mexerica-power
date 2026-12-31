@@ -73,9 +73,22 @@ const asked = {
   model: { value: 'opus', source: 'inherited' as const, applied: true },
   effort: { value: 'high', source: 'inherited' as const, applied: false },
 }
-const lastTurn = { at: turnAt, ended: 'normal' as const, runtimeLabel: 'Claude Code in Estúdio' }
+const lastTurn = {
+  at: turnAt,
+  ended: 'normal' as const,
+  runtimeLabel: 'Claude Code in Estúdio',
+  modelSource: 'configured' as const,
+}
 const executions: Record<string, AgentConversation['workExecution']> = {
-  '90': { asked, lastTurn: { ...lastTurn, models: ['claude-opus-5-5'], comparison: 'same' } },
+  '90': {
+    asked,
+    lastTurn: {
+      ...lastTurn,
+      modelSource: 'responded',
+      models: ['claude-opus-5-5'],
+      comparison: 'same',
+    },
+  },
   '80': { asked, lastTurn: { ...lastTurn, models: null } },
   '60': { asked },
   '50': {

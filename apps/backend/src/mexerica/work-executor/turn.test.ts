@@ -109,8 +109,25 @@ test('records what the connection reported, and still hands the usage on', async
       runtimeId: 'r1',
       runtimeLabel: 'Codex',
       models: ['model-large-1', 'model-small-1'],
+      modelSource: 'configured',
     },
   ])
+})
+
+test("a model the provider's response named is kept as responded", async () => {
+  const call = {
+    id: '0b54a3f2-7c1d-4f0e-9a65-1d2c3b4a5f60',
+    route: 'google-generate-content',
+    modelId: 'gemini-large-2',
+    dispatchedAt: 1,
+    outcome: 'completed',
+    inputTokens: 3,
+  }
+
+  usage = [{ usage: { modelCalls: [call] } }]
+  await turn()
+
+  expect(written).toMatchObject([{ models: ['gemini-large-2'], modelSource: 'responded' }])
 })
 
 test('a connection that reports no model is recorded as such', async () => {

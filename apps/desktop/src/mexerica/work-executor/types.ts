@@ -16,6 +16,8 @@ export type WorkExecution = {
     runtimeLabel?: string
     /** Null when the connection reported no model. */
     models: string[] | null
+    /** Only `responded` names the model that answered; absent reads as `configured`. */
+    modelSource?: 'responded' | 'configured'
     comparison?: 'same' | 'different' | 'unknown'
     repicked?: true
   }
