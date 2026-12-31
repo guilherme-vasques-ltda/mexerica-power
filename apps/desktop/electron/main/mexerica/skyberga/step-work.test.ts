@@ -3154,6 +3154,39 @@ test('a new request of the person does not send a form filled before it', async 
   assert.deepEqual(mac.sent, [])
 })
 
+const pauseAndGoOn = async ({ work }: Split) => {
+  work.pause()
+  await work.resume()
+}
+
+for (const [which, before, after] of [
+  ['both fields were', [form[1]!, form[2]!], []],
+  ['the first field was', [form[1]!], [form[2]!]],
+] as const)
+  test('a button refused alone says ' + which + ' typed before a pause', async () => {
+    const session = await splitForm()
+
+    for (const step of before) await session.all([step])
+    await pauseAndGoOn(session)
+    for (const step of after) await session.all([step])
+    const report = await session.all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.equal(report.fieldsBeforePause, true)
+    assert.deepEqual(session.mac.sent, [])
+  })
+
+test('a button refused for a changed field says nothing of a pause', async () => {
+  const { all, window } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  window.controls[0]!.value = 'other'
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, undefined)
+})
+
 for (const [label, calls] of [
   ['a draft that was already there', [[form[2]!]]],
   ['a recipient the page does not show', [[form[1]!], [form[2]!]]],

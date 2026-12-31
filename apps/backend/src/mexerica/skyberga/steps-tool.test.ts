@@ -378,3 +378,24 @@ test('a step refused as already handled may have run', async () => {
 
   expect(note).toContain('Ran: 0. May have run: 1. Not tried: 2.')
 })
+
+test('a form button held back after a pause is left for the person to press', async () => {
+  const held = { index: 0, status: 'failed', reason: 'recipient_unknown' }
+  const { run } = await setup({
+    answers: [
+      {
+        work: 'w1',
+        status: 'failed',
+        resumed: true,
+        fieldsBeforePause: true,
+        total: 1,
+        steps: [held],
+      },
+    ],
+  })
+  const { note } = (await run({ work: 'w1' })).structuredContent as { note?: string }
+
+  expect(note).toContain('press the button themselves')
+  expect(note).toContain('Do not type them again')
+  expect(note).not.toContain('only what is still missing')
+})

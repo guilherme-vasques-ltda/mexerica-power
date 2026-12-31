@@ -36,9 +36,15 @@ function afterPause({ resumed, status, steps, total }: Record<string, unknown>) 
   )
 }
 
+const BEFORE_PAUSE =
+  'The form button was not pressed: fields it would send were typed before a pause or a lost ' +
+  'connection, so Skyberga can no longer vouch for them. Do not type them again and do not try ' +
+  'the button again. Look at screen, then ask the person, in their language, to check the fields ' +
+  'and press the button themselves.'
+
 export function stepResult(report: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
-  const note = afterPause(report)
+  const note = report.fieldsBeforePause === true ? BEFORE_PAUSE : afterPause(report)
   const steps = report.steps.map((step) => {
     if (step?.status !== 'uncertain' || step.reason !== 'cancelled') return step
     const { reason: _interruption, ...result } = step

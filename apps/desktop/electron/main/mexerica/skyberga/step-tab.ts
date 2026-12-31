@@ -84,9 +84,16 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 
 /**
  * What the app itself typed in one tab, with nothing but scrolling and looking since. `window` is
- * that tab's, as read after it, and `generation` ends with a pause.
+ * that tab's, as read after it, and `generation` ends with a pause. `paused`: a field of this tab
+ * was typed before one, and is read back no more.
  */
-export type Wrote = { tab: string; generation: number; fields: WorkStep[]; window?: StepWindow }
+export type Wrote = {
+  tab: string
+  generation: number
+  fields: WorkStep[]
+  window?: StepWindow
+  paused?: boolean
+}
 
 /**
  * The tabs that go from one call to the next. `typed` was typed in and not acted on since. `seen`
@@ -104,15 +111,24 @@ const sameField = (a: WorkStep, b: WorkStep) =>
 
 /**
  * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
- * of what was typed to send it again as a form.
+ * of what was typed to send it again as a form. A form held back for a pause says so.
  */
 export function refusedSend(
-  { tabs, steps }: { tabs?: Tabs; steps: readonly WorkStep[] },
+  job: {
+    tabs?: Tabs
+    steps: readonly WorkStep[]
+    grant: { generation: number }
+    report: WorkReport
+  },
   index: number,
 ) {
-  const send = steps.slice(index).find(({ ends }) => ends === 'send')
+  const send = job.steps.slice(index).find(({ ends }) => ends === 'send')
+  const wrote = job.tabs?.wrote
 
-  if (send?.recipient || send?.mark?.what === 'message') delete tabs?.wrote
+  if (send?.recipient || send?.mark?.what === 'message') delete job.tabs?.wrote
+  else if (send?.mark?.what === 'form' && wrote)
+    if (wrote.paused || wrote.generation !== job.grant.generation)
+      job.report.fieldsBeforePause = true
 
   return 'recipient_unknown' as const
 }
@@ -129,10 +145,12 @@ const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
-  const same = wrote?.generation === generation && sameTab(wrote.tab, tab) ? wrote : undefined
+  const here = sameTab(wrote?.tab, tab) ? wrote : undefined
+  const same = here?.generation === generation ? here : undefined
   const others = same?.fields.filter((one) => !sameField(one, field)) ?? []
+  const paused = !!here && (!same || !!same.paused)
 
-  return { ...same, tab, generation, fields: [...others, field] }
+  return { ...same, tab, generation, fields: [...others, field], paused }
 }
 
 /** After a step went out. A scroll changes no tab, so it also holds the one seen before it. */
