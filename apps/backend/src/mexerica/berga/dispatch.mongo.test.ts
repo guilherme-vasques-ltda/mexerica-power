@@ -249,7 +249,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
 
     const again = (await delegate!({ title: 'Another name', steps })).structuredContent
 
-    expect(again).toMatchObject({ id: named!.id, title: 'Contract and meeting' })
+    expect(again).toMatchObject({
+      id: (await requestOf())._id,
+      title: 'Contract and meeting',
+    })
     expect((await delegate!({ title: 'x'.repeat(61), steps })).isError).toBe(true)
     expect(await dispatchBerga(actor, 'unnamed', steps)).toMatchObject({
       title: 'Check the contract (+1)',
