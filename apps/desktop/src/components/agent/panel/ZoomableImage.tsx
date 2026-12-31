@@ -6,26 +6,14 @@ import { t } from '../../../i18n'
 import { findThumbnail, flyImage } from './imageFlight'
 
 import type { ImageZoom } from './useImageZoom'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 type Point = { x: number; y: number }
 
 /** How far a press may move and still count as a click rather than a pan. */
 const CLICK_SLOP = 4
 
-/** The viewer's still image: fitted, zoomed and panned through `zoom`, which the bottom bar shares. */
-export function ZoomableImage({
-  url,
-  fileName,
-  zoom,
-  open,
-  enter,
-  opener,
-  onLanded,
-  onDismiss,
-  overlay,
-  disableInteractions = false,
-}: {
+export type ZoomableImageProps = {
   url: string
   fileName: string
   zoom: ImageZoom
@@ -40,7 +28,24 @@ export function ZoomableImage({
   onDismiss: () => void
   overlay?: ReactNode
   disableInteractions?: boolean
-}) {
+  /** Shown in place of the image at `url`, filling the box that zooms. */
+  drawing?: ReactNode
+}
+
+/** The viewer's still image: fitted, zoomed and panned through `zoom`, which the bottom bar shares. */
+export function ZoomableImage({
+  url,
+  fileName,
+  zoom,
+  open,
+  enter,
+  opener,
+  onLanded,
+  onDismiss,
+  overlay,
+  disableInteractions = false,
+  drawing,
+}: ZoomableImageProps) {
   const pointers = useRef(new Map<number, Point>())
   const dragStart = useRef<Point | null>(null)
   const dragged = useRef(false)
@@ -173,7 +178,7 @@ export function ZoomableImage({
         onClick={(event) => {
           if (disableInteractions || dragged.current) return
           if (event.target === event.currentTarget) onDismiss()
-          else if (event.target instanceof HTMLImageElement && viewport) {
+          else if (image.current?.contains(event.target as Node) && viewport) {
             const bounds = viewport.getBoundingClientRect()
 
             zoom.toggleZoom({ x: event.clientX - bounds.left, y: event.clientY - bounds.top })
@@ -191,25 +196,38 @@ export function ZoomableImage({
             height: size.height * scale || undefined,
           }}
         >
-          <img
-            ref={image}
-            src={url}
-            alt={fileName}
-            draggable={false}
-            onError={onLanded}
-            onLoad={(event) =>
-              zoom.setSize({
-                width: event.currentTarget.naturalWidth,
-                height: event.currentTarget.naturalHeight,
-              })
-            }
-            className="block max-w-none rounded-lg shadow-2xl"
-            style={{
-              width: size.width * scale || undefined,
-              height: size.height * scale || undefined,
-              visibility: size.width ? 'visible' : 'hidden',
-            }}
-          />
+          {drawing ? (
+            <div
+              ref={image as RefObject<HTMLDivElement | null>}
+              role="img"
+              aria-label={fileName}
+              className="h-full w-full overflow-hidden rounded-lg shadow-2xl"
+            >
+              <span aria-hidden inert className="pointer-events-none block h-full w-full">
+                {drawing}
+              </span>
+            </div>
+          ) : (
+            <img
+              ref={image as RefObject<HTMLImageElement | null>}
+              src={url}
+              alt={fileName}
+              draggable={false}
+              onError={onLanded}
+              onLoad={(event) =>
+                zoom.setSize({
+                  width: event.currentTarget.naturalWidth,
+                  height: event.currentTarget.naturalHeight,
+                })
+              }
+              className="block max-w-none rounded-lg shadow-2xl"
+              style={{
+                width: size.width * scale || undefined,
+                height: size.height * scale || undefined,
+                visibility: size.width ? 'visible' : 'hidden',
+              }}
+            />
+          )}
           {overlay}
         </div>
       </div>

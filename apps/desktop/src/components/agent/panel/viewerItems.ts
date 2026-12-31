@@ -1,6 +1,6 @@
 import { FileText, Film, Image as ImageIcon, Music } from 'lucide-react'
 
-import type { SvgSource } from '../../../mexerica/svg-frame/SvgFile'
+import type { SvgSource } from '../../../mexerica/svg-frame/useSvgFile'
 import type { PdfSource } from './MediaPreview'
 
 export type LightboxImage =
