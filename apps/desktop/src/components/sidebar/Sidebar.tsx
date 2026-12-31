@@ -200,6 +200,7 @@ export const Sidebar = memo(function Sidebar({
       ...rail,
       scope,
       active,
+      teamSegment,
       onSearch,
       onSelect,
       onOpenPath,

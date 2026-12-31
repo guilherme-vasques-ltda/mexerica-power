@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">Anda</string>
     <string name="mexerica_settings_agents">Agen Anda</string>
-    <string name="mexerica_settings_team">Tim dan perangkat</string>
     <string name="mexerica_settings_help">Bantuan</string>
     <string name="mexerica_settings_security">Privasi dan keamanan</string>
     <string name="mexerica_settings_mode">Seberapa banyak yang ditampilkan Pengaturan</string>
