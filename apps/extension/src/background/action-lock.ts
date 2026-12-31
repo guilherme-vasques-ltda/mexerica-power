@@ -5,12 +5,11 @@ import {
   PAYMENT_FIELDS,
 } from '../../../desktop/electron/main/mexerica/skyberga/payment-surfaces'
 
+import { FIELD_RULES, holdsSecret } from '../shared/sensitive'
 import { TOTAL_LABELS, namesTotal } from './pay-total'
 
 import type { TotalSeen } from './pay-total'
 import type { BrowserAction } from '../shared/protocol'
-
-const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\b)`
 
 export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 
@@ -35,6 +34,10 @@ export type ActionFacts = {
   label: string
   /** The name the page shows next to a field. */
   shown?: string
+  /** Typing here is for the person alone: a password, a code or a card. */
+  byHand?: boolean
+  /** The name shown next to the field says the same. */
+  secret?: boolean
   /** The button that Enter in a field presses. */
   sentBy?: string
   link: boolean
@@ -93,14 +96,37 @@ export const SHOWN_NAME = `((el) => {
   return [...by, ...(el?.labels ?? [])].map(said).join(' ').replace(/\\s+/g, ' ').trim();
 })`
 
-/** Page code that tells whether an element is a password, code or card field. */
-export const PROTECTED_FIELD = `((el) => {
+/** Page code: whether a form asks for a card in a field other than this one. */
+const CARD_BESIDE = `((form, self) => [...(form?.querySelectorAll('input,select') ?? [])].some((el) =>
+  el !== self && !el.matches('[type=hidden],[type=checkbox],[type=radio],[type=button],[type=submit],[type=search]') &&
+  (/cc-(number|csc)/i.test(el.getAttribute('autocomplete') || '') ||
+    [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder'), ${SHOWN_NAME}(el)].some((name) => new RegExp(${JSON.stringify(FIELD_RULES.card)}, 'i').test(name || '')))))`
+
+const secretField = (withShownName: boolean) => `((el) => {
   if (!el?.getAttribute) return false;
-  if ((el.getAttribute('type') || '').toLowerCase() === 'password') return true;
-  if (/current-password|new-password|one-time-code|cc-/.test((el.getAttribute('autocomplete') || '').toLowerCase())) return true;
-  const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-  return /${PROTECTED_NAMES}/i.test(meta);
+  const holdsSecret = ${holdsSecret.toString()};
+  const type = (el.getAttribute('type') || '').toLowerCase();
+  if (type !== 'password' && type !== 'hidden' && !el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]),textarea,select,[contenteditable="true"]')) return false;
+  const form = el.form ?? el.closest('fieldset,section,[role=form],[role=dialog]');
+  return holdsSecret({
+    type,
+    autocomplete: el.getAttribute('autocomplete'),
+    name: el.getAttribute('name'),
+    id: el.id,
+    ariaLabel: el.getAttribute('aria-label'),
+    placeholder: el.getAttribute('placeholder'),
+    shown: ${withShownName} ? ${SHOWN_NAME}(el).slice(0, 80) : '',
+    short: ['tel', 'number'].includes(type) || el.inputMode === 'numeric' || (el.maxLength > 2 && el.maxLength < 9),
+    get around() { return (form?.innerText ?? '').slice(0, 2000); },
+    get besideCard() { return ${CARD_BESIDE}(form, el); },
+  }, ${JSON.stringify(FIELD_RULES)});
 })`
+
+/** Page code that tells whether only the person fills a field in: a password, a code or a card. */
+export const BY_HAND_FIELD = secretField(false)
+
+/** The same, also by the name shown next to the field. What it holds never leaves the page. */
+export const PROTECTED_FIELD = secretField(true)
 
 /** Page code for the element an action would reach. */
 export function targetScript({ target }: BrowserAction): string {
@@ -159,12 +185,14 @@ export function actionFactsScript(action: BrowserAction): string {
       if (new RegExp(${JSON.stringify(AMOUNT.source)}, 'u').test(at.innerText ?? '')) near = at.innerText;
     }
     const loosePassword = () => [...(control?.getRootNode?.() ?? document).querySelectorAll('input[type=password]')].some((el) => !el.form && el.getClientRects().length > 0);
-    const cardBeside = has('[autocomplete^="cc-"],[name*="cardnumber" i],[name*="card-number" i],[name*="card_number" i],[name*="cvv" i],[name*="cvc" i]');
+    const cardBeside = has('[autocomplete^="cc-"],[name*="cardnumber" i],[name*="card-number" i],[name*="card_number" i],[name*="cvv" i],[name*="cvc" i]') || ${CARD_BESIDE}(form, null);
     const beside = form ? has('input[type=password]') : loosePassword();
     return {
       url: location.href,
       label,
       shown: typed ? ${SHOWN_NAME}(control).slice(0, 300) : '',
+      byHand: ${action.kind === 'fill' || action.kind === 'type'} && ${BY_HAND_FIELD}(control),
+      secret: ${TYPING_KINDS.has(action.kind)} && !${BY_HAND_FIELD}(control) && ${PROTECTED_FIELD}(control),
       sentBy: textOf(sentBy).slice(0, 300),
       link,
       unseen,
@@ -227,8 +255,8 @@ function moneyInSight(protectedNames: string, totalLabels: string[], amount: str
   const isProtected = (el: HTMLInputElement) =>
     ['hidden', 'password'].includes(el.type) ||
     /current-password|new-password|one-time-code|cc-/i.test(el.autocomplete) ||
-    new RegExp(protectedNames, 'i').test(
-      [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].join(' '),
+    [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].some((name) =>
+      new RegExp(protectedNames, 'i').test(name ?? ''),
     )
   const inside = (root: ParentNode): HTMLElement[] =>
     [...root.querySelectorAll<HTMLElement>('*')]
@@ -340,7 +368,7 @@ function moneyInSight(protectedNames: string, totalLabels: string[], amount: str
   }
 }
 
-const MONEY_ARGS: Parameters<typeof moneyInSight> = [PROTECTED_NAMES, TOTAL_LABELS, AMOUNT.source]
+const MONEY_ARGS: Parameters<typeof moneyInSight> = [FIELD_RULES.names, TOTAL_LABELS, AMOUNT.source]
 
 export const MONEY_IN_SIGHT = `(${moneyInSight.toString()})(...${JSON.stringify(MONEY_ARGS)})`
 
@@ -399,7 +427,7 @@ type Reached = {
 }
 
 /** Runs inside the page, with what only the extension may open: closed components and other sites. */
-function reachedAt(point: Point): Reached {
+function reachedAt(point: Point, cardNames: string): Reached {
   let hit = point ? document.elementFromPoint(point.x, point.y) : document.activeElement
   let inside = ''
 
@@ -455,9 +483,17 @@ function reachedAt(point: Point): Reached {
   return {
     label: label.filter(Boolean).join(' ').trim().slice(0, 300),
     link: control?.matches('a[href]:not([role="button"])') ?? false,
-    cardForm: Boolean(
-      form?.querySelector('[autocomplete^="cc-"],[name*="card" i],[name*="cvv" i],[name*="cvc" i]'),
-    ),
+    cardForm:
+      Boolean(
+        form?.querySelector(
+          '[autocomplete^="cc-"],[name*="card" i],[name*="cvv" i],[name*="cvc" i]',
+        ),
+      ) ||
+      [...(form?.querySelectorAll('input') ?? [])].some((el) =>
+        [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].some((name) =>
+          new RegExp(cardNames, 'i').test(name ?? ''),
+        ),
+      ),
     field:
       control?.matches(
         'input:not([type=submit]):not([type=button]):not([type=image]):not([type=reset]),textarea,select',
@@ -507,7 +543,7 @@ async function reached(
         target: { tabId, frameIds: [frame.frameId] },
         injectImmediately: true,
         func: reachedAt,
-        args: [at],
+        args: [at, FIELD_RULES.card],
       }),
     )
     const result = read?.result
@@ -606,6 +642,7 @@ export function actionLock(action: BrowserAction, facts: ActionFacts): ActionLoc
   const cardWords = PAYMENT_FIELDS.filter((word) => facts.cardBeside || !DATE_WORDS.has(word))
 
   if (hasWord(shown, cardWords)) return 'payment'
+  if (facts.secret && TYPING_KINDS.has(action.kind)) return 'vault'
 
   return hasWord(`${facts.label} ${shown}`, VAULT_WORDS) ? 'vault' : null
 }
