@@ -290,6 +290,7 @@ test('Qwen dictation stays off until the switch list names it', async () => {
   const { voice } = (await (await send('/capabilities')).json()) as { voice: VoiceCapabilities }
 
   expect(voice.modelCatalog!.stt.some(({ provider }) => provider === 'qwen')).toBe(false)
+  expect(voice.modelCatalog!.tts.some(({ provider }) => provider === 'qwen')).toBe(false)
   expect((await send('/keys/qwen', { key: 'fixture-qwen-key-1234' }, 'PUT')).status).toBe(404)
   expect((await send('/transcription', take('qwen-audio-4-asr', 'qwen'))).status).toBe(422)
   expect(calls).toHaveLength(0)
@@ -348,4 +349,35 @@ test('Qwen dictates on the personal key, within its length limit and the monthly
 
   expect((await capped.send('/transcription', recording('6'))).status).toBe(429)
   expect(capped.calls).toHaveLength(0)
+})
+
+test('Qwen reads aloud only where listed, on the personal key, and is metered', async () => {
+  const { send, usage } = harness(
+    { ...settings, readAloudProviders: ['qwen'] },
+    {
+      upstream: async (url) =>
+        url.endsWith('/models')
+          ? Response.json({ data: [] })
+          : new Response('data:{"output":{"audio":{"data":"//uQ"}}}\n\n', {
+              headers: { 'Content-Type': 'text/event-stream' },
+            }),
+    },
+  )
+  const body = {
+    catalogVersion: 1,
+    provider: 'qwen',
+    model: 'qwen-audio-4-tts',
+    voice: 'longanlingxin_v4',
+    text: 'Oi',
+  }
+
+  expect((await send('/speech', body)).status).toBe(409)
+  expect((await send('/keys/qwen', { key: 'fixture-qwen-key-1234' }, 'PUT')).status).toBe(200)
+  const answer = await send('/speech', body)
+
+  expect(answer.status).toBe(200)
+  expect(await answer.bytes()).toEqual(Uint8Array.of(0xff, 0xfb, 0x90))
+  expect(usage).toMatchObject([
+    { provider: 'qwen', model: 'qwen-audio-4-tts', payerUserId: person, units: { chars: 2 } },
+  ])
 })

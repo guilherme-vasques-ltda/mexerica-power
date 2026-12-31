@@ -20,7 +20,7 @@ export function dictationAudioText(provider: SpeechToText | 'qwen'): string | nu
 
   if (provider === 'qwen')
     return t(
-      'The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days.',
+      'The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days, or longer if the law or security requires it.',
     )
 
   return null
