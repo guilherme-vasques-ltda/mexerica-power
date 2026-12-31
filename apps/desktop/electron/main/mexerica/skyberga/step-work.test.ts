@@ -2601,6 +2601,35 @@ test('a page too long even to be read whole, filled alone, is left as it was rea
   assert.equal(report?.screen?.cut, undefined)
 })
 
+// Too long to be read whole, nothing is tighter than before: a later button sends what reads back.
+for (const [what, change, sent] of [
+  ['that read back the same is sent', () => {}, ['form']],
+  [
+    'one of which changed is not sent',
+    ({ window }: Split) => {
+      window.controls.filter(({ role }) => role === 'AXTextField')[1]!.value = 'other'
+    },
+    [],
+  ],
+  [
+    'that cannot be read back is not sent',
+    ({ mac }: Split) => {
+      mac.checkDraft = () => false
+    },
+    [],
+  ],
+] as const)
+  test('a page too long even to be read whole, sent by a later call: fields ' + what, async () => {
+    const split = await splitForm(longPage)
+
+    split.window.cut = true
+    assert.equal((await split.all(form.slice(0, 3)))?.status, 'done')
+    change(split)
+    await split.all([sendForm])
+
+    assert.deepEqual(split.mac.sent, sent)
+  })
+
 test('a long page is read whole until the request ends', async () => {
   const { all, mac } = await longPage()
 
@@ -3182,8 +3211,8 @@ test('a send stops when the window changes its title at the very last moment', a
 const sendForm = form.at(-1)!
 
 /** The small Mac reads each field back, as the helper does, and tells each countdown. */
-async function splitForm() {
-  const session = await shownTab()
+async function splitForm(open: typeof shownTab = shownTab) {
+  const session = await open()
   const { window, mac, hold } = session
   const counts = new Set<string>()
 

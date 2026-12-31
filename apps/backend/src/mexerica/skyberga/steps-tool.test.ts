@@ -274,6 +274,7 @@ test('a page too long to be checked reaches the Agent as such, for the person to
 
   expect((await run({ work: 'long' })).structuredContent).toEqual(report)
   expect(description).toContain('screen.cut: true means the page is too long to be checked whole')
+  expect(description).toContain('in that same list')
   expect(description).toContain('Do not scroll, search, open the page again or try again')
   expect(description).toContain('ask the person to finish')
 })
