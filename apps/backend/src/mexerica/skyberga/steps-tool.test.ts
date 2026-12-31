@@ -27,6 +27,8 @@ async function setup(
     /** How many requests in a row find the connection lost, from the first of this kind. */
     drops?: { op: string; times: number }
     away?: number
+    /** What `status` answers in place of a session. */
+    held?: unknown
   } = {},
 ) {
   const calls: { op: string; fields?: Record<string, unknown> }[] = []
@@ -36,6 +38,7 @@ async function setup(
   const request = async (op: string, fields?: Record<string, unknown>) => {
     if (op !== 'status') calls.push({ op, fields })
     if (op === drops.op && drops.times-- > 0) throw new Error('dropped')
+    if (op === 'status' && options.held !== undefined) return options.held
     if (op === 'status')
       return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
     if (op === 'steps') return { status: 'running', steps: [] }
@@ -107,6 +110,25 @@ test('only a person’s own turn connects to the computer for steps, reads and f
   }
   expect(open).not.toHaveBeenCalled()
   expect(mark).not.toHaveBeenCalled()
+})
+
+test('a new list while the person holds a pause says to press Continue and starts nothing', async () => {
+  const { run, calls } = await setup({ held: { kind: 'busy_human', status: 409 } })
+
+  for (const input of [{ steps }, { steps: [] }]) {
+    const reply = await run(input)
+
+    expect(reply.isError).toBe(true)
+    expect(JSON.stringify(reply.content)).toContain('busy_human')
+    expect(JSON.stringify(reply.content)).toContain('press Continue')
+  }
+  expect(calls).toEqual([])
+})
+
+test('a computer that says nothing about a session is still refused', async () => {
+  const { run } = await setup({ held: null })
+
+  expect(JSON.stringify((await run({ steps })).content)).toContain('policy_denied')
 })
 
 test('a pause still held when the call ends is answered, and its id picks it up again', async () => {

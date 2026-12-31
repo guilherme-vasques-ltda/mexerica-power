@@ -14,7 +14,7 @@ import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
 import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
-import { workLookup } from './step-lookup.ts'
+import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import { editsDraft, opens, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
@@ -438,10 +438,8 @@ export function createStepWork(deps: Deps) {
     drop({ at, turnId }: { at?: number; turnId?: string } = {}) {
       if (turnId !== undefined) dropped.turns = new Set([...dropped.turns, turnId].slice(-20))
       else dropped.at = Math.max(dropped.at, at ?? -1)
-      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at)) {
-        if (turnId !== undefined || at === undefined) job.lookupClosed = true
-        job.abort.abort()
-      }
+
+      return cutWork(job, { at, turnId })
     },
     ...workLookup(() => job, reported),
   }

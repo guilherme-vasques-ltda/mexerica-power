@@ -84,7 +84,9 @@ async function rig(holdMs = 5) {
 
   const stop = (at: number) => request({ owner, teamId, op: 'steps-stop', at })
 
-  return { ...session, mac, begin, ask, off, stop }
+  const status = () => request({ owner, teamId, op: 'status' })
+
+  return { ...session, mac, begin, ask, off, stop, status }
 }
 
 /** Runs `then` once, the moment the step of this number is told as over. */
@@ -409,6 +411,22 @@ test('work that ended before the pause is told as over, with no screen', async (
   assert.equal(report?.screen, null)
   assert.deepEqual(report?.left, [])
   assert.deepEqual(mac.sent, SENT)
+})
+
+test('status says the person holds a pause, and gives no grant to act on', async (t) => {
+  const { controller, work, off, status } = await rig()
+
+  assert.ok((await status()) && 'grant' in ((await status()) as object))
+  work.pause()
+  assert.deepEqual(await status(), { kind: 'busy_human', status: 409 })
+  t.mock.method(controller, 'snapshot', () => ({
+    state: 'paused_human',
+    pauseReason: 'secureInput',
+  }))
+  assert.equal(await status(), null)
+  t.mock.restoreAll()
+  off()
+  assert.equal(await status(), null)
 })
 
 test('work a new message dropped while paused stays dropped after Continue', async () => {

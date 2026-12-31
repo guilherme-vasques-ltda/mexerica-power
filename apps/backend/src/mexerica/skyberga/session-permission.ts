@@ -47,7 +47,8 @@ type Turn = Pick<
 type Deps = { enabled: () => boolean; mode: (turn: Turn) => Promise<unknown> }
 
 async function openSession(turn: Turn, device?: string) {
-  const { connect, status } = await import('./wiring')
+  const { connect } = await import('./wiring')
+  const { status } = await import('./session-status')
   const link = await connect({ ...turn, locale: 'en' }, device)
 
   return link && status(link)

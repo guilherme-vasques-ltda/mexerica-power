@@ -2537,6 +2537,27 @@ test('a twin tab brought in front while paused is not sent from, by a helper tha
   assert.deepEqual(mac.sent, [])
 })
 
+test('a new message that cuts no work leaves the helper that numbers tabs', async () => {
+  const { steps, hold, controller, mac } = await rig(() => {}, 400)
+  const holds: boolean[] = []
+  const kept = keepTabs(steps, controller, (on) => void holds.push(on), 'darwin')
+  const asked = (id: string, list: object[], at: number) =>
+    steps.start(controller.grant()!, 'turn', id, readWorkSteps(list)!, at)
+
+  asked('over', [site], 10)
+  assert.equal((await steps.wait('over', 20_000))?.status, 'done')
+  kept.drop({ at: 20 })
+  assert.equal(holds.at(-1), true)
+  asked('running', form.slice(1), 30)
+  await until(() => hold.current() !== null)
+  kept.drop({ at: 25 })
+  assert.equal(holds.at(-1), true)
+  kept.drop({ at: 40 })
+  assert.equal(holds.at(-1), false)
+  assert.equal((await steps.wait('running', 20_000))?.status, 'stopped')
+  assert.deepEqual(mac.sent, [])
+})
+
 const scroll = { action: 'window_scroll', direction: 'down' }
 
 test('an address that changes by itself between calls does not stop them', async () => {

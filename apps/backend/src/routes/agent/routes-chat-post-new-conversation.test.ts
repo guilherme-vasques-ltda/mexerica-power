@@ -153,7 +153,12 @@ afterEach(() => {
   config.agent.publicBackendUrl = savedBackendUrl
 })
 
-function post(id: string, messageId: unknown = 'm1', headers: Record<string, string> = {}) {
+function post(
+  id: string,
+  messageId: unknown = 'm1',
+  headers: Record<string, string> = {},
+  parts: object[] = [{ type: 'text', text: 'hi' }],
+) {
   return app.request('/agent/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
@@ -161,7 +166,7 @@ function post(id: string, messageId: unknown = 'm1', headers: Record<string, str
       id,
       streamId: `stream-${id}`,
       teamId: 'team-1',
-      messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      messages: [{ id: messageId, role: 'user', parts }],
     }),
   })
 }
@@ -602,6 +607,30 @@ test('an invalid resend id never enters the history query and releases the claim
 
   expect(next).toBeFunction()
   next?.()
+})
+
+test('a message of only a file or a crop drops what Skyberga had left too', async () => {
+  const stop = spyOn(skybergaStop, 'stopSkybergaSteps').mockResolvedValue()
+  const chat = (sessionId: string) => ({ sessionId, userId: USER, teamId: 'team-1' })
+  const upload = { type: 'transfer-upload', filename: 'crop.png', mediaType: 'image/png' }
+
+  try {
+    for (const [id, headers] of [
+      ['crop-1', { 'x-test-app': '1' }],
+      ['token-2', {}],
+    ] as const) {
+      order.length = 0
+      state.conversation = chat(id)
+      const response = await post(id, 'm1', headers, [{ type: 'data-attachment', data: upload }])
+
+      expect(response.status).toBe(200)
+      void response.body?.cancel().catch(() => {})
+      await settled(() => order.includes('prompt'))
+    }
+    expect(stop.mock.calls).toEqual([[chat('crop-1')]])
+  } finally {
+    stop.mockRestore()
+  }
 })
 
 test('a message the person typed drops what Skyberga had left in that chat', async () => {

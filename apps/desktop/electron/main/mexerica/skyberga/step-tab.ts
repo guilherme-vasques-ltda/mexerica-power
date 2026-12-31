@@ -257,7 +257,11 @@ export const TAB_KEPT_MS = 120_000
  * `steps`, with the helper that numbers tabs kept alive from one request to the next and through a
  * pause: until the person stops them, the end of the session, or two minutes with nothing new.
  */
-export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>(
+export function keepTabs<
+  T extends Pick<SkybergaStepWork, 'subscribe'> & {
+    drop: (stop?: Parameters<SkybergaStepWork['drop']>[0]) => unknown
+  },
+>(
   steps: T,
   sessions: Pick<SkybergaSessionController, 'subscribe'>,
   hold: (on: boolean, by: 'steps') => void,
@@ -285,8 +289,10 @@ export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>
   return {
     ...steps,
     drop(stop: Parameters<T['drop']>[0]) {
-      keep(false)
-      steps.drop(stop)
+      // A new message that cuts no work leaves the tabs numbered as they are. A stop lets go.
+      const cut = steps.drop(stop)
+
+      if (cut || stop?.turnId !== undefined) keep(false)
     },
   }
 }

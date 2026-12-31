@@ -7,6 +7,21 @@ export const missingReport = () =>
       'Tell the person in their language what is unconfirmed and stop.',
   )
 
+/**
+ * Refuses a new list on a computer that shows no session. A pause the person holds is told as such,
+ * with the `busy_human` reason an action on a paused computer already gives.
+ */
+export function noSession(reply: unknown) {
+  if ((reply as { kind?: unknown } | null | undefined)?.kind !== 'busy_human')
+    return toolError('policy_denied')
+
+  return toolError(
+    'busy_human: the person paused Skyberga, so nothing ran and nothing will until they press ' +
+      'Continue. Do not try again now. Tell them, in their language, that it is paused and to ' +
+      'press Continue in the Skyberga bar, then ask you again.',
+  )
+}
+
 export const reportOf = (value: unknown) =>
   value !== null && typeof value === 'object' && 'status' in value && 'steps' in value
     ? (value as Record<string, unknown>)

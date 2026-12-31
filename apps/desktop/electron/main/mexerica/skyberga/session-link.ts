@@ -17,6 +17,7 @@ import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { ShowResult } from './result-delivery.ts'
 import { chromeStep } from './chrome-step.ts'
+import { deviceStatus } from './device-status.ts'
 import type { OpenDownload } from './open-download.ts'
 import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -96,7 +97,11 @@ export function desktopRequest(options: Options) {
       !matches(grant, body.owner as SessionOwner) ||
       (body.op !== 'steps-stop' &&
         !options.current(grant) &&
-        !(body.op === 'steps-wait' && isHeld(runtime.controller, grant) && options.usable?.(grant)))
+        !(
+          (body.op === 'steps-wait' || body.op === 'status') &&
+          isHeld(runtime.controller, grant) &&
+          options.usable?.(grant)
+        ))
     )
       return null
     switch (body.op) {
@@ -115,16 +120,7 @@ export function desktopRequest(options: Options) {
           true
         )
       case 'status':
-        return {
-          grant,
-          cloudConsent: options.cloudConsent(),
-          // `recipients`: a message only goes to who the Bot named. The server asks for both.
-          ...(options.steps && { steps: true, recipients: true, pointer: options.pointer ?? true }),
-          ...(options.hold && { countdown: true }),
-          ...(options.openDownload && { openDownload: true }),
-          ...(options.steps && options.showResult && { stepResult: 1 }),
-          ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
-        }
+        return deviceStatus(grant, options)
       case 'steps': {
         const steps = readWorkSteps(body.steps)
 

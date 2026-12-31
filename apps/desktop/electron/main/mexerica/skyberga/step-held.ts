@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a pause does to work in several steps: what the server hears while the person holds it, and
 // that it heard of it after Continue.
+import { pauseError } from './session-admission.ts'
 import { pauseFor } from './step-evidence.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -15,6 +16,18 @@ export type Checks = { current: Check; usable?: Check }
 
 export const isHeld = (controller: Sessions, grant: SkybergaGrant) =>
   controller.snapshot(grant)?.state === 'paused_human'
+
+/**
+ * What `status` says while a pause is held: no session, so nothing starts, and that the person
+ * holds it. A pause of another kind, as for a password field, says nothing.
+ */
+export function heldStatus(controller: Sessions, grant: SkybergaGrant) {
+  const snapshot = controller.snapshot(grant)
+
+  return snapshot?.state === 'paused_human' && pauseError(snapshot.pauseReason) === 'busy_human'
+    ? ({ kind: 'busy_human', status: 409 } as const)
+    : null
+}
 
 /**
  * Waits out a held pause, until `until` at the latest. Then says what a wait may be answered with:
