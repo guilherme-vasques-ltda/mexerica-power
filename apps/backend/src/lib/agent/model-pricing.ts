@@ -66,7 +66,7 @@ const MODEL_PRICES: [key: string, price: ModelPrice][] = [
   ['gemini-4-hydrogen', { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 1.5 }],
 ]
 
-function priceForModel(modelId: string): ModelPrice | undefined {
+export function modelPrice(modelId: string): ModelPrice | undefined {
   const id = modelId.toLowerCase()
   // OpenRouter writes Claude versions with a dot (`claude-opus-5.6`). GPT keys keep theirs.
   const normalized = id.includes('claude') ? id.replaceAll('.', '-') : id
@@ -107,7 +107,7 @@ export function providerCostUsd(provider: PriceableUsage): number | undefined {
     return !provider.otherCallCount && provider.nativeCallCount === provider.pricedNativeCallCount
       ? provider.nativeCostUsd
       : undefined
-  const price = priceForModel(provider.modelId)
+  const price = modelPrice(provider.modelId)
 
   if (!price) return undefined
   const inputTokens = provider.inputTokens ?? 0

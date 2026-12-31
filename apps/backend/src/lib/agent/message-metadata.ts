@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- upstream metadata with the private topic relay hook */
+import { keptUndeliveredMark } from '@/mexerica/agent-exchanges/undelivered-mark'
 import { botMentions } from '@/mexerica/channel-mentions'
 import type { BotMention } from '@/mexerica/channel-mentions'
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
@@ -74,6 +75,8 @@ export type MessageMetadata = MessageHintMetadata & {
   unattested?: true
   /** The stored CLI or agent token that sent it, for audit. */
   cliTokenId?: string
+  /** Mexerica: the agent message a notice says never ran. */
+  mexericaUndeliveredId?: string
   /** Team members it @mentions, resolved by the server from the composer's chips. */
   mentions?: MessageMention[]
   botMentions?: BotMention[]
@@ -239,6 +242,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptInitiativeMark(m),
     ...keptAskedBy(m),
     ...keptDecisionId(m),
+    ...keptUndeliveredMark(m),
     ...keptAskedByOthers(m),
     ...(m.source === 'nuphos' ? {} : keptAskedFrom(m)),
     ...keptPostsFrom(m),

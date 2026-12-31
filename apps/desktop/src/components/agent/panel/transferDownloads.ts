@@ -11,6 +11,14 @@ const GONE = new Set(['transfer_expired', 'transfer_not_found', 'not_found', 'fo
 
 export const transferIsGone = (error: unknown) => GONE.has(parseAtlasError(error).code ?? '')
 
+const EXPIRED = new Set(['transfer_expired', 'transfer_not_found'])
+
+/** Gone for good, so the chat can say the file expired; other failures may pass. */
+export const transferExpired = (error: unknown) => EXPIRED.has(parseAtlasError(error).code ?? '')
+
+/** Why a group's files could not be read. */
+export type TransferFailure = 'gone' | 'error'
+
 // It is read whatever the runtime is doing: a conversation opened mid-turn
 // still shows the files its earlier turns sent.
 export function shouldLoadTransferDownloads(tab: Tab | undefined): tab is Tab {

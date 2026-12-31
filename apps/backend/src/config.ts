@@ -26,6 +26,8 @@ import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
   mexericaDeliverableApprovalsEnabled,
   mexericaDeliverableCommentsEnabled,
+  mexericaDeliverableCorrectionsConfig,
+  mexericaDeliverableShortcutsConfig,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
@@ -46,6 +48,7 @@ import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-accou
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
+import { mexericaMoveServicesConfig } from './config/mexerica-move-services'
 import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import {
@@ -71,6 +74,7 @@ import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
+import { mexericaAgentExchangesConfig } from './config/mexerica-agent-exchanges'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
@@ -146,6 +150,7 @@ export const config = {
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
   mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
@@ -176,6 +181,7 @@ export const config = {
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaBotData: mexericaBotDataEnabled(),
   mexericaKeptChats: mexericaKeptChatsEnabled(),
+  mexericaMoveServices: mexericaMoveServicesConfig(),
   mexericaUsageImage: mexericaUsageImageConfig(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
@@ -200,6 +206,8 @@ export const config = {
   mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
+  mexericaDeliverableShortcuts: mexericaDeliverableShortcutsConfig(),
+  mexericaDeliverableCorrections: mexericaDeliverableCorrectionsConfig(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
   mexericaRoutineEmails: mexericaRoutineEmailsEnabled(),
@@ -208,6 +216,7 @@ export const config = {
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
+  mexericaAgentExchanges: mexericaAgentExchangesConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),

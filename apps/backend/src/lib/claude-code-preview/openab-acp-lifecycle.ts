@@ -158,6 +158,11 @@ export abstract class OpenAbAcpLifecycle {
     return this.call('_openab/session/state', { sessionId })
   }
 
+  /** Mexerica: once answered, all this session said was received here and the rest waits. */
+  detachSession(sessionId: string, timeoutMs: number): Promise<Record<string, unknown>> {
+    return this.call('_openab/session/detach', { sessionId }, {}, timeoutMs)
+  }
+
   getSessionConfigOptions(
     sessionId: string,
     restore?: Record<string, unknown>,

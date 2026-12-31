@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId, getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { parseUrlContext } from '@/lib/agent/url-context'
@@ -72,7 +73,7 @@ export async function resolveVerifiedTeamId(
   const userId = c.get('userId')
   const membership = await getTeamMembership(userId, candidate)
 
-  return membership ? candidate : undefined
+  return membership ? candidate.toLowerCase() : undefined
 }
 
 export async function assertConversationWritable(

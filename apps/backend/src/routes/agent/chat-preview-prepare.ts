@@ -280,6 +280,7 @@ export async function persistPreviewTurnContext(
         : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
+      activeTurnUserId: args.actorUserId ?? args.userId,
       ...(connections ? { activePackageConnections: connections } : {}),
       ...(personsOwnTurn(
         args,

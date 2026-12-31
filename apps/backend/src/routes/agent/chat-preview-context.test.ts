@@ -74,8 +74,13 @@ test('a scheduler stamp belongs to its trigger turn only', async () => {
   await persistPreviewTurnContext({ ...args, origin: 'trigger' }, 'a')
   await persistPreviewTurnContext(args, 'b')
   expect(written).toEqual([
-    { activeTurnKey: 'a', activeTurnOrigin: 'trigger', activeScheduledTriggerId: 'schedule' },
-    { activeTurnKey: 'b', activeTurnOrigin: 'user' },
+    {
+      activeTurnKey: 'a',
+      activeTurnOrigin: 'trigger',
+      activeTurnUserId: 'u1',
+      activeScheduledTriggerId: 'schedule',
+    },
+    { activeTurnKey: 'b', activeTurnOrigin: 'user', activeTurnUserId: 'u1' },
   ])
 })
 
@@ -112,13 +117,17 @@ beforeEach(() => {
 test('a phone turn stores that it draws the secure input card, and no Desktop-tool capability', async () => {
   await persistPreviewTurnContext({ ...turn(false), secretCardEnabled: true }, 'req-1')
 
-  expect(written).toEqual([{ activeTurnKey: 'req-1', activeTurnOrigin: 'user', secretCard: true }])
+  expect(written).toEqual([
+    { activeTurnKey: 'req-1', activeTurnOrigin: 'user', activeTurnUserId: 'u1', secretCard: true },
+  ])
 })
 
 test('a capable turn stores the Desktop-tool capability', async () => {
   await persistPreviewTurnContext(turn(true), 'req-1')
 
-  expect(written).toEqual([{ activeTurnKey: 'req-1', activeTurnOrigin: 'user', localTools: true }])
+  expect(written).toEqual([
+    { activeTurnKey: 'req-1', activeTurnOrigin: 'user', activeTurnUserId: 'u1', localTools: true },
+  ])
   expect(cleared).toEqual([])
 })
 

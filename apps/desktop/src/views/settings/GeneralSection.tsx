@@ -13,8 +13,8 @@ import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
 import { renderTeamIcon } from '../../mexerica/renderTeamIcon'
 import { ChatPreviewsCard } from '../../mexerica/chat-ui/ChatPreviewsCard'
-import { RecallByokCard } from '../../mexerica/meetings/RecallByokCard'
 import { CHAT_SETTINGS_ENTRY } from '../../mexerica/settings/chat-settings-entry'
+import { MoreOptions } from '../../mexerica/settings/MoreOptions'
 import { TeamNoticeCard } from '../../mexerica/team-notice/TeamNoticeCard'
 import { TeamIconPicker } from '../../mexerica/TeamIconPicker'
 
@@ -22,7 +22,6 @@ import { AllowedEmailDomainCard } from './AllowedEmailDomainCard'
 import { AvatarPicker } from './AvatarPicker'
 import { DangerZone } from './DangerZone'
 import { DataMigrationCard } from './DataMigrationCard'
-import { GoogleOAuthClientCard } from './GoogleOAuthClientCard'
 import { Field, SectionHeader } from './shared'
 import { inputClasses } from './styles'
 import { useAdminName } from './useAdminName'
@@ -223,18 +222,22 @@ export function GeneralSection({
           </form>
 
           <TeamNoticeCard key={`notice:${team.id}`} team={team} />
-          <AllowedEmailDomainCard team={team} userEmail={userEmail} onTeamUpdated={onTeamUpdated} />
-          <GoogleOAuthClientCard key={team.id} team={team} />
-          <RecallByokCard key={`recall:${team.id}`} team={team} />
-          <ChatPreviewsCard
-            key={`previews:${team.id}`}
-            team={team}
-            focusOnOpen={anchor === CHAT_SETTINGS_ENTRY}
-          />
+          <MoreOptions>
+            <AllowedEmailDomainCard
+              team={team}
+              userEmail={userEmail}
+              onTeamUpdated={onTeamUpdated}
+            />
+            <ChatPreviewsCard
+              key={`previews:${team.id}`}
+              team={team}
+              focusOnOpen={anchor === CHAT_SETTINGS_ENTRY}
+            />
 
-          <DataMigrationCard team={team} />
+            <DataMigrationCard team={team} />
 
-          <DangerZone team={team} onTeamRemoved={onTeamRemoved} />
+            <DangerZone team={team} onTeamRemoved={onTeamRemoved} />
+          </MoreOptions>
 
           <ConfirmDialog
             open={replacing !== null}

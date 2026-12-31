@@ -124,9 +124,12 @@ useTurnStartFrame({
     frame.acceptAgentRun(...args)
   },
 })
+const answeredCards: (string | undefined)[] = []
+
 useChatPreviewTurn({
-  runClaudeCodePreviewChatTurn: () => {
+  runClaudeCodePreviewChatTurn: (args) => {
     order.push('prompt')
+    answeredCards.push(args.decisionReplyTo)
 
     return Promise.resolve()
   },
@@ -452,6 +455,33 @@ test('an approval a task sends through the chat route is marked as not its perso
     ['approve-run', true],
     ['approve-person', false],
   ])
+})
+
+test('only its person’s message answers the card it names', async () => {
+  answeredCards.length = 0
+  for (const [id, headers] of [
+    ['card-person', {}],
+    ['card-run', { 'x-test-run': '1' }],
+  ] as const) {
+    state.conversation = { sessionId: id, userId: USER, teamId: 'team-1' }
+    const response = await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id,
+        streamId: `stream-${id}`,
+        teamId: 'team-1',
+        decisionReplyTo: 'card-1',
+        messages: [{ id: `m-${id}`, role: 'user', parts: [{ type: 'text', text: 'yes' }] }],
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    void response.body?.cancel().catch(() => {})
+    await settled(() => order.includes('prompt'))
+    order.length = 0
+  }
+  expect(answeredCards).toEqual(['card-1', undefined])
 })
 
 test('a resolved preview wait hands the owner stream to awaitAdoptedPreviewRun and attaches via Redis', async () => {

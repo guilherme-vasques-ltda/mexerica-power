@@ -119,3 +119,16 @@ test('a hidden window reads less often, but hears lone news as soon', async (t) 
   await list.land()
   list.leave()
 })
+
+test('the push going away has a resting list read at once, not at its next poll', async (t) => {
+  const { client, reads, leave, tick } = await shown(t)
+
+  applyChange(client, { teamId: 't', sessionId: null, connected: true })
+  await tick(600)
+  assert.equal(reads.length, 1)
+  applyChange(client, { teamId: 't', sessionId: null, connected: false })
+  await tick(600)
+  assert.equal(reads.length, 2)
+  leave()
+  client.clear()
+})

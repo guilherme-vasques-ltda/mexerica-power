@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomBytes } from 'node:crypto'
 
 import { MongoServerError, ObjectId as MongoObjectId } from 'mongodb'
@@ -214,6 +215,40 @@ export async function getNuphosUserById(userId: string): Promise<NuphosUser | nu
 }
 
 /**
+ * The `signedInAt` of what a request signs in or approves. Take it before the
+ * check, so that a "sign out everywhere" during the request, or before the
+ * credential is issued, still ends it. A second early because
+ * `sessionsInvalidBefore` counts whole seconds.
+ */
+export const signInTime = () => new Date(Date.now() - 1000)
+
+function signedOutSince(user: NuphosUserDoc, issuedAt: Date): boolean {
+  const issued = Math.floor(issuedAt.getTime() / 1000)
+
+  return (
+    user.sessionsInvalidBefore !== undefined &&
+    (!Number.isFinite(issued) || issued < user.sessionsInvalidBefore)
+  )
+}
+
+/**
+ * The user a sign-in checked at `signedInAt` is for, unless "sign out everywhere"
+ * happened since. A blocked or suspended account passes: `issueSession` tells it why.
+ */
+export async function getNuphosUserForSignIn(
+  userId: string,
+  signedInAt: Date,
+): Promise<NuphosUser | null> {
+  if (!MongoObjectId.isValid(userId)) return null
+  const user = await users().findOne({
+    _id: new MongoObjectId(userId),
+    deletedAt: { $exists: false },
+  })
+
+  return user && !signedOutSince(user, signedInAt) ? mapUser(user) : null
+}
+
+/**
  * The live user behind a credential issued at `issuedAt`, unless "sign out
  * everywhere" (a password reset) happened since, as for session tokens.
  */
@@ -234,14 +269,11 @@ export async function getNuphosUserForCredential(
     { session },
   )
 
-  const issued = Math.floor(issuedAt.getTime() / 1000)
-
   if (
     !user ||
     user.mexericaBlockedAt ||
     isMexericaDisposableEmail(user.email) ||
-    (user.sessionsInvalidBefore !== undefined &&
-      (!Number.isFinite(issued) || issued < user.sessionsInvalidBefore))
+    signedOutSince(user, issuedAt)
   )
     return null
   onAccount?.(user)
