@@ -24,6 +24,7 @@ import {
 } from '../mexerica/compatible-connection.ts'
 import { allowedGoogleCloud } from '../mexerica/antigravity-google-cloud.ts'
 import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
+import { endpointBaseUrl } from '../mexerica/endpoint-base-url.ts'
 import { readProviderSettings, writeProviderSettings } from '../mexerica/provider-settings-file.ts'
 
 import { googleCloudEnv } from './custom-provider-antigravity.ts'
@@ -64,7 +65,6 @@ export const opencodeModel = (provider: CustomProvider, id: string) =>
 
 const MAX_MODELS = 50
 const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
-const ENDPOINT = /^([^/]+\/\/[^/?#]+(?:\/[^/?#]*)*?)\/(?:chat\/completions|responses)\/*$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
 
 export const isAgent = (provider: unknown): provider is CustomProviderAgent =>
@@ -126,7 +126,7 @@ export function parseCustomProvider(
 
   return azure
     ? { baseUrl: url.origin, models: ids, type: 'azure' }
-    : { baseUrl: (baseUrl as string).trim().replace(ENDPOINT, '$1'), models: ids }
+    : { baseUrl: endpointBaseUrl((baseUrl as string).trim()), models: ids }
 }
 
 export const readCustomProviders = (userDir: string) =>
