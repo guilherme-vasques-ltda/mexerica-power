@@ -14,6 +14,7 @@ import type { SlackAgentThreadSummary } from '@/lib/slack/agent-bot'
 import { botPresence, botRuntimes } from '@/lib/agent/bot-presence'
 import { channelFacesFields } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
+import { isSmall } from '@/lib/agent/conversation-changes'
 import { lastMessagesOf } from '@/lib/agent/last-message'
 import { usageHeld } from '@/lib/agent/pending-message-types'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
@@ -238,6 +239,8 @@ export async function serializeConversationList<T extends ListedConversation>(
       ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
       ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
+      // A client may rest its poll only while each row's new activity is pushed to it.
+      activityPushed: isSmall(conversation as Partial<AgentConversation>),
       linkedResources: [
         ...(threadResources.get(conversation.sessionId) ?? []),
         ...((conversation.linkedResources as unknown[] | undefined) ?? []),

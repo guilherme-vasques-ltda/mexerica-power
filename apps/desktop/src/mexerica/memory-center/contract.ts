@@ -31,6 +31,20 @@ export type MemoryModel = {
   efforts: readonly MemoryEffort[]
 }
 export type MemoryModelSelection = { routeId: string; effort: MemoryEffort }
+/** A key the person connected on a computer of theirs that the server reaches. */
+export type MemoryConnection = {
+  runtimeId: string
+  label: string
+  company: string
+  online: boolean
+  models: string[]
+  /** What helps when the choice is automatic, and the model it stands in for. */
+  model: string
+  insteadOf?: string
+  inUse?: boolean
+}
+/** `null` is Local. Nothing saved is automatic. */
+export type MemoryChoice = MemoryModelSelection | { runtimeId: string; model: string } | null
 export type Preferences = {
   revision: number
   paused: boolean
@@ -39,7 +53,8 @@ export type Preferences = {
   captureEnabled?: boolean
   dreamingEnabled?: boolean
   memoryModels?: MemoryModel[]
-  memoryModel?: MemoryModelSelection | null
+  memoryConnections?: MemoryConnection[]
+  memoryModel?: MemoryChoice
   lastDreamingReview?: { day: string; reviewedAt: string; suggestions: number; reviewed: number }
   ignoredSources: string[]
   temporaryTasks: string[]
@@ -58,7 +73,7 @@ export type PreferenceChange = {
   captureEnabled?: boolean
   dreamingEnabled?: boolean
   dreamingTimeZone?: string
-  memoryModel?: MemoryModelSelection | null
+  memoryModel?: MemoryChoice | 'auto'
   ignoreSource?: Toggle
   temporaryTask?: Toggle
 }

@@ -9,6 +9,7 @@ import {
 } from './automation-permissions-data'
 import { BERGA_TEAM_DATA } from './berga-data'
 import { DELIVERABLE_COMMENTS_TEAM_DATA } from './deliverable-comments-data'
+import { DELIVERABLE_CORRECTIONS_TEAM_DATA } from './deliverable-corrections-data'
 import { DELIVERABLE_SHORTCUTS_TEAM_DATA } from './deliverable-shortcuts-data'
 import { DELIVERABLE_VERSIONS_TEAM_DATA } from './deliverable-versions-data'
 import { GATE_READS_TEAM_DATA } from './gate-reads-data'
@@ -35,6 +36,7 @@ const recents = () => db().collection('mexerica_session_recents')
 export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...BERGA_TEAM_DATA,
   DELIVERABLE_COMMENTS_TEAM_DATA,
+  DELIVERABLE_CORRECTIONS_TEAM_DATA,
   DELIVERABLE_SHORTCUTS_TEAM_DATA,
   DELIVERABLE_VERSIONS_TEAM_DATA,
   DELIVERABLES_TEAM_DATA,

@@ -186,7 +186,7 @@ export function reminders(files, read, now = Date.now()) {
 
   if (files.some((file) => IOS_BUILD.test(file))) {
     notes.push(
-      'The iPhone app changed and no pull request check compiles it. Push the branch and run `gh workflow run mexerica-prova-ios.yml --ref <branch>`, which builds it for free.',
+      'The iPhone app changed. The pull request compiles it and runs none of its tests. Push the branch and run `gh workflow run mexerica-prova-ios.yml --ref <branch>` with the tests of what changed; it is free.',
     )
   }
 

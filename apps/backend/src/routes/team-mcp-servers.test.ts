@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -347,25 +348,28 @@ describe('team MCP server routes', () => {
     expect(table('team_mcp_servers')).toHaveLength(20)
   })
 
-  test.each(['nuphos-credentials', 'Nuphos-Tools', 'NUPHOS-CREDENTIALS', 'nuphos-tools_nuphos'])(
-    'rejects the built-in server name %s',
-    async (name) => {
-      const created = await call('POST', '', { ...valid, name })
-      const raw = await bodyOf(created)
+  test.each([
+    'nuphos-credentials',
+    'Nuphos-Tools',
+    'NUPHOS-CREDENTIALS',
+    'nuphos-tools_nuphos',
+    'nuphos-desktop',
+  ])('rejects the built-in server name %s', async (name) => {
+    const created = await call('POST', '', { ...valid, name })
+    const raw = await bodyOf(created)
 
-      expect(created.status).toBe(400)
-      expect(raw).toContain('reserved')
-      expect(raw).not.toContain(SECRET)
-      expect(table('team_mcp_servers')).toHaveLength(0)
+    expect(created.status).toBe(400)
+    expect(raw).toContain('reserved')
+    expect(raw).not.toContain(SECRET)
+    expect(table('team_mcp_servers')).toHaveLength(0)
 
-      const { id } = await create()
-      const renamed = await call('PATCH', `/${id}`, { name })
+    const { id } = await create()
+    const renamed = await call('PATCH', `/${id}`, { name })
 
-      expect(renamed.status).toBe(400)
-      expect(await bodyOf(renamed)).not.toContain(SECRET)
-      expect(stored().name).toBe('Homelab')
-    },
-  )
+    expect(renamed.status).toBe(400)
+    expect(await bodyOf(renamed)).not.toContain(SECRET)
+    expect(stored().name).toBe('Homelab')
+  })
 
   test('a server from another team is invisible', async () => {
     const { id } = await create()

@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { AskedOptionDetail, OptionDetail } from '@/mexerica/option-images/types'
+
 export type SlackReactToolInput = {
   action: 'add' | 'remove'
   // Slack emoji short name without colons, e.g. 'eyes', 'tada', 'white_check_mark'.
@@ -60,7 +63,13 @@ export type ExplicitUserDecision = {
   files?: string[]
 }
 
-export type DecisionQuestion = { question: string; options?: string[]; multiSelect?: boolean }
+export type DecisionQuestion = {
+  question: string
+  options?: string[]
+  multiSelect?: boolean
+  /** Mexerica: more about an option; kept with resolved ids, asked with file names. */
+  optionDetails?: (OptionDetail | AskedOptionDetail)[]
+}
 
 // Slack-specific hooks of a turn; the reply itself is posted by lib/slack/stream-sink.ts.
 export type SlackReplyToolContext = {

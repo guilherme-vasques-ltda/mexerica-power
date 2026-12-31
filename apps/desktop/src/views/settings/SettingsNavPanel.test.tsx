@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
@@ -40,6 +41,7 @@ test('search for atualização opens the updates window without selecting a Sett
     await act(async () => {
       root.render(
         createElement(SettingsNav, {
+          pages: settingsNavGroups('user'),
           groups: settingsNavGroups('user'),
           section: 'account.profile',
           onSelect: (key) => selected.push(key),

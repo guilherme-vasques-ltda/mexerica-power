@@ -3,6 +3,8 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { parseSessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import { tookSessionLast } from '@/lib/claude-code-preview/session-holder'
 
+import { letGo } from './detach'
+
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 /** Shutdown has seconds to spare; a runtime that cannot answer by then is not waited for. */
@@ -19,6 +21,8 @@ export async function sessionsToHandOff(): Promise<TeamSession[]> {
   const sessions = await Promise.all(
     [...sessionsByConversation.values()].map(async (session) => {
       if (session.activeTurn && !session.activeTurn.cancelled) return session
+      // Its turn may have ended since: the computer keeps the answer for whoever comes next.
+      if (letGo(session)) return session
       if (session.autonomousTranscriptOpen) return session
       // Adopted from another replica and not over yet: it may work for long without any output.
       if (session.handoffAdoptionId) return session

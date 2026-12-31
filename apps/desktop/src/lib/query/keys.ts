@@ -18,6 +18,10 @@ export const queryKeys = {
   botTemplates: () => ['bot-templates'] as const,
   pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  agentExchanges: (teamId: string) =>
+    [...queryKeys.team(teamId), accountScoped('agent-exchanges')] as const,
+  agentExchange: (teamId: string, sessionId: string, peerId: string) =>
+    [...queryKeys.agentExchanges(teamId), sessionId, peerId] as const,
   approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
     [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
@@ -118,7 +122,7 @@ export const queryKeys = {
     sessionId: string,
     groupId: string,
     fileId: string,
-    preview?: 'thumbnail',
+    preview?: 'thumbnail' | 'option',
   ) => [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId, preview] as const,
   pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
     [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,

@@ -23,3 +23,12 @@ export function mexericaDeliverableShortcutsConfig() {
     pilot: new Set(optionalList('MEXERICA_DELIVERABLE_SHORTCUTS_PILOT')),
   }
 }
+
+/** Corrections a deliverable still needs, confirmed by a person on one version (MEP-2646). On
+ *  unless set off, with the same kind of pilot list. Off, what was reported stays saved and hidden. */
+export function mexericaDeliverableCorrectionsConfig() {
+  return {
+    enabled: bool('MEXERICA_DELIVERABLE_CORRECTIONS', true),
+    pilot: new Set(optionalList('MEXERICA_DELIVERABLE_CORRECTIONS_PILOT')),
+  }
+}

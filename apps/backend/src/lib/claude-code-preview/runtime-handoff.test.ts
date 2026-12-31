@@ -24,6 +24,7 @@ import {
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
+import { detachRunningTurns } from '@/mexerica/calm-shutdown/detach'
 import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
   HANDOFF_CLAIM_LEASE_MS,
@@ -337,6 +338,9 @@ afterEach(() => {
   sessionsByConversation.clear()
 })
 
+let detach = (): Promise<Record<string, unknown>> =>
+  Promise.reject(new Error('Method not found: _openab/session/detach'))
+
 /** A session this replica holds while no turn of it runs here. */
 function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
   const closed: string[] = []
@@ -351,6 +355,7 @@ function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
     endpoint,
     client: {
       getSessionExecutionState: () => state,
+      detachSession: () => detach(),
       close: () => closed.push(conversationId),
     } as unknown as TeamPreviewClient,
   } as TeamSession)
@@ -793,6 +798,37 @@ test('shutdown hands on a force-paused turn still running here, and closes its c
     ownerUserId: 'owner',
     actorUserId: 'actor',
   })
+})
+
+test('shutdown hands on a turn that ended after its computer began keeping the answer', async () => {
+  // The answer waits on the computer, and only a server that takes the session gets it.
+  detach = () => Promise.resolve({})
+  hold('ended', Promise.resolve({ ...snapshot, state: 'idle', phase: 'idle' }))
+  const session = sessionsByConversation.get('team:ended')!
+
+  session.activeTurn = { cancelled: false }
+  await detachRunningTurns()
+  session.activeTurn = undefined
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:ended'])
+})
+
+test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {
+  const order: string[] = []
+  const closed = hold('working', Promise.resolve({ ...snapshot, state: 'active' }))
+
+  sessionsByConversation.get('team:working')!.autonomousTranscriptOpen = true
+  detach = async () => {
+    await Bun.sleep(5)
+    order.push(`confirmed, ${String(closed.length)} closed`)
+
+    return {}
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(order).toEqual(['confirmed, 0 closed'])
+  expect(closed).toEqual(['working'])
 })
 
 test('shutdown lets go of an idle session too, so a transport it loses later reaches no observer', async () => {

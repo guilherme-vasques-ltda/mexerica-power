@@ -3,6 +3,8 @@ import clsx from 'clsx'
 
 import { t } from '../../../i18n'
 import { useAnswerFiles } from '../../../mexerica/decision-answer-files/useAnswerFiles'
+import { detailOf } from '../../../mexerica/option-images/model'
+import { OptionText } from '../../../mexerica/option-images/OptionText'
 import { RestoredDraft } from '../../../mexerica/question-drafts/RestoredDraft'
 import { Button } from '../../ui/button'
 
@@ -119,7 +121,7 @@ function ClickRow({
                     {at + 1}
                   </span>
                 )}
-                <span className="min-w-0 flex-1 text-left">{option}</span>
+                <OptionText option={option} detail={detailOf(q.optionDetails, option)} />
               </Button>
             ))}
           </div>

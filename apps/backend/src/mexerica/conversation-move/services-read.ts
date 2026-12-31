@@ -23,6 +23,7 @@ import { isLiveConnection } from '../composio-generic-keys'
 import { catalogConnectionKey } from '../connection-policy'
 import { mongoConnectionPolicyStore } from '../connection-policy-store'
 import { calendarPolicyConnections } from '../google-calendar/policy-connections'
+import { mayUseTeamMcp } from '../mcp-admin-only'
 import { queryServerBoundary } from '../mcp-query-profile'
 import { providerAvailable } from '../official-mcp/availability'
 import { connectionView } from '../official-mcp/grants'
@@ -144,13 +145,17 @@ function refusedAtHandoff(row: TeamMcpServer) {
   }
 }
 
-async function teamServers({ teamId }: Owner, source: BotSource): Promise<ConnectionRead[]> {
+async function teamServers(
+  { teamId, userId }: Owner,
+  source: BotSource,
+): Promise<ConnectionRead[]> {
   const ids = (source.credentialAccess?.mcpServerIds ?? []).filter((id) => ObjectId.isValid(id))
 
   if (!ids.length) return []
   const rows = await teamMcpServers()
     .find({ teamId, _id: { $in: ids.map((id) => new ObjectId(id)) } })
     .toArray()
+  const allowed = await mayUseTeamMcp({}, teamId, userId)
 
   return Promise.all(
     rows.map(async (row) => {
@@ -166,7 +171,9 @@ async function teamServers({ teamId }: Owner, source: BotSource): Promise<Connec
           ? { doubtful: true as const }
           : {}),
         classified: boundary.kind === 'query',
-        policy: await policyOf(teamId, source, key),
+        policy: allowed
+          ? await policyOf(teamId, source, key)
+          : { mode: 'none' as const, effects: [], revision: 0 },
         mark: row.updatedAt.toISOString(),
       }
     }),
