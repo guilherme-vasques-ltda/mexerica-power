@@ -25,6 +25,8 @@ g.process = {
   nextTick: (run: () => void) => queueMicrotask(run),
 }
 g.global = globalThis
+// There is no computer behind this page (src/mexerica/computer/here.ts).
+g.mexericaNoComputer = true
 g.Buffer = Buffer
 g.setImmediate = (run: () => void) => setTimeout(run, 0)
 

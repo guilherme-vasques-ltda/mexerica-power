@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
@@ -67,7 +68,7 @@ export function useWorkspaceChatLinks(a: WorkspaceChatLinksArgs) {
 
   const openBrowserLink = useCallback(
     (url: string, beside = false): boolean => {
-      if (!teamId || !/^https?:\/\//i.test(url)) return false
+      if (!hasComputer() || !teamId || !/^https?:\/\//i.test(url)) return false
 
       return openNuphosLinkInNewTab(
         pageLocationForNavigation(

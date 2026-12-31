@@ -15,6 +15,7 @@ import {
 } from '../../components/SidebarNavItem'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { hasComputer } from '../../mexerica/computer/here'
 import { openUpdates, UPDATES_SETTINGS_KEY } from '../../mexerica/desktop-updates/open'
 import { SettingsModeSwitch } from '../../mexerica/settings/SettingsModeSwitch'
 
@@ -56,7 +57,7 @@ export function SettingsNav({
 }) {
   const [query, setQuery] = useState('')
   const searching = Boolean(query.trim())
-  const visible = searching ? filterSettingsNavGroups([updateSearch, ...groups], query) : pages
+  const visible = searching ? filterSettingsNavGroups(hasComputer() ? [updateSearch, ...groups] : groups, query) : pages
   const firstMatch = visible.at(0)?.items.at(0)
   const select = (key: string) =>
     key === UPDATES_SETTINGS_KEY ? openUpdates() : onSelect(key, searching)

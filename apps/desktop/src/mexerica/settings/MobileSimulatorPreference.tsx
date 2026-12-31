@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+import { hasComputer } from '../computer/here'
 import {
   setMobileSimulatorEnabled,
   useMobileSimulatorEnabled,
@@ -16,6 +17,7 @@ export function MobileSimulatorPreference() {
   )
 
   if (
+    !hasComputer() ||
     typeof (window as { api?: Partial<WindowMobileSimulatorApi> }).api?.mobileSimulator !==
     'function'
   )
