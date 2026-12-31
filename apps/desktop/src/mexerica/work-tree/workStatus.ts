@@ -117,14 +117,12 @@ export function workStatusOf(
   }
   // The person stopped it: only its phase says so, since the turn comes back idle.
   if (runtime?.phase === 'cancelled') return 'stopped'
-  if (
-    cut ||
-    conversation.expiredApproval ||
-    ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? '')
-  )
-    return 'unconfirmed'
+  if (cut || conversation.expiredApproval) return 'unconfirmed'
+  const lost = ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? '')
+  const reason = outcome?.result?.stopReason ?? outcome?.stopReason
 
-  return (outcome?.result?.stopReason ?? outcome?.stopReason) === 'end_turn'
-    ? 'done'
-    : 'unconfirmed'
+  if (!lost && reason === 'end_turn') return 'done'
+
+  // The server keeps how the turn ended after the runtime forgot it.
+  return conversation.workExecution?.lastTurn?.ended === 'failed' ? 'failed' : 'unconfirmed'
 }
