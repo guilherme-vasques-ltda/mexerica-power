@@ -1,8 +1,8 @@
-// One HTML screen to one PNG, on this computer's own Chromium: an offscreen window with an
+// One HTML screen to one PNG and its small JPEG copy, on this computer's own Chromium: an offscreen window with an
 // in-memory session, no network, no scripts, no preload. The same walls as `report-pdf.ts`.
 import { randomUUID } from 'node:crypto'
 
-import { BrowserWindow, session } from 'electron'
+import { BrowserWindow, nativeImage, session } from 'electron'
 
 import { distinct, fontWarnings, layoutWarnings, SNAPSHOT_STYLES } from './checks.ts'
 
@@ -12,6 +12,9 @@ import type { DrawnScreen, Screen } from './stream.ts'
 const SCHEME = 'mexerica-screen'
 const TIMEOUT_MS = 30_000
 const MAX_TEXT_NODES = 400
+/** The copy the Agent looks at: enough to see what sits on what, small in the answer. */
+const PREVIEW_SIDE = 720
+const PREVIEW_QUALITY = 80
 const policy = [
   "default-src 'none'",
   "style-src 'unsafe-inline'",
@@ -76,6 +79,14 @@ function textNodes(node: Node, found: { nodeId: number; text: string }[] = []) {
   return found
 }
 
+function previewOf(png: Buffer) {
+  const image = nativeImage.createFromBuffer(png)
+  const { width, height } = image.getSize()
+  const side = width >= height ? { width: PREVIEW_SIDE } : { height: PREVIEW_SIDE }
+
+  return image.resize({ ...side, quality: 'good' }).toJPEG(PREVIEW_QUALITY)
+}
+
 async function capture(page: Electron.WebContents, screen: Screen): Promise<DrawnScreen> {
   page.debugger.attach('1.3')
   const send = <T>(method: string, params?: object) =>
@@ -107,8 +118,11 @@ async function capture(page: Electron.WebContents, screen: Screen): Promise<Draw
     computedStyles: SNAPSHOT_STYLES,
   })
 
+  const png = Buffer.from(data, 'base64')
+
   return {
-    png: Buffer.from(data, 'base64'),
+    png,
+    preview: previewOf(png),
     warnings: distinct([...layoutWarnings(snapshot, screen), ...fontWarnings(used)]),
   }
 }

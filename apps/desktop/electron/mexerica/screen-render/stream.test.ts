@@ -6,6 +6,7 @@ import { ScreenRenderStream, withScreenRender } from './stream.ts'
 import type { Draw } from './stream.ts'
 
 const png = Buffer.from('png')
+const preview = Buffer.from('jpeg')
 const request = { t: 'render', html: '<p>oi</p>', width: 1080, height: 1350 }
 
 function ask(draw: Draw, message: unknown = request) {
@@ -17,10 +18,15 @@ function ask(draw: Draw, message: unknown = request) {
   })
 }
 
-const drawn: Draw = () => Promise.resolve({ png, warnings: [] })
+const drawn: Draw = () => Promise.resolve({ png, preview, warnings: [] })
 
 test('one screen in, its PNG and warnings out', async () => {
-  assert.deepEqual(await ask(drawn), { t: 'result', png: png.toString('base64'), warnings: [] })
+  assert.deepEqual(await ask(drawn), {
+    t: 'result',
+    png: png.toString('base64'),
+    preview: preview.toString('base64'),
+    warnings: [],
+  })
 })
 
 test('only the offered sizes are drawn', async () => {
@@ -31,7 +37,8 @@ test('only the offered sizes are drawn', async () => {
 })
 
 test('a PNG past the frame, a timeout and a crash are told apart', async () => {
-  const big: Draw = () => Promise.resolve({ png: Buffer.alloc(6 * 1024 * 1024), warnings: [] })
+  const big: Draw = () =>
+    Promise.resolve({ png: Buffer.alloc(6 * 1024 * 1024), preview, warnings: [] })
 
   assert.equal((await ask(big)).error, 'too_large')
   assert.equal((await ask(() => Promise.reject(new Error('timeout')))).error, 'timeout')
@@ -46,7 +53,7 @@ test('a third screen at once is refused', async () => {
   const slow: Draw = async () => {
     await held
 
-    return { png, warnings: [] }
+    return { png, preview, warnings: [] }
   }
   const first = ask(slow)
   const second = ask(slow)

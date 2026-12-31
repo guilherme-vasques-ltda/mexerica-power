@@ -21,6 +21,12 @@ const answer = z.union([
   z.object({
     t: z.literal('result'),
     png: z.string().min(1),
+    /** The small JPEG the Agent looks at; an app one version behind sends none. */
+    preview: z
+      .string()
+      .min(1)
+      .max(1024 * 1024)
+      .optional(),
     warnings: z.array(warning).max(50),
   }),
   z.object({
@@ -31,7 +37,7 @@ const answer = z.union([
 
 export type DrawWarning = z.infer<typeof warning>
 export type DrawAnswer =
-  | { png: Buffer; warnings: DrawWarning[] }
+  | { png: Buffer; preview?: string; warnings: DrawWarning[] }
   | { error: 'offline' | 'too_large' | 'timeout' | 'failed' }
 
 export type DrawPlace = { teamId: string; userId: string; deviceId: string }
@@ -102,7 +108,11 @@ export function drawOnDevice(
         return finish({ error: 'failed' })
       }
       if ('png' in parsed)
-        return finish({ png: Buffer.from(parsed.png, 'base64'), warnings: parsed.warnings })
+        return finish({
+          png: Buffer.from(parsed.png, 'base64'),
+          preview: parsed.preview,
+          warnings: parsed.warnings,
+        })
       finish({
         error: parsed.error === 'too_large' || parsed.error === 'timeout' ? parsed.error : 'failed',
       })

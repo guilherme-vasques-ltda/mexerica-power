@@ -17,7 +17,7 @@ import type { Kept } from './deliver'
 import type { DrawAnswer, ScreenSize } from './device'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
-import type { ToolHandler } from '@/lib/mcp/protocol'
+import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const SIZES = {
   '1080x1350': { width: 1080, height: 1350 },
@@ -49,7 +49,7 @@ export const SCREEN_DEFINITIONS = [
   {
     name: 'desenhar_telas',
     description:
-      "Turn HTML screens into PNGs on the person's computer, one item per screen (1 to 20). Each screen is a whole page of exactly the chosen size, with inline CSS and no scripts or network. Fonts already there: Nunito, Fraunces, Anton, 'Archivo Black'; any other text falls back to a computer font and is reported. A photo or logo goes as src=\"foto:<id>\" or url(foto:<id>), with an id from listar_fotos. Returns each image as Markdown to paste in your reply, and warnings naming the screen. It publishes nothing.",
+      "Turn HTML screens into PNGs on the person's computer, one item per screen (1 to 20). Each screen is a whole page of exactly the chosen size, with inline CSS and no scripts or network. Fonts already there: Nunito, Fraunces, Anton, 'Archivo Black'; any other text falls back to a computer font and is reported. A photo or logo goes as src=\"foto:<id>\" or url(foto:<id>), with an id from listar_fotos. Returns each image as Markdown to paste in your reply, warnings naming the screen, and after the text a small copy of each drawn screen, in order, for you to look at before answering. It publishes nothing.",
     inputSchema: toolInputJsonSchema(input),
   },
   {
@@ -123,6 +123,21 @@ async function onAnyHost(
 const describeFailure = ({ tela, motivo }: { tela: number; motivo: string }) =>
   `tela ${String(tela)}: ${motivo}`
 
+/**
+ * The text, then each drawn screen to look at. Without `structuredContent`: an AI that is given it
+ * reads it instead of the content, and the pictures would be lost.
+ */
+function withPictures(result: ToolResult, pictures: string[]): ToolResult {
+  if (!pictures.length) return result
+
+  return {
+    content: [
+      ...result.content,
+      ...pictures.map((data) => ({ type: 'image' as const, data, mimeType: 'image/jpeg' })),
+    ],
+  }
+}
+
 async function draw(ctx: PreviewToolContext, args: Record<string, unknown>, deps: ScreenDeps) {
   const parsed = input.safeParse(args)
 
@@ -144,6 +159,7 @@ async function draw(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   const telas: Record<string, unknown>[] = []
   const falharam: { tela: number; motivo: string }[] = []
   let kept: Kept = 'saved'
+  const previews: string[] = []
 
   for (const [at, html] of parsed.data.telas.entries()) {
     const tela = at + 1
@@ -177,6 +193,7 @@ async function draw(ctx: PreviewToolContext, args: Record<string, unknown>, deps
         grupo,
         avisos: [...screen.warnings, ...result.warnings],
       })
+      if (result.preview) previews.push(result.preview)
     } catch (error) {
       logError('mexerica.screen_render.failed', error, { session_id: ctx.sessionId })
       fail('não deu para entregar esta tela')
@@ -184,7 +201,10 @@ async function draw(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   }
   if (!telas.length) return toolError(`nenhuma_tela: ${falharam.map(describeFailure).join('; ')}`)
 
-  return toolResult({ telas, falharam, arquivos: KEPT[kept], instrucao: NEXT })
+  return withPictures(
+    toolResult({ telas, falharam, arquivos: KEPT[kept], instrucao: NEXT }),
+    previews,
+  )
 }
 
 async function list(ctx: PreviewToolContext, deps: ScreenDeps) {

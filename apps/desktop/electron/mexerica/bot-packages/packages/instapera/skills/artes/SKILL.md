@@ -19,11 +19,13 @@ description: Use para transformar as telas de um carrossel ou uma capa em imagen
 - Sem emoji na arte: ele muda de um computador para outro.
 - Margem de pelo menos 80 px; título grande (90 px ou mais) e apoio de 40 px ou mais, com bom contraste.
 - Repita o mesmo esquema nas telas para parecerem uma série.
+- Destaque (círculo, seta, sublinhado) sempre em cima do objeto de que o título fala, nunca em espaço vazio. Em desenho feito em SVG, ponha o destaque no mesmo `<svg>` do objeto e posicione pelo mesmo sistema de coordenadas.
+- Cada forma mostra algo do texto (a barra pela metade mostra a metade; o tecido contra a luz mostra o tecido) ou sai. Na dúvida, só letra bem composta.
 
 ## Desenhar
 
 1. Chame `desenhar_telas` uma vez com `tamanho` e todas as telas. Carrossel 1080x1350; Reel e story 1080x1920; quadrado 1080x1080; capa de vídeo 1280x720.
-2. Leia os avisos: texto fora da tela, cortado, letra do computador. Corrija o HTML e desenhe de novo, uma vez. O que ainda sobrar, diga com o número da tela.
+2. Olhe cada imagem pronta, que volta junto da resposta da ferramenta, e leia os avisos. Confira que o destaque está em cima do objeto de que o título fala, que nenhuma forma ficou sem função e que nada ficou solto, sobreposto ou cortado, além de texto fora da tela e letra do computador. Corrija o HTML e desenhe de novo, uma vez. O que ainda sobrar, diga com o número da tela. Se a sua IA não enxerga imagem, ou nenhuma veio, diga "não consegui ver a arte pronta; olhe antes de postar". Nunca diga que viu o que não viu.
 3. Cole na resposta as linhas de imagem, no máximo 8 por resposta.
 4. Se alguma tela falhar, entregue as prontas e diga qual faltou e por quê.
 5. Repita o que a ferramenta disser sobre os arquivos: quando nada foi guardado, a pessoa precisa baixar as imagens em 24 horas.

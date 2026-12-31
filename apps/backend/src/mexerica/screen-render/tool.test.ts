@@ -61,6 +61,24 @@ describe('desenhar_telas', () => {
     )
   })
 
+  test('shows the Agent each drawn screen after the same text', async () => {
+    let call = 0
+    const answer = await screenHandlers(
+      ctx,
+      deps({ draw: () => Promise.resolve({ ...drawn, preview: `jpeg-${String(++call)}` }) }),
+    ).desenhar_telas!(screens(2))
+    const plain = await screenHandlers(ctx, deps()).desenhar_telas!(screens(2))
+
+    expect(answer.content.slice(1)).toEqual([
+      { type: 'image', data: 'jpeg-1', mimeType: 'image/jpeg' },
+      { type: 'image', data: 'jpeg-2', mimeType: 'image/jpeg' },
+    ])
+    expect(answer.content[0]).toEqual(plain.content[0]!)
+    expect(answer.structuredContent).toBeUndefined()
+    // A computer whose app sends no copy still answers.
+    expect(plain.content).toHaveLength(1)
+  })
+
   test('refuses anyone but the owner in their own conversation', async () => {
     for (const changes of [
       { turn: () => Promise.resolve(false) },

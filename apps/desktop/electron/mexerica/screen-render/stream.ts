@@ -5,7 +5,7 @@ import type { LocalRuntimeTunnelStatus } from '../../main/local-runtime/tunnel-p
 import type { ScreenWarning } from './checks.ts'
 
 export type Screen = { html: string; width: number; height: number }
-export type DrawnScreen = { png: Buffer; warnings: ScreenWarning[] }
+export type DrawnScreen = { png: Buffer; preview: Buffer; warnings: ScreenWarning[] }
 export type Draw = (screen: Screen) => Promise<DrawnScreen>
 
 /** The sizes the tool offers, the only ones drawn. */
@@ -57,10 +57,14 @@ export class ScreenRenderStream extends LocalStream {
     drawing++
     void this.draw(screen)
       .then(
-        ({ png, warnings }) =>
+        ({ png, preview, warnings }) =>
           png.length > MAX_PNG
             ? this.answer({ error: 'too_large' })
-            : this.answer({ png: png.toString('base64'), warnings }),
+            : this.answer({
+                png: png.toString('base64'),
+                preview: preview.toString('base64'),
+                warnings,
+              }),
         (error: unknown) =>
           this.answer({
             error: error instanceof Error && error.message === 'timeout' ? 'timeout' : 'failed',
