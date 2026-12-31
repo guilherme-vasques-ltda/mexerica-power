@@ -11,10 +11,12 @@ import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
 import { registerSelection, wikiCapabilities } from './selection'
+import { linearEnabled } from '../linear/availability'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
 import { createConfirmationFollowRoutes } from '../workflows/confirmation/follow-routes'
+import { createIssueRoutes } from '../project-issues/routes'
 import { createWorkflowRoutes } from '../workflows/routes'
 
 import { createAreaRoutes } from './area-routes'
@@ -45,6 +47,7 @@ import {
 import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
 
+import type { LinearDeps } from '../linear/connections'
 import type { OwnsThread } from './area-refs'
 import type { ProjectActor, ProjectDeps } from './service'
 import type { TeamAuthVariables } from './route-env'
@@ -95,6 +98,8 @@ export function createProjectRoutes(
     workflows?: () => boolean
     drive?: () => boolean
     owns?: OwnsThread
+    linear?: LinearDeps
+    issues?: () => boolean
   } = {},
 ) {
   const live = { ...liveDeps, ...deps }
@@ -154,6 +159,7 @@ export function createProjectRoutes(
         driveOn(),
         config.mexericaDeliverableApprovals,
         config.projectDecisionWrites,
+        (deps.issues ?? linearEnabled)(),
       ),
       ...(deliverablesOn() && deliverableShortcutsOn(actor(c).teamId)
         ? { deliverableShortcuts: 1 }
@@ -276,6 +282,7 @@ export function createProjectRoutes(
   )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
+  app.route('/', createIssueRoutes(live, deps.linear))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
   app.route('/', createConfirmationFollowRoutes(live.now, workflowsOn))
   app.route('/', projectCrudRoutes(live, actor))

@@ -1,6 +1,8 @@
 // Where the person is inside a project (MEP-1974), read from the address under Projects:
 // <project> is its Bot's chat, <project>/work its Trabalhos, <project>/work/<conversation> one of
 // them, <project>/context[/wiki|/rules[/<rule>]] its context, and <project>/groups the groups page.
+import type { ProjectVisibility } from '../../projects/contract.ts'
+
 export type ContextTab = 'overview' | 'wiki' | 'rules'
 
 export type ProjectPlace =
@@ -34,6 +36,17 @@ export function projectPlaceFilter(projectId: string, place: ProjectPlace): stri
 }
 
 export const projectGroupsFilter = (projectId: string) => `${projectId}/groups`
+
+/** Only a private project opens on its Bot, for the person who made it. */
+export function ownsProjectBot(
+  project: { visibility: ProjectVisibility; createdBy: string },
+  userId: string | undefined,
+  hasBot: boolean,
+) {
+  return (
+    hasBot && Boolean(userId) && project.visibility === 'private' && project.createdBy === userId
+  )
+}
 
 /**
  * The place, once its Trabalho is known to be this project's. An address kept from before, or from
