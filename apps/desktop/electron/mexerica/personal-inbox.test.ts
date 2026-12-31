@@ -6,6 +6,11 @@ import { buildAtlasError } from '../atlas/error.ts'
 let answer: () => Promise<unknown> = async () => ({})
 const sent: unknown[][] = []
 
+const opened: unknown[] = []
+
+mock.module('../main/open-external.ts', {
+  namedExports: { openExternal: async (url: unknown) => void opened.push(url) },
+})
 mock.module('../account-request.ts', {
   namedExports: { signedIn: async () => ({ signal: new AbortController().signal }) },
 })
@@ -57,6 +62,18 @@ test('only the sign-in this app started is finished, once', async () => {
     error: 'personal_inbox_not_found',
   })
   assert.equal(sent.length, 1)
+})
+
+test('signing in again tells the server the account and that writing was asked for', async () => {
+  answer = async () => ({ authorizeUrl: 'https://slack.com/oauth/v2/authorize' })
+  sent.length = 0
+  opened.length = 0
+  await inbox.personalInboxChannels['mexerica:personalInboxStart'](null, 'team', 'slack', {
+    accountId: 'a1',
+    write: true,
+  })
+  assert.partialDeepStrictEqual(sent[0]![2], { source: 'slack', accountId: 'a1', write: true })
+  assert.deepEqual(opened, ['https://slack.com/oauth/v2/authorize'])
 })
 
 test('a reply says why it was not taken, and no answer is not a refusal', async () => {

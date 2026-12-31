@@ -11,6 +11,7 @@ import {
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
+import { openExternal } from '../main/open-external.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
 
@@ -136,6 +137,12 @@ async function replied(request: Promise<unknown>): Promise<InboxReplyOutcome> {
 }
 
 export const personalInboxChannels = {
+  'mexerica:personalInboxStart': (
+    _e: unknown,
+    teamId: string,
+    source: InboxSource,
+    again?: InboxSignInAgain,
+  ) => startPersonalInbox(teamId, source, again).then(openExternal),
   'mexerica:personalInboxReply': (
     _e: unknown,
     teamId: string,
