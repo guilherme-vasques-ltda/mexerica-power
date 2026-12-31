@@ -82,7 +82,9 @@ async function rig(holdMs = 5) {
     allowed = false
   }
 
-  return { ...session, mac, begin, ask, off }
+  const stop = (at: number) => request({ owner, teamId, op: 'steps-stop', at })
+
+  return { ...session, mac, begin, ask, off, stop }
 }
 
 /** Runs `then` once, the moment the step of this number is told as over. */
@@ -328,4 +330,96 @@ test('after Continue the rest runs and sends even when nobody asks again', async
   assert.equal(await work.resume(), true)
   await until(() => mac.sent.length > 0)
   assert.deepEqual(mac.sent, SENT)
+})
+
+for (const [over, field] of [
+  [2, 'the first field'],
+  [3, 'the last field'],
+] as const)
+  test(`another record opened in the same tab during a pause after ${field} is not sent`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+    const window = mac.windows.Safari!
+
+    window.tab = '100:0/helper:1:1'
+    const paused = after(steps, over, () => work.pause())
+    const id = begin()
+
+    await until(paused)
+    window.tab = '100:0/helper:1:2'
+    window.controls[0]!.value = 'Zeca'
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'failed')
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('another record opened in the same tab during a pause in the countdown is not sent', async () => {
+  const { begin, ask, work, mac, hold } = await rig(400)
+  const window = mac.windows.Safari!
+
+  window.tab = '100:0/helper:1:1'
+  const id = begin()
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  window.tab = '100:0/helper:1:2'
+  window.controls[0]!.value = 'Zeca'
+  assert.equal(await work.resume(), true)
+  assert.equal((await ask(id))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('Esc in the countdown is told as cancelled at once, not as a pause', async () => {
+  const { begin, ask, controller, mac, hold } = await rig(400)
+  const id = begin()
+
+  await until(() => hold.current() !== null)
+  const { sessionId, generation } = controller.grant()!
+
+  controller.handleGuardEvent({
+    type: 'escape',
+    sessionId,
+    generation,
+    timestamp: 1,
+    source: 'eventTap',
+  })
+  const began = performance.now()
+  const report = await ask(id)
+
+  assert.ok(performance.now() - began < 1000)
+  assert.equal(report?.status, 'cancelled')
+  assert.deepEqual(statuses(report), ['done', 'done', 'done', 'cancelled'])
+  assert.equal(report?.screen, null)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work that ended before the pause is told as over, with no screen', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+  const id = begin()
+
+  await steps.wait(id, 20_000)
+  work.pause()
+  const began = performance.now()
+  const report = await ask(id)
+
+  assert.ok(performance.now() - began < 1000)
+  assert.equal(report?.status, 'done')
+  assert.equal(report?.screen, null)
+  assert.deepEqual(report?.left, [])
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('work a new message dropped while paused stays dropped after Continue', async () => {
+  const { controller, steps, work, hold, mac, stop } = await rig(400)
+
+  steps.start(controller.grant()!, turn, 'asked-before', readWorkSteps(form)!, 10)
+  await until(() => hold.current() !== null)
+  work.pause()
+  await stop(20)
+  assert.equal(await work.resume(), true)
+  await new Promise((resolve) => setTimeout(resolve, 5000))
+
+  assert.deepEqual(mac.sent, [])
 })

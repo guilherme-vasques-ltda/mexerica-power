@@ -207,7 +207,8 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
-      if (otherTab(place.tab, sight.tab, place.exact)) return 'changed'
+      // While it was paused the person may have opened another record in the same tab.
+      if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'

@@ -60,11 +60,16 @@ export async function afterHeld(
   return usable(grant) && 'paused'
 }
 
-/** While paused only what already happened is told: no screen, and nothing to go on with. */
-export function heldReport({ resumed: _resumed, ...report }: WorkReport): WorkReport {
-  const status = report.status === 'stopped' ? 'stopped' : 'paused'
+/** Whether how it ended is all there is to tell. What failed or is in doubt waits for the screen. */
+export const isOver = ({ status }: WorkReport) =>
+  status === 'done' || status === 'cancelled' || status === 'stopped'
 
-  return { ...report, status, screen: null, left: [] }
+/**
+ * While paused only what already happened is told: no screen, and nothing to go on with. Work that
+ * is over, as after Esc in the countdown, says how it ended: nothing of it comes with Continue.
+ */
+export function heldReport({ resumed: _resumed, ...report }: WorkReport): WorkReport {
+  return { ...report, status: isOver(report) ? report.status : 'paused', screen: null, left: [] }
 }
 
 /** A lost connection is not a pause: the work goes on by itself. */

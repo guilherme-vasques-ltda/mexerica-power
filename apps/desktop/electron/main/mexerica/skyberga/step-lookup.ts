@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { id } from '../../../../../../packages/skyberga/src/schema.ts'
 import { pauseFor } from './step-evidence.ts'
-import { heldReport } from './step-held.ts'
+import { heldReport, isOver } from './step-held.ts'
 
 import type { WorkReport } from './step-left.ts'
 import type { RecordOfWork } from './step-result.ts'
@@ -57,9 +57,8 @@ export function workLookup<T extends Work>(
       if (!current || current.lookupClosed || (scoped && current.turnId !== turnId)) return null
       await settle(current, until - performance.now())
 
-      // Work a correction dropped has nothing left to wait for Continue for.
-      const over = report(current).status === 'stopped'
-      const seen = await recheck(over ? 0 : until - performance.now())
+      // Work that is done, cancelled or dropped by a correction has nothing to wait for Continue for.
+      const seen = await recheck(isOver(report(current)) ? 0 : until - performance.now())
 
       if (!seen || current !== getWork() || current.lookupClosed) return null
 
