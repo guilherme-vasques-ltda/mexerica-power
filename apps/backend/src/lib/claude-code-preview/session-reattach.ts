@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
-import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { parseLocalRuntimeUrl, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
@@ -18,6 +17,7 @@ import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-sess
 import { markBackgroundWorkLost } from './background-work'
 import { publishLostSessionHandoff } from './runtime-handoff-store'
 import { forgetRuntimeState, holdRuntimeState } from './runtime-state-store'
+import { storedRuntime } from './session-context'
 import { claimSession, holdSession } from './session-holder'
 import { releaseSession } from './session-release'
 import { closeAutonomousTranscript, RUNTIME_CWD, sessionWorking } from './team-openab-runtime'
@@ -145,7 +145,7 @@ export async function resumeSessionOn(
       RUNTIME_CWD,
       session.mcpServers,
       session.systemPrompt,
-      session.runtime,
+      await storedRuntime(session),
       getSessionResumeFence(session),
     )
   } catch (error) {
