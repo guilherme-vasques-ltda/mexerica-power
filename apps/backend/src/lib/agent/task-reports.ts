@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
+import { wakeTasks } from '@/mexerica/project-issues/sync-wake'
 
 import { getConversationBySessionId } from './db'
 import { agentConversations } from './db/shared'
@@ -83,8 +84,10 @@ async function recordSessionReport(
     },
   )
 
-  if (recorded.matchedCount) queueWebhookEvents(sessionId, 'task.reported')
-  else {
+  if (recorded.matchedCount) {
+    queueWebhookEvents(sessionId, 'task.reported')
+    await wakeTasks([sessionId])
+  } else {
     const latest = await agentConversations().findOne(
       { sessionId, userId, teamId },
       { projection: { taskReport: 1 } },
@@ -172,6 +175,7 @@ export async function reportTask(
     },
   )
   queueWebhookEvents(sessionId, 'task.reported')
+  await wakeTasks([sessionId])
   if (!saved.deliveredAt && !saved.droppedAt) {
     await taskReports().updateOne({ _id: id }, { $unset: { deliveryError: '' } })
     try {

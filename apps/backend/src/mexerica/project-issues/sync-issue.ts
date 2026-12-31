@@ -1,4 +1,6 @@
 // The issue a Task follows: the one it already carries, or a new one.
+import { agentConversations } from '@/lib/agent/db'
+
 import { once, refused } from './once'
 import { teamsOfProject } from './meta'
 import { CREATE_ISSUE_MUTATION, ISSUE_QUERY, TEAM_NAME_QUERY } from './queries'
@@ -7,7 +9,7 @@ import { withSession } from './session'
 import { authorize, SyncStop } from './sync-gate'
 import { syncText } from './sync-copy'
 import { taskLinks } from './sync-store'
-import { issueOfRow, titledByMessage } from './sync-trabalho'
+import { issueOfRow, titledByMessage, trabalhoFilter } from './sync-trabalho'
 import { syncId } from './sync-write'
 
 import type { Ready } from './sync-gate'
@@ -25,6 +27,17 @@ export const TITLE_WAIT_MS = 10 * 60_000
 /** Automations open Tasks by themselves; an issue for each run would flood Linear. */
 const automated = ({ row }: Ready) =>
   Boolean(row.webhookDispatched) || 'trigger' in (row.metadata ?? {})
+
+/** A Task another Task delegated: one request must not become several issues. */
+async function delegated({ teamId, parentSessionId }: Ready['row']) {
+  if (!parentSessionId) return false
+  const parent = await agentConversations().findOne(
+    { ...trabalhoFilter, teamId, sessionId: parentSessionId },
+    { projection: { _id: 1 } },
+  )
+
+  return parent !== null
+}
 
 /** The only team a new issue can go to, or null when a person has to choose. */
 async function onlyTeam(session: LinearSession, scope: IssueScope) {
@@ -91,24 +104,28 @@ type Wanted = {
   fetch?: LinearFetch
 }
 
+/** No wait of its own: the next look follows how active the Task is. */
+const IDLE = null
+
 /** The issue id to follow, or null with how long to wait before looking again. */
 export async function issueFor({ task, ready, language, now, fetch }: Wanted) {
-  const none = (wait: number) => ({ issueId: null, wait })
+  const none = (wait: number | null) => ({ issueId: null, wait })
 
-  if (task.issueId) return { issueId: task.issueId, wait: 0 }
-  if (task.unlinked) return none(60 * 60_000)
+  if (task.issueId) return { issueId: task.issueId, wait: IDLE }
+  if (task.unlinked) return none(IDLE)
   const { row, link, consentAt } = ready
   const carried = issueOfRow(row, link.orgId)
 
   if (carried) {
     await save(task, { issueId: carried, origin: 'issue' })
 
-    return { issueId: carried, wait: 0 }
+    return { issueId: carried, wait: IDLE }
   }
   const older =
     row.createdAt <= consentAt || (link.createSince && row.createdAt <= link.createSince)
 
-  if (!link.sync.createIssue || older || automated(ready)) return none(60_000)
+  if (!link.sync.createIssue || older || automated(ready) || (await delegated(row)))
+    return none(IDLE)
   const waiting = titledByMessage(row) || !row.title.trim()
 
   if (waiting && now.getTime() - row.createdAt.getTime() < TITLE_WAIT_MS) return none(60_000)
@@ -117,5 +134,5 @@ export async function issueFor({ task, ready, language, now, fetch }: Wanted) {
 
   await save(task, issueId ? { issueId, choose: false } : { choose: true })
 
-  return issueId ? { issueId, wait: 0 } : none(60 * 60_000)
+  return issueId ? { issueId, wait: IDLE } : none(60 * 60_000)
 }

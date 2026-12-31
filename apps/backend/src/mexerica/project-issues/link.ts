@@ -10,6 +10,7 @@ import { ORGANIZATION_QUERY, PROJECT_NAME_QUERY, TEAM_NAME_QUERY } from './queri
 import { issueNotFound, withSession } from './session'
 import { findIssueLink, prepareIssueLinks, projectIssueLinks } from './store'
 import { consentFor, saveConsent } from './sync-store'
+import { makeDue } from './sync-wake'
 import { viewerAccount } from './viewer'
 
 import type { LinkInput } from './input'
@@ -174,4 +175,5 @@ export async function saveSync(place: LinkPlace, sync: IssueSync, expectedRevisi
   })
 
   if (saved.matchedCount === 0) throw changed()
+  await makeDue({ teamId: place.teamId, projectId: place.projectId })
 }

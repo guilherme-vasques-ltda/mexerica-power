@@ -44,8 +44,10 @@ export function nextState(
 ): State | null {
   const target = targetOf(team, stage)
 
-  // A person who took the issue back is not fought.
-  if (!target || finished(current.type) || (seen && before(current, seen))) return null
+  // A person who took the issue back is not fought, except by a merge: that is new.
+  const takenBack = stage !== 'merge' && seen && before(current, seen)
+
+  if (!target || finished(current.type) || takenBack) return null
 
   return before(current, target) ? target : null
 }

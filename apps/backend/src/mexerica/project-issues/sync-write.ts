@@ -1,4 +1,5 @@
 // One write to an issue: the checks, a fresh read of the issue, then the change.
+import { LinearApiError } from '../linear/api'
 import { operationClientId } from '../linear/links'
 
 import { COMMENT_QUERY, CREATE_COMMENT_MUTATION } from './comment-queries'
@@ -90,11 +91,14 @@ export function moveIssue(target: Target, stage: Stage) {
 
 export function attachPull(target: Target, key: string, url: string) {
   return withIssue(target, 'edit', async ({ session }) => {
-    await session.send(ATTACH_URL_MUTATION, {
-      issueId: target.issueId,
-      url,
-      id: syncId(target.task, key, target.issueId),
-    })
+    const id = syncId(target.task, key, target.issueId)
+
+    await session
+      .send(ATTACH_URL_MUTATION, { issueId: target.issueId, url, id })
+      .catch((error: unknown) => {
+        // Made before, and its answer or our record of it was lost.
+        if (!(error instanceof LinearApiError && error.alreadyExists)) throw error
+      })
   })
 }
 

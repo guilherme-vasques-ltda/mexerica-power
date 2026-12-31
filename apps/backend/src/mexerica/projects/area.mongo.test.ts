@@ -249,7 +249,6 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
       projectRules: 1,
       projectRuleExpiry: 1,
       projectRuleReceipt: 1,
-      projectIssues: 1,
     })
   })
 

@@ -39,6 +39,10 @@ export type TaskLink = {
   seen?: StateSeen | null
   lease?: { holder: string; until: Date } | null
   nextAttemptAt: Date
+  /** When an event last asked for this one. */
+  wokenAt?: Date
+  /** Since when it is waiting for work to land, to look less and less often. */
+  waitingSince?: Date | null
   attempts: number
   failingSince?: Date | null
   gaveUp?: boolean

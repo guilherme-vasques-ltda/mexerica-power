@@ -5,12 +5,15 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
+import { routeResourceWebhook } from '@/lib/agent/resource-webhook'
 import { teams, users } from '@/lib/identity/shared'
 import { linearKeys } from '../linear/store'
 import { PROJECT_ISSUE_TASKS_TEAM_DATA } from '../team-data/project-issues-data'
 
 import { ana, bia, issueHarness, team } from './project-issues.harness.fixture'
 import { issueConsents, removeProjectSync, taskLinks } from './sync-store'
+import { passDelay } from './sync-sweeper'
+import { wakeTasks } from './sync-wake'
 import { pull, syncHarness } from './sync.harness.fixture'
 
 const h = issueHarness()
@@ -364,6 +367,178 @@ describe('failures', () => {
   })
 })
 
+describe('what keeps an issue from closing', () => {
+  test('a merge closes an issue a person had taken back to an earlier state', async () => {
+    const { sessionId } = await started({ linkedResources: [pull(1, 'open')] })
+
+    await s.sweep()
+    expect(s.made()!.stateId).toBe('st-review')
+    s.made()!.stateId = 'st-doing'
+    await s.change(sessionId, { linkedResources: [pull(1, 'merged')] })
+    s.landed.add('github/1/2/1')
+    await s.tick()
+    expect(s.made()!.stateId).toBe('st-done')
+  })
+
+  test('a pull request closed without merging does not count once another merged', async () => {
+    const issue = h.linear().issues[1]
+    const { project } = await started(carrying(issue.id, pull(1, 'closed'), pull(2, 'merged')))
+
+    await s.addTask(project._id, ana, carrying(issue.id, pull(3, 'closed')))
+    s.landed.add('github/1/2/2')
+    await s.sweep()
+    await s.tick()
+    expect(issue.stateId).toBe('st-done')
+    expect(comments()).toHaveLength(0)
+  })
+
+  test('when every pull request was closed unmerged nothing is said or moved to done', async () => {
+    await started({ linkedResources: [pull(1, 'closed')] })
+
+    await s.sweep()
+    await s.tick()
+    expect(s.made()!.stateId).toBe('st-review')
+    expect(comments()).toHaveLength(0)
+  })
+
+  test('an attachment Linear already has is done, not a failure', async () => {
+    const { sessionId } = await started({ linkedResources: [pull(1, 'open')] })
+
+    h.linear().faults.attachExists = true
+    await s.sweep()
+    expect(s.made()!.stateId).toBe('st-review')
+    expect((await s.ledger(sessionId))!.facts.map((fact) => fact.key)).toContain('pr:github/1/2/1')
+  })
+})
+
+describe('how often a ledger is looked at', () => {
+  const MINUTE = 60_000
+
+  test('a settled one rests a minute while active and an hour after', async () => {
+    const { sessionId } = await started()
+
+    await s.sweep()
+    expect(await s.dueIn(sessionId)).toBe(MINUTE)
+    await s.change(sessionId, { lastActiveAt: new Date(Date.now() - 3 * 60 * MINUTE) })
+    await s.tick()
+    expect(await s.dueIn(sessionId)).toBe(60 * MINUTE)
+  })
+
+  test('waiting for a merge backs off up to an hour, and an event ends the wait', async () => {
+    const { sessionId } = await started({ linkedResources: [pull(1, 'merged')] })
+
+    await s.sweep()
+    expect(await s.dueIn(sessionId)).toBe(MINUTE)
+    await s.tick(10 * MINUTE)
+    expect(await s.dueIn(sessionId)).toBe(10 * MINUTE)
+    await s.tick(5 * 60 * MINUTE)
+    expect(await s.dueIn(sessionId)).toBe(60 * MINUTE)
+    await wakeTasks([sessionId])
+    expect((await s.ledger(sessionId))!.nextAttemptAt.getTime()).toBe(0)
+  })
+
+  test('the ledger of a conversation that is gone is deleted', async () => {
+    const { sessionId } = await started()
+
+    await s.sweep()
+    await agentConversations().deleteOne({ sessionId })
+    await s.tick()
+    expect(await s.ledger(sessionId)).toBeNull()
+  })
+
+  test('a GitHub event wakes only the Tasks of that issue', async () => {
+    const issue = h.linear().issues[1]
+    const { project, sessionId } = await started(carrying(issue.id, pull(1, 'open')))
+    const sibling = await s.addTask(project._id, ana, carrying(issue.id))
+    const other = await s.addTask(project._id, ana, { title: 'Elsewhere' })
+    const event = (number: number) =>
+      routeResourceWebhook(
+        'pull_request',
+        {
+          action: 'closed',
+          installation: { id: 1 },
+          repository: { id: 2, full_name: 'acme/shop' },
+          sender: { type: 'User', login: 'someone' },
+          pull_request: { number, state: 'closed', merged: false },
+        },
+        crypto.randomUUID(),
+        { skipAll: true },
+      )
+    const dueAt = async () =>
+      Promise.all(
+        [sessionId, sibling, other].map(async (id) =>
+          (await s.ledger(id))!.nextAttemptAt.getTime(),
+        ),
+      )
+
+    await s.sweep()
+    const resting = await dueAt()
+
+    await event(99)
+    expect(await dueAt()).toEqual(resting)
+    await event(1)
+    expect(await dueAt()).toEqual([0, 0, resting[2]!])
+    expect(passDelay(1_000, 2_000)).toBe(4_000)
+    expect(passDelay(1_000, 60_000)).toBe(0)
+  })
+
+  test('Tasks with nothing to follow never crowd out one that carries an issue', async () => {
+    const issue = h.linear().issues[1]
+    const { base, project } = await h.linked({ kind: 'team', id: h.linear().red })
+
+    await h.as({ userId: ana })('PATCH', `${base}/link`, {
+      sync: { enabled: true, createIssue: false },
+      expectedRevision: 1,
+    })
+    for (let n = 0; n < 205; n += 1) await s.addTask(project._id, ana)
+    const last = await s.addTask(project._id, ana, carrying(issue.id))
+
+    await s.sweep()
+    expect(await s.ledger(last)).not.toBeNull()
+  }, 30_000)
+})
+
+describe('which Task is on an issue', () => {
+  test('an issue chosen by hand counts as the open Task on it', async () => {
+    const issue = h.linear().issues[1]
+    const { base, sessionId } = await started()
+    const call = h.as({ userId: ana })
+
+    await call('PUT', `${base}/tasks/${sessionId}`, { issueId: issue.id })
+    const answer = await call('POST', `${base}/${issue.id}/start`, {
+      id: crypto.randomUUID(),
+      botId: 'bot',
+      request: 'Do it',
+    })
+
+    expect(answer.body).toEqual({ sessionId, existing: true })
+  })
+
+  test('a carried issue shows without a ledger, and is picked before the limit', async () => {
+    const issue = h.linear().issues[1]
+    const { base, sessionId, project } = await started(carrying(issue.id))
+    const call = h.as({ userId: ana })
+
+    for (let n = 0; n < 201; n += 1)
+      await s.addTask(project._id, ana, { lastActiveAt: new Date(Date.now() + 60_000) })
+    const listed = await call('GET', `${base}/tasks?issueId=${issue.id}`)
+
+    expect(listed.body.tasks).toEqual([
+      expect.objectContaining({ sessionId, issueId: issue.id, sync: 'off' }),
+    ])
+  }, 30_000)
+
+  test('a Task delegated by another Task gets no issue of its own', async () => {
+    const { project, sessionId } = await started()
+    const child = await s.addTask(project._id, ana, { parentSessionId: sessionId })
+
+    await s.sweep()
+    await s.tick()
+    expect(count('ProjectIssuesCreate')).toBe(1)
+    expect((await s.ledger(child))!.issueId).toBeNull()
+  })
+})
+
 describe('routes', () => {
   test('lists with issue ids only for who reads them, and the owner chooses', async () => {
     const [, issue] = h.linear().issues
@@ -392,12 +567,14 @@ describe('routes', () => {
     const issue = h.linear().issues[1]
     const { base, sessionId } = await started(carrying(issue.id))
     const answer = await h.as({ userId: ana })('POST', `${base}/${issue.id}/start`, {
+      id: crypto.randomUUID(),
       botId: 'bot',
       request: 'Do it',
     })
 
     expect(answer).toEqual({ status: 200, body: { sessionId, existing: true } })
     const unknown = await h.as({ userId: ana })('POST', `${base}/${issue.id}/start`, {
+      id: crypto.randomUUID(),
       botId: 'bot',
       request: 'Do it',
       another: true,
@@ -443,14 +620,28 @@ describe('routes', () => {
       createdAt: new Date(),
       lastActiveAt: new Date(),
     } as never)
-    const start = () =>
-      h.as({ userId: ana })('POST', `${base}/${issue.id}/start`, { botId, request: 'Do it' })
-    const first = await start()
+    const start = (id: string) =>
+      h.as({ userId: ana })('POST', `${base}/${issue.id}/start`, { id, botId, request: 'Do it' })
+    const id = crypto.randomUUID()
+    const first = await start(id)
 
     expect(first.status).toBe(201)
-    const again = await start()
+    const again = await start(id)
 
-    expect(again.body.sessionId).toBe(first.body.sessionId)
+    expect(again.body).toEqual({ sessionId: first.body.sessionId, existing: true })
+    // Archived, a new start is a new Task, and the old id still names the old one.
+    await s.change(first.body.sessionId as string, { archivedAt: new Date() })
+    const next = await start(crypto.randomUUID())
+
+    expect(next.status).toBe(201)
+    expect(next.body.sessionId).not.toBe(first.body.sessionId)
+    expect((await start(id)).body.sessionId).toBe(first.body.sessionId)
+    await s.change(first.body.sessionId as string, { archivedAt: null })
+    await agentConversations().updateOne(
+      { sessionId: first.body.sessionId as string },
+      { $unset: { archivedAt: '' } },
+    )
+    await agentConversations().deleteOne({ sessionId: next.body.sessionId as string })
     expect(
       await agentConversations().findOne({ sessionId: first.body.sessionId as string }),
     ).toMatchObject({ mexericaProjectId: project._id, generalAccess: 'none' })

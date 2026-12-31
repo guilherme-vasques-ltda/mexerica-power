@@ -14,7 +14,7 @@ import type { Owner } from '../linear/connections'
 
 /** Only the Task's owner changes what is done in its name. */
 async function ownTask(place: LinkPlace, userId: string, sessionId: string) {
-  const [row] = await readableTasks(place, userId, sessionId)
+  const [row] = await readableTasks(place, userId, [sessionId])
 
   if (!row) throw new AppError(404, 'not_found', 'Task not found')
   if (row.userId !== userId)

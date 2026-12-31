@@ -62,6 +62,8 @@ function fakeData() {
       ignoreFilter: false,
       dropAnswerOnce: false,
       refuseParent: null as object | null,
+      /** The next attachment is made, and Linear answers that it already exists. */
+      attachExists: false,
       /** Linear answers 503 to everything. */
       down: false,
     },

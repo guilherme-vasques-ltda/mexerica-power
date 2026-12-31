@@ -95,5 +95,22 @@ export function syncHarness(h: ReturnType<typeof issueHarness>) {
   const ledger = (sessionId: string) => taskLinks().findOne({ sessionId })
   const made = () => h.linear().issues.find((issue) => issue.title === 'Fix the checkout')
 
-  return { tick, addTask, change, writes, ledger, made, landed, deps, sweep: () => tick(0) }
+  const now = () => clock
+  /** How long after the last pass the ledger is due again. */
+  const dueIn = async (sessionId: string) =>
+    (await ledger(sessionId))!.nextAttemptAt.getTime() - clock
+
+  return {
+    tick,
+    addTask,
+    change,
+    writes,
+    ledger,
+    made,
+    landed,
+    deps,
+    now,
+    dueIn,
+    sweep: () => tick(0),
+  }
 }

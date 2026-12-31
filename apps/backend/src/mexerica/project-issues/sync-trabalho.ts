@@ -41,9 +41,15 @@ export const issueOfRow = (row: AgentConversation, orgId: string) =>
 export const titledByMessage = (row: AgentConversation) =>
   !row.titleManuallySet && row.title === fallbackTitle(row.firstMessage)
 
+/** Once one of them merged, those closed without merging no longer count. */
+export const countedPulls = (pulls: SessionResource[]) =>
+  pulls.some((pull) => pull.state === 'merged')
+    ? pulls.filter((pull) => pull.state !== 'closed')
+    : pulls
+
 /** Not archived, not reported done and not wholly merged. */
 export function isOpen(row: AgentConversation) {
-  const pulls = pullsOf(row)
+  const pulls = countedPulls(pullsOf(row))
 
   return (
     !row.archivedAt &&

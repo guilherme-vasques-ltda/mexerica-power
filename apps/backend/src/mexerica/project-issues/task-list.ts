@@ -5,6 +5,7 @@ import { loadLinks } from '@/lib/agent/db/resource-links'
 import { AppError } from '@/lib/errors'
 
 import { openLinked } from './open'
+import { effectiveIssue, sessionsNaming } from './task-issue'
 import { issueFilter, inScope } from './scope'
 import { findIssueLink } from './store'
 import { consentFor, taskLinks } from './sync-store'
@@ -26,7 +27,7 @@ const LIMIT = 200
 export async function readableTasks(
   { teamId, projectId }: LinkPlace,
   userId: string,
-  only?: string,
+  only?: string[],
 ) {
   const rows = await agentConversations()
     .find({
@@ -36,7 +37,7 @@ export async function readableTasks(
           {
             mexericaProjectId: projectId,
             archivedAt: { $exists: false },
-            ...(only ? { sessionId: only } : {}),
+            ...(only ? { sessionId: { $in: only } } : {}),
           },
           userId,
           teamId,
@@ -110,13 +111,22 @@ export async function listTasks(
   filter: { issueId?: string; sessionId?: string },
   fetch?: LinearFetch,
 ) {
-  const rows = await readableTasks(place, owner.userId, filter.sessionId)
   const link = await findIssueLink(place.teamId, place.projectId)
+  const orgId = link?.orgId ?? null
+  const wanted = filter.issueId
+  // Chosen by issue first, so the limit cannot leave the Task out.
+  const named = wanted ? await sessionsNaming(place, orgId, wanted) : null
+  const { sessionId } = filter
+  const only = sessionId ? [sessionId].filter((id) => named?.includes(id) ?? true) : named
+  const rows = await readableTasks(place, owner.userId, only ?? undefined)
   const ledger = await taskLinks()
     .find({ ...place, sessionId: { $in: rows.map((row) => row.sessionId) } })
     .toArray()
   const bySession = new Map(ledger.map((task) => [task.sessionId, task]))
-  const ids = [...new Set(ledger.flatMap((task) => task.issueId ?? []))]
+  const issueOf = new Map(
+    rows.map((row) => [row.sessionId, effectiveIssue(row, bySession.get(row.sessionId), orgId)]),
+  )
+  const ids = [...new Set([...issueOf.values()].filter((id) => id !== null))]
   const readable = link ? await readableIssues(owner, place, ids, fetch) : new Set<string>()
   const botOf = await botsOf(place.teamId, rows)
   const agreed = new Map<string, boolean>()
@@ -129,7 +139,8 @@ export async function listTasks(
   const tasks = rows.map((row) => {
     const task = bySession.get(row.sessionId)
     const sync = statusOf(task, link, agreed.get(row.userId) ?? false)
-    const issueId: string | null = task?.issueId && readable.has(task.issueId) ? task.issueId : null
+    const on = issueOf.get(row.sessionId)
+    const issueId: string | null = on && readable.has(on) ? on : null
 
     return {
       sessionId: row.sessionId,
@@ -144,8 +155,6 @@ export async function listTasks(
         : {}),
     }
   })
-
-  const wanted = filter.issueId
 
   return { tasks: wanted ? tasks.filter((task) => [wanted].includes(task.issueId ?? '')) : tasks }
 }

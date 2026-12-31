@@ -12,6 +12,7 @@ import { PROJECT_ID } from '../projects/schema'
 import { findIssueLink } from './store'
 import { saveConsent } from './sync-store'
 import { wakeIssueSync } from './sync-sweeper'
+import { makeDue } from './sync-wake'
 import { chooseIssue, retryTask } from './task-change'
 import { listTasks } from './task-list'
 import { startFromIssue } from './task-start'
@@ -38,6 +39,7 @@ const startBody = zv(
   'json',
   z
     .object({
+      id: z.guid(),
       botId: z.string().min(1).max(128),
       request: z.string().trim().min(1).max(LINEAR_TASK_REQUEST_MAX),
       locale: z
@@ -62,6 +64,7 @@ export function createTaskRoutes(open: Open, writer: Open, deps: LinearDeps) {
     if (link.generation !== generation)
       throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
     await saveConsent({ ...place, userId: owner.userId }, generation, allowed)
+    await makeDue({ teamId: place.teamId, projectId: place.projectId, ownerUserId: owner.userId })
     wakeIssueSync()
 
     return c.json({ consent: allowed ? 'yes' : 'no' })

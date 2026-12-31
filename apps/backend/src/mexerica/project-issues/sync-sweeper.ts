@@ -10,31 +10,71 @@ import { findIssueLink } from './store'
 import { reconcileTask } from './sync-reconcile'
 import { ensureTaskLink, issueConsents, taskLinks } from './sync-store'
 import { issueOfRow, trabalhoFilter } from './sync-trabalho'
+import { onIssueWake } from './sync-wake'
 
 import type { SyncDeps } from './sync-reconcile'
 import type { IssueConsent } from './sync-store'
+import type { AgentConversation } from '@/lib/agent/db'
 
 export const ISSUE_SYNC_SWEEP_MS = 30_000
 const BATCH = 200
 
+/** Without creation, only a Task that carries an issue has anything to follow. */
+const carrying = [
+  {
+    $lookup: {
+      from: 'agent_resource_links',
+      localField: '_id',
+      foreignField: 'conversationId',
+      pipeline: [{ $match: { 'resource.provider': 'linear' } }, { $limit: 1 }],
+      as: 'issueLinks',
+    },
+  },
+  {
+    $match: {
+      $or: [{ 'linkedResources.provider': 'linear' }, { 'issueLinks.0': { $exists: true } }],
+    },
+  },
+]
+
+/** Tasks that could need a ledger and have none, so what is already kept never crowds them out. */
+function candidates({ teamId, projectId, userId, at }: IssueConsent, creating: boolean) {
+  const mine = {
+    ...trabalhoFilter,
+    teamId,
+    userId,
+    mexericaProjectId: projectId,
+    createdAt: { $gt: at },
+    archivedAt: { $exists: false },
+  }
+
+  return agentConversations()
+    .aggregate<AgentConversation>([
+      { $match: mine },
+      {
+        $lookup: {
+          from: taskLinks().collectionName,
+          localField: 'sessionId',
+          foreignField: 'sessionId',
+          pipeline: [{ $match: { teamId, projectId } }, { $limit: 1 }],
+          as: 'ledger',
+        },
+      },
+      { $match: { ledger: { $size: 0 } } },
+      ...(creating ? [] : carrying),
+      { $limit: BATCH },
+      { $unset: ['ledger', 'issueLinks'] },
+    ])
+    .toArray()
+}
+
 /** A ledger for each Task started since its owner agreed that may have something to tell. */
-async function discover({ teamId, projectId, userId, generation, at }: IssueConsent) {
+async function discover(consent: IssueConsent) {
+  const { teamId, projectId, userId, generation } = consent
   const link = await findIssueLink(teamId, projectId)
 
   if (!link?.sync.enabled || link.generation !== generation) return
-  const known = await taskLinks().distinct('sessionId', { teamId, projectId })
-  const rows = await agentConversations()
-    .find({
-      ...trabalhoFilter,
-      teamId,
-      userId,
-      mexericaProjectId: projectId,
-      createdAt: { $gt: at },
-      sessionId: { $nin: known },
-      archivedAt: { $exists: false },
-    })
-    .limit(BATCH)
-    .toArray()
+  const rows = await candidates(consent, link.sync.createIssue)
 
   await loadLinks(rows)
   for (const row of rows) {
@@ -71,9 +111,17 @@ export async function sweepIssueSync(deps: SyncDeps = {}, now = new Date()) {
     })
 }
 
+export const MIN_PASS_GAP_MS = 5_000
+
+/** How long a pass asked for by an event waits, so a burst of events makes one. */
+export const passDelay = (lastStarted: number, now: number) =>
+  Math.max(0, lastStarted + MIN_PASS_GAP_MS - now)
+
 let timer: ReturnType<typeof setInterval> | undefined
+let asked: ReturnType<typeof setTimeout> | undefined
 let sweeping = false
 let again = false
+let lastStarted = 0
 
 function sweep() {
   if (sweeping) {
@@ -82,6 +130,7 @@ function sweep() {
     return
   }
   sweeping = true
+  lastStarted = Date.now()
   sweepIssueSync()
     .catch((error: unknown) => {
       logError('mexerica.project_issues.sweep_failed', error)
@@ -90,22 +139,33 @@ function sweep() {
       sweeping = false
       if (!again) return
       again = false
-      sweep()
+      wakeIssueSync()
     })
 }
 
 /** An event only makes the next pass come sooner; the sweep would find the same without it. */
 export function wakeIssueSync() {
-  if (timer) sweep()
+  if (!timer || asked) return
+  asked = setTimeout(
+    () => {
+      asked = undefined
+      sweep()
+    },
+    passDelay(lastStarted, Date.now()),
+  )
+  asked.unref()
 }
 
 export function startIssueSyncSweeper(enabled = linearEnabled()): void {
   if (timer || !enabled) return
+  onIssueWake(wakeIssueSync)
   timer = setInterval(sweep, ISSUE_SYNC_SWEEP_MS)
   timer.unref()
 }
 
 export function stopIssueSyncSweeper(): void {
   if (timer) clearInterval(timer)
+  if (asked) clearTimeout(asked)
   timer = undefined
+  asked = undefined
 }

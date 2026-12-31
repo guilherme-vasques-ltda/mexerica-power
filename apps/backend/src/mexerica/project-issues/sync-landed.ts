@@ -1,41 +1,40 @@
-// Whether a pull request is in the repository's default branch, proven by GitHub. Anything that
-// cannot be proven, such as a GitLab merge request, is not.
+// Whether a pull request is in the repository's default branch, as GitHub says now. Checks and
+// reviews do not matter here. Anything that cannot be told, such as a GitLab merge request, is not.
+import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
-import { confirmMerge } from '@/mexerica/task-completion/verify'
+import { installationOf } from '@/mexerica/task-completion/verify'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SessionResource } from '@/lib/agent/session-resources'
 
 export type Landed = (row: AgentConversation, pull: SessionResource) => Promise<boolean>
 
-export async function intoDefaultBranch(
-  installationId: number,
-  repository: string,
-  number: number,
-) {
+type Answer = {
+  merged?: boolean
+  base?: { ref?: string; repo?: { id?: number; default_branch?: string } }
+}
+
+/** Throws when GitHub does not answer. */
+export const pullLanded: Landed = async (row, pull) => {
+  const installationId = installationOf(pull)
+
+  if (pull.provider !== 'github' || pull.state !== 'merged' || installationId === null) return false
+  if (!(await resourceCredentialAllowed(row, pull))) return false
   const { token } = await getInstallationToken(installationId)
-  const response = await githubFetch(`${GITHUB_API}/repos/${repository}/pulls/${String(number)}`, {
+  const path = `/repos/${pull.repository!}/pulls/${String(pull.number)}`
+  const response = await githubFetch(`${GITHUB_API}${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
     signal: AbortSignal.timeout(2_500),
   })
 
   if (!response.ok) throw new Error(`GitHub gave no answer: ${String(response.status)}`)
-  const pull = (await response.json()) as {
-    merged?: boolean
-    base?: { ref?: string; repo?: { default_branch?: string } }
-  }
+  const { merged, base } = (await response.json()) as Answer
 
-  return Boolean(pull.merged && pull.base?.ref && pull.base.ref === pull.base.repo?.default_branch)
-}
-
-/** Throws when GitHub does not answer. */
-export const pullLanded: Landed = async (row, pull) => {
-  const mergedAt = new Date(pull.mergedAt ?? '')
-
-  if (pull.provider !== 'github' || pull.state !== 'merged' || !Number.isFinite(+mergedAt))
-    return false
-  if (!(await confirmMerge(row, pull, mergedAt))) return false
-
-  return intoDefaultBranch(Number(pull.integrationId), pull.repository!, pull.number!)
+  return Boolean(
+    merged &&
+    base?.ref &&
+    base.ref === base.repo?.default_branch &&
+    `${String(base.repo.id)}/${String(pull.number)}` === pull.resourceId,
+  )
 }

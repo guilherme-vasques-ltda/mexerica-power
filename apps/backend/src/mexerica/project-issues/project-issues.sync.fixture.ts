@@ -1,5 +1,5 @@
 // The fake Linear's answers to the automatic updates.
-import { missing, ok, page } from './project-issues.views.fixture'
+import { conflict, missing, ok, page } from './project-issues.views.fixture'
 import { matches } from './project-issues.filter.fixture'
 
 import type { Answer } from './project-issues.views.fixture'
@@ -43,6 +43,7 @@ export const SYNC_ANSWERS: Record<string, Answer> = {
     const { issueId, url } = variables as unknown as { issueId: string; url: string }
 
     view.data.attachments.add(`${issueId} ${url}`)
+    if (view.data.faults.attachExists) return conflict()
 
     return { data: { attachmentLinkURL: { success: true } } }
   },

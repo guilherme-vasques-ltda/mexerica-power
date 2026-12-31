@@ -5,7 +5,7 @@ import { taskResourceKey } from '../linear/task-delivery'
 
 import { taskLinks } from './sync-store'
 import { syncText } from './sync-copy'
-import { findTrabalho, pullsOf, reportedDone } from './sync-trabalho'
+import { countedPulls, findTrabalho, pullsOf, reportedDone } from './sync-trabalho'
 import { attachPull, commentOnce, moveIssue, withIssue } from './sync-write'
 
 import type { Landed } from './sync-landed'
@@ -57,10 +57,12 @@ async function allLanded(row: AgentConversation, pulls: SessionResource[], lande
   return true
 }
 
+/** For another Task on an issue where something merged: a closed attempt of its own is over. */
 async function finishedWork(row: AgentConversation, landed: Landed) {
-  const pulls = pullsOf(row)
+  const all = pullsOf(row)
+  const pulls = all.filter((pull) => pull.state !== 'closed')
 
-  return pulls.length === 0 ? reportedDone(row) : allLanded(row, pulls, landed)
+  return pulls.length > 0 ? allLanded(row, pulls, landed) : all.length > 0 || reportedDone(row)
 }
 
 async function openSubIssues(target: Target) {
@@ -79,7 +81,7 @@ async function landing(
   orgId: string,
   landed: Landed,
 ): Promise<'landed' | 'partly' | null> {
-  const pulls = pullsOf(row)
+  const pulls = countedPulls(pullsOf(row))
 
   if (!pulls.some((pull) => pull.state === 'merged')) return null
   if (!pulls.every((pull) => pull.state === 'merged')) return 'partly'
