@@ -7,32 +7,36 @@ import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { WorkStep } from './work-step.ts'
 
-const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
-/** One item among others, or something to press. */
-const ITEMS = new Set([
-  'AXButton',
-  'AXCell',
-  'AXLink',
-  'AXList',
-  'AXOutline',
-  'AXRow',
-  'AXTable',
-  ...FIELDS,
-])
 const anyOf = (...words: string[]) => new RegExp(words.join('|'), 'iu')
+const TO =
+  'to|para|pour|à|a|an|aan|till|til|do|kime|кому|宛先|收件人|收件者|받는 ?사람|ถึง|kepada|đến|إلى|بنام|প্রতি|प्रति'
+const NAMES =
+  `(?:${TO}|recipients?|destinat(?:[áa]ri[oa]s?|aires?|ari)|empfänger|odbiorc[ay]|` +
+  'получател[ьи]|одержувачі?|alıcı(?:lar)?|penerima|người nhận|ผู้รับ)'
+/** What only links such words, as in "Destinatários em Para" or "Add recipients". */
+const LINKS = '(?:em|en|in|add)'
+/** A field whose whole name is who it is for. "Recipient name", in an order, is not one. */
+const ADDRESSEE = anyOf(`^(?:${LINKS} )*${NAMES}(?: (?:${LINKS}|${NAMES}))*[\\s:：]*$`)
 /** Where a message is addressed, in the languages of the app. A search box is not one. */
 const ADDRESS = anyOf(
-  '^(?:to|para|pour|à|a|an|aan|till|til|do|kime|кому|宛先|收件人|收件者|받는 ?사람|ถึง|kepada|đến|إلى|بنام|প্রতি|प्रति)[\\s:：]*$',
+  `^(?:${TO})[\\s:：]*$`,
   'recipient|destinat|empfänger|odbiorc|получател|одержувач|alıcı|penerima|người nhận|ผู้รับ',
 )
 const SEARCH = anyOf(
   '\\bsearch\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
 )
-// A comma or "&" joins people of a group, so it never splits a name from another.
-const BETWEEN = / [-–—·•/] |\||: /u
+/** A search word on its own, so that "Bezoekadres" and "Website URL" are fields of a form. */
+const SEARCH_WORD = anyOf(
+  '(?<![\\p{L}\\p{M}])(?:search|busca|buscar|pesquisa|pesquisar|procurar|recherche|rechercher|suche|' +
+    'suchen|durchsuchen|cerca|ricerca|zoek|zoeken|szukaj|wyszukaj|поиск|пошук|ara|cari|tìm|' +
+    'खोज|খুঁজুন|অনুসন্ধান|تلاش|بحث|ابحث)(?![\\p{L}\\p{M}])',
+  '検索|搜索|搜尋|검색|ค้นหา',
+)
+/** A field of its own for the text of a message. */
+const MESSAGE = /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u
 
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize('NFKC')
     .toLowerCase()
@@ -41,85 +45,11 @@ const plain = (text: string) =>
     .trim()
     .replace(/^@/u, '')
 
-const isBrowser = (text: string) => BROWSER_APPS.some((pattern) => pattern.test(text))
+export const isBrowser = (text: string) => BROWSER_APPS.some((pattern) => pattern.test(text))
 
 /** Whether this is a window of a browser, where a page and not a program is open. */
 export const showsPage = ({ appName, bundleId }: Pick<AxSnapshot, 'appName' | 'bundleId'>) =>
   [appName, bundleId ?? ''].some(isBrowser)
-
-/** What the title says is open, or nothing when it only names the program or the site. */
-function titleNames(snapshot: AxSnapshot): string[] {
-  const app = plain(snapshot.appName)
-  const title = snapshot.windowTitle
-    .replace(/\s+/gu, ' ')
-    .replace(/^\(\d+\+?\)\s*/u, '')
-    .replace(/ \(DM\)(?= [-–—]|$)/iu, '')
-  // A count of unread messages names nobody.
-  const parts = title
-    .split(BETWEEN)
-    .map(plain)
-    .filter((part) => part && !/^\p{Nd}+\+?$/u.test(part))
-  const page = showsPage(snapshot)
-  const end = page ? parts.findIndex(isBrowser) : -1
-  const own = end < 0 ? parts : parts.slice(0, end)
-  const [first] = own
-
-  if (!first || first === app || (page && own.length < 2)) return []
-
-  return page ? [first] : [first, plain(title)]
-}
-
-/**
- * Among several headings, as the name of the site and the one of the conversation, the one that the
- * place to write says too: "Message Ana". Its label is left out, as it may be what is typed there.
- */
-function addressed(snapshot: AxSnapshot, headings: ReadonlySet<string>): string[] {
-  const [site, name] = headings
-
-  if (!showsPage(snapshot) || headings.size !== 2 || !name || site !== plain(snapshot.windowTitle))
-    return []
-  const fields = snapshot.nodes.filter(({ role }) => role === 'AXTextArea')
-  const field = fields[0]
-
-  if (fields.length !== 1 || !field || field.enabled === false) return []
-  const places = [field.title, field.description].filter(Boolean)
-  const addresses = /^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)$/u
-
-  return places.length &&
-    places.every((place) => plain(addresses.exec(plain(place!))?.[1] ?? '') === name)
-    ? [name]
-    : []
-}
-
-/** The names this window gives to what is open in it. Two answers that do not agree give none. */
-export function openNames(snapshot: AxSnapshot): string[] {
-  const { appName, nodes } = snapshot
-  const byIndex = new Map(nodes.map((node) => [node.index, node]))
-  const isItem = (parent: number | null) => {
-    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
-      const node = byIndex.get(at)
-
-      if (!node) return false
-      if (ITEMS.has(node.role)) return true
-      at = node.parent_index
-    }
-
-    return false
-  }
-  const composer = nodes.findLastIndex(({ role }) => FIELDS.has(role))
-  const headings = new Set(
-    nodes
-      .slice(0, Math.max(composer, 0))
-      .filter(({ role, parent_index }) => role === 'AXHeading' && !isItem(parent_index))
-      .map(({ label, title, description }) => plain(label || title || description || ''))
-      .filter((name) => name && name !== plain(appName)),
-  )
-  const titled = titleNames(snapshot)
-
-  if (!titled.length) return headings.size === 1 ? [...headings] : addressed(snapshot, headings)
-
-  return headings.size === 0 || titled.some((name) => headings.has(name)) ? titled : []
-}
 
 /** Text written here may be about to be sent. What is typed in a search box is not. */
 export const isDraft = ({ step, selector }: WorkStep) =>
@@ -127,32 +57,85 @@ export const isDraft = ({ step, selector }: WorkStep) =>
   selector?.role !== 'AXSearchField' &&
   (selector?.role === 'AXTextArea' || !SEARCH.test(selector?.redactedLabel ?? ''))
 
-/** Where the steps are, and the places left with text that was not sent. */
-export type Drafts = { at: string | null; waiting: ReadonlySet<string | null> }
-export const NO_DRAFTS: Drafts = { at: null, waiting: new Set() }
+/** Whether a field is one of the browser itself, such as its address bar, and not of the page. */
+type Own = (step: WorkStep) => boolean
+
+/** A field a form is counted by: of the page, and not a search box. */
+export const isField = (step: WorkStep, own?: Own) =>
+  step.step?.action === 'type_text' &&
+  step.selector?.role !== 'AXSearchField' &&
+  (step.selector?.role === 'AXTextArea' ||
+    !SEARCH_WORD.test(plain(step.selector?.redactedLabel ?? ''))) &&
+  !own?.(step)
+
+type Places = ReadonlySet<string | null>
+/**
+ * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
+ * where it was written who a text is for, and `written` where the text of a message was.
+ */
+export type Drafts = { at: string | null; waiting: Places; addressed: Places; written: Places }
+export const NO_DRAFTS: Drafts = {
+  at: null,
+  waiting: new Set(),
+  addressed: new Set(),
+  written: new Set(),
+}
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
 
 const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 
-/** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
-export function afterStep({ at, waiting }: Drafts, step: WorkStep): Drafts {
-  const { direct } = step
+const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
+  selector?.role !== 'AXTextArea' && names.test(plain(selector?.redactedLabel ?? ''))
 
-  if (direct?.action === 'open_app' || direct?.action === 'switch_app')
-    return { at: isBrowser(direct.app) ? PAGE : plain(direct.app), waiting }
-  if (direct?.action === 'open_url')
-    return { at: PAGE, waiting: new Set([...waiting].filter((place) => place !== PAGE)) }
-  if (isDraft(step)) return { at, waiting: new Set([...waiting, at]) }
-  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return { at, waiting }
+export const isBody = ({ selector }: WorkStep) =>
+  selector?.role === 'AXTextArea' || MESSAGE.test(plain(selector?.redactedLabel ?? ''))
 
-  return { at, waiting: new Set([...waiting].filter((place) => place !== at && place !== null)) }
+/** `drafts` with nothing left in the places of `gone`. */
+function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {
+  const left = (places: Places) => new Set([...places].filter((place) => !gone.includes(place)))
+  const { at, waiting, addressed, written } = drafts
+
+  return { at, waiting: left(waiting), addressed: left(addressed), written: left(written) }
 }
 
-/** Whether there is text to send here. One written before any app was named may be in any of them. */
-export const hasDraft = ({ at, waiting }: Drafts) =>
-  waiting.has(at) || (at !== PAGE && waiting.has(null))
+/** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
+export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
+  const { direct } = step
+  const { at, waiting, addressed, written } = drafts
+
+  if (direct?.action === 'open_app' || direct?.action === 'switch_app')
+    return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
+  if (direct?.action === 'open_url') return { ...without(drafts, PAGE), at: PAGE }
+  if (isDraft(step))
+    return {
+      at,
+      waiting: new Set([...waiting, at]),
+      addressed: isAddress(step, ADDRESSEE) ? new Set([...addressed, at]) : addressed,
+      written: isBody(step) ? new Set([...written, at]) : written,
+    }
+  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return drafts
+
+  return without(drafts, at, null)
+}
+
+/** A send that went out leaves no message being written. Only one seen sent takes its text along. */
+export const afterSend = (drafts: Drafts, step: WorkStep, seen: boolean): Drafts => ({
+  ...(seen ? afterStep(drafts, step) : drafts),
+  addressed: new Set(),
+  written: new Set(),
+})
+
+/** One written before any app was named may be in any of them. */
+const here = (places: Places, at: string | null) =>
+  places.has(at) || (at !== PAGE && places.has(null))
+
+/** Whether there is text to send here. */
+export const hasDraft = ({ at, waiting }: Drafts) => here(waiting, at)
+
+/** Who it is for and the text are both written: a message, whatever it is called. */
+const hasMessage = ({ at, addressed, written }: Drafts) => here(addressed, at) && here(written, at)
 
 /** What the steps from `index` on send, up to the first one that is not typing. */
 function sending(steps: readonly WorkStep[], index: number) {
@@ -178,31 +161,30 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
   )
     return false
   for (let at = end - 1; at >= 0; at--) {
-    const { step, selector } = steps[at]!
+    const { step } = steps[at]!
 
     if (step?.action !== 'type_text') return false
-    if (
-      selector?.role !== 'AXTextArea' &&
-      ADDRESS.test(selector?.redactedLabel ?? '') &&
-      plain(step.args.text) === name
-    )
-      return true
+    if (isAddress(steps[at]!) && plain(step.args.text) === name) return true
   }
 
   return false
 }
 
-/** What the Bot calls a form is one when it fills in several fields. A text alone may be a message. */
-function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean) {
+/**
+ * What the Bot calls a form is one when it fills in several fields, a search box not being one. A
+ * text alone may be a message. With nothing typed, only a click: a key presses what has the focus.
+ */
+function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean, own?: Own) {
   const before = steps.slice(0, end)
-  const here = before.slice(before.findLastIndex((step) => step.ends || opensPlace(step)) + 1)
+  const since = before.slice(before.findLastIndex((step) => step.ends || opensPlace(step)) + 1)
+  const typed = since.filter(({ step }) => step?.action === 'type_text')
   const fields = new Set(
-    here.flatMap(({ step, selector }) =>
-      step?.action === 'type_text' ? [plain(selector?.redactedLabel ?? '')] : [],
-    ),
+    typed
+      .filter((step) => isField(step, own))
+      .map(({ selector }) => plain(selector?.redactedLabel ?? '')),
   )
 
-  return fields.size > 1 || (fields.size === 0 && !draft)
+  return fields.size > 1 || (typed.length === 0 && !draft && steps[end]?.direct?.action !== 'keys')
 }
 
 export function formPair(field: string, button: string) {
@@ -210,7 +192,7 @@ export function formPair(field: string, button: string) {
   const label = plain(field)
 
   if (!/^(?:save|open|create|guardar|salvar|abrir|criar|crear)$/u.test(action)) return
-  if (!label || /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u.test(label)) return
+  if (!label || MESSAGE.test(label)) return
 
   return JSON.stringify([label, action])
 }
@@ -225,18 +207,21 @@ export function recipientOf(
   steps: readonly WorkStep[],
   index: number,
   drafts: Drafts,
+  own?: Own,
 ): { name: string | null; form: boolean; pair?: string } | null {
   const next = sending(steps, index)
 
   if (!next) return null
   const { ends, marked, mark, recipient } = next.step
-  const draft = hasDraft(steps.slice(0, next.end).reduce(afterStep, drafts))
-  const form = mark?.what === 'form' && fillsForm(steps, next.end, draft)
+  const then = steps.slice(0, next.end).reduce(afterStep, drafts)
+  const draft = hasDraft(then)
+  const calledForm = mark?.what === 'form' && !hasMessage(then)
+  const form = calledForm && fillsForm(steps, next.end, draft, own)
   const field = steps[next.end - 1]
 
   if (
     !form &&
-    mark?.what === 'form' &&
+    calledForm &&
     !recipient &&
     ends === 'send' &&
     field?.step?.action === 'type_text' &&

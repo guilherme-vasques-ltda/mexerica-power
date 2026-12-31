@@ -21,6 +21,9 @@ export const stepsToolDefinition = {
   description:
     "Act on the person's computer in an open Skyberga session. Open a requested app or URL directly. " +
     'Batch known steps on a stable target. End the list at a focus, menu, window or tab change. ' +
+    'Prefer to type the fields of a page form and click its button in one call, with what: form ' +
+    'on the button. what: form is never for a message: writing in a To and a Message field is ' +
+    'a message, and its button needs `to` with the name of the person or group. ' +
     'Use the returned screen (app, title, roles, labels and optional text excerpts) for the next call. ' +
     'Use steps: [] only for a needed fresh view. Check the field before typing literal text; never ' +
     'send an unconfirmed edit. Look before asking. If ambiguous, offer up to four matching names. ' +
@@ -54,6 +57,10 @@ export const stepsToolDefinition = {
     'you named nobody: nothing was written or sent. Open the right conversation, or use the name ' +
     'exactly as the window shows it. If it still does not say, leave the text written without ' +
     'sending and ask the person to check who it is for and send it. ' +
+    'For the button of a page form whose fields you typed in earlier calls, do not type them ' +
+    'again, which can write a text twice: look at the screen and try the button once more with ' +
+    'what: form. Only if it is still refused, tell the person what is missing. ' +
+    'If you gave that button `to` by mistake, trying again does not send it: the person presses it. ' +
     'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
     'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
     'approval_expired: do not retry. Ask the person for a new request. ' +
