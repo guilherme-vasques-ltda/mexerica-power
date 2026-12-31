@@ -111,6 +111,15 @@ export const VOICE_PRICES: readonly VoicePrice[] = [
     checkedAt: PRICES_CHECKED_AT,
     source: QWEN,
   },
+  {
+    block: 'readAloud',
+    provider: 'qwen',
+    models: ['qwen-audio-4-tts'],
+    usd: 20,
+    unit: 'mchars',
+    checkedAt: PRICES_CHECKED_AT,
+    source: QWEN,
+  },
   { block: 'readAloud', provider: 'xai', usd: 15, unit: 'mchars', checkedAt: day, source: XAI },
   {
     block: 'readAloud',

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Keep this value in sync with ATLAS_ERROR_SENTINEL in electron/atlas.ts —
 // the main/renderer split prevents a direct import.
 const ATLAS_ERROR_SENTINEL = '__ATLAS_API_ERROR__'
@@ -24,7 +25,7 @@ export function parseAtlasError(e: unknown): AtlasError {
   const raw = e instanceof Error ? e.message : String(e)
   const idx = raw.indexOf(ATLAS_ERROR_SENTINEL)
 
-  if (idx === -1) return { message: raw }
+  if (idx === -1) return { message: withoutIpcWrapper(raw) || raw }
   try {
     const parsed = JSON.parse(raw.slice(idx + ATLAS_ERROR_SENTINEL.length)) as AtlasError
 
@@ -34,6 +35,18 @@ export function parseAtlasError(e: unknown): AtlasError {
   }
 
   return { message: raw }
+}
+
+// `ipcRenderer.invoke` rejections arrive as
+// `Error invoking remote method 'agent:foo': Error: <message>`. The group is the error's name.
+const IPC_WRAPPER = /^Error invoking remote method '[^']*':\s*([A-Za-z]*Error:\s*)?/
+
+/** The text without Electron's wrapper. A name other than a plain `Error:` stays. */
+function withoutIpcWrapper(raw: string): string {
+  return raw
+    .replace(IPC_WRAPPER, '$1')
+    .replace(/^Error:\s*/i, '')
+    .trim()
 }
 
 // Whitelist gate for error toasts (consumed by toast.apiError). Only failures
@@ -156,6 +169,8 @@ export function isNetworkError(e: unknown): boolean {
 
   return (
     raw.includes('fetch failed') ||
+    // The main process's wording for an unanswered Kubernetes request.
+    raw.includes("can't reach this cluster's api server") ||
     raw.includes('backend request failed') ||
     raw.includes('failed to fetch') ||
     raw.includes('networkerror when attempting to fetch resource') ||

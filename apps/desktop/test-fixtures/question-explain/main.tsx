@@ -1,6 +1,7 @@
 // "I don't understand" on the real question and approval cards, with fictitious data:
 // ?theme=light|dark, ?style=classic, ?locale=pt-BR|ur and
 // ?surface=chat|inbox|approval-panel|approval-chat|approval-inbox. On the question cards,
+// ?questions=3 asks three at once, which the card shows one at a time, and
 // ?state=available|pending|explained|used|old, and a tap goes to pending, then explained. On the
 // approval cards, ?wait= is how long the explanation takes and ?ai=none is no AI to write it.
 // `window.decided` keeps every choice made: scripts/test-explain-place.mjs reads it.
@@ -168,6 +169,17 @@ export function Preview() {
     askedAt,
     status: 'open',
     explain: STATES[state],
+    ...(params.get('questions') === '3' && {
+      question: 'Preparar a campanha',
+      body: undefined,
+      options: [],
+      explain: undefined,
+      questions: [
+        { question: 'Quem é o público?', options: ['Clientes atuais', 'Pessoas novas'] },
+        { question: 'Qual é o formato?', options: ['Quadrado', 'Vertical'] },
+        { question: 'Qual capa usar?', options: ['Pôr do sol', 'Mar aberto'] },
+      ].map((item) => ({ ...item, multiSelect: false })),
+    }),
   }
 
   return (

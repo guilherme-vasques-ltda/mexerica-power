@@ -1,7 +1,7 @@
 import yaml from 'js-yaml'
 import { useEffect, useMemo, useState } from 'react'
 
-import { api } from '../../api'
+import { api, parseAtlasError } from '../../api'
 import { useRequiredKubeContext } from '../../hooks/useKubeContext'
 
 import type { DetailTarget } from './target'
@@ -40,7 +40,7 @@ export function useResourceDoc(
         setError(null)
         setYamlText(y)
       })
-      .catch((e: unknown) => !cancelled && setError(String(e instanceof Error ? e.message : e)))
+      .catch((e: unknown) => !cancelled && setError(parseAtlasError(e).message))
 
     return () => {
       cancelled = true
