@@ -66,6 +66,7 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { PROJECT_ISSUE_LINKS_TEAM_DATA } from './project-issues-data'
 import { PROTOTYPES_TEAM_DATA } from './prototypes-data'
 import { OUTSIDE_CHECK_DATA } from './outside-check-data'
 import { RESEARCH_TEAM_DATA } from './research-data'
@@ -162,6 +163,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  PROJECT_ISSUE_LINKS_TEAM_DATA,
   ...TODOIST_TEAM_DATA,
   ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,

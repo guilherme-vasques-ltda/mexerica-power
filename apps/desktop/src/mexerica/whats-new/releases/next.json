@@ -29,6 +29,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
+        "pt-BR": "Na barra lateral de **Conversas**, cada projeto agora mostra o que aguarda você e abre para mostrar até quatro Trabalhos aguardando, em execução ou com falha.",
+        "pt-PT": "Na barra lateral de **Conversas**, cada projeto mostra agora o que aguarda por si e abre para mostrar até quatro Trabalhos à espera, em execução ou com falha.",
+        "es": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "es-AR": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "fr": "Dans la barre latérale **Conversations**, chaque projet affiche désormais ce qui vous attend et s’ouvre pour montrer jusqu’à quatre travaux en attente, en cours ou en échec.",
+        "it": "Nella barra laterale **Conversazioni**, ogni progetto ora mostra cosa ti aspetta e si apre per mostrare fino a quattro lavori in attesa, in corso o non riusciti.",
+        "de": "In der Seitenleiste **Unterhaltungen** zeigt jedes Projekt jetzt, was dich erwartet, und lässt sich öffnen, um bis zu vier wartende, laufende oder fehlgeschlagene Aufträge zu zeigen.",
+        "pl": "Na pasku bocznym **Rozmowy** każdy projekt pokazuje teraz, co czeka na Ciebie, i rozwija się, by pokazać do czterech zleceń oczekujących, w toku lub nieudanych.",
+        "ru": "На боковой панели **Разговоры** каждый проект теперь показывает, что ждёт вас, и раскрывается, чтобы показать до четырёх задач в ожидании, выполнении или с ошибкой.",
+        "uk": "На бічній панелі **Розмови** кожен проєкт тепер показує, що чекає на вас, і розгортається, щоб показати до чотирьох справ в очікуванні, виконанні або з помилкою.",
+        "id": "Di bilah sisi **Percakapan**, setiap proyek kini menunjukkan apa yang menunggu Anda dan dapat dibuka untuk menampilkan hingga empat pekerjaan yang menunggu, berjalan, atau gagal.",
+        "ja": "**会話**のサイドバーで、各プロジェクトが対応待ちの内容を示し、開くと待機中・実行中・失敗したジョブを最大 4 件表示します。",
+        "ko": "**대화** 사이드바에서 각 프로젝트가 내 응답을 기다리는 항목을 표시하며, 펼치면 대기 중·실행 중·실패한 작업을 최대 4개까지 보여 줍니다.",
+        "zh-CN": "在**对话**侧边栏中，每个项目现在会显示需要你处理的内容，展开后可查看最多四个等待中、运行中或失败的任务。",
+        "zh-TW": "在**對話**側邊欄中，每個專案現在會顯示需要你處理的內容，展開後可查看最多四個等待中、執行中或失敗的工作。",
+        "th": "ในแถบด้านข้าง **บทสนทนา** แต่ละโปรเจกต์ตอนนี้แสดงสิ่งที่รอคุณ และเปิดดูงานที่กำลังรอ กำลังทำงาน หรือล้มเหลวได้สูงสุดสี่รายการ",
+        "hi": "**बातचीत** साइडबार में, हर प्रोजेक्ट अब दिखाता है कि आपको क्या चाहिए, और खुलकर प्रतीक्षा में, चल रहे या विफल हुए अधिकतम चार काम दिखाता है।",
+        "bn": "**কথোপকথন** সাইডবারে, প্রতিটি প্রজেক্ট এখন দেখায় আপনার কী দরকার, এবং খুললে অপেক্ষমাণ, চলমান বা ব্যর্থ সর্বোচ্চ চারটি কাজ দেখায়।",
+        "ur": "**گفتگو** سائیڈبار میں، ہر پروجیکٹ اب دکھاتا ہے کہ آپ کو کیا درکار ہے، اور کھل کر انتظار میں، زیر عمل یا ناکام ہونے والے زیادہ سے زیادہ چار کام دکھاتا ہے۔",
+        "gn": "**Ñemongeta** barrarupápe, peteĩteĩ proyecto ohechauka ko’ág̃a mba’épa oikotevẽ ndéve, ha ojepe’ávo ohechauka irundy tembiapokue peve oha’arõva, oikóva térã ndoikóiva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, move an open conversation to another computer right from the message box: choose the computer’s name, then where it goes. If something would stay behind, the app asks first, and **Undo** takes the conversation back.",
         "pt-BR": "No Desktop, mova uma conversa aberta para outro computador pela caixa de mensagem: clique no nome do computador e escolha para onde ela vai. Se algo ficar para trás, o app pergunta antes, e **Desfazer** traz a conversa de volta.",
         "pt-PT": "No Desktop, mova uma conversa aberta para outro computador a partir da caixa de mensagem: clique no nome do computador e escolha para onde vai. Se algo ficar para trás, a app pergunta antes, e **Desfazer** traz a conversa de volta.",
@@ -50,6 +76,32 @@
         "bn": "Desktop-এ খোলা কথোপকথন বার্তা বাক্স থেকেই অন্য কম্পিউটারে সরান: কম্পিউটারের নামে ক্লিক করে কোথায় যাবে তা বেছে নিন। কিছু পেছনে থেকে গেলে অ্যাপ আগে জিজ্ঞেস করে, আর **পূর্বাবস্থায় ফেরান** কথোপকথনটি ফিরিয়ে আনে।",
         "ur": "ڈیسک ٹاپ پر کھلی گفتگو کو پیغام کے خانے ہی سے دوسرے کمپیوٹر پر منتقل کریں: کمپیوٹر کے نام پر کلک کریں اور چنیں کہ وہ کہاں جائے۔ اگر کچھ پیچھے رہ جانے والا ہو تو ایپ پہلے پوچھتی ہے، اور **کالعدم** گفتگو کو واپس لے آتا ہے۔",
         "gn": "Desktop-pe, embohasa peteĩ ñemongeta ojepe’áva ambue mohendahápe marandu kora guive: eikutu mohendaha réra ha eiporavo moõpa oho. Oĩramo opytáva tapykuépe, app oporandu raẽ, ha **Deshacer** ogueru jey ñemongeta."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "When **Berga** splits a request, a card in the chat shows each part, who is doing it and what waits for you. It updates by itself, and a click opens the job.",
+        "pt-BR": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem está fazendo e o que aguarda você. Ele se atualiza sozinho, e um clique abre o Trabalho.",
+        "pt-PT": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem a está a fazer e o que aguarda por si. Atualiza-se sozinho, e um clique abre o Trabalho.",
+        "es": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
+        "es-AR": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
+        "fr": "Quand **Berga** répartit une demande, une carte dans la conversation montre chaque partie, qui s’en charge et ce qui vous attend. Elle se met à jour seule, et un clic ouvre le travail.",
+        "it": "Quando **Berga** divide una richiesta, una scheda nella conversazione mostra ogni parte, chi la svolge e cosa ti aspetta. Si aggiorna da sola e un clic apre il lavoro.",
+        "de": "Wenn **Berga** eine Anfrage aufteilt, zeigt eine Karte in der Unterhaltung jeden Teil, wer daran arbeitet und was auf dich wartet. Sie aktualisiert sich selbst, und ein Klick öffnet den Auftrag.",
+        "pl": "Gdy **Berga** dzieli prośbę, karta w rozmowie pokazuje każdą część, kto ją wykonuje i co czeka na Ciebie. Odświeża się sama, a kliknięcie otwiera zlecenie.",
+        "ru": "Когда **Berga** делит запрос, карточка в разговоре показывает каждую часть, кто её выполняет и что ждёт вас. Она обновляется сама, а щелчок открывает задание.",
+        "uk": "Коли **Berga** ділить запит, картка в розмові показує кожну частину, хто її виконує і що чекає на вас. Вона оновлюється сама, а клацання відкриває завдання.",
+        "id": "Saat **Berga** membagi permintaan, kartu di percakapan menampilkan setiap bagian, siapa yang mengerjakannya, dan apa yang menunggu Anda. Kartu diperbarui sendiri, dan satu klik membuka pekerjaan.",
+        "ja": "**Berga** が依頼を分けると、会話内のカードに各部分、担当、対応待ちの内容が表示されます。自動で更新され、クリックするとジョブが開きます。",
+        "ko": "**Berga**가 요청을 나누면 대화의 카드에 각 부분과 담당, 내 응답을 기다리는 항목이 표시됩니다. 자동으로 업데이트되며 클릭하면 작업이 열립니다.",
+        "zh-CN": "**Berga** 拆分请求后，对话中的卡片会显示每个部分、由谁负责以及哪些在等你处理。卡片会自动更新，点击即可打开任务。",
+        "zh-TW": "**Berga** 拆分請求後，對話中的卡片會顯示每個部分、由誰負責以及哪些在等你處理。卡片會自動更新，點一下即可開啟工作。",
+        "th": "เมื่อ **Berga** แบ่งคำขอ การ์ดในบทสนทนาจะแสดงแต่ละส่วน ใครกำลังทำ และสิ่งที่รอคุณ การ์ดอัปเดตเอง และคลิกเพื่อเปิดงานได้",
+        "hi": "जब **Berga** किसी अनुरोध को बाँटता है, तो बातचीत में एक कार्ड हर हिस्सा, उसे कौन कर रहा है और क्या आपका इंतज़ार कर रहा है, दिखाता है। यह अपने आप अपडेट होता है और क्लिक करने पर काम खुलता है।",
+        "bn": "**Berga** কোনো অনুরোধ ভাগ করলে কথোপকথনের একটি কার্ড প্রতিটি অংশ, কে করছে এবং কী আপনার অপেক্ষায় আছে তা দেখায়। এটি নিজে থেকেই হালনাগাদ হয়, আর ক্লিক করলে কাজটি খোলে।",
+        "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔",
+        "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo."
       }
     }
   ]

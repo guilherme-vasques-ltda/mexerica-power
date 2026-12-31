@@ -13,14 +13,27 @@ export type InboxSource = (typeof INBOX_SOURCES)[number]
 export const INBOX_SOURCE_NAMES: Record<InboxSource, string> = { slack: 'Slack', asana: 'Asana' }
 
 export const INBOX_COVERAGES = ['complete', 'partial', 'unavailable'] as const
-export const INBOX_REASONS = ['rate_limited', 'unreachable', 'limit', 'access', 'changed'] as const
+export const INBOX_REASONS = [
+  'rate_limited',
+  'unreachable',
+  'limit',
+  'access',
+  'changed',
+  'gap',
+] as const
 export const INBOX_ITEM_REASONS = ['assigned', 'comment', 'mention', 'following'] as const
 export const INBOX_MARKS = ['read', 'unread', 'dismiss', 'snooze', 'restore'] as const
 
 export type InboxCoverage = (typeof INBOX_COVERAGES)[number]
 export type InboxItemReason = (typeof INBOX_ITEM_REASONS)[number]
 
-export type InboxSourceState = { source: InboxSource; available: boolean; canReply: boolean }
+export type InboxSourceState = {
+  source: InboxSource
+  available: boolean
+  canReply: boolean
+  /** Present when a thread can be followed from a pasted link. */
+  followsLinks?: true
+}
 
 export type InboxAccount = {
   id: string
@@ -33,6 +46,8 @@ export type InboxAccount = {
   reason?: (typeof INBOX_REASONS)[number]
   checkedAt: string
   retryAt?: string
+  /** An interval in which the source did not reach the server. */
+  gap?: { from: string; to: string; recovering: boolean; truncated: boolean }
 }
 
 export type InboxItem = {
@@ -49,6 +64,8 @@ export type InboxItem = {
   url: string
   read: boolean
   snoozedUntil?: string
+  /** Present only when the server can follow this item's thread. */
+  following?: boolean
 }
 
 export type PersonalInbox = {
