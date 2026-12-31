@@ -48,3 +48,37 @@ describe('a thread’s place in its post', () => {
     expect(listed('2/4 A gente recusou 11 peças.')).toEqual([])
   })
 })
+
+describe('only what claims something is listed', () => {
+  test('keeps a number, a cause, a condition, a result, a deadline or a promise', () => {
+    for (const sentence of [
+      'Forro puído não segura ponto, e o rasgo volta no primeiro uso.',
+      'A costura nova abre do lado.',
+      'Se o forro passa luz, costura nenhuma segura.',
+      'Vender remendo assim vai abrir na primeira lavagem.',
+      'Rasgo pequeno em forro fraco é o mais enganoso.',
+      'Em casa, examine: caso o forro esteja ralo, desista.',
+      'Estique o forro e o rasgo aumenta.',
+      'Escolha linha grossa: o forro fino arrebenta.',
+      'Traga o casaco, entregamos amanhã.',
+      'Leo, vou examinar seu casaco.',
+    ])
+      expect(listed(sentence)).toEqual([sentence])
+  })
+
+  test('leaves out headings, announcements, bare instructions, invitations and greetings', () => {
+    for (const text of [
+      'No vídeo, você aprende:',
+      'Novembro na oficina\nA gente recusou 11 peças.',
+      'Primeiro, o exame do forro.',
+      'Segura o casaco contra a lâmpada.',
+      'Aperta e puxa o avesso.',
+      'Terceiro, vira o casaco do avesso e procura o forro.',
+      'Vira o casaco e procura outro defeito: o bolso, a gola do outro lado.',
+      'Segundo, o forro: olhe por dentro.',
+      'Me chama no privado que a gente resolve.',
+      'Desculpa a demora.',
+    ])
+      expect(listed(text)).toEqual([])
+  })
+})

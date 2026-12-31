@@ -1,5 +1,6 @@
 // Which sentences of a post say what the person did not: most of their words, or a number, are in
 // nothing the person wrote. Plain word matching, no AI, so it points and the person decides.
+import { claimsNothing, fold } from './afirma'
 
 /** A sentence goes to the list when at least this share of its words is not in the source. */
 export const NEW_WORDS_SHARE = 0.5
@@ -23,10 +24,6 @@ const COMMON = new Set(
 
 const sentences = new Intl.Segmenter('pt', { granularity: 'sentence' })
 const words = new Intl.Segmenter('pt', { granularity: 'word' })
-
-function fold(text: string) {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
 
 const wordsOf = (text: string) =>
   [...words.segment(fold(text))].filter((part) => part.isWordLike).map((part) => part.segment)
@@ -56,15 +53,9 @@ const known = (word: string, source: Source) =>
   // "novas" from a source that says "nova".
   (word.length <= START + 1 && source.words.has(word.slice(0, SHORT_START)))
 
-/** A question asks and claims nothing, unless it is words put in someone's mouth. */
-const onlyAsks = (sentence: string) =>
-  /\?["”'’)\]]*$/u.test(sentence) &&
-  // A one-word label ("Segunda: …") names the item, it quotes nobody.
-  !/[:"“”«»]/u.test(sentence.replace(/^[\p{L}\p{N}]+:\s/u, ''))
-
-function unsupported(sentence: string, source: Source) {
+function unsupported(sentence: string, source: Source, alone: boolean) {
   if (numbersOf(sentence).some((number) => !source.numbers.has(number))) return true
-  if (onlyAsks(sentence)) return false
+  if (claimsNothing(sentence, alone)) return false
   const telling = wordsOf(sentence).filter(
     (word) => word.length > IGNORED_LENGTH && !/\d/u.test(word) && !COMMON.has(word),
   )
@@ -73,16 +64,22 @@ function unsupported(sentence: string, source: Source) {
   return telling.length > 0 && fresh.length / telling.length >= NEW_WORDS_SHARE
 }
 
+/** The sentences of a post, and whether each has its own line above more text. */
+function sentencesOf(post: string) {
+  const text = post.replace(THREAD_PLACE, '').replace(/(?<![\p{L}\p{N}])#[\p{L}\p{N}_]+/gu, '')
+
+  return [...sentences.segment(text.trim())].map(({ segment }) => ({
+    sentence: segment.trim(),
+    alone: segment.slice(segment.trimEnd().length).includes('\n'),
+  }))
+}
+
 /** The sentences to confirm, exactly as written, each once. */
 export function toConfirm(posts: string[], source: Source): string[] {
   const found = posts.flatMap((post) =>
-    [
-      ...sentences.segment(
-        post.replace(THREAD_PLACE, '').replace(/(?<![\p{L}\p{N}])#[\p{L}\p{N}_]+/gu, ''),
-      ),
-    ]
-      .map(({ segment }) => segment.trim())
-      .filter((sentence) => sentence && unsupported(sentence, source)),
+    sentencesOf(post)
+      .filter(({ sentence, alone }) => sentence && unsupported(sentence, source, alone))
+      .map(({ sentence }) => sentence),
   )
 
   return [...new Set(found)]

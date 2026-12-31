@@ -117,7 +117,7 @@ function spoken(post: string) {
 export const CONTAR_POST = {
   name: 'contar_post',
   description:
-    'Count social posts the way the network does, up to 10 at once (a thread is one item per post). Returns for each: size, limit and how much it is over, and in `confirmar` the sentences that are not in what the person wrote or in their brand and idea notes: cut each one, or deliver it and copy it under the line asking them to confirm; with `origem: "nao_conferida"`, say the origin was not checked. With rede "roteiro", pass only the words spoken in a video: each item returns its words and its seconds at 130 words a minute, with no limit. Saves and publishes nothing.',
+    'Count social posts the way the network does, up to 10 at once (a thread is one item per post). Returns for each: size, limit and how much it is over, and in `confirmar` the sentences that claim something not in what the person wrote or in their brand and idea notes: cut each one, or deliver it and copy it under the line asking them to confirm; with `origem: "nao_conferida"`, say the origin was not checked. With rede "roteiro", pass only the words spoken in a video: each item returns its words and its seconds at 130 words a minute, with no limit. Saves and publishes nothing.',
   inputSchema: toolInputJsonSchema(input),
 }
 
