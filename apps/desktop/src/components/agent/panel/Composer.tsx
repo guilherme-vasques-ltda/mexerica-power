@@ -213,8 +213,7 @@ export function Composer(props: ComposerProps) {
                   />
                 )}
                 <ComposerSecondaryControls
-                  {...{ credentialSelector, bypassControl, runtimeControl }}
-                  agentMenuOpen={agentMenuOpen}
+                  {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
                   setAgentMenuOpen={setAgentMenuOpen}
                 />
                 {!readOnly && hasPayload && state.readText().trim() && (
