@@ -807,10 +807,14 @@ private func performNameField(_ request: Request, _ app: AXUIElement, _ window: 
 /// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    // The menu bar of an app answers without the app being in front. Keys and scrolling do not.
+    let inPlace = {
+        (request.action == "menu" && request.mode == "background") ||
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+    }
     guard request.mode == "act" || request.mode == "background", request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
-          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect), inPlace() else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     if let field = nameField(app, request, window) {
@@ -819,8 +823,7 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     guard request.action != "name_text", let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
           let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
-    guard allowedProcess(request), windowFrame(request) == window,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+    guard allowedProcess(request), windowFrame(request) == window, inPlace(),
           request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
     if request.action == "menu" {
