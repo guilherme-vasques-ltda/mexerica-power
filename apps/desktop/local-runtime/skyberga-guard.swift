@@ -810,11 +810,65 @@ private final class TabTrack {
 }
 private var tabTrack: TabTrack?
 
+private let executionPath =
+    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z"#
+
+/// Without one of these ends the rule cannot match, and a long path would restart it at every step.
+/// Bytes are compared, so a character that joins the dot does not hide the ending.
+private func pathTakesExecution(_ path: String) -> Bool {
+    let notebook = [".ipynb", ".ipynb/"].contains { path.utf8.suffix($0.utf8.count).elementsEqual($0.utf8) }
+    return (notebook || path.hasPrefix("/terminals/")) &&
+        path.range(of: executionPath, options: .regularExpression) != nil
+}
+
+/// This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6.
+private func loopback(_ host: String) -> Bool {
+    if host == "localhost" || host.hasSuffix(".localhost") ||
+        host.range(of: #"^127(?:\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil { return true }
+    var address = in6_addr()
+    guard inet_pton(AF_INET6, host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), &address) == 1
+    else { return false }
+    let bytes = withUnsafeBytes(of: address) { Array($0) }
+    if bytes.dropLast().allSatisfy({ $0 == 0 }) { return bytes[15] == 1 }
+    return bytes.prefix(10).allSatisfy { $0 == 0 } && bytes[10] == 0xff && bytes[11] == 0xff && bytes[12] == 127
+}
+
+/// The path with its "." and ".." steps resolved, as a browser does before reading it.
+private func resolved(_ path: String) -> String {
+    var parts: [Substring] = []
+    for part in path.split(separator: "/", omittingEmptySubsequences: false).dropFirst() {
+        switch part.lowercased().replacingOccurrences(of: "%2e", with: ".") {
+        case "..": _ = parts.popLast()
+        case ".": break
+        default: parts.append(part)
+        }
+    }
+    return "/" + parts.joined(separator: "/")
+}
+
+func pageTakesExecution(_ url: URL) -> Bool {
+    guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+          let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+          let host = components.host?.lowercased().replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
+    else { return false }
+    if host == "colab.research.google.com" { return true }
+    guard loopback(host) else { return false }
+    // Decoded once, with repeated slashes joined; a bad escape keeps the path as written.
+    let written = components.percentEncodedPath
+    let steps = resolved(written)
+    let read = (steps.removingPercentEncoding ?? steps)
+        .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
+    // As written or as read: reading a path another way never drops one already refused as written.
+    return [written, read].contains(where: pathTakesExecution)
+}
+
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
-func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)]) -> [String]? {
+func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
+                  _ takesExecution: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
+    var execution = false
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         var value: AnyObject?
         return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
@@ -822,6 +876,7 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
     func origin(_ value: AnyObject?) -> String? {
         guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
               let scheme = url.scheme?.lowercased() else { return nil }
+        if !execution { execution = pageTakesExecution(url) }
         if url.absoluteString == "about:blank" { return "about:blank" }
         guard let host = url.host, !host.isEmpty else { return scheme + ":" }
         let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
@@ -879,10 +934,12 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
         met = []
+        execution = false
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
             // Windows are found by their place, so with two of them there it is not known which it is.
             areas = windows.count == 1 ? met : []
+            takesExecution = execution
             return Array(Set(answers.flatMap { $0 })).sorted()
         }
     }
@@ -945,13 +1002,15 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     }) {
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
-        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas)
+        var takesExecution = false
+        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
         if let tab = tabTrack?.number(TabTrack.browsers.contains(bundle) ? areas : [],
                                       in: "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)") {
             result["tab"] = tab
         }
         if let pages {
             result["pages"] = pages
+            if takesExecution { result["pageTakesExecution"] = true }
         } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
             result["pageTimedOut"] = true
         }

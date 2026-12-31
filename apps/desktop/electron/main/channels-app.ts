@@ -6,7 +6,6 @@ import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
 
 import * as agentChatSkill from '../agent-chat-skill'
 import { importLocalSession } from '../agent/local-session-import'
-import { setAnalyticsTeam, setAnalyticsUser } from '../analytics'
 import * as atlas from '../atlas'
 import * as auth from '../auth'
 import { readAIConsent, saveAIConsent } from '../auth/ai-consent'
@@ -101,14 +100,8 @@ export const appChannels = {
   'auth:uploadAvatar': (_e: unknown, image: Uint8Array) => uploadAvatar(image),
   'auth:removeAvatar': () => removeAvatar(),
   'auth:status': () => auth.status().finally(() => void forgetLeftChats()),
-  // login/logout PostHog events are owned by the renderer (posthog-js in
-  // App.tsx), which has the user object at the moment of success. The main
-  // process only manages identity stitching (alias/identify/reset), not the
-  // events, to avoid double-counting.
   'auth:socialProviders': () => auth.socialProviders(),
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
-  // The analytics identity is reset when the account is left (account-leave.ts),
-  // not when these return: a slow revoke must not clear the next account's.
   'auth:logout': () =>
     thenForgetLeft(auth.logout())
       .finally(forgetSignedOutMessages)
@@ -132,12 +125,6 @@ export const appChannels = {
     auth.verifyEmailCode(email, code),
   'auth:mfaVerify': (_e: unknown, mfaToken: string, code: string) => auth.verifyMfa(mfaToken, code),
   'auth:mfaVerifyPasskey': (_e: unknown, mfaToken: string) => auth.verifyMfaWithPasskey(mfaToken),
-  'analytics:identify': (_e: unknown, userId: string, props?: Record<string, unknown>) => {
-    setAnalyticsUser(userId, props)
-  },
-  'analytics:setTeam': (_e: unknown, teamId: string | null) => {
-    setAnalyticsTeam(teamId)
-  },
   // The server may have just refused the account saved here.
   'app:bootState': () =>
     handleBootState().finally(() => {

@@ -95,6 +95,7 @@ test('which tools send, share, invite or pay', () => {
       handingOf,
     ),
   ).toEqual(['send', 'share', 'pay'])
+  expect(handingOf('GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('share')
   expect(continues('GMAIL_REPLY_TO_THREAD', {})).toBe(true)
   expect(continues('GMAIL_SEND_EMAIL', { thread_id: 't' })).toBe(true)
   expect(continues('GOOGLECALENDAR_PATCH_EVENT', {})).toBe(true)

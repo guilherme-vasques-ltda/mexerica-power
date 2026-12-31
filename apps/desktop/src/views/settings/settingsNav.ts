@@ -130,7 +130,8 @@ const USER_GROUPS: SettingsNavGroup[] = [
         icon: ShieldCheck,
         // Found by what its switch turns off, and by the English words in any language.
         keywords: [
-          t('Send crash reports and usage data'),
+          t('Send crash reports'),
+          t('Send usage data'),
           'usage data',
           'crash reports',
           'analytics',
