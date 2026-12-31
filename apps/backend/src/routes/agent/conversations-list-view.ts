@@ -11,13 +11,11 @@ import type { SessionThreadResource } from '@/lib/agent/session-thread-resources
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import type { SlackAgentThreadSummary } from '@/lib/slack/agent-bot'
 
-import { botPresence, botRuntimes } from '@/lib/agent/bot-presence'
+import { botPresence, botRuntimes, usageHolds } from '@/lib/agent/bot-presence'
 import { channelFacesFields } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { isSmall } from '@/lib/agent/conversation-changes'
 import { lastMessagesOf } from '@/lib/agent/last-message'
-import { usageHeld } from '@/lib/agent/pending-message-types'
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
@@ -201,14 +199,8 @@ export async function serializeConversationList<T extends ListedConversation>(
           },
         )
       : undefined,
-    // A usage limit holding a Bot's queue, so its row says Out of usage as its chat does.
-    teamId && bots.length
-      ? Promise.all(
-          bots.map(async (bot) =>
-            usageHeld((await listPendingUserMessages(bot.userId, bot.sessionId))[0]),
-          ),
-        )
-      : [],
+    // A spent usage limit, so a Bot's row says Out of usage as its chat does.
+    teamId ? usageHolds(bots) : [],
   ])
 
   const lifecycles = await lifecycleByIndex

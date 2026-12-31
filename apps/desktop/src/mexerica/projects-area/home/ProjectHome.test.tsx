@@ -126,6 +126,8 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 const { ProjectsPage } = await import('../ProjectsPage')
+const { claimUnsavedText, keepUnsavedText, readUnsavedText } =
+  await import('../../unsaved-text/kept')
 const { WorkListMemory, createWorkListMemory } = await import('./work-list-memory')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 
@@ -358,6 +360,27 @@ test('what was typed in a rule waits after leaving the project, until it is canc
   } finally {
     await back.close()
     projects = before
+  }
+})
+
+test('what was typed in a rule is still there after the app closes, until it is cancelled', async () => {
+  const field = '.project-home-side textarea'
+  const key = JSON.stringify(['rule', 'ana', 'team', P, RULE])
+  const typed = (view: Awaited<ReturnType<typeof open>>) =>
+    view.container.querySelector<HTMLTextAreaElement>(field)?.value
+
+  claimUnsavedText('ana')
+  keepUnsavedText(key, { text: 'Run every test first.', expiry: null })
+  const view = await open(`${P}/context/rules/${RULE}`)
+
+  try {
+    assert.equal(typed(view), 'Run every test first.')
+    await view.write(field, 'Run the tests twice.')
+    assert.deepEqual((readUnsavedText(key) as { text: string }).text, 'Run the tests twice.')
+    await view.click('Cancel', '.project-home-side')
+    assert.equal(readUnsavedText(key), undefined)
+  } finally {
+    await view.close()
   }
 })
 

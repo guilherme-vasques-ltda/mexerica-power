@@ -49,6 +49,15 @@ test('an unclosed fence on a list item ends with the item', () => {
   assert.deepEqual(kinds('- ```\n  a\n\nend\n\n```\nb\n```'), ['list', 'other', 'fence'])
 })
 
+test('a tab after an item marker goes to the next tab stop', () => {
+  for (const marker of ['-', '1.']) {
+    const source = `${marker}\t\`\`\`js\n\tone\n\n\ttwo\n\t\`\`\`\n\nend`
+
+    assert.deepEqual(kinds(source), ['list', 'other'], marker)
+    assert.equal(rebuild(source), source)
+  }
+})
+
 test('is lossless with CRLF, no final line break and only blanks', () => {
   for (const source of ['', '\n', '  \r\n\t\n', 'a\r\n\r\nb', '- a\r\n- b\r\n', 'a\r', '\n\na'])
     assert.equal(rebuild(source), source, JSON.stringify(source))

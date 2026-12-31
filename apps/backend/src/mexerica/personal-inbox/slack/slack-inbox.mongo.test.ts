@@ -1,0 +1,502 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { PERSONAL_INBOX_TEAM_DATA } from '../../team-data/personal-inbox-data'
+import { disconnect } from '../accounts'
+import { removePersonalInboxOnDeparture } from '../departures'
+import { startSignIn } from '../flow'
+import { followLink, setFollow } from '../follow'
+import { contextOf, inboxOf } from '../list'
+import { setMark } from '../marks'
+import { createPersonalInboxRoutes } from '../routes'
+import { inboxAccounts } from '../store'
+
+import { dropExcerpts } from './excerpts'
+import { signed } from './fake-slack.fixture'
+import { ana, bia, ENV, initiator, slackSuite, teamA, teamB, who } from './slack-suite.fixture'
+import { slackThreads } from './store'
+import { versionOf } from './text'
+
+import type { Owner } from '../store'
+
+const testUri = process.env.TEST_MONGODB_URI
+const suite = slackSuite(process.env)
+const { connect, deliver, envelope, message, say, inbox, items, nextTs, deps } = suite
+let slack = suite.slack
+
+describe.skipIf(!testUri)('personal Inbox: Slack', () => {
+  beforeAll(() => suite.open())
+  afterAll(() => suite.close())
+  beforeEach(async () => {
+    await suite.reset()
+    slack = suite.slack
+  })
+
+  test('the sign-in asks for three user scopes and no bot', async () => {
+    const started = await startSignIn({ teamId: teamA, userId: ana, source: 'slack', initiator })
+    const url = new URL(started.authorizeUrl)
+
+    expect(url.origin + url.pathname).toBe('https://slack.com/oauth/v2/authorize')
+    expect(url.searchParams.get('user_scope')).toBe('channels:history,channels:read,users:read')
+    expect(url.searchParams.has('scope')).toBe(false)
+    expect(url.searchParams.get('client_id')).toBe('inbox-client')
+  })
+
+  test('without the three variables Slack is not offered and takes no delivery', async () => {
+    for (const name of Object.keys(ENV)) {
+      delete process.env[name]
+      expect((await inbox(who(ana))).sources[0]).toMatchObject({ available: false })
+      expect((await deliver(message('<@UANA>'))).status).toBe(404)
+      process.env[name] = ENV[name as keyof typeof ENV]
+    }
+    expect((await inbox(who(ana))).sources[0]).toEqual({
+      source: 'slack',
+      available: true,
+      canReply: true,
+      followsLinks: true,
+    })
+  })
+
+  test('a mention makes a row with the excerpt, and only ids are stored', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const sent = await say('<@UANA> the oven arrives at &lt;14h&gt; <!here>')
+    const [item] = await items(who(ana))
+
+    expect(item).toMatchObject({
+      key: `${accountId}:C1:${sent.ts}`,
+      reasons: ['mention'],
+      title: '@uana the oven arrives at <14h> @here',
+      place: '#entregas',
+      person: 'Person UOTHER',
+      version: versionOf(sent.ts),
+      following: false,
+      url: `https://example.slack.com/archives/C1/p${sent.ts.replace('.', '')}`,
+    })
+    const stored = JSON.stringify(await slackThreads().find().toArray())
+
+    for (const content of ['oven', 'entregas', 'Person']) expect(stored).not.toContain(content)
+    dropExcerpts()
+    expect((await items(who(ana)))[0]).toMatchObject({
+      title: '#entregas',
+      place: '',
+      person: 'Person UOTHER',
+    })
+  })
+
+  test('the version keeps every digit of the ts', () => {
+    expect(versionOf('1798732800.000001')).toBe(1_798_732_800_000_001)
+    expect(versionOf('1798732800.000002')).toBe(1_798_732_800_000_002)
+    expect(Number.isSafeInteger(versionOf('8999999999.999999'))).toBe(true)
+  })
+
+  test('two workspaces: the same user id in each gets only its own', async () => {
+    const one = await connect(who(ana), 'T1:UANA')
+    const two = await connect(who(ana), 'T2:UANA')
+
+    await say('<@UANA> in the first')
+    expect((await items(who(ana))).map((item) => item.accountId)).toEqual([one])
+    await say('<@UANA> in the second', {}, { team_id: 'T2' })
+    expect((await items(who(ana))).map((item) => item.accountId)).toEqual([two, one])
+    expect((await inbox(who(ana))).accounts).toHaveLength(2)
+  })
+
+  test('two owners: one delivery finds every account it names, and neither sees the other', async () => {
+    const anaId = await connect(who(ana), 'T1:UANA')
+    const biaId = await connect(who(bia), 'T1:UBIA')
+
+    await say('<@UANA> and <@UBIA>, the flour')
+    expect((await items(who(ana))).map((item) => item.accountId)).toEqual([anaId])
+    expect((await items(who(bia))).map((item) => item.accountId)).toEqual([biaId])
+    await say('<@UBIA> only')
+    expect(await items(who(ana))).toHaveLength(1)
+    expect(await items(who(bia))).toHaveLength(2)
+    const key = (await items(who(bia)))[0]!.key
+
+    await expect(contextOf(who(ana), biaId, key, deps())).rejects.toMatchObject({ status: 404 })
+    await expect(
+      setFollow(who(ana), { accountId: biaId, key, following: true }),
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('Slack Connect: another workspace counts only when the shared channel says so', async () => {
+    await connect(who(ana), 'T2:UANA')
+    await connect(who(bia), 'T3:UANA')
+    slack.channels.set('C1', { name: 'com-a-padaria', sharedTeamIds: ['T1', 'T2'] })
+    await say('<@UANA> from the host workspace')
+    expect(await items(who(ana))).toEqual([])
+    await say('<@UANA> from the host workspace', {}, { is_ext_shared_channel: true })
+    expect(await items(who(ana))).toHaveLength(1)
+    // Same user id, a workspace the channel is not shared with.
+    expect(await items(who(bia))).toEqual([])
+    expect(await slackThreads().countDocuments()).toBe(1)
+  })
+
+  test('private channel: groups, direct messages and private channels leave nothing', async () => {
+    await connect(who(ana), 'T1:UANA')
+    for (const channel_type of ['group', 'im', 'mpim']) await say('<@UANA>', { channel_type })
+    for (const subtype of ['message_changed', 'message_deleted', 'channel_join'])
+      await say('<@UANA>', { subtype })
+    expect(await slackThreads().countDocuments()).toBe(0)
+    await say('<@UANA> before it was closed')
+    const [item] = await items(who(ana))
+
+    slack.channels.set('C1', { name: 'entregas', private: true })
+    const later = { ...deps(), now: () => Date.now() + 3 * 60_000 }
+
+    expect((await inboxOf(who(ana), later)).items).toEqual([])
+    await expect(contextOf(who(ana), item!.accountId, item!.key, later)).rejects.toMatchObject({
+      status: 404,
+    })
+    expect(slack.count('conversations.replies')).toBe(0)
+  })
+
+  test('a guest without access to the channel sees nothing of it', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+
+    slack.channels.set('C1', { name: 'so-da-equipe', only: ['UOTHER'] })
+    const sent = await say('<@UANA> you cannot see this')
+    const listed = await inbox(who(ana))
+
+    expect(listed.items).toEqual([])
+    expect(listed.accounts[0]).toMatchObject({ coverage: 'complete' })
+    await expect(
+      contextOf(who(ana), accountId, `${accountId}:C1:${sent.ts}`, deps()),
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('a network error is not taken for no access', async () => {
+    await connect(who(ana), 'T1:UANA')
+    await say('<@UANA> hello')
+    slack.failing.set('conversations.info', 'network')
+    expect((await inbox(who(ana))).accounts[0]).toMatchObject({
+      coverage: 'unavailable',
+      reason: 'unreachable',
+    })
+    slack.failing.clear()
+    expect(await items(who(ana))).toHaveLength(1)
+  })
+
+  test('account swapped: signing in as another Slack user does not take over the rows', async () => {
+    const first = await connect(who(ana), 'T1:UANA')
+
+    await say('<@UANA> for the first account')
+    await disconnect(who(ana), first, deps())
+    expect(await slackThreads().countDocuments()).toBe(0)
+    const second = await connect(who(ana), 'T1:UWORK')
+
+    await say('<@UANA> for an account that is gone')
+    expect(await items(who(ana))).toEqual([])
+    await say('<@UWORK> for the new one')
+    expect((await items(who(ana))).map((item) => item.accountId)).toEqual([second])
+  })
+
+  test('revocation: tokens_revoked puts only the named account into reconnect', async () => {
+    await connect(who(ana), 'T1:UANA')
+    await connect(who(bia), 'T1:UBIA')
+    const revoked = { type: 'tokens_revoked', tokens: { oauth: ['UANA'], bot: [] } }
+
+    await deliver(envelope(revoked, { event_time: Math.floor(Date.now() / 1000) - 3600 }))
+    expect((await inbox(who(ana))).accounts[0]).toMatchObject({ status: 'active' })
+    await deliver(envelope(revoked, { team_id: 'T2' }))
+    expect((await inbox(who(ana))).accounts[0]).toMatchObject({ status: 'active' })
+    await deliver(envelope(revoked))
+    expect((await inbox(who(ana))).accounts[0]).toMatchObject({ status: 'reconnect' })
+    expect((await inbox(who(bia))).accounts[0]).toMatchObject({ status: 'active' })
+    expect((await inboxAccounts().findOne({ userId: ana }))!.grant).toBeUndefined()
+  })
+
+  test('revocation: app_uninstalled, or a refused token, asks to reconnect', async () => {
+    await connect(who(ana), 'T1:UANA')
+    await connect(who(bia), 'T1:UBIA')
+    await deliver(envelope({ type: 'app_uninstalled' }))
+    for (const userId of [ana, bia])
+      expect((await inbox(who(userId))).accounts[0]).toMatchObject({ status: 'reconnect' })
+    await connect(who(ana), 'T1:UANA')
+    await say('<@UANA> hello')
+    slack.tokens.clear()
+    expect((await inbox(who(ana))).accounts[0]).toMatchObject({ status: 'reconnect' })
+  })
+
+  test('disconnect revokes the token and removes the threads', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+
+    await say('<@UANA> hello')
+    expect(await disconnect(who(ana), accountId, deps())).toEqual({ revoked: true })
+    expect(slack.count('auth.revoke')).toBe(1)
+    expect(await slackThreads().countDocuments()).toBe(0)
+  })
+
+  test('same thread, new message: the row comes back, and follow is asked for', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const root = await say('<@UANA> who takes Saturday?')
+    const key = `${accountId}:C1:${root.ts}`
+    const thread = { thread_ts: root.ts }
+
+    await setMark(who(ana), { accountId, key, version: versionOf(root.ts)!, action: 'dismiss' })
+    // A mention does not follow the thread.
+    await say('a reply without a mention', thread)
+    expect(await items(who(ana))).toEqual([])
+    const again = await say('<@UANA> still open', thread)
+
+    expect(await items(who(ana))).toMatchObject([
+      { key, version: versionOf(again.ts), read: false, title: '@uana still open' },
+    ])
+    await setFollow(who(ana), { accountId, key, following: true })
+    const reply = await say('I can', thread)
+
+    expect((await items(who(ana)))[0]).toMatchObject({
+      reasons: ['mention', 'following'],
+      following: true,
+      version: versionOf(reply.ts),
+      title: 'I can',
+    })
+    await say('my own answer <@UANA>', { ...thread, user: 'UANA' })
+    await say('a bot without a mention', { ...thread, subtype: 'bot_message', user: undefined })
+    expect((await items(who(ana)))[0]).toMatchObject({ version: versionOf(reply.ts) })
+    const bot = await say('<@UANA> bot', { ...thread, subtype: 'bot_message', user: undefined })
+
+    expect((await items(who(ana)))[0]).toMatchObject({ version: versionOf(bot.ts) })
+    await setFollow(who(ana), { accountId, key, following: false })
+    await say('after unfollowing', thread)
+    expect((await items(who(ana)))[0]).toMatchObject({
+      reasons: ['mention'],
+      following: false,
+      version: versionOf(bot.ts),
+    })
+    expect(await items(who(ana))).toHaveLength(1)
+  })
+
+  test('a repeated delivery changes nothing, and a late one does not go back', async () => {
+    await connect(who(ana), 'T1:UANA')
+    const first = message('<@UANA> once')
+    const root = (first.event as { ts: string }).ts
+    const second = message('<@UANA> later', { thread_ts: root })
+
+    await deliver(second)
+    await deliver(first)
+    const [item] = await items(who(ana))
+
+    expect(item).toMatchObject({ version: versionOf((second.event as { ts: string }).ts) })
+    expect(item!.title).toBe('@uana later')
+    const calls = slack.calls.length
+
+    await deliver(second)
+    // The same channel and ts under another event id.
+    await deliver({ ...second, event_id: 'EvAgain' })
+    expect(slack.calls).toHaveLength(calls)
+    expect(await items(who(ana))).toMatchObject([{ version: item!.version }])
+    expect(await slackThreads().countDocuments()).toBe(1)
+  })
+
+  test('a mention of @channel or @here is not a mention of the person', async () => {
+    await connect(who(ana), 'T1:UANA')
+    await say('<!channel> the oven is off')
+    await say('<!here> anyone?')
+    await say('a bot says nothing', { subtype: 'bot_message', user: undefined })
+    expect(await slackThreads().countDocuments()).toBe(0)
+  })
+
+  test('wrong signature, old delivery and oversized body are refused', async () => {
+    await connect(who(ana), 'T1:UANA')
+    const raw = JSON.stringify(message('<@UANA> forged'))
+
+    for (const headers of [
+      signed(raw, { secret: 'the-agents-app-secret' }),
+      signed(raw, { at: Date.now() - 6 * 60_000 }),
+      signed(`${raw} `),
+      { 'content-type': 'application/json' },
+    ]) {
+      expect((await deliver(raw, headers)).status).toBe(401)
+    }
+    expect((await deliver('x'.repeat(300 * 1024))).status).toBe(413)
+    expect(await slackThreads().countDocuments()).toBe(0)
+  })
+
+  test('url_verification is answered once the signature checks out', async () => {
+    const response = await deliver({ type: 'url_verification', challenge: 'abc' })
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('abc')
+  })
+
+  test('the delivery is answered before the work is done', async () => {
+    await connect(who(ana), 'T2:UANA')
+    slack.channels.set('C1', { name: 'shared', sharedTeamIds: ['T1', 'T2'] })
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const work: Promise<void>[] = []
+    const app = createPersonalInboxRoutes({
+      fetch: async (url, init) => {
+        await held
+
+        return slack.fetch(url, init)
+      },
+      onWork: (each) => {
+        work.push(each)
+      },
+    })
+    const raw = JSON.stringify(message('<@UANA>', {}, { is_ext_shared_channel: true }))
+    const response = await app.callback.request('/slack/events', {
+      method: 'POST',
+      headers: signed(raw),
+      body: raw,
+    })
+
+    expect(response.status).toBe(200)
+    expect(await slackThreads().countDocuments()).toBe(0)
+    release()
+    await Promise.all(work)
+    expect(await slackThreads().countDocuments()).toBe(1)
+  })
+
+  test('the conversation is read only on opening, cached, and a 429 is waited out', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const root = await say('<@UANA> look')
+    const key = `${accountId}:C1:${root.ts}`
+
+    slack.threads.set(`C1:${root.ts}`, [{ ts: root.ts, user: 'UOTHER', text: '<@UANA> look' }])
+    await inbox(who(ana))
+    expect(slack.count('conversations.replies')).toBe(0)
+    slack.failing.set('conversations.replies', '429')
+    await expect(contextOf(who(ana), accountId, key, deps())).rejects.toMatchObject({
+      status: 429,
+    })
+    slack.failing.clear()
+    await expect(contextOf(who(ana), accountId, key, deps())).rejects.toMatchObject({
+      status: 429,
+    })
+    expect(slack.count('conversations.replies')).toBe(1)
+    const later = { ...deps(), now: () => Date.now() + 31_000 }
+    const context = await contextOf(who(ana), accountId, key, later)
+
+    expect(context).toMatchObject({
+      partial: false,
+      entries: [{ person: 'Person UOTHER', text: '@uana look' }],
+    })
+    await contextOf(who(ana), accountId, key, later)
+    expect(slack.count('conversations.replies')).toBe(2)
+  })
+
+  const longThread = async (accountId: string) => {
+    const root = nextTs()
+    const before = Array.from({ length: 38 }, (_, n) => ({
+      ts: nextTs(),
+      thread_ts: root,
+      user: 'UOTHER',
+      text: `reply ${n}`,
+    }))
+    const sent = await say('<@UANA> here, at the end', { thread_ts: root })
+    const last = { ts: sent.ts, thread_ts: root, user: 'UOTHER', text: '<@UANA> here, at the end' }
+
+    slack.threads.set(`C1:${root}`, [{ ts: root, user: 'UOTHER', text: 'root' }, ...before, last])
+
+    return { key: `${accountId}:C1:${root}`, sent }
+  }
+
+  test('long thread: the message that brought the row shows, from memory', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const { key, sent } = await longThread(accountId)
+    const context = await contextOf(who(ana), accountId, key, deps())
+
+    expect(context.partial).toBe(true)
+    expect(context.entries).toHaveLength(16)
+    expect(context.entries.at(-1)).toMatchObject({ id: sent.ts, text: '@uana here, at the end' })
+    expect(slack.count('conversations.replies')).toBe(1)
+  })
+
+  test('long thread after a restart: a second page starts at that message', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const { key, sent } = await longThread(accountId)
+
+    dropExcerpts()
+    const context = await contextOf(who(ana), accountId, key, deps())
+
+    expect(context.entries.at(-1)).toMatchObject({ id: sent.ts })
+    expect(context.entries).toHaveLength(16)
+    expect(slack.count('conversations.replies')).toBe(2)
+  })
+
+  test('long thread: a 429 on the second page shows the first, as partial', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const { key } = await longThread(accountId)
+    let replies = 0
+    const limited = {
+      fetch: async (url: string, init: RequestInit) =>
+        url.endsWith('conversations.replies') && ++replies === 2
+          ? new Response('{}', { status: 429, headers: { 'retry-after': '60' } })
+          : slack.fetch(url, init),
+    }
+
+    dropExcerpts()
+    const context = await contextOf(who(ana), accountId, key, limited)
+
+    expect(context).toMatchObject({ partial: true })
+    expect(context.entries).toHaveLength(15)
+  })
+
+  const linkTo = (ts: string, { host = 't1', channel = 'C1', thread = '' } = {}) =>
+    `https://${host}.slack.com/archives/${channel}/p${ts.replace('.', '')}` +
+    (thread ? `?thread_ts=${thread}&cid=${channel}` : '')
+  const paste = (owner: Owner, accountId: string, link: string) =>
+    followLink(owner, { accountId, link }, deps())
+
+  test('a pasted link follows a thread that never mentioned the person', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const root = nextTs()
+    const reply = nextTs()
+
+    slack.threads.set(`C1:${root}`, [
+      { ts: root, user: 'UOTHER', text: 'who opens on Sunday?' },
+      { ts: reply, thread_ts: root, user: 'UOTHER', text: 'me' },
+    ])
+    await paste(who(ana), accountId, linkTo(reply, { thread: root }))
+    expect(await items(who(ana))).toMatchObject([
+      { key: `${accountId}:C1:${root}`, reasons: ['following'], following: true, read: true },
+    ])
+    const next = await say('and Monday?', { thread_ts: root })
+
+    expect(await items(who(ana))).toMatchObject([{ version: versionOf(next.ts), read: false }])
+    await setFollow(who(ana), { accountId, key: `${accountId}:C1:${root}`, following: false })
+    expect(await items(who(ana))).toEqual([])
+  })
+
+  test('a pasted link is refused in plain words and makes no row', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const ts = nextTs()
+
+    slack.channels.set('C2', { name: 'fechado', private: true })
+    slack.threads.set(`C1:${ts}`, [{ ts, user: 'UOTHER', text: 'here' }])
+    const refused = (link: string, code: string) =>
+      expect(paste(who(ana), accountId, link)).rejects.toMatchObject({ code })
+
+    await refused(
+      'https://example.com/archives/C1/p1798732800000100',
+      'personal_inbox_link_invalid',
+    )
+    await refused('https://t1.slack.com.example.com/archives/C1/p1', 'personal_inbox_link_invalid')
+    await refused(linkTo(ts, { channel: 'C2' }), 'personal_inbox_link_private')
+    await refused(linkTo(ts, { host: 't2', channel: 'C9' }), 'personal_inbox_link_workspace')
+    await refused(linkTo('1798732800.000999'), 'personal_inbox_link_missing')
+    await expect(paste(who(bia), accountId, linkTo(ts))).rejects.toMatchObject({ status: 404 })
+    expect(await slackThreads().countDocuments()).toBe(0)
+    expect((await inbox(who(ana))).sources[0]).toMatchObject({ followsLinks: true })
+  })
+
+  test('leaving the team, or deleting the account or the team, removes the threads', async () => {
+    await connect(who(ana), 'T1:UANA')
+    await connect(who(ana, teamB), 'T1:UANA')
+    await connect(who(bia), 'T1:UBIA')
+    await say('<@UANA> <@UBIA>')
+    expect(await slackThreads().countDocuments()).toBe(3)
+    await removePersonalInboxOnDeparture(teamA, ana)
+    expect(await slackThreads().distinct('userId', { teamId: teamA })).toEqual([bia])
+    const entry = PERSONAL_INBOX_TEAM_DATA.find(
+      (each) => each.collection === 'mexerica_inbox_slack_threads',
+    )!
+
+    await entry.eraseAccount!(bia)
+    expect(await slackThreads().distinct('teamId')).toEqual([teamB])
+    await entry.eraseTeam!(teamB)
+    expect(await slackThreads().countDocuments()).toBe(0)
+  })
+})

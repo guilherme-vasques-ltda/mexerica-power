@@ -1,0 +1,113 @@
+// The rows of one account. The account's own token confirms
+// the channel before anything of it is shown.
+import { InboxError } from '../types'
+
+import { excerptFor } from './excerpts'
+import { channelOf, permalinkOf, personOf } from './lookups'
+import { beat, noticeOf, slackRecovery } from './recovery-store'
+import { slackReady, slackThreads } from './store'
+import { excerptOf, mentionedIds, timeOf } from './text'
+
+import type { InboxAccess, InboxDeps, InboxListing, InboxSourceItem } from '../types'
+import type { SlackThreadRow } from './store'
+import type { SlackChannel } from './lookups'
+
+const ROWS = 50
+
+export const refOf = (row: Pick<SlackThreadRow, 'channelId' | 'threadTs'>) =>
+  `${row.channelId}:${row.threadTs}`
+
+export function threadOf(ref: string): { channelId: string; threadTs: string } {
+  const [channelId, threadTs, extra] = ref.split(':')
+
+  if (!channelId || !threadTs || extra !== undefined) throw new InboxError('access')
+
+  return { channelId, threadTs }
+}
+
+export async function displayNames(account: InboxAccess, ids: string[], deps: InboxDeps) {
+  const names = new Map(
+    await Promise.all(ids.map(async (id) => [id, await personOf(account, id, deps)] as const)),
+  )
+
+  return (id: string) => names.get(id)?.display
+}
+
+async function itemOf(
+  account: InboxAccess,
+  row: SlackThreadRow,
+  channel: Extract<SlackChannel, { visible: true }>,
+  deps: InboxDeps,
+): Promise<InboxSourceItem> {
+  const person = row.authorId ? await personOf(account, row.authorId, deps) : undefined
+  const place = channel.name ? `#${channel.name}` : ''
+  const kept = excerptFor(account.accountId, refOf(row), row.lastTs, deps.now?.() ?? Date.now())
+  const excerpt = kept && excerptOf(kept, await displayNames(account, mentionedIds(kept), deps))
+
+  return {
+    ref: refOf(row),
+    reasons: [...(row.mentioned ? ['mention'] : []), ...(row.following ? ['following'] : [])],
+    title: excerpt || place,
+    place: excerpt ? place : '',
+    ...(person?.name && { person: person.name }),
+    at: timeOf(row.version),
+    version: row.version,
+    url: await permalinkOf(account, row.channelId, row.lastTs, deps),
+    following: row.following,
+  }
+}
+
+/** Never complete while an interval in which nothing arrived is still to be acknowledged. */
+export async function listThreads(account: InboxAccess, deps: InboxDeps): Promise<InboxListing> {
+  // So a silence shows even before the first turn after a restart.
+  await beat(deps.now?.() ?? Date.now(), account.accountId)
+  const listed = await rowsOf(account, deps)
+  const gap = noticeOf(await slackRecovery().findOne({ accountId: account.accountId }))
+
+  if (!gap) return listed
+
+  return { ...listed, gap, coverage: 'partial', reason: listed.reason ?? 'gap' }
+}
+
+async function rowsOf(account: InboxAccess, deps: InboxDeps): Promise<InboxListing> {
+  await slackReady()
+  const found = await slackThreads()
+    .find({ accountId: account.accountId, version: { $gt: 0 } })
+    .sort({ version: -1 })
+    .limit(ROWS + 1)
+    .toArray()
+  const rows = found.slice(0, ROWS)
+  const channels = new Map<string, SlackChannel>()
+  const failures: InboxError[] = []
+
+  await Promise.all(
+    [...new Set(rows.map((row) => row.channelId))].map(async (channelId) => {
+      try {
+        channels.set(channelId, await channelOf(account, channelId, deps))
+      } catch (error) {
+        if (!(error instanceof InboxError) || error.kind === 'auth') throw error
+        failures.push(error)
+      }
+    }),
+  )
+  const items = await Promise.all(
+    rows.flatMap((row) => {
+      const channel = channels.get(row.channelId)
+
+      return channel?.visible ? [itemOf(account, row, channel, deps)] : []
+    }),
+  )
+  const limited = failures.find((failure) => failure.kind === 'rate_limited')
+  const failure = limited ?? failures[0]
+
+  if (failure && channels.size === 0) throw failure
+
+  return {
+    items,
+    coverage: failure || found.length > ROWS ? 'partial' : 'complete',
+    ...(failure
+      ? { reason: limited ? ('rate_limited' as const) : ('unreachable' as const) }
+      : found.length > ROWS && { reason: 'limit' as const }),
+    ...(limited?.retryAt && { retryAt: new Date(limited.retryAt).toISOString() }),
+  }
+}

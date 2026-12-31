@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { addedCredentialIds, answerCredentialAsks } from '@/lib/agent/credential-asks'
 import {
   credentialSource,
@@ -23,7 +24,12 @@ async function requireOwnSessionInTeam(
 ): Promise<AgentConversation | ToolResult> {
   const conversation = await getConversationBySessionId(sessionId)
 
-  if (!conversation || conversation.botTopicOf || conversation.userId !== ctx.userId) {
+  if (
+    !conversation ||
+    conversation.botTopicOf ||
+    conversation.external ||
+    conversation.userId !== ctx.userId
+  ) {
     return toolError(`Session not found: ${sessionId}`)
   }
   if ((conversation.teamId ?? undefined) !== teamId) {

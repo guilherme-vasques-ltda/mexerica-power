@@ -47,6 +47,21 @@ test('a row the app cannot read leaves its account partial, never complete', () 
   assert.equal(read.accounts[0]!.coverage, 'partial')
 })
 
+test('the open reply of an item is read, and a server without it leaves none', () => {
+  const reply = { operationId: 'operation-000000000001', state: 'unknown' }
+  const read = parsePersonalInbox(
+    body({
+      items: [
+        { ...item, reply },
+        { ...item, key: 'a1:2' },
+      ],
+    }),
+  )!
+
+  assert.deepEqual(read.items[0]!.reply, reply)
+  assert.equal('reply' in read.items[1]!, false)
+})
+
 test('an unknown coverage is not complete, and an unknown version is refused', () => {
   const read = parsePersonalInbox(body({ accounts: [{ ...account, coverage: 'most' }] }))!
 

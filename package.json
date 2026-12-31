@@ -14,6 +14,7 @@
     "url": "https://github.com/guilherme-vasques-ltda/mexerica-power/issues"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath >/dev/null || git config core.hooksPath .githooks/mexerica || true",
     "dev": "bun scripts/dev.ts",
     "e2e": "playwright test -c scripts/e2e/playwright.config.ts",
     "e2e:reminder-tasks": "bun scripts/e2e/run-reminder-tasks.ts",
@@ -53,6 +54,7 @@
     "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs 'packages/!(skyberga|plugin-sdk)/src/*.test.ts' && bun test packages/skyberga/src packages/plugin-sdk/src",
     "lint": "eslint scripts eslint-rules",
     "check:changed": "node scripts/check-changed.mjs",
+    "check:approvals": "node scripts/approval-cases.mjs",
     "check:cycles": "node scripts/check-import-cycles.mjs",
     "check:layers": "node scripts/check-layer-imports.mjs",
     "check:path-case": "node scripts/check-path-case.mjs",

@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { openInText } from './copy'
 import { useInboxContext } from './queries'
+import { Reply } from './Reply'
 
 import type { InboxItem } from '../../../shared/mexerica/personal-inbox'
 
@@ -42,6 +43,7 @@ export function ItemDetail({ teamId, item }: { teamId: string; item: InboxItem }
           {context.data.partial && (
             <p className="text-tertiary">{t('There is more in the conversation.')}</p>
           )}
+          {context.data.reply && <Reply teamId={teamId} item={item} target={context.data.reply} />}
         </>
       )}
       <Button

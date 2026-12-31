@@ -11,7 +11,15 @@ import { duringCapyConnectionChange } from './personal-capy-session'
 
 import type { Scope } from './personal-capy-queries'
 
-export function CapyConnection({ scope, connected }: { scope: Scope; connected: boolean }) {
+export function CapyConnection({
+  scope,
+  connected,
+  autoFocus,
+}: {
+  scope: Scope
+  connected: boolean
+  autoFocus?: boolean
+}) {
   const [confirm, setConfirm] = useState(false)
   const [replace, setReplace] = useState(false)
 
@@ -40,7 +48,12 @@ export function CapyConnection({ scope, connected }: { scope: Scope; connected: 
   if (!connected || replace)
     return (
       <div data-ph-mask="">
-        <KeyForm provider="capy" busy={false} onSubmit={(key) => void change(key)} />
+        <KeyForm
+          provider="capy"
+          busy={false}
+          autoFocus={autoFocus}
+          onSubmit={(key) => void change(key)}
+        />
       </div>
     )
 

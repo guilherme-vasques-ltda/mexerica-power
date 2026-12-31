@@ -1,5 +1,6 @@
 import {
   parseInboxContext,
+  parseInboxReply,
   parsePersonalInbox,
 } from '../../shared/mexerica/personal-inbox-parse.ts'
 import {
@@ -10,12 +11,16 @@ import {
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
+import { openExternal } from '../main/open-external.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
 
 import type {
   InboxMark,
+  InboxReplyOutcome,
+  InboxReplyRequest,
   InboxReturn,
+  InboxSignInAgain,
   InboxSource,
   PersonalInbox,
 } from '../../shared/mexerica/personal-inbox.ts'
@@ -58,13 +63,17 @@ export async function listPersonalInbox(teamId: string): Promise<PersonalInbox |
 }
 
 /** Starts a sign-in and returns the source's page for the system browser. */
-export async function startPersonalInbox(teamId: string, source: InboxSource): Promise<string> {
+export async function startPersonalInbox(
+  teamId: string,
+  source: InboxSource,
+  { accountId, write }: InboxSignInAgain = {},
+): Promise<string> {
   const account = await signedIn()
   const initiator = newInitiator()
   const started = await call<{ authorizeUrl?: unknown }>(
     'POST',
     path(teamId, 'start'),
-    { source, initiator },
+    { source, initiator, ...(accountId && { accountId }), ...(write && { write }) },
     { ...WRITE, account },
   )
 
@@ -118,7 +127,43 @@ export async function completePersonalInboxUrl(rawUrl: string): Promise<InboxRet
   }
 }
 
+/** The code is what tells whether anything was sent; an error loses it on the way to the window. */
+async function replied(request: Promise<unknown>): Promise<InboxReplyOutcome> {
+  try {
+    return parseInboxReply(await request)
+  } catch (err) {
+    return { error: atlasErrorInfo(err).code ?? 'no_answer' }
+  }
+}
+
 export const personalInboxChannels = {
+  'mexerica:personalInboxStart': (
+    _e: unknown,
+    teamId: string,
+    source: InboxSource,
+    again?: InboxSignInAgain,
+  ) => startPersonalInbox(teamId, source, again).then(openExternal),
+  'mexerica:personalInboxReply': (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    { operationId, key, text }: InboxReplyRequest,
+  ) =>
+    replied(
+      call(
+        'POST',
+        path(teamId, 'accounts', accountId, 'replies'),
+        { operationId, key, text },
+        { ...WRITE, timeoutMs: READ.timeoutMs },
+      ),
+    ),
+  'mexerica:personalInboxCheckReply': (_e: unknown, teamId: string, operationId: string) =>
+    replied(
+      call('POST', path(teamId, 'replies', operationId, 'check'), undefined, {
+        ...WRITE,
+        timeoutMs: READ.timeoutMs,
+      }),
+    ),
   'mexerica:personalInboxList': (_e: unknown, teamId: string) => listPersonalInbox(teamId),
   'mexerica:personalInboxDisconnect': async (_e: unknown, teamId: string, accountId: string) => {
     const result = await call<{ revoked?: unknown }>(
@@ -138,6 +183,38 @@ export const personalInboxChannels = {
     const mark = { accountId, key, version, action, ...(until ? { until } : {}) }
 
     await call('PUT', path(teamId, 'marks'), mark, WRITE)
+  },
+  'mexerica:personalInboxFollow': async (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    key: string,
+    following: boolean,
+  ) => {
+    await call('PUT', path(teamId, 'accounts', accountId, 'follow'), { key, following }, WRITE)
+  },
+  'mexerica:personalInboxFollowLink': async (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    link: string,
+  ) => {
+    try {
+      await call('POST', path(teamId, 'accounts', accountId, 'follow-link'), { link }, WRITE)
+
+      return {}
+    } catch (err) {
+      // The code is what tells the person why; an error loses it on the way to the window.
+      return { error: atlasErrorInfo(err).code ?? 'failed' }
+    }
+  },
+  'mexerica:personalInboxAckGap': async (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    until: string,
+  ) => {
+    await call('PUT', path(teamId, 'accounts', accountId, 'gap'), { until }, WRITE)
   },
   'mexerica:personalInboxContext': async (
     _e: unknown,
