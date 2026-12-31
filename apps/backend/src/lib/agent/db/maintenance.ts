@@ -66,7 +66,7 @@ export async function renameConversation(
   // A Bot's chat is called by its Bot, so renaming the chat renames the Bot.
   const target = (chat && isBotChat(chat) && chat.agentSessionIds?.[0]) || sessionId
   const result = await agentConversations().updateOne(
-    withTeamScope({ sessionId: target, userId }, teamId),
+    { ...withTeamScope({ sessionId: target, userId }, teamId), external: { $exists: false } },
     { $set: { title: next, titleManuallySet: true }, $unset: { titleSetByAgent: '' } },
   )
 
@@ -209,7 +209,10 @@ export async function setConversationParent(
   teamId: string | undefined,
   parentSessionId: string | null,
 ): Promise<'ok' | 'not_found' | 'invalid_parent'> {
-  const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
+  const filter = {
+    ...withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId),
+    external: { $exists: false },
+  }
 
   if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
   if (parentSessionId !== null) await refuseProjectBot('reparent', sessionId, parentSessionId)
