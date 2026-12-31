@@ -41,6 +41,11 @@ mock.module('../electron/main/mexerica/engine/inventory.ts', {
     enginePackage: { ...enginePackage, sha256: sha256(core), noticesSha256: sha256(notices) },
   },
 })
+const runtimeAdded = []
+
+mock.module('./mexerica/windows-runtime.mjs', {
+  namedExports: { addWindowsRuntime: (...args) => runtimeAdded.push(args) },
+})
 const { verifiedProgram } = await import('../electron/main/mexerica/engine/profile.ts')
 const { checkDesktopEngine } = await import('./mexerica/engine/mac.mjs')
 
@@ -195,6 +200,7 @@ for (const [platform, config] of [
     const pack = () =>
       builder.afterPack({
         electronPlatformName: platform,
+        arch: Arch.x64,
         packager: { getResourcesDir: () => resources },
       })
 
@@ -209,6 +215,7 @@ for (const [platform, config] of [
       chmodSync(notice, 0o444)
     }
     await pack()
+    assert.deepEqual(runtimeAdded, platform === 'win32' ? [[resources, 'x64']] : [])
     assert.deepEqual(verifiedProgram(file), core)
     if (process.platform !== 'win32') {
       const original = path.join(resources, 'outside')
