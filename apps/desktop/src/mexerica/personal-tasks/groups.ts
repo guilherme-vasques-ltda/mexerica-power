@@ -1,6 +1,9 @@
-import type { Item, Priority } from './contract'
+import type { Block, Item, Priority } from './contract'
 
-export type GroupKey = 'overdue' | 'timed' | 'flexible' | 'later' | 'completed' | 'archived'
+export type GroupKey =
+  'overdue' | 'timed' | 'reserved' | 'flexible' | 'later' | 'completed' | 'archived'
+/** The time reserved today, by task: see `reservedOn`. */
+export type Reserved = ReadonlyMap<string, readonly Block[]>
 type Group = { key: GroupKey; items: Item[] }
 const priority: Record<Priority, number> = { high: 3, normal: 2, low: 1, none: 0 }
 
@@ -58,10 +61,12 @@ export function groupTasks(
   filter: string,
   today: string,
   zone: string,
+  reserved: Reserved = new Map(),
 ): Group[] {
   const groups: Record<GroupKey, Item[]> = {
     overdue: [],
     timed: [],
+    reserved: [],
     flexible: [],
     later: [],
     completed: [],
@@ -95,12 +100,20 @@ export function groupTasks(
       if (item.completedAt) groups.completed.push(item)
       continue
     }
-    if (item.completedAt || !matches(item, filter, day, today, until)) continue
+    if (item.completedAt) continue
+    if (!matches(item, filter, day, today, until)) {
+      if (filter === 'today' && reserved.has(item.id)) groups.reserved.push(item)
+      continue
+    }
     if (day && day < today) groups.overdue.push(item)
     else if (day > horizon) groups.later.push(item)
     else if (timed) groups.timed.push(item)
     else groups.flexible.push(item)
   }
+
+  const start = (item: Item) => reserved.get(item.id)?.[0]?.instant ?? ''
+
+  groups.reserved.sort((left, right) => start(left).localeCompare(start(right)))
 
   return (Object.entries(groups) as [GroupKey, Item[]][])
     .filter(([, rows]) => rows.length > 0)
@@ -161,7 +174,12 @@ function weekEnd(today: string) {
   return nextWeek.toISOString().slice(0, 10)
 }
 
-export function filterCounts(items: readonly Item[], today: string, zone: string) {
+export function filterCounts(
+  items: readonly Item[],
+  today: string,
+  zone: string,
+  reserved: Reserved = new Map(),
+) {
   const counts: Record<string, number> = {
     today: 0,
     upcoming: 0,
@@ -182,7 +200,8 @@ export function filterCounts(items: readonly Item[], today: string, zone: string
           : (item.due?.date ?? '')
 
       for (const key of ['today', 'upcoming', 'all', 'undated']) {
-        if (matches(item, key, day, today, until)) counts[key]++
+        if (matches(item, key, day, today, until) || (key === 'today' && reserved.has(item.id)))
+          counts[key]++
       }
     }
   }
