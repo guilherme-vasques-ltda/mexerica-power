@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { toolDone } from '../../skyberga/live/live-transport.ts'
 import { isField } from './recipient.ts'
+import { pauseError } from './session-admission.ts'
 import { pauseFor } from './step-evidence.ts'
 import { isMessage, otherTab } from './step-tab.ts'
 import { sameSurface } from './surface-policy.ts'
@@ -27,6 +28,18 @@ export type Checks = { current: Check; usable?: Check }
 
 export const isHeld = (controller: Sessions, grant: SkybergaGrant) =>
   controller.snapshot(grant)?.state === 'paused_human'
+
+/**
+ * What `status` says while a pause is held: no session, so nothing starts, that the person holds
+ * it, and in which mode. A pause of another kind, as for a password field, says nothing.
+ */
+export function heldStatus(controller: Sessions, grant: SkybergaGrant) {
+  const snapshot = controller.snapshot(grant)
+
+  return snapshot?.state === 'paused_human' && pauseError(snapshot.pauseReason) === 'busy_human'
+    ? ({ kind: 'busy_human', status: 409, mode: grant.mode } as const)
+    : null
+}
 
 /**
  * Waits out a held pause, until `until` at the latest. Then says what a wait may be answered with:
@@ -120,7 +133,8 @@ const sameField = (a: WorkStep, b: WorkStep) =>
 
 /** What was typed before the pause and the send at `index` still takes: each field's last text. */
 function typedBefore({ steps, heldAt = 0 }: Held, index: number, own?: Sight['own']) {
-  const from = steps.findLastIndex((step, at) => at < index && (opens(step) || !!step.ends)) + 1
+  const from =
+    steps.findLastIndex((step, at) => at < index && (opens(step) || step.ends === 'send')) + 1
   const typedAgain = (field: WorkStep, at: number) =>
     steps
       .slice(at + 1, index)

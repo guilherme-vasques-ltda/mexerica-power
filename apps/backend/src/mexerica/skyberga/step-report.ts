@@ -1,11 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { PAUSED_BY_PERSON, pausedByPerson } from './session-status'
 
 export const missingReport = () =>
   toolError(
     'policy_denied: the result is unavailable. The steps may have run. Never restart them or call another tool. ' +
       'Tell the person in their language what is unconfirmed and stop.',
   )
+
+/** Refuses a new list on a computer that shows no session, saying so when the person paused it. */
+export const noSession = (reply: unknown) =>
+  toolError(pausedByPerson(reply) ? PAUSED_BY_PERSON : 'policy_denied')
 
 export const reportOf = (value: unknown) =>
   value !== null && typeof value === 'object' && 'status' in value && 'steps' in value

@@ -1181,7 +1181,7 @@ test('queued messages keep the selection from the sending tab', () => {
 
 test('a typed message that leaves the queue drops what Skyberga had left in the chat', async () => {
   const stop = spyOn(skybergaStop, 'stopSkybergaSteps').mockResolvedValue()
-  const queued = (name: string, composer: boolean) => {
+  const queued = (name: string, composer: boolean, filesOnly = false) => {
     const input = message(name)
 
     return {
@@ -1194,6 +1194,7 @@ test('a typed message that leaves the queue drops what Skyberga had left in the 
         locale: 'en' as const,
         localTools: true,
         ...(composer && { composer }),
+        ...(filesOnly && { filesOnly: true as const }),
       },
     }
   }
@@ -1211,7 +1212,11 @@ test('a typed message that leaves the queue drops what Skyberga had left in the 
   })
   installPreviewTurn({ runClaudeCodePreviewChatTurn: async () => {} })
   try {
-    for (const item of [queued('typed-input', true), queued('other-input', false)]) {
+    for (const item of [
+      queued('typed-input', true),
+      queued('crop-input', false, true),
+      queued('other-input', false),
+    ]) {
       let released = false
 
       await launchQueuedChatTurn(conversation, item, () => {
@@ -1219,9 +1224,10 @@ test('a typed message that leaves the queue drops what Skyberga had left in the 
       })
       await settled(() => released)
     }
-    expect(stop.mock.calls).toEqual([[conversation]])
+    expect(stop.mock.calls).toEqual([[conversation], [conversation]])
   } finally {
     stop.mockRestore()
+    agentRuns.delete(`${OWNER}:stream-crop-input`)
     agentRuns.delete(`${OWNER}:stream-typed-input`)
     agentRuns.delete(`${OWNER}:stream-other-input`)
     installAgentDb()

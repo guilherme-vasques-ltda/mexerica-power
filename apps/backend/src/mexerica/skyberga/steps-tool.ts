@@ -2,7 +2,8 @@
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
-import { missingReport, reportOf, stepResult } from './step-report'
+import { missingReport, noSession, reportOf, stepResult } from './step-report'
+import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -138,6 +139,7 @@ type Params = {
   resolveLink: (
     ctx: PreviewToolContext,
     device: string | undefined,
+    closed?: Closed,
   ) => Promise<Device | null | undefined>
   /** The computer itself: paused, it shows no session, and its work is still asked for. */
   open?: (...to: Parameters<Params['resolveLink']>) => Promise<Pick<Device, 'request'> | null>
@@ -147,6 +149,21 @@ type Params = {
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const isWorkId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
+
+/** A call that only asks how work already started is doing: it can start nothing. */
+export function onlyAsksForWork(input: unknown) {
+  if (!input || typeof input !== 'object') return false
+  const { work, device, ...rest } = input as Record<string, unknown>
+
+  return (
+    isWorkId(work) &&
+    (device === undefined || typeof device === 'string') &&
+    Object.keys(rest).length === 0
+  )
+}
 
 export async function handleSkybergaSteps(params: Params) {
   const { raw, ctx, enabled, resolveLink, open, mark, now = Date.now, wait = pause } = params
@@ -158,8 +175,7 @@ export async function handleSkybergaSteps(params: Params) {
   if (
     Object.keys(rest).length > 0 ||
     (device !== undefined && typeof device !== 'string') ||
-    (work !== undefined &&
-      (typeof work !== 'string' || !/^[a-zA-Z0-9._:-]{1,128}$/.test(work) || 'steps' in raw)) ||
+    (work !== undefined && (!isWorkId(work) || 'steps' in raw)) ||
     !Array.isArray(steps) ||
     steps.length > MAX_STEPS
   )
@@ -182,8 +198,11 @@ export async function handleSkybergaSteps(params: Params) {
   }
 
   try {
+    let shut: unknown
     const link = await again(async () => {
-      const found = await resolveLink(ctx, device)
+      const found = await resolveLink(ctx, device, (reply) => {
+        shut = reply
+      })
 
       if (found === undefined) throw new Error('The computer is not connected')
       const paused = !found && work !== undefined ? await open?.(ctx, device) : null
@@ -192,7 +211,7 @@ export async function handleSkybergaSteps(params: Params) {
     })
     let lost = false
 
-    if (!link) return work ? missingReport() : toolError('policy_denied')
+    if (!link) return work ? missingReport() : noSession(shut)
     if (!link.steps)
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
     if (!link.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))

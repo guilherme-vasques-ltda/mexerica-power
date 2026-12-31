@@ -335,7 +335,7 @@ export async function launchQueuedChatTurn(
     waited_ms: Date.now() - Date.parse(item.receivedAt),
   })
   acceptAgentRun(run, item.computerWait ? [] : messages)
-  if (item.chat.composer) void stopSkybergaSteps(conversation)
+  if (item.chat.composer || item.chat.filesOnly) void stopSkybergaSteps(conversation)
   launchAcceptedChatTurn({
     run,
     chatCtx,
