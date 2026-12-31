@@ -779,8 +779,6 @@ export class MexericaClient {
     tabId?: number
     driverMode: DriverMode
     backgroundMode: BackgroundMode
-    pageUrl?: string
-    pageTitle?: string
     extensionVersion?: string
   }): Promise<void> {
     await this.requestJson('/mexerica-chrome/links', {

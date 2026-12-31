@@ -16,6 +16,9 @@ Chrome Manifest V3 extension ready for unpacked development and Chrome Web Store
    - **Take control of one tab**: expand **Chrome tabs** to see all tabs available to the conversation and the last Agent known to be working in each one. Use **Take control** to keep a tab open and stop the extension from reading or acting there. **Return to Agent** restores access within the existing Chrome permissions, from any side panel on the same conversation. Other tabs keep working. The choice survives a service worker restart, an extension update and a Chrome restart.
    - **Safety first**: top-layer notch (`popover="manual"` + closed Shadow DOM) with `isTrusted` Approve/Decline/Stop/Continue buttons, automatic blocking & handoff on password/card/OTP fields, and instant debugger detachment whenever the Side Panel closes.
 
+4. **Models that train on data**:
+   - Before a message or a step in Chrome goes out, the Side Panel asks the server which model answers it, and refuses the free models known to use the data to improve or train. The list is `src/mexerica/model-policy.ts`.
+
 ## Build & Test
 
 ```bash
