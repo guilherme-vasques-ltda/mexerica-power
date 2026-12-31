@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Modal } from '../../components/Modal'
@@ -12,6 +12,8 @@ import { VersionDiff } from '../text-compare/VersionDiff'
 import { useAuthorName } from './author'
 import { readDocument } from './client'
 import { fields, sameDraft } from './EditorDraft'
+import { Clashes } from './EditorJoin'
+import { offerJoin } from './mergeDraft'
 
 import type { DriveChoices, DriveDoc } from './contract'
 import type { Draft } from './EditorDraft'
@@ -141,6 +143,10 @@ export function Conflict({ session }: { session: Session }) {
   const [review, setReview] = useState(false)
   const [decision, setDecision] = useState<'discard' | 'replace' | null>(null)
   const replace = decision === 'replace'
+  const offer = useMemo(
+    () => (review ? offerJoin(session.base, draft, head, editable) : null),
+    [review, session.base, draft, head, editable],
+  )
 
   async function checkLatest() {
     if (await reload()) setReview(true)
@@ -180,18 +186,38 @@ export function Conflict({ session }: { session: Session }) {
             {editable && (
               <Button
                 size="sm"
+                variant={offer?.merged ? 'secondary' : undefined}
                 disabled={Boolean(pending) || !valid}
                 onClick={() => setDecision('replace')}
               >
                 {t('Save my version')}
               </Button>
             )}
+            {offer?.merged && (
+              <Button size="sm" disabled={Boolean(pending)} onClick={() => void session.join()}>
+                {t('Join both edits')}
+              </Button>
+            )}
           </div>
         }
       >
-        <div className="flex gap-6 p-4 text-sm text-main">
-          <Snapshot draft={head} label={t('Current version · v{n}', { n: head.version })} />
-          <Snapshot draft={draft} label={t('Your draft')} />
+        <div className="space-y-4 p-4 text-sm text-main">
+          {offer?.merged ? (
+            <>
+              <p>
+                {t('Your changes and the changes in the current version are in different parts.')}
+              </p>
+              <VersionDiff before={versionText(head)} after={versionText(offer.merged)} />
+            </>
+          ) : (
+            <>
+              {offer && <Clashes clashes={offer.conflicts} version={head.version} />}
+              <div className="flex gap-6">
+                <Snapshot draft={head} label={t('Current version · v{n}', { n: head.version })} />
+                <Snapshot draft={draft} label={t('Your draft')} />
+              </div>
+            </>
+          )}
         </div>
       </Modal>
       <ConfirmDialog

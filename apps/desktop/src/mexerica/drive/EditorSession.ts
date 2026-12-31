@@ -19,11 +19,12 @@ import {
   sameDraft,
   validDraft,
 } from './EditorDraft'
+import { offerJoin } from './mergeDraft'
 
 import type { DriveAction, EditorProps } from './contract'
 import type { Draft } from './EditorDraft'
 
-type Pending = DriveAction['action'] | 'copy' | 'reload' | 'replace' | 'move'
+type Pending = DriveAction['action'] | 'copy' | 'reload' | 'replace' | 'move' | 'join'
 export type Session = ReturnType<typeof useEditor>
 
 export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: string) {
@@ -93,7 +94,9 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
       if (typeof error === 'object' && error && 'status' in error && error.status === 409) {
         setWork((current) => ({ ...current, conflict: true }))
         toast.error(t('The document has changed. Check the latest version.'))
-        if (['share', 'archive', 'restore', 'publish', 'unpublish', 'move'].includes(kind)) {
+        if (
+          ['share', 'archive', 'restore', 'publish', 'unpublish', 'move', 'join'].includes(kind)
+        ) {
           // Invalidate open management dialogs even if the reload fails or returns the same head.
           setManageConflict((value) => value + 1)
           try {
@@ -111,7 +114,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
           }
         }
       } else {
-        if (kind === 'edit') setFailed(true)
+        if (kind === 'edit' || kind === 'join') setFailed(true)
         toast.apiError(t('Could not update the document'), error, { fallback: t('Try again.') })
       }
 
@@ -121,7 +124,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     }
   }
 
-  function update(action: DriveAction, replace = false) {
+  function update(action: DriveAction, replace = false, as?: Pending) {
     if (
       wiki ||
       (conflict && !replace) ||
@@ -130,7 +133,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     )
       return Promise.resolve(false)
 
-    return run(replace ? 'replace' : action.action, async () => {
+    return run(as ?? (replace ? 'replace' : action.action), async () => {
       const change =
         action.action === 'edit' ? { ...action, folder: action.folder.normalize('NFC') } : action
       const response = await changeDocument(teamId, head.id, head.version, change)
@@ -167,6 +170,15 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
 
     return () => window.clearTimeout(timer)
   }, [head.scope, canSave, failed, draft, closing])
+
+  /** Saves both edits together; the server still refuses it if the version moved again. */
+  function join() {
+    const merged = offerJoin(work.base, draft, head, editable)?.merged
+
+    if (!conflict || !merged) return Promise.resolve(false)
+
+    return update({ action: 'edit', ...merged }, true, 'join')
+  }
 
   function reload() {
     return run('reload', async () => {
@@ -233,6 +245,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     editable,
     dirty,
     conflict,
+    base: work.base,
+    join,
     manageConflict,
     failed,
     locked,
