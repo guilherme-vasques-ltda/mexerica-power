@@ -192,9 +192,20 @@ test('an expired source warns beside its link and keeps the date the reply depen
   assert.match(atExpiry, /Last read:/)
 })
 
-test('an answer that could not search says so and offers where to add the key', () => {
-  const html = renderToStaticMarkup(createElement(ResearchSetupCard))
+test('a routine that could not search says so and offers where to add the key', () => {
+  const card = (offered: object | null) => {
+    settle(both, offered)
 
-  assert.match(html, /did not search the internet/)
-  assert.match(html, /<button[^>]*>(?:<span[^>]*>)?Open Web research</)
+    return renderToStaticMarkup(
+      createElement(
+        CurrentUserContext.Provider,
+        { value: { id: USER } as never },
+        createElement(ResearchSetupCard),
+      ),
+    )
+  }
+
+  assert.match(card(offer), /did not search the internet/)
+  assert.match(card(offer), /<button[^>]*>(?:<span[^>]*>)?Open Web research</)
+  assert.equal(card(null), '')
 })
