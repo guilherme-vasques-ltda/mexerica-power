@@ -24,8 +24,7 @@ type Metadata = Pick<
   | 'appName'
   | 'surfaceIdentity'
   | 'bundleId'
-  | 'stepTab'
-> & { startTime?: string }
+> & { startTime?: string; stepTab?: string }
 export { windowSelector } from './window-selector.ts'
 
 type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress; readFields?: boolean }

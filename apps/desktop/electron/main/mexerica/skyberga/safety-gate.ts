@@ -63,10 +63,9 @@ export type Surface = SurfaceIdentity & {
   pageTimedOut?: boolean
   /** The helper proved this run of the app is Apple's Notes or TextEdit: its titles are the person's words. */
   noteApp?: boolean
-  /** When its app started, and the helper's numbers for the tab in it: for crops and for steps. */
+  /** When its app started, and the helper's number for the tab in it, for crops. */
   startTime?: string
   tab?: string
-  stepTab?: string
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
