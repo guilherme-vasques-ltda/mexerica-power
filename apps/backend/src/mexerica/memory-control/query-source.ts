@@ -10,11 +10,12 @@ import type { Owner } from './settings'
 const words = (text: string) =>
   text
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+    .replace(/(?<=\p{Script=Latin})\p{M}+/gu, '')
+    .normalize('NFC')
     .toLowerCase()
-    .match(/\p{L}+/gu) ?? []
+    .match(/[\p{L}\p{M}]+/gu) ?? []
 
-/** An Agent writes the search, so a word the person did not type may come from what it read. */
+/** An Agent writes the search, so a word the person did not send may come from what it read. */
 export function onlyOwnWords(query: string, typed: readonly string[]) {
   const own = new Set(typed.flatMap(words))
   const asked = words(query)

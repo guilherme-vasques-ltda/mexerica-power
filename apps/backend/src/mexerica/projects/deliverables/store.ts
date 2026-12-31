@@ -20,7 +20,10 @@ export const deliverables = () => db().collection<DeliverableDoc>('mexerica_proj
 
 export type DeliverableSummary = Omit<DeliverableDoc, 'content'>
 export type DeliverableChanges = Partial<
-  Pick<DeliverableDoc, 'kind' | 'title' | 'folder' | 'status' | 'content' | 'link'>
+  Pick<
+    DeliverableDoc,
+    'kind' | 'title' | 'folder' | 'status' | 'content' | 'link' | 'textChangedAt'
+  >
 >
 
 export type DeliverableStore = {

@@ -1,4 +1,4 @@
-import { bool } from './env'
+import { bool, optionalList } from './env'
 
 /** A project's deliverables on the server (MEP-1296). On unless set off; off, the routes answer 404. */
 export function mexericaProjectDeliverablesEnabled(): boolean {
@@ -13,4 +13,13 @@ export function mexericaDeliverableCommentsEnabled(): boolean {
 
 export function mexericaDeliverableApprovalsEnabled(): boolean {
   return bool('MEXERICA_DELIVERABLE_APPROVALS', true)
+}
+
+/** A person's shortcuts to deliverables in their Drive (MEP-2645). On unless set off; the pilot
+ *  list, when not empty, keeps it to those team ids. Off, the shortcuts stay saved and hidden. */
+export function mexericaDeliverableShortcutsConfig() {
+  return {
+    enabled: bool('MEXERICA_DELIVERABLE_SHORTCUTS', true),
+    pilot: new Set(optionalList('MEXERICA_DELIVERABLE_SHORTCUTS_PILOT')),
+  }
 }

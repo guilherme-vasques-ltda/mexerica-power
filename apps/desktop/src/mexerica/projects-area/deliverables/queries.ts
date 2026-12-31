@@ -25,6 +25,8 @@ export const deliverableKeys = {
     [...deliverableKeys.all(teamId, userId), 'comments', projectId, deliverableId] as const,
   versions: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'versions', projectId, deliverableId] as const,
+  shortcuts: (teamId: string, userId: string) =>
+    [...deliverableKeys.all(teamId, userId), 'shortcuts'] as const,
   trash: (teamId: string, userId: string, projectId: string) =>
     [...deliverableKeys.all(teamId, userId), 'trash', projectId] as const,
 }
@@ -78,6 +80,11 @@ export function useDeliverableHistoryEnabled(teamId: string | undefined): boolea
 /** Whether this server offers project deliverables (MEP-1296); an older one says no. */
 export function useDeliverablesEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'deliverables')
+}
+
+/** Whether this server keeps each person's shortcuts to deliverables (MEP-2645). */
+export function useDeliverableShortcutsEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'deliverableShortcuts')
 }
 
 export function refreshDeliverables(teamId: string, userId: string, projectId?: string) {
