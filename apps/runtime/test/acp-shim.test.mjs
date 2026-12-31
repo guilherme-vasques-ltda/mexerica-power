@@ -2461,3 +2461,35 @@ test('an OpenCode request says what its call runs', async () => {
     ASKING_OPENCODE,
   )
 })
+
+test('OpenCode opens a session without an MCP server that never answers, and says so', async (t) => {
+  const quiet = createServer(() => {})
+  await new Promise((resolve) => quiet.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    quiet.closeAllConnections()
+    quiet.close()
+  })
+  const mcpServers = [
+    { name: 'crm', type: 'http', url: `http://127.0.0.1:${quiet.address().port}/mcp`, headers: [] },
+    { name: 'files', command: 'files', args: [], env: [] },
+  ]
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const { result } = await call('session/new', { ...session('Be Nuphos.'), mcpServers })
+      assert.deepEqual(
+        result.seen.params.mcpServers.map(({ name }) => name),
+        ['files'],
+      )
+      const reply = await call('session/prompt', {
+        sessionId: 's1',
+        prompt: [{ type: 'text', text: 'hi' }],
+      })
+      assert.match(reply.result.seen.params.prompt[0].text, /Be Nuphos\.[\s\S]*crm was not added/u)
+    },
+    FAKE_AGENT,
+    undefined,
+    { mcpSilentMs: 200 },
+  )
+})

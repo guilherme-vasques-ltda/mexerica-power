@@ -42,9 +42,6 @@ export const ENTRY_FIELDS: Record<EntryType, readonly FieldShown[]> = {
   note: [f('text', true, 'multiline', true)],
 }
 
-/** The types a person creates here. */
-export const CREATABLE: EntryType[] = ['site', 'api_key', 'login', 'document', 'identity', 'note']
-
 export function typeLabel(type: EntryType): string {
   switch (type) {
     case 'site':

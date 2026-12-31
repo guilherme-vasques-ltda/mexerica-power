@@ -19,7 +19,7 @@ export function GroupLeadPause({ agents }: { agents: ChannelAgent[] }) {
   return (
     <div role="status" className="flex items-center gap-2 px-4 py-1.5 text-xs text-secondary">
       <Pause aria-hidden="true" size={14} className="text-link" />
-      {t('{name}, the group lead, is paused here.', { name: leader.title })}
+      {t('{name}, the channel lead, is paused here.', { name: leader.title })}
     </div>
   )
 }
@@ -57,7 +57,7 @@ export function GroupBotPauseControls({
       {pause.paused && (
         <span className="flex items-center gap-1 text-xs text-secondary">
           <Pause aria-hidden="true" size={12} className="text-link" />
-          {t('Paused in this group')}
+          {t('Paused in this channel')}
         </span>
       )}
       {manage && (
@@ -67,7 +67,7 @@ export function GroupBotPauseControls({
           disabled={change.isPending}
           onClick={() => (pause.paused ? openReview(agent) : change.mutate())}
         >
-          {pause.paused ? t('Review messages') : t('Pause in this group')}
+          {pause.paused ? t('Review messages') : t('Pause in this channel')}
         </Button>
       )}
     </div>
@@ -127,7 +127,7 @@ export function GroupBotPauseReview({
               if (shown) change.mutate(shown.receipt)
             }}
           >
-            {t('Resume in this group')}
+            {t('Resume in this channel')}
           </Button>
         </div>
       }

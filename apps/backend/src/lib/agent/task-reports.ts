@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
+import { wakeTasks } from '@/mexerica/project-issues/sync-wake'
 
 import { getConversationBySessionId } from './db'
 import { agentConversations } from './db/shared'
@@ -83,8 +84,10 @@ async function recordSessionReport(
     },
   )
 
-  if (recorded.matchedCount) queueWebhookEvents(sessionId, 'task.reported')
-  else {
+  if (recorded.matchedCount) {
+    queueWebhookEvents(sessionId, 'task.reported')
+    await wakeTasks([sessionId])
+  } else {
     const latest = await agentConversations().findOne(
       { sessionId, userId, teamId },
       { projection: { taskReport: 1 } },
@@ -97,6 +100,36 @@ async function recordSessionReport(
   return { report_id: report.reportId, status: report.status, delivery: 'recorded' }
 }
 
+/**
+ * The session a report comes from and the chat it goes to, both read from the database: null when
+ * either is not an active conversation of this person in the team. `parent` is null without one.
+ */
+export async function reportingSession(userId: string, sessionId: string, teamId?: string) {
+  const child = await getConversationBySessionId(sessionId)
+  const parent = child?.parentSessionId
+    ? await getConversationBySessionId(child.parentSessionId)
+    : null
+  const team = teamId ?? child?.teamId
+
+  if (
+    !child ||
+    !team ||
+    (child.parentSessionId && !parent) ||
+    child.userId !== userId ||
+    (parent && parent.userId !== userId) ||
+    child.teamId !== team ||
+    (parent && parent.teamId !== team) ||
+    child.kind === 'channel' ||
+    parent?.kind === 'channel' ||
+    child.archivedAt ||
+    parent?.archivedAt ||
+    !(await getTeamMembership(userId, team))
+  )
+    return null
+
+  return { child, parent }
+}
+
 export async function reportTask(
   userId: string,
   teamId: string,
@@ -106,25 +139,10 @@ export async function reportTask(
   // Keys are hidden before anything is stored: every later reader takes the stored copy.
   const { reportId, status, ...text } = sent
   const report = { reportId, status, ...(await redacted(text)) }
-  const child = await getConversationBySessionId(sessionId)
-  const parent = child?.parentSessionId
-    ? await getConversationBySessionId(child.parentSessionId)
-    : null
+  const origin = await reportingSession(userId, sessionId, teamId)
 
-  if (
-    !child ||
-    (child.parentSessionId && !parent) ||
-    child.userId !== userId ||
-    (parent && parent.userId !== userId) ||
-    child.teamId !== teamId ||
-    (parent && parent.teamId !== teamId) ||
-    child.kind === 'channel' ||
-    parent?.kind === 'channel' ||
-    child.archivedAt ||
-    parent?.archivedAt ||
-    !(await getTeamMembership(userId, teamId))
-  )
-    throw new Error('Report only from an active session owned by you in this team.')
+  if (!origin) throw new Error('Report only from an active session owned by you in this team.')
+  const { parent } = origin
 
   const id = taskReportKey(userId, teamId, sessionId, report.reportId)
 
@@ -172,6 +190,7 @@ export async function reportTask(
     },
   )
   queueWebhookEvents(sessionId, 'task.reported')
+  await wakeTasks([sessionId])
   if (!saved.deliveredAt && !saved.droppedAt) {
     await taskReports().updateOne({ _id: id }, { $unset: { deliveryError: '' } })
     try {

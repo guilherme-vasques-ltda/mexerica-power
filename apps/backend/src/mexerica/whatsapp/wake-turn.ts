@@ -20,6 +20,7 @@ import { holdWake } from './wake-queue'
 import type { SessionSealKeys } from './session-crypto'
 import type { TurnRefusal, TurnRuntime } from './turn-runtime'
 import type { WakeBatch } from './wake-worker'
+import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type {
   OpenAbPermissionOutcome,
   OpenAbPermissionRequest,
@@ -170,6 +171,7 @@ export type RestrictedTurn = {
   credential: (runtime: TurnRuntime, expiresAt: number) => Promise<string> | string
   prompt: () => Promise<string>
   onText?: (delta: string) => void
+  onUpdate?: (update: PreviewAgentUpdate) => void
   signal?: AbortSignal
   permission: (request: OpenAbPermissionRequest) => Promise<OpenAbPermissionOutcome>
   connect?: (url: string, authKey: string) => Promise<TurnClient>
@@ -253,7 +255,10 @@ export async function runRestrictedTurn(
       (delta) => {
         if (!lost) turn.onText?.(delta)
       },
-      undefined,
+      turn.onUpdate &&
+        ((update) => {
+          if (!lost) turn.onUpdate?.(update)
+        }),
       turn.permission,
     )
     turn.log?.(`${turn.event}.turn_done`)
