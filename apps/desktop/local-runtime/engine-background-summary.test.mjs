@@ -241,14 +241,14 @@ test('an edited prefix cannot use a stale summary to make room around an unfinis
   }
   const edited = [
     system,
-    user('Use the corrected cover. ' + 'notes '.repeat(2500)),
+    user('Use the corrected cover. ' + 'notes '.repeat(6000)),
     original[2],
     pending,
   ]
   const saved = structuredClone(edited)
 
   await assert.rejects(
-    create({ window: 6000, output: 1000, prepared }).prepare({ ...options, input: edited }),
+    create({ window: 11_000, output: 1000, prepared }).prepare({ ...options, input: edited }),
     /context budget exceeded/u,
   )
   assert.deepEqual(edited, saved)

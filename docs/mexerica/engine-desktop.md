@@ -213,15 +213,15 @@ ELECTRON_RUN_AS_NODE=1 "$APP/mexerica" local-runtime/mexerica/engine/session.tes
 Set `APP` to the absolute application directory containing the executable and `resources`.
 On Windows use `Mexerica.exe`. For macOS pass the app bundle directory and run
 `Contents/MacOS/Mexerica`. Pass the actual target architecture as the last argument.
+The test checks the process path, CPU, module and notices, and exercises streaming,
+tools, cancellation and resumption with local providers. Repeat the installation and
+upgrade checks on each native operating system, including an active session and a path
+with spaces and accented characters. Keep system protections enabled.
 
 The local OpenAI Responses fixture delays a background summary, edits the transcript
 at the engine boundary, and returns a temporary service failure. It checks that
 resuming uses the same conversation and the corrected instructions, with the previous
 tool result intact and a repeated call ID blocked.
-The test checks the process path, CPU, module and notices, and exercises streaming,
-tools, cancellation and resumption with local providers. Repeat the installation and
-upgrade checks on each native operating system, including an active session and a path
-with spaces and accented characters. Keep system protections enabled.
 
 ## Windows installer checks
 
