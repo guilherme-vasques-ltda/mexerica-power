@@ -105,7 +105,7 @@ try {
   }
   const answered = async (chat: string, marker: string) =>
     (await messages.find({ sessionId: chat, role: 'assistant' }).toArray()).filter((row) =>
-      JSON.stringify(row.parts).includes(`ACK ${marker}`),
+      new RegExp(`ACK ${marker}(?![0-9])`).test(JSON.stringify(row.parts)),
     ).length
 
   const approve = async (chat: string, marker: string) => {
