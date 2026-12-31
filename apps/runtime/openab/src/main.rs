@@ -2046,7 +2046,7 @@ fn parse_id_set(raw: &[String], label: &str) -> anyhow::Result<HashSet<u64>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
 
     use super::*;
     use clap::Parser;
@@ -2086,7 +2086,7 @@ mod tests {
 
     /// Every pool keeps its sessions in the same file under HOME.
     #[cfg(all(unix, feature = "acp"))]
-    static SAVED_SESSIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    pub(crate) static SAVED_SESSIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     #[cfg(all(unix, feature = "acp"))]
     fn unique_run() -> u128 {
