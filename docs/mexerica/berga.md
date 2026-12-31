@@ -8,7 +8,7 @@ O Berga fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resu
 
 1. Abra o Berga. Se ainda não houver uma IA disponível, conecte um computador ou abra a Torre para acompanhar o trabalho existente.
 2. O Berga consulta os especialistas. Se faltar um, revise a proposta na Torre. O especialista começa sem conexões. Libere somente as que o trabalho exige.
-3. Na Torre, expanda o pedido. A primeira tarefa pode ficar com o Inbox e a segunda com a Agenda. As etapas que dependem de outra esperam pelo relatório dela.
+3. Na Torre, encontre o pedido pelo nome curto que o Berga deu a ele e expanda. A primeira tarefa pode ficar com o Inbox e a segunda com a Agenda. As etapas que dependem de outra esperam pelo relatório dela.
 4. Abra a etapa para conferir a execução. Perguntas ficam na Caixa de entrada. Uma ferramenta pode pedir aprovação na própria sessão de trabalho.
 5. O resultado consolidado volta à conversa de origem. **Parar pedido** impede novas etapas e pede a interrupção das que já começaram. Ações já concluídas permanecem válidas.
 

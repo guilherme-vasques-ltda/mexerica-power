@@ -32,18 +32,27 @@ export type RenewalRecord = Pick<
   binding: string
   revision: number
   checkedAt: Date
-  pending: { id: string; kind: RenewalAction; revision: number }[]
-  delivery?: { id: string; until: Date }
+  pending: { id: string; kind: RenewalAction; revision: number; orderId?: string }[]
+  delivery?: { id: string; until: Date; actionId?: string }
+}
+
+export type CheckoutUnit = {
+  orderId: string
+  unit: number
+  machineId: string
+  generation: number
 }
 
 export type CheckoutRecord = {
-  /** The order's id. */
+  /** The first unit's order id and the purchase id. */
   _id: string
   teamId: string
   attemptKey: string
   machineId: string
   generation: number
   quote: StockQuote
+  /** Per-unit reservation identities, retained after release for the management stock view. */
+  units?: CheckoutUnit[]
   /** `pending`: never sent. `sent`: asked, result not confirmed yet. */
   phase: 'pending' | 'sent' | 'open' | 'linked' | 'released'
   /** While set and ahead, another run is sending this command. */

@@ -2,7 +2,7 @@
 
 import { AppError } from '@/lib/errors'
 
-import { reserveMachine } from '../cloud-stock/orders'
+import { reserveMachine, unitOf } from '../cloud-stock/orders'
 
 import { cloudCheckouts, ensureCheckoutIndexes } from './store'
 
@@ -16,7 +16,7 @@ export async function reserveForCheckout(
   if (await cloudCheckouts().findOne({ teamId, attemptKey, phase: 'released' }))
     throw new AppError(409, 'order_released', 'This attempt has ended; start a new one')
 
-  return reserveMachine(input, now, (order, session) =>
+  return reserveMachine(input, now, (order, session, units) =>
     cloudCheckouts().insertOne(
       {
         _id: order._id,
@@ -25,6 +25,12 @@ export async function reserveForCheckout(
         machineId: order.machineId,
         generation: order.generation,
         quote: order.quote,
+        units: units.map((unit) => ({
+          orderId: unit._id,
+          unit: unitOf(unit),
+          machineId: unit.machineId,
+          generation: unit.generation,
+        })),
         phase: 'pending',
         checkedAt: now,
         createdAt: now,

@@ -76,6 +76,7 @@ import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaAgentExchangesConfig } from './config/mexerica-agent-exchanges'
+import { mexericaOwedWakesConfig } from './config/mexerica-owed-wakes'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
@@ -220,6 +221,7 @@ export const config = {
   mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaAgentExchanges: mexericaAgentExchangesConfig(),
+  mexericaOwedWakes: mexericaOwedWakesConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),

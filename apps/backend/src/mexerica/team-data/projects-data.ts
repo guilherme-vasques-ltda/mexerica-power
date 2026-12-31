@@ -18,6 +18,7 @@ const projects = () =>
 
 /** What a project holds. An eraser of one of these may have failed just before this one runs. */
 const HELD = [
+  'mexerica_project_issue_links',
   'mexerica_notebook_entries',
   'mexerica_deliverable_comments',
   'mexerica_deliverable_corrections',
