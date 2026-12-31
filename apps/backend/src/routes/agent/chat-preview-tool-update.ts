@@ -14,6 +14,7 @@ import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transc
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
 import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
+import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
@@ -53,7 +54,7 @@ export function consumePreviewToolPresentation(
       type: 'tool-input-available',
       toolCallId: id,
       toolName: state.toolName,
-      input: shownCuaInput(state.toolName, state.input) ?? {},
+      input: withoutOptionImages(shownCuaInput(state.toolName, state.input)) ?? {},
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
@@ -145,7 +146,7 @@ export function handlePreviewToolUpdate(
     checkingClarification ||
     (update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined)))
   // Undefined until the call's input arrives; a steer can cut a call off before.
-  const shownInput = shownCuaInput(classic, input)
+  const shownInput = withoutOptionImages(shownCuaInput(classic, input))
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId
   const attribution: PreviewToolAttribution = {

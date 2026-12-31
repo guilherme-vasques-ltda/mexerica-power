@@ -11,8 +11,10 @@ import { fenceRow } from '../team-data/fence'
 import { capacity, conflict, notFound } from './errors'
 import { linksForNote, linkTask } from './meeting-links'
 import { apply, emptySnapshot, MAX_RECEIPTS, RECEIPT_WINDOW_MS } from './model'
+import { recordPlan, weekPlan } from './week'
 
 import type { Operation, RecordState, Result, Snapshot } from './model'
+import type { WeekView } from './week'
 
 export type Owner = { server: string; teamId: string; userId: string }
 export type PersonalTasksRepository = {
@@ -131,6 +133,11 @@ export function createPersonalTasksService(
     async snapshot(owner: Owner): Promise<Snapshot> {
       return visible((await repo.read(ownerKey(owner))) ?? emptySnapshot())
     },
+    async week(owner: Owner, view: WeekView) {
+      const record = await repo.read(ownerKey(owner))
+
+      return weekPlan(record?.items ?? [], record?.planLog, view, clock())
+    },
     async meetingLinks(owner: Owner, noteId: string) {
       return linksForNote(await repo.read(ownerKey(owner)), noteId)
     },
@@ -198,7 +205,9 @@ export function createPersonalTasksService(
 
         receipts.push({ opId: command.opId, fingerprint, result })
 
-        const record = { ...next, receipts, ...(meetingLinks ? { meetingLinks } : {}) }
+        const before = previous?.items ?? []
+        const planLog = recordPlan(previous?.planLog, before, next.items, command, now)
+        const record = { ...next, receipts, planLog, ...(meetingLinks ? { meetingLinks } : {}) }
 
         if (await repo.commit(owner, key, previous?.revision, record, checkedNow))
           return { ...result, snapshot: visible(next) }
