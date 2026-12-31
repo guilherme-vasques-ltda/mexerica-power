@@ -34,6 +34,46 @@ function baseConfig(overrides: Partial<MexericaWebsearchSettings> = {}): Mexeric
 const SCOPE = { userId: 'u1', teamId: 't1', sessionId: 's1', turnKey: 'turn-1' }
 
 describe('websearch engine', () => {
+  test('content from Google leaves out the services that may train on a search', async () => {
+    const reached = async (enabledRecipes: string[], google: boolean) => {
+      const hosts: string[] = []
+      const engine = createWebSearchEngine({
+        config: baseConfig({
+          enabledRecipes,
+          paidFallback: true,
+          keys: { brave: 'brave-key', tavily: 'tavily-key' },
+        }),
+        budget: createInMemoryWebSearchBudget(),
+        resolveTarget: PUBLIC_RESOLVE,
+        meter: () => Promise.resolve(),
+        holdsGoogle: (sessionId) => Promise.resolve(google && sessionId === SCOPE.sessionId),
+        fetchFn: (url) => {
+          hosts.push(new URL(url).hostname)
+
+          return Promise.resolve(new Response('', { status: 500 }))
+        },
+      })
+      const error = (await engine
+        .search({ query: 'solar' }, SCOPE)
+        .catch((caught: unknown) => caught)) as WebSearchError
+
+      return [error.code, ...hosts]
+    }
+    const failed = 'websearch_all_providers_failed'
+
+    expect(await reached(['exa-public', 'brave', 'tavily'], false)).toEqual([
+      failed,
+      'mcp.exa.ai',
+      'api.search.brave.com',
+      'api.tavily.com',
+    ])
+    expect(await reached(['exa-public', 'brave', 'tavily'], true)).toEqual([
+      failed,
+      'api.search.brave.com',
+    ])
+    expect(await reached(['exa-public', 'tavily'], true)).toEqual(['websearch_google_content'])
+  })
+
   test('uses free-first provider and stops without calling secondary or paid providers on success', async () => {
     const calledUrls: string[] = []
     const metered: { provider: string; ok: boolean; cost: number | null }[] = []

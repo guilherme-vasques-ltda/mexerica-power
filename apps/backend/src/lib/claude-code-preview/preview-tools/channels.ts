@@ -18,6 +18,7 @@ import { toolError } from '@/lib/mcp/protocol'
 import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
 import { recordNewsDelivery } from '@/mexerica/news-only/delivery'
 import { stampBotReply } from '@/mexerica/bot-chat-plan/reply-link'
+import { takeUsedAnswers } from '@/mexerica/saved-answers/posted'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 import { withFiles } from './channel-files'
@@ -271,6 +272,8 @@ export function channelToolModule(inChat = false): PreviewToolModule {
               self.sessionId,
               false,
               parsed.data.inThread === true,
+              undefined,
+              await takeUsedAnswers(ctx, channel, self).catch(() => []),
             ).catch(async (err: unknown) => {
               // A card whose post never went out points at nothing.
               if (typeof requestId === 'string')

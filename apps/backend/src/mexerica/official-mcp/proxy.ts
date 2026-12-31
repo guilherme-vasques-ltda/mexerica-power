@@ -1,3 +1,4 @@
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
@@ -211,6 +212,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     let response: Response
 
+    await markGoogleRead(c.get('agent').sessionId, provider.id)
     try {
       response = await counted(() =>
         send(provider.endpoint ?? provider.resource, { method, headers, body, signal: until() }),

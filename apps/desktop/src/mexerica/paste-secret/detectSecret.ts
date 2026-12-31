@@ -7,7 +7,7 @@ export type DetectedSecret = { value: string; suggestedName: string }
 const KNOWN: readonly { pattern: RegExp; name: string }[] = [
   {
     pattern:
-      /-----BEGIN [A-Z ]{0,32}PRIVATE KEY-----[\s\S]{1,16384}?-----END [A-Z ]{0,32}PRIVATE KEY-----/,
+      /-----BEGIN [A-Z ]{0,32}PRIVATE KEY(?: BLOCK)?-----[\s\S]{1,16384}?-----END [A-Z ]{0,32}PRIVATE KEY(?: BLOCK)?-----/,
     name: 'PRIVATE_KEY',
   },
   { pattern: /\bsk-ant-[A-Za-z0-9_-]{20,200}/, name: 'ANTHROPIC_API_KEY' },
