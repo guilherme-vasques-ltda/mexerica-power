@@ -20,6 +20,7 @@ import {
   processTree,
   runShim,
 } from '../image/acp-shim.mjs'
+import { nuphosSessionHomeEnv } from '../image/session-home.mjs'
 
 // A native ACP agent stand-in: answers every request with what it was asked and
 // the env it runs under, so the test can see exactly what reached the agent.
@@ -2176,6 +2177,45 @@ test('a new conversation answers on a chosen model that only the downloaded Open
     undefined,
     { runtimeEnv: { HOME: home } },
   )
+})
+
+test('an OpenCode model list that cannot be shared never stops a conversation or leaves its home', async (t) => {
+  const home = await mkdtemp(join(tmpdir(), 'mexerica-model-list-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const env = { HOME: home, PATH: process.env.PATH }
+  const context = (id) => ({ env: { NUPHOS_SESSION_ID: id } })
+  const cache = join(home, '.cache', 'opencode')
+  const list = join(cache, 'models.json')
+  fs.mkdirSync(cache, { recursive: true })
+  fs.symlinkSync(list, list)
+  assert.ok(agentEnv('opencode', context('unreadable'), env).HOME, 'an unreadable list')
+  fs.rmSync(list)
+  fs.writeFileSync(list, 'shared')
+
+  const outside = join(home, 'outside')
+  fs.mkdirSync(join(outside, 'opencode'), { recursive: true })
+  fs.writeFileSync(join(outside, 'opencode', 'models.json'), 'untouched')
+  fs.utimesSync(join(outside, 'opencode', 'models.json'), 1, 1)
+  for (const [id, block] of [
+    ['linked', (path) => fs.symlinkSync(outside, path)],
+    ['looped', (path) => fs.symlinkSync(path, path)],
+    ['file', (path) => fs.writeFileSync(path, '')],
+  ]) {
+    const session = nuphosSessionHomeEnv(context(id).env, env).HOME
+    block(join(session, '.cache'))
+    assert.equal(agentEnv('opencode', context(id), env).HOME, session, id)
+  }
+  assert.equal(fs.readFileSync(join(outside, 'opencode', 'models.json'), 'utf8'), 'untouched')
+
+  const planted = nuphosSessionHomeEnv(context('planted').env, env).HOME
+  const target = join(home, 'target')
+  fs.writeFileSync(target, 'untouched')
+  fs.mkdirSync(join(planted, '.cache', 'opencode'), { recursive: true })
+  const copied = join(planted, '.cache', 'opencode', 'models.json')
+  fs.symlinkSync(target, `${copied}.${process.pid}.tmp`)
+  agentEnv('opencode', context('planted'), env)
+  assert.equal(fs.readFileSync(target, 'utf8'), 'untouched')
+  assert.equal(fs.readFileSync(copied, 'utf8'), 'shared')
 })
 
 test('an opencode turn that answers is left alone', async () => {

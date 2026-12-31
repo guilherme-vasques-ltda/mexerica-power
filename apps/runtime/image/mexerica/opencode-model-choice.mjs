@@ -2,8 +2,17 @@
 // of ours or the person's behind it, is the free third-party model it ships with; a session on it
 // asks for a choice (or a connected AI) before its first message.
 
-import { copyFileSync, mkdirSync, renameSync, rmSync, statSync, utimesSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import {
+  constants,
+  copyFileSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  utimesSync,
+} from 'node:fs'
+import { dirname, join, sep } from 'node:path'
 
 const MODEL_LIST = join('.cache', 'opencode', 'models.json')
 
@@ -11,21 +20,27 @@ const MODEL_LIST = join('.cache', 'opencode', 'models.json')
  * Gives a conversation the model list the runtime already downloaded, which the picker offers
  * from. Without one OpenCode opens on the list built into its CLI while it downloads another,
  * and a chosen model missing there is lost before the first message. The file keeps its date,
- * so OpenCode still refreshes it.
+ * so OpenCode still refreshes it. Only a help: whatever fails here leaves OpenCode to its own
+ * list, and nothing is written outside the conversation's home.
  */
 export function shareModelList(runtimeHome, sessionHome) {
   const from = join(runtimeHome, MODEL_LIST)
   const to = join(sessionHome, MODEL_LIST)
-  const listed = statSync(from, { throwIfNoEntry: false })
-  if (!listed || listed.mtime <= (statSync(to, { throwIfNoEntry: false })?.mtime ?? 0)) return
   const copy = `${to}.${process.pid}.tmp`
   try {
+    const listed = statSync(from, { throwIfNoEntry: false })
+    if (!listed) return
+    const cache = join(realpathSync(sessionHome), '.cache')
+    mkdirSync(cache, { recursive: true, mode: 0o700 })
+    if (realpathSync(cache) !== cache) return
     mkdirSync(dirname(to), { recursive: true, mode: 0o700 })
-    copyFileSync(from, copy)
+    if (!realpathSync(dirname(to)).startsWith(cache + sep)) return
+    if (listed.mtime <= (statSync(to, { throwIfNoEntry: false })?.mtime ?? 0)) return
+    rmSync(copy, { recursive: true, force: true })
+    copyFileSync(from, copy, constants.COPYFILE_EXCL)
     utimesSync(copy, listed.atime, listed.mtime)
     renameSync(copy, to)
   } catch (error) {
-    rmSync(copy, { force: true })
     process.stderr.write(`mexerica: could not share the OpenCode model list: ${error.message}\n`)
   }
 }
