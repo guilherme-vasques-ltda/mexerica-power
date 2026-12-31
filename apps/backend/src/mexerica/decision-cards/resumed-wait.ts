@@ -31,7 +31,9 @@ function showsSameCall(wait: PreviewWait, asked: AskedAgain): boolean {
   const shown = plain(wait.toolCall) as Record<string, unknown> | null
   const { input } = call
 
-  if (!shown || (typeof input === 'string' && input.length > SHOWN_INPUT_CHARS)) return false
+  // Without what it was given, two calls look the same; `{}` also stands for a call nobody could tell.
+  if (!shown || isDeepStrictEqual(plain(input ?? {}), {})) return false
+  if (typeof input === 'string' && input.length > SHOWN_INPUT_CHARS) return false
 
   return (
     isDeepStrictEqual(plain(wait.approvalCard), plain(asked.approvalCard)) &&

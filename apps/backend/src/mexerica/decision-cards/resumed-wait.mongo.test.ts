@@ -99,6 +99,7 @@ mongo.each<[string, Partial<AskedAgain>]>([
     },
   ],
   ['another tool', { approvalCard: { toolName: 'OpenAB tool', chatClosable: false } }],
+  ['a call that does not say what it was given', { toolCall: { title: 'Bash' } }],
 ])('an approval is not reused for %s under the same id', async (_case, change) => {
   const { asked, wait } = await leftOpen()
 
@@ -115,6 +116,17 @@ mongo('a call cut to fit the card is asked again', async () => {
   for (const { wait } of rt.records.values()) wait.toolCall = cut
   expect(await resumedApprovalWait({ ...asked, toolCall: cut })).toBeNull()
 })
+
+mongo.each([[{ title: 'OpenAB tool request' }], [{ title: 'OpenAB tool request', input: {} }]])(
+  'a card that never said what the call was given is asked again: %j',
+  async (bare) => {
+    const { asked } = await leftOpen()
+
+    for (const { wait } of rt.records.values()) wait.toolCall = bare
+    expect(await resumedApprovalWait({ ...asked, toolCall: bare })).toBeNull()
+    expect(await cardStatus(asked)).toEqual(['finished'])
+  },
+)
 
 mongo('a card past its time is closed, so the runtime is not kept busy', async () => {
   const { asked } = await leftOpen(0)
