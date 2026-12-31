@@ -26,6 +26,8 @@ import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/Tas
 import { createUiBlockRenderer } from '../../mexerica/chat-ui/uiBlockRenderer'
 import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
 import { DETECTED_CODE_RENDERER } from '../../mexerica/code-detect/renderer'
+import { MarkdownContext } from '../../mexerica/code-views/markdownContext'
+import { CODE_VIEW_RENDERER } from '../../mexerica/code-views/renderer'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -282,6 +284,7 @@ const withBlocks = (plugins: PluginConfig, ui: boolean): PluginConfig => ({
   renderers: [
     ...(plugins.renderers ?? []),
     DETECTED_CODE_RENDERER,
+    CODE_VIEW_RENDERER,
     ...(ui ? [UI_BLOCK_RENDERER] : []),
   ],
 })
@@ -345,23 +348,25 @@ export const MessageResponse = memo(
           className,
         )}
       >
-        <Streamdown
-          mode={streaming ? 'streaming' : 'static'}
-          isAnimating={streaming}
-          controls={STREAMDOWN_CONTROLS}
-          mermaid={mermaid}
-          translations={translations}
-          lineNumbers={false}
-          // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
-          // swallows the rest of the sentence into the href.
-          plugins={plugins}
-          remarkPlugins={messageRemarkPlugins}
-          skipHtml={disableRawHtml}
-          rehypePlugins={disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins}
-          components={components}
-        >
-          {children}
-        </Streamdown>
+        <MarkdownContext.Provider value={BlockFallback}>
+          <Streamdown
+            mode={streaming ? 'streaming' : 'static'}
+            isAnimating={streaming}
+            controls={STREAMDOWN_CONTROLS}
+            mermaid={mermaid}
+            translations={translations}
+            lineNumbers={false}
+            // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
+            // swallows the rest of the sentence into the href.
+            plugins={plugins}
+            remarkPlugins={messageRemarkPlugins}
+            skipHtml={disableRawHtml}
+            rehypePlugins={disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins}
+            components={components}
+          >
+            {children}
+          </Streamdown>
+        </MarkdownContext.Provider>
       </div>
     )
   },
