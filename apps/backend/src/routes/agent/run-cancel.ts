@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { markConversationStopped } from '@/lib/agent/db'
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
@@ -97,6 +98,14 @@ export async function stopConversationTurn(
   )
 
   await Promise.race([approvalsEnded, sleep(APPROVALS_WAIT_MS, undefined, { ref: false })])
+  // Recorded before anything is asked to stop, so a message taken back from the runtime later stays
+  // unsent. A write that fails never holds the Stop back.
+  await Promise.race([
+    markConversationStopped(userId, sessionId).catch((error: unknown) => {
+      logError('agent.stop.record_failed', error, { session_id: sessionId })
+    }),
+    sleep(APPROVALS_WAIT_MS, undefined, { ref: false }),
+  ])
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   if (conversation.botTopicOf)

@@ -14,10 +14,14 @@ export * from './acp-refusal-notice'
 
 /** The runtime transport closed under in-flight calls, with the close reason when one was given. */
 export class OpenAbConnectionLostError extends Error {
-  /** `admitted`: the runtime had accepted this prompt, so the turn outlives the transport. */
+  /**
+   * `admitted`: the runtime had accepted this prompt, so the turn outlives the transport.
+   * `sentTo`: the runtime process it was written to, when that can tell whether it arrived.
+   */
   constructor(
     readonly reason = '',
     readonly admitted = false,
+    readonly sentTo?: string,
   ) {
     super(reason ? `OpenAB ACP connection closed: ${reason}` : 'OpenAB ACP connection closed')
     this.name = 'OpenAbConnectionLostError'
