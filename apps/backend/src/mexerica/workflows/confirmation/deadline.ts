@@ -7,14 +7,15 @@ import { logError } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { findBerga } from '@/mexerica/berga/identity'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
-import { privateTopicRoom, relayRoom } from '@/mexerica/bot-topics/relay-authorization'
+import { privateTopicRoom } from '@/mexerica/bot-topics/relay-authorization'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { accountLanguage } from '@/mexerica/push-copy'
 
 import { onlyOwnerReads } from '../repair/audience'
 import { authorizedRunRoom } from '../step-bot'
 import { workflowRuns } from '../store'
+
+import { ownerPrivateBotChat } from './bot-chat'
 
 import { deadlineCopy } from './deadline-copy'
 import {
@@ -61,20 +62,19 @@ async function privateDestination(
   const { teamId, userId, sessionId } = origin
   const place = { teamId, userId, sessionId }
 
-  if (!origin.archivedAt && (await onlyOwnerReads(place))) {
-    if (!isBot(origin)) return { sessionId, requireConversation: privateConversation }
-    const chat = await relayRoom(origin, false)
+  if (!isBot(origin) && !origin.archivedAt && (await onlyOwnerReads(place)))
+    return { sessionId, requireConversation: privateConversation }
+  const chat = await ownerPrivateBotChat(origin)
 
-    if (chat && internal(chat, teamId, await externalLinks([chat.sessionId]))) {
-      return {
-        sessionId: chat.sessionId,
-        senderId: 'nuphos:chat',
-        requireConversation: {
-          ...privateTopicRoom(origin),
-          public: { $ne: true },
-          webhookId: { $exists: false },
-        },
-      }
+  if (chat) {
+    return {
+      sessionId: chat.sessionId,
+      senderId: 'nuphos:chat',
+      requireConversation: {
+        ...privateTopicRoom(origin),
+        public: { $ne: true },
+        webhookId: { $exists: false },
+      },
     }
   }
   const berga = await findBerga(place)

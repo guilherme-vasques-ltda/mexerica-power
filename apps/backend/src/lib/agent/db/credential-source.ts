@@ -21,6 +21,7 @@ export type CredentialSource = Link &
     | 'archivedAt'
     | 'metadata'
     | 'agentRuntime'
+    | 'teammatesMcp'
   >
 
 const projection = {
@@ -37,6 +38,7 @@ const projection = {
   'metadata.source': 1,
   kind: 1,
   avatar: 1,
+  teammatesMcp: 1,
 }
 
 /**
