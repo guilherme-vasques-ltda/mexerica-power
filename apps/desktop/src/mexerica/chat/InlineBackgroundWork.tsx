@@ -141,7 +141,7 @@ function InlineBackgroundWorkInner({
   // Don't clutter an idle chat with only recently finished sub-tasks.
   if (!model.hasActive && !statusLabel) return null
 
-  const summary = formatBackgroundSummary(model.activeCount, model.doneCount)
+  const summary = formatBackgroundSummary(model.activeCount, model.doneCount, model.waitingCount)
   const primaryLabel = statusLabel ?? t('Background tasks')
   const visibleItems = showAll ? model.items : model.items.slice(0, INLINE_VISIBLE_LIMIT)
   const hiddenCount = model.items.length - visibleItems.length

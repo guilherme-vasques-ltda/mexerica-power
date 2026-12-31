@@ -35,3 +35,11 @@ test('a list row carries the task report and when it was filed', () => {
   })
   expect(Object.keys(NOT_IN_A_ROW).some((field) => field.startsWith('taskReport'))).toBe(false)
 })
+
+test('what a move replaced stays on the server', () => {
+  const doc = serializeConversationDoc({
+    runtimeMigration: { previous: { workspace: { path: '/Users/ana/private' } } },
+  })
+
+  expect(doc).not.toHaveProperty('runtimeMigration')
+})

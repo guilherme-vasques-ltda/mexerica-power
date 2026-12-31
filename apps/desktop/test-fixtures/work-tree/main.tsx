@@ -1,5 +1,6 @@
 // The Sub-tasks tree of the job summary, with fictitious data: ?theme=light|dark,
-// ?locale=pt-BR|ur, ?state=ready|partial|loading|failed, ?width=300 and ?deep.
+// ?locale=pt-BR|ur, ?state=ready|partial|loading|failed, ?width=300, ?deep and ?old (server without
+// the model and computer of each step).
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -62,6 +63,46 @@ const chats = [
     taskReport: { status: 'ready', at: '2026-12-01' },
   }),
 ]
+
+const askedAt = '2026-12-01T09:00:00Z'
+const turnAt = '2026-12-01T09:05:00Z'
+const asked = {
+  at: askedAt,
+  agentChosen: false,
+  runtimeLabel: 'Claude Code in Estúdio',
+  model: { value: 'opus', source: 'inherited' as const, applied: true },
+  effort: { value: 'high', source: 'inherited' as const, applied: false },
+}
+const lastTurn = {
+  at: turnAt,
+  ended: 'normal' as const,
+  runtimeLabel: 'Claude Code in Estúdio',
+  modelSource: 'configured' as const,
+}
+const executions: Record<string, AgentConversation['workExecution']> = {
+  '90': {
+    asked,
+    lastTurn: {
+      ...lastTurn,
+      modelSource: 'responded',
+      models: ['claude-opus-5-5'],
+      comparison: 'same',
+    },
+  },
+  '80': { asked, lastTurn: { ...lastTurn, models: null } },
+  '60': { asked },
+  '50': {
+    asked,
+    lastTurn: {
+      ...lastTurn,
+      models: ['claude-sonnet-5-5', 'claude-haiku-5'],
+      comparison: 'different',
+      repicked: true,
+    },
+  },
+}
+
+if (!params.has('old')) for (const row of chats) row.workExecution = executions[row.sessionId]
 
 const states = new Map<string, RuntimeExecution>([
   ['70', { state: 'active' }],
