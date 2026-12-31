@@ -11,6 +11,7 @@ import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
+import { leftWhole } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
 import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
@@ -23,10 +24,9 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { Tabs } from './step-tab.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
-import type { RecordOfWork, ResultRequest } from './step-result.ts'
+import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
@@ -40,15 +40,6 @@ type Deps = ReturnType<typeof createStepHands> & {
   hold: Pick<SkybergaHold, 'wait'>
 }
 
-type Job = RecordOfWork & {
-  asked: number
-  steps: WorkStep[]
-  finished: Promise<void>
-  lookupClosed: boolean
-  refused?: Parameters<typeof gaveUpWith>[1]
-  tabs?: Tabs
-  heldAt?: number
-}
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
 const RECIPIENT_POLL_MS = 100
@@ -87,6 +78,8 @@ export function createStepWork(deps: Deps) {
     }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
     const previous = shown?.turnId === current.turnId ? shown.place : null
+
+    if (!previous) deps.readWhole(null)
     const place = createStepPlace({
       steps: current.steps,
       turnId: current.turnId,
@@ -96,6 +89,7 @@ export function createStepWork(deps: Deps) {
       here: () => deps.here(current.grant),
       returnTo: (window) => deps.returnTo(window, current.grant, signal),
       look,
+      readWhole: deps.readWhole,
       appears,
       async wait() {
         await pauseFor(RECIPIENT_POLL_MS, signal)
@@ -314,13 +308,18 @@ export function createStepWork(deps: Deps) {
     // Esc during the countdown also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
 
-    const sight =
-      go &&
-      (await watchFor(() => deps.look(go.grant, signal).catch(() => null), signal, {
-        watchMs: !ending && current.steps.length ? STEP_WATCH_MS : 0,
-      }))
+    const view = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
+    const watchMs = !ending && current.steps.length ? STEP_WATCH_MS : 0
+    const seen = go && (await watchFor(view, signal, { watchMs }))
+    const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
 
-    if (sight) current.report.screen = sight.screen
+    if (sight) {
+      // A cut tells why a step was refused. After a send that may have gone out, or one the person
+      // cancelled, being told the page is too long would have them send it again.
+      const { cut, ...screen } = sight.screen
+
+      current.report.screen = ending === 'failed' && cut ? sight.screen : screen
+    }
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}

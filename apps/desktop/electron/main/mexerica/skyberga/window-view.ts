@@ -23,6 +23,8 @@ export type WindowView = {
   controls: { role: string; label: string; text?: string }[]
   /** More controls than fit here. */
   more: boolean
+  /** The window is too long to be read whole. */
+  cut?: true
 }
 
 /** One window as it was at one moment. `content` tells two conversations of one window apart. */
@@ -31,6 +33,10 @@ export type Sight = {
   window: StepWindow
   content: string
   saveSheet?: true
+  /** A long page of which this reading has only the start. */
+  longer?: true
+  /** On such a page of Safari, its content with the browser's own buttons unnamed. */
+  unnamedButtons?: string
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
@@ -200,6 +206,22 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
+/** A page still loading renames a button of Safari. Those outside the page stay, without names. */
+function unnameBrowserButtons(snapshot: AxSnapshot) {
+  const area = new Set<number>()
+  const nodes = snapshot.nodes.map((node) => {
+    const inside = node.role === 'AXWebArea' || area.has(node.parent_index ?? -1)
+
+    if (inside) area.add(node.index)
+
+    return inside || node.role !== 'AXButton'
+      ? node
+      : { ...node, label: '', title: '', description: '' }
+  })
+
+  return area.size ? contentOf({ ...snapshot, nodes }) : undefined
+}
+
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const typed = insideField(snapshot)
   const saveSheet = isTextEditSaveSheet(snapshot)
@@ -233,7 +255,10 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     ...(saveSheet && { saveSheet: true }),
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
-    around: contentOf({ ...snapshot, nodes }),
+    // Cut short, its end was never seen: it matches no other reading.
+    around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
+    ...(snapshot.cut === 'start' && { longer: true as const }),
+    ...(snapshot.cut === 'start' && safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),
@@ -268,6 +293,7 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
-    more: controls.length > MAX_CONTROLS,
+    more: snapshot.cut === true || controls.length > MAX_CONTROLS,
+    ...(snapshot.cut === true && { cut: snapshot.cut }),
   }
 }

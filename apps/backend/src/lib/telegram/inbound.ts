@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isChannel } from '@/lib/agent/db/channels'
+import { redacted } from '@/lib/agent/db/transcript-message-writes'
 import { logEvent } from '@/lib/observability'
 
 import { telegramPostId } from './external-chat-post'
@@ -79,7 +81,7 @@ async function discoverChat(bot: TelegramBot, chat: TgChat, threadId: number): P
   await telegramChats().updateOne(
     { botId: bot.botId, chatId: String(chat.id), threadId },
     {
-      $set: { title: chat.title ?? String(chat.id), chatType: chat.type },
+      $set: { title: await redacted(chat.title ?? String(chat.id)), chatType: chat.type },
       $setOnInsert: { teamId: bot.teamId, createdAt: new Date() },
     },
     { upsert: true },

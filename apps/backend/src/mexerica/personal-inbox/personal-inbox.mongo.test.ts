@@ -237,10 +237,11 @@ describe.skipIf(!testUri)('personal Inbox on MongoDB', () => {
     source.items = [fakeItem('t1', 4)]
     expect((await inboxOf(who(ana))).items[0]).toMatchObject({ read: false, version: 4 })
     await mark('snooze', 4, '2999-01-01T00:00:00.000Z')
+    // The mark sent last replaces the one there, and holds only up to its own version.
     await mark('dismiss', 3)
-    expect((await inboxOf(who(ana))).items[0]).toMatchObject({
-      snoozedUntil: '2999-01-01T00:00:00.000Z',
-    })
+    expect((await inboxOf(who(ana))).items[0]).toMatchObject({ read: false, version: 4 })
+    expect((await inboxOf(who(ana))).items[0]).not.toHaveProperty('snoozedUntil')
+    await mark('snooze', 4, '2999-01-01T00:00:00.000Z')
     await mark('restore', 4)
     expect((await inboxOf(who(ana))).items[0]).not.toHaveProperty('snoozedUntil')
     await expect(mark('snooze', 4, '2000-01-01T00:00:00.000Z')).rejects.toMatchObject({
@@ -359,4 +360,73 @@ describe.skipIf(!testUri)('personal Inbox on MongoDB', () => {
       items: [],
     })
   })
+
+  test('an approved sign-in never claimed is revoked when the data is erased', async () => {
+    await approved(who(ana), 'ana')
+    await PERSONAL_INBOX_TEAM_DATA[0]!.eraseAccount!(ana)
+    expect(await inboxPending().countDocuments()).toBe(0)
+    expect(asana.revoked).toHaveLength(1)
+  })
+
+  test('a mark sent after the version went back replaces the newer one', async () => {
+    const source = asana.account('ana', [fakeItem('t1', 5)])
+    const accountId = await connect(who(ana), 'ana')
+    const key = `${accountId}:t1`
+
+    await setMark(who(ana), { accountId, key, version: 5, action: 'read' })
+    source.items = [fakeItem('t1', 3)]
+    expect((await inboxOf(who(ana))).items[0]).toMatchObject({ version: 3, read: true })
+
+    await setMark(who(ana), { accountId, key, version: 3, action: 'dismiss' })
+    expect((await inboxOf(who(ana))).items).toEqual([])
+  })
+  test('an approved sign-in never claimed is revoked when the person leaves', async () => {
+    await approved(who(ana), 'ana')
+    await removePersonalInboxOnDeparture(teamA, ana)
+    expect(asana.revoked).toHaveLength(1)
+  })
+  test('an approved sign-in never claimed is revoked when a new one starts', async () => {
+    await approved(who(ana), 'ana')
+    await startSignIn({ teamId: teamA, userId: ana, source: 'asana', initiator })
+    expect(asana.revoked).toHaveLength(1)
+  })
+  test('a state and a code used in parallel succeed once', async () => {
+    const s = await startSignIn({ teamId: teamA, userId: ana, source: 'asana', initiator })
+    const state = new URL(s.authorizeUrl).searchParams.get('state')!
+    const r = await Promise.all(
+      Array.from({ length: 8 }, () => finishCallback({ state, code: 'ana' })),
+    )
+    const ok = r.filter((x) => 'code' in x) as { state: string; code: string }[]
+
+    expect(ok).toHaveLength(1)
+    const c = await Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        completeSignIn({ teamId: teamA, userId: ana, initiator, ...ok[0]! }),
+      ),
+    )
+
+    expect(c.filter((x) => x.status === 'fulfilled')).toHaveLength(1)
+  })
+  for (const what of ['disconnect', 'reconnect'] as const)
+    test(`a ${what} during a renewal is not undone by it`, async () => {
+      const id = await connect(who(ana), 'ana')
+      const real = asana.provider.refresh!.bind(asana.provider)
+
+      asana.provider.refresh = async (g, d) => {
+        asana.provider.refresh = real
+        if (what === 'disconnect') await disconnect(who(ana), id)
+        else await connect(who(ana), 'ana')
+
+        return real(g, d)
+      }
+      asana.refuseTokens()
+      const out = await inboxOf(who(ana))
+      const row = await inboxAccounts().findOne()
+
+      if (what === 'disconnect') expect([out.accounts, row]).toEqual([[], null])
+      else {
+        expect(row!.generation).toBe(2)
+        expect((await inboxOf(who(ana))).items).toHaveLength(1)
+      }
+    })
 })

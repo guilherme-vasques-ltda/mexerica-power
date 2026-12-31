@@ -844,11 +844,13 @@ describe('a person’s post a turn ended without answering', () => {
   test('a reminder reaches the Bot as a Nuphos notice', async () => {
     await oneToOne()
     const senders: (string | undefined)[] = []
+    const spoken: (string[] | undefined)[] = []
 
     installTurnRunner({
       claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
-      runAgentForTrigger: async ({ messages }) => {
+      runAgentForTrigger: async ({ messages, channelIds }) => {
         senders.push(parseMessageMetadata(messages.at(-1)?.metadata)?.sender.id)
+        spoken.push(channelIds)
 
         return { status: 'completed', finishReason: 'stop' }
       },
@@ -856,6 +858,8 @@ describe('a person’s post a turn ended without answering', () => {
     await say('Is the deploy done?')
     await settle()
     expect(senders[1]).toBe('nuphos:channel-reminder:channel')
+    // It may answer unattended in the chat it is reminded about, as its wake could.
+    expect(spoken[1]).toEqual(['channel'])
     expect(resourceInstructions(senders[1]!)).toStartWith('Nuphos notice')
   })
 

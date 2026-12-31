@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver } from './ax-resolver.ts'
+import { sightOf } from './window-view.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import { createDecisionClient, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
@@ -935,6 +936,86 @@ test('an identical title at a different origin is not the same reading or dispat
   assert.equal(stillThere(elsewhere, current), false)
   assert.notEqual(placeOf(metadata), placeOf(elsewhere))
   assert.equal(await observer({ target, grant }, signal()), null)
+})
+
+// The driver stops at 250 elements and one second when the read does not say how far to go.
+test('a window is read short until told to read it whole, with a ceiling, and no other', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const long = Array.from({ length: 700 }, (_, index) => ({
+    element_index: index,
+    depth: 0,
+    role: 'AXLink',
+    label: 'Item ' + index,
+  }))
+  const asked: Record<string, unknown>[] = []
+  const observer = createDriverWindowObserver(
+    async (_tool, args) => {
+      asked.push(args)
+      const elements = long.slice(0, (args.max_elements as number | undefined) ?? 250)
+
+      return {
+        pid: 31,
+        window_id: 12,
+        snapshot_id: 'long',
+        elements,
+        total_element_count: elements.length,
+        truncated: elements.length < long.length,
+      }
+    },
+    () => ({ ...snapshot }),
+  )
+  const read = async () => {
+    const state = await observer({ target, grant }, signal())
+
+    return [state?.nodes.length, state?.cut, asked.at(-1)!.max_elements, asked.at(-1)!.timeout_ms]
+  }
+  const short = [250, 'start', undefined, undefined]
+
+  assert.deepEqual(await read(), short)
+  observer.readWhole({ ...target, windowId: 99 })
+  assert.deepEqual(await read(), short)
+  observer.readWhole(target)
+  // With a ceiling on both: never an open-ended read.
+  assert.deepEqual(await read(), [700, undefined, 2500, 3000])
+  observer.readWhole(null)
+  assert.deepEqual(await read(), short)
+})
+
+// Past the ceiling the end of the page was never seen: nothing says it is as it was.
+test('a reading the driver cut is told as cut, and what is around in it matches no other', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const elements = Array.from({ length: 400 }, (_, index) => ({
+    element_index: index,
+    depth: 0,
+    role: 'AXLink',
+    label: 'Item ' + index,
+  }))
+  let reads = 0
+  const read = (truncated: boolean) => {
+    const observer = createDriverWindowObserver(
+      async () => ({
+        pid: 31,
+        window_id: 12,
+        snapshot_id: 'read-' + String(++reads),
+        elements,
+        total_element_count: elements.length,
+        truncated,
+      }),
+      () => ({ ...snapshot }),
+    )
+
+    observer.readWhole(target)
+
+    return observer({ target, grant }, signal())
+  }
+  const whole = [sightOf((await read(false))!), sightOf((await read(false))!)]
+  const cut = [sightOf((await read(true))!), sightOf((await read(true))!)]
+
+  assert.equal(whole[0]!.around, whole[1]!.around)
+  assert.notEqual(cut[0]!.around, cut[1]!.around)
+  assert.equal(cut[0]!.screen.more, true)
+  // What goes to the Agent does not grow with what is read.
+  assert.equal(whole[0]!.screen.controls.length, 150)
 })
 
 test('the tab number comes with the reading, and a tab changed during it gives up', async () => {

@@ -140,6 +140,7 @@ describe('readableConversationScope', () => {
       sessionId: 's',
       userId: 'viewer',
       botTopicOf: { $exists: false },
+      external: { $exists: false },
     })
   })
 

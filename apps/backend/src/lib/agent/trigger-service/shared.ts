@@ -112,6 +112,7 @@ export async function assertBindableSession(
     !teamId ||
     !target ||
     isHiddenSession(target.sessionId) ||
+    target.external ||
     target.archivedAt ||
     target.teamId !== teamId ||
     target.userId !== ownerUserId

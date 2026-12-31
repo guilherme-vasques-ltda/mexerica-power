@@ -210,3 +210,7 @@ export function isChromeExtensionRedirectUri(raw: string): boolean {
     url.hash === ''
   )
 }
+
+/** A call the person may have to answer waits longer. */
+export const isInteractive = (op: ExtensionOp, driverMode: ExtensionDriverMode) =>
+  op === 'handoff' || op === 'act_batch' || driverMode === 'ask'

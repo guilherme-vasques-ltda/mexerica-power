@@ -8,6 +8,7 @@ import {
   BROWSER_POPUP_AUDIO_CHANNEL,
 } from '../../shared/mexerica/browser-audio'
 
+import { agentExchangesPreloadApi } from './agent-exchanges-preload'
 import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
@@ -492,5 +493,6 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,
+    ...agentExchangesPreloadApi,
   }
 }

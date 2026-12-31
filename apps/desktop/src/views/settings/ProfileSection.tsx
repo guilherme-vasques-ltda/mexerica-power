@@ -61,7 +61,7 @@ export function ProfileSection({
   return (
     <div>
       <SectionHeader
-        title={t('Profile')}
+        title={t('Account')}
         description={t('Your account, shared across every team you belong to.')}
       />
       <form onSubmit={(event) => void save(event)} className="space-y-5">

@@ -21,6 +21,7 @@ import { opens } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
+import type { LongReads } from './driver-read.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place, Shown } from './step-place.ts'
@@ -44,11 +45,12 @@ type Deps = ReadBackDeps & {
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
-  snapshot: (
-    read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
-    signal: AbortSignal,
-    probe?: MessageProbe,
-  ) => Promise<AxSnapshot | null>
+  snapshot: LongReads &
+    ((
+      read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
+      signal: AbortSignal,
+      probe?: MessageProbe,
+    ) => Promise<AxSnapshot | null>)
   direct: (
     step: LiveDirectStep,
     grant: SkybergaGrant,
@@ -219,6 +221,7 @@ export function createStepHands(deps: Deps) {
 
       return !either.aborted && outcome.ok
     },
+    readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),
     /** The window in front, when it may be worked on. */
     here(grant: SkybergaGrant): SurfaceIdentity | null {

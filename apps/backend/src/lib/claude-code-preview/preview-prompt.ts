@@ -91,7 +91,10 @@ const runtimeNote = (where: string) =>
  * Where the agent runs. A computer's own agent is told so, or it takes the user's other
  * devices for "your computer" and reaches for local_exec there.
  */
-async function runtimeWhere(runtimeId: string | null | undefined): Promise<string> {
+async function runtimeWhere({
+  runtimeId,
+  provider,
+}: Pick<PreviewPromptArgs, 'runtimeId' | 'provider'>): Promise<string> {
   const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
   const [device, presence] = ref
     ? await Promise.all([
@@ -120,16 +123,22 @@ async function runtimeWhere(runtimeId: string | null | undefined): Promise<strin
       ? '; for a sign-in, human check or private input in the integrated browser, use local_browser handoff and wait for explicit return. Outside that browser, the screen can be handed to them with a request_user_decision `computer` card'
       : '; this computer has no screen to hand over. For a sign-in or human check, ask before using another computer selected for this conversation. Use local_browser handoff with its deviceId in `device` only when authorized. Otherwise explain the limitation.'
 
+  // Its local_browser is headless: no tab of it can be shown or handed over.
   const card =
-    '; use local_browser handoff for a private browser step. A step in a different app is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
+    '; when they ask to see or operate this computer’s screen, or a step only they can do comes up, such as a sign-in or a human check, it is handed to them with a request_user_decision `computer` card'
   const machineNote = device.box
     ? '; ignore MACHINE.md’s notes about display :1 and an instabox dashboard'
     : ''
-  const desktopTools = ownDesktop
-    ? ` and the \`nuphos-desktop\` tools for this computer’s desktop (the user watches it in Nuphos; a page or website the user asks to open, or "a browser", goes to local_browser, the Nuphos browser, shown to them with its show action; use this desktop’s Web Browser launcher, with get_app_state and click and not the shell, only when they ask for this desktop or local_browser cannot run${card}${machineNote})`
-    : ''
+  // The runtimes that are given the desktop tools (adapter-patches.mjs).
+  const drivesDesktop = ['claude-code', 'codex', 'opencode'].includes(provider ?? 'claude-code')
+  const id = `deviceId ${safePromptField(device.deviceId)}`
+  const desktopTools = !ownDesktop
+    ? ''
+    : drivesDesktop
+      ? ` and the \`nuphos-desktop\` tools for this computer’s desktop (${id}; the user can watch it in Nuphos, but not local_browser’s headless tabs, so a page they need to see or use goes in this desktop’s Web Browser, opened with get_app_state and click, not the shell; if those tools are not in your list, say they are not available in this conversation and use local_browser for pages only you need${card}${machineNote})`
+      : ` and desktop (${id}, which the user can watch in Nuphos${card}${machineNote})`
 
-  return `on ${safePromptField(device.label)}, the computer this conversation runs on: your shell, files${desktopTools} are there${handOver}, and local_exec is for the user's other devices, only when they ask for one`
+  return `on ${safePromptField(device.label)}, ${device.box ? 'your cloud computer, which' : 'the computer'} this conversation runs on: your shell, files${desktopTools} are there${handOver}, and local_exec is for the user's other devices, only when they ask for one`
 }
 
 const DASHBOARDS_RUNTIME_NOTE =
@@ -290,7 +299,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
         args.captureOpeningRules,
       ),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
-      runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
+      runtimeWhere(args).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),
       channelsSection(args.sessionId).catch(() => null),
       chatVisualsGuide(args.teamId),

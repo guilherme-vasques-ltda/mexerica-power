@@ -9,6 +9,7 @@ import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.t
 import { triggerAnomalyLabel } from '../trigger-editor/anomalyLabel.ts'
 
 import { ottoTitle } from './calendarOtto.ts'
+import { saveLabel } from './saveLabel.ts'
 
 import type { CalendarSource } from './calendarSources.ts'
 import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
@@ -72,7 +73,8 @@ export function eventName(row: CalendarEvent): string {
   if (isAutomationEvent(row)) return row.trigger.name
   if (isLoopEvent(row)) return row.loop.reason
   if (isReminderEvent(row)) return row.reminder.text
-  if (isGoogleEvent(row)) return row.google.title
+  if (isGoogleEvent(row))
+    return row.google.title || (row.google.busyOnly ? t('Busy|calendar') : t('Untitled'))
   if (isOttoEvent(row)) return ottoTitle(row.otto)
 
   return row.task.title
@@ -219,6 +221,7 @@ export function occurrenceLabel(row: CalendarEvent, bot?: string) {
     eventName(row),
     bot,
     eventKindLabel(row),
+    isGoogleEvent(row) && row.google.save && saveLabel(row.google.save),
     isAutomationEvent(row) && row.anomaly?.kind === 'manual' && t('Manual run'),
     anomalyReasonLabel(row),
   ]

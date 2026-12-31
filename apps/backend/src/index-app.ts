@@ -26,6 +26,7 @@ import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calen
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
 import { APPROVED_CARD } from '@/mexerica/instruction-versions/source'
+import { hearChromeStops } from '@/mexerica/chrome-extension/hold'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -377,6 +378,7 @@ let stopModelCatalogRefresh: (() => void) | undefined
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   stopBellSweep = retryBridgeStartup(() => startBridgeSweeps(config.botBridge))
+  void hearChromeStops()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()

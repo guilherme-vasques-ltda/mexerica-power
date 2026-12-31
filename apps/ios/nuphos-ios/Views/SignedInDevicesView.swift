@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Account → Signed-in devices: where the account is signed in, with a way to
@@ -81,7 +82,7 @@ struct SignedInDevicesView: View {
             Button("Sign out", role: .destructive) { Task { await signOut(target) } }
             Button("Cancel", role: .cancel) {}
         } message: { target in
-            Text(target == .others ? "Every device except this one will need to sign in again." : "That device will need to sign in again.")
+            Text(target == .others ? "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again." : "That device will need to sign in again.")
         }
     }
 

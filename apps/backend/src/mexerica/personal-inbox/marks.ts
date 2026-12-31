@@ -1,5 +1,6 @@
 // Read, dismissed and snoozed live here only and hold up to one version of an item: new activity
-// brings the row back.
+// brings the row back. The mark sent replaces one on another version, newer or older, since a source
+// may take activity back.
 import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
@@ -51,17 +52,21 @@ export async function setMark(owner: Owner, input: MarkInput, now = Date.now()):
   refOf(accountId, key)
   const change = changeOf(input, now)
 
-  await inboxMarks().deleteOne({ accountId, key, version: { $lt: version } })
-  await inboxMarks()
-    .updateOne(
+  const write = async () => {
+    await inboxMarks().deleteOne({ accountId, key, version: { $ne: version } })
+    await inboxMarks().updateOne(
       { accountId, key, version },
       { ...change, $set: { ...change.$set, updatedAt: new Date(now) }, $setOnInsert: owner },
       { upsert: true },
     )
-    .catch((error: unknown) => {
-      // A mark for a newer version is there: what was done on the older one no longer counts.
-      if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
-    })
+  }
+
+  await write().catch((error: unknown) => {
+    // Another mark on the same item was written in between: this one goes over it.
+    if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+
+    return write()
+  })
 }
 
 export async function marksOf(owner: Owner, accountIds: string[]) {

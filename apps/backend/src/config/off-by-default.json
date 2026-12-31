@@ -4,6 +4,14 @@
       "reason": "Changes how every Agent answers, so each server chooses to turn it on.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_AI_GATEWAY_ALLOWED_USERS": {
+      "reason": "Uses the server's own AI account, so the operator chooses who may use it.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_BERGA_CONSULTATION": {
+      "reason": "A pilot that sends an excerpt the person approved to an external Agent, so each server chooses to turn it on.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_BOX_PLAN_SLEEP": {
       "reason": "Pauses a computer that is not in use. Waits for a longer trial with real use.",
       "decideBy": "2027-01-31"
@@ -36,6 +44,10 @@
       "reason": "Needs someone chosen to read the reports people send.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_MOVE_SERVICES_TEAMS": {
+      "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_PUBLICATION_REVIEW": {
       "reason": "Holds public pages and photos for review, so it needs someone chosen to review them.",
       "decideBy": "2027-01-31"
@@ -48,11 +60,37 @@
       "reason": "Lets a private scheduled task check a date saved in People. Waits for a decision to ship it on.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_SKILL_CHANGE_CARD_TEAMS": {
+      "reason": "A pilot of the card that shows a proposed skill change in the conversation. Nobody sees it while the list is empty.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_SUPPORT_CHAT_ENABLED": {
       "reason": "Needs the management area and people to answer the support chat.",
       "decideBy": "2027-01-31"
+    },
+    "MEXERICA_USAGE_IMAGE_TEAMS": {
+      "reason": "A pilot of the image of a team's last 30 days of use. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_WHATSAPP_TURN_TEAMS": {
+      "reason": "A pilot of Agents that answer on WhatsApp. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "RECALL_ALLOWED_TEAMS": {
+      "reason": "Uses the server's own meeting recording account, so the operator chooses which teams may use it.",
+      "decideBy": "2027-01-31"
     }
   },
+  "openWhenEmpty": [
+    "MEXERICA_AGENT_EXCHANGES_PILOT",
+    "MEXERICA_CODING_PLUGIN_TEAMS",
+    "MEXERICA_DELIVERABLE_CORRECTIONS_PILOT",
+    "MEXERICA_DELIVERABLE_SHORTCUTS_PILOT",
+    "MEXERICA_GROK_BRIDGE_DISABLED_TEAMS",
+    "MEXERICA_PERSONAL_NOTES_PILOT",
+    "MEXERICA_PERSONAL_PEOPLE_PILOT",
+    "MEXERICA_PERSONAL_TASKS_PILOT"
+  ],
   "before": [
     "ATLAS_REDIS_ENABLED",
     "CONNECTOR_OAUTH_DEFERRED_BIND",

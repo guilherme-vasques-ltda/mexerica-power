@@ -15,6 +15,13 @@ import type { RunViewer } from './recovery'
 import type { WorkflowRun } from './store'
 
 function presentStage(stage: StageDef) {
+  // Every reader of the project gets this; the instruction is the creator's (MEP-2636).
+  if (stage.kind === 'confirmation_wait') {
+    const { instruction: _instruction, ...shared } = stage
+
+    return shared
+  }
+
   return stage.kind === 'gate_check'
     ? { ...stage, gate: sanitizeScheduledGateForRead(stage.gate) }
     : { ...stage }

@@ -1,26 +1,33 @@
 // Project deliverables (MEP-1296) as the server sends them: specs, plans, tasks, reviews,
 // walkthroughs and files a person or a Bot leaves inside a project. Unknown fields are ignored.
 import { commentRequest } from './commentContract.ts'
+import {
+  CORRECTION_OPERATION_KINDS,
+  correctionRequest,
+  isCorrectionOperation,
+} from './correctionContract.ts'
 import { DECISION_OPERATION_KINDS, decisionRequest } from './decisionContract.ts'
+import { DELIVERABLE_LIMITS, isFolder, isWebLink } from './contractValues.ts'
 import { HISTORY_OPERATION_KINDS, historyRequest, isHistoryOperation } from './historyContract.ts'
+import {
+  SHORTCUT_OPERATION_KINDS,
+  isShortcutOperation,
+  shortcutRequest,
+} from './shortcutContract.ts'
 
 import type { DeliverableCommentsOperation } from './commentContract.ts'
+import type { DeliverableCorrectionOperation } from './correctionContract.ts'
 import type { DecisionOperation } from './decisionContract.ts'
 import type { DeliverableHistoryOperation } from './historyContract.ts'
+import type { DeliverableShortcutOperation } from './shortcutContract.ts'
+
+export { DELIVERABLE_LIMITS, isFolder, isWebLink } from './contractValues.ts'
 
 export const DELIVERABLE_KINDS = ['spec', 'plan', 'task', 'review', 'walkthrough', 'file'] as const
 export const DELIVERABLE_STATUSES = ['todo', 'in_progress', 'done'] as const
 
 export type DeliverableKind = (typeof DELIVERABLE_KINDS)[number]
 export type DeliverableStatus = (typeof DELIVERABLE_STATUSES)[number]
-
-export const DELIVERABLE_LIMITS = {
-  title: 120,
-  contentBytes: 200 * 1024,
-  folderDepth: 3,
-  folderPart: 64,
-  link: 2_048,
-} as const
 
 export type DeliverableSource = {
   by: 'person' | 'bot'
@@ -41,6 +48,8 @@ export type DeliverableSummary = {
   revision: number
   createdAt: string
   updatedAt: string
+  /** When the title, text or link last changed; an older server does not say. */
+  textChangedAt?: string
   canManage: boolean
 }
 
@@ -68,6 +77,8 @@ export type DeliverablesOperation =
   | DeliverableCommentsOperation
   | DeliverableHistoryOperation
   | DecisionOperation
+  | DeliverableShortcutOperation
+  | DeliverableCorrectionOperation
   | { kind: 'deliverables'; projectId: string; filter?: DeliverableFilter }
   | { kind: 'deliverable'; projectId: string; deliverableId: string }
   | { kind: 'createDeliverable'; projectId: string; draft: DeliverableDraft }
@@ -97,6 +108,8 @@ const OPERATION_KINDS = new Set([
   'setDeliverableCommentStatus',
   ...HISTORY_OPERATION_KINDS,
   ...DECISION_OPERATION_KINDS,
+  ...SHORTCUT_OPERATION_KINDS,
+  ...CORRECTION_OPERATION_KINDS,
 ])
 
 export const isDeliverablesOperation = (
@@ -105,7 +118,6 @@ export const isDeliverablesOperation = (
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
 const ID = /^[a-f0-9-]{36}$/u
-const PART = /^[^/\\\p{Cc}]+$/u
 
 const KIND = new Set<unknown>(DELIVERABLE_KINDS)
 const STATUS = new Set<unknown>(DELIVERABLE_STATUSES)
@@ -125,20 +137,6 @@ const uuid = (value: unknown): string => (isDeliverableId(value) ? value : fail(
 
 const teamIdValue = (value: unknown): string =>
   typeof value === 'string' && SEGMENT.test(value) ? value : fail('Invalid id')
-
-export const isFolder = (value: string): boolean =>
-  value === '' ||
-  (value.split('/').length <= DELIVERABLE_LIMITS.folderDepth &&
-    value
-      .split('/')
-      .every(
-        (part) =>
-          part.length <= DELIVERABLE_LIMITS.folderPart &&
-          part.trim() === part &&
-          PART.test(part) &&
-          part !== '.' &&
-          part !== '..',
-      ))
 
 const folderValue = (value: unknown): string => {
   if (value === undefined) return ''
@@ -167,15 +165,6 @@ const contentValue = (value: unknown): string => {
     : fail('Invalid content')
 }
 
-export const isWebLink = (value: string): boolean => {
-  if (value.length > DELIVERABLE_LIMITS.link) return false
-  try {
-    return ['http:', 'https:'].includes(new URL(value).protocol)
-  } catch {
-    return false
-  }
-}
-
 const linkValue = (value: unknown): string | null => {
   if (value === undefined || value === null) return null
 
@@ -194,13 +183,16 @@ const clean = (value: Record<string, unknown>) =>
 export function deliverablesRequest(
   teamId: string,
   op: DeliverablesOperation,
-): { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown } {
+): { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; body?: unknown } {
   const team = teamIdValue(teamId)
   const base = `/teams/${encodeURIComponent(team)}/mexerica-project-deliverables`
   const unchecked = op as DeliverablesOperation | null | undefined
 
   if (!unchecked) throw new Error('Invalid deliverables request')
   if (isHistoryOperation(unchecked)) return historyRequest(base, unchecked, uuid)
+  if (isShortcutOperation(unchecked)) return shortcutRequest(base, unchecked, uuid)
+  if (isCorrectionOperation(unchecked))
+    return correctionRequest(base, unchecked, uuid, revisionValue)
   switch (unchecked.kind) {
     case 'deadlineAlerts':
     case 'readDeliveryCheck':

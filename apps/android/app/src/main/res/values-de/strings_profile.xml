@@ -42,7 +42,7 @@
     <string name="profile_retry">Versuche es noch einmal</string>
     <string name="profile_devices_sign_out_all">Melde alle anderen Geräte ab</string>
     <string name="profile_devices_sign_out_all_confirm">Alle anderen Geräte abmelden?</string>
-    <string name="profile_devices_sign_out_all_body">Jedes Gerät außer diesem muss sich erneut anmelden.</string>
+    <string name="profile_devices_sign_out_all_body">Jedes Gerät außer diesem muss sich erneut anmelden. Verbundene Apps werden ebenfalls getrennt, auch auf diesem Gerät. Sie können sie erneut verbinden.</string>
     <string name="profile_devices_sign_out_device_body">Das Gerät muss sich erneut anmelden.</string>
     <string name="profile_devices_this_device">Dieses Gerät</string>
     <string name="profile_devices_last_active_unknown">Zuletzt aktiv: unbekannt</string>

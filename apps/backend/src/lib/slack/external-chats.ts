@@ -5,6 +5,7 @@ import { Collection } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { assertBot } from '@/lib/agent/db/bot-membership'
+import { redacted } from '@/lib/agent/db/transcript-message-writes'
 import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { setSlackChannelExternalChat } from '@/lib/slack/agent-bot'
@@ -54,7 +55,7 @@ export async function ensureExternalChat(
     kind: 'channel',
     external: 'slack',
     generalAccess: 'none',
-    title,
+    title: await redacted(title),
     firstMessage: '',
     messageCount: 0,
     agentSessionIds: [],

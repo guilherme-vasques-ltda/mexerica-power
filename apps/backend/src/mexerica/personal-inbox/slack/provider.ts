@@ -79,6 +79,7 @@ export const slackInboxProvider: InboxProvider = {
       workspaceId: team.id,
       scopes: grant.scopes,
       accessToken: grant.accessToken,
+      generation: 0,
     }
     const found = await personOf(access, user.id, deps)
     const workspace = team.name ?? team.id

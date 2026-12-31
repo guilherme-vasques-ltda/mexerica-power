@@ -12,6 +12,7 @@ A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que
 | `producao.md`                      | Troca de um servidor que já roda no perfil de desenvolvimento, com o caminho de volta                |
 | `arquivos-r2.sh`, `arquivos-r2.md` | Cópia dos arquivos entre o RustFS e o Cloudflare R2, com o passo a passo da troca e da volta         |
 | `stun.compose.yml`, `stun.md`      | Ponto de encontro (STUN) da tela ao vivo por WebRTC, opcional, com a porta e a contagem              |
+| `troca/`                           | Trocar a versão do backend com ele no ar, por um proxy local, opcional e desligado por padrão        |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
@@ -296,7 +297,7 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
    - `MEXERICA_AI_GATEWAY=true`;
    - `MEXERICA_AI_GATEWAY_URL` com o endereço `.../compat` do gateway e `MEXERICA_AI_GATEWAY_TOKEN` com o token;
    - `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica` (à esquerda, o nome que o app mostra; à direita, a rota);
-   - para oferecer o modelo de memória recomendado, acrescente uma rota direta depois da principal, separada por vírgula: `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica,memoria=openrouter/meta/muse-ember-1.1`. O gateway precisa ter o OpenRouter configurado. Uma rota chamada `memoria`, ou que comece com `memoria-`, serve só às buscas de memória: nunca aparece como modelo de conversa e pode ser a única rota. No OpenRouter, a busca só vai a provedores que ele lista como sem armazenamento de rotina. Em **Configurações → Memórias e instruções → Pessoal → Preferências**, o Muse Ember 1.1 aparece como recomendado, com raciocínio baixo, para as contas liberadas no passo 3. Cada pessoa começa em Local, e nada é enviado até ela escolher o modelo. Rotas dinâmicas não entram nessa lista, porque não dizem qual é o modelo;
+   - para oferecer o modelo de memória recomendado, acrescente uma rota direta depois da principal, separada por vírgula: `MEXERICA_AI_GATEWAY_ROUTES=<nome>=dynamic/mexerica,memoria=openrouter/meta/muse-ember-1.1`. O gateway precisa ter o OpenRouter configurado. Uma rota chamada `memoria`, ou que comece com `memoria-`, serve só às buscas de memória: nunca aparece como modelo de conversa e pode ser a única rota. No OpenRouter, a busca só vai a provedores que ele lista como sem armazenamento de rotina. Em **Configurações → Memórias e instruções → Pessoal → Preferências**, o Muse Ember 1.1 fica disponível, com raciocínio baixo, para **todas** as contas com e-mail confirmado: a lista do passo 3 não vale para ele, e o teto diário do servidor limita o gasto. Quem não escolheu usa a própria chave de API usada por último numa conversa ou, sem ela, o Muse. Local não envia nada. A escolha guarda só o nome da rota: para trocar de provedor, use um nome novo, como `memoria-2`, para cada pessoa escolher de novo. Rotas dinâmicas não entram nessa lista, porque não dizem qual é o modelo;
    - `MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK=<entrada>:<saída>`, o preço do modelo em dólares por milhão de tokens de entrada e de saída. É obrigatório: sem ele o teto de gasto não tem como ser medido e a função fica desligada.
 3. Quem pode usar: só as contas com e-mail confirmado que estejam em `MEXERICA_AI_GATEWAY_ALLOWED_USERS` (ids de usuário separados por vírgula) ou que tenham um direito próprio na coleção `mexerica_ai_access`. Vazio, ninguém usa, e o app não mostra o cartão.
 4. Tetos por dia (UTC), todos ajustáveis:
@@ -306,7 +307,16 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
    - Antes de enviar, cada pedido reserva o máximo que pode usar (o tamanho do pedido mais a resposta mais longa) e devolve o que não usou ao terminar. Quando a resposta não diz quanto leu e quanto escreveu, ou termina antes da hora, fica valendo o máximo reservado. Só texto é aceito na entrada: imagem, áudio, arquivo ou endereço de mídia recebem 400.
 5. Rode `docker compose up -d backend` e confira `docker compose exec -T backend printenv MEXERICA_AI_GATEWAY_ROUTES`.
 
-O runtime da nuvem com OpenCode recebe a função sozinho, na imagem que traz `MEXERICA_AI_RELAY=1`.
+O OpenCode de um computador da nuvem recebe a função sozinho, só para as contas liberadas no passo 3. Vale para a imagem que traz `MEXERICA_AI_RELAY=1` e para o computador criado pelo Mexerica com esta versão da CLI ou mais nova. Num computador com CLI antiga, a pessoa continua com a própria IA.
+
+## Pedir um novo aceite dos Termos e da Privacidade
+
+Cada versão do servidor já traz a data que ela pede. Para pedir uma data mais nova sem trocar a imagem:
+
+1. publique primeiro o texto no site, com a data nova em "Última atualização";
+2. defina `MEXERICA_LEGAL_CONSENT_VERSION=AAAA-MM-DD`, com a mesma data, e recrie o `backend`. Isso também limpa a cópia do texto que ele guarda por até uma hora.
+
+No uso seguinte, cada pessoa vê a tela de aceite uma vez. Uma data mais antiga que a da versão é ignorada, e uma data inválida impede o `backend` de subir. Para voltar, apague a linha e recrie o `backend`: quem já aceitou a data nova continua valendo. Enquanto a pessoa não aceita, a frase de uma busca na memória não sai do servidor.
 
 ## Registro de uso
 

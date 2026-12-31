@@ -98,7 +98,12 @@ export function templateStageSummary(template: WorkflowTemplate): string {
   return template.stages.map((stage) => templateStageTitle(template.id, stage)).join(' · ')
 }
 
-type ConfirmationSettings = { triggerId: string; event: string; timeoutMinutes: number }
+type ConfirmationSettings = {
+  triggerId: string
+  event: string
+  timeoutMinutes: number
+  instruction?: string
+}
 
 /** The stages a new workflow gets from the selected template, in the app's language. */
 export function workflowStagesFromTemplate(
