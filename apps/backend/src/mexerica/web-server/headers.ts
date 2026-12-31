@@ -37,7 +37,7 @@ export function refusal(
   status: number,
   code: string,
   message: string,
-  extra: HeadersInit = {},
+  extra: ConstructorParameters<typeof Headers>[0] = {},
   details?: Record<string, unknown>,
 ) {
   const headers = new Headers({ ...DATA_HEADERS, 'content-type': 'application/json' })
