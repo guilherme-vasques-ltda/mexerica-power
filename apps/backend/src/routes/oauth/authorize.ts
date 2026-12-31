@@ -5,6 +5,7 @@ import { getCookie } from 'hono/cookie'
 import { authenticateUserFromCookies } from '@/lib/cookie-auth'
 import { requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
+import { signInTime } from '@/lib/identity/auth'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge, verifyMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
@@ -162,6 +163,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
     } else {
       const email = get('email')
       const code = get('code')
+      const signedInAt = signInTime()
       let user: NuphosUser
 
       try {
@@ -183,7 +185,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         return c.html(
           mfaPage(validation.params, {
             clientName: validation.clientName,
-            mfaToken: await createMfaChallenge(user.id),
+            mfaToken: await createMfaChallenge(user.id, false, signedInAt),
           }),
         )
       }

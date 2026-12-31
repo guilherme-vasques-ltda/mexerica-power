@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -107,6 +108,7 @@ function deps(over: Partial<FreeSweepDeps> = {}) {
           { teamId: 'free', userId: 'u1', deviceId: 'unjoined' },
           { teamId: 'paid', userId: 'u2', deviceId: 'paid-idle' },
         ]),
+      lastReadRunning: () => Promise.resolve([]),
       subscribed: () => Promise.resolve(new Set(['paid'])),
       monthVcpuHours: () => Promise.resolve(10),
       usedAt: (_userId: string, deviceId: string) =>

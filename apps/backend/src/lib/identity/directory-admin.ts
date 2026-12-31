@@ -225,8 +225,17 @@ export type DeleteTeamForAdminResult = 'deleted' | 'team_not_found'
 export async function deleteTeamForAdmin(
   teamId: string,
   listed?: { userId: string; deviceId: string }[],
+  beforeDelete?: (teamId: string) => Promise<void>,
 ): Promise<DeleteTeamForAdminResult> {
   if (!MongoObjectId.isValid(teamId)) return 'team_not_found'
+
+  const team = await teams().findOne(
+    { _id: new MongoObjectId(teamId), deletedAt: { $exists: false } },
+    { projection: { _id: 1 } },
+  )
+
+  if (!team) return 'team_not_found'
+  await beforeDelete?.(teamId)
 
   return (await markTeamDeleted(teamId, listed)) ? 'deleted' : 'team_not_found'
 }

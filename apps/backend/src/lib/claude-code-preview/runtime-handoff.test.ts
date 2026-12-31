@@ -11,6 +11,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
+import { replicaId } from '@/lib/redis'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
@@ -23,6 +24,7 @@ import {
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
+import { detachRunningTurns } from '@/mexerica/calm-shutdown/detach'
 import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
   HANDOFF_CLAIM_LEASE_MS,
@@ -72,6 +74,7 @@ let onClearHandedOffTurn: (() => Promise<void>) | undefined
 let onConfirmAdoption: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
+const holders = new Map<string, string>()
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
 
@@ -99,7 +102,8 @@ useRedis({
     op({
       hgetall: async () => Object.fromEntries(stored),
       hmget: async () => [activeStream, '0', 'actor'],
-      get: async () => (activeStream || restoredOwner ? 'live-replica' : null),
+      get: async (key: string) =>
+        holders.get(key) ?? (activeStream || restoredOwner ? 'live-replica' : null),
       set: async (key: string, value: string, ...args: unknown[]) => {
         if (args.includes('NX')) {
           if (reservationKeys.has(key)) return null
@@ -334,6 +338,9 @@ afterEach(() => {
   sessionsByConversation.clear()
 })
 
+let detach = (): Promise<Record<string, unknown>> =>
+  Promise.reject(new Error('Method not found: _openab/session/detach'))
+
 /** A session this replica holds while no turn of it runs here. */
 function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
   const closed: string[] = []
@@ -348,6 +355,7 @@ function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
     endpoint,
     client: {
       getSessionExecutionState: () => state,
+      detachSession: () => detach(),
       close: () => closed.push(conversationId),
     } as unknown as TeamPreviewClient,
   } as TeamSession)
@@ -717,6 +725,56 @@ test('shutdown hands on a runtime-started turn this replica carries, even mid-tu
   expect(published()).toEqual(['team:carried'])
 })
 
+test('shutdown saves what a turn without a prompt here has said so far', async () => {
+  // The runtime sends each piece of an answer once: the next server gets only what comes after.
+  hold('conv', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:conv')!, {
+    openabSessionId: 'sess_live',
+    autonomousTranscriptOpen: true,
+  })
+  await autonomous.update({
+    teamId: 'team',
+    conversationId: 'conv',
+    userId: 'actor',
+    conversationOwnerUserId: 'owner',
+    locale: 'en-US',
+    update: { kind: 'text', text: 'The answer.' },
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  await until(() => persisted.length > 0)
+  expect(JSON.stringify(persisted)).toContain('The answer.')
+})
+
+test('shutdown hands on an adopted turn that has shown no output yet', async () => {
+  // Two deploys in a row: this replica took the turn from another one and leaves before it speaks.
+  hold('adopted', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:adopted')!, {
+    turnKey: 'turn',
+    handoffAdoptionId: 'adoption-1',
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(JSON.parse(stored.get('team:adopted')!)).toMatchObject({
+    turnKey: 'turn',
+    previousAdoptionId: 'adoption-1',
+  })
+})
+
+test('shutdown hands on a silent turn reattached here, not one another replica took', async () => {
+  // The prompt's connection moved with its computer: the turn it started is still running and
+  // reports to whoever reattached the session last.
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('theirs'), 'another-replica')
+  hold('mine', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  hold('theirs', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
+})
+
 test('shutdown hands on a force-paused turn still running here, and closes its connection', async () => {
   // The drain let go of the turn, but the runtime keeps running it and sends
   // its output to this replica's connection until that connection closes.
@@ -740,6 +798,37 @@ test('shutdown hands on a force-paused turn still running here, and closes its c
     ownerUserId: 'owner',
     actorUserId: 'actor',
   })
+})
+
+test('shutdown hands on a turn that ended after its computer began keeping the answer', async () => {
+  // The answer waits on the computer, and only a server that takes the session gets it.
+  detach = () => Promise.resolve({})
+  hold('ended', Promise.resolve({ ...snapshot, state: 'idle', phase: 'idle' }))
+  const session = sessionsByConversation.get('team:ended')!
+
+  session.activeTurn = { cancelled: false }
+  await detachRunningTurns()
+  session.activeTurn = undefined
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:ended'])
+})
+
+test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {
+  const order: string[] = []
+  const closed = hold('working', Promise.resolve({ ...snapshot, state: 'active' }))
+
+  sessionsByConversation.get('team:working')!.autonomousTranscriptOpen = true
+  detach = async () => {
+    await Bun.sleep(5)
+    order.push(`confirmed, ${String(closed.length)} closed`)
+
+    return {}
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(order).toEqual(['confirmed, 0 closed'])
+  expect(closed).toEqual(['working'])
 })
 
 test('shutdown lets go of an idle session too, so a transport it loses later reaches no observer', async () => {

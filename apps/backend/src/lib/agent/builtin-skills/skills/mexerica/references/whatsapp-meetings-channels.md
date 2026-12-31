@@ -23,7 +23,7 @@ Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a sep
 - **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
 
 ## Meeting Bots (Recall.ai)
-Configured by a team Admin under **Settings → General → Meeting bots** (BYOK Recall.ai key — does not consume workspace tool credits or require Recall dashboard webhooks).
+Configured by a team Admin under **Settings → Keys and passwords → Show more options → Meeting bots** (BYOK Recall.ai key — does not consume workspace tool credits or require Recall dashboard webhooks).
 - **Regions:** `us-west-2` (default), `us-east-1`, `eu-central-1`, `ap-northeast-1`.
 - **Real-time transcription:** **Deepgram (`nova-3`)** with `multi` language (covers 9 of 10 app languages; Traditional Chinese `zh-TW` requires setting `zh-TW` explicitly) or `recallai`. Optional separate speaker streams.
 - **Default limits:** waiting room timeout **5 min**, empty call timeout **5 min**, max meeting duration **2 hours**, **1 concurrent meeting bot per team**, up to **20 meeting bots per team per 24 h**.

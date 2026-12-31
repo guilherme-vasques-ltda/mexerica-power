@@ -393,7 +393,7 @@ async function choose(label: string, text: string) {
   await act(async () => option.click())
 }
 
-test('the memory model starts on the recommended one and saves each choice', async () => {
+test('the memory model starts on Local and saves each choice', async () => {
   settings = {
     ...settings,
     memoryModels: [
@@ -415,7 +415,10 @@ test('the memory model starts on the recommended one and saves each choice', asy
   }
   await render()
   await click('Preferences')
-  assert.match(button('Provider').textContent, /OpenRouter/)
+  assert.match(button('Provider').textContent, /Local/)
+  assert.equal(button('Model').disabled, true)
+  assert.equal(button('Reasoning').disabled, true)
+  await choose('Provider', 'OpenRouter')
   assert.match(button('Model').textContent, /Muse Ember 1.1 · Recommended/)
   assert.match(button('Reasoning').textContent, /Low/)
   await choose('Reasoning', 'Medium')
@@ -424,7 +427,12 @@ test('the memory model starts on the recommended one and saves each choice', asy
   assert.equal(button('Model').disabled, true)
   assert.deepEqual(
     commands.flatMap((cmd) => (cmd.op === 'configure' ? [cmd.change.memoryModel] : [])),
-    [{ routeId: 'memoria', effort: 'medium' }, { routeId: 'other', effort: 'default' }, null],
+    [
+      { routeId: 'memoria', effort: 'low' },
+      { routeId: 'memoria', effort: 'medium' },
+      { routeId: 'other', effort: 'default' },
+      null,
+    ],
   )
 })
 

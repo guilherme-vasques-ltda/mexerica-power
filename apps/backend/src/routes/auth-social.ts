@@ -5,7 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { AppError } from '@/lib/errors'
 import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
-import { authenticateSession } from '@/lib/identity/auth'
+import { authenticateSession, signInTime } from '@/lib/identity/auth'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { config } from '@/config'
 import {
@@ -28,7 +28,6 @@ import {
   findAccountSocialLink,
 } from '@/mexerica/google-link'
 import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
-import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
 import {
   beginConfirmation,
   confirmSocialLink,
@@ -37,7 +36,12 @@ import {
   socialBrowserHeaders,
 } from '@/mexerica/social-link-browser'
 import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
-import { logSocialFailure, SIGN_IN_CANCELLED, socialFailurePage } from '@/mexerica/social-failure'
+import {
+  logSocialFailure,
+  SIGN_IN_CANCELLED,
+  socialFailurePage,
+  toldCode,
+} from '@/mexerica/social-failure'
 import {
   finishVaultRestartSocial,
   vaultRestartBrowserRoutes,
@@ -46,19 +50,6 @@ import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/dev
 import { confirmSecondFactor } from '@/routes/social-second-factor'
 
 import type { SocialProvider } from '@/lib/identity/social'
-
-// Failures the person is told about in words; every other one reads as a plain failed sign-in.
-const TOLD_CODES = new Set([
-  DISPOSABLE_EMAIL_CODE,
-  GOOGLE_SIGNUP_NEEDS_CODE,
-  'account_exists',
-  'google_already_linked',
-  'google_email_mismatch',
-  'google_in_use',
-  'social_already_linked',
-  'social_email_mismatch',
-  'social_in_use',
-])
 
 export const socialAuth = new Hono()
 socialAuth.use('*', socialBrowserHeaders)
@@ -206,6 +197,8 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
 
   if (attempt.handle && !delivery)
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  const signedInAt = signInTime()
+
   try {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new AppError(401, SIGN_IN_CANCELLED, 'Provider sign-in was cancelled')
@@ -248,9 +241,9 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     }
     await recordSignupSource(identity.user, provider, attempt.firstTouch)
 
-    return await finishSignIn(c, identity.user, attempt, delivery)
+    return await finishSignIn(c, { user: identity.user, signedInAt }, attempt, delivery)
   } catch (error) {
-    const told = error instanceof AppError && TOLD_CODES.has(error.code) ? error.code : null
+    const told = toldCode(error)
 
     logSocialFailure(provider, error)
     if (attempt.handle) {

@@ -63,6 +63,9 @@ const playbook = z.object({
   doNotUseWhen: texts,
   investigationPath: z.array(z.object({ action: text, check: text, nextWhen: text.optional() })),
 })
+// Earlier imports stored null for a capsule reference they dropped.
+const dropped = <T extends z.ZodTypeAny>(schema: T) =>
+  schema.nullish().transform((value: z.infer<T> | null | undefined) => value ?? undefined)
 const capsule = z.object({
   outcome: z.enum(['confirmed', 'partial', 'failed']),
   problem: text,
@@ -70,11 +73,11 @@ const capsule = z.object({
   actions: texts,
   verification: texts,
   conversationId: id,
-  planId: id.optional(),
+  planId: dropped(id),
   toolCallIds: texts,
   authorUserId: id,
   observedAt: date,
-  sourceMemoryIds: texts.optional(),
+  sourceMemoryIds: dropped(texts),
 })
 const designObject = z.object({
   id,

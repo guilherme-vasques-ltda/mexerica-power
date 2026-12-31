@@ -1058,7 +1058,7 @@ for (const native of [true, false]) {
       const code = callback.searchParams.get('code')!
 
       await expect(redeemNativeSession(registration.handle, 'x'.repeat(43), code)).rejects.toThrow()
-      expect((await redeemNativeSession(registration.handle, verifier, code)).email).toBe(
+      expect((await redeemNativeSession(registration.handle, verifier, code)).user.email).toBe(
         'native@gmail.com',
       )
       await expect(redeemNativeSession(registration.handle, verifier, code)).rejects.toThrow()

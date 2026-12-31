@@ -78,6 +78,8 @@ import {
   HANDED_OFF,
   handedOff,
   lostToReattach,
+  lostToRevocation,
+  stopWhenRevoked,
 } from './chat-preview-handoff'
 import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
@@ -203,6 +205,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }),
   )
   const pauses = new AbortController()
+  const lost = new AbortController()
   const steered: UIMessage[] = []
   const steer = trackSteerCutOff(state.emit, toolLog)
   let spokenTo = false
@@ -477,6 +480,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         turnPermissions(args, state, access.mcpServers, executionId, toolLog, {
           handleTool,
           asked: calls.asked,
+          lost: lost.signal,
           onDecision: adopt,
           // Asking means the agent started on this send: it leaves the queue first.
           beforeAsk: handOff.take,
@@ -521,13 +525,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ],
       steered,
     })
-  const prompt = promptOnce().catch(async (error): ReturnType<typeof promptOnce> => {
+  const sent = promptOnce().then((result) =>
+    stopWhenRevoked(result, state.current().abortController, sessionId, executionId),
+  )
+  const prompt = sent.catch(async (error): ReturnType<typeof promptOnce> => {
     const current = state.current()
 
     if (
       state.handedOff() ||
       !args.endpoint.local ||
-      !(await stoppedRuntimeConnection(error, current))
+      !(
+        (await stoppedRuntimeConnection(error, current)) ||
+        (await lostToRevocation(error, sessionId, executionId))
+      )
     )
       throw error
     current.abortController.abort()
@@ -569,6 +579,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         receipt.deliveryId,
       )
     if (!isolated && lostToReattach(err, state.signal)) {
+      lost.abort(new RunHandoff('connection lost'))
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })

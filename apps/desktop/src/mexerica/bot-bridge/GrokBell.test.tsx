@@ -9,6 +9,7 @@ const show = (
   testStatus?: BellTestView['status'],
   failed?: 'rejected' | 'unreachable',
   testOnlyFailure?: true,
+  noticeTest?: boolean,
 ) =>
   renderToStaticMarkup(
     <GrokBell
@@ -25,6 +26,7 @@ const show = (
         }),
       }}
       ready
+      noticeTest={noticeTest}
       missed={false}
       teamId={'a'.repeat(24)}
       id="11111111-1111-4111-8111-111111111111"
@@ -61,4 +63,13 @@ test('only a confirmed test outcome describes an accepted notice', () => {
   expect(show('accepted')).toContain('Notice accepted')
   expect(show('rejected')).toContain('Grok rejected the test notice')
   expect(show('unreachable')).toContain('Could not reach Grok for the test')
+})
+
+test('the notice alone is not offered for a test where the sample question covers it', () => {
+  expect(show()).toContain('Test now')
+  const covered = show('rejected', undefined, undefined, false)
+
+  expect(covered).not.toContain('Test now')
+  expect(covered).not.toContain('Grok rejected the test notice')
+  expect(covered).toContain('Notify Grok when I write')
 })

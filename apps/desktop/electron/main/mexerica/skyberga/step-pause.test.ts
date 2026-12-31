@@ -983,6 +983,73 @@ test('work a new message dropped while paused stays dropped after Continue', asy
   assert.deepEqual(mac.sent, [])
 })
 
+/** A form with 300 links after it: more than a short read gets to, all within a whole one. */
+async function longForm(holdMs = 5) {
+  const made = await rig(holdMs)
+  const window = made.mac.windows.Safari!
+
+  window.tab = '100:0/helper:1:3'
+  window.controls.push(
+    ...Array.from({ length: 300 }, (_, at) => ({ role: 'AXLink', label: `Item ${at}`, row: 0 })),
+  )
+  window.short = 250
+  reading(made.mac)
+
+  return made
+}
+
+type Long = Awaited<ReturnType<typeof longForm>>
+
+for (const [where, holdMs, pausing] of [
+  ['in a field', 5, ({ mac, work }: Long) => midTyping(mac, () => work.pause())],
+  ['between two fields', 5, ({ steps, work }: Long) => after(steps, 2, () => work.pause())],
+  [
+    'in the countdown',
+    400,
+    ({ hold, work }: Long) => {
+      let done = false
+
+      hold.subscribe((value) => {
+        if (done || !value) return
+        done = true
+        work.pause()
+      })
+
+      return () => done
+    },
+  ],
+] as const)
+  test('a long form paused ' + where + ' is sent once after Continue', async () => {
+    const made = await longForm(holdMs)
+    const paused = pausing(made)
+    const id = made.begin()
+
+    await until(paused)
+    assert.equal((await made.ask(id))?.status, 'paused')
+    assert.equal(await made.work.resume(), true)
+    const report = await made.ask(id)
+
+    assert.equal(report?.status, 'done')
+    assert.equal(report?.screen?.cut, undefined)
+    assert.ok(made.mac.whole > 0)
+    assert.equal(typedName(made.mac), 1)
+    assert.deepEqual(made.mac.sent, SENT)
+  })
+
+test('a long form with a field changed during a pause in the countdown is not sent', async () => {
+  const { begin, ask, work, mac, hold } = await longForm(400)
+  const id = begin()
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  mac.windows.Safari!.controls[1]!.value = 'other'
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.notEqual(report?.status, 'done')
+  assert.deepEqual(mac.sent, [])
+})
+
 test('work is told to no other conversation or person, on pause or after it', async () => {
   const { begin, ask, work, steps, hold, owner, request } = await rig(400)
   const id = begin()

@@ -1,6 +1,7 @@
 import { t } from '../../i18n/index.ts'
 import { clockLabel } from '../clock-format/preference.ts'
 
+import { ceilingReason } from './choice-labels.ts'
 import { hasUsageHold, pausedStepCount, requestNeedsYou } from './request-status.ts'
 import { stepProgress } from './tower-model.ts'
 import { untilEndLabel } from './until-labels.ts'
@@ -10,8 +11,6 @@ import type {
   AutonomyDecision,
   AutonomyLearning,
   AutonomyRule,
-  AutopilotReasonCode,
-  AutopilotVerdict,
   BergaOutcomeKind,
   BergaRequest,
   BergaStep,
@@ -225,7 +224,10 @@ export function outcomeKindLabel(kind: BergaOutcomeKind): string {
 }
 
 /** A step's state in words: its outcome when it closed with one, else the server status as before. */
-export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome' | 'usageHeld'>): string {
+export function stepLabel(
+  step: Pick<BergaStep, 'status' | 'outcome' | 'usageHeld' | 'ceiling'>,
+): string {
+  if (step.ceiling) return step.ceiling.started ? t('Waiting') : t('Not started')
   if (step.usageHeld && !step.outcome) return t('Usage limit reached')
 
   return step.outcome ? outcomeKindLabel(step.outcome.kind) : anyStatusLabel(step.status)
@@ -260,7 +262,8 @@ export function outcomeTone(kind: BergaOutcomeKind): string {
 }
 
 /** The color token that matches the step's icon, used on its state word. */
-export function stepTone(step: Pick<BergaStep, 'status' | 'outcome'>): string {
+export function stepTone(step: Pick<BergaStep, 'status' | 'outcome' | 'ceiling'>): string {
+  if (step.ceiling) return 'text-primary'
   if (step.outcome) return outcomeTone(step.outcome.kind)
 
   return KNOWN_STATUSES.has(step.status) ? statusTone(step.status as TowerStatus) : 'text-primary'
@@ -268,31 +271,14 @@ export function stepTone(step: Pick<BergaStep, 'status' | 'outcome'>): string {
 
 /** Why a step failed: said in the person's language when the server named the reason, else as it wrote it. */
 export function stepReason(
-  step: Pick<BergaStep, 'reason' | 'reasonCode' | 'until'>,
+  step: Pick<BergaStep, 'reason' | 'reasonCode' | 'until' | 'ceiling'>,
+  agent?: string,
 ): string | undefined {
+  if (step.ceiling && agent) return ceilingReason(step.ceiling.kind, agent)
   if (step.until?.end) return untilEndLabel(step.until.end)
   if (step.reasonCode === 'stalled_after_retry')
     return t('The step stopped twice without a result, even after one automatic retry.')
   if (step.reasonCode === 'missing_outcome') return t('It finished without evidence.')
 
   return step.reason
-}
-
-export function autopilotVerdictLabel(verdict: AutopilotVerdict): string {
-  return verdict === 'nudge' ? t('Suggested reply') : t('Needs your decision')
-}
-
-export function autopilotReasonLabel(code: AutopilotReasonCode): string {
-  switch (code) {
-    case 'awaiting_confirmation':
-      return t('Waiting for confirmation')
-    case 'transient_failure':
-      return t('Temporary failure')
-    case 'needs_decision':
-      return t('Needs a decision')
-    case 'completed':
-      return t('Already finished')
-    case 'unclear':
-      return t('Unclear state')
-  }
 }

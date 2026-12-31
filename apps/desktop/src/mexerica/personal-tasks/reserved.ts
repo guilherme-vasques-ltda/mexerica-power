@@ -1,5 +1,7 @@
 import { locale } from '../../i18n/index.ts'
 
+import { dayIn } from './groups.ts'
+
 import type { Block, Item } from './contract.ts'
 
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240]
@@ -22,6 +24,35 @@ export const openBlocks = (blocks: readonly Block[], taskId: string) =>
   blocks
     .filter((block) => block.taskId === taskId && block.status === 'open')
     .sort((a, b) => a.instant.localeCompare(b.instant))
+
+/**
+ * The open time that touches a civil day of the zone, by task, soonest first. Days are compared,
+ * never 24 hours added; time that ends at midnight stays in the day it started.
+ */
+export function reservedOn(
+  blocks: readonly Block[],
+  day: string,
+  zone: string,
+): ReadonlyMap<string, Block[]> {
+  const found = new Map<string, Block[]>()
+
+  for (const block of [...blocks].sort((a, b) => a.instant.localeCompare(b.instant))) {
+    const last = new Date(blockEnd(block).getTime() - 1)
+
+    if (
+      block.status !== 'open' ||
+      dayIn(new Date(block.instant), zone) > day ||
+      dayIn(last, zone) < day
+    )
+      continue
+    const own = found.get(block.taskId)
+
+    if (own) own.push(block)
+    else found.set(block.taskId, [block])
+  }
+
+  return found
+}
 
 const two = (value: number) => String(value).padStart(2, '0')
 
