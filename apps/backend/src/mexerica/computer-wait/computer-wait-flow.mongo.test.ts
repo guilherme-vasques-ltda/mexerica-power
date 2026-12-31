@@ -2,6 +2,8 @@
 // order shared by every replica, the runtime's answer for an attempt whose acknowledgement was
 // lost, promotion of an ordinary queued send, files kept for a held send, and a first message
 // that opens its conversation by waiting. Runs when TEST_MONGODB_URI is set.
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Collection, ObjectId } from 'mongodb'
 
@@ -31,6 +33,7 @@ import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { projects } from '@/mexerica/projects/store'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 import { cancelQueuedComputerWait, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
 
@@ -73,6 +76,7 @@ import {
 
 import type { ReceiptState } from './receipts'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { ProjectDoc } from '@/mexerica/projects/schema'
 import type { UIMessage } from 'ai'
 
 const owner = new ObjectId().toHexString()
@@ -574,6 +578,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(again.waitId).toBe(reply.waitId)
     await clearPendingUserMessages(owner, newSession)
+  })
+
+  test('a first message keeps the project it was opened in while it waits', async () => {
+    const sessionId = `project-${new ObjectId().toHexString()}`
+    const projectId = randomUUID()
+    const message = {
+      id: `project-${new ObjectId().toHexString()}`,
+      role: 'user',
+      parts: [{ type: 'text', text: 'No projeto' }],
+    } as UIMessage
+
+    await projects().insertOne({
+      _id: projectId,
+      teamId,
+      createdBy: owner,
+      visibility: 'private',
+      memberIds: [],
+    } as unknown as ProjectDoc)
+    try {
+      await admitComputerWait('p1', {
+        teamId,
+        body: {
+          id: sessionId,
+          messages: [message],
+          runtimeId,
+          computerWait: { intentId: 'p1' },
+          mexericaProjectId: projectId,
+        },
+        conversation: null,
+        runOwnerUserId: owner,
+        userId: owner,
+        streamId: 'stream-project',
+        readOnlyResume: false,
+        clientView: [message],
+        context: { locale: 'pt-BR', localTools: false, signedIn: true as const },
+        credentialAccess: undefined,
+      })
+      expect((await getConversationBySessionId(sessionId))?.mexericaProjectId).toBe(projectId)
+    } finally {
+      await projects().deleteOne({ _id: projectId })
+      await clearPendingUserMessages(owner, sessionId)
+    }
   })
 
   test('files: only the sender’s finished uploads are held, kept past their day, then released', async () => {
