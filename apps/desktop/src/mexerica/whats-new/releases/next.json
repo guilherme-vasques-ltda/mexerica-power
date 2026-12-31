@@ -2157,6 +2157,32 @@
         "ur": "**OpenCode**: نئے ایجنٹ کے ساتھ گفتگو میں اب شروع کرنے سے پہلے ماڈل منتخب کرنے کا بٹن نظر آتا ہے۔",
         "gn": "**OpenCode**: ñemongeta Agente pyahu ndive ohechauka ko’ág̃a peteĩ votõ eiporavo hag̃ua modelo reñepyrũ mboyve."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Code and data in a message, such as JSON, now appear indented in a code block, with **Show all** when they are long. To turn this off, go to **Settings**, under **Appearance**.",
+        "pt-BR": "Código e dados em uma mensagem, como JSON, agora aparecem com recuo em um bloco de código, com **Mostrar tudo** quando são longos. Para desligar, vá em **Configurações**, em **Aparência**.",
+        "pt-PT": "Código e dados numa mensagem, como JSON, aparecem agora com avanço num bloco de código, com **Mostrar tudo** quando são longos. Para desligar, vá a **Definições**, em **Aparência**.",
+        "es": "El código y los datos de un mensaje, como JSON, ahora aparecen con sangría en un bloque de código, con **Mostrar todo** cuando son largos. Para desactivarlo, ve a **Configuración**, en **Apariencia**.",
+        "es-AR": "El código y los datos de un mensaje, como JSON, ahora aparecen con sangría en un bloque de código, con **Mostrar todo** cuando son largos. Para desactivarlo, andá a **Configuración**, en **Apariencia**.",
+        "fr": "Le code et les données d’un message, comme du JSON, s’affichent maintenant indentés dans un bloc de code, avec **Tout afficher** s’ils sont longs. Pour désactiver cela, allez dans **Paramètres**, sous **Apparence**.",
+        "de": "Code und Daten in einer Nachricht, etwa JSON, erscheinen jetzt eingerückt in einem Codeblock, bei langen Inhalten mit **Alle anzeigen**. Zum Ausschalten gehe zu **Einstellungen**, Bereich **Aussehen**.",
+        "it": "Il codice e i dati in un messaggio, come JSON, ora appaiono rientrati in un blocco di codice, con **Mostra tutto** quando sono lunghi. Per disattivarlo, vai in **Impostazioni**, sotto **Aspetto**.",
+        "ru": "Код и данные в сообщении, например JSON, теперь показываются с отступами в блоке кода, а длинные — с кнопкой **Показать все**. Чтобы отключить это, откройте **Настройки**, раздел **Внешний вид**.",
+        "uk": "Код і дані в повідомленні, наприклад JSON, тепер показуються з відступами в блоці коду, а довгі — з кнопкою **Показати все**. Щоб вимкнути це, відкрийте **Налаштування**, розділ **Зовнішній вигляд**.",
+        "pl": "Kod i dane w wiadomości, na przykład JSON, są teraz pokazywane z wcięciami w bloku kodu, a długie mają przycisk **Pokaż wszystko**. Aby to wyłączyć, otwórz **Ustawienia**, sekcja **Wygląd**.",
+        "id": "Kode dan data dalam pesan, seperti JSON, kini tampil dengan indentasi di blok kode, dengan **Tampilkan semua** jika panjang. Untuk mematikannya, buka **Pengaturan**, bagian **Tampilan**.",
+        "ja": "JSON など、メッセージ内のコードやデータが字下げされてコードブロックに表示されるようになりました。長い場合は**すべて表示**で全体を開けます。オフにするには**設定**の**外観**を開きます。",
+        "ko": "JSON처럼 메시지에 담긴 코드와 데이터가 이제 들여쓰기한 코드 블록으로 표시되고, 길면 **모두 표시** 버튼이 나옵니다. 끄려면 **설정**의 **화면 스타일**(으)로 이동하세요.",
+        "zh-CN": "消息中的代码和数据（例如 JSON）现在会以缩进格式显示在代码块中，内容较长时可点**全部显示**。如需关闭，请前往**设置**中的**外观**。",
+        "zh-TW": "訊息中的程式碼和資料（例如 JSON）現在會以縮排格式顯示在程式碼區塊中，內容較長時可按**全部顯示**。如要關閉，請前往**設定**中的**外觀**。",
+        "th": "โค้ดและข้อมูลในข้อความ เช่น JSON จะแสดงแบบจัดย่อหน้าในบล็อกโค้ด และมี **แสดงทั้งหมด** เมื่อเนื้อหายาว หากต้องการปิด ให้ไปที่ **การตั้งค่า** ในส่วน **ลักษณะที่ปรากฏ**",
+        "hi": "संदेश में मौजूद कोड और डेटा, जैसे JSON, अब कोड ब्लॉक में सजे हुए दिखते हैं, और लंबे होने पर **सब दिखाओ** मिलता है। इसे बंद करने के लिए **सेटिंग्स** में **दिखावट** खोलें।",
+        "bn": "বার্তার কোড ও ডেটা, যেমন JSON, এখন কোড ব্লকে সাজানো অবস্থায় দেখা যায়, আর লম্বা হলে **সব দেখান** থাকে। বন্ধ করতে **সেটিংস** থেকে **চেহারা** খুলুন।",
+        "ur": "پیغام میں موجود کوڈ اور ڈیٹا، جیسے JSON، اب کوڈ بلاک میں ترتیب سے نظر آتے ہیں، اور لمبے ہوں تو **سب دکھائیں** ملتا ہے۔ اسے بند کرنے کے لیے **ترتیبات** میں **ظاہری شکل** کھولیں۔",
+        "gn": "Código ha dato oĩva marandúpe, JSON-icha, ko’ág̃a ojehechauka hendapeguáicha peteĩ bloque de código-pe, ha ipukúramo oguereko **Ehechauka opa mba’e**. Embogue hag̃ua, eike **Ñemboheko**-pe, **Apariencia rehegua**-pe."
+      }
     }
   ]
 }

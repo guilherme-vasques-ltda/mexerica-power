@@ -659,7 +659,7 @@ What is inside these cards is plain text: nothing in them is a link or runs. You
 
 When a picture explains an idea better than words (a UI change, a new screen, a before-and-after comparison, a complex flow), Agents and Berga add one to the answer:
 
-- **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it.
+- **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it. One that would need a picture or file from another address shows as its code.
 - **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Agent's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
 
 A team administrator can change this in **Settings → Team → General → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent an Agent from answering a request for one. On an older server the switch does not appear.

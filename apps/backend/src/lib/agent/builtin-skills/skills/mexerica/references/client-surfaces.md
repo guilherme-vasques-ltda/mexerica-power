@@ -8,6 +8,8 @@ Ask Berga where to change the clock to 24 hours. Open **Settings → Appearance 
 
 Under **Technical activity**, choose which steps this computer shows: **Show everything**, **Hide successful steps**, **Hide technical steps** or **Zen mode**. **Tips while you wait** turns suggestions during a long reply on or off.
 
+Desktop finds code and data written in a message without a code fence, from a person or an Agent, and shows it indented and in color in a code block with a copy button. It covers JSON (also in the middle of a sentence), HTML, XML, SQL, YAML, terminal commands and code of several lines. When it is not sure, it leaves plain text. A long block starts folded, with **Show all**. Only the display changes: the message sent, what the Agent receives, **Copy message**, editing and search keep the original text. To turn it off, use the switch in **Settings → Appearance → Code in messages**. It applies to this computer.
+
 Berga can guide you but cannot read or change these preferences, which stay on the device. If the names on your screen differ, tell Berga which app and version you use. On phones, look in the app's own settings.
 
 ## Message search on Desktop

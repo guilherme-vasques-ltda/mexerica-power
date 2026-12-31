@@ -291,6 +291,20 @@ test('a Wiki tool whose access ended says so, called directly or through the dis
     expect(JSON.stringify(answer)).toContain('Do not guess or use earlier results')
 })
 
+test('a search for Wiki tools says when the conversation has none, and lists them when it does', async () => {
+  const search = (extra: PreviewToolModule[]) =>
+    mergeToolHandlers(toolModulesForRuntime([...modules(), ...extra], 'opencode'), ctx)[
+      DISPATCH_TOOL
+    ]!({ query: 'wiki' })
+  const wiki: PreviewToolModule = {
+    definitions: [{ name: 'wiki_search', description: 'Search the Wiki.', inputSchema: {} }],
+    handlers: () => ({}),
+  }
+
+  expect(JSON.stringify(await search([]))).toContain('say which one is missing and finish')
+  expect(JSON.stringify(await search([wiki]))).toContain('Search the Wiki.')
+})
+
 describe('the lean tools epoch', () => {
   test('changes the tools hash of a lean runtime', () => {
     expect(leanHash('opencode', LEAN_TOOLS_EPOCH + 1)).not.toBe(leanHash('opencode'))

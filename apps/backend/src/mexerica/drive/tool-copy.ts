@@ -68,3 +68,11 @@ const WIKI_TOOLS = new Set(['project_wiki_search', 'wiki_search', 'wiki_read'])
 /** The answer to a Wiki tool the conversation no longer has: access ended, not a wrong name. */
 export const wikiGone = (tool: unknown) =>
   typeof tool === 'string' && WIKI_TOOLS.has(tool) ? copy.en.denied : undefined
+
+/** The answer to a search for Wiki tools in a conversation that has none, such as delegated work. */
+export const noWikiHere = (query: unknown, listed: ReadonlySet<string>) =>
+  typeof query === 'string' &&
+  /\bwiki\b/iu.test(query) &&
+  ![...WIKI_TOOLS].some((tool) => listed.has(tool))
+    ? 'This conversation has no Wiki tools: project notes and Wiki pages cannot be opened here. Do not look for them in other conversations, files or a shell. Use the facts you were given, say which one is missing and finish.'
+    : undefined

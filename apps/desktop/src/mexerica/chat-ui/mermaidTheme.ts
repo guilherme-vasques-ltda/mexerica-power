@@ -3,6 +3,8 @@ import { graphite, porcelain } from '../theme/classicPalettes.ts'
 import { mexericaLight } from '../theme/lightPalette.ts'
 import { STYLE_ATTRIBUTE } from '../theme/style.ts'
 
+import { SELF_CONTAINED_CONFIG } from './selfContainedDiagrams.ts'
+
 import type { Theme } from '../../../../../packages/design-tokens/src/tokens.mjs'
 import type { AppStyle } from '../theme/style.ts'
 import type { MermaidOptions } from 'streamdown'
@@ -119,6 +121,7 @@ export function buildMermaidConfig(mode: ThemeMode, style: AppStyle = 'mexerica'
     theme: 'base',
     securityLevel: 'strict',
     suppressErrorRendering: true,
+    ...SELF_CONTAINED_CONFIG,
     fontFamily: APP_FONT_FAMILY,
     themeVariables: buildMermaidThemeVariables(mode, style),
   }
