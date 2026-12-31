@@ -4,11 +4,14 @@
 
 import { db } from '@/lib/db'
 
-import type { CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
+import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
+import type { OperatorNoticeKind } from './ports'
 
 export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
+export const CLOUD_REFUND_REQUESTS = 'mexerica_cloud_refund_requests'
+export const CLOUD_OPERATOR_NOTICES = 'mexerica_cloud_operator_notices'
 
 export type BillingCycle = {
   subscriptionId: string
@@ -29,6 +32,8 @@ export type RenewalRecord = Pick<
   CloudSubscription,
   'cycle' | 'status' | 'graceUntil' | 'review'
 > & {
+  allocation: CloudAllocation
+  allocations: CloudAllocation[]
   binding: string
   revision: number
   checkedAt: Date
@@ -62,12 +67,57 @@ export type CheckoutRecord = {
   renewal?: RenewalRecord
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
+  /** A person took responsibility; automatic delivery stays paused until explicitly resolved. */
+  manualReview?: string
+  /** First time a sent checkout had no provider session; the operator gets ten minutes of grace. */
+  sessionUnconfirmedAt?: Date
+  /** First time the provider said paid and its details did not match this purchase. */
+  paymentUnconfirmedAt?: Date
+  /** Set once before asking the provider; every retry uses the same refund key. */
+  refundRequestedAt?: Date
+  /** Set only after the provider confirms the refund. */
+  refundedAt?: Date
+  /** First provider-confirmed payment time, whether or not the plan was granted. */
+  paymentConfirmedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */
   closedAt?: Date
   checkedAt: Date
   createdAt: Date
+}
+
+export type CloudRefundRequest = {
+  /** The purchase/order ID; no team, person, or quote is retained here. */
+  _id: string
+  checkoutId?: string
+  stripeCustomerId?: string
+  subscriptionId?: string
+  invoiceId?: string
+  planId?: string
+  planVersion?: number
+  paidAt: Date
+  requestedAt: Date
+  /** The longest unread goes first, so held requests never keep a new one waiting. */
+  checkedAt?: Date
+  hold?: 'disputed' | 'refund_incomplete'
+}
+
+export type CloudOperatorNotice = {
+  _id: string
+  kind: OperatorNoticeKind
+  orderId: string | null
+  createdAt: Date
+  sentAt?: Date
+  sendingUntil?: Date
+  retryAfter?: Date
+}
+
+export type CloudStockNoticeState = {
+  _id: 'stock-level'
+  level: 'normal' | 'low_stock' | 'out_of_stock'
+  revision: number
+  updatedAt: Date
 }
 
 export type SaleSource = 'stripe' | 'autumn'
@@ -83,6 +133,11 @@ export type SaleEventRecord = {
 
 export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
 export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
+export const cloudRefundRequests = () => db().collection<CloudRefundRequest>(CLOUD_REFUND_REQUESTS)
+export const cloudOperatorNotices = () =>
+  db().collection<CloudOperatorNotice>(CLOUD_OPERATOR_NOTICES)
+export const cloudStockNoticeState = () =>
+  db().collection<CloudStockNoticeState>(CLOUD_OPERATOR_NOTICES)
 
 let indexes: Promise<unknown> | undefined
 

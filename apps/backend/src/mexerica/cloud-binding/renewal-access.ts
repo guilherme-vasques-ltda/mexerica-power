@@ -36,7 +36,7 @@ async function current(command: RenewalCommand, now: Date) {
     ? await cloudCheckouts().findOne({
         _id: purchaseIdOf(order),
         teamId,
-        phase: 'linked',
+        phase: { $in: ['linked', 'open'] },
       })
     : null
   const renewal = sale?.renewal

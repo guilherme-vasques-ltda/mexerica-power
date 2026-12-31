@@ -1,6 +1,8 @@
-import { useCallback } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useCallback, useState } from 'react'
 
 import { t } from '../../i18n'
+import { useCanEditTeam } from '../../mexerica/viewer-canvas/useCanEditTeam'
 import { FRAME_PRESETS } from '../schema'
 
 import { DEFAULT_NOTE, genId } from './helpers'
@@ -32,6 +34,15 @@ function sized(placement: Placement, fallback: { width: number; height: number }
   return placement.dragged
     ? { width: Math.max(placement.width, min), height: Math.max(placement.height, min) }
     : fallback
+}
+
+/** The picked tool. A Viewer only pans, as the backend refuses their save. */
+export function usePickedTool(teamId: string) {
+  const canEdit = useCanEditTeam(teamId)
+  const [picked, setTool] = useState<Tool>('select')
+  const tool: Tool = canEdit ? picked : 'hand'
+
+  return { canEdit, tool, setTool }
 }
 
 /** What a creation tool makes of a click or a drag on the canvas. */
