@@ -7,6 +7,8 @@ import { releaseProjectBot, renameProjectBot } from './bot'
 import { mongoProjectDeletions } from './deletion'
 import { keepFoldersOfViewers, removeProjectFolders } from './folders'
 import { removeProjectNotes } from './notes'
+import { removeProjectWiki } from './wiki/store'
+import { markWikiDueQuietly } from './wiki/mark'
 
 import type { ProjectDoc } from './schema'
 import type { ProjectDeps } from './service'
@@ -18,6 +20,7 @@ async function keepProjectDataOfViewers(project: ProjectDoc) {
 
 async function removeProjectData(teamId: string, projectId: string) {
   await removeProjectNotes(teamId, projectId)
+  await removeProjectWiki(teamId, projectId)
   await removeProjectArea(teamId, projectId)
   await removeProjectFolders(teamId, projectId)
   await removeProjectIssueLink(teamId, projectId)
@@ -30,4 +33,5 @@ export const projectDataDeps = {
   renameBot: renameProjectBot,
   releaseBot: releaseProjectBot,
   deletions: mongoProjectDeletions,
+  wikiDue: (teamId: string, projectId: string) => markWikiDueQuietly(teamId, projectId, 'project'),
 } satisfies Partial<ProjectDeps>

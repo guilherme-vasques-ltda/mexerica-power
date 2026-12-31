@@ -97,6 +97,7 @@ function harness() {
       management: () => false,
       deliverables: () => false,
       workflows: () => false,
+      wiki: () => false,
       owns: async (_scope, _connection, thread) => thread !== 'thread_elsewhere',
     }),
   )
