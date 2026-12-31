@@ -220,7 +220,11 @@ export async function fakeSession(
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
     snapshot,
-    highlight: async () => (mac.marking?.(), () => true),
+    highlight: async () => {
+      mac.marking?.()
+
+      return () => true
+    },
     describeSensitiveAction: () => 'Type in the window',
     prepare: async (intent, call, _signal, _expires, _control, draft) => {
       // One window can show another conversation: the click lands on what the last reading saw.
