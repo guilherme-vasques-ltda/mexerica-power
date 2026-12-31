@@ -8,6 +8,7 @@ import {
   allowBot,
   calendarsOfAccount,
   eventView,
+  googleFailure,
   guarded,
   others,
   refused,
@@ -205,9 +206,15 @@ export async function updateEventFor(
   input: EventInput,
   actor: CalendarActor,
   deps: CalendarDeps = {},
+  /** The version the person was looking at; a newer one is refused before anything is written. */
+  ifVersion?: string,
 ): Promise<CalendarEventView> {
   const { connection, token, calendar } = await targetCalendar(owner, target, actor, ['edit'], deps)
   const current = await currentEvent(token, calendar.id, target.eventId, deps)
+
+  if (ifVersion !== undefined && ifVersion !== current.etag) {
+    throw googleFailure(new GoogleCalendarError(412, 'conditionNotMet'))
+  }
 
   botMayNotInvite(actor, input, current)
   if (actor.kind === 'bot' && current.recurrence) {
