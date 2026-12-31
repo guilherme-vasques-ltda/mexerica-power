@@ -634,6 +634,12 @@ export function runShim({
   const piConfirmed = new Map()
   const piSettingModel = new Map()
 
+  // Only a known cause is reported when the agent exits while starting.
+  const noteCause = (child, passOn) =>
+    createInterface({ input: child.stderr }).on('line', (line) => {
+      if (line.includes('database is locked')) child.cause = 'database is locked'
+      if (passOn) process.stderr.write(`${line}\n`)
+    })
   const start = async (env, withoutStatus = false, cwd = process.cwd()) => {
     const previous = agent
 
@@ -717,7 +723,7 @@ export function runShim({
             }
           : env,
         warm,
-        Boolean(compatibleBridge),
+        provider === 'opencode',
       )
     } catch (error) {
       closeProviders()
@@ -725,6 +731,7 @@ export function runShim({
     }
     child.once('exit', closeProviders)
     child.once('error', closeProviders)
+    if (child.stderr) noteCause(child, !compatibleBridge)
     if (compatibleBridge && child.stderr) reportOpenCodeStderr(child.stderr, log)
     handoff = warm ? child.stdio[3] : undefined
     agent = child
@@ -734,7 +741,8 @@ export function runShim({
     let initialized = false
     child.on('exit', (code, signal) => {
       if (agent !== child) return
-      if (endpoint && !initialized) {
+      // A client that closed its input is stopping the agent: nothing starts it again.
+      if (endpoint && !initialized && !input.readableEnded) {
         const retry = pendingInitialize
 
         restarting = start(originalEnv, true, cwd).then(() => {
@@ -743,7 +751,23 @@ export function runShim({
         void restarting.catch(() => onExit(code ?? 1))
         return
       }
-      if (!signal) return onExit(code ?? 1)
+      // After the lines its stderr still holds. Exiting drops what the output pipe has not taken
+      // yet, and a request that waited on the initialize is answered once its promise settles.
+      if (!signal)
+        return void setImmediate(() => {
+          // Nothing else answers the initialize of an agent that never started. A client that
+          // closed its input is stopping the agent and waits for nothing.
+          if (pendingInitialize && !input.readableEnded)
+            forward({
+              jsonrpc: '2.0',
+              id: pendingInitialize.id,
+              error: {
+                code: -32603,
+                message: `Internal error: ${spec.name} exited while starting${child.cause ? `: ${child.cause}` : ''}`,
+              },
+            })
+          setImmediate(() => output.write('', () => onExit(code ?? 1)))
+        })
       // Killed (the memory limit, most often): the turns in flight fail with the reason,
       // as Claude Code's and Codex's do, before the output closes.
       const reason = nuphosProcessDeathMessage(spec.name, `process terminated by signal ${signal}`)
