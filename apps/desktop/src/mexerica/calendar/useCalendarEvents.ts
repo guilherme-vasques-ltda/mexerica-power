@@ -131,7 +131,7 @@ export function useCalendarEvents({
     () => (personal.tasks?.blocks ?? []).filter(({ status }) => status !== 'skipped'),
     [personal.tasks],
   )
-  const google = useGoogleCalendarLayer(teamId, days)
+  const google = useGoogleCalendarLayer(teamId, userId, days)
   const otto = useOttoPosts(teamId)
   const { sources, sourceOf, colorOf } = useMemo(() => {
     const own = calendarSources(

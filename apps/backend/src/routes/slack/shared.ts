@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
@@ -95,7 +96,7 @@ export function normalizeNuphosUserId(value: unknown, field = 'nuphosUserId'): s
     throw new AppError(400, 'invalid_request', `${field} must be a Nuphos user id`)
   }
 
-  return value.trim()
+  return value.trim().toLowerCase()
 }
 
 export async function requireTeamMember(c: Context<{ Variables: AuthVariables }>, teamId: string) {
