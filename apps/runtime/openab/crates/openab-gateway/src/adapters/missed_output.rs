@@ -134,6 +134,13 @@ impl Output {
         }
     }
 
+    fn reopen(&mut self) {
+        if self.closed {
+            self.settle();
+            self.closed = false;
+        }
+    }
+
     fn settle(&mut self) {
         for update in self.waiting.take().into_iter().flatten() {
             self.record(&update, true);
@@ -199,8 +206,8 @@ impl MissedOutput {
         received: Option<&Received>,
     ) -> Vec<String> {
         self.with(channel, |output| {
+            output.reopen();
             output.settle();
-            output.closed = false;
             let after = match received {
                 Some(received) if received.run == output.run => received.n.max(output.others),
                 // It held the session, and nothing said since then arrived.
@@ -249,6 +256,11 @@ impl MissedOutput {
             *output = Output::new();
             output.closed = true;
         });
+    }
+
+    /// A client resumed the session, even while a turn from before the close still runs.
+    pub fn reopen(&self, channel: &str) {
+        self.with(channel, Output::reopen);
     }
 
     pub fn forget(&self, channel: &str) {
