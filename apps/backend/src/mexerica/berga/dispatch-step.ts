@@ -125,13 +125,16 @@ async function launchStep(
     return false
   }
   if (step.projectDeadline) await activeDeadline(doc, step)
+  // A restart can lose `startedAt` after the Task already received the request.
+  const asked = step.methodResumeAt && (step.startedAt || (await taskStarted(step)))
+
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
     messageId: step.methodResumeAt
       ? `${messageId}-method-${step.methodResumeAt.getTime()}`
       : messageId,
-    prompt: step.methodResumeAt && step.startedAt ? retryBrief(pinned, true) : brief,
+    prompt: asked ? retryBrief(pinned, true) : brief,
     ...marks,
   })
 

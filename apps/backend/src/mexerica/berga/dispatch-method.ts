@@ -75,7 +75,7 @@ export async function holdMethod(
 ) {
   if (!step.method || !check.problem) return false
   const field = (name: string) => stepField(step.index, name)
-  const stop = step.prepared && step.status !== 'starting'
+  const stop = Boolean(step.prepared)
   const wait = methodWait(check.problem, stop)
 
   const changed = await bergaRequests().updateOne(

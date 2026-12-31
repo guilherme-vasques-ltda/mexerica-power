@@ -456,6 +456,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     },
   )
 
+  test('a step sent before a restart is stopped while held and resumes without repeating', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    const send = bergaDispatchDeps.startTurn
+    let allowed = true
+
+    bergaDispatchDeps.checkMethod = async () =>
+      allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+    bergaDispatchDeps.startTurn = async (data) => {
+      await send(data)
+      await agentConversations().updateOne(
+        { sessionId: data.targetSessionId },
+        { $inc: { messageCount: 1 } },
+      )
+    }
+    const { id: requestId } = await dispatchBerga(actor, 'restart-method', [
+      { ...steps[0]!, method },
+    ])
+    const { sessionId } = (await requestOf()).steps[0]!
+
+    // The server stopped after sending the request and before marking the step as running.
+    await bergaRequests().updateOne(
+      { _id: requestId },
+      {
+        $set: {
+          'steps.0.status': 'starting',
+          'steps.0.startingAt': new Date(Date.now() - LIMITS.startLeaseMs - 1_000),
+        },
+        $unset: { 'steps.0.startedAt': '' },
+      },
+    )
+    allowed = false
+    await recoverBergaDispatch()
+
+    expect(stopped).toEqual([sessionId!])
+    allowed = true
+    const { receipt } = (await requestOf()).steps[0]!.methodWait!
+
+    await recheckMethod(actor, { requestId, step: 0, receipt })
+
+    expect(started).toHaveLength(2)
+    expect(started[1]!.prompt).toContain('Do not repeat anything with an outside effect')
+  })
+
   test('a paused request still checks running methods and retries an unconfirmed stop', async () => {
     const method = { packageId: 'billing', skill: 'prepare-invoices' }
     const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
