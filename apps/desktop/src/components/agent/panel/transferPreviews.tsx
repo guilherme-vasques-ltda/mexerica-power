@@ -5,14 +5,19 @@ import { useState } from 'react'
 import { api } from '../../../api'
 import { queryKeys } from '../../../lib/query/keys'
 
+import { SvgButton } from '../../../mexerica/svg-frame/SvgButton'
+
 import { copyTransferImage } from './copyTransferImage'
 import { ImageLightbox } from './ImageLightbox'
 import { VideoThumb } from './MediaPreview'
 import { ImageAttachmentThumb } from './messageInline'
-import { previewKind, transferIsGone } from './transferDownloads'
+import { MEDIA_BOX, previewKind, transferIsGone } from './transferDownloads'
 
 import type { FileTransferFile } from '../../../types'
+import type { LightboxImage } from './viewerItems'
 import type { ReactNode } from 'react'
+
+type Media = FileTransferFile & { groupId: string } & Exclude<LightboxImage, { pdf: unknown }>
 
 // Inline previews for the images, videos and audio in a transfer group (or several,
 // drawn as one row with one pager), whichever side sent it. Presigned URLs last minutes, so a preview that breaks after
@@ -90,12 +95,14 @@ export function TransferPreviews({
   }
   const media = reads
     .flatMap((read) => read.data ?? [])
-    .flatMap((f) => {
+    .flatMap((f): Media[] => {
       const kind = previewKind(f)
 
-      return f.downloadUrl && kind
-        ? [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
-        : []
+      if (!f.downloadUrl || !kind) return []
+      if (kind === 'svg')
+        return [{ ...f, svg: { teamId, groupId: f.groupId, fileId: f.id, channelId } }]
+
+      return [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
     })
   const open = media.findIndex((f) => f.id === preview)
 
@@ -104,7 +111,15 @@ export function TransferPreviews({
       {media.length > 0 && (
         <div className={rowClass}>
           {media.map((f) =>
-            f.video || f.audio ? (
+            'svg' in f ? (
+              <SvgButton
+                key={f.id}
+                source={f.svg}
+                name={f.fileName}
+                className={clsx('shrink-0', MEDIA_BOX)}
+                onOpen={() => setPreview(f.id)}
+              />
+            ) : f.video || f.audio ? (
               <VideoThumb
                 key={f.id}
                 url={f.url}

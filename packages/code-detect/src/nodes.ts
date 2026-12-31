@@ -1,4 +1,4 @@
-import { scanJson } from '../../../../../packages/code-detect/src/json.ts'
+import { scanJson } from './json.ts'
 
 /** Data as it was written: numbers stay text, names may repeat and keep their order. */
 export type DataNode =

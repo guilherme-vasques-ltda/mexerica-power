@@ -3582,3 +3582,29 @@ for (const [to, text] of [
     assert.deepEqual(mac.sent, [])
     assert.equal(counts.size, 0)
   })
+
+for (const to of [
+  'Destinatários em Para',
+  'Destinatarios en Para',
+  'An Empfänger',
+  'Add recipients',
+]) {
+  const written = [type(to, 'bruno'), type('Subject', 'Tonight'), area('Body', 'At 8')]
+
+  for (const [way, calls] of [
+    ['in one call', [[...written, press()]]],
+    ['one field per call', [...written.map((field) => [field]), [press()]]],
+  ] as const)
+    test('a mail addressed in ' + to + ' is not sent as a form ' + way, async () => {
+      const { all, mac, counts } = await pageWith(
+        ['AXTextField', to],
+        ['AXTextField', 'Subject'],
+        ['AXTextArea', 'Body'],
+      )
+
+      for (const steps of calls) await all([...steps])
+
+      assert.deepEqual(mac.sent, [])
+      assert.equal(counts.size, 0)
+    })
+}

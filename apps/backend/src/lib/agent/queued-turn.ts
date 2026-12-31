@@ -12,6 +12,7 @@ import { missingToolMessage } from '@/mexerica/computer-wait/agent-reachability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
+import { mayWaitForSlot, noteRefusedFires } from '@/mexerica/box-slot-wait/wait'
 import { mayRecoverAbandoned, recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
@@ -118,7 +119,8 @@ async function holdForReattach(
  * A send never waits for a Box: the queue does, while it resumes in the background. True
  * when the queue is to wait. A Box its team's plan will not start never comes back, so
  * what waits on it fails now, with the plan's reason, a head at a time: the retry that
- * follows meets the same refusal for whatever queued behind.
+ * follows meets the same refusal for whatever queued behind. What has nobody there to send it
+ * again waits a while first, for another computer to free the plan (box-slot-wait).
  */
 async function waitForBox(
   userId: string,
@@ -135,14 +137,19 @@ async function waitForBox(
       (error.code !== 'box_vcpu_limit' && error.code !== 'box_unavailable')
     )
       throw error
-    const refused = await takePendingUserMessages(userId, sessionId, queueHead(queue, userId))
+    const failing = queueHead(queue, userId).filter((item) => !mayWaitForSlot(error, item))
 
-    await reportUndelivered(
-      { userId, teamId: target?.teamId, targetSessionId: sessionId },
-      refused,
-      `did not run: ${error.message}`,
-      error,
-    )
+    if (failing.length > 0) {
+      const refused = await takePendingUserMessages(userId, sessionId, failing)
+
+      await reportUndelivered(
+        { userId, teamId: target?.teamId, targetSessionId: sessionId },
+        refused,
+        `did not run: ${error.message}`,
+        error,
+      )
+      if (target) await noteRefusedFires(error, target, refused)
+    }
   }
   retryQueuedTurn(userId, sessionId)
 

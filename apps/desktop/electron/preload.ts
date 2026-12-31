@@ -6,6 +6,7 @@ import { COPY_TRANSFER_ARG, COPY_TRANSFER_CHANNEL } from '../shared/mexerica/cop
 import { clockPreloadApi } from './mexerica/clock-format-preload'
 import { draftPreloadApi } from './mexerica/draft-preload'
 import { metaPdfApi } from './mexerica/meta-pdf-preload'
+import { previewWatchApi } from './mexerica/preview-watch-preload'
 import { resourceMonitorApi } from './mexerica/resource-monitor-preload'
 import { usageDataApi } from './mexerica/usage-data-preload'
 import { responsesAttachmentApi } from './mexerica/responses-attachment-preload'
@@ -60,6 +61,7 @@ const api = {
   ...appConfigApi,
   ...usageDataApi,
   ...localDiagnosticsApi,
+  ...previewWatchApi,
   ...resourceMonitorApi,
   ...localTerminalApi,
   ...projectWorkspaceApi,

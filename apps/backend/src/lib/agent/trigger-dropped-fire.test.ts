@@ -7,6 +7,7 @@ import { useBoxWake } from '@/lib/test/doubles/box-wake'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { SLOT_WAIT_MS } from '@/mexerica/box-slot-wait/wait'
 
 import { systemSender } from './message-metadata'
 import {
@@ -15,6 +16,7 @@ import {
   enqueuePendingUserMessage,
   hasPendingUserMessages,
 } from './pending-messages'
+import { listPendingUserMessages } from './pending-queue'
 import { startQueuedTurn } from './queued-turn'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
 
@@ -40,6 +42,8 @@ let wake: () => Promise<boolean> = async () => false
 // Every write to the Trigger, in order.
 const writes: { op: string; filter: Record<string, unknown>; update: Record<string, unknown> }[] =
   []
+/** What the conversation was told. */
+const notes: string[] = []
 const write = (op: string) => async (filter: never, update: never) => {
   writes.push({ op, filter, update })
 
@@ -65,6 +69,11 @@ useAgentDb({
   agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
   getConversationBySessionId: async () => target,
   getConversationWithMessages: async () => ({ conversation: target, messages: [] }),
+  appendConversationMessages: async ({ messages }) => {
+    notes.push(...messages.map(({ parts }) => (parts as { text: string }[])[0]?.text ?? ''))
+
+    return { isNew: false }
+  },
 })
 
 function fire(offlineSince?: string, triggerId = TRIGGER_ID) {
@@ -84,6 +93,7 @@ beforeEach(() => {
   failure = undefined
   wake = async () => false
   writes.length = 0
+  notes.length = 0
   installTurnRunner({
     claimAgentRunForSession: async () => () => {},
     hasActiveAgentRunForSession: async () => false,
@@ -224,4 +234,59 @@ test('a fire on a Box its plan will not start fails, and counts toward pausing i
     { $inc: { failedRunCount: 1 } },
   ])
   for (const { op } of writes) expect(op).toBe('findOneAndUpdate')
+})
+
+test('a fire whose place another computer took waits for it, then runs once', async () => {
+  wake = async () => {
+    throw new AppError(402, 'box_vcpu_limit', 'In use.', { slotTaken: true })
+  }
+  await enqueuePendingUserMessage('owner', 'target', fire())
+
+  await startQueuedTurn('owner', 'target')
+  await startQueuedTurn('owner', 'target')
+  expect(await hasPendingUserMessages('owner', 'target')).toBe(true)
+  expect(writes).toEqual([])
+  expect(notes).toEqual([])
+
+  wake = async () => false
+  online = true
+  await startQueuedTurn('owner', 'target')
+  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
+  expect(writes[0]?.update).toMatchObject({ $set: { lastRunAt: expect.any(Date) } })
+  expect(notes).toEqual([])
+})
+
+test('a fire that never got a place is said once in the conversation and does not run later', async () => {
+  wake = async () => {
+    throw new AppError(402, 'box_vcpu_limit', 'In use.', { slotTaken: true })
+  }
+  await enqueuePendingUserMessage('owner', 'target', {
+    ...fire(),
+    receivedAt: new Date(Date.now() - SLOT_WAIT_MS - 1_000).toISOString(),
+  })
+
+  await startQueuedTurn('owner', 'target')
+  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
+  expect(notes).toEqual([
+    'Hourly check did not run: the team’s plan could not turn on this computer at that time.',
+  ])
+  await startQueuedTurn('owner', 'target')
+  expect(notes).toHaveLength(1)
+})
+
+test('a run past its wait fails alone; a newer one behind it keeps waiting', async () => {
+  wake = async () => {
+    throw new AppError(402, 'box_vcpu_limit', 'In use.', { slotTaken: true })
+  }
+  const newer = fire()
+
+  await enqueuePendingUserMessage('owner', 'target', {
+    ...fire(),
+    receivedAt: new Date(Date.now() - SLOT_WAIT_MS - 1_000).toISOString(),
+  })
+  await enqueuePendingUserMessage('owner', 'target', newer)
+
+  await startQueuedTurn('owner', 'target')
+  expect(notes).toHaveLength(1)
+  expect((await listPendingUserMessages('owner', 'target')).map(({ id }) => id)).toEqual([newer.id])
 })

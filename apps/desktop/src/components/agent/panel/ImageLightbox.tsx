@@ -7,9 +7,9 @@ import { historyShortcut } from '../../../lib/historyShortcut'
 import { isMac } from '../../../lib/platform'
 import { PreviewVideo } from '../../../mexerica/chat-ui/PreviewVideo'
 import { useLightboxAnnotation } from '../../../mexerica/image-annotation/useLightboxAnnotation'
+import { FramedMedia } from '../../../mexerica/svg-frame/FramedMedia'
 import { ToastPortalTarget } from '../../ui/toastPortalTarget'
 
-import { PdfFrame } from './MediaPreview'
 import { useImageMenu } from './useImageMenu'
 import { useImageZoom } from './useImageZoom'
 import { useClaimPageZoomKeys, useGrowing, useViewerVisit } from './useViewerVisit'
@@ -96,14 +96,7 @@ function ViewerMedia({
   overlay?: ReactNode
   annotating: boolean
 }) {
-  if ('pdf' in image)
-    return (
-      <PdfFrame
-        key={`${image.pdf.groupId}:${image.pdf.fileId}`}
-        source={image.pdf}
-        name={image.fileName}
-      />
-    )
+  if (!('url' in image)) return <FramedMedia image={image} />
   if (image.video)
     return (
       <PreviewVideo
