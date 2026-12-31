@@ -16,6 +16,7 @@ Every command goes through `run.mjs`, beside this file. Never call `ffmpeg-skill
 - SKILL_FOLDER is the folder this file is in. Below, `ffmpeg-skill X` always means `node "SKILL_FOLDER/run.mjs" --folder "FOLDER_OF_THE_VIDEOS" X`.
 - FOLDER_OF_THE_VIDEOS is the one folder the person named. The editor reads and writes only there and in its own cache. A logo, a song or a subtitle file has to be in that folder too: ask the person to put it there. File names are relative to it.
 - An existing file is never replaced. Always give the output a new name. The original stays as it is.
+- Edit in this conversation yourself. A sub-agent's request for approval may never reach the person, and the edit would wait forever.
 - An edit can take several minutes. Give the command 15 minutes, or run it in the background and wait for it to end before you look for the file.
 - Never delete a file in the person's folder, not even an unfinished result: use another name and tell them.
 - It needs Node.js 18 or later. The first edit downloads the editor (42 MB), at one version Mexerica reviewed.
