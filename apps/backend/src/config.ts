@@ -147,6 +147,7 @@ export const config = {
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
   mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),

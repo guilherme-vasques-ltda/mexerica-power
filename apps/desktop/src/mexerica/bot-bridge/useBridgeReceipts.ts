@@ -41,7 +41,7 @@ export function useBridgeReceipts(
   team: string,
   user: string,
   channel: string,
-  messages: AgentPersistedMessage[],
+  messages: Pick<AgentPersistedMessage, 'id'>[],
   source?: BridgeReceiptSource,
 ) {
   const live = new Map<string, BridgeReceipt>()
@@ -69,6 +69,7 @@ export function useBridgeReceipts(
 
   return {
     receipts,
+    loading: reads.some((read) => read.isPending),
     failed: failed.length > 0,
     retry: () => failed.forEach((read) => void read.refetch()),
   }

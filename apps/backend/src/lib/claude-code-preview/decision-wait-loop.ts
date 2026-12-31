@@ -47,6 +47,20 @@ export async function waitForPreviewDecision(args: PreviewDecisionWait, deps: Wa
   }
 }
 
+/** Ends at once when the signal fires: whoever is asked next about the call takes the request over. */
+const untilNextRead = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+
+    signal?.addEventListener('abort', done, { once: true })
+    if (signal?.aborted) done()
+  })
+
 async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promise<Outcome> {
   const localDeadline = Date.now() + (args.timeoutMs ?? 30 * 60_000)
   const release = async (card: PreviewWait['approvalCard']) => {
@@ -99,8 +113,9 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
 
       return { timedOut: true, reason: 'vanished' }
     }
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.max(0, Math.min(args.pollMs ?? 500, deadline - Date.now()))),
+    await untilNextRead(
+      Math.max(0, Math.min(args.pollMs ?? 500, deadline - Date.now())),
+      args.signal,
     )
   }
 }

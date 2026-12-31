@@ -10,6 +10,7 @@ import { webhookKeyEnvs } from '../webhook-secrets'
 
 import { recordRing, releaseClaim, rescheduleBell } from './bell-outcome'
 import { RING_GAP_MS, bellKey, bellUrl, nextStep } from './bell-rules'
+import { allowedOut } from './held-questions'
 import { bridgeLinks, live, member, unavailable } from './store'
 import { claimBell } from './sweep-bell'
 import { canFetch } from './turn-deadline'
@@ -197,14 +198,21 @@ async function handle(link: Due) {
         (grant) => !grant.paused && grant.channel === turn.channel && grant.epoch === turn.epoch,
       ),
   )
-  const waiting = active.filter((turn) => canFetch(turn, now))
+  const waiting = await allowedOut(
+    { teamId: link.teamId, userId: link.userId },
+    active.filter((turn) => canFetch(turn, now)),
+  )
   const ids = waiting.map((turn) => turn.id)
   const step = nextStep(bell, ids, now)
 
   if (step === 'settle') {
     // A Bot that fetched and went silent needs a new signal when the first lease ends.
     const next = active
-      .flatMap((turn) => (turn.state === 'claimed' && turn.claimUntil ? [turn.claimUntil] : []))
+      .flatMap((turn) =>
+        turn.state === 'claimed' && turn.claimUntil && turn.claimUntil > now
+          ? [turn.claimUntil]
+          : [],
+      )
       .sort((a, b) => a.getTime() - b.getTime())[0]
 
     await rescheduleBell(link, {
