@@ -1771,7 +1771,7 @@ export class SkybergaSessionController {
 
       if (stopped() || !allowed(checked)) return false
       const changed = job.place !== undefined && (await observed.still?.(signal)) === false
-      // The window was asked about, so what stopped or changed meanwhile is checked again.
+
       if (!allowed(checked) || changed || job.moved?.(observed.tab?.())) {
         rejection ??= 'target_changed'
 
