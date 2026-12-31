@@ -814,9 +814,12 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/byos/plaud.test.ts
 - apps/backend/src/lib/byos/plaud.ts
 - apps/backend/src/lib/byos/posthog-oauth.ts
+- apps/backend/src/lib/identity/device-login-quota.ts
 - apps/backend/src/lib/identity/google.ts
 - apps/backend/src/lib/identity/mfa-passkeys.ts
 - apps/backend/src/lib/identity/mfa.test.ts
+- apps/backend/src/lib/oauth/token-exchange.test.ts
+- apps/backend/src/lib/oauth/token-exchange.ts
 - apps/backend/src/lib/secrets/nuphos-rule.ts
 - apps/backend/src/lib/secrets/scan.test.ts
 - apps/backend/src/routes/agent/chat-channel-messages.ts
@@ -825,6 +828,7 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/agent/run-frames.test.ts
 - apps/backend/src/routes/auth-native.test.ts
 - apps/backend/src/routes/auth-social.test.ts
+- apps/backend/src/routes/cli-auth.test.ts
 - apps/backend/src/routes/cli-auth.ts
 - apps/desktop/electron/project-memory/sources.ts
 - apps/backend/src/routes/mcp/control.test.ts
