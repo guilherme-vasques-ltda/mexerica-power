@@ -331,6 +331,111 @@ test('a field that cannot be read back after a pause keeps the send back', async
   assert.deepEqual(mac.sent, [])
 })
 
+const mail = (mark: object) => [
+  { action: 'open_app', app: 'Messenger' },
+  type('To', 'bia at lab'),
+  type('Message', 'Draft'),
+  { action: 'click', role: 'AXButton', label: 'Deliver', ends: 'send', ...mark },
+]
+
+/** A mail window where the address typed for who it goes to turns into a tag with their name. */
+async function mailRig() {
+  const made = await rig(400, (mac) => {
+    const { controls } = mac.windows.Messenger!
+    let address: string | undefined
+
+    controls.push({ role: 'AXTextField', label: 'To' })
+    Object.defineProperty(controls.at(-1)!, 'value', {
+      get: () => address,
+      set: (next: string) => {
+        address = next && 'Bia'
+      },
+    })
+  })
+  const window = made.mac.windows.Messenger!
+  const field = (label: string) => window.controls.find((one) => one.label === label)!
+
+  made.mac.checkDraft = ({ text }) => textFingerprint(field('Message').value ?? '') === text
+
+  return { ...made, field }
+}
+
+for (const [how, mark] of [
+  ['who it is for', { to: 'Bia' }],
+  ['what it is and who for', { to: 'Bia', what: 'message' }],
+] as const)
+  test(`a mail that says ${how} goes out once after a pause in the countdown`, async () => {
+    const { begin, ask, work, mac, hold } = await mailRig()
+    const id = begin(mail(mark))
+
+    await until(() => hold.current() !== null)
+    const first = hold.current()
+
+    work.pause()
+    assert.equal(await work.resume(), true)
+    await until(() => hold.current() !== null)
+    assert.notDeepEqual(hold.current(), first)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'done', JSON.stringify(report))
+    assert.deepEqual(mac.sent, ['message:Draft'])
+  })
+
+test('a mail draft changed during a pause in the countdown is not sent', async () => {
+  const { begin, ask, work, mac, hold, field } = await mailRig()
+  const id = begin(mail({ to: 'Bia' }))
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  field('Message').value = 'Something else'
+  assert.equal(await work.resume(), true)
+
+  assert.equal((await ask(id))?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+})
+
+/** A field with a mask, as for a phone or a tax number: it rewrites itself once it is left. */
+function masked(mac: FakeMac) {
+  const [name, email] = mac.windows.Safari!.controls
+  let value: string | undefined
+
+  Object.defineProperty(name!, 'value', {
+    get: () => value,
+    set: (next: string) => {
+      value = next
+    },
+  })
+  Object.defineProperty(email!, 'value', {
+    get: () => 'ana at lab',
+    set: () => {
+      value = '(' + value + ')'
+    },
+  })
+  reading(mac)
+}
+
+for (const [when, pause, status, held] of [
+  ['with no pause goes out', false, 'done', undefined],
+  ['after a pause is left for the person to send', true, 'failed', true],
+] as const)
+  test(`a form with a field that a mask rewrote ${when}`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    masked(mac)
+    const paused = pause ? after(steps, 3, () => work.pause()) : () => true
+    const id = begin()
+
+    if (pause) {
+      await until(paused)
+      assert.equal(await work.resume(), true)
+    }
+    const report = await ask(id)
+
+    assert.equal(report?.status, status)
+    assert.equal(report?.fieldsBeforePause, held)
+    assert.equal(mac.sent.length, pause ? 0 : 1)
+  })
+
 test('a pause while the fields are read before the send is waited out', async () => {
   const { begin, ask, work, mac, steps } = await rig()
 

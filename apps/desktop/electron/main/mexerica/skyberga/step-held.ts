@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { toolDone } from '../../skyberga/live/live-transport.ts'
 import { isField } from './recipient.ts'
 import { pauseFor } from './step-evidence.ts'
-import { otherTab } from './step-tab.ts'
+import { isMessage, otherTab } from './step-tab.ts'
 import { sameSurface } from './surface-policy.ts'
 import { opens } from './work-step.ts'
 
@@ -128,7 +128,8 @@ function typedBefore({ steps, heldAt = 0 }: Held, index: number, own?: Sight['ow
 
 /**
  * Whether what the send at `index` would take may no longer be what was written: the draft of a
- * message, or a field typed before a pause. Where nothing can be read back, only the draft is asked.
+ * message, or a field of a form typed before a pause. A message is asked its draft only, as an
+ * address may turn into a tag as it is typed. Where nothing can be read back, so is a form.
  */
 export async function changedBeforeSend(
   hands: Pick<Hands, 'look' | 'readsBack'> &
@@ -147,7 +148,7 @@ export async function changedBeforeSend(
     paused || job.steps[index - 1]?.step?.action !== 'type_text' ? place.draft : undefined
 
   if (draft && !(await hands.matchesDraft(step, job.grant, signal, place))) return true
-  if (!hands.readsBack || !typedBefore(job, index).length) return false
+  if (!hands.readsBack || isMessage(step) || !typedBefore(job, index).length) return false
   // The draft of the message was just asked about.
   const fields = (sight: Sight) =>
     typedBefore(job, index, sight.own).filter(

@@ -109,6 +109,9 @@ const sameTab = (a?: string, b?: string) =>
 const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
 
+/** A send that names someone or is called a message: any other may be the button of a form. */
+export const isMessage = (send?: WorkStep) => !!send?.recipient || send?.mark?.what === 'message'
+
 /**
  * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
  * of what was typed to send it again as a form. A form held back for a pause says so.
@@ -125,7 +128,7 @@ export function refusedSend(
   const send = job.steps.slice(index).find(({ ends }) => ends === 'send')
   const wrote = job.tabs?.wrote
 
-  if (send?.recipient || send?.mark?.what === 'message') delete job.tabs?.wrote
+  if (isMessage(send)) delete job.tabs?.wrote
   else if (send?.mark?.what === 'form' && wrote)
     if (wrote.paused || wrote.generation !== job.grant.generation)
       job.report.fieldsBeforePause = true
