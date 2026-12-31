@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { agentConversations, credentialSource } from '@/lib/agent/db'
@@ -6,6 +7,7 @@ import { canMintCredentials, isCloudCredentialPath } from '@/lib/byos/credential
 import { dashboardPanelIdFromSessionId } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
 import { withoutHiddenMcp } from '@/mexerica/bot-packs/call-guard'
+import { withAdminOnlyMcp } from '@/mexerica/mcp-admin-only'
 import { dashboardPanels } from '@/models'
 import { allCredentialAccessFromOptions, withAllExpanded } from '@/routes/agent/credential-access'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
@@ -107,7 +109,14 @@ export async function getAgentCredentialAccess(agent: AgentRef, teamId: string) 
     ? limitCredentialAccess(access, agent.credentialLimit)
     : access
 
-  return withoutHiddenMcp(limited, agent.sessionId, teamId, agent.turnKey)
+  const allowed = await withAdminOnlyMcp(
+    limited,
+    teamId,
+    agent.conversationOwnerUserId ?? agent.userId,
+    agent.userId,
+  )
+
+  return withoutHiddenMcp(allowed, agent.sessionId, teamId, agent.turnKey)
 }
 
 export function limitCredentialAccess<T extends Record<string, unknown>>(

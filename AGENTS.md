@@ -30,7 +30,7 @@ Only what every task needs. Read the rest when you touch it:
 - **Never print a secret** or a process's environment. If one leaks, tell the maintainer.
 - **Back up production before changing it.**
 - **App and server work with the other side one version behind.**
-- **Every platform that has the feature** (Desktop, iOS, Android, CLI, extension, server), or the PR says which stayed out. New features ship on, with a switch.
+- **Every platform that has the feature** (Desktop, iOS, Android, CLI, extension, server), or the PR says which stayed out. New features ship on, with a switch; one that ships off needs a reason and a date in `apps/backend/src/config/off-by-default.json`, or its test fails.
 - **Product vocabulary across all apps and languages.** Use Conversations (Conversas) for the destination or list of chats. Use Agent and Agents (Agente and Agentes) for Mexerica assistants, including creation, settings, counts and filters. Translate these terms in each locale. Keep Berga, third-party names, commands, identifiers and protocol keys intact.
 - **Mexerica in every screen.** Use a small flat citrus detail in a useful element, such as a leaf in an avatar, a segment in a progress indicator or a tangerine accent in a selected icon. Keep backgrounds plain, avoid 3D and respect reduced motion.
 - **Visible text ships in all 21 languages** in the same PR: `node scripts/i18n-check.mjs`.
