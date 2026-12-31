@@ -16,9 +16,8 @@ import { shellsFromRuntimeState } from '../panel/shells'
 
 import { BackgroundTasksSection } from './ChatSummaryBackgroundTasks'
 import { ChangesSection } from './ChatSummaryChanges'
-import { changesOf, subAgentsOf } from './chatSummaryModel'
+import { changesOf } from './chatSummaryModel'
 import { SummaryEmpty } from './ChatSummaryRows'
-import { SubAgentsSection } from './ChatSummarySubAgents'
 import { ChatSummaryTaskActions } from './ChatSummaryTaskActions'
 import { summaryTriggerHome } from './chatSummaryTriggerHome'
 import { SessionInputQueue, SessionInputReply } from './SessionInputQueue'
@@ -35,6 +34,7 @@ import {
   useSummaryMotion,
   useSummaryPlacement,
 } from './summaryPlacement'
+import { subTasksSection } from '../../../mexerica/work-tree/subTasksSection'
 import { useChatSummary } from './useChatSummary'
 
 import type { SessionInputRequest } from './sessionInputRequests'
@@ -161,12 +161,12 @@ function SummaryBody({
     setSelected(null)
     onOpenRequest(sessionId, { toolCallId: id, question, options })
   }
-  const { loaded, conversation, threads, outputs } = useChatSummary(sessionId, teamId)
+  const summary = useChatSummary(sessionId, teamId)
+  const { loaded, conversation, outputs } = summary
   const userId = useCurrentUser()?.id
   const ownWork = userId && isOwnedWork(conversation, teamId, userId)
   // The lists that listed these threads published their states to the shared store.
   const runtimeStates = useAgentRuntimeStates()
-  const subAgents = subAgentsOf(threads, runtimeStates)
   const triggerHome = summaryTriggerHome(sessionId, conversation)
   const changes = changesOf(conversation?.linkedResources ?? [])
   const background = shellsFromRuntimeState(runtimeStates.get(sessionId))
@@ -259,11 +259,14 @@ function SummaryBody({
                     <ChangesSection sessionId={sessionId} changes={changes} onOpen={onOpenLink} />
                   ),
                 },
-              subAgents.length > 0 && {
-                id: 'sub-agents',
-                title: t('Sub-tasks'),
-                content: <SubAgentsSection subAgents={subAgents} onOpen={onOpenSession} />,
-              },
+              subTasksSection({
+                team: summary,
+                teamId,
+                sessionId,
+                userId,
+                runtimeStates,
+                onOpen: onOpenSession,
+              }),
               outputs.length > 0 && {
                 id: 'outputs',
                 title: t('Outputs'),

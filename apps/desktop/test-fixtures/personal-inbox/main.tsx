@@ -1,0 +1,139 @@
+// ?scene=full|empty|partial|reconnect|down|two, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
+// Every person, task and message here is invented.
+import { createRoot } from 'react-dom/client'
+
+import type { InboxMark, PersonalInbox } from '../../shared/mexerica/personal-inbox'
+
+const params = new URLSearchParams(location.search)
+const scene = params.get('scene') ?? 'full'
+const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+
+localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
+localStorage.setItem('atlas.theme', theme)
+document.documentElement.classList.add(theme)
+
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+const account = (id: string, source: 'slack' | 'asana', name: string) => ({
+  id,
+  source,
+  name,
+  person: 'Ana Prado',
+  workspace: source === 'slack' ? 'Padaria Sol' : 'Entregas',
+  status: 'active' as 'active' | 'reconnect',
+  coverage: 'complete' as 'complete' | 'partial' | 'unavailable',
+  checkedAt: ago(1),
+})
+const asana = account('a1', 'asana', 'ana@example.com')
+const slack = account('s1', 'slack', 'ana · Padaria Sol')
+const items: PersonalInbox['items'] = [
+  {
+    key: 'a1:1',
+    accountId: 'a1',
+    source: 'asana',
+    reasons: ['assigned'],
+    title: 'Conferir o pedido de farinha de sábado',
+    place: 'Compras',
+    at: ago(12),
+    version: 1,
+    due: { date: '2027-01-04' },
+    url: 'https://app.asana.com/0/1/1',
+    read: false,
+  },
+  {
+    key: 's1:2',
+    accountId: 's1',
+    source: 'slack',
+    reasons: ['mention'],
+    title: 'Ana, o forno novo chega às 14h?',
+    place: '#entregas',
+    person: 'Marina',
+    at: ago(48),
+    version: 1,
+    url: 'https://padaria.slack.com/archives/C1/p2',
+    read: false,
+  },
+  {
+    key: 'a1:3',
+    accountId: 'a1',
+    source: 'asana',
+    reasons: ['comment'],
+    title: 'Cardápio de janeiro',
+    place: 'Loja',
+    at: ago(60 * 26),
+    version: 2,
+    url: 'https://app.asana.com/0/1/3',
+    read: true,
+  },
+]
+const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
+  full: { accounts: [asana, slack], items },
+  empty: { accounts: [asana, slack], items: [] },
+  partial: { accounts: [{ ...asana, coverage: 'partial' }, slack], items },
+  reconnect: {
+    accounts: [{ ...asana, status: 'reconnect', coverage: 'unavailable' }, slack],
+    items: items.filter((item) => item.source === 'slack'),
+  },
+  down: { accounts: [], items: [] },
+  two: {
+    accounts: [asana, account('a2', 'asana', 'ana@padaria.example')],
+    items: [items[0]!, { ...items[2]!, key: 'a2:3', accountId: 'a2' }],
+  },
+}
+let inbox: PersonalInbox = {
+  sources: [
+    { source: 'slack', available: true, canReply: false },
+    { source: 'asana', available: true, canReply: false },
+  ],
+  ...(scenes[scene] ?? scenes.full!),
+}
+const { applyMark } = await import('../../src/mexerica/personal-inbox/view')
+const known: Record<string, unknown> = {
+  mexericaPersonalInboxList: async () => {
+    if (scene === 'down') throw new Error('offline')
+
+    return inbox
+  },
+  mexericaPersonalInboxMark: async (_team: string, mark: InboxMark) => {
+    inbox = applyMark(inbox, mark)
+  },
+  mexericaPersonalInboxContext: async () => ({
+    entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],
+    partial: false,
+  }),
+  mexericaPersonalInboxStart: async () => undefined,
+  mexericaPersonalInboxDisconnect: async () => ({ revoked: true }),
+  agentListChannelMentions: async () => ({ mentions: [] }),
+  agentListConversations: async () => ({ conversations: [] }),
+  getMe: async () => ({ id: 'ana', name: 'Ana Prado' }),
+}
+
+Object.assign(window, {
+  api: new Proxy(known, {
+    get: (all, key: string) =>
+      all[key] ?? (key.startsWith('on') ? () => () => undefined : async () => []),
+  }),
+})
+const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
+const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
+const { QueryClientProvider } = await import('@tanstack/react-query')
+const { queryClient } = await import('../../src/lib/query/client')
+const { InboxView } = await import('../../src/views/InboxView')
+const { PersonalInboxPage } = await import('../../src/mexerica/personal-inbox/PersonalInboxPage')
+
+await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={queryClient}>
+    <ThemeProvider>
+      <ToastProvider>
+        <main className="flex h-screen flex-col bg-main">
+          {params.get('page') === 'connectors' ? (
+            <PersonalInboxPage teamId="team" />
+          ) : (
+            <InboxView teamId="team" refreshKey={0} onOpenConversation={() => {}} />
+          )}
+        </main>
+      </ToastProvider>
+    </ThemeProvider>
+  </QueryClientProvider>,
+)

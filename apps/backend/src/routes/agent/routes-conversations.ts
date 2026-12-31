@@ -31,6 +31,7 @@ import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
 import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { pushSignals } from '@/mexerica/push-read/signals'
+import { onceEach } from '@/mexerica/request-reads/reads'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
@@ -59,7 +60,7 @@ import { getLocalActiveAgentRun } from './run-registry'
 import { conversationSettingsLines, settingsUserIds } from './settings-history-view'
 import { normalizeOptionalTeamId, readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
-agent.get('/conversations', async (c) => {
+agent.get('/conversations', onceEach, async (c) => {
   const userId = c.get('userId')
   const limitParam = c.req.query('limit')
   const cursor = c.req.query('cursor') ?? undefined

@@ -24,6 +24,7 @@ export const draftPreloadApi = {
   mexericaKeptChats: (teamId: string) => ipcRenderer.invoke('mexerica:keptChats', teamId),
   mexericaKeptChat: (teamId: string, sessionId: string) =>
     ipcRenderer.invoke('mexerica:keptChat', teamId, sessionId),
+  mexericaFlushStorage: () => ipcRenderer.invoke('mexerica:flushStorage'),
   mexericaChatOpened: (teamId: string, sessionId: string) =>
     ipcRenderer.send('mexerica:chatOpened', teamId, sessionId),
   mexericaAttachmentScope: (userId: string) =>

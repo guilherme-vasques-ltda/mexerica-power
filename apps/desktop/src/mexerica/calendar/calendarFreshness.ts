@@ -13,6 +13,8 @@ export type FreshState = 'complete' | 'partial' | 'stale' | 'unread' | 'reconnec
 export type FreshSource = Pick<GoogleCalendarSource, 'kind' | 'id' | 'name'> & {
   state: FreshState
   readAt?: string
+  /** The read its events came from, on this computer's order, kept while a later one fails. */
+  read?: { at: number; complete: boolean }
 }
 
 export type Reading = { events: GoogleCalendarEvent[]; sources: FreshSource[] }
@@ -93,7 +95,11 @@ export function aged(sources: readonly FreshSource[], now: number, answeredAt: n
 }
 
 /** What is kept for a window after a new answer to it; `previous` is that same window's. */
-export function mergeReading(previous: Reading | undefined, fresh: GoogleCalendarEvents): Reading {
+export function mergeReading(
+  previous: Reading | undefined,
+  fresh: GoogleCalendarEvents,
+  startedAt?: number,
+): Reading {
   const before = new Map(previous?.sources.map((source) => [freshKey(source), source]))
   const carried = new Set<string>()
   const failed = new Set<string>()
@@ -102,8 +108,11 @@ export function mergeReading(previous: Reading | undefined, fresh: GoogleCalenda
     const key = freshKey(source)
 
     // A reason says nothing was read, even on a source the server calls partial.
-    if (status !== 'unavailable' && !reason)
-      return { ...source, state: status, ...(readAt && { readAt }) }
+    if (status !== 'unavailable' && !reason) {
+      const read = startedAt ? { at: startedAt, complete: status === 'complete' } : undefined
+
+      return { ...source, state: status, ...(readAt && { readAt }), ...(read && { read }) }
+    }
     failed.add(key)
     if (reason === 'reconnect') return { ...source, state: 'reconnect' }
     const last = before.get(key)
@@ -111,7 +120,12 @@ export function mergeReading(previous: Reading | undefined, fresh: GoogleCalenda
     if (!wasRead(last)) return { ...source, state: 'unread' }
     carried.add(key)
 
-    return { ...source, state: 'stale', ...(last?.readAt && { readAt: last.readAt }) }
+    return {
+      ...source,
+      state: 'stale',
+      ...(last?.readAt && { readAt: last.readAt }),
+      ...(last?.read && { read: last.read }),
+    }
   })
   const events = [
     ...fresh.events.filter((event) => !failed.has(eventKey(event))),

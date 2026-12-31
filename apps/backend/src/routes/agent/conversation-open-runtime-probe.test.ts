@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -24,6 +25,7 @@ useIdentity({
   getTeamMembers: async () => [{ id: userId, name: 'Owner', email: '', avatarURL: '' }],
 })
 useAgentDb({
+  getConversationBySessionId: async () => null,
   getConversationWithMessages: async (
     _sessionId: string,
     _userId: string,

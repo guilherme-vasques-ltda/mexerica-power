@@ -41,6 +41,7 @@ import type {
 } from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { UnsavedTextWindowApi } from '../mexerica/unsaved-text/kept'
 import type { ReturnReminderApi } from '../../shared/mexerica/return-reminder'
 import type { SocialOption } from '../types/app-misc.ts'
 import type {
@@ -63,6 +64,7 @@ export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
 export type WindowAppApi = MexericaWindowApi &
   ReturnReminderApi &
+  UnsavedTextWindowApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
     authUpdateProfile(input: ProfileUpdate): Promise<UserInfo>
@@ -151,7 +153,10 @@ export type WindowAppApi = MexericaWindowApi &
     selectLocalFile(): Promise<string[]>
     selectLocalFolder(): Promise<string[]>
     saveTextFile(defaultPath: string, content: string): Promise<{ saved: boolean; path?: string }>
-    listLocalAgentSessions(source: LocalSessionSource): Promise<LocalAgentSessionInfo[]>
+    listLocalAgentSessions(
+      source: LocalSessionSource,
+      limit?: number,
+    ): Promise<LocalAgentSessionInfo[]>
     getPathForFile(file: File): string
     savePastedAttachments(payload: PastedAttachmentPayload): Promise<string[]>
     updaterGetState(): Promise<UpdaterState>
