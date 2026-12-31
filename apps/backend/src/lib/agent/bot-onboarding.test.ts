@@ -187,3 +187,22 @@ test('choosing a model never reintroduces a Bot already set up', async () => {
   }
   expect(calls).toHaveLength(0)
 })
+
+test('a chat already under way gets no introduction when its model changes', async () => {
+  Object.assign(bot, { agentRuntime: 'opencode', runtimeId: 'r' })
+  chat.messageCount = 40
+  await introduceOnceChosen('bot', 'u')
+  delete chat.messageCount
+  bot.messageCount = 2
+  await introduceOnceChosen('bot', 'u')
+  expect(calls).toHaveLength(0)
+  expect(bot.botOnboarding).toBe('pending')
+})
+test('a stored choice of the default is no choice', async () => {
+  Object.assign(bot, {
+    agentRuntime: 'opencode',
+    runtimeId: 'r',
+    initialSessionConfig: { model: 'default' },
+  })
+  expect(await startBotOnboarding('u', 't', 'bot', 'chat')).toEqual({ started: false })
+})

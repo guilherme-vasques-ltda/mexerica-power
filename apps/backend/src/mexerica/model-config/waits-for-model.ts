@@ -18,7 +18,7 @@ export async function waitsForModel(bot: AgentConversation): Promise<boolean> {
   const attachment = liveAttachment(bot)
   const { model } = attachment ? storedPick(attachment) : (bot.initialSessionConfig ?? {})
 
-  if (model) return false
+  if (model && model !== 'default') return false
   // The person waits for this answer: a list that is slow to come starts the turn as before.
   const catalog = await withTimeout(
     runtimeModelCatalog(bot.teamId, bot.runtimeId, undefined, bot.userId),
