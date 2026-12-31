@@ -265,6 +265,19 @@ test('the Agent is told to prefer one call for a page form, and never to type it
   expect(description).not.toContain('ask the person to press it')
 })
 
+test('a page too long to be checked reaches the Agent as such, for the person to finish', async () => {
+  const screen = { app: 'Safari', title: 'Form', controls: [], more: true, cut: true }
+  const failed = { index: 0, status: 'failed', reason: 'target_changed' }
+  const report = { status: 'failed', steps: [failed], left: [], screen }
+  const { run } = await setup({ answers: [report] })
+  const { description } = stepsToolDefinition
+
+  expect((await run({ work: 'long' })).structuredContent).toEqual(report)
+  expect(description).toContain('screen.cut: true means the page is too long to be checked whole')
+  expect(description).toContain('Do not scroll, search, open the page again or try again')
+  expect(description).toContain('ask the person to finish')
+})
+
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {
   const old = await setup({ steps: false })
 

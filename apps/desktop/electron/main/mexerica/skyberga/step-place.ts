@@ -214,7 +214,7 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
-      if (readWhole && sight.longer && sight.page && step.step?.action === 'type_text') {
+      if (readWhole && sight.longer && step.step?.action === 'type_text') {
         sight = await readOn(sight, look, readWhole)
         if (!sight) return 'changed'
         firstForm &&= safariForm(sight)

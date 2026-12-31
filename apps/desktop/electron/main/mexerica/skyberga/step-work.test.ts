@@ -2482,23 +2482,45 @@ test('a long page about someone else at its very end, which fell off, is not sen
   assert.deepEqual(mac.sent, [])
 })
 
-for (const [kind, tab] of [
-  ['without a tab number', () => undefined],
-  ['in another tab by the time it is read whole', (whole: number) => (whole ? OTHER_TAB : TAB)],
-] as const)
-  test('a long page ' + kind + ' gets nothing typed', async () => {
-    const { all, mac, window } = await longPage()
+test('a long page in another tab by the time it is read whole gets nothing typed', async () => {
+  const { all, mac, window } = await longPage()
 
-    Object.defineProperty(window, 'tab', { get: () => tab(mac.whole) })
-    const report = await all(form)
+  Object.defineProperty(window, 'tab', { get: () => (mac.whole ? OTHER_TAB : TAB) })
+  const report = await all(form)
 
-    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
-    assert.deepEqual(filled(window), [undefined, undefined])
-    assert.deepEqual(mac.sent, [])
-  })
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(textIn(window), [undefined, undefined])
+  assert.deepEqual(mac.sent, [])
+})
 
-const textIn = ({ controls }: { controls: { role: string; value?: string }[] }) =>
-  controls.filter(({ role }) => role === 'AXTextField').map(({ value }) => value)
+// A browser that numbers no tabs is left as it was: its long page is never read whole.
+test('a long page without a tab number is filled and sent when nothing falls off', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.controls[2]!.press = (mac) => {
+    mac.sent.push('form')
+    window.title = 'Received'
+  }
+  window.controls.push({ role: 'AXStaticText', label: 'Footer' })
+  window.short = window.controls.length - 1
+
+  assert.equal((await all(form))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+  assert.equal(mac.whole, 0)
+})
+
+test('a long page without a tab number stops after one field when its end falls off', async () => {
+  const { all, mac, window } = await longPage()
+
+  delete window.tab
+  const report = await all(form)
+
+  assert.equal(report?.status, 'failed')
+  assert.deepEqual(textIn(window), ['Ana', undefined])
+  assert.equal(mac.whole, 0)
+  assert.deepEqual(mac.sent, [])
+})
 
 // The whole read is not compared to the short one: another short read after it has to be.
 test('a long page that changed while it was first read whole gets nothing typed', async () => {
@@ -2516,17 +2538,67 @@ test('a long page that changed while it was first read whole gets nothing typed'
   assert.deepEqual(mac.sent, [])
 })
 
-// Reading whole is slower: only typing on the way to a send asks for it.
-test('clicking or filling alone on a long page never reads it whole', async () => {
+const textIn = ({ controls }: { controls: { role: string; value?: string }[] }) =>
+  controls.filter(({ role }) => role === 'AXTextField').map(({ value }) => value)
+
+// Reading whole is slower: only typing asks for it.
+test('clicking or scrolling a long page never reads it whole', async () => {
   const { all, mac, window } = await longPage()
 
-  assert.equal((await all(form.slice(0, 3)))?.status, 'done')
-  assert.equal(
-    (await all([{ action: 'window_scroll', direction: 'down' }], 'other'))?.status,
-    'done',
-  )
+  window.controls.splice(3, 0, {
+    role: 'AXButton',
+    label: 'More',
+    row: 0,
+    press: () => {
+      window.title = 'Menu'
+    },
+  })
+  window.short = window.controls.length - 1
+
+  assert.equal((await all([site, scroll, click('More')]))?.status, 'done')
+  assert.equal(window.title, 'Menu')
   assert.equal(mac.whole, 0)
+})
+
+/** Both fields typed in one call, with nothing sent: the button comes in the next. */
+async function filledLongPage() {
+  const session = await longPage()
+
+  assert.equal((await session.all(form.slice(0, 3)))?.status, 'done')
+
+  return session
+}
+
+test('a long page filled in one call is sent by the button of the next, read whole', async () => {
+  const { all, mac, window } = await filledLongPage()
+  const whole = mac.whole
+
+  assert.ok(whole > 0)
+  assert.equal((await all([sendForm]))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+  assert.ok(mac.whole > whole)
   assert.deepEqual(textIn(window), ['Ana', 'ana at lab'])
+})
+
+test('a long page whose end changed between filling and the button is not sent', async () => {
+  const { all, mac, window } = await filledLongPage()
+
+  window.controls.at(-2)!.label = 'Client: Mary'
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+// Cut even when read whole, it gains nothing by it: the next call reads it as before.
+test('a page too long even to be read whole, filled alone, is left as it was read', async () => {
+  const { all, window } = await longPage()
+
+  window.cut = true
+  const report = await all(form.slice(0, 3))
+
+  assert.equal(report?.status, 'done')
+  assert.equal(report?.screen?.cut, undefined)
 })
 
 test('a long page is read whole until the request ends', async () => {
