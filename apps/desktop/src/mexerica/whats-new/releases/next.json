@@ -2339,6 +2339,110 @@
         "ur": "**یادداشتیں اور ہدایات › ذاتی › ترجیحات** میں دو اختیارات ہیں جو شروع میں بند ہوتے ہیں: **خود بخود محفوظ کریں** نجی گفتگو میں بتائی گئی آپ کی پسند محفوظ کرتا ہے، اور **رات کا جائزہ** ہر رات آپ کی ذاتی یادداشتوں میں تبدیلیاں تجویز کرتا ہے۔ ہر تجویز کا فیصلہ آپ کا ہے۔",
         "gn": "**Mandu’a ha tembiapoukapy › Personal › Umi mba’e ojeiporavóva**-pe oĩ mokõi mbaʼe oñepyrũva mbogue: **Eñongatu ijeheguiete** oñongatu umi mbaʼe reipotáva ereva ñemongeta ñemiguápe, ha **Ñehesa’ỹijo pyharegua** káda pyhare oikuaveʼẽ moambue ne manduʼa personal-pe. Nde rehechakuaa peteĩteĩva."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Forking a teammate’s task now works and runs on your own Agent.",
+        "pt-BR": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
+        "pt-PT": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
+        "es": "Copiar la tarea de un compañero ahora funciona y usa tu propio Agente.",
+        "es-AR": "Copiar la tarea de un compañero ahora funciona y usa tu propio Agente.",
+        "fr": "La copie de la tâche d’un collègue fonctionne désormais et utilise votre propre Agent.",
+        "it": "Ora puoi duplicare l’attività di un collega, usando il tuo Agente.",
+        "de": "Das Abzweigen der Aufgabe eines Teammitglieds funktioniert jetzt und nutzt Ihren eigenen Agenten.",
+        "pl": "Kopiowanie zadania współpracownika już działa i korzysta z Twojego Agenta.",
+        "ru": "Копирование задачи коллеги теперь работает и использует вашего Агента.",
+        "uk": "Копіювання завдання колеги тепер працює та використовує вашого Агента.",
+        "id": "Menyalin tugas rekan tim kini berfungsi dan memakai Agen Anda sendiri.",
+        "ja": "チームメンバーのタスクを分岐できるようになり、自分のエージェントで実行されます。",
+        "ko": "이제 팀원의 작업을 포크할 수 있으며 내 에이전트로 실행됩니다.",
+        "zh-CN": "现在可以复制同事的任务分支，并使用你自己的智能体运行。",
+        "zh-TW": "現在可以分支同事的任務，並使用你自己的智慧體執行。",
+        "th": "ตอนนี้แยกสำเนางานของเพื่อนร่วมทีมได้แล้ว โดยใช้เอเจนต์ของคุณเอง",
+        "hi": "अब साथी के कार्य की फ़ोर्क बन सकती है और वह आपके अपने एजेंट पर चलती है।",
+        "bn": "এখন সহকর্মীর কাজ ফর্ক করা যায় এবং তা আপনার নিজের এজেন্টে চলে।",
+        "ur": "اب ساتھی کے کام کی فورک بن سکتی ہے اور وہ آپ کے اپنے ایجنٹ پر چلتی ہے۔",
+        "gn": "Ko’ág̃a ikatu emonguatia peteĩ ne irũ tembiapo ha oiporu ne Agente tee."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Sending an answer now waits for your dictation to finish, so no spoken words are lost.",
+        "pt-BR": "O envio de uma resposta agora espera o ditado terminar, para não perder o que foi falado.",
+        "pt-PT": "O envio de uma resposta agora espera que o ditado termine, para não se perder o que foi dito.",
+        "es": "El envío de una respuesta ahora espera a que termine el dictado, para no perder lo hablado.",
+        "es-AR": "El envío de una respuesta ahora espera a que termine el dictado, para no perder lo dicho.",
+        "fr": "L’envoi d’une réponse attend désormais la fin de la dictée, pour ne rien perdre.",
+        "it": "L’invio di una risposta ora attende la fine della dettatura, senza perdere parole.",
+        "de": "Eine Antwort wird erst nach Ende des Diktats gesendet, damit nichts verloren geht.",
+        "pl": "Wysłanie odpowiedzi czeka teraz na koniec dyktowania, więc żadne słowa nie giną.",
+        "ru": "Отправка ответа теперь ждёт окончания диктовки, чтобы слова не терялись.",
+        "uk": "Надсилання відповіді тепер чекає завершення диктування, щоб слова не губилися.",
+        "id": "Pengiriman jawaban kini menunggu dikte selesai, sehingga tidak ada ucapan yang hilang.",
+        "ja": "音声入力が終わってから回答を送信するようになり、話した内容が失われなくなりました。",
+        "ko": "이제 받아쓰기가 끝난 뒤 답변이 전송되어 말한 내용이 사라지지 않습니다.",
+        "zh-CN": "发送回答现在会等听写完成，不会丢失说过的话。",
+        "zh-TW": "傳送回答現在會等聽寫完成，不會遺失說過的話。",
+        "th": "การส่งคำตอบจะรอให้การพูดพิมพ์เสร็จก่อน คำที่พูดจึงไม่หาย",
+        "hi": "जवाब भेजना अब बोलकर लिखने के पूरा होने तक रुकता है, ताकि कोई शब्द न छूटे।",
+        "bn": "উত্তর পাঠানো এখন ডিকটেশন শেষ হওয়া পর্যন্ত অপেক্ষা করে, তাই কোনো কথা হারায় না।",
+        "ur": "جواب بھیجنا اب ڈکٹیشن مکمل ہونے تک رکتا ہے تاکہ کوئی بات ضائع نہ ہو۔",
+        "gn": "Ñembohovái ñemondo ko’ág̃a oha’arõ opa peve ne ñe’ẽ, ani hag̃ua ohundi mba’eve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A sent file that has expired now says so in the conversation.",
+        "pt-BR": "Um arquivo enviado que venceu agora aparece como expirado na conversa.",
+        "pt-PT": "Um ficheiro enviado que expirou aparece agora como expirado na conversa.",
+        "es": "Un archivo enviado que caducó ahora lo indica en la conversación.",
+        "es-AR": "Un archivo enviado que venció ahora lo indica en la conversación.",
+        "fr": "Un fichier envoyé qui a expiré l’indique désormais dans la conversation.",
+        "it": "Un file inviato e scaduto ora lo indica nella conversazione.",
+        "de": "Eine gesendete, abgelaufene Datei wird jetzt im Gespräch so gekennzeichnet.",
+        "pl": "Wysłany plik, który wygasł, jest teraz tak oznaczony w rozmowie.",
+        "ru": "Если срок отправленного файла истёк, это теперь видно в разговоре.",
+        "uk": "Якщо термін надісланого файлу минув, це тепер видно в розмові.",
+        "id": "File terkirim yang sudah kedaluwarsa kini ditandai di percakapan.",
+        "ja": "送信したファイルの有効期限が切れると、会話にそのことが表示されます。",
+        "ko": "보낸 파일이 만료되면 이제 대화에 표시됩니다.",
+        "zh-CN": "已发送的文件过期后，对话中现在会说明。",
+        "zh-TW": "已傳送的檔案過期後，對話中現在會說明。",
+        "th": "ไฟล์ที่ส่งและหมดอายุแล้วจะแจ้งให้เห็นในการสนทนา",
+        "hi": "भेजी गई फ़ाइल की अवधि खत्म होने पर अब बातचीत में यह दिखता है।",
+        "bn": "পাঠানো ফাইলের মেয়াদ শেষ হলে এখন কথোপকথনে তা দেখা যায়।",
+        "ur": "بھیجی گئی فائل کی میعاد ختم ہونے پر اب گفتگو میں یہ بتایا جاتا ہے۔",
+        "gn": "Marandurenda oñemondóva ha oparamóva ko’ág̃a ojekuaa ñemongetápe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Fixes for your own AI provider’s full address, Claude Code installed with Yarn on Windows and cluster connection errors.",
+        "pt-BR": "Correções para o endereço completo do seu provedor de IA, o Claude Code instalado pelo Yarn no Windows e os erros de conexão com clusters.",
+        "pt-PT": "Correções para o endereço completo do seu fornecedor de IA, o Claude Code instalado pelo Yarn no Windows e os erros de ligação a clusters.",
+        "es": "Correcciones para la dirección completa de tu proveedor de IA, Claude Code instalado con Yarn en Windows y los errores de conexión a clústeres.",
+        "es-AR": "Correcciones para la dirección completa de tu proveedor de IA, Claude Code instalado con Yarn en Windows y los errores de conexión a clústeres.",
+        "fr": "Corrections pour l’adresse complète de votre fournisseur d’IA, Claude Code installé avec Yarn sous Windows et les erreurs de connexion aux clusters.",
+        "it": "Corretti l’indirizzo completo del tuo provider di IA, Claude Code installato con Yarn su Windows e gli errori di connessione ai cluster.",
+        "de": "Korrekturen für die vollständige Adresse Ihres KI-Anbieters, mit Yarn installiertes Claude Code unter Windows und Verbindungsfehler bei Clustern.",
+        "pl": "Poprawki dotyczące pełnego adresu Twojego dostawcy AI, Claude Code zainstalowanego przez Yarn w systemie Windows i błędów połączenia z klastrami.",
+        "ru": "Исправления для полного адреса вашего провайдера ИИ, Claude Code, установленного через Yarn в Windows, и ошибок подключения к кластерам.",
+        "uk": "Виправлення для повної адреси вашого провайдера ШІ, Claude Code, встановленого через Yarn у Windows, та помилок з’єднання з кластерами.",
+        "id": "Perbaikan untuk alamat lengkap penyedia AI Anda, Claude Code yang dipasang lewat Yarn di Windows, dan galat koneksi klaster.",
+        "ja": "独自の AI プロバイダーの完全なアドレス、Windows で Yarn からインストールした Claude Code、クラスター接続エラーを修正しました。",
+        "ko": "내 AI 제공업체의 전체 주소, Windows에서 Yarn으로 설치한 Claude Code, 클러스터 연결 오류를 수정했습니다.",
+        "zh-CN": "修复了自有 AI 提供商的完整地址、Windows 上用 Yarn 安装的 Claude Code 以及集群连接错误。",
+        "zh-TW": "修正了自有 AI 供應商的完整位址、Windows 上以 Yarn 安裝的 Claude Code，以及叢集連線錯誤。",
+        "th": "แก้ไขที่อยู่เต็มของผู้ให้บริการ AI ของคุณ, Claude Code ที่ติดตั้งด้วย Yarn บน Windows และข้อผิดพลาดการเชื่อมต่อคลัสเตอร์",
+        "hi": "आपके AI प्रदाता के पूरे पते, Windows पर Yarn से इंस्टॉल Claude Code और क्लस्टर कनेक्शन त्रुटियों के सुधार।",
+        "bn": "আপনার AI প্রোভাইডারের পুরো ঠিকানা, Windows-এ Yarn দিয়ে ইনস্টল করা Claude Code এবং ক্লাস্টার সংযোগ ত্রুটির সংশোধন।",
+        "ur": "آپ کے AI فراہم کنندہ کے مکمل پتے، Windows پر Yarn سے نصب Claude Code اور کلسٹر کنکشن کی خرابیوں کی اصلاحات۔",
+        "gn": "Oñemyatyrõ ne IA me’ẽhára kundaharape henyhẽva, Claude Code oñemohendáva Yarn rupive Windows-pe ha cluster joaju jejavy."
+      }
     }
   ]
 }
