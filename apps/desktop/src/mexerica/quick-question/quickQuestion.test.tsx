@@ -357,6 +357,9 @@ test('text planted in the answer stays text, and only listed [n] can be pressed'
   )
   expect(button('Source 1')).toBeTruthy()
   expect(button('Source 7')).toBeUndefined()
+  // Each title keeps its own direction and still starts beside its number.
+  expect(dom.document.querySelectorAll('a > bdi')).toHaveLength(3)
+  expect(dom.document.querySelector('a[dir]')).toBeNull()
   await press('Source 1')
   expect(dom.document.activeElement?.textContent).toBe('<img src=x>')
   for (const said of ['Found in search', 'Partial read', 'Page consulted', 'Some pages could not'])

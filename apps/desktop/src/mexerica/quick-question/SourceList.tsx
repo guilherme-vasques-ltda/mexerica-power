@@ -43,10 +43,9 @@ export function SourceList({ answer, listId }: { answer: QuickQuestionAnswer; li
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                dir="auto"
                 className="block text-link outline-none hover:underline focus-visible:ring-1 focus-visible:ring-line-focus"
               >
-                {source.title}
+                <bdi>{source.title}</bdi>
               </a>
               <span className="block text-xs text-tertiary">
                 {[source.domain, day(source.date), readingLabel(source.reading)]
