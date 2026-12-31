@@ -30,3 +30,11 @@ for (const [place, draw] of Object.entries(PLACES))
       for (const seen of asked.sees) assert.ok(text.includes(seen), `${seen} is not in sight`)
       assert.equal(/Approve/.test(text), asked.approve, text.slice(0, 400))
     })
+
+test('inbox: the text that scrolls on its own never holds the command', async () => {
+  const asked = (cases as Record<string, Case>)['a long text before the command']!
+  const text = await PLACES.inbox!(asked)
+
+  assert.ok(text.includes(asked.said!))
+  assert.ok(text.indexOf('rm -rf build') < text.indexOf(asked.said!))
+})

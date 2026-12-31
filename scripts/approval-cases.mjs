@@ -27,7 +27,7 @@ export const CHECKS = [
     'src/mexerica/approvals/what-it-asks.test.tsx',
   ],
   [
-    'a command stays out of the text that scrolls',
+    'an approval in the Inbox, its scroll and its clicks',
     'apps/desktop',
     BUN,
     'src/views/inbox/unsentAnswers.test.tsx',
