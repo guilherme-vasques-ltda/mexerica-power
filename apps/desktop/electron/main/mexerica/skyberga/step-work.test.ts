@@ -2784,6 +2784,49 @@ for (const [what, during] of [
     assert.deepEqual(session.mac.sent, [])
   })
 
+// What may have gone out, or was cancelled, is not the person's to finish: they would send it twice.
+for (const [what, arrange, status, cut] of [
+  [
+    'may have gone out',
+    ({ window, mac }: Split) => {
+      window.controls.find(({ label }) => label === 'Send form')!.press = () => {
+        mac.sent.push('form')
+      }
+    },
+    'uncertain',
+    undefined,
+  ],
+  [
+    'was cancelled in the count',
+    ({ hold }: Split) => {
+      hold.subscribe((value) => {
+        if (value) hold.cancel(value.id)
+      })
+    },
+    'cancelled',
+    undefined,
+  ],
+  [
+    'was refused for a changed field',
+    ({ window }: Split) => {
+      window.controls.filter(({ role }) => role === 'AXTextField')[1]!.value = 'other'
+    },
+    'failed',
+    true,
+  ],
+] as const)
+  test('a later send on a page too long to be read whole that ' + what, async () => {
+    const split = await splitForm(longPage)
+
+    split.window.cut = true
+    assert.equal((await split.all(form.slice(0, 3)))?.status, 'done')
+    arrange(split)
+    const report = await split.all([sendForm])
+
+    assert.equal(report?.status, status)
+    assert.equal(report?.screen?.cut, cut)
+  })
+
 test('a long page is read whole until the request ends', async () => {
   const { all, mac } = await longPage()
 

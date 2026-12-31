@@ -314,10 +314,11 @@ export function createStepWork(deps: Deps) {
     const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
 
     if (sight) {
-      // A cut tells why a list stopped. One that ran through has nothing to say about it.
+      // A cut tells why a step was refused. After a send that may have gone out, or one the person
+      // cancelled, being told the page is too long would have them send it again.
       const { cut, ...screen } = sight.screen
 
-      current.report.screen = ending && cut ? sight.screen : screen
+      current.report.screen = ending === 'failed' && cut ? sight.screen : screen
     }
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
