@@ -43,6 +43,21 @@
   }
 }
 
+/* A question of a stepped form fades in as it opens. */
+.t-step-in {
+  animation: t-step-in 150ms ease-out;
+}
+@keyframes t-step-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-step-in {
+    animation: none !important;
+  }
+}
+
 /* Error state shake — the field's own classes own its default / focus
    border; this only tweens the colour and replays the shake. No inline
    message: errors are announced through the toast. */
