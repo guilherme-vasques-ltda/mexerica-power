@@ -1,4 +1,6 @@
 // The link itself: who may see its name, and changing it.
+import { randomUUID } from 'node:crypto'
+
 import { AppError } from '@/lib/errors'
 
 import { accountOfRef } from '../linear/account-handle'
@@ -61,7 +63,7 @@ async function seen(owner: Owner, link: ProjectIssueLink, fetch?: LinearFetch) {
       describeScope(session, link.scope),
     )
 
-    return { access: 'ok' as const, name }
+    return { access: 'ok' as const, name, own: account.source !== 'workspace' }
   } catch (error) {
     if (!(error instanceof AppError) || !error.code.startsWith('linear_')) throw error
 
@@ -79,7 +81,7 @@ export async function readLink(
   const link = await findIssueLink(place.teamId, place.projectId)
 
   if (!link) return { linked: false, access: 'none' as LinkAccess, canEdit }
-  const { access, name } = await seen(owner, link, fetch)
+  const { access, name, own } = await seen(owner, link, fetch)
 
   if (access !== 'ok') return { linked: true, access, canEdit }
 
@@ -87,6 +89,7 @@ export async function readLink(
     linked: true,
     access,
     canEdit,
+    canWrite: own === true && owner.teamRole !== 'VIEWER',
     link: {
       kind: link.scope.kind,
       id: link.scope.kind === 'all' ? null : link.scope.id,
@@ -120,8 +123,8 @@ export async function saveLink(
     if (!before) throw changed()
     const retargeted = before.orgId !== orgId || !sameScope(before.scope, input.scope)
     const saved = await projectIssueLinks().updateOne(at, {
-      $set: change,
-      $inc: { revision: 1, generation: retargeted ? 1 : 0 },
+      $set: { ...change, ...(retargeted ? { generation: randomUUID() } : {}) },
+      $inc: { revision: 1 },
     })
 
     if (saved.matchedCount === 0) throw changed()
@@ -135,7 +138,7 @@ export async function saveLink(
       provider: 'linear',
       sync: { enabled: true, createIssue: true },
       revision: 1,
-      generation: 1,
+      generation: randomUUID(),
       createdAt: now,
     })
   } catch (error) {

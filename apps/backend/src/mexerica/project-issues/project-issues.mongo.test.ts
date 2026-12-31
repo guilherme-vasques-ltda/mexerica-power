@@ -232,12 +232,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
         linked: true,
         access: 'ok',
         canEdit: true,
+        canWrite: true,
         link: {
           kind: scope.kind,
           id: 'id' in scope ? scope.id : null,
           name,
           revision: 1,
-          generation: 1,
+          generation: expect.any(String),
           sync: { enabled: true, createIssue: true },
         },
       })
@@ -256,7 +257,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
   test('no filter leaves the scope, even if Linear answered wider', async () => {
     const { base } = await linked({ kind: 'team', id: linear.red })
     const call = as({ userId: ana })
-    const blueIssue = linear.issues[2]!
+    const blueIssue = linear.issues[2]
 
     for (const query of [`project=none`, `q=secret`, `project=${linear.launch},none`]) {
       const list = await call('GET', `${base}?${query}`)
@@ -265,7 +266,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
       expect(titles(list.body)).not.toContain('blue secret')
       const sent = linear.calls.findLast((each) => each.operation === 'ProjectIssuesList')!
 
-      expect(sent.variables.filter.and[0]).toEqual({ team: { id: { eq: linear.red } } })
+      expect((sent.variables.filter as { and: unknown[] }).and[0]).toEqual({
+        team: { id: { eq: linear.red } },
+      })
     }
     expect((await call('GET', `${base}?team=${linear.blue}`)).status).toBe(400)
     expect((await call('GET', `${base}?limit=51`)).status).toBe(400)
@@ -277,7 +280,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
   test('an issue outside the scope is 404 to read and to change, though Linear shows it', async () => {
     const { base } = await linked({ kind: 'project', id: linear.launch })
     const call = as({ userId: ana })
-    const [inside, outside] = [linear.issues[0]!, linear.issues[1]!]
+    const [inside, outside] = [linear.issues[0], linear.issues[1]]
     const detail = await call('GET', `${base}/${inside.id}`)
 
     expect(detail.status).toBe(200)
@@ -384,7 +387,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     const own = await addKey(bia, [linear.red])
     const call = as({ userId: bia })
     const before = linear.calls.length
-    const blueIssue = linear.issues[2]!
+    const blueIssue = linear.issues[2]
 
     // Linear does not show this account the team.
     expect((await call('GET', `${base}/link`)).body).toEqual({
@@ -426,7 +429,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
 
   test('the same issue asked back to back answers each person by their own access', async () => {
     const { base } = await linked({ kind: 'all' })
-    const blueIssue = linear.issues[2]!
+    const blueIssue = linear.issues[2]
 
     await addKey(bia, [linear.red])
     const anas = await as({ userId: ana })('GET', `${base}/${blueIssue.id}`)
@@ -441,10 +444,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
 
     await addKey(bia, [linear.blue])
     const answers = [
-      await as({ userId: ana })('GET', `${base}/${linear.issues[2]!.id}`),
+      await as({ userId: ana })('GET', `${base}/${linear.issues[2].id}`),
       await as({ userId: ana })('GET', `${base}/${randomUUID()}`),
-      await as({ userId: bia })('GET', `${base}/${linear.issues[0]!.id}`),
-      await as({ userId: caio })('GET', `${base}/${linear.issues[0]!.id}`),
+      await as({ userId: bia })('GET', `${base}/${linear.issues[0].id}`),
+      await as({ userId: caio })('GET', `${base}/${linear.issues[0].id}`),
     ]
     const shape = ({ status, body }: (typeof answers)[number]) => {
       const { requestId: _, ...rest } = body.error ?? body
@@ -462,8 +465,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     linear.closed.add(linear.blue)
     await addTeamWorkspace([linear.red, linear.blue])
     const call = as({ userId: bia })
-    const [redIssue, blueIssue] = [linear.issues[0]!, linear.issues[2]!]
-    const id = randomUUID()
+    const [redIssue, blueIssue] = [linear.issues[0], linear.issues[2]]
 
     expect(titles((await call('GET', base)).body)).toEqual(['red launch', 'red only'])
     linear.faults.ignoreFilter = true
@@ -473,8 +475,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     expect(detail.body.children.map((each: any) => each.title)).toEqual(['red only'])
     expect(JSON.stringify(detail.body)).not.toContain('visibility')
     expect((await call('GET', `${base}/${blueIssue.id}`)).status).toBe(404)
-    expect((await call('PATCH', `${base}/${blueIssue.id}`, { title: 'x' })).status).toBe(404)
-    expect((await call('POST', base, { id, title: 'x', teamId: linear.blue })).status).toBe(404)
     const meta = await call('GET', `${base}/meta`)
 
     expect(meta.body.teams.map((each: any) => each.key)).toEqual(['RED'])
@@ -496,31 +496,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     expect(titles((await as({ userId: ana })('GET', base)).body)).toContain('blue secret')
   })
 
-  test('the generation follows the target, not the sync choices', async () => {
+  test('the team workspace reads and never writes', async () => {
+    const { base } = await linked({ kind: 'all' })
+
+    await addTeamWorkspace([linear.red, linear.blue])
+    const call = as({ userId: bia })
+    const issue = linear.issues[0]
+    const before = linear.calls.length
+    const id = randomUUID()
+
+    for (const [method, path, body] of [
+      ['POST', base, { id, title: 'x', teamId: linear.red }],
+      ['PATCH', `${base}/${issue.id}`, { title: 'x' }],
+      ['POST', `${base}/${issue.id}/comments`, { id, body: 'x' }],
+    ] as const) {
+      const res = await call(method, path, body)
+
+      expect([method, res.status]).toEqual([method, 403])
+      expect(JSON.stringify(res.body)).toContain('linear_own_account_required')
+    }
+    expect(linear.calls).toHaveLength(before)
+    expect((await call('GET', `${base}/link`)).body).toMatchObject({
+      access: 'ok',
+      canWrite: false,
+    })
+    await addKey(caio, [linear.red])
+    const own = await as({ userId: caio })('GET', `${base}/link`)
+    const viewer = await as({ userId: caio, role: 'VIEWER' })('GET', `${base}/link`)
+
+    expect([own.body.canWrite, viewer.body.canWrite]).toEqual([true, false])
+  })
+
+  test('the generation follows the target and never repeats', async () => {
     const { base, key } = await linked({ kind: 'team', id: linear.red })
     const call = as({ userId: ana })
-    const put = (scope: object, expectedRevision: number) =>
-      call('PUT', `${base}/link`, { accountId: key.id, scope, expectedRevision })
+    const generation = async (res: ReturnType<typeof call>) =>
+      (await res).body.link.generation as string
+    const put = (scope: object, expectedRevision?: number, accountId = key.id) =>
+      generation(call('PUT', `${base}/link`, { accountId, scope, expectedRevision }))
     const red = { kind: 'team', id: linear.red }
+    const first = await generation(call('GET', `${base}/link`))
 
-    expect((await put(red, 1)).body.link).toMatchObject({ revision: 2, generation: 1 })
-    const synced = await call('PATCH', `${base}/link`, {
-      sync: { enabled: false, createIssue: false },
-      expectedRevision: 2,
-    })
+    expect(await put(red, 1)).toBe(first)
+    const sync = { enabled: false, createIssue: false }
 
-    expect(synced.body.link).toMatchObject({ revision: 3, generation: 1 })
-    expect((await put({ kind: 'team', id: linear.blue }, 3)).body.link.generation).toBe(2)
-    expect((await put({ kind: 'all' }, 4)).body.link.generation).toBe(3)
-    const other = randomUUID()
-    const elsewhere = await addKey(ana, [linear.red], other)
-    const moved = await call('PUT', `${base}/link`, {
-      accountId: elsewhere.id,
-      scope: { kind: 'all' },
-      expectedRevision: 5,
-    })
+    expect(await generation(call('PATCH', `${base}/link`, { sync, expectedRevision: 2 }))).toBe(
+      first,
+    )
+    const seen = [first, await put({ kind: 'team', id: linear.blue }, 3)]
 
-    expect(moved.body.link).toMatchObject({ generation: 4 })
+    seen.push(await put({ kind: 'all' }, 4))
+    const elsewhere = await addKey(ana, [linear.red], randomUUID())
+
+    seen.push(await put({ kind: 'all' }, 5, elsewhere.id))
+    await call('DELETE', `${base}/link`)
+    seen.push(await put(red))
+    expect(new Set(seen).size).toBe(seen.length)
   })
 
   test('a private project is hidden on every route', async () => {
@@ -611,7 +642,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
 
     await addKey(bia, [linear.red])
     const viewer = as({ userId: bia, role: 'VIEWER' })
-    const issue = linear.issues[0]!
+    const issue = linear.issues[0]
     const id = randomUUID()
     const count = linear.issues.length
 
@@ -633,7 +664,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     const call = as({ userId: ana })
     const create = { id: randomUUID(), title: 'new one' }
     const comment = { id: randomUUID(), body: 'hello' }
-    const issue = linear.issues[0]!
+    const issue = linear.issues[0]
     const count = linear.issues.length
 
     linear.faults.dropAnswerOnce = true
@@ -650,7 +681,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     expect([said.status, resaid.status]).toEqual([201, 201])
     expect(resaid.body.comment).toEqual({ id: comment.id, body: 'hello', issueId: issue.id })
     expect(linear.comments.size).toBe(1)
-    const other = await call('POST', `${base}/${linear.issues[1]!.id}/comments`, comment)
+    const other = await call('POST', `${base}/${linear.issues[1].id}/comments`, comment)
 
     expect(other.status).toBe(409)
   })
@@ -667,7 +698,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     ])
       expect((await call('POST', base, body)).status).toBe(400)
     expect(linear.issues).toHaveLength(count)
-    const reused = await call('POST', base, { id: linear.issues[2]!.id, title: 'x' })
+    const reused = await call('POST', base, { id: linear.issues[2].id, title: 'x' })
 
     expect(reused.status).toBe(404)
     const made = await call('POST', base, elsewhere)

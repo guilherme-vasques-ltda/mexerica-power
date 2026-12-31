@@ -14,8 +14,8 @@ export type ProjectIssueLink = {
   sync: IssueSync
   linkedBy: string
   revision: number
-  /** Bumped only when the organization or scope changes. */
-  generation: number
+  /** Replaced when the organization or scope changes; never repeats, also after a new link. */
+  generation: string
   createdAt: Date
   updatedAt: Date
 }
