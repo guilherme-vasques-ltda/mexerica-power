@@ -66,8 +66,18 @@ const channels = {
 
 for (const [name, handler] of Object.entries(channels)) ipcMain.handle(name, handler as never)
 ipcMain.on('window-session:report-surface', reportWindowSurface)
+
+let channelsMoreAttempts = 0
+
 loadChannelsWhenNeeded(async () => {
-  const { registerMoreChannels } = await import('./channels-more.ts')
+  const attempt = channelsMoreAttempts
+
+  channelsMoreAttempts += 1
+  const base = import.meta.env.DEV ? '/web/channels-more.ts' : __WEB_CHANNELS_MORE_URL__
+  const { registerMoreChannels } =
+    attempt === 0
+      ? await import('./channels-more.ts')
+      : await import(/* @vite-ignore */ `${base}?retry=${String(attempt)}`)
 
   registerMoreChannels()
 })

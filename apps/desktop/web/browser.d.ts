@@ -50,6 +50,7 @@ interface Navigator {
   readonly onLine: boolean
 }
 
+declare const __WEB_CHANNELS_MORE_URL__: string
 declare const window: WebWindow
 declare const document: WebDocument
 declare const location: WebLocation

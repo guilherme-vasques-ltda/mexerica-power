@@ -34,6 +34,22 @@ const lazySwaps = [
   ],
 ].map(([importer, from, to]) => [at(importer), at(from), path.join(web, to)])
 
+/** The retry of the late channel table fetches the built chunk under a fresh query. */
+const channelsMoreUrl = {
+  name: 'web-channels-more-url',
+  apply: 'build',
+  generateBundle(_options, bundle) {
+    const chunks = Object.values(bundle).filter((item) => item.type === 'chunk')
+    const more = chunks.find((item) => item.facadeModuleId?.endsWith('/web/channels-more.ts'))
+
+    if (!more) throw new Error('web/channels-more.ts was not built on its own')
+
+    const url = JSON.stringify(`/${more.fileName}`)
+
+    for (const chunk of chunks) chunk.code = chunk.code.replaceAll('__WEB_CHANNELS_MORE_URL__', url)
+  },
+}
+
 const swapModules = {
   name: 'web-swap-modules',
   enforce: 'pre',
@@ -54,6 +70,7 @@ export default defineConfig({
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
   plugins: [
     swapModules,
+    channelsMoreUrl,
     nodeStubs(web),
     webImages(),
     react(),

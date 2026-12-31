@@ -69,6 +69,42 @@ async function acceptTerms(page: Page) {
   await tasks.click()
 }
 
+async function retryLateChannels(page: Page) {
+  let requests = 0
+
+  await page.route('**/assets/channels-more-*', async (route) => {
+    requests += 1
+    if (requests === 1) await route.abort('failed')
+    else await route.continue()
+  })
+  await page.waitForFunction(() =>
+    Boolean(
+      (window as unknown as { api?: { atlasCancelPosthogOAuth?: unknown } }).api
+        ?.atlasCancelPosthogOAuth,
+    ),
+  )
+  await page.evaluate(() => sessionStorage.setItem('mexerica.chunkReloadAt', String(Date.now())))
+  const results = await page.evaluate(async () => {
+    const call = (
+      window as unknown as {
+        api: { atlasCancelPosthogOAuth: (teamId: string) => Promise<unknown> }
+      }
+    ).api.atlasCancelPosthogOAuth
+    const run = (name: string) =>
+      call(name).then(
+        () => 'ok',
+        (error: unknown) => String(error),
+      )
+
+    return [await run('late-channel-test'), await run('late-channel-test')]
+  })
+
+  assert.notEqual(results[0], 'ok', 'the first late channel call meets the failed chunk')
+  assert.equal(results[1], 'ok', 'the next call fetches the chunk again and runs')
+  assert.equal(requests, 2, 'the retry fetches a fresh copy of the chunk')
+  await page.unroute('**/assets/channels-more-*')
+}
+
 async function journey(browser: Browser, name: string, row: string, phone: boolean) {
   const context = await browser.newContext({
     viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
@@ -90,6 +126,7 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await signIn(page)
   await acceptTerms(page)
   await page.locator('[data-sidebar-row]').first().waitFor()
+  if (!phone) await retryLateChannels(page)
   await page.waitForTimeout(1500)
   await photo('1-list')
   await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()

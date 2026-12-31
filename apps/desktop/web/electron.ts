@@ -57,7 +57,10 @@ export const ipcRenderer = {
     let handler = handlers.get(name)
 
     if (!handler && loadMore) {
-      loadingMore ??= loadMore()
+      loadingMore ??= loadMore().catch((error: unknown) => {
+        loadingMore = null
+        throw error
+      })
       await loadingMore
       handler = handlers.get(name)
     }
