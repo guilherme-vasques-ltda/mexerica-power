@@ -377,6 +377,8 @@ abrir uma issue ou um pull request, e siga o
   roda formatação, DCO, lint, testes de scripts e checks condicionais de backend
   e Desktop; a análise estática de segurança roda em
   [`.github/workflows/mexerica-codeql.yml`](.github/workflows/mexerica-codeql.yml).
+  Quem mexe em `apps/ios` também vê o app do iPhone ser montado por
+  [`.github/workflows/mexerica-ios-pr.yml`](.github/workflows/mexerica-ios-pr.yml).
 - **Marca e arte:** [TRADEMARK.md](TRADEMARK.md) e
   [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
 
