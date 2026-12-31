@@ -207,7 +207,7 @@ describe('handleMcpMessage', () => {
     const surface = {
       serverName: 'nuphos-credentials',
       instructions: 'Scoped credential tools.',
-      toolDefinitions: [{ name: 'list_credentials' }],
+      toolDefinitions: [{ name: 'list_credentials', inputSchema: { type: 'object' } }],
     }
     const init = await handleMcpMessage(
       { jsonrpc: '2.0', id: 1, method: 'initialize' },
@@ -225,9 +225,7 @@ describe('handleMcpMessage', () => {
       surface,
     )
 
-    expect((list as { result: { tools: unknown } }).result.tools).toEqual([
-      { name: 'list_credentials' },
-    ])
+    expect((list as { result: { tools: unknown } }).result.tools).toEqual(surface.toolDefinitions)
   })
 })
 
