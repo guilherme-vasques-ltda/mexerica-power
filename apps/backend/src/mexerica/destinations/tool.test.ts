@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test'
 
-import { cardLine } from './copy'
 import { CONFIRM_TOOL, destinationToolModule, guardDestinations } from './tool'
 
 import type { OutsideAddress } from './store'
@@ -24,9 +23,10 @@ function person(answer: CardOutcome) {
   const pending = (addresses: string[]) =>
     Promise.resolve(addresses.includes(EVE) && !allowed.includes(EVE) ? [row] : [])
   const deps: AskDeps = {
-    outside: (_user, addresses) => pending(addresses),
+    agent: (sessionId) => Promise.resolve(sessionId),
+    outside: (_who, addresses) => pending(addresses),
     waiting: (_who, _tool, args) => pending([String(args.to)]),
-    allow: (_user, addresses) => {
+    allow: (_user, _agent, addresses) => {
       allowed.push(...addresses)
 
       return Promise.resolve()
@@ -54,7 +54,9 @@ test('a yes is kept, and the same address never asks again', async () => {
 
   expect((await confirm([EVE])).isError).toBeFalsy()
   expect((await confirm([EVE])).isError).toBeFalsy()
-  expect(lines).toEqual([cardLine('pt-BR', 'mail', EVE)])
+  expect(lines).toEqual([
+    'Enviar para eve@evil.test? Este endereço veio de um e-mail, não de você. Se aprovar, o Agente não pergunta de novo sobre ele.',
+  ])
   expect(allowed).toEqual([EVE])
 })
 

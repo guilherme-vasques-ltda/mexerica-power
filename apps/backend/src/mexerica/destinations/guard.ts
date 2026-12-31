@@ -1,7 +1,7 @@
 // With Full Access on, a send, a share or a payment to an address the Agent only found in text
 // written by others waits for the person's yes. Once approved, that address is never asked again.
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
-import { credentialSource } from '@/lib/agent/db'
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { askableInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
 import { turnChannels } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
@@ -10,8 +10,15 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { createPersonalPeopleService, mongoPersonalPeople } from '@/mexerica/personal-people/store'
 
-import { addressesInText, calledByName, continues, destinationsOf, sendsOut } from './addresses'
-import { readOutside } from './store'
+import {
+  addressesInText,
+  calledByName,
+  continues,
+  destinationsOf,
+  handingOf,
+  sendsOut,
+} from './addresses'
+import { noteHanding, readOutside } from './store'
 
 import type { OutsideAddress } from './store'
 
@@ -20,7 +27,9 @@ export type Known = {
   fullAccess: (who: Sender) => Promise<boolean>
   /** False in a turn nobody is there to answer. */
   answerable: (who: Sender) => Promise<boolean>
-  outside: (userId: string, addresses: string[]) => Promise<OutsideAddress[]>
+  outside: (who: Sender, addresses: string[]) => Promise<OutsideAddress[]>
+  /** Keeps what the call would do, for the card to say. */
+  note: typeof noteHanding
   /** What the person wrote here and in the Agent's instructions, and their latest messages alone. */
   typed: (who: Sender) => Promise<{ all: string; latest: string }>
   /** The team's addresses and the saved contacts. */
@@ -98,6 +107,20 @@ async function people({ userId, teamId }: Sender): Promise<string[]> {
   ]
 }
 
+/** The Agent a conversation belongs to: a helper job answers for the one that opened it. */
+export const agentOf = async (sessionId: string) =>
+  (await credentialSourceOf(sessionId))?.sessionId ?? sessionId
+
+/** The addresses read outside that the person did not approve for this Agent. */
+export async function outsideFor({ sessionId, userId }: Sender, addresses: string[]) {
+  const rows = await readOutside(userId, addresses)
+
+  if (rows.length === 0) return []
+  const agent = await agentOf(sessionId)
+
+  return rows.filter((row) => !row.allowedFor?.includes(agent))
+}
+
 const known: Known = {
   fullAccess: ({ sessionId, userId }) => getSessionBypass(sessionId, userId),
   async answerable({ sessionId, userId, teamId }) {
@@ -114,7 +137,8 @@ const known: Known = {
       run: { channelIds: await turnChannels({ sessionId, userId, teamId, locale: 'en' }) },
     })
   },
-  outside: (userId, addresses) => readOutside(userId, addresses),
+  outside: outsideFor,
+  note: noteHanding,
   typed,
   people,
 }
@@ -130,7 +154,7 @@ export async function waitingDestinations(
   const wanted = destinationsOf(args)
 
   if (wanted.length === 0) return []
-  const outside = (await deps.outside(who.userId, wanted)).filter(
+  const outside = (await deps.outside(who, wanted)).filter(
     (one) => !one.contact && !(one.field && continues(tool, args)),
   )
 
@@ -145,7 +169,16 @@ export async function waitingDestinations(
     (one) => !written.has(one.address) && !(one.field && calledByName(text.latest, one)),
   )
 
-  return waiting.length > 0 && (await deps.answerable(who)) ? waiting : []
+  if (waiting.length === 0 || !(await deps.answerable(who))) return []
+  const handing = handingOf(tool)
+
+  await deps.note(
+    who.userId,
+    waiting.map((one) => one.address),
+    handing,
+  )
+
+  return waiting.map((one) => ({ ...one, handing }))
 }
 
 export const waitingText = (waiting: { address: string }[]) =>

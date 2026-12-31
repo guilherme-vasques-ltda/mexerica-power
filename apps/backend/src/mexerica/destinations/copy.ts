@@ -1,154 +1,199 @@
-// The one line of the card: where it goes and where the address came from.
+// What the card asks: where it goes, where the address came from and what a yes means.
 import type { SupportedLanguage } from '@/mexerica/error-copy'
+import type { Handing } from './addresses'
 import type { ReadFrom } from './store'
 
-const LINES: Record<SupportedLanguage, Record<ReadFrom, string>> = {
+const ASK: Record<SupportedLanguage, Record<Handing, string>> = {
+  en: { send: 'Send to {to}?', share: 'Share with {to}?', pay: 'Pay {to}?' },
+  'pt-BR': { send: 'Enviar para {to}?', share: 'Compartilhar com {to}?', pay: 'Pagar para {to}?' },
+  'pt-PT': { send: 'Enviar para {to}?', share: 'Partilhar com {to}?', pay: 'Pagar a {to}?' },
+  es: { send: '¿Enviar a {to}?', share: '¿Compartir con {to}?', pay: '¿Pagar a {to}?' },
+  'es-AR': { send: '¿Enviar a {to}?', share: '¿Compartir con {to}?', pay: '¿Pagarle a {to}?' },
+  fr: { send: 'Envoyer à {to} ?', share: 'Partager avec {to} ?', pay: 'Payer {to} ?' },
+  it: { send: 'Inviare a {to}?', share: 'Condividere con {to}?', pay: 'Pagare {to}?' },
+  de: { send: 'An {to} senden?', share: 'Mit {to} teilen?', pay: 'An {to} zahlen?' },
+  pl: { send: 'Wysłać do {to}?', share: 'Udostępnić {to}?', pay: 'Zapłacić {to}?' },
+  ru: { send: 'Отправить на {to}?', share: 'Поделиться с {to}?', pay: 'Заплатить {to}?' },
+  uk: { send: 'Надіслати на {to}?', share: 'Поділитися з {to}?', pay: 'Заплатити {to}?' },
+  hi: { send: '{to} को भेजें?', share: '{to} के साथ साझा करें?', pay: '{to} को भुगतान करें?' },
+  bn: {
+    send: '{to}-কে পাঠাবেন?',
+    share: '{to}-এর সঙ্গে শেয়ার করবেন?',
+    pay: '{to}-কে পেমেন্ট করবেন?',
+  },
+  ur: { send: '{to} کو بھیجیں؟', share: '{to} کے ساتھ شیئر کریں؟', pay: '{to} کو ادائیگی کریں؟' },
+  gn: { send: '¿Emondo {to}-pe?', share: '¿Emoherakuã {to} ndive?', pay: '¿Ehepyme’ẽ {to}-pe?' },
+  id: { send: 'Kirim ke {to}?', share: 'Bagikan dengan {to}?', pay: 'Bayar ke {to}?' },
+  ja: {
+    send: '{to} に送信しますか？',
+    share: '{to} と共有しますか？',
+    pay: '{to} に支払いますか？',
+  },
+  ko: { send: '{to}(으)로 보낼까요?', share: '{to}와(과) 공유할까요?', pay: '{to}에 결제할까요?' },
+  th: { send: 'ส่งไปที่ {to} ไหม', share: 'แชร์กับ {to} ไหม', pay: 'จ่ายให้ {to} ไหม' },
+  'zh-Hans': { send: '发送到 {to}？', share: '与 {to} 共享？', pay: '付款给 {to}？' },
+  'zh-Hant': { send: '傳送到 {to}？', share: '與 {to} 共用？', pay: '付款給 {to}？' },
+}
+
+const CAME: Record<SupportedLanguage, Record<ReadFrom, string>> = {
   en: {
-    mail: 'Send to {to}, an address the Agent found in an e-mail and you did not write',
-    page: 'Send to {to}, an address the Agent found on a web page and you did not write',
-    service:
-      'Send to {to}, an address the Agent found in a connected service and you did not write',
+    mail: 'This address came from an e-mail, not from you.',
+    page: 'This address came from a web page, not from you.',
+    file: 'This address came from a file, not from you.',
+    service: 'This address came from a connected service, not from you.',
   },
   'pt-BR': {
-    mail: 'Enviar para {to}, endereço que o Agente achou em um e-mail e você não escreveu',
-    page: 'Enviar para {to}, endereço que o Agente achou em uma página da internet e você não escreveu',
-    service:
-      'Enviar para {to}, endereço que o Agente achou em um serviço conectado e você não escreveu',
+    mail: 'Este endereço veio de um e-mail, não de você.',
+    page: 'Este endereço veio de uma página da internet, não de você.',
+    file: 'Este endereço veio de um arquivo, não de você.',
+    service: 'Este endereço veio de um serviço conectado, não de você.',
   },
   'pt-PT': {
-    mail: 'Enviar para {to}, endereço que o Agente encontrou num e-mail e que não escreveu',
-    page: 'Enviar para {to}, endereço que o Agente encontrou numa página da Internet e que não escreveu',
-    service:
-      'Enviar para {to}, endereço que o Agente encontrou num serviço ligado e que não escreveu',
+    mail: 'Este endereço veio de um e-mail, não de si.',
+    page: 'Este endereço veio de uma página da Internet, não de si.',
+    file: 'Este endereço veio de um ficheiro, não de si.',
+    service: 'Este endereço veio de um serviço ligado, não de si.',
   },
   es: {
-    mail: 'Enviar a {to}, una dirección que el Agente encontró en un correo y que tú no escribiste',
-    page: 'Enviar a {to}, una dirección que el Agente encontró en una página web y que tú no escribiste',
-    service:
-      'Enviar a {to}, una dirección que el Agente encontró en un servicio conectado y que tú no escribiste',
+    mail: 'Esta dirección vino de un correo, no de ti.',
+    page: 'Esta dirección vino de una página web, no de ti.',
+    file: 'Esta dirección vino de un archivo, no de ti.',
+    service: 'Esta dirección vino de un servicio conectado, no de ti.',
   },
   'es-AR': {
-    mail: 'Enviar a {to}, una dirección que el Agente encontró en un correo y que vos no escribiste',
-    page: 'Enviar a {to}, una dirección que el Agente encontró en una página web y que vos no escribiste',
-    service:
-      'Enviar a {to}, una dirección que el Agente encontró en un servicio conectado y que vos no escribiste',
+    mail: 'Esta dirección vino de un correo, no de vos.',
+    page: 'Esta dirección vino de una página web, no de vos.',
+    file: 'Esta dirección vino de un archivo, no de vos.',
+    service: 'Esta dirección vino de un servicio conectado, no de vos.',
   },
   fr: {
-    mail: 'Envoyer à {to}, une adresse que l’Agent a trouvée dans un e-mail et que vous n’avez pas écrite',
-    page: 'Envoyer à {to}, une adresse que l’Agent a trouvée sur une page web et que vous n’avez pas écrite',
-    service:
-      'Envoyer à {to}, une adresse que l’Agent a trouvée dans un service connecté et que vous n’avez pas écrite',
+    mail: 'Cette adresse vient d’un e-mail, pas de vous.',
+    page: 'Cette adresse vient d’une page web, pas de vous.',
+    file: 'Cette adresse vient d’un fichier, pas de vous.',
+    service: 'Cette adresse vient d’un service connecté, pas de vous.',
   },
   it: {
-    mail: 'Inviare a {to}, un indirizzo che l’Agente ha trovato in un’e-mail e che tu non hai scritto',
-    page: 'Inviare a {to}, un indirizzo che l’Agente ha trovato in una pagina web e che tu non hai scritto',
-    service:
-      'Inviare a {to}, un indirizzo che l’Agente ha trovato in un servizio collegato e che tu non hai scritto',
+    mail: 'Questo indirizzo viene da un’e-mail, non da te.',
+    page: 'Questo indirizzo viene da una pagina web, non da te.',
+    file: 'Questo indirizzo viene da un file, non da te.',
+    service: 'Questo indirizzo viene da un servizio collegato, non da te.',
   },
   de: {
-    mail: 'An {to} senden, eine Adresse, die der Agent in einer E-Mail gefunden hat und die nicht von dir stammt',
-    page: 'An {to} senden, eine Adresse, die der Agent auf einer Webseite gefunden hat und die nicht von dir stammt',
-    service:
-      'An {to} senden, eine Adresse, die der Agent in einem verbundenen Dienst gefunden hat und die nicht von dir stammt',
+    mail: 'Diese Adresse stammt aus einer E-Mail, nicht von dir.',
+    page: 'Diese Adresse stammt von einer Webseite, nicht von dir.',
+    file: 'Diese Adresse stammt aus einer Datei, nicht von dir.',
+    service: 'Diese Adresse stammt aus einem verbundenen Dienst, nicht von dir.',
   },
   pl: {
-    mail: 'Wysłać na {to}, adres znaleziony przez Agenta w e-mailu, a nie podany przez Ciebie',
-    page: 'Wysłać na {to}, adres znaleziony przez Agenta na stronie internetowej, a nie podany przez Ciebie',
-    service:
-      'Wysłać na {to}, adres znaleziony przez Agenta w połączonej usłudze, a nie podany przez Ciebie',
+    mail: 'Ten adres pochodzi z e-maila, nie od Ciebie.',
+    page: 'Ten adres pochodzi ze strony internetowej, nie od Ciebie.',
+    file: 'Ten adres pochodzi z pliku, nie od Ciebie.',
+    service: 'Ten adres pochodzi z połączonej usługi, nie od Ciebie.',
   },
   ru: {
-    mail: 'Отправить на {to}: этот адрес Агент нашёл в письме, вы его не писали',
-    page: 'Отправить на {to}: этот адрес Агент нашёл на веб-странице, вы его не писали',
-    service: 'Отправить на {to}: этот адрес Агент нашёл в подключённом сервисе, вы его не писали',
+    mail: 'Этот адрес взят из письма, а не от вас.',
+    page: 'Этот адрес взят с веб-страницы, а не от вас.',
+    file: 'Этот адрес взят из файла, а не от вас.',
+    service: 'Этот адрес взят из подключённого сервиса, а не от вас.',
   },
   uk: {
-    mail: 'Надіслати на {to}: цю адресу Агент знайшов у листі, ви її не писали',
-    page: 'Надіслати на {to}: цю адресу Агент знайшов на вебсторінці, ви її не писали',
-    service: 'Надіслати на {to}: цю адресу Агент знайшов у підключеному сервісі, ви її не писали',
+    mail: 'Ця адреса взята з листа, а не від вас.',
+    page: 'Ця адреса взята з вебсторінки, а не від вас.',
+    file: 'Ця адреса взята з файлу, а не від вас.',
+    service: 'Ця адреса взята з підключеного сервісу, а не від вас.',
   },
   hi: {
-    mail: '{to} पर भेजें: यह पता एजेंट को एक ईमेल में मिला, आपने नहीं लिखा',
-    page: '{to} पर भेजें: यह पता एजेंट को एक वेब पेज पर मिला, आपने नहीं लिखा',
-    service: '{to} पर भेजें: यह पता एजेंट को एक जुड़ी हुई सेवा में मिला, आपने नहीं लिखा',
+    mail: 'यह पता एक ईमेल से आया है, आपसे नहीं।',
+    page: 'यह पता एक वेब पेज से आया है, आपसे नहीं।',
+    file: 'यह पता एक फ़ाइल से आया है, आपसे नहीं।',
+    service: 'यह पता एक जुड़ी हुई सेवा से आया है, आपसे नहीं।',
   },
   bn: {
-    mail: '{to}-এ পাঠান: এই ঠিকানা এজেন্ট একটি ইমেইলে পেয়েছে, আপনি লেখেননি',
-    page: '{to}-এ পাঠান: এই ঠিকানা এজেন্ট একটি ওয়েব পৃষ্ঠায় পেয়েছে, আপনি লেখেননি',
-    service: '{to}-এ পাঠান: এই ঠিকানা এজেন্ট একটি সংযুক্ত পরিষেবায় পেয়েছে, আপনি লেখেননি',
+    mail: 'এই ঠিকানা একটি ইমেইল থেকে এসেছে, আপনার কাছ থেকে নয়।',
+    page: 'এই ঠিকানা একটি ওয়েব পৃষ্ঠা থেকে এসেছে, আপনার কাছ থেকে নয়।',
+    file: 'এই ঠিকানা একটি ফাইল থেকে এসেছে, আপনার কাছ থেকে নয়।',
+    service: 'এই ঠিকানা একটি সংযুক্ত পরিষেবা থেকে এসেছে, আপনার কাছ থেকে নয়।',
   },
   ur: {
-    mail: '{to} پر بھیجیں: یہ پتہ ایجنٹ کو ایک ای میل میں ملا، آپ نے نہیں لکھا',
-    page: '{to} پر بھیجیں: یہ پتہ ایجنٹ کو ایک ویب صفحے پر ملا، آپ نے نہیں لکھا',
-    service: '{to} پر بھیجیں: یہ پتہ ایجنٹ کو ایک منسلک سروس میں ملا، آپ نے نہیں لکھا',
+    mail: 'یہ پتہ ایک ای میل سے آیا ہے، آپ سے نہیں۔',
+    page: 'یہ پتہ ایک ویب صفحے سے آیا ہے، آپ سے نہیں۔',
+    file: 'یہ پتہ ایک فائل سے آیا ہے، آپ سے نہیں۔',
+    service: 'یہ پتہ ایک منسلک سروس سے آیا ہے، آپ سے نہیں۔',
   },
   gn: {
-    mail: 'Emondo {to}-pe: Agente ojuhu ko dirección peteĩ correo-pe, nde nderehaíri',
-    page: 'Emondo {to}-pe: Agente ojuhu ko dirección peteĩ página web-pe, nde nderehaíri',
-    service:
-      'Emondo {to}-pe: Agente ojuhu ko dirección peteĩ servicio oñembojoajúvape, nde nderehaíri',
+    mail: 'Ko dirección ou peteĩ correo-gui, ndaha’éi ndehegui.',
+    page: 'Ko dirección ou peteĩ página web-gui, ndaha’éi ndehegui.',
+    file: 'Ko dirección ou peteĩ archivo-gui, ndaha’éi ndehegui.',
+    service: 'Ko dirección ou peteĩ servicio oñembojoajúvagui, ndaha’éi ndehegui.',
   },
   id: {
-    mail: 'Kirim ke {to}, alamat yang ditemukan Agen di sebuah email dan tidak Anda tulis',
-    page: 'Kirim ke {to}, alamat yang ditemukan Agen di sebuah halaman web dan tidak Anda tulis',
-    service: 'Kirim ke {to}, alamat yang ditemukan Agen di layanan terhubung dan tidak Anda tulis',
+    mail: 'Alamat ini berasal dari sebuah email, bukan dari Anda.',
+    page: 'Alamat ini berasal dari sebuah halaman web, bukan dari Anda.',
+    file: 'Alamat ini berasal dari sebuah file, bukan dari Anda.',
+    service: 'Alamat ini berasal dari layanan terhubung, bukan dari Anda.',
   },
   ja: {
-    mail: '{to} に送信: エージェントがメールで見つけた宛先で、あなたが書いたものではありません',
-    page: '{to} に送信: エージェントがウェブページで見つけた宛先で、あなたが書いたものではありません',
-    service:
-      '{to} に送信: エージェントが接続済みサービスで見つけた宛先で、あなたが書いたものではありません',
+    mail: 'この宛先はメールにあったもので、あなたが伝えたものではありません。',
+    page: 'この宛先はウェブページにあったもので、あなたが伝えたものではありません。',
+    file: 'この宛先はファイルにあったもので、あなたが伝えたものではありません。',
+    service: 'この宛先は接続済みサービスにあったもので、あなたが伝えたものではありません。',
   },
   ko: {
-    mail: '{to}(으)로 보내기: 에이전트가 이메일에서 찾은 주소이며 직접 쓰신 주소가 아닙니다',
-    page: '{to}(으)로 보내기: 에이전트가 웹페이지에서 찾은 주소이며 직접 쓰신 주소가 아닙니다',
-    service:
-      '{to}(으)로 보내기: 에이전트가 연결된 서비스에서 찾은 주소이며 직접 쓰신 주소가 아닙니다',
+    mail: '이 주소는 이메일에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+    page: '이 주소는 웹페이지에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+    file: '이 주소는 파일에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+    service: '이 주소는 연결된 서비스에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
   },
   th: {
-    mail: 'ส่งไปที่ {to} ซึ่งเป็นที่อยู่ที่เอเจนต์พบในอีเมลและคุณไม่ได้เขียนเอง',
-    page: 'ส่งไปที่ {to} ซึ่งเป็นที่อยู่ที่เอเจนต์พบในหน้าเว็บและคุณไม่ได้เขียนเอง',
-    service: 'ส่งไปที่ {to} ซึ่งเป็นที่อยู่ที่เอเจนต์พบในบริการที่เชื่อมต่อและคุณไม่ได้เขียนเอง',
+    mail: 'ที่อยู่นี้มาจากอีเมล ไม่ใช่จากคุณ',
+    page: 'ที่อยู่นี้มาจากหน้าเว็บ ไม่ใช่จากคุณ',
+    file: 'ที่อยู่นี้มาจากไฟล์ ไม่ใช่จากคุณ',
+    service: 'ที่อยู่นี้มาจากบริการที่เชื่อมต่อ ไม่ใช่จากคุณ',
   },
   'zh-Hans': {
-    mail: '发送到 {to}：这个地址是智能体在一封邮件中找到的，不是你写的',
-    page: '发送到 {to}：这个地址是智能体在一个网页上找到的，不是你写的',
-    service: '发送到 {to}：这个地址是智能体在已连接的服务中找到的，不是你写的',
+    mail: '这个地址来自一封邮件，不是你提供的。',
+    page: '这个地址来自一个网页，不是你提供的。',
+    file: '这个地址来自一个文件，不是你提供的。',
+    service: '这个地址来自已连接的服务，不是你提供的。',
   },
   'zh-Hant': {
-    mail: '傳送到 {to}：這個地址是智慧體在一封郵件中找到的，不是你寫的',
-    page: '傳送到 {to}：這個地址是智慧體在一個網頁上找到的，不是你寫的',
-    service: '傳送到 {to}：這個地址是智慧體在已連接的服務中找到的，不是你寫的',
+    mail: '這個地址來自一封郵件，不是你提供的。',
+    page: '這個地址來自一個網頁，不是你提供的。',
+    file: '這個地址來自一個檔案，不是你提供的。',
+    service: '這個地址來自已連接的服務，不是你提供的。',
   },
 }
 
-/** The card's button says "once", and once is enough for this address. */
-const ENOUGH: Record<SupportedLanguage, string> = {
-  en: 'Approving it once is enough.',
-  'pt-BR': 'Basta aprovar uma vez.',
-  'pt-PT': 'Basta aprovar uma vez.',
-  es: 'Basta con aprobarla una vez.',
-  'es-AR': 'Alcanza con aprobarla una vez.',
-  fr: 'Il suffit de l’approuver une fois.',
-  it: 'Basta approvarlo una volta.',
-  de: 'Einmal genehmigen genügt.',
-  pl: 'Wystarczy zatwierdzić raz.',
-  ru: 'Достаточно одобрить один раз.',
-  uk: 'Достатньо схвалити один раз.',
-  hi: 'एक बार मंज़ूरी देना काफ़ी है।',
-  bn: 'একবার অনুমোদন করাই যথেষ্ট।',
-  ur: 'ایک بار منظوری دینا کافی ہے۔',
-  gn: 'Peteĩ jey remoneĩramo oĩma.',
-  id: 'Cukup setujui sekali.',
-  ja: '承認は一度だけで済みます。',
-  ko: '한 번만 승인하면 됩니다.',
-  th: 'อนุมัติเพียงครั้งเดียวก็พอ',
-  'zh-Hans': '批准一次即可。',
-  'zh-Hant': '核准一次即可。',
+const AFTER: Record<SupportedLanguage, string> = {
+  en: 'If you approve, the Agent will not ask about it again.',
+  'pt-BR': 'Se aprovar, o Agente não pergunta de novo sobre ele.',
+  'pt-PT': 'Se aprovar, o Agente não volta a perguntar sobre ele.',
+  es: 'Si la apruebas, el Agente no volverá a preguntar por ella.',
+  'es-AR': 'Si la aprobás, el Agente no vuelve a preguntar por ella.',
+  fr: 'Si vous approuvez, l’Agent ne posera plus la question pour elle.',
+  it: 'Se approvi, l’Agente non lo chiederà più per questo indirizzo.',
+  de: 'Wenn du zustimmst, fragt der Agent bei ihr nicht mehr nach.',
+  pl: 'Jeśli zatwierdzisz, Agent nie zapyta o niego ponownie.',
+  ru: 'Если вы одобрите, Агент больше не будет о нём спрашивать.',
+  uk: 'Якщо ви схвалите, Агент більше не питатиме про неї.',
+  hi: 'मंज़ूरी देने पर एजेंट इसके बारे में दोबारा नहीं पूछेगा।',
+  bn: 'অনুমোদন দিলে এজেন্ট এটি নিয়ে আর জিজ্ঞাসা করবে না।',
+  ur: 'منظوری دینے پر ایجنٹ اس کے بارے میں دوبارہ نہیں پوچھے گا۔',
+  gn: 'Remoneĩramo, Agente noporanduvéima hese.',
+  id: 'Jika disetujui, Agen tidak akan menanyakannya lagi.',
+  ja: '承認すると、エージェントはこの宛先について再び確認しません。',
+  ko: '승인하면 에이전트가 이 주소에 대해 다시 묻지 않습니다.',
+  th: 'หากอนุมัติ เอเจนต์จะไม่ถามเรื่องที่อยู่นี้อีก',
+  'zh-Hans': '批准后，智能体不会再就此地址询问。',
+  'zh-Hant': '核准後，智慧體不會再就此地址詢問。',
 }
 
-export function cardLine(language: SupportedLanguage, from: ReadFrom, to: string): string {
-  const line = LINES[language][from].replace('{to}', () => to)
-
-  return `${line}${/^(?:ja|zh)/u.test(language) ? '。' : '. '}${ENOUGH[language]}`
-}
+export const cardLine = (
+  language: SupportedLanguage,
+  handing: Handing,
+  from: ReadFrom,
+  to: string,
+): string =>
+  [ASK[language][handing].replace('{to}', () => to), CAME[language][from], AFTER[language]].join(
+    /^(?:ja|zh)/u.test(language) ? '' : ' ',
+  )

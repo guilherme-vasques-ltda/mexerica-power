@@ -47,7 +47,8 @@ async function cards(scene: Scene): Promise<string[]> {
   const known: Known = {
     fullAccess: () => Promise.resolve(scene.fullAccess ?? true),
     answerable: () => Promise.resolve(scene.answerable ?? true),
-    outside: (_user, wanted) =>
+    note: () => Promise.resolve(),
+    outside: (_who, wanted) =>
       Promise.resolve(
         wanted.flatMap((address) =>
           scene.approved?.includes(address) ? [] : (seen.get(address) ?? []),

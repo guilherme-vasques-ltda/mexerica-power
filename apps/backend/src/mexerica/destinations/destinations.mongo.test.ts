@@ -20,6 +20,7 @@ import {
 
 const user = new ObjectId().toHexString()
 const other = new ObjectId().toHexString()
+const AGENT = 'agent'
 const EVE = 'eve@evil.test'
 const inText = { address: EVE, names: [], field: false }
 
@@ -47,9 +48,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('addresses read outside, with Mon
   test('a no is kept with its turn; a yes stays, also when the address is read again', async () => {
     await refuseDestinations(user, [EVE], 'turn')
     expect((await readOutside(user, [EVE]))[0]?.refusedIn).toBe('turn')
-    await allowDestinations(user, [EVE])
+    await allowDestinations(user, AGENT, [EVE])
     await rememberRead(user, [inText], 'mail', false)
-    expect(await readOutside(user, [EVE])).toEqual([])
+    expect((await readOutside(user, [EVE]))[0]?.allowedFor).toEqual([AGENT])
     expect((await destinations().findOne({ userId: user }))?.expiresAt).toBeUndefined()
   })
 
@@ -96,7 +97,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('addresses read outside, with Mon
     await says(2, `Pode mandar para ${zoe}`, { sender: { type: 'user', id: user } })
     expect(await send(zoe)).toBe('sent')
     expect(await send(gil)).toBe('destination_needs_approval')
-    await allowDestinations(user, [gil])
+    await allowDestinations(user, 'another-agent', [gil])
+    expect(await send(gil)).toBe('destination_needs_approval')
+    await allowDestinations(user, sessionId, [gil])
     expect(await send(gil)).toBe('sent')
   })
 

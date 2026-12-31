@@ -188,6 +188,19 @@ export function sendsOut(tool: string): boolean {
   return parts.some((word) => SENDS.test(word)) && !parts.slice(0, 3).some((w) => READS.test(w))
 }
 
+export type Handing = 'send' | 'share' | 'pay'
+
+/** What the card says a call does. */
+export function handingOf(tool: string): Handing {
+  const parts = words(tool)
+
+  if (parts.some((word) => /^(?:pay|payment|payout|transfer)$/u.test(word))) return 'pay'
+
+  return parts.some((word) => /^(?:shar(?:e|ing)|permissions?|member)$/u.test(word))
+    ? 'share'
+    : 'send'
+}
+
 /** A reply, or a change to an event its guests are already in. */
 export function continues(tool: string, args: Record<string, unknown>): boolean {
   const parts = words(tool)

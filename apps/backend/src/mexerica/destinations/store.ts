@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
 
-import type { FoundAddress } from './addresses'
+import type { FoundAddress, Handing } from './addresses'
 
-export type ReadFrom = 'mail' | 'page' | 'service'
+export type ReadFrom = 'mail' | 'page' | 'file' | 'service'
 export type DestinationDoc = {
   _id: string
   userId: string
@@ -17,7 +17,10 @@ export type DestinationDoc = {
   field?: true
   /** It came from the person's own contacts. */
   contact?: true
-  allowedAt?: Date
+  /** The Agents its owner approved it for, by the conversation each one is. */
+  allowedFor?: string[]
+  /** What the call that waits would do with it. */
+  handing?: Handing
   /** The turn in which the person said no. */
   refusedIn?: string
   expiresAt?: Date
@@ -69,7 +72,7 @@ export async function rememberRead(
               ...(field && contact ? { contact: true } : {}),
               expiresAt: {
                 $cond: [
-                  { $gt: ['$allowedAt', null] },
+                  { $gt: ['$allowedFor', null] },
                   '$$REMOVE',
                   new Date(now.getTime() + KEPT_MS),
                 ],
@@ -84,11 +87,11 @@ export async function rememberRead(
   )
 }
 
-/** What is known of each address that was read outside and not approved. */
+/** What is known of each address that was read outside. */
 export async function readOutside(userId: string, addresses: string[]) {
   const byId = new Map(addresses.map((address) => [idOf(userId, address), address]))
   const rows = await destinations()
-    .find({ _id: { $in: [...byId.keys()] }, allowedAt: { $exists: false } })
+    .find({ _id: { $in: [...byId.keys()] } })
     .toArray()
 
   return rows.flatMap((row) => {
@@ -100,10 +103,17 @@ export async function readOutside(userId: string, addresses: string[]) {
 
 export type OutsideAddress = Awaited<ReturnType<typeof readOutside>>[number]
 
-export async function allowDestinations(userId: string, addresses: string[]) {
+export async function allowDestinations(userId: string, agentId: string, addresses: string[]) {
   await destinations().updateMany(
     { _id: { $in: addresses.map((address) => idOf(userId, address)) } },
-    { $set: { allowedAt: new Date() }, $unset: { expiresAt: '', refusedIn: '' } },
+    { $addToSet: { allowedFor: agentId }, $unset: { expiresAt: '', refusedIn: '' } },
+  )
+}
+
+export async function noteHanding(userId: string, addresses: string[], handing: Handing) {
+  await destinations().updateMany(
+    { _id: { $in: addresses.map((address) => idOf(userId, address)) } },
+    { $set: { handing } },
   )
 }
 

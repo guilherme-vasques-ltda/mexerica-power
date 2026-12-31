@@ -6,6 +6,7 @@ import {
   calledByName,
   continues,
   destinationsOf,
+  handingOf,
   mimeRecipients,
   sendsOut,
 } from './addresses'
@@ -91,6 +92,11 @@ test('which tools send, share, invite or pay', () => {
     'calendar_delete_event',
   ])
     expect([tool, sendsOut(tool)]).toEqual([tool, false])
+  expect(
+    ['GMAIL_SEND_EMAIL', 'GOOGLEDRIVE_ADD_FILE_SHARING_PREFERENCE', 'STRIPE_CREATE_PAYOUT'].map(
+      handingOf,
+    ),
+  ).toEqual(['send', 'share', 'pay'])
   expect(continues('GMAIL_REPLY_TO_THREAD', {})).toBe(true)
   expect(continues('GMAIL_SEND_EMAIL', { thread_id: 't' })).toBe(true)
   expect(continues('GOOGLECALENDAR_PATCH_EVENT', {})).toBe(true)

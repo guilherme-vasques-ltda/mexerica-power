@@ -9,8 +9,8 @@ import { accountLanguage } from '@/mexerica/push-copy'
 
 import { addressesInText, sendsOut } from './addresses'
 import { cardLine } from './copy'
-import { waitingDestinations } from './guard'
-import { allowDestinations, readOutside, refuseDestinations } from './store'
+import { agentOf, outsideFor, waitingDestinations } from './guard'
+import { allowDestinations, refuseDestinations } from './store'
 
 import type {
   PreviewToolContext,
@@ -30,7 +30,8 @@ const UNANSWERED =
   'Nobody answered the approval in time, so nothing was sent. Tell the person what is waiting, and do not ask again in this turn.'
 
 export type AskDeps = {
-  outside: typeof readOutside
+  agent: typeof agentOf
+  outside: typeof outsideFor
   waiting: typeof waitingDestinations
   allow: typeof allowDestinations
   refuse: typeof refuseDestinations
@@ -38,7 +39,8 @@ export type AskDeps = {
   language: typeof accountLanguage
 }
 const defaults: AskDeps = {
-  outside: readOutside,
+  agent: agentOf,
+  outside: outsideFor,
   waiting: waitingDestinations,
   allow: allowDestinations,
   refuse: refuseDestinations,
@@ -63,14 +65,19 @@ async function ask(
   const addresses = waiting.map((one) => one.address)
   const outcome = await deps.card(ctx, {
     toolName: CONFIRM_TOOL,
-    line: cardLine(await deps.language(owner), first.from, addresses.join(', ')),
+    line: cardLine(
+      await deps.language(owner),
+      first.handing ?? 'send',
+      first.from,
+      addresses.join(', '),
+    ),
     phoneLine: addresses.join(', '),
     deviceId: 'destination',
     access: 'command',
   })
 
   if (outcome === 'approved') {
-    await deps.allow(owner, addresses)
+    await deps.allow(owner, await deps.agent(ctx.sessionId), addresses)
 
     return undefined
   }
@@ -109,7 +116,7 @@ export function destinationToolModule(deps: AskDeps = defaults): PreviewToolModu
         if (!parsed.success) return toolError('Pass the addresses the refused call named.')
         const owner = ctx.conversationOwnerUserId ?? ctx.userId
         const waiting = await deps.outside(
-          owner,
+          { sessionId: ctx.sessionId, userId: owner, teamId: ctx.teamId },
           addressesInText(parsed.data.addresses.join('\n')).slice(0, MAX_ADDRESSES),
         )
         const refused = await ask(ctx, waiting, deps)
