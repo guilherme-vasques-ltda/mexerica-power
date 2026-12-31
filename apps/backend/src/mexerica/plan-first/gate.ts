@@ -23,6 +23,10 @@ export function planFirstGate(locked = inPlanFirst): MiddlewareHandler {
   }
 }
 
+/** A read that hands no key out. */
+export const planReads = (method: string, path: string): boolean =>
+  (method === 'GET' || method === 'HEAD') && !/\/(?:token|credentials)$/u.test(path)
+
 export async function assertPlanAllows(
   sessionId: string,
   reads: boolean,

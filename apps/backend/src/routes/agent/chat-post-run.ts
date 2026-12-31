@@ -9,7 +9,7 @@ import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
 import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
 import { clearMemberLifecycleOnMessage } from '@/mexerica/conversation-lifecycle/store'
-import { startPlanFirst } from '@/mexerica/plan-first/stages'
+import { planNotHeld, startPlanFirst } from '@/mexerica/plan-first/stages'
 import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
 import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
@@ -222,7 +222,7 @@ export function launchAcceptedChatTurn(args: {
           },
           { $set: { workspace: { kind: 'folder', path: body.workspace.path, runtimeId } } },
         )
-      }
+      } else if (body.planFirst) throw planNotHeld()
       await placeNewTask(body, { sessionId, teamId, userId: run.userId, actor: chatCtx.userId })
       const outcome = await chatTurnOrReaction({
         run,

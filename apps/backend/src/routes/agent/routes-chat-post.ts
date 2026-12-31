@@ -91,6 +91,9 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
+
+  // A reconnection only reads the turn that is already running, which holds its own lock.
+  if (body.resume) delete body.planFirst
   const planned = body.planFirst !== undefined
 
   if (planned && !(fromSignedInApp(c) && teamId && isFirstTurn(body, conversationForResume)))

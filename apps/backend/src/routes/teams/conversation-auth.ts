@@ -12,7 +12,7 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
 import { requireAuth } from '@/middleware/auth'
-import { assertPlanAllows } from '@/mexerica/plan-first/gate'
+import { assertPlanAllows, planReads } from '@/mexerica/plan-first/gate'
 import { agentSessions } from '@/routes/agent-sessions'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
@@ -155,7 +155,7 @@ export const dispatchConversationTeamApi: MiddlewareHandler<{
     throw new AppError(403, 'conversation_api_forbidden', 'This token is limited to credentials')
   }
   if (route === 'canonical') {
-    await assertPlanAllows(agent.sessionId, c.req.method === 'GET' || c.req.method === 'HEAD')
+    await assertPlanAllows(agent.sessionId, planReads(c.req.method, suffix))
 
     return next()
   }

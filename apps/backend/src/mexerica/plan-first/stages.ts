@@ -13,6 +13,9 @@ import type { AgentConversation } from '@/lib/agent/db'
 
 type Owned = { sessionId: string; teamId: string; userId: string }
 
+export const planNotHeld = () =>
+  new AppError(409, 'plan_first_unavailable', 'This request could not be held. Nothing ran.')
+
 /** Set with the task's folder, before its first session exists. Refused, nothing starts. */
 export async function startPlanFirst(
   owned: Owned,
@@ -35,21 +38,24 @@ export async function startPlanFirst(
     'workspace.path': folders.copy,
   })
 
-  if (!already)
-    throw new AppError(
-      409,
-      'plan_first_unavailable',
-      'This request could not be held. Nothing ran.',
-    )
+  if (!already) throw planNotHeld()
 }
 
-/** Anything the person says before approving asks for another plan. */
-export async function askPlanAgain(sessionId: string): Promise<void> {
-  if (!(await planFirstOf(sessionId))) return
-  await agentConversations().updateOne(
-    { sessionId, 'mexericaPlanFirst.stage': { $in: ['waiting', 'abandoned'] } },
+/**
+ * Any turn that starts while a plan waits may write another one, so the version goes up and an
+ * approval of the plan already read is refused. Only a person's message reopens an abandoned one.
+ */
+export async function askPlanAgain(sessionId: string, byPerson: boolean): Promise<boolean> {
+  if (!(await planFirstOf(sessionId))) return false
+  const { modifiedCount } = await agentConversations().updateOne(
+    {
+      sessionId,
+      'mexericaPlanFirst.stage': { $in: byPerson ? ['waiting', 'abandoned'] : ['waiting'] },
+    },
     { $set: { 'mexericaPlanFirst.stage': 'planning' }, $inc: { 'mexericaPlanFirst.version': 1 } },
   )
+
+  return modifiedCount > 0
 }
 
 /** An answer to approve: not silence, nor the one-line failure the runtime writes in its place. */

@@ -1,7 +1,10 @@
 // A request whose plan waits for the person's approval runs in Codex's read-only sandbox, with no
 // network, whatever mode the runtime starts in or the session asks for later, and never asks to leave
-// the sandbox. A tool of a connector still asks, and the server answers: only reading ones run. The MCP servers and connected apps of the account are left out: only the servers the
-// session names stay.
+// the sandbox. A tool of a connector still asks, and the server answers: only reading ones run. The
+// MCP servers and connected apps of the account are left out: only the servers the session names stay.
+// A command that Codex's own rules allow (a `.rules` file of the account or of the project) would run
+// outside the sandbox; Codex keeps every command inside while a file may not be read, so the sign-in
+// file is closed.
 export const mexericaPlanFirst = (meta) =>
   meta?.['ai.nuphos/codex']?.env?.MEXERICA_PLAN_FIRST === '1'
 
@@ -15,12 +18,23 @@ const ASK_FOR_CONNECTORS_ONLY = JSON.stringify({
   },
 })
 
+const PLAN_PROFILE = 'mexerica-plan'
+
 export function mexericaPlanConfig(meta, config, accountServers) {
   if (!mexericaPlanFirst(meta)) return config
   const named = config.mcp_servers ?? {}
 
   return {
     ...config,
+    default_permissions: PLAN_PROFILE,
+    permissions: {
+      [PLAN_PROFILE]: {
+        filesystem: {
+          ':root': 'read',
+          [`${process.env.CODEX_HOME ?? '~/.codex'}/auth.json`]: 'deny',
+        },
+      },
+    },
     features: { ...config.features, apps: false, plugins: false, hooks: false },
     mcp_servers: {
       ...Object.fromEntries(

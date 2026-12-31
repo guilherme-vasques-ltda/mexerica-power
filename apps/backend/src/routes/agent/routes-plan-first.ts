@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { agentConversations } from '@/lib/agent/db'
+import { hasPendingUserMessages } from '@/lib/agent/pending-messages'
 import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { abandonPlan, approvePlan } from '@/mexerica/plan-first/stages'
@@ -54,6 +55,9 @@ agent.post('/conversations/:sessionId/mexerica-plan-first', async (c) => {
 
   if (!release) throw new AppError(409, 'plan_first_busy', 'The Agent is still working on the plan')
   try {
+    // What waits in the queue is read with the plan still closed, and may change it.
+    if (decision === 'approve' && (await hasPendingUserMessages(userId, sessionId)))
+      throw new AppError(409, 'plan_first_busy', 'A message is still waiting for the Agent')
     if (decision === 'approve') await approvePlan(conversation, version)
     else await abandonPlan({ sessionId, teamId, userId }, version)
   } finally {

@@ -87,7 +87,7 @@ describe.skipIf(!uri)('the stages of a plan', () => {
 
   test('an approval of the plan before the change does not open the new one', async () => {
     await planReady(sessionId)
-    await askPlanAgain(sessionId)
+    await askPlanAgain(sessionId, false)
     await planReady(sessionId)
     await expect(approvePlan((await read()) as never, 1)).rejects.toEqual(
       code('plan_first_changed'),
@@ -102,7 +102,8 @@ describe.skipIf(!uri)('the stages of a plan', () => {
     await expect(approvePlan((await read()) as never, 1)).rejects.toEqual(
       code('plan_first_changed'),
     )
-    await askPlanAgain(sessionId)
+    expect(await askPlanAgain(sessionId, false)).toBe(false)
+    expect(await askPlanAgain(sessionId, true)).toBe(true)
     expect((await read()).mexericaPlanFirst).toMatchObject({ stage: 'planning', version: 2 })
   })
 

@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 
 import { AppError, errorHandler } from '@/lib/errors'
 
-import { assertPlanAllows, planFirstGate } from './gate'
+import { assertPlanAllows, planFirstGate, planReads } from './gate'
 
 const SERVER = '64b1f5c2e4b0a1d2c3e4f5a6'
 
@@ -53,5 +53,16 @@ describe('the requests of an Agent whose plan waits', () => {
     await assertPlanAllows('s1', true, locked)
     await expect(assertPlanAllows('s1', false, locked)).rejects.toBeInstanceOf(AppError)
     await assertPlanAllows('s1', false, () => Promise.resolve(false))
+  })
+
+  test('a read that hands a key out does not count as one', () => {
+    expect(planReads('GET', '/personal-credentials')).toBe(true)
+    expect(planReads('POST', '/personal-credentials')).toBe(false)
+    for (const path of [
+      '/personal-credentials/a/token',
+      '/github-installations/1/token',
+      '/notion-integrations/a/credentials',
+    ])
+      expect(planReads('GET', path)).toBe(false)
   })
 })

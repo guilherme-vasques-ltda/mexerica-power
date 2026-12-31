@@ -136,7 +136,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
 
-  if (startedByPerson(args)) await askPlanAgain(sessionId)
+  const planReopened = !compact && (await askPlanAgain(sessionId, args.humanTurn === true))
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
   // Mexerica (MEP-2052): the run's own, so its record, session and lease all name the same turn.
@@ -707,7 +707,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await prepared.openPromptSuggestion()
   const [input] = turnInputMessages(args.messages)
 
-  if (completed.stopReason === 'end_turn' && isPlan(acc.text)) await planReady(sessionId)
+  // Work that woke the Agent and left it silent changed nothing: the plan already read still stands.
+  const planStands = planReopened && args.humanTurn !== true && isEmptyTurnText(acc.text)
+
+  if (completed.stopReason === 'end_turn' && (planStands || isPlan(acc.text)))
+    await planReady(sessionId)
   await nativeReads.settled()
 
   // Mexerica (MEP-1768): read before the turn closes, which is what tells people of it. Someone

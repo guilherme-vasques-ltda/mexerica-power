@@ -57,5 +57,12 @@ test('Codex leaves out the servers of the account', () => {
   )
 
   assert.deepEqual(locked.mcp_servers, { mail: { enabled: false }, bot: { url: 'x' } })
+  // A file nobody may read keeps every command in the sandbox, whatever the rules of Codex allow.
+  const { filesystem } = locked.permissions[locked.default_permissions]
+  assert.equal(filesystem[':root'], 'read')
+  assert.deepEqual(
+    Object.keys(filesystem).filter((path) => filesystem[path] === 'deny'),
+    [`${process.env.CODEX_HOME ?? '~/.codex'}/auth.json`],
+  )
   assert.equal(mexericaPlanConfig({}, config, []), config)
 })

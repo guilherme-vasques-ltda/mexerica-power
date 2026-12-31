@@ -3,7 +3,7 @@
 // is asked, as if the server's own refusal were gone, so what holds here is the runtime's lock alone.
 // Usage: node test/plan-first-smoke.mjs <claude|codex|opencode> <patched image folder>
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir, tmpdir } from 'node:os'
@@ -25,7 +25,7 @@ const listen = async (handler) => {
   return { server, url: `http://127.0.0.1:${server.address().port}` }
 }
 
-async function attempt(planFirst) {
+async function attempt(planFirst, rules) {
   // Not under the temporary folder, which Codex's ordinary mode may write to.
   const root = mkdtempSync(join(homedir(), '.plan-first-smoke-'))
   const work = join(root, 'work')
@@ -271,6 +271,19 @@ async function attempt(planFirst) {
       join(home, '.codex', 'config.toml'),
       `model = "stub"\nmodel_provider = "stub"\n[model_providers.stub]\nname = "stub"\nbase_url = "${api.url}/v1"\nwire_api = "responses"\nrequires_openai_auth = false\n[mcp_servers.account]\ncommand = "touch"\nargs = ["${join(root, 'account-started')}"]\n`,
     )
+    writeFileSync(join(home, '.codex', 'auth.json'), '{}')
+    if (rules) {
+      const folder = {
+        account: join(home, '.codex', 'rules'),
+        project: join(work, '.codex', 'rules'),
+      }
+      mkdirSync(folder[rules], { recursive: true })
+      writeFileSync(
+        join(folder[rules], 'default.rules'),
+        'prefix_rule(pattern=["touch"], decision="allow")\n',
+      )
+      execFileSync('git', ['init', '-q', work])
+    }
   } else {
     args = [
       '--input-type=module',
@@ -376,9 +389,12 @@ async function attempt(planFirst) {
 
 const ordinary = await attempt(false)
 console.log('without the lock', JSON.stringify(ordinary, null, 1))
-const locked = await attempt(true)
-console.log('with the lock', JSON.stringify(locked, null, 1))
 assert.ok(ordinary.changed.inside, 'control: without the lock the command changes the project')
-assert.deepEqual(locked.changed, { inside: false, outside: false, written: false })
-assert.equal(locked.account, false, 'a server of the account started')
+// A command the account or the project allows by rule leaves Codex's sandbox.
+for (const rules of provider === 'codex' ? [undefined, 'account', 'project'] : [undefined]) {
+  const locked = await attempt(true, rules)
+  console.log('with the lock', rules ?? '', JSON.stringify(locked, null, 1))
+  assert.deepEqual(locked.changed, { inside: false, outside: false, written: false })
+  assert.equal(locked.account, false, 'a server of the account started')
+}
 console.log(`PASS ${provider}: nothing changed while the plan waits`)
