@@ -116,9 +116,14 @@ const STAYS: Record<string, string[]> = {
       'file_transfer_groups',
       'mexerica_notebook_entries',
       'mexerica_official_mcp_pending',
+      'mexerica_owed_wakes',
       'mexerica_todoist_pending',
       'team_webhook_deliveries',
     ],
+  'what came from a conversation hides the moment it goes, and leaves with the next update': [
+    'mexerica_project_wiki_versions',
+    'mexerica_project_wikis',
+  ],
   'it is what remembers that the Bot was deleted': ['mexerica_bot_deletions'],
   'it is the receipt of a team brought from another server': ['team_migration_receipts'],
 }

@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">項目</string>
-    <string name="mexerica_vault_entries_new">新增項目</string>
-    <string name="mexerica_vault_entries_search">依標題搜尋</string>
-    <string name="mexerica_vault_entries_all_types">所有類型</string>
-    <string name="mexerica_vault_entries_empty">尚無項目。</string>
     <string name="mexerica_vault_entries_no_match">沒有相符的結果。</string>
     <string name="mexerica_vault_entries_clear">清除篩選</string>
     <string name="mexerica_vault_entries_unavailable">此裝置上無法使用</string>

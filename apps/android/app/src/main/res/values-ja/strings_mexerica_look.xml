@@ -43,7 +43,6 @@
     <string name="mexerica_look_language">言語</string>
     <string name="mexerica_look_voice">音声とマイク</string>
     <string name="mexerica_look_search_settings">設定を検索</string>
-    <string name="mexerica_look_search_items">項目を検索</string>
     <string name="mexerica_look_count_waiting">%1$d 件待機中</string>
     <string name="mexerica_look_move_up">上へ移動</string>
     <string name="mexerica_look_move_down">下へ移動</string>

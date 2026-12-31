@@ -75,3 +75,21 @@ test('no text or translation calls a computer a cloud computer', () => {
 
   assert.deepEqual(found, [])
 })
+
+test('a group chat is called a channel in each language', () => {
+  const keys = [
+    'New Group Chat',
+    'Group chat name',
+    'Could not create the group chat',
+    'Leave chat',
+    'Rename chat',
+  ]
+
+  for (const key of keys) assert.match(englishText(key), /channel/iu)
+  for (const [language, messages] of Object.entries(MESSAGES)) {
+    const word = messages.Channel!.toLocaleLowerCase(language)
+
+    for (const key of keys)
+      assert.ok(messages[key]!.toLocaleLowerCase(language).includes(word), `${language}: ${key}`)
+  }
+})

@@ -20,3 +20,7 @@ export const LazyBotTemplatePicker = lazyView(() =>
 export const LazyNewGroupChatDialog = lazyView(() =>
   import('./NewGroupChatDialog').then((m) => m.NewGroupChatDialog),
 )
+
+export const LazyFindChannel = lazyView(() =>
+  import('../../mexerica/channels/FindChannel').then((m) => m.FindChannel),
+)
