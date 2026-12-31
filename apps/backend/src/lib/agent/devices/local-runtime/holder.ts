@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto'
 /* eslint-disable max-lines -- the file was at the limit; the fix re-checks the current permission when a stream opens */
 
 import { logEvent } from '@/lib/observability'
+import { markMoving } from '@/mexerica/calm-shutdown/moving'
 
 import { reportedAgentsKey } from '../agent-registry'
 
 import { hear } from './bus'
-import { heldTunnels } from './held-tunnels'
+import { TUNNEL_CLOSE_RESTART, heldTunnels } from './held-tunnels'
 import { RUNTIME_PRESENCE_HEARTBEAT_MS, publishAtOnce } from './presence'
 import {
   RUNTIME_ACCESS_REVOKED,
@@ -164,6 +165,7 @@ export async function attachRuntimeTunnel(
   const shut = (code: number, reason: string) => {
     if (ended) return
     logClosed(code, reason, own())
+    if (code === TUNNEL_CLOSE_RESTART) void markMoving(userId, deviceId)
     end()
     connection.close(code, reason)
   }

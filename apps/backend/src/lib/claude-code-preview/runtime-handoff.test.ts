@@ -11,6 +11,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
+import { replicaId } from '@/lib/redis'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
@@ -72,6 +73,7 @@ let onClearHandedOffTurn: (() => Promise<void>) | undefined
 let onConfirmAdoption: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
+const holders = new Map<string, string>()
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
 
@@ -99,7 +101,8 @@ useRedis({
     op({
       hgetall: async () => Object.fromEntries(stored),
       hmget: async () => [activeStream, '0', 'actor'],
-      get: async () => (activeStream || restoredOwner ? 'live-replica' : null),
+      get: async (key: string) =>
+        holders.get(key) ?? (activeStream || restoredOwner ? 'live-replica' : null),
       set: async (key: string, value: string, ...args: unknown[]) => {
         if (args.includes('NX')) {
           if (reservationKeys.has(key)) return null
@@ -715,6 +718,35 @@ test('shutdown hands on a runtime-started turn this replica carries, even mid-tu
 
   expect(await publishRuntimeHandoffs()).toBe(1)
   expect(published()).toEqual(['team:carried'])
+})
+
+test('shutdown hands on an adopted turn that has shown no output yet', async () => {
+  // Two deploys in a row: this replica took the turn from another one and leaves before it speaks.
+  hold('adopted', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:adopted')!, {
+    turnKey: 'turn',
+    handoffAdoptionId: 'adoption-1',
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(JSON.parse(stored.get('team:adopted')!)).toMatchObject({
+    turnKey: 'turn',
+    previousAdoptionId: 'adoption-1',
+  })
+})
+
+test('shutdown hands on a silent turn reattached here, not one another replica took', async () => {
+  // The prompt's connection moved with its computer: the turn it started is still running and
+  // reports to whoever reattached the session last.
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('theirs'), 'another-replica')
+  hold('mine', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  hold('theirs', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
 })
 
 test('shutdown hands on a force-paused turn still running here, and closes its connection', async () => {

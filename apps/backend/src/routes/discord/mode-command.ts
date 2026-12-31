@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import {
   discordAgentThreads,
@@ -93,7 +94,11 @@ export async function handleDiscordModeCommand(
     mode: command,
   })
 
-  return command === 'full-access'
-    ? 'Your turns in this thread now use Full Access.'
-    : 'Your turns in this thread now use Auto Mode.'
+  if (command === 'full-access') return 'Your turns in this thread now use Full Access.'
+
+  // The owner's switch covers every sender, so a member's `auto` only takes back their own.
+  // Said without reading it: a member need not learn what the owner chose.
+  return thread.agentUserId === mapping.nuphosUserId
+    ? 'Your turns in this thread now use Auto Mode.'
+    : 'Your own Full Access is off in this thread. If the conversation owner has Full Access on, your turns still use it.'
 }
