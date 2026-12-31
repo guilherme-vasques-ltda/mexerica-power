@@ -54,6 +54,7 @@ import {
   grokTakesPlugins,
   searchAsks,
 } from './mexerica/search-asks.mjs'
+import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -698,12 +699,16 @@ export function runShim({
     }
 
     env = compatible.env
-    // Mexerica: IA do Mexerica through a loopback relay, only in an image that asks for it.
+    // Mexerica: IA do Mexerica through a loopback relay, only in a runtime that asks for it.
+    const relays =
+      env.MEXERICA_AI_RELAY === '1' &&
+      (provider === 'pi' || (provider === 'opencode' && !compatibleBridge))
+    const mexericaAi = relays ? await import('./mexerica/mexerica-ai.mjs') : undefined
     const ours =
-      provider === 'opencode' && !compatibleBridge && env.MEXERICA_AI_RELAY === '1'
-        ? await (await import('./mexerica/mexerica-ai.mjs')).openCodeMexericaAi(env)
-        : undefined
-    if (ours) env = ours.env
+      provider === 'pi'
+        ? await mexericaAi?.piMexericaAi(env)
+        : await mexericaAi?.openCodeMexericaAi(env)
+    if (ours?.env) env = ours.env
     const closeProviders = () => {
       compatible.close?.()
       ours?.close()
@@ -861,6 +866,12 @@ export function runShim({
     })
   }
   const fromAgent = (message) => {
+    // Mexerica: Pi's approval question as the call it is about, and its tools by their own names.
+    if (provider === 'pi') {
+      message = piApprovalRequest(message)
+      const { update } = message.params ?? {}
+      if (typeof update?.title === 'string') update.title = piToolName(update.title)
+    }
     const sessionId = message.params?.sessionId
     if (sessionId && (warmSession === true || sessionId === warmSession)) return
     if (sessionId) {

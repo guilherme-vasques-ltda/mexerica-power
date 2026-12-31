@@ -151,8 +151,11 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
-    // Mexerica: a cloud computer has no app to relay Mexerica AI, so its OpenCode starts its own.
-    ...(launch.ownsMachine && launch.provider === 'opencode' ? { MEXERICA_AI_RELAY: '1' } : {}),
+    // Mexerica: Pi relays Mexerica AI by itself everywhere; OpenCode only on a cloud computer, which
+    // has no app to do it.
+    ...(launch.provider === 'pi' || (launch.ownsMachine && launch.provider === 'opencode')
+      ? { MEXERICA_AI_RELAY: '1' }
+      : {}),
     // Mexerica: the shim reads the person's own OpenCode rules there, only to deny or ask.
     ...(launch.provider === 'opencode' ? ownerOpenCodeConfig(launch.env) : {}),
     ...shellGuardEnv(launch),

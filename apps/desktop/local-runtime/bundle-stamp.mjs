@@ -64,6 +64,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/opencode-subagents.mjs',
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/pi-approvals.mjs',
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',

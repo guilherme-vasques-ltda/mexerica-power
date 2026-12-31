@@ -46,7 +46,7 @@ import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { tregToolModule } from '@/mexerica/official-mcp/treg/tools'
 import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
-import { holdsGoogle, lockWebTools } from '@/mexerica/chrome-extension/web-lock'
+import { lockWebTools } from '@/mexerica/chrome-extension/web-lock'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
@@ -280,12 +280,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => newsOnlyToolModule(ctx),
   () => Promise.resolve(supportReportToolModule()),
   // Mexerica: with research on the person's own key, the automatic search chain is not offered.
-  (ctx) =>
-    config.mexericaResearch.enabled
-      ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
-      : import('@/mexerica/websearch/tools').then((m) =>
-          m.webSearchToolModule(ctx, { holdsGoogle }),
-        ),
+  (ctx) => import('@/mexerica/bot-packages/routine-web').then((m) => m.webModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.falToolModule(ctx)),
   () => Promise.resolve(savedAnswerToolModule()),
