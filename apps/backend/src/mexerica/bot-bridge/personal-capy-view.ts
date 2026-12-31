@@ -36,12 +36,28 @@ export function captainGone(error: unknown): never {
 export function capyView(key: string, get: typeof readCapy) {
   const secret = /capy_[A-Za-z0-9_-]{43,}/gu
   const filterText = (value: string) => redact(value, key).replace(secret, REMOVED)
+  // By code points, so the cut never splits an emoji.
   const display = (value: string, limit: number) =>
-    filterText(value).replace(/\s+/gu, ' ').trim().slice(0, limit)
+    Array.from(filterText(value).replace(/\s+/gu, ' ').trim()).slice(0, limit).join('')
   const opaque = (value: string) => {
     if (value.includes(key) || value.replace(secret, REMOVED) !== value) throw capyLost()
 
     return value
+  }
+  const attention = ({
+    needsYou,
+    crewNeedsYou,
+    ask,
+  }: Pick<z.infer<typeof captain>, 'needsYou' | 'crewNeedsYou' | 'ask'>) => {
+    const text = display(ask?.text ?? '', 200)
+
+    return {
+      ...(needsYou !== undefined && { needsYou }),
+      ...(crewNeedsYou !== undefined && { crewNeedsYou }),
+      ...((ask?.kind || text) && {
+        ask: { ...(ask?.kind && { kind: ask.kind }), ...(text && { text }) },
+      }),
+    }
   }
   const show = (raw: z.infer<typeof captain>) => ({
     id: opaque(raw.id),
@@ -50,6 +66,7 @@ export function capyView(key: string, get: typeof readCapy) {
     status: raw.status,
     projectId: raw.projectId === null ? null : opaque(raw.projectId),
     ...captainFace(raw.avatar),
+    ...attention(raw),
   })
   const live = (raw: z.infer<typeof thread>) => !raw.archived && raw.status !== 'archived'
   /** One Captain the key still reaches; a missing or archived one is nothing. */
@@ -66,5 +83,5 @@ export function capyView(key: string, get: typeof readCapy) {
     }
   }
 
-  return { secret, filterText, display, opaque, show, live, readCaptain }
+  return { secret, filterText, display, opaque, show, live, readCaptain, attention }
 }

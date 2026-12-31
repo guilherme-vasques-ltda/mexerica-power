@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">পাসওয়ার্ড</string>
+    <string name="mexerica_vault_keys">অ্যাক্সেস কী</string>
+    <string name="mexerica_vault_documents">নথিপত্র</string>
+    <string name="mexerica_vault_personal">ব্যক্তিগত তথ্য</string>
+    <string name="mexerica_vault_notes">নোট</string>
+    <string name="mexerica_vault_passwords_hint">কোনো ওয়েবসাইট, অ্যাপ বা ডিভাইসের জন্য</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub ও অন্যান্য পরিষেবা</string>
+    <string name="mexerica_vault_documents_hint">PDF বা ছবি, মেয়াদ শেষের তারিখসহ</string>
+    <string name="mexerica_vault_personal_hint">নাম, ঠিকানা ও ফোন</string>
+    <string name="mexerica_vault_notes_hint">যেকোনো ব্যক্তিগত লেখা</string>
+    <string name="mexerica_vault_all">সব</string>
+    <string name="mexerica_vault_add">যোগ করুন</string>
+    <string name="mexerica_vault_search">ভল্টে খুঁজুন</string>
+    <string name="mexerica_vault_choose">আপনি কী সংরক্ষণ করতে চান?</string>
+    <string name="mexerica_vault_app_or_device">অ্যাপ বা ডিভাইস</string>
+    <string name="mexerica_vault_for_agents">আপনার এজেন্টদের জন্য</string>
+    <string name="mexerica_vault_for_programs">প্রোগ্রাম ও টার্মিনালের জন্য</string>
+    <string name="mexerica_vault_used_by_programs">প্রোগ্রাম ব্যবহার করে</string>
+    <string name="mexerica_vault_security">ডিভাইস ও নিরাপত্তা</string>
+    <string name="mexerica_vault_security_waiting">এখানে আপনাকে প্রয়োজন।</string>
+    <string name="mexerica_vault_security_hint">কোন ডিভাইসগুলি আপনার ভল্ট খোলে, এবং এর পাসওয়ার্ড।</string>
+</resources>

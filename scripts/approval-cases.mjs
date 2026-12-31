@@ -98,6 +98,12 @@ export const CHECKS = [
     BUN,
     'src/mexerica/skill-links/update-safety.mongo.test.ts',
   ],
+  [
+    'a report with nobody there goes only to the chat that gave the work',
+    'apps/backend',
+    BUN,
+    'src/mexerica/berga/dispatch-report-approval.mongo.test.ts',
+  ],
 ].map(([what, app, runner, file]) => ({ what, app, runner, file }))
 
 function run({ what, app, runner: [command, ...args], file }) {
