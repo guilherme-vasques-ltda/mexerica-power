@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { keptEntry } from '@/mexerica/kept-deliveries/entry'
+
 import { agentTriggers } from './trigger-db'
 
 import type { AgentTrigger } from './trigger-db'
@@ -19,10 +22,11 @@ export type HeldDeliveryEntry = {
   meta?: HeldDeliveryMeta
 }
 
-export type ClaimedWindow =
+export type FiringPayload =
   | { payload: unknown; coalesced: false; meta?: HeldDeliveryMeta }
   | { payload: unknown; coalesced: true; deliveryIds: string[] }
-  | { waitSeconds: number }
+
+export type ClaimedWindow = FiringPayload | { waitSeconds: number }
 
 export function wrapHeldDelivery(payload: unknown, meta?: HeldDeliveryMeta): HeldDeliveryEntry {
   return {
@@ -53,15 +57,18 @@ export function unwrapHeldDelivery(raw: unknown): { payload: unknown; meta?: Hel
 /**
  * Opens the Trigger's `minIntervalSeconds` window for a fire now, or says how long until it
  * opens. When it opens, everything held while it was closed is taken, in arrival order, and
- * returned with `payload` (the delivery that claimed it, if any) as one payload to fire.
+ * returned with `payload` (the delivery that claimed it, if any) as one payload to fire. With
+ * `fireId`, the same write keeps all of it on the Trigger until it is delivered (MEP-1716).
  */
 export async function claimWindow(
   trigger: AgentTrigger,
   payload?: unknown,
   meta?: HeldDeliveryMeta,
+  fireId?: string,
 ): Promise<ClaimedWindow> {
   const cooldownSeconds = trigger.minIntervalSeconds ?? 0
   const now = new Date()
+  const own = payload === undefined ? [] : [wrapHeldDelivery(payload, meta)]
   const claimed = await agentTriggers().findOneAndUpdate(
     {
       _id: trigger._id,
@@ -70,7 +77,29 @@ export async function claimWindow(
         { lastRunAt: { $lte: new Date(now.getTime() - cooldownSeconds * 1000) } },
       ],
     },
-    { $set: { lastRunAt: now }, $unset: { heldDeliveries: '' } },
+    fireId
+      ? [
+          {
+            $set: {
+              lastRunAt: now,
+              keptDeliveries: {
+                $concatArrays: [
+                  { $ifNull: ['$keptDeliveries', []] },
+                  [
+                    {
+                      ...keptEntry(fireId, now),
+                      deliveries: {
+                        $concatArrays: [{ $ifNull: ['$heldDeliveries', []] }, { $literal: own }],
+                      },
+                    },
+                  ],
+                ],
+              },
+            },
+          },
+          { $unset: 'heldDeliveries' },
+        ]
+      : { $set: { lastRunAt: now }, $unset: { heldDeliveries: '' } },
     { returnDocument: 'before' },
   )
 
@@ -80,11 +109,11 @@ export async function claimWindow(
     return { waitSeconds: Math.max(1, Math.ceil(cooldownSeconds - elapsed)) }
   }
 
-  const deliveries = [
-    ...(claimed.heldDeliveries ?? []),
-    ...(payload === undefined ? [] : [wrapHeldDelivery(payload, meta)]),
-  ]
+  return combineDeliveries([...(claimed.heldDeliveries ?? []), ...own])
+}
 
+/** Several deliveries fire as one payload; one alone fires as it came. */
+export function combineDeliveries(deliveries: unknown[]): FiringPayload {
   if (deliveries.length <= 1) {
     const only = unwrapHeldDelivery(deliveries[0])
 
