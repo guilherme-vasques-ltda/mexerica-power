@@ -142,6 +142,17 @@ export const listInstructionVersions = (sessionId: string, userId: string) =>
     .sort({ revision: -1 })
     .toArray() as Promise<Omit<InstructionVersionDoc, 'instructions'>[]>
 
+/** The newest version before `revision` whose text is not `text`. */
+export const previousInstructionVersion = (
+  sessionId: string,
+  userId: string,
+  { revision, instructions }: Pick<InstructionVersionDoc, 'revision' | 'instructions'>,
+) =>
+  instructionVersions().findOne(
+    { sessionId, userId, revision: { $lt: revision }, instructions: { $ne: instructions } },
+    { sort: { revision: -1 } },
+  )
+
 export const getInstructionVersion = (sessionId: string, userId: string, revision: number) =>
   instructionVersions().findOne({ sessionId, userId, revision })
 

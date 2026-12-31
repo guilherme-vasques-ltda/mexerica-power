@@ -45,6 +45,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_automation_permissions: 'sessionId',
   mexerica_routine_notices: 'sessionId',
   mexerica_bot_interviews: 'sessionId',
+  mexerica_bot_comparisons: 'sessionId',
   mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
