@@ -23,7 +23,7 @@ import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-r
 
 import { chromeStepRefusal, markChromeRead, mayReadChrome } from './model-lock'
 import { startRuntime } from './model-lock.fixture'
-import { REFUSED_WEB } from './web-lock'
+import { REFUSED_FREE_SEARCH, REFUSED_WEB, markGoogleRead, webRefusal } from './web-lock'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
@@ -348,6 +348,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await call()).not.toContain(REFUSED_WEB)
       await markChromeRead(chat)
       expect(await call()).toContain(REFUSED_WEB)
+    })
+
+    test('content from Google keeps off only the free searches the AIs bring', async () => {
+      await markGoogleRead(chat, 'notion')
+      expect(await webRefusal(chat, true)).toBeNull()
+      await markGoogleRead(chat, 'gmail')
+      expect(await webRefusal(chat, true)).toBe(REFUSED_FREE_SEARCH)
+      expect(await webRefusal(chat)).toBeNull()
+
+      await on('opencode', OPENCODE_OWN)
+      for (const call of [SEARCH, HELPER]) {
+        expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
+      expect(await asked(page('https://a.example/'))).toEqual({ answer: 'once', cards: 1 })
+      // No AI is refused for it, also where the app is from before it asked.
+      for (const provider of ['opencode', 'hermes', 'grok', 'minimax'] as const) {
+        state.model = 'anthropic/claude-opus-5-6'
+        await on(provider)
+        await send(provider)
+      }
+      expect(prompted).toHaveLength(4)
     })
 
     test('the hook of Claude Code stops a page, whatever the site, only with the mark', async () => {
