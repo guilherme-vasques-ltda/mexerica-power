@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 440] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 450] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
+import { createNameSteps } from './step-name.ts'
 import { createStepPlace, opens } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck } from './step-retry.ts'
@@ -58,6 +59,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
+  const names = createNameSteps((grant) => deps.nameField(grant))
   const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
@@ -99,6 +101,7 @@ export function createStepWork(deps: Deps) {
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
       const bind = () => place.of(index, true)
+      const kept = await names.take(current.steps, index, current.grant, signal)
       const desktop = await bindDesktopShortcut(current.steps, index, bind, look)
       const step = shortcutAt(current.steps[index]!, bind)
       const began = performance.now()
@@ -122,6 +125,8 @@ export function createStepWork(deps: Deps) {
 
         return 'failed'
       }
+
+      if (!kept) return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
@@ -212,7 +217,9 @@ export function createStepWork(deps: Deps) {
         const { outcome, sent, savedOnDesktop } = await run(step)
 
         if (sent) attempted.add(step, target)
-        if (sent && !step.ends) {
+        if (sent) names.sent(step, target?.window.bundleId)
+        // A name is not a draft: nothing of it waits to be sent.
+        if (sent && !step.ends && !step.name) {
           place.written(step, outcome.ok)
           drafts = afterStep(drafts, step)
         }
