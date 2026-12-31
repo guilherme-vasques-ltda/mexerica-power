@@ -7,12 +7,13 @@ export function contentDisposition(fileName: string): string {
   return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`
 }
 
-const CONTENT_TYPE = /^[\w.+-]+\/[\w.+-]+(?:;[\x20-\x7e]*)?$/
+const CONTENT_TYPE = /^([\w.+-]+\/[\w.+-]+)\s*(?:;|$)/
 
 /**
  * The type a file is served with: the one on its record, never the one its upload was sent with.
- * Clients decide by the record how to show a file, so the two have to agree.
+ * Clients decide by the record how to show a file, so the two have to agree. Without parameters: a
+ * browser reads `image/png;x, image/svg+xml` as two headers and draws the last one.
  */
 export function servedContentType(recorded: string | null): string {
-  return recorded && CONTENT_TYPE.test(recorded) ? recorded : 'application/octet-stream'
+  return CONTENT_TYPE.exec(recorded ?? '')?.[1] ?? 'application/octet-stream'
 }

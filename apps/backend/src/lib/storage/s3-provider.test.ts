@@ -85,6 +85,10 @@ test('a download is served with the type on the record, not the one it was store
     expect(await served(servedContentType('image/png'))).toBe('image/png')
     expect(await served(servedContentType(null))).toBe('application/octet-stream')
     expect(await served(servedContentType('image/png\r\nx: y'))).toBe('application/octet-stream')
+    expect(await served(servedContentType('image/png;x, image/svg+xml'))).toBe('image/png')
+    expect(await served(servedContentType('image/png, image/svg+xml'))).toBe(
+      'application/octet-stream',
+    )
     expect(await served()).toBeNull()
   } finally {
     config.fileTransfer.s3 = original
