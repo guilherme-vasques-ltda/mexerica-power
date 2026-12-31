@@ -13812,7 +13812,7 @@
   "When one connection runs out, goes offline or fails, the conversation moves to the next one. This order applies to the whole team; changing an AI’s fallback anywhere else changes it here too.": "當一個連線達到上限、離線或失敗時，對話會轉到下一個。此順序適用於整個團隊；在其他地方變更某個 AI 的備用連線，這裡也會跟著改變。",
   "When relevant": "有相關內容時",
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "執行中的電腦達到方案的 vCPU 上限時仍會繼續執行；但在你暫停電腦或升級方案前，無法啟動或繼續超出額度的電腦。",
-  "When something asks for approval, whoever wrote is the one who approves. This works only while you are a team Administrator.": "需要核准時，由傳送訊息的人核准。僅在你是團隊管理員期間有效。",
+  "When something asks for approval, whoever wrote is the one who approves. With Full Access on, nothing asks for approval, not even for teammates. This works only while you are a team Administrator.": "需要核准時，由傳送訊息的人核准。開啟完整存取後，任何操作都不會要求核准，對隊友也是如此。僅在你是團隊管理員期間有效。",
   "When the bot wakes": "智慧體何時喚醒",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "達到上限後，朗讀、用你的金鑰聽寫、語音試聽和新的即時對話會暫停到下個月。智慧體音訊工具和影音轉寫只計入估算，不會暫停。",
   "When the job finishes": "工作完成時",

@@ -13812,7 +13812,7 @@
   "When one connection runs out, goes offline or fails, the conversation moves to the next one. This order applies to the whole team; changing an AI’s fallback anywhere else changes it here too.": "연결이 한도에 도달하거나 오프라인이 되거나 실패하면 대화가 다음 연결로 넘어갑니다. 이 순서는 팀 전체에 적용되며, 다른 곳에서 AI의 대체 연결을 바꾸면 여기도 바뀝니다.",
   "When relevant": "관련이 있을 때",
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "실행 중인 컴퓨터가 요금제의 vCPU 한도에 도달해도 계속 실행되지만, 컴퓨터를 일시 중지하거나 업그레이드하기 전까지는 한도를 넘는 컴퓨터를 시작하거나 재개할 수 없습니다.",
-  "When something asks for approval, whoever wrote is the one who approves. This works only while you are a team Administrator.": "승인이 필요하면 글을 쓴 사람이 승인합니다. 내가 팀 관리자인 동안에만 작동합니다.",
+  "When something asks for approval, whoever wrote is the one who approves. With Full Access on, nothing asks for approval, not even for teammates. This works only while you are a team Administrator.": "승인이 필요하면 글을 쓴 사람이 승인합니다. 전체 권한이 켜져 있으면 팀원에게도 승인을 요청하지 않습니다. 내가 팀 관리자인 동안에만 작동합니다.",
   "When the bot wakes": "에이전트가 깨어나는 시점",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "한도에 도달하면 소리 내어 읽기, 내 키로 하는 받아쓰기, 음성 미리 듣기, 새 실시간 대화가 다음 달까지 멈춥니다. 에이전트용 오디오 도구와 오디오·동영상 텍스트 변환은 예상 비용에만 포함되고 멈추지 않습니다.",
   "When the job finishes": "작업이 끝나면",

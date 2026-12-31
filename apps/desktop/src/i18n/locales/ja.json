@@ -13812,7 +13812,7 @@
   "When one connection runs out, goes offline or fails, the conversation moves to the next one. This order applies to the whole team; changing an AI’s fallback anywhere else changes it here too.": "接続が上限に達したり、オフラインになったり、失敗したりすると、会話は次の接続に移ります。この順番はチーム全体に適用されます。ほかの場所で AI の代替先を変えると、ここも変わります。",
   "When relevant": "関連する場合",
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "実行中のコンピュータがプランの vCPU に達しても、実行中のものはそのまま動作します。コンピュータを一時停止するかアップグレードするまで、収まらないコンピュータの起動・再開はできません。",
-  "When something asks for approval, whoever wrote is the one who approves. This works only while you are a team Administrator.": "承認が必要なときは、書き込んだ人が承認します。あなたがチームの管理者である間だけ有効です。",
+  "When something asks for approval, whoever wrote is the one who approves. With Full Access on, nothing asks for approval, not even for teammates. This works only while you are a team Administrator.": "承認が必要なときは、書き込んだ人が承認します。フルアクセスがオンのときは、チームメイトの場合も含めて、承認は求められません。あなたがチームの管理者である間だけ有効です。",
   "When the bot wakes": "エージェントが起動するタイミング",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "上限に達すると、読み上げ、あなたのキーでの音声入力、音声のプレビュー、新しいライブ会話は来月まで止まります。エージェント向けオーディオツールと音声・動画の文字起こしは見積もりに数えるだけで、止まりません。",
   "When the job finishes": "作業が完了したとき",

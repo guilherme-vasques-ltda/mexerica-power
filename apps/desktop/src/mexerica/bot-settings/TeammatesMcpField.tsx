@@ -24,7 +24,7 @@ export function TeammatesMcpField({
           'In the conversations of this Agent that you share, teammates can see and change what is in the MCP servers you chose for it, even without being Administrators.',
         )}{' '}
         {t(
-          'When something asks for approval, whoever wrote is the one who approves. This works only while you are a team Administrator.',
+          'When something asks for approval, whoever wrote is the one who approves. With Full Access on, nothing asks for approval, not even for teammates. This works only while you are a team Administrator.',
         )}
       </p>
     </div>
