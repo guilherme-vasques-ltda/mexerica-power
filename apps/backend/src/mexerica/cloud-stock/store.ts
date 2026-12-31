@@ -74,6 +74,8 @@ export type StockOrder = {
   deliveryPaused?: boolean
   /** Why this reserved unit is still waiting after its purchase was confirmed. */
   linkIssue?: string
+  /** When the current machine-unavailable episode began. */
+  machineUnavailableAt?: Date
   /** The device the team sees once linked. */
   deviceId?: string
   createdAt: Date

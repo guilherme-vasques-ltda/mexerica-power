@@ -9,10 +9,11 @@ import { teamOrder } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { receiveSaleEvent } from './events'
-import { advanceCheckout, advancePendingCheckouts } from './reconcile'
+import { advanceCheckout } from './reconcile'
 import { reserveForCheckout } from './reserve'
-import { cloudCheckouts, cloudSaleEvents } from './store'
+import { cloudCheckouts, cloudOperatorNotices, cloudRefundRequests, cloudSaleEvents } from './store'
 import { saleSummaries } from './summary'
+import { advancePendingCheckouts } from './worker'
 
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { AttachIntent, ProviderCheckout, SaleEvent, SalePorts } from './ports'
@@ -82,6 +83,7 @@ async function readyMachine() {
 function saleSide() {
   const attached: AttachIntent[] = []
   const sessions = new Map<string, ProviderCheckout>()
+  const notices: { kind: Parameters<SalePorts['notifyOperator']>[0]; orderId: string | null }[] = []
   const failure = { attach: null as 'before' | 'after' | null, find: false }
   const open = (orderId: string, teamId: string): ProviderCheckout => ({
     checkoutId: `session-${orderId}`,
@@ -130,7 +132,9 @@ function saleSide() {
       return sessions.get(orderId) ?? 'absent'
     },
     refund: async () => 'pending',
-    notifyOperator: async () => undefined,
+    notifyOperator: async (kind, orderId) => {
+      notices.push({ kind, orderId })
+    },
   }
   const change = (orderId: string, next: Partial<ProviderCheckout>) =>
     sessions.set(orderId, { ...sessions.get(orderId)!, ...next })
@@ -158,7 +162,7 @@ function saleSide() {
       },
     })
 
-  return { ports, attached, sessions, failure, change, pay }
+  return { ports, attached, sessions, failure, notices, change, pay }
 }
 
 const reserve = (team: { teamId: string; userId: string }, attemptKey = 'attempt-1') =>
@@ -184,6 +188,8 @@ const clean = () =>
     stockMachines().deleteMany({}),
     stockOrders().deleteMany({}),
     cloudCheckouts().deleteMany({}),
+    cloudOperatorNotices().deleteMany({}),
+    cloudRefundRequests().deleteMany({}),
     cloudSaleEvents().deleteMany({}),
     agentDevices().deleteMany({ 'box.provider': 'stock' }),
   ])
@@ -255,8 +261,21 @@ describe.skipIf(!mongoEnabled)('persistent cloud computer sale', () => {
     expect(await record(order._id)).toMatchObject({
       phase: 'sent',
       review: 'session_unconfirmed',
+      sessionUnconfirmedAt: at(11),
     })
     expect(await held(machineId)).toBe(order._id)
+    expect(sale.notices.filter(({ kind }) => kind === 'needs_person')).toHaveLength(0)
+    await Promise.all([
+      advancePendingCheckouts(sale.ports, at(21)),
+      advancePendingCheckouts(sale.ports, at(21)),
+    ])
+    expect(sale.notices.filter(({ kind }) => kind === 'needs_person')).toHaveLength(0)
+    await Promise.all([
+      advancePendingCheckouts(sale.ports, at(22)),
+      advancePendingCheckouts(sale.ports, at(22)),
+    ])
+    await advanceCheckout(order._id, sale.ports, at(23))
+    expect(sale.notices.filter(({ kind }) => kind === 'needs_person')).toHaveLength(1)
     await advanceCheckout(order._id, sale.ports, at(3))
     expect(sale.attached.map((intent) => intent.idempotencyKey)).toEqual([
       `cloud:attach:${order._id}`,

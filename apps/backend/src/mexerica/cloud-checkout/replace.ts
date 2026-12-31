@@ -3,17 +3,21 @@ import { withTransaction } from '@/lib/db'
 import { eligibleMachines } from '../cloud-stock/machines'
 import { ordersInPurchase, unitOf } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
+import { MACHINE_REPLACEMENT_DELAY_MS } from './timing'
 
 import { cloudCheckouts } from './store'
 
+import type { StockOrder } from '../cloud-stock/store'
+
 class AbortReplacement extends Error {}
 
-async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
-  let moved = false
+async function replaceUnit(purchaseId: string, orderId: string, now: Date, unavailableAt: Date) {
+  let moved: StockOrder | null = null
+  const cutoff = new Date(now.getTime() - MACHINE_REPLACEMENT_DELAY_MS)
 
   try {
     await withTransaction(async (session) => {
-      moved = false
+      moved = null
       const sale = await cloudCheckouts().findOne(
         {
           _id: purchaseId,
@@ -28,7 +32,9 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
           _id: orderId,
           status: 'reserved',
           linkIssue: 'machine_unavailable',
+          machineUnavailableAt: { $eq: unavailableAt, $lte: cutoff },
           refundRequested: { $ne: true },
+          deliveryPaused: { $ne: true },
         },
         { session },
       )
@@ -62,7 +68,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
         },
         {
           $set: { machineId: replacement._id, generation: replacement.generation },
-          $unset: { linkIssue: '' },
+          $unset: { linkIssue: '', machineUnavailableAt: '' },
         },
         { session },
       )
@@ -94,7 +100,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
       )
 
       if (!update.matchedCount) throw new AbortReplacement()
-      moved = true
+      moved = await stockOrders().findOne({ _id: current._id }, { session })
     })
   } catch (error) {
     if (!(error instanceof AbortReplacement)) throw error
@@ -105,11 +111,20 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
 
 export async function replaceUnavailableUnits(purchaseId: string, now: Date) {
   const units = await ordersInPurchase(purchaseId)
-  let moved = 0
+  const moved: StockOrder[] = []
+  const cutoff = now.getTime() - MACHINE_REPLACEMENT_DELAY_MS
 
   for (const unit of units) {
-    if (unit.status === 'reserved' && unit.linkIssue === 'machine_unavailable')
-      moved += Number(await replaceUnit(purchaseId, unit._id, now))
+    if (
+      unit.status === 'reserved' &&
+      unit.linkIssue === 'machine_unavailable' &&
+      unit.machineUnavailableAt &&
+      unit.machineUnavailableAt.getTime() <= cutoff
+    ) {
+      const replacement = await replaceUnit(purchaseId, unit._id, now, unit.machineUnavailableAt)
+
+      if (replacement) moved.push(replacement)
+    }
   }
 
   return moved

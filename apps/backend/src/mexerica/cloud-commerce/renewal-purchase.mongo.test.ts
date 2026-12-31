@@ -810,6 +810,63 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     ).toBe(3)
   })
 
+  test('a moved unit rebinds a renewal after another unit linked since it was saved', async () => {
+    const purchase = await makePurchase(3)
+    const primary = purchase.orders[0]!
+    const late = purchase.orders[2]!
+
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'open' } })
+    await stockOrders().updateOne(
+      { _id: late._id },
+      { $set: { status: 'reserved' }, $unset: { deviceId: '' } },
+    )
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        renewalPorts(purchase.orders, purchase.team.toHexString()),
+        at(0),
+      ),
+    ).toBe(true)
+    expect(
+      (await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal?.allocations,
+    ).toHaveLength(2)
+    await stockOrders().updateOne(
+      { _id: late._id, status: 'reserved' },
+      { $set: { status: 'linked', deviceId: randomUUID(), linkedAt: at(1) } },
+    )
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'linked' } })
+
+    const targetMachineId = randomUUID()
+    const moved = { ...primary, machineId: targetMachineId }
+
+    await stockMachines().updateOne(
+      { _id: primary.machineId, orderId: primary._id },
+      { $set: { blocked: true }, $unset: { orderId: '' } },
+    )
+    await stockMachines().insertOne({
+      _id: targetMachineId,
+      provider: 'synthetic-provider',
+      providerRef: randomUUID(),
+      region: 'eu',
+      generation: primary.generation,
+      verified: true,
+      blocked: false,
+      healthy: true,
+      lastSignalAt: at(1),
+      size: { vcpus: 4, memoryGb: 8, diskGb: 80 },
+      orderId: primary._id,
+      createdAt: at(1),
+    })
+    await stockOrders().updateOne({ _id: primary._id }, { $set: { machineId: targetMachineId } })
+    await withTransaction((session) => rebindRenewal(primary, moved, session))
+
+    const rebound = await cloudCheckouts().findOne({ _id: purchase.purchaseId })
+    const linked = rebound && (await readLinkedSubscription(rebound, 0))
+
+    expect(rebound?.renewal?.allocations).toHaveLength(3)
+    expect(linked?.subscription.allocations).toHaveLength(3)
+  })
+
   test('a relocating unit suspends on its new install after the other units', async () => {
     const purchase = await makePurchase(3)
     const moving = purchase.orders[2]!

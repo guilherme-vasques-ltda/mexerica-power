@@ -207,7 +207,12 @@ export async function linkPaidPurchase(
       if (!healthy) {
         await stockOrders().updateOne(
           { _id: current._id, status: 'reserved' },
-          { $set: { linkIssue: 'machine_unavailable' } },
+          {
+            $set: {
+              linkIssue: 'machine_unavailable',
+              machineUnavailableAt: current.machineUnavailableAt ?? now,
+            },
+          },
           { session },
         )
 
@@ -223,7 +228,7 @@ export async function linkPaidPurchase(
         },
         {
           $set: { status: 'linked', deviceId, linkedAt: now },
-          $unset: { linkIssue: '' },
+          $unset: { linkIssue: '', machineUnavailableAt: '' },
         },
         { session },
       )

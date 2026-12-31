@@ -2,6 +2,7 @@
 // deleted team's order and checkout go; the machine it held stays held, so it is never offered again unchecked.
 import {
   CLOUD_CHECKOUTS,
+  CLOUD_OPERATOR_NOTICES,
   CLOUD_REFUND_REQUESTS,
   CLOUD_SALE_EVENTS,
   cloudCheckouts,
@@ -43,6 +44,14 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     why: 'A requested refund must finish even if its team is deleted',
     keptBecause:
       'Only the order ID, provider references and times remain until the refund and subscription are closed',
+  },
+  {
+    collection: CLOUD_OPERATOR_NOTICES,
+    holds: 'Operator notice events and the last server stock-alert level',
+    exported: false,
+    why: 'These notices belong to the server operator, not to a team',
+    keptBecause:
+      'Order references contain no team or person and preserve notice retries and deduplication',
   },
   {
     collection: CLOUD_SALE_EVENTS,

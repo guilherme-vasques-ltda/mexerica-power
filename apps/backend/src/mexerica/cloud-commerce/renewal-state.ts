@@ -188,13 +188,18 @@ export async function rebindRenewal(
   const originalAllocations = originalUnits
     .map(cloudAllocation)
     .filter((allocation): allocation is NonNullable<typeof allocation> => allocation !== null)
+  const previousAllocations = sale.renewal?.allocations ?? originalAllocations
 
   if (
     !original ||
-    originalAllocations.length !== originalUnits.filter((unit) => unit.status === 'linked').length
+    originalAllocations.length !==
+      originalUnits.filter((unit) => unit.status === 'linked').length ||
+    !previousAllocations.every((allocation) =>
+      originalAllocations.some((current) => isDeepStrictEqual(current, allocation)),
+    )
   )
     throw new Error('The sale does not match its previous allocation')
-  original.allocations = originalAllocations
+  original.allocations = previousAllocations
   if (sale.renewal && sale.renewal.binding !== bindingOf(original))
     throw new Error('The sale does not match its previous allocation')
   const currentPrimary = units.find((unit) => unit._id === primaryId)

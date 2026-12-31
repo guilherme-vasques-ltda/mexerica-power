@@ -46,8 +46,9 @@ function canAskForRefund(found: ProviderCheckout | 'absent', orderId: string, no
 async function closeConfirmedRefund(orderId: string, ports: SalePorts, now: Date) {
   const outcome = await finishRefund(orderId, now)
 
-  if (outcome === 'refunded') await notifyOnce(orderId, 'refunded', ports)
-  if (outcome === 'partial_delivery') await notifyOnce(orderId, 'needs_person', ports)
+  if (outcome === 'refunded') await notifyOnce(orderId, 'refunded', ports, undefined, now)
+  if (outcome === 'partial_delivery')
+    await notifyOnce(orderId, 'needs_person', ports, undefined, now)
 
   return outcome === 'unchanged' ? 'requested' : outcome
 }
@@ -56,8 +57,10 @@ async function holdForPerson(
   orderId: string,
   reason: 'disputed' | 'refund_incomplete',
   ports: SalePorts,
+  now: Date,
 ) {
-  if (await holdRefundRequest(orderId, reason)) await notifyOnce(orderId, 'needs_person', ports)
+  if (await holdRefundRequest(orderId, reason))
+    await notifyOnce(orderId, 'needs_person', ports, undefined, now)
 }
 
 /** Read the provider both before and after a request; a refund is complete only with closed access. */
@@ -74,12 +77,12 @@ export async function processRefundRequest(
   if (refundedAndClosed(before, orderId, request)) return closeConfirmedRefund(orderId, ports, now)
   if (before === 'absent') return 'requested'
   if (before.stripe?.settlement === 'disputed') {
-    await holdForPerson(orderId, 'disputed', ports)
+    await holdForPerson(orderId, 'disputed', ports, now)
 
     return 'requested'
   }
   if (before.stripe?.settlement === 'refunded') {
-    await holdForPerson(orderId, 'refund_incomplete', ports)
+    await holdForPerson(orderId, 'refund_incomplete', ports, now)
 
     return 'requested'
   }
@@ -90,9 +93,9 @@ export async function processRefundRequest(
 
   if (refundedAndClosed(after, orderId, request)) return closeConfirmedRefund(orderId, ports, now)
   if (after !== 'absent' && after.stripe?.settlement === 'disputed')
-    await holdForPerson(orderId, 'disputed', ports)
+    await holdForPerson(orderId, 'disputed', ports, now)
   else if (after !== 'absent' && after.stripe?.settlement === 'refunded')
-    await holdForPerson(orderId, 'refund_incomplete', ports)
+    await holdForPerson(orderId, 'refund_incomplete', ports, now)
 
   return outcome === 'refunded' || outcome === 'pending' ? 'requested' : 'unavailable'
 }
@@ -109,11 +112,11 @@ export async function requestAndProcessRefund(
 
   if (requested === 'unavailable') return requested
   if (requested === 'partial_delivery') {
-    await notifyOnce(orderId, 'needs_person', ports)
+    await notifyOnce(orderId, 'needs_person', ports, undefined, now)
 
     return requested
   }
-  await notifyOnce(orderId, 'refund_requested', ports)
+  await notifyOnce(orderId, 'refund_requested', ports, undefined, now)
 
   return processRefundRequest(orderId, ports, now)
 }
@@ -135,7 +138,7 @@ export async function requestLatePaymentRefund(
   const requested = await recordLatePaymentRequest(orderId, now, found)
 
   if (requested !== 'requested') return requested
-  await notifyOnce(orderId, 'refund_requested', ports)
+  await notifyOnce(orderId, 'refund_requested', ports, undefined, now)
 
   return processRefundRequest(orderId, ports, now)
 }

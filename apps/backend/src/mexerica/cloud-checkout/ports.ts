@@ -50,6 +50,6 @@ export type SalePorts = {
    * `refunded` only when money is back and the subscription and plan are ended.
    */
   refund: (orderId: string, idempotencyKey: string) => Promise<'pending' | 'refunded'>
-  /** Only the event kind and purchase id leave this process. */
-  notifyOperator: (kind: OperatorNoticeKind, orderId: string) => Promise<void>
+  /** Only the event kind and, when relevant, purchase id leave this process. */
+  notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }
