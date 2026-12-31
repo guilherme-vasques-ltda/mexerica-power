@@ -56,6 +56,8 @@ import type { RunPermissions } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 import type { AskedCall, SkybergaAnswer } from '@/mexerica/skyberga/session-permission'
 
+const REPORT_TOOL = 'report_task'
+
 // Keep the human decision inside OpenAB's ACP prompt deadline.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
 export const PERMISSION_TIMED_OUT_TEXT =
@@ -91,6 +93,8 @@ type PermissionBridgeDeps = {
   inOwnerBotChat?: typeof wokenInOwnerBotChat
   delegated?: typeof inDelegatedTask
   skybergaChat?: typeof skybergaChatSession
+  /** Mexerica: whether this conversation may report to the chat that gave it the work, unasked. */
+  mayReportAlone?: (userId: string, conversationId: string) => Promise<boolean>
 }
 
 /** What every chat uses. A list of its own elsewhere would miss the next rule added here. */
@@ -103,6 +107,8 @@ export const bridgeDeps: PermissionBridgeDeps = {
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,
+  mayReportAlone: async (userId, conversationId) =>
+    (await import('@/mexerica/act-alone/report')).mayReportAlone(userId, conversationId),
 }
 
 /** Whether the person asked to decide this call, or one open beside it that the id may stand for. */
@@ -218,14 +224,11 @@ export async function handleOpenAbPermissionRequest(
     return deniedOutcome(request.options, answer)
   }
 
-  // Mexerica: a search or page of another company, in a conversation with the person's Chrome content.
+  // Mexerica: a search or page of another company, in a conversation with content that may not go there.
   const web = await deps.answerWebCall?.(args.conversationId, request.toolCall)
 
-  if (web === 'refuse')
-    return settleDenied(
-      chromeCopy('chrome_web_refused', await accountLanguage(args.userId)),
-      'reject',
-    )
+  if (web && web !== 'allow')
+    return settleDenied(chromeCopy(web, await accountLanguage(args.userId)), 'reject')
   // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
     return settleDenied('Permission denied', 'reject')
@@ -352,6 +355,14 @@ export async function handleOpenAbPermissionRequest(
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
+  if (
+    !mustAsk &&
+    unattended.headless &&
+    revealedTool === REPORT_TOOL &&
+    !args.otherCalls?.length &&
+    (await deps.mayReportAlone?.(args.userId, args.conversationId).catch(() => false))
+  )
+    return allow('report_origin', 'An automatic turn may report to the chat that gave it the work.')
 
   const alone =
     !mustAsk && revealedTool === null && unattended.headless

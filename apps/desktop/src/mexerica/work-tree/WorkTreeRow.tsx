@@ -1,9 +1,12 @@
 import { clsx } from 'clsx'
 import { ChevronRight } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { focusRingClass } from '../../components/agent/summary/ChatSummaryRows'
 import { t } from '../../i18n'
+import { DetailsPopover } from '../work-executor/DetailsPopover'
+import { executionLine } from '../work-executor/executionLine'
 
 import { WorkStatusNote } from './WorkStatusNote'
 import { workStatusLabel } from './workStatusView'
@@ -30,6 +33,11 @@ export function WorkTreeRow({
   const title = conversation.title || conversation.firstMessage || t('Untitled task')
   const folded = hasChildren && !expanded ? row.inside : undefined
   const inside = folded && t('Inside: {status}', { status: workStatusLabel(folded) })
+  const execution = conversation.workExecution
+  const line = executionLine(execution, conversation.runtimeLabel)
+  const hint = execution && t('Shift+F10 for details')
+  const item = useRef<HTMLButtonElement>(null)
+  const [details, setDetails] = useState(false)
 
   return (
     <div
@@ -58,13 +66,20 @@ export function WorkTreeRow({
         <span aria-hidden className="size-4 shrink-0" />
       )}
       <button
+        ref={item}
         type="button"
         role="treeitem"
         aria-level={depth}
         aria-setsize={row.setSize}
         aria-posinset={row.position}
         aria-expanded={hasChildren ? expanded : undefined}
-        aria-label={[title, workStatusLabel(state), inside].filter(Boolean).join(', ')}
+        aria-label={[title, workStatusLabel(state), inside, line, hint].filter(Boolean).join(', ')}
+        onKeyDown={(event) => {
+          if (!execution) return
+          if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+          event.preventDefault()
+          setDetails(true)
+        }}
         tabIndex={tabbable ? 0 : -1}
         title={title}
         onClick={onOpen}
@@ -83,11 +98,33 @@ export function WorkTreeRow({
             <span dir="auto" className="truncate text-start">
               {title}
             </span>
+            {line && (
+              <span
+                dir="auto"
+                title={line}
+                className="break-words text-start text-[11px] text-tertiary"
+              >
+                {line}
+              </span>
+            )}
             {inside && <span className="break-words text-[11px] text-tertiary">{inside}</span>}
           </span>
           <WorkStatusNote status={state} />
         </span>
       </button>
+      {execution && (
+        <DetailsPopover
+          title={title}
+          execution={execution}
+          open={details}
+          row={item}
+          onOpenChange={setDetails}
+          onOpenStep={() => {
+            setDetails(false)
+            onOpen()
+          }}
+        />
+      )}
     </div>
   )
 }

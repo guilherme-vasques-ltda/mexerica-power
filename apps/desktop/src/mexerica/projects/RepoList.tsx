@@ -114,37 +114,41 @@ export function RepoList({
       {repos.map((repo, index) => (
         <div
           key={repo.fullName}
-          className="flex items-center gap-2 rounded-lg bg-surface-sunken px-2.5 py-1.5"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-sunken px-2.5 py-1.5"
         >
-          <FolderGit2 className="size-4 shrink-0 text-secondary" />
-          <span title={repo.fullName} className="min-w-0 flex-1 truncate text-[12px]">
-            {repo.fullName}
+          <span className="flex min-w-0 grow basis-48 items-center gap-2">
+            <FolderGit2 className="size-4 shrink-0 text-secondary" />
+            <span title={repo.fullName} className="min-w-0 text-[12px] [overflow-wrap:anywhere]">
+              {repo.fullName}
+            </span>
           </span>
-          <input
-            aria-label={t('Branch of {repo}', { repo: repo.fullName })}
-            className={`${fieldClass} h-7 !w-36 shrink-0 px-2 text-[12px]`}
-            maxLength={200}
-            value={repo.branch}
-            onChange={(event) => change(index, { branch: event.target.value.trim() })}
-          />
-          {toggle && (
-            <Switch
-              checked={usedWithBots(repo)}
-              disabled={!editable}
-              label={t('Use {repo} with Bots', { repo: repo.fullName })}
-              onChange={(on) => change(index, { useWithBots: on })}
+          <div className="ms-auto flex items-center gap-2">
+            <input
+              aria-label={t('Branch of {repo}', { repo: repo.fullName })}
+              className={`${fieldClass} h-7 !w-36 shrink-0 px-2 text-[12px]`}
+              maxLength={200}
+              value={repo.branch}
+              onChange={(event) => change(index, { branch: event.target.value.trim() })}
             />
-          )}
-          {editable && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t('Remove {repo}', { repo: repo.fullName })}
-              onClick={() => onChange(repos.filter((_, i) => i !== index))}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          )}
+            {toggle && (
+              <Switch
+                checked={usedWithBots(repo)}
+                disabled={!editable}
+                label={t('Use {repo} with Bots', { repo: repo.fullName })}
+                onChange={(on) => change(index, { useWithBots: on })}
+              />
+            )}
+            {editable && (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t('Remove {repo}', { repo: repo.fullName })}
+                onClick={() => onChange(repos.filter((_, i) => i !== index))}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
       ))}
       {toggle && !repos.every(usedWithBots) && (
