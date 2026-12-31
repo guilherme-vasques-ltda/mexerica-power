@@ -727,7 +727,7 @@ private final class TabTrack {
 private var tabTrack: TabTrack?
 
 private let executionPath =
-    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[\s\S]+\.ipynb/?)\z"#
+    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+/)?tree)/[\s\S]+\.ipynb/?)\z"#
 
 /// This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6.
 private func loopback(_ host: String) -> Bool {
@@ -763,9 +763,10 @@ func pageTakesExecution(_ url: URL) -> Bool {
     guard loopback(host) else { return false }
     // Decoded once, with repeated slashes joined; a bad escape keeps the path as written.
     let written = resolved(components.percentEncodedPath)
-    let path = (written.removingPercentEncoding ?? written)
+    let read = (written.removingPercentEncoding ?? written)
         .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
-    return path.range(of: executionPath, options: .regularExpression) != nil
+    // As written or as read: reading a path another way never drops one already refused as written.
+    return [written, read].contains { $0.range(of: executionPath, options: .regularExpression) != nil }
 }
 
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.

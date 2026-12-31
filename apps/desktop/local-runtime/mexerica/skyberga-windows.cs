@@ -375,8 +375,10 @@ static class Windows {
     if (!Loopback(url, host)) return false;
     // The path as the browser wrote it: this runtime rewrites escapes in AbsolutePath.
     var written = Regex.Match(url.OriginalString, @"^[^/]*//[^/?#]*([^?#]*)").Groups[1].Value;
-    var path = Regex.Replace(Decoded(Resolved(written)), "/{2,}", "/").ToLowerInvariant();
-    return Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[\s\S]+\.ipynb/?)\z");
+    var read = Regex.Replace(Decoded(Resolved(written)), "/{2,}", "/").ToLowerInvariant();
+    // As written or as read: reading a path another way never drops one already refused as written.
+    return new[] { url.AbsolutePath, read }.Any(path =>
+      Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+/)?tree)/[\s\S]+\.ipynb/?)\z"));
   }
 }
 

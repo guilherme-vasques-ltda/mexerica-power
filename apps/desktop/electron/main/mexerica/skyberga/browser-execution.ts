@@ -8,7 +8,7 @@ import type { Surface } from './safety-gate.ts'
 const LOCAL_HOST =
   /^(?:(?:.*\.)?localhost|127(?:\.\d{1,3}){3}|\[::1\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])$/u
 const EXECUTION_PATH =
-  /^\/(?:terminals\/\d+\/?|(?:notebooks|lab\/(?:workspaces\/[^/]+\/)?tree)\/.+\.ipynb\/?)$/su
+  /^\/(?:terminals\/\d+\/?|(?:notebooks|lab\/(?:workspaces\/.+\/)?tree)\/.+\.ipynb\/?)$/su
 
 /** Decoded once, with repeated slashes joined and in lower case; a bad escape keeps it as written. */
 function readPath(pathname: string): string {
@@ -31,9 +31,11 @@ export function isExecutionPage(value: unknown): boolean {
   if (protocol !== 'http:' && protocol !== 'https:') return false
   const host = hostname.replace(/\.$/u, '')
 
+  // As written or as read: reading a path another way never drops one already refused as written.
   return (
     host === 'colab.research.google.com' ||
-    (LOCAL_HOST.test(host) && EXECUTION_PATH.test(readPath(pathname)))
+    (LOCAL_HOST.test(host) &&
+      [pathname, readPath(pathname)].some((path) => EXECUTION_PATH.test(path)))
   )
 }
 

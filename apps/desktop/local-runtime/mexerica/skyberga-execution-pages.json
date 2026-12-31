@@ -46,5 +46,7 @@
   [true, "http://localhost:8888/docs/../terminals/1"],
   [true, "http://localhost:8888/./docs/%2E%2E/terminals/1"],
   [false, "http://localhost:8888/notebooks/../docs/demo.ipynb"],
+  [true, "http://localhost:8888/lab/workspaces/a%2Fb/tree/demo.ipynb"],
+  [false, "http://localhost:8888/lab/workspaces/a%2Fb/tree/notes.txt"],
   [false, "ftp://localhost/terminals/1"]
 ]
