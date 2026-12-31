@@ -1117,6 +1117,7 @@ export class SkybergaSessionController {
   }
 
   private invalidate(): void {
+    console.log(`BENCH_CLOSED ${JSON.stringify({ at: Date.now(), what: 'invalidate', state: this.state?.state, by: (new Error('x').stack ?? '').split('\n').slice(2, 6).map((one) => one.trim().split(' ')[1]).join('<') })}`)
     const previous = this.generationAbort
 
     this.generation++
@@ -1166,6 +1167,7 @@ export class SkybergaSessionController {
   }
 
   private pause(reason: PauseReason): void {
+    console.log(`BENCH_CLOSED ${JSON.stringify({ at: Date.now(), what: 'pause', reason })}`)
     this.invalidate()
     this.publish('paused_human', 'none', { pauseReason: reason })
   }

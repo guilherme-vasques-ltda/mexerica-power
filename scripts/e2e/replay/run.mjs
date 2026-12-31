@@ -195,7 +195,7 @@ try {
       browser: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
         const found = /BENCH_CLOSED (\{.*?\})/.exec(line)?.[1]
         const seen = found ? JSON.parse(found) : null
-        return seen && seen.at >= began ? [[seen.closed, seen.app, seen.ms]] : []
+        return seen && seen.at >= began ? [{ ...seen, at: seen.at - began }] : []
       }),
       batches,
       keys: keyTimes(existsSync(appLog) ? readFileSync(appLog, 'utf8') : '', began),

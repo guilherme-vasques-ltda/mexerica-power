@@ -90,15 +90,23 @@ export function createStepHands(deps: Deps) {
     if (!live) return false
     const either = AbortSignal.any([signal, live])
     const wanted = new URL(url).origin
+    let told = ''
     const seen = await watchFor(
       async () => {
+        const admitted = deps.checkCapture(grant).kind
         const state = await read(grant, either).catch(() => null)
+        const now = JSON.stringify({ admitted, read: !!state, page: !!state && showsPage(state), site: state?.site === wanted, live: live.aborted })
+
+        if (now !== told) console.log(`BENCH_CLOSED ${JSON.stringify({ at: Date.now(), what: 'look', starting, now: now.replace(/[{}]/g, '') })}`)
+        told = now
 
         return state && showsPage(state) && state.site === wanted ? true : null
       },
       either,
       starting ? BROWSER_STARTS : APPEAR,
     )
+
+    console.log(`BENCH_CLOSED ${JSON.stringify({ at: Date.now(), what: 'over', seen, live: live.aborted, work: signal.aborted })}`)
 
     return seen === true
   }
