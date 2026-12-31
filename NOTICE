@@ -184,6 +184,8 @@ apps/desktop/electron/main/local-runtime/login-target.ts
 apps/desktop/electron/main/local-runtime/mac-screen.ts
 apps/desktop/electron/main/local-runtime/openab-process.ts
 apps/desktop/electron/main/local-runtime/shell-guard.ts
+apps/desktop/electron/main/local-runtime/used-agent.ts
+apps/desktop/electron/main/local-runtime/own-agents.test.ts
 apps/desktop/electron/main/local-runtime/tunnel-client.ts
 apps/desktop/electron/main/local-runtime/tunnel-streams.ts
 apps/desktop/electron/main/local-runtime/vault-requests.ts

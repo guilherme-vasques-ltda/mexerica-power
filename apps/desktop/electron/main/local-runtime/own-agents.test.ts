@@ -1,8 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 
 import { prepareAgentHome } from './agent-home.ts'
@@ -275,13 +275,6 @@ test('a person’s computer lists the OpenCode Nuphos set up for it', async (t) 
 for (const [version, signIn] of Object.entries({
   '1.x': (data: string) =>
     writeFileSync(path.join(data, 'auth.json'), '{\n  "openrouter": { "type": "api" }\n}'),
-  '2.x': (data: string) => {
-    const db = new DatabaseSync(path.join(data, 'opencode.db'))
-
-    db.exec('create table credential (id text, integration_id text)')
-    db.exec("insert into credential values ('cred_1', 'openrouter')")
-    db.close()
-  },
 }))
   test(`a person’s computer lists an OpenCode ${version} with a stored login`, async (t) => {
     const { start, listed, root } = box(t, false)

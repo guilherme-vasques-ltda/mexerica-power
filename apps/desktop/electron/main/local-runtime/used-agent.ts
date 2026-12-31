@@ -1,8 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What says one of the computer's own agents was used or set up, signed in or not.
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { storedCredentials } from './agent-cli-opencode.ts'
 import { agentHomeName } from './providers.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
@@ -25,12 +25,10 @@ export const usedAgent = (dir: string, provider: LocalAgentProvider) =>
 /** OpenCode runs signed out on its free models, so on a person's computer only a config Nuphos
  *  wrote, a custom provider's, or a stored login says someone set it up. A Box's was installed
  *  for it. */
-export async function configuredOpenCode(dir: string): Promise<boolean> {
+export function configuredOpenCode(dir: string): boolean {
   const home = path.join(dir, agentHomeName('opencode'))
 
   if (existsSync(path.join(home, '.config', 'opencode', 'opencode.json'))) return true
-  // 1.x keeps its logins in a file, 2.x in its database.
-  if (hasEntries(path.join(home, '.local', 'share', 'opencode', 'auth.json'))) return true
 
-  return (await storedCredentials(home).catch(() => [])).length > 0
+  return hasEntries(path.join(home, '.local', 'share', 'opencode', 'auth.json'))
 }
