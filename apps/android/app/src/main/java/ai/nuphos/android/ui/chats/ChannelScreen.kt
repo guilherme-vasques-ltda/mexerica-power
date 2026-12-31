@@ -738,7 +738,8 @@ private fun BotRuntimeCard(
     val installation = if (RuntimeEngine.enabled) store.creationRuntimes?.firstOrNull { it.id == runtimeId && store.selectedTeam?.id == session.teamId } else null
     val canChoose = owns && (!RuntimeEngine.enabled || (bot.agentRuntime != "mexerica-engine" && installation?.provider != "mexerica-engine"))
     if (showModel && canChoose && models != null) ai.nuphos.android.ui.chat.ModelSettingsSheet(models) { showModel = false }
-    val quota = if (owns) runtimeId?.let(quotas::get) else null
+    val quota = if (owns) runtimeId?.let(quotas::get)
+        ?.forModel(models?.config?.options?.firstOrNull { it.kind == "model" }?.currentValue) else null
     ai.nuphos.android.ui.chat.SummaryCard {
         Row(
             Modifier.fillMaxWidth(),
