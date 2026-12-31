@@ -1138,7 +1138,6 @@
   "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.": "No model is chosen. Connect an AI or choose a model for this Agent, then send the message again.",
   "No other Bot of yours has saved instructions.": "No other Agent of yours has saved instructions.",
   "No private bot or channel notebooks available.": "No private Agent or channel notebooks available.",
-  "No repository linked. The Bot has no code to work on.": "No repository linked. The Agent has no code to work on.",
   "No request from these Bots to count in the last {days} days.": "No request from these Agents to count in the last {days} days.",
   "No space for files on this account. The Bot cannot keep new files.": "No space for files on this account. The Agent cannot keep new files.",
   "No space left. The Bot cannot keep new files until you free some up.": "No space left. The Agent cannot keep new files until you free some up.",
