@@ -202,6 +202,7 @@ export async function filled(
 
   if (
     !wrote?.window ||
+    wrote.paused ||
     !sight.page ||
     !sight.window.site ||
     wrote.window.site !== sight.window.site ||

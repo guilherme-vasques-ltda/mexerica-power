@@ -3187,6 +3187,21 @@ test('a button refused for a changed field says nothing of a pause', async () =>
   assert.equal(report.fieldsBeforePause, undefined)
 })
 
+test('a field typed before a pause keeps the button back though more were typed after', async () => {
+  const session = await splitForm()
+
+  session.window.controls.push({ role: 'AXTextField', label: 'City' })
+  await session.all([form[1]!])
+  await pauseAndGoOn(session)
+  await session.all([form[2]!])
+  await session.all([type('City', 'Recife')])
+  const report = await session.all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, true)
+  assert.deepEqual(session.mac.sent, [])
+})
+
 for (const [label, calls] of [
   ['a draft that was already there', [[form[2]!]]],
   ['a recipient the page does not show', [[form[1]!], [form[2]!]]],
