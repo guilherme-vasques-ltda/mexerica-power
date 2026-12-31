@@ -8361,7 +8361,7 @@
   "Otto did not accept this key. Copy it again from Otto and paste it here.": "Otto non ha accettato questa chiave. Copiala di nuovo da Otto e incollala qui.",
   "Otto did not answer. Try again in a moment.": "Otto non ha risposto. Riprova tra poco.",
   "Otto key": "Chiave di Otto",
-  "Out of usage": "Fuori uso",
+  "Out of usage": "Quota esaurita",
   "Out of usage. These run when usage resets in {time}.": "Limite di utilizzo raggiunto. Questi vengono inviati al rinnovo, tra {time}.",
   "Out of usage. These run when usage resets.": "Limite di utilizzo raggiunto. Questi vengono inviati al rinnovo.",
   "Outbound": "In uscita",

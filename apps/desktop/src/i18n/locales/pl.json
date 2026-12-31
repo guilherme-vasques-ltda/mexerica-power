@@ -8361,7 +8361,7 @@
   "Otto did not accept this key. Copy it again from Otto and paste it here.": "Otto nie przyjął tego klucza. Skopiuj go ponownie z Otto i wklej tutaj.",
   "Otto did not answer. Try again in a moment.": "Otto nie odpowiedział. Spróbuj ponownie za chwilę.",
   "Otto key": "Klucz Otto",
-  "Out of usage": "Nieużywany",
+  "Out of usage": "Limit wykorzystany",
   "Out of usage. These run when usage resets in {time}.": "Osiągnięto limit wykorzystania. Te wiadomości zostaną wysłane po jego odnowieniu za {time}.",
   "Out of usage. These run when usage resets.": "Osiągnięto limit wykorzystania. Te wiadomości zostaną wysłane po jego odnowieniu.",
   "Outbound": "Wychodzące",

@@ -2911,6 +2911,32 @@
         "ur": "Mac سے ریموٹ اسکرین کنٹرول کرتے وقت Command شارٹ کٹس اور Option حروف اب درست پہنچتے ہیں۔",
         "gn": "Remaneja jave pantalla mombyrygua Mac guive, Command ñemboguata ha Option tai og̃uahẽ porã ko’ág̃a."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent whose AI ran out of credit now shows **Out of usage**, and messages are no longer retried when waiting would not help.",
+        "pt-BR": "Um Agente cuja IA ficou sem crédito agora mostra **Sem uso disponível**, e as mensagens não são mais repetidas quando esperar não adianta.",
+        "pt-PT": "Um Agente cuja IA ficou sem crédito mostra agora **Sem uso disponível**, e as mensagens já não são repetidas quando esperar não ajuda.",
+        "es": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "es-AR": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "fr": "Un Agent dont l’IA n’a plus de crédit affiche désormais **Quota épuisé**, et les messages ne sont plus renvoyés quand attendre ne sert à rien.",
+        "it": "Un Agente la cui IA ha finito il credito ora mostra **Quota esaurita**, e i messaggi non vengono più ritentati quando aspettare non serve.",
+        "de": "Ein Agent, dessen KI kein Guthaben mehr hat, zeigt jetzt **Kontingent aufgebraucht**, und Nachrichten werden nicht mehr wiederholt, wenn Warten nichts bringt.",
+        "pl": "Agent, którego AI nie ma już środków, pokazuje teraz **Limit wykorzystany**, a wiadomości nie są ponawiane, gdy czekanie nic nie da.",
+        "ru": "Агент, у ИИ которого закончились средства, теперь показывает **Лимит исчерпан**, а сообщения больше не отправляются повторно, если ждать бесполезно.",
+        "uk": "Агент, у ШІ якого закінчилися кошти, тепер показує **Ліміт вичерпано**, а повідомлення більше не надсилаються повторно, якщо чекати марно.",
+        "id": "Agen yang AI-nya kehabisan kredit kini menampilkan **Kuota habis**, dan pesan tidak lagi dicoba ulang bila menunggu tidak membantu.",
+        "ja": "AI のクレジットがなくなったエージェントに **使用量の上限** と表示されるようになり、待っても回復しない場合はメッセージを再試行しなくなりました。",
+        "ko": "AI 크레딧이 떨어진 에이전트에 이제 **사용량 소진**이 표시되며, 기다려도 소용없을 때는 메시지를 더 이상 다시 시도하지 않습니다.",
+        "zh-CN": "AI 额度耗尽的智能体现在会显示 **用量已用完**，等待无济于事时也不再重试消息。",
+        "zh-TW": "AI 額度耗盡的智慧體現在會顯示 **用量已用完**，等待無濟於事時也不再重試訊息。",
+        "th": "เอเจนต์ที่ AI หมดเครดิตจะแสดง **ใช้งานครบโควตา** และจะไม่ลองส่งข้อความซ้ำอีกเมื่อการรอไม่ช่วยอะไร",
+        "hi": "जिस एजेंट के AI का क्रेडिट खत्म हो गया है, वह अब **उपयोग सीमा समाप्त** दिखाता है, और जब इंतज़ार से फ़ायदा न हो तो संदेश दोबारा नहीं भेजे जाते।",
+        "bn": "যে এজেন্টের AI-এর ক্রেডিট শেষ, সে এখন **ব্যবহারের সীমা শেষ** দেখায়, আর অপেক্ষায় লাভ না হলে বার্তা আর বারবার পাঠানো হয় না।",
+        "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
+        "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
+      }
     }
   ]
 }

@@ -8361,7 +8361,7 @@
   "Otto did not accept this key. Copy it again from Otto and paste it here.": "Otto ने यह कुंजी स्वीकार नहीं की। इसे Otto से फिर कॉपी करें और यहाँ चिपकाएँ।",
   "Otto did not answer. Try again in a moment.": "Otto ने जवाब नहीं दिया। थोड़ी देर में फिर कोशिश करें।",
   "Otto key": "Otto कुंजी",
-  "Out of usage": "उपयोग से बाहर",
+  "Out of usage": "उपयोग सीमा समाप्त",
   "Out of usage. These run when usage resets in {time}.": "उपयोग की सीमा पूरी हो गई. इन्हें {time} में नवीनीकृत होने पर भेजा जाता है।",
   "Out of usage. These run when usage resets.": "उपयोग की सीमा पूरी हो गई. नवीनीकरण होने पर इन्हें भेजा जाता है।",
   "Outbound": "आउटबाउंड",
