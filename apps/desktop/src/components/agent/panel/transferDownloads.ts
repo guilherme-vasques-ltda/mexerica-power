@@ -130,9 +130,12 @@ export function previewKind(file: {
   return kind === 'pdf' ? null : kind
 }
 
-/** An SVG is drawn in the isolated frame (SvgFile), never as an image in the app's own page. */
+/**
+ * An SVG is drawn in the isolated frame (SvgFile), never as an image in the app's own page. Named
+ * anywhere in the type: `image/png;x, image/svg+xml` is drawn as its last one.
+ */
 export function isSvgFile(fileName: string, contentType?: string | null): boolean {
-  return contentType ? /^image\/svg/i.test(contentType) : SVG_EXTENSION.test(fileName)
+  return contentType ? /image\/svg/i.test(contentType) : SVG_EXTENSION.test(fileName)
 }
 
 export function mediaKind(fileName: string, contentType?: string | null): 'image' | 'video' | null {

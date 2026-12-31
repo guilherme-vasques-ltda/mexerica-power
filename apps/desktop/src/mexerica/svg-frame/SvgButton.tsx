@@ -4,7 +4,7 @@ import { t } from '../../i18n'
 
 import { SvgFile } from './SvgFile'
 
-import type { SvgSource } from './SvgFile'
+import type { SvgSource } from './useSvgFile'
 
 /** An SVG file in place; a click opens it full size. */
 export function SvgButton({

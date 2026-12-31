@@ -1,11 +1,18 @@
 import { PdfFrame } from '../../components/agent/panel/MediaPreview'
 
-import { SvgFile } from './SvgFile'
+import { SvgViewer } from './SvgViewer'
 
 import type { LightboxImage } from '../../components/agent/panel/viewerItems'
+import type { ZoomableImageProps } from '../../components/agent/panel/ZoomableImage'
 
 /** A file the full-size viewer shows in a frame, not as an image or a player. */
-export function FramedMedia({ image }: { image: Exclude<LightboxImage, { url: string }> }) {
+export function FramedMedia({
+  image,
+  ...viewer
+}: { image: Exclude<LightboxImage, { url: string }> } & Omit<
+  ZoomableImageProps,
+  'url' | 'fileName' | 'drawing'
+>) {
   if ('pdf' in image)
     return (
       <PdfFrame
@@ -16,11 +23,11 @@ export function FramedMedia({ image }: { image: Exclude<LightboxImage, { url: st
     )
 
   return (
-    <SvgFile
+    <SvgViewer
       key={`${image.svg.groupId}:${image.svg.fileId}`}
       source={image.svg}
-      name={image.fileName}
-      className="h-full w-full rounded-lg shadow-2xl"
+      fileName={image.fileName}
+      {...viewer}
     />
   )
 }
