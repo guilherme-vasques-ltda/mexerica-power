@@ -104,12 +104,13 @@ export const lastTurnTooLong = (
   ) === true
 
 /** What the record says of the failure, when something later depends on it. */
-function recordedCause(error: unknown) {
+function recordedCause(error: unknown, gaveUp: boolean) {
   // A history beyond compaction had its session replaced, so the next post must wake the agent.
   if (userSetupFailure(error) === 'context_too_long' && !historyBeyondCompaction(error))
     return 'context_too_long' as const
-  // A limit that resets holds the queue instead, and the Bot's presence reads that.
-  if (runtimeUsageExhaustedMessage(error) && !outOfUsageUntilReset(error))
+  // A limit that resets holds the queue instead, and the Bot's presence reads that, until the
+  // queue gives up on it.
+  if (runtimeUsageExhaustedMessage(error) && (gaveUp || !outOfUsageUntilReset(error)))
     return 'usage_limit' as const
 
   return undefined
@@ -124,8 +125,9 @@ export async function noteReplyFailed(
   agentId: string,
   error: unknown,
   notify = notifyNudge,
+  gaveUp = false,
 ) {
-  const cause = recordedCause(error)
+  const cause = recordedCause(error, gaveUp)
 
   try {
     await clearReplyFailed(channelId, agentId)

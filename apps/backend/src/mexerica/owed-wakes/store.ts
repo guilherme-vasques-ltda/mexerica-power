@@ -54,6 +54,16 @@ export const owedTo = (channelId: string, postId: string, recipients: string[]) 
 export const settleOwed = (channelId: string, postId: string) =>
   owedWakes().deleteOne({ _id: rowId(channelId, postId) })
 
+/** A wait of hours, as for a computer that is off, is looked at less and less, up to every ten minutes. */
+export const waitMore = (row: OwedWake, now = new Date()) => {
+  const wait = Math.min(Math.max(now.getTime() - row.at.getTime(), GRACE_MS), 600_000)
+
+  return owedWakes().updateOne(
+    { _id: row._id },
+    { $set: { nextAt: new Date(now.getTime() + wait) } },
+  )
+}
+
 /** Hands one due row to this server alone; if it dies too, the row is due again. */
 export const claimOwed = (now = new Date()) =>
   owedWakes().findOneAndUpdate(
