@@ -55,8 +55,10 @@ export async function broughtByPackage({
   scheduledTriggerId,
 }: RoutineTurn): Promise<boolean> {
   const id = automationId ?? scheduledTriggerId
+
+  if (!id || !ObjectId.isValid(id)) return false
   const owner = { botId, teamId, ownerId }
-  const installed = id ? await mongoPackageStore.read(owner) : null
+  const installed = await mongoPackageStore.read(owner)
 
   if (!installed) return false
 
