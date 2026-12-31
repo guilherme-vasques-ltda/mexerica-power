@@ -1920,6 +1920,19 @@ The full license ships with the Desktop assets in third-party/lobe-icons-MIT.txt
 and is kept in apps/desktop/public/third-party/lobe-icons-MIT.txt. Provider
 trademarks remain the property of their respective owners.
 
+Inherited files modified for card replies by sender, adapted from later Nuphos
+changes:
+
+- apps/backend/src/lib/agent/pending-message-types.ts
+- apps/backend/src/lib/agent/pending-queue.ts
+- apps/backend/src/lib/agent/session-queue.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.ts
+- apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/mcp/ask.test.ts
+- apps/backend/src/routes/mcp/ask.ts
+
 Mexerica iOS and Android also ship selected provider icons from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
 The full license ships with the iOS app as lobe-icons-MIT.txt and with the
