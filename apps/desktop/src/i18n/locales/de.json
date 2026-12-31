@@ -11810,6 +11810,7 @@
   "The random number shows that items came from the same opening of the app. It is not sent with your account, and the next opening gets another.": "Die Zufallszahl zeigt, dass Einträge aus demselben Start der App stammen. Sie wird nicht zusammen mit deinem Konto gesendet, und beim nächsten Start gibt es eine andere.",
   "The read failed or took too long.": "Das Lesen ist fehlgeschlagen oder hat zu lange gedauert.",
   "The reading did not finish": "Das Lesen wurde nicht abgeschlossen",
+  "The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days.": "Die Aufnahme geht an Alibaba Cloud in Singapur, das Audio und Text bis zu 30 Tage aufbewahren kann.",
   "The recording is too long for this provider. Record a shorter message.": "Die Aufnahme ist für diesen Anbieter zu lang. Nimmst du eine kürzere Nachricht auf.",
   "The recording is too long to transcribe.": "Die Aufnahme ist zu lang zum Transkribieren.",
   "The recording stopped. The app does not switch to another microphone by itself.": "Die Aufnahme wurde beendet. Die App wechselt nicht von selbst zu einem anderen Mikrofon.",

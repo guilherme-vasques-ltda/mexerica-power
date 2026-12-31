@@ -1,6 +1,6 @@
 import { VOICE_PROVIDERS } from './providers.ts'
 
-export const VOICE_KEY_PROVIDERS = [...VOICE_PROVIDERS, 'openrouter', 'vercel'] as const
+export const VOICE_KEY_PROVIDERS = [...VOICE_PROVIDERS, 'openrouter', 'vercel', 'qwen'] as const
 export type VoiceKeyProvider = (typeof VOICE_KEY_PROVIDERS)[number]
 export const VOICE_MODEL_PROVIDERS = [...VOICE_KEY_PROVIDERS, 'deepgram'] as const
 export type VoiceModelProvider = (typeof VOICE_MODEL_PROVIDERS)[number]
