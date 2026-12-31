@@ -46,7 +46,6 @@ export type CustomProvider = StoredCustomProvider | GoogleCloud
 
 const isGoogleCloud = (provider: CustomProvider): provider is GoogleCloud =>
   provider.type === 'google-cloud'
-
 /** The credential store's service the keys are kept under, one item per account and agent. */
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
 
@@ -64,7 +63,6 @@ export const opencodeModel = (provider: CustomProvider, id: string) =>
 
 const MAX_MODELS = 50
 const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
-// A pasted endpoint URL: each CLI appends its own. Matched in the path only, not a host or query.
 const ENDPOINT = /^([^/]+\/\/[^/?#]+(?:\/[^/?#]*)*?)\/(?:chat\/completions|responses)\/*$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
 
