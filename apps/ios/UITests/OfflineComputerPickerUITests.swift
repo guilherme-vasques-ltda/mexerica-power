@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Desktop's runtime picker shows a computer whose agents are all offline as one row, after the
@@ -30,6 +31,36 @@ final class OfflineComputerPickerUITests: XCTestCase {
         keep(app, "picker-online-computer")
     }
 
+    /// A paused Box wakes with the message, so it is offered, and the first message goes to it.
+    func testAPausedBoxIsPickedAndTakesTheFirstMessage() throws {
+        let app = try launch(paused: true)
+        let create = app.buttons["New Job"]
+        XCTAssertTrue(create.waitForExistence(timeout: 15))
+        XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        create.tap()
+        let choose = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Choose runtime'")).firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 5))
+        choose.tap()
+
+        let paused = box(app, "device:work-box")
+        XCTAssertTrue(paused.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Paused"].firstMatch.waitForExistence(timeout: 5))
+        let agent = app.buttons["agent-local_preview_work-box_claude-code"]
+        if !agent.waitForExistence(timeout: 2) { paused.tap() }
+        XCTAssertTrue(agent.waitForExistence(timeout: 3), "A paused Box opens")
+        XCTAssertTrue(agent.isEnabled, "Its agent can be picked")
+        keep(app, "picker-paused-box")
+        agent.tap()
+
+        let composer = app.textViews.firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        composer.tap()
+        composer.typeText("Wake up")
+        let send = app.buttons["Send"].firstMatch
+        XCTAssertTrue(send.wait(for: \.isEnabled, toEqual: true, timeout: 5), "The message can go to a paused Box")
+        keep(app, "paused-box-ready-to-send")
+    }
+
     private func box(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any)["box-\(id)"].firstMatch
     }
@@ -47,19 +78,24 @@ final class OfflineComputerPickerUITests: XCTestCase {
          "local": ["ownerUserId": "preview", "deviceId": device, "deviceLabel": label, "online": online, "signedIn": signedIn]]
     }
 
-    private func launch() throws -> XCUIApplication {
+    private func launch(paused: Bool = false) throws -> XCUIApplication {
         let here = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: here.appending(path: "tests/fixtures/channel-responses.json"))) as? [String: Any])
-        let runtimes: [[String: Any]] = [
+        var runtimes: [[String: Any]] = [
             ["id": "rt_team", "provider": "claude-code", "label": "Team Claude", "status": "active", "kind": "external"],
             local("studio-mac", "Studio Mac", "claude-code", online: false, signedIn: true),
             local("studio-mac", "Studio Mac", "codex", online: false, signedIn: false),
             local("demo-macbook", "Demo MacBook", "claude-code", online: true, signedIn: true),
         ]
-        let devices: [[String: Any]] = [
+        var devices: [[String: Any]] = [
             ["deviceId": "studio-mac", "label": "Studio Mac", "access": "owner", "online": false, "metricsStatus": "offline", "metrics": NSNull()],
             ["deviceId": "demo-macbook", "label": "Demo MacBook", "access": "owner", "online": true, "metricsStatus": "offline", "metrics": NSNull()],
         ]
+        if paused {
+            runtimes = [local("work-box", "Work Box", "claude-code", online: false, signedIn: true), runtimes[1]]
+            devices = [["deviceId": "work-box", "label": "Work Box", "access": "owner", "online": false, "metricsStatus": "offline",
+                        "metrics": NSNull(), "box": ["state": "paused", "provider": "instabox"]], devices[0]]
+        }
         responses["GET /agent/conversations"] = ["status": 200, "body": ["conversations": [], "hasMore": false, "nextCursor": NSNull()]]
         responses["GET /teams/\(team)/agent-runtimes"] = ["status": 200, "body": ["runtimes": runtimes]]
         responses["GET /agent/devices"] = ["status": 200, "body": ["devices": devices]]
