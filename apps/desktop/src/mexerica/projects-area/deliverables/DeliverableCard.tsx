@@ -28,6 +28,7 @@ export function DeliverableCard({
     {
       ...deliverableQuery(teamId, userId, projectId, deliverableId),
       enabled: enabled && Boolean(userId),
+      refetchInterval: 60_000,
     },
     queryClient,
   )

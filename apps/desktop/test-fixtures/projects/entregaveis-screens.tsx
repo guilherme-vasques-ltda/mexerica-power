@@ -2,7 +2,7 @@
 // Where a shortcut to a deliverable shows in the Entregáveis preview: the Drive and a conversation.
 import { DriveView } from '../../src/mexerica/drive/DriveView'
 import { DeliverableCard } from '../../src/mexerica/projects-area/deliverables/DeliverableCard'
-import { readDeliverableCard } from '../../src/mexerica/projects-area/deliverables/deliverableCard'
+import { readDeliverableCard } from '../../src/mexerica/projects-area/deliverables/deliverableToolResult'
 
 import { TEAM } from './entregaveis-data'
 import { CARD_PART } from './entregaveis-drive'

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { parseProjectCapabilities } from '../../projects/capabilities.ts'
 
 import { deliverablesRequest, isDeliverablesOperation } from './contract.ts'
-import { readDeliverableCard } from './deliverableCard.ts'
+import { readDeliverableCard } from './deliverableToolResult.ts'
 
 const projectId = '00000000-0000-4000-8000-000000000001'
 const deliverableId = '10000000-0000-4000-8000-000000000001'
