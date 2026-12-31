@@ -1795,6 +1795,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Conversations with Capy Captains now open faster, showing the recent messages sooner.",
+        "pt-BR": "As conversas com Capitães do Capy agora abrem mais rápido e mostram antes as mensagens recentes.",
+        "pt-PT": "As conversas com Capitães do Capy abrem agora mais depressa e mostram mais cedo as mensagens recentes.",
+        "es": "Las conversaciones con Capitanes de Capy ahora se abren más rápido y muestran antes los mensajes recientes.",
+        "es-AR": "Las conversaciones con Capitanes de Capy ahora se abren más rápido y muestran antes los mensajes recientes.",
+        "fr": "Les conversations avec les Capitaines Capy s’ouvrent désormais plus vite et affichent plus tôt les messages récents.",
+        "it": "Le conversazioni con i Capitani di Capy ora si aprono più velocemente e mostrano prima i messaggi recenti.",
+        "de": "Unterhaltungen mit Capy-Kapitänen öffnen sich jetzt schneller und zeigen die neuesten Nachrichten früher an.",
+        "pl": "Rozmowy z Kapitanami Capy otwierają się teraz szybciej i wcześniej pokazują najnowsze wiadomości.",
+        "ru": "Беседы с капитанами Capy теперь открываются быстрее и раньше показывают последние сообщения.",
+        "uk": "Розмови з капітанами Capy тепер відкриваються швидше й раніше показують останні повідомлення.",
+        "id": "Percakapan dengan Kapten Capy kini terbuka lebih cepat dan lebih segera menampilkan pesan terbaru.",
+        "ja": "Capy のキャプテンとの会話がより速く開き、最近のメッセージが早く表示されるようになりました。",
+        "ko": "Capy 캡틴과의 대화가 이제 더 빨리 열리고 최근 메시지가 더 일찍 표시됩니다.",
+        "zh-CN": "与 Capy 队长的对话现在打开得更快，能更早看到最近的消息。",
+        "zh-TW": "與 Capy 隊長的對話現在開啟得更快，能更早看到最近的訊息。",
+        "th": "การสนทนากับกัปตัน Capy เปิดได้เร็วขึ้นแล้ว และแสดงข้อความล่าสุดได้ไวขึ้น",
+        "hi": "Capy कैप्टनों के साथ बातचीत अब तेज़ी से खुलती है और हाल के संदेश जल्दी दिखाती है।",
+        "bn": "Capy ক্যাপ্টেনদের সঙ্গে কথোপকথন এখন আরও দ্রুত খোলে এবং সাম্প্রতিক বার্তাগুলো আগে দেখায়।",
+        "ur": "Capy کیپٹنز کے ساتھ گفتگو اب تیزی سے کھلتی ہے اور حالیہ پیغامات جلد دکھاتی ہے۔",
+        "gn": "Ñomongeta Capy Capitán-kuéra ndive ojepe’a pya’evéma ha ohechauka tenonderãvoi umi marandu ramoguáva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A project rule you are writing stays while you look at the tasks. And when the projects cannot be loaded, the list says so instead of looking empty.",
