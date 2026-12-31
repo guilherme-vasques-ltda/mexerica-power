@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the shutdown sequence stays in one place */
 // Keep this bare import first so telemetry patches fetch and installs the meter
 // before any SDK or route captures them. Sorting a named import can break that order.
 import '@/otel/bootstrap'
@@ -47,7 +48,7 @@ import { backfillPersonalTokenExpiry } from '@/lib/identity/cli-tokens'
 import { initInternalTokens } from '@/lib/internal-token'
 import { initJournalSealer, shutdownJournalSealer } from '@/lib/journal/seal-scheduler'
 import { runLegacyBindingMigrations } from '@/lib/legacy-binding-migrations'
-import { markShuttingDown } from '@/lib/lifecycle'
+import { markLeaving, markShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { shutdownPostHog } from '@/lib/posthog'
 import { startLiveActivityIdleSweep } from '@/lib/push/live-activity-sweep'
@@ -55,6 +56,8 @@ import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
 import { startWhatsAppPoller } from '@/lib/whatsapp/poller'
+import { endCallsForRestart } from '@/mexerica/calm-shutdown/calls'
+import { closeStreamsForRestart } from '@/mexerica/calm-shutdown/streams'
 import { startGestaoServer } from '@/mexerica/gestao/server'
 import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
 import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
@@ -211,7 +214,7 @@ async function shutdown(sig: string) {
   if (shutdownStarted) return
   shutdownStarted = true
   logEvent('info', 'backend.shutdown.started', { signal: sig })
-  markShuttingDown()
+  markLeaving()
   // 1. Stop schedulers and background loops so nothing new touches storage.
   dashboardRefreshScheduler.shutdown()
   shutdownDiscordGateway()
@@ -230,8 +233,12 @@ async function shutdown(sig: string) {
   const mexericaStopped = stopMexericaJobs()
   const workersStopped = Promise.allSettled([quiesceAgentWorkers(), shutdownJournalSealer()])
 
-  // Let k8s see /health/ready return 503 and deregister this pod first.
+  const { lbGraceMs, agentDrainForcePauseAtMs } = shutdownBudget
+  const callsEnded = endCallsForRestart(lbGraceMs, lbGraceMs + agentDrainForcePauseAtMs)
+
+  // Requests still arrive until the load balancer sees /health/ready return 503; refuse only then.
   await new Promise((r) => setTimeout(r, shutdownBudget.lbGraceMs))
+  markShuttingDown()
 
   // 2. Drain in-flight agent SSE runs first: one force-closed mid-stream reaches clients as a 502.
   try {
@@ -242,6 +249,8 @@ async function shutdown(sig: string) {
       force_pause_at_ms: shutdownBudget.agentDrainForcePauseAtMs,
     })
   }
+
+  await callsEnded
 
   // 3. A force-paused turn keeps running, and its output comes here until this connection
   // closes. Hand it and other carried work to a ready replica now, not after the HTTP drain.
@@ -256,13 +265,15 @@ async function shutdown(sig: string) {
   // The force stop waits for them too: one it cuts ends its sessions after storage is closed.
   const tunnelsClosed = closeTunnelsForRestart()
 
+  const streamsClosed = closeStreamsForRestart(config.streamSpreadMs)
+
   void gestaoServer?.stop(true)
 
   await stopHttpWithDeadline(
     server,
     devHttpServer,
     shutdownBudget.httpDrainMs,
-    Promise.all([workersStopped, tunnelsClosed, mexericaStopped]),
+    Promise.all([workersStopped, tunnelsClosed, streamsClosed, mexericaStopped]),
   )
 
   // 5. Flush busy-guard releases before Redis closes; the owner-lease sweep covers later ones.
