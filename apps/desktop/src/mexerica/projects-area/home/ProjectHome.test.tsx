@@ -657,6 +657,8 @@ test('a project with no repository says nothing about code, in its chat or its c
   try {
     assert.equal(view.container.querySelector('[data-chat]')?.getAttribute('data-focus'), 'true')
     assert.doesNotMatch(view.text(), /repositor|no code/i)
+    assert.equal(view.container.querySelector('.lucide-folder-git-2'), null)
+    assert.equal(view.container.querySelectorAll('.lucide-folder').length, 2)
     await view.click('Context')
     assert.doesNotMatch(view.text(), /repositor|no code/i)
   } finally {
@@ -674,7 +676,9 @@ test('a project whose repositories are all turned off still says so', async () =
   const view = await open(P)
 
   try {
-    assert.match(view.text(), /No repository linked/)
+    assert.match(view.text(), /Every linked repository is turned off for Agents/)
+    assert.doesNotMatch(view.text(), /No repository linked/)
+    assert.equal(view.container.querySelectorAll('.lucide-folder-git-2').length, 2)
   } finally {
     await view.close()
     projects = kept

@@ -2,7 +2,7 @@
 // it. In a narrow window each is a screen of its own, and Back goes up one step at a time. Beside
 // each other, the chat's Back is the chat's own: from a Trabalho to the Bot, from the Bot to Projects.
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FolderGit2, PanelRight } from 'lucide-react'
+import { ArrowLeft, Folder, FolderGit2, PanelRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { ChatIcon } from '../../../components/channels/channelParts'
@@ -42,6 +42,13 @@ type Props = {
   /** Work kept in another service opens its own details, not a chat here. */
   onOpenExternal: (task: AreaTask) => void
   actions?: ReactNode
+}
+
+/** A project with no repository is a plain folder. */
+function ProjectIcon({ project, className }: { project: ServerProject; className: string }) {
+  const Icon = project.repos.length ? FolderGit2 : Folder
+
+  return <Icon aria-hidden className={className} />
 }
 
 export function ProjectHome(props: Props) {
@@ -105,7 +112,7 @@ export function ProjectHome(props: Props) {
           </div>
         </header>
         <p className="project-home-narrow project-home-name">
-          <FolderGit2 aria-hidden className="size-3 shrink-0" />
+          <ProjectIcon project={project} className="size-3 shrink-0" />
           <span>{project.name}</span>
         </p>
         <div className="project-home-panel" hidden={side !== 'work'}>
@@ -203,7 +210,7 @@ function ProjectChat({
         <div className="project-home-title">
           <h1>{workId ? work?.title || t('Task') : (bot?.name ?? project.name)}</h1>
           <p>
-            <FolderGit2 aria-hidden className="size-3" />
+            <ProjectIcon project={project} className="size-3" />
             {workId
               ? t('Task of {project}', { project: project.name })
               : t('Bot of the project {project}', { project: project.name })}
@@ -216,7 +223,7 @@ function ProjectChat({
       </header>
       {project.repos.length > 0 && !withRepos && !workId && (
         <div className="project-home-notice" role="status">
-          <span>{t('No repository linked. The Bot has no code to work on.')}</span>
+          <span>{t('Every linked repository is turned off for Agents.')}</span>
           <Button size="xs" variant="ghost" onClick={() => openProjectPage(teamId, project.id)}>
             {t('Project settings')}
           </Button>
