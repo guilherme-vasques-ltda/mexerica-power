@@ -35,6 +35,8 @@ export type WorktreeRecord = {
   pullUrl?: string
   pullNumber?: number
   setId?: string
+  /** Made to write a plan in: it holds what the person has not saved, so it is never published. */
+  forPlan?: boolean
 }
 
 export type WorkspaceSetRecord = {

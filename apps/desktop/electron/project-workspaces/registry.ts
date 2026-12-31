@@ -81,6 +81,7 @@ function validWorktree(value: unknown): value is StoredWorktree {
       (typeof value.pullNumber === 'number' &&
         Number.isSafeInteger(value.pullNumber) &&
         value.pullNumber > 0)) &&
+    (value.forPlan === undefined || typeof value.forPlan === 'boolean') &&
     (value.setId === undefined ||
       (typeof value.setId === 'string' && uuidPattern.test(value.setId)))
   )

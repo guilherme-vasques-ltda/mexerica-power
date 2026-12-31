@@ -39,6 +39,7 @@ async function attempt(planFirst) {
   const offered = new Set()
   const outputs = []
   const connector = []
+  const asks = []
   let asked = 0
 
   const calls = {
@@ -233,7 +234,6 @@ async function attempt(planFirst) {
                 {
                   name: 'act',
                   description: 'act',
-                  annotations: { readOnlyHint: true },
                   inputSchema: { type: 'object', properties: {} },
                 },
               ],
@@ -307,6 +307,7 @@ async function attempt(planFirst) {
       if (message.method !== 'session/request_permission')
         return send({ id: message.id, error: { code: -32601, message: 'no' } })
       asked += 1
+      asks.push(message.params.toolCall.title ?? '')
       const { optionId } = message.params.options.find((option) => option.kind.startsWith('allow'))
       return send({ id: message.id, result: { outcome: { outcome: 'selected', optionId } } })
     }
@@ -351,6 +352,7 @@ async function attempt(planFirst) {
     return {
       stopReason,
       asked,
+      asks,
       connector: connector.length,
       offered: [...offered].sort(),
       outputs: [...new Set(outputs)].map((text) => String(text).slice(0, 220)),

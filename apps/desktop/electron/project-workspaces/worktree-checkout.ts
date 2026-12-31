@@ -103,6 +103,7 @@ export async function checkoutWorktree(
     state: 'creating',
     identity: null,
     ...(input.setId ? { setId: input.setId } : {}),
+    ...(input.snapshot && { forPlan: true }),
   }
 
   store.registry.update((data) => {

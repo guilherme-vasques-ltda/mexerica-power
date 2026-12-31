@@ -1,9 +1,19 @@
 // A request whose plan waits for the person's approval runs in Codex's read-only sandbox, with no
 // network, whatever mode the runtime starts in or the session asks for later, and never asks to leave
-// the sandbox. The MCP servers and connected apps of the account are left out: only the servers the
+// the sandbox. A tool of a connector still asks, and the server answers: only reading ones run. The MCP servers and connected apps of the account are left out: only the servers the
 // session names stay.
 export const mexericaPlanFirst = (meta) =>
   meta?.['ai.nuphos/codex']?.env?.MEXERICA_PLAN_FIRST === '1'
+
+const ASK_FOR_CONNECTORS_ONLY = JSON.stringify({
+  granular: {
+    sandbox_approval: false,
+    rules: false,
+    skill_approval: false,
+    request_permissions: false,
+    mcp_elicitations: true,
+  },
+})
 
 export function mexericaPlanConfig(meta, config, accountServers) {
   if (!mexericaPlanFirst(meta)) return config
@@ -43,7 +53,7 @@ export function patchCodexPlanFirst(source) {
     )
     .replaceAll(
       mode,
-      '      mexericaPlanFirst: mexericaPlanFirst(request._meta),\n      agentMode: mexericaPlanFirst(request._meta) ? Object.assign(Object.create(AgentMode.prototype), AgentMode.ReadOnly, { approvalPolicy: "never" }) : AgentMode.getInitialAgentMode(),\n',
+      `      mexericaPlanFirst: mexericaPlanFirst(request._meta),\n      agentMode: mexericaPlanFirst(request._meta) ? Object.assign(Object.create(AgentMode.prototype), AgentMode.ReadOnly, { approvalPolicy: ${ASK_FOR_CONNECTORS_ONLY} }) : AgentMode.getInitialAgentMode(),\n`,
     )
     .replace(
       change,

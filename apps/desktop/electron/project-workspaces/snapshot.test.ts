@@ -48,6 +48,8 @@ test('the copy for a plan has what the person has not committed, and leaves thei
     },
     () => {},
   )
+
+  assert.equal(copy.forPlan, true)
   const read = (name: string) => readFile(path.join(copy.workspacePath, name), 'utf8')
 
   assert.equal(await read('changed.txt'), 'new\n')
