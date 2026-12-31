@@ -1203,7 +1203,7 @@ export function runShim({
         result:
           provider === 'pi'
             ? piReportedConfiguration(result, piConfirmed.get(sessionId))
-            : awaitingModel.has(sessionId)
+            : context && awaitingModel.has(sessionId)
               ? withoutModel(result)
               : result,
       }
