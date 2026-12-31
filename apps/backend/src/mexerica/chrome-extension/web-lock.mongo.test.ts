@@ -226,9 +226,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const answer = await send('minimax').catch((error: Error) => error.message)
 
       expect(answer).toBe(refusal)
-      expect(
-        await send('hermes', 'cloud').catch((error: Error) => error.message),
-      ).toBe(refusal)
+      expect(await send('hermes', 'cloud').catch((error: Error) => error.message)).toBe(refusal)
       expect(prompted).toHaveLength(0)
     })
 
