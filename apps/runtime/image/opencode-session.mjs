@@ -168,6 +168,92 @@ export async function openCodeEndpoint() {
   return { port, password: randomBytes(24).toString('hex') }
 }
 
+const openCodeFetch = (endpoint, path, directory, options = {}) => {
+  const query = directory ? `?directory=${encodeURIComponent(directory)}` : ''
+  return fetch(`http://127.0.0.1:${endpoint.port}${path}${query}`, {
+    signal: AbortSignal.timeout(5000),
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Basic ${Buffer.from(`opencode:${endpoint.password}`).toString('base64')}`,
+    },
+  })
+}
+
+const read = async (response) => {
+  if (!response.ok) throw new Error(`OpenCode answered ${response.status}`)
+  return response.json()
+}
+
+/** The session a subagent's session was started from; undefined for any other, or if unread. */
+export async function openCodeParent(endpoint, sessionId, directory) {
+  const path = `/session/${encodeURIComponent(sessionId)}`
+  return openCodeFetch(endpoint, path, directory)
+    .then(read)
+    .then(
+      (session) => session.parentID,
+      () => undefined,
+    )
+}
+
+/** The input of a tool call in one of the session's messages; undefined if unread. */
+export async function openCodeToolInput(endpoint, sessionId, { messageID, callID }, directory) {
+  const path = `/session/${encodeURIComponent(sessionId)}/message/${encodeURIComponent(messageID)}`
+  return openCodeFetch(endpoint, path, directory)
+    .then(read)
+    .then(
+      (message) => message.parts.findLast((part) => part.callID === callID)?.state.input,
+      () => undefined,
+    )
+}
+
+/** Answers a permission request OpenCode is waiting on: `once`, `always` or `reject`. */
+export async function openCodePermissionReply(endpoint, permissionId, reply, directory) {
+  await openCodeFetch(
+    endpoint,
+    `/permission/${encodeURIComponent(permissionId)}/reply`,
+    directory,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reply }),
+    },
+  ).then(read)
+}
+
+/**
+ * Follows OpenCode's event stream for a directory until `stop` is called or the stream ends,
+ * then calls `onEnd`, also when it could not connect.
+ */
+export function openCodeEvents(endpoint, directory, onEvent, onEnd = () => {}) {
+  const controller = new AbortController()
+  void (async () => {
+    const response = await openCodeFetch(endpoint, '/event', directory, {
+      headers: { Accept: 'text/event-stream' },
+      signal: controller.signal,
+    })
+    if (!response.ok || !response.body) return
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for await (const chunk of response.body) {
+      buffer += decoder.decode(chunk, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        try {
+          onEvent(JSON.parse(line.slice(5)))
+        } catch {
+          // Not an event this reads.
+        }
+      }
+    }
+  })()
+    .catch(() => {})
+    .finally(onEnd)
+  return () => controller.abort()
+}
+
 /** An unavailable or malformed endpoint is not a reason to end a turn. */
 export async function openCodeRefusal(endpoint, sessionId, directory) {
   try {

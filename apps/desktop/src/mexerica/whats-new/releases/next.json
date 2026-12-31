@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
+        "pt-BR": "Ao criar um projeto, você escolhe entre **Simples** e **Com código**. O projeto novo começa visível só para você e abre assim que é criado.",
+        "pt-PT": "Ao criar um projeto, escolhe entre **Simples** e **Com código**. O projeto novo começa visível só para si e abre assim que é criado.",
+        "es": "Al crear un proyecto, eliges entre **Simple** y **Con código**. El proyecto nuevo empieza visible solo para ti y se abre en cuanto lo creas.",
+        "es-AR": "Al crear un proyecto, elegís entre **Simple** y **Con código**. El proyecto nuevo empieza visible solo para vos y se abre apenas lo creás.",
+        "fr": "À la création d’un projet, choisissez **Simple** ou **Avec du code**. Le nouveau projet n’est d’abord visible que par vous et s’ouvre dès sa création.",
+        "it": "Quando crei un progetto scegli tra **Semplice** e **Con codice**. Il nuovo progetto è visibile solo a te e si apre appena lo crei.",
+        "de": "Beim Anlegen eines Projekts wählst du zwischen **Einfach** und **Mit Code**. Das neue Projekt ist zunächst nur für dich sichtbar und öffnet sich sofort.",
+        "pl": "Tworząc projekt, wybierasz **Prosty** lub **Z kodem**. Nowy projekt jest na początku widoczny tylko dla Ciebie i otwiera się od razu po utworzeniu.",
+        "ru": "При создании проекта выберите **Простой** или **С кодом**. Новый проект сначала виден только вам и открывается сразу после создания.",
+        "uk": "Створюючи проєкт, виберіть **Простий** або **З кодом**. Новий проєкт спочатку бачите лише ви, і він відкривається одразу після створення.",
+        "id": "Saat membuat proyek, pilih **Sederhana** atau **Dengan kode**. Proyek baru awalnya hanya terlihat oleh Anda dan langsung terbuka setelah dibuat.",
+        "ja": "プロジェクトの作成時に**シンプル**か**コードあり**を選びます。新しいプロジェクトは最初は自分だけに表示され、作成するとすぐに開きます。",
+        "ko": "프로젝트를 만들 때 **간단** 또는 **코드 포함**을 선택합니다. 새 프로젝트는 처음에 나만 볼 수 있으며 만들면 바로 열립니다.",
+        "zh-CN": "创建项目时可选择**简单**或**带代码**。新项目默认只有你能看到，创建后立即打开。",
+        "zh-TW": "建立專案時可選擇**簡單**或**含程式碼**。新專案預設只有你看得到，建立後立即開啟。",
+        "th": "เมื่อสร้างโปรเจ็กต์ ให้เลือก **แบบง่าย** หรือ **มีโค้ด** โปรเจ็กต์ใหม่จะเห็นได้เฉพาะคุณในตอนแรก และเปิดทันทีที่สร้างเสร็จ",
+        "hi": "प्रोजेक्ट बनाते समय **सरल** या **कोड के साथ** चुनें। नया प्रोजेक्ट शुरू में केवल आपको दिखता है और बनते ही खुल जाता है।",
+        "bn": "প্রকল্প তৈরি করার সময় **সাধারণ** বা **কোডসহ** বেছে নিন। নতুন প্রকল্প শুরুতে শুধু আপনি দেখতে পান এবং তৈরি হওয়ামাত্র খোলে।",
+        "ur": "پروجیکٹ بناتے وقت **سادہ** یا **کوڈ کے ساتھ** منتخب کریں۔ نیا پروجیکٹ شروع میں صرف آپ کو نظر آتا ہے اور بنتے ہی کھل جاتا ہے۔",
+        "gn": "Emoheñói jave proyecto, eiporavo **Isencíllo** térã **Código reheve**. Proyecto pyahu rehecha nde añoite ha ojepe’a rejapo vove."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "The notice that a pull request’s checks finished now counts all of them, and a failed check is no longer hidden by another one with the same name.",
@@ -1537,6 +1563,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
+        "pt-BR": "Na barra lateral de **Conversas**, cada projeto agora mostra o que aguarda você e abre para mostrar até quatro Trabalhos aguardando, em execução ou com falha.",
+        "pt-PT": "Na barra lateral de **Conversas**, cada projeto mostra agora o que aguarda por si e abre para mostrar até quatro Trabalhos à espera, em execução ou com falha.",
+        "es": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "es-AR": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "fr": "Dans la barre latérale **Conversations**, chaque projet affiche désormais ce qui vous attend et s’ouvre pour montrer jusqu’à quatre travaux en attente, en cours ou en échec.",
+        "it": "Nella barra laterale **Conversazioni**, ogni progetto ora mostra cosa ti aspetta e si apre per mostrare fino a quattro lavori in attesa, in corso o non riusciti.",
+        "de": "In der Seitenleiste **Unterhaltungen** zeigt jedes Projekt jetzt, was dich erwartet, und lässt sich öffnen, um bis zu vier wartende, laufende oder fehlgeschlagene Aufträge zu zeigen.",
+        "pl": "Na pasku bocznym **Rozmowy** każdy projekt pokazuje teraz, co czeka na Ciebie, i rozwija się, by pokazać do czterech zleceń oczekujących, w toku lub nieudanych.",
+        "ru": "На боковой панели **Разговоры** каждый проект теперь показывает, что ждёт вас, и раскрывается, чтобы показать до четырёх задач в ожидании, выполнении или с ошибкой.",
+        "uk": "На бічній панелі **Розмови** кожен проєкт тепер показує, що чекає на вас, і розгортається, щоб показати до чотирьох справ в очікуванні, виконанні або з помилкою.",
+        "id": "Di bilah sisi **Percakapan**, setiap proyek kini menunjukkan apa yang menunggu Anda dan dapat dibuka untuk menampilkan hingga empat pekerjaan yang menunggu, berjalan, atau gagal.",
+        "ja": "**会話**のサイドバーで、各プロジェクトが対応待ちの内容を示し、開くと待機中・実行中・失敗したジョブを最大 4 件表示します。",
+        "ko": "**대화** 사이드바에서 각 프로젝트가 내 응답을 기다리는 항목을 표시하며, 펼치면 대기 중·실행 중·실패한 작업을 최대 4개까지 보여 줍니다.",
+        "zh-CN": "在**对话**侧边栏中，每个项目现在会显示需要你处理的内容，展开后可查看最多四个等待中、运行中或失败的任务。",
+        "zh-TW": "在**對話**側邊欄中，每個專案現在會顯示需要你處理的內容，展開後可查看最多四個等待中、執行中或失敗的工作。",
+        "th": "ในแถบด้านข้าง **บทสนทนา** แต่ละโปรเจกต์ตอนนี้แสดงสิ่งที่รอคุณ และเปิดดูงานที่กำลังรอ กำลังทำงาน หรือล้มเหลวได้สูงสุดสี่รายการ",
+        "hi": "**बातचीत** साइडबार में, हर प्रोजेक्ट अब दिखाता है कि आपको क्या चाहिए, और खुलकर प्रतीक्षा में, चल रहे या विफल हुए अधिकतम चार काम दिखाता है।",
+        "bn": "**কথোপকথন** সাইডবারে, প্রতিটি প্রজেক্ট এখন দেখায় আপনার কী দরকার, এবং খুললে অপেক্ষমাণ, চলমান বা ব্যর্থ সর্বোচ্চ চারটি কাজ দেখায়।",
+        "ur": "**گفتگو** سائیڈبار میں، ہر پروجیکٹ اب دکھاتا ہے کہ آپ کو کیا درکار ہے، اور کھل کر انتظار میں، زیر عمل یا ناکام ہونے والے زیادہ سے زیادہ چار کام دکھاتا ہے۔",
+        "gn": "**Ñemongeta** barrarupápe, peteĩteĩ proyecto ohechauka ko’ág̃a mba’épa oikotevẽ ndéve, ha ojepe’ávo ohechauka irundy tembiapokue peve oha’arõva, oikóva térã ndoikóiva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "When creating an automation from the **Calendar**, **Use example** fills an empty description with a request you can edit. Nothing is scheduled or sent.",
         "pt-BR": "Ao criar uma automação pelo **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que você pode editar. Nada é agendado nem enviado.",
         "pt-PT": "Ao criar uma automação no **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que pode editar. Nada é agendado nem enviado.",
@@ -1558,6 +1610,32 @@
         "bn": "**ক্যালেন্ডার** থেকে অটোমেশন তৈরির সময় **উদাহরণ ব্যবহার করুন** খালি বিবরণে একটি সম্পাদনাযোগ্য অনুরোধ বসিয়ে দেয়। কিছুই নির্ধারিত বা পাঠানো হয় না।",
         "ur": "**کیلنڈر** سے آٹومیشن بناتے وقت **مثال استعمال کریں** خالی تفصیل میں ایک قابلِ ترمیم درخواست بھر دیتا ہے۔ کچھ بھی شیڈول یا بھیجا نہیں جاتا۔",
         "gn": "Embosako jave peteĩ automatización **Calendario** guive, **Eipuru techapyrã** omyenyhẽ pe ñemombe’u nandíva peteĩ mba’ejerure emoambue kuaávape. Ndaipóri mba’eve oñeprograma térã oñemondóva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When an Agent asks to open a job or write to another one, the conversation now shows **Approve once** and **Deny**. Before, it only said it was waiting, with no button.",
+        "pt-BR": "Quando um Agente pede para abrir um trabalho ou escrever em outro, a conversa agora mostra **Aprovar uma vez** e **Negar**. Antes ela só dizia que estava aguardando, sem nenhum botão.",
+        "pt-PT": "Quando um Agente pede para abrir um trabalho ou escrever noutro, a conversa mostra agora **Aprovar uma vez** e **Negar**. Antes só dizia que estava a aguardar, sem nenhum botão.",
+        "es": "Cuando un Agente pide abrir un trabajo o escribir en otro, la conversación ahora muestra **Aprobar una vez** y **Denegar**. Antes solo decía que estaba esperando, sin ningún botón.",
+        "es-AR": "Cuando un Agente pide abrir un trabajo o escribir en otro, la conversación ahora muestra **Aprobar una vez** y **Denegar**. Antes solo decía que estaba esperando, sin ningún botón.",
+        "fr": "Quand un Agent demande à ouvrir un travail ou à écrire dans un autre, la conversation affiche maintenant **Approuver une fois** et **Refuser**. Avant, elle disait seulement qu’elle attendait, sans aucun bouton.",
+        "it": "Quando un Agente chiede di aprire un lavoro o di scrivere in un altro, la conversazione ora mostra **Approva una volta** e **Rifiuta**. Prima diceva solo che era in attesa, senza alcun pulsante.",
+        "de": "Wenn ein Agent einen Auftrag öffnen oder in einen anderen schreiben möchte, zeigt das Gespräch jetzt **Einmal genehmigen** und **Ablehnen**. Vorher stand dort nur, dass gewartet wird, ohne Schaltfläche.",
+        "pl": "Gdy Agent prosi o otwarcie zlecenia lub napisanie w innym, rozmowa pokazuje teraz **Zatwierdź raz** i **Odmów**. Wcześniej informowała tylko, że czeka, bez żadnego przycisku.",
+        "ru": "Когда Агент просит открыть работу или написать в другую, в беседе теперь есть кнопки **Одобрить один раз** и **Запретить**. Раньше она только сообщала об ожидании, без кнопок.",
+        "uk": "Коли Агент просить відкрити доручення або написати в інше, у розмові тепер є кнопки **Схвалити один раз** і **Відхилити**. Раніше вона лише повідомляла про очікування, без кнопок.",
+        "id": "Saat Agen meminta untuk membuka pekerjaan atau menulis ke pekerjaan lain, percakapan kini menampilkan **Setujui sekali** dan **Tolak**. Sebelumnya hanya tertulis sedang menunggu, tanpa tombol.",
+        "ja": "エージェントがジョブを開いたり別のジョブに書き込んだりする許可を求めると、会話に**今回のみ承認**と**拒否**が表示されるようになりました。以前は待機中と表示されるだけで、ボタンがありませんでした。",
+        "ko": "에이전트가 작업을 열거나 다른 작업에 글을 쓰겠다고 요청하면 이제 대화에 **이번만 승인** 및 **거부** 버튼이 표시됩니다. 이전에는 버튼 없이 대기 중이라고만 표시되었습니다.",
+        "zh-CN": "当智能体请求新建工作或向另一项工作发消息时，对话现在会显示**批准一次**和**拒绝**。以前只显示正在等待，没有任何按钮。",
+        "zh-TW": "當智慧體要求新增工作或向另一項工作傳送訊息時，對話現在會顯示**核准一次**和**拒絕**。以前只顯示正在等候，沒有任何按鈕。",
+        "th": "เมื่อเอเจนต์ขอเปิดภารกิจหรือเขียนถึงภารกิจอื่น การสนทนาจะแสดง **อนุมัติครั้งเดียว** และ **ปฏิเสธ** แล้ว ก่อนหน้านี้บอกเพียงว่ากำลังรอ โดยไม่มีปุ่มใด ๆ",
+        "hi": "जब कोई एजेंट नया काम खोलने या किसी दूसरे काम में लिखने की अनुमति माँगता है, तो बातचीत में अब **एक बार अनुमोदन करें** और **अस्वीकार करें** दिखते हैं। पहले सिर्फ़ इंतज़ार की बात लिखी होती थी, कोई बटन नहीं था।",
+        "bn": "কোনো এজেন্ট নতুন জব খুলতে বা অন্য জবে লিখতে চাইলে কথোপকথনে এখন **একবার অনুমোদন করুন** এবং **অস্বীকার করুন** দেখা যায়। আগে শুধু অপেক্ষার কথা লেখা থাকত, কোনো বোতাম ছিল না।",
+        "ur": "جب کوئی ایجنٹ نیا ٹاسک کھولنے یا کسی دوسرے ٹاسک میں لکھنے کی اجازت مانگے تو بات چیت میں اب **ایک بار منظور کریں** اور **مسترد کریں** نظر آتے ہیں۔ پہلے صرف انتظار کا لکھا ہوتا تھا، کوئی بٹن نہیں تھا۔",
+        "gn": "Peteĩ Agente ojeruréramo oipe’a hag̃ua tembiapo térã ohai hag̃ua ambuépe, pe ñomongeta ko’ág̃a ohechauka **Omonéĩ peteĩ jey** ha **Onega**. Yma he’ínte oha’arõha, ndaipóri votõ."
       }
     },
     {
@@ -3482,6 +3560,58 @@
         "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে Exa, Parallel, Tavily ও Keenable দিয়ে অনুসন্ধান এখন বন্ধ থাকে, আপনার নিজের কী দিয়েও। তাদের শর্তে অনুসন্ধান দিয়ে মডেল প্রশিক্ষণের অনুমতি আছে। আপনি Firecrawl-এর মতো অন্য পরিষেবা দিয়ে চালিয়ে যেতে পারেন।",
         "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں Exa، Parallel، Tavily اور Keenable کے ذریعے تلاش اب بند رہتی ہے، آپ کی اپنی کلید کے ساتھ بھی۔ ان کی شرائط تلاشوں سے ماڈلز کو تربیت دینے کی اجازت دیتی ہیں۔ آپ Firecrawl جیسی کسی دوسری سروس کے ساتھ جاری رکھ سکتے ہیں۔",
         "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka Exa, Parallel, Tavily ha Keenable rupive oñembogue ko'ág̃a, nde clave tee reipurúramo jepe. Umi servicio términos oheja oñembokatupyry modelo umi jeheka reheve. Ikatu resegi ambue servicio ndive, Firecrawl-icha."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, move an open conversation to another computer right from the message box: choose the computer’s name, then where it goes. If something would stay behind, the app asks first, and **Undo** takes the conversation back.",
+        "pt-BR": "No Desktop, mova uma conversa aberta para outro computador pela caixa de mensagem: clique no nome do computador e escolha para onde ela vai. Se algo ficar para trás, o app pergunta antes, e **Desfazer** traz a conversa de volta.",
+        "pt-PT": "No Desktop, mova uma conversa aberta para outro computador a partir da caixa de mensagem: clique no nome do computador e escolha para onde vai. Se algo ficar para trás, a app pergunta antes, e **Desfazer** traz a conversa de volta.",
+        "es": "En Desktop, mueve una conversación abierta a otro ordenador desde el cuadro de mensaje: haz clic en el nombre del ordenador y elige adónde va. Si algo se quedaría atrás, la app pregunta antes, y **Deshacer** devuelve la conversación.",
+        "es-AR": "En Desktop, mové una conversación abierta a otra computadora desde el cuadro de mensaje: hacé clic en el nombre de la computadora y elegí adónde va. Si algo quedaría atrás, la app pregunta antes, y **Deshacer** trae la conversación de vuelta.",
+        "fr": "Sur Desktop, déplacez une conversation ouverte vers un autre ordinateur depuis la zone de message : cliquez sur le nom de l’ordinateur, puis choisissez la destination. Si quelque chose devait rester sur place, l’app demande d’abord, et **Annuler** ramène la conversation.",
+        "it": "Su Desktop, sposta una conversazione aperta su un altro computer dalla casella del messaggio: fai clic sul nome del computer e scegli dove va. Se qualcosa resterebbe indietro, l’app chiede prima, e **Annulla** riporta indietro la conversazione.",
+        "de": "Verschiebe am Desktop eine offene Unterhaltung direkt über das Nachrichtenfeld auf einen anderen Computer: Klicke auf den Namen des Computers und wähle das Ziel. Würde etwas zurückbleiben, fragt die App vorher, und **Rückgängig machen** holt die Unterhaltung zurück.",
+        "pl": "W aplikacji Desktop przenieś otwartą rozmowę na inny komputer prosto z pola wiadomości: kliknij nazwę komputera i wybierz, dokąd ma trafić. Jeśli coś miałoby zostać, aplikacja najpierw zapyta, a **Cofnij** przywraca rozmowę na poprzednie miejsce.",
+        "ru": "В Desktop открытый разговор можно перенести на другой компьютер прямо из поля сообщения: нажмите на имя компьютера и выберите, куда перенести. Если что-то останется на старом месте, приложение сначала спросит, а **Отменить** вернёт разговор обратно.",
+        "uk": "У Desktop відкриту розмову можна перенести на інший комп’ютер просто з поля повідомлення: натисніть назву комп’ютера й виберіть, куди перенести. Якщо щось залишиться на старому місці, застосунок спершу запитає, а **Скасувати** поверне розмову назад.",
+        "id": "Di Desktop, pindahkan percakapan yang terbuka ke komputer lain langsung dari kotak pesan: klik nama komputer, lalu pilih tujuannya. Jika ada yang akan tertinggal, aplikasi bertanya dulu, dan **Urungkan** mengembalikan percakapan.",
+        "ja": "デスクトップで、開いている会話をメッセージ欄から別のコンピューターに移せます。コンピューター名をクリックして移動先を選ぶだけです。元の場所に残るものがあるときは先に確認し、**元に戻す** で会話を元に戻せます。",
+        "ko": "데스크톱에서 열려 있는 대화를 메시지 입력란에서 바로 다른 컴퓨터로 옮길 수 있습니다. 컴퓨터 이름을 클릭하고 옮길 곳을 선택하세요. 남겨지는 것이 있으면 앱이 먼저 묻고, **실행 취소**를 누르면 대화가 원래 자리로 돌아갑니다.",
+        "zh-CN": "在桌面版中，可以直接从消息框把打开的对话移到另一台电脑：点击电脑名称，再选择目的地。如果有内容会留在原处，应用会先询问；点击 **撤销** 可以把对话移回来。",
+        "zh-TW": "在桌面版中，可以直接從訊息框把開啟的對話移到另一台電腦：點選電腦名稱，再選擇目的地。如果有內容會留在原處，應用程式會先詢問；點選 **復原** 可以把對話移回來。",
+        "th": "บนเดสก์ท็อป ย้ายการสนทนาที่เปิดอยู่ไปยังคอมพิวเตอร์เครื่องอื่นได้จากช่องข้อความ คลิกชื่อคอมพิวเตอร์แล้วเลือกปลายทาง หากมีอะไรจะตกค้างอยู่ แอปจะถามก่อน และ **เลิกทำ** จะพาการสนทนากลับที่เดิม",
+        "hi": "Desktop पर, खुली बातचीत को संदेश बॉक्स से ही दूसरे कंप्यूटर पर ले जाएँ: कंप्यूटर के नाम पर क्लिक करें और चुनें कि वह कहाँ जाए। अगर कुछ पीछे छूटने वाला हो, तो ऐप पहले पूछता है, और **पूर्ववत करें** बातचीत को वापस ले आता है।",
+        "bn": "Desktop-এ খোলা কথোপকথন বার্তা বাক্স থেকেই অন্য কম্পিউটারে সরান: কম্পিউটারের নামে ক্লিক করে কোথায় যাবে তা বেছে নিন। কিছু পেছনে থেকে গেলে অ্যাপ আগে জিজ্ঞেস করে, আর **পূর্বাবস্থায় ফেরান** কথোপকথনটি ফিরিয়ে আনে।",
+        "ur": "ڈیسک ٹاپ پر کھلی گفتگو کو پیغام کے خانے ہی سے دوسرے کمپیوٹر پر منتقل کریں: کمپیوٹر کے نام پر کلک کریں اور چنیں کہ وہ کہاں جائے۔ اگر کچھ پیچھے رہ جانے والا ہو تو ایپ پہلے پوچھتی ہے، اور **کالعدم** گفتگو کو واپس لے آتا ہے۔",
+        "gn": "Desktop-pe, embohasa peteĩ ñemongeta ojepe’áva ambue mohendahápe marandu kora guive: eikutu mohendaha réra ha eiporavo moõpa oho. Oĩramo opytáva tapykuépe, app oporandu raẽ, ha **Deshacer** ogueru jey ñemongeta."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "When **Berga** splits a request, a card in the chat shows each part, who is doing it and what waits for you. It updates by itself, and a click opens the job.",
+        "pt-BR": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem está fazendo e o que aguarda você. Ele se atualiza sozinho, e um clique abre o Trabalho.",
+        "pt-PT": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem a está a fazer e o que aguarda por si. Atualiza-se sozinho, e um clique abre o Trabalho.",
+        "es": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
+        "es-AR": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
+        "fr": "Quand **Berga** répartit une demande, une carte dans la conversation montre chaque partie, qui s’en charge et ce qui vous attend. Elle se met à jour seule, et un clic ouvre le travail.",
+        "it": "Quando **Berga** divide una richiesta, una scheda nella conversazione mostra ogni parte, chi la svolge e cosa ti aspetta. Si aggiorna da sola e un clic apre il lavoro.",
+        "de": "Wenn **Berga** eine Anfrage aufteilt, zeigt eine Karte in der Unterhaltung jeden Teil, wer daran arbeitet und was auf dich wartet. Sie aktualisiert sich selbst, und ein Klick öffnet den Auftrag.",
+        "pl": "Gdy **Berga** dzieli prośbę, karta w rozmowie pokazuje każdą część, kto ją wykonuje i co czeka na Ciebie. Odświeża się sama, a kliknięcie otwiera zlecenie.",
+        "ru": "Когда **Berga** делит запрос, карточка в разговоре показывает каждую часть, кто её выполняет и что ждёт вас. Она обновляется сама, а щелчок открывает задание.",
+        "uk": "Коли **Berga** ділить запит, картка в розмові показує кожну частину, хто її виконує і що чекає на вас. Вона оновлюється сама, а клацання відкриває завдання.",
+        "id": "Saat **Berga** membagi permintaan, kartu di percakapan menampilkan setiap bagian, siapa yang mengerjakannya, dan apa yang menunggu Anda. Kartu diperbarui sendiri, dan satu klik membuka pekerjaan.",
+        "ja": "**Berga** が依頼を分けると、会話内のカードに各部分、担当、対応待ちの内容が表示されます。自動で更新され、クリックするとジョブが開きます。",
+        "ko": "**Berga**가 요청을 나누면 대화의 카드에 각 부분과 담당, 내 응답을 기다리는 항목이 표시됩니다. 자동으로 업데이트되며 클릭하면 작업이 열립니다.",
+        "zh-CN": "**Berga** 拆分请求后，对话中的卡片会显示每个部分、由谁负责以及哪些在等你处理。卡片会自动更新，点击即可打开任务。",
+        "zh-TW": "**Berga** 拆分請求後，對話中的卡片會顯示每個部分、由誰負責以及哪些在等你處理。卡片會自動更新，點一下即可開啟工作。",
+        "th": "เมื่อ **Berga** แบ่งคำขอ การ์ดในบทสนทนาจะแสดงแต่ละส่วน ใครกำลังทำ และสิ่งที่รอคุณ การ์ดอัปเดตเอง และคลิกเพื่อเปิดงานได้",
+        "hi": "जब **Berga** किसी अनुरोध को बाँटता है, तो बातचीत में एक कार्ड हर हिस्सा, उसे कौन कर रहा है और क्या आपका इंतज़ार कर रहा है, दिखाता है। यह अपने आप अपडेट होता है और क्लिक करने पर काम खुलता है।",
+        "bn": "**Berga** কোনো অনুরোধ ভাগ করলে কথোপকথনের একটি কার্ড প্রতিটি অংশ, কে করছে এবং কী আপনার অপেক্ষায় আছে তা দেখায়। এটি নিজে থেকেই হালনাগাদ হয়, আর ক্লিক করলে কাজটি খোলে।",
+        "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔",
+        "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo."
       }
     }
   ]
