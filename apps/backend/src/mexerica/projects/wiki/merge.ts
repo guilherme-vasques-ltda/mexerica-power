@@ -59,6 +59,7 @@ export function applyOps(
           ...block,
           outdated: {
             at: now,
+            sources,
             ...(reason ? { reason } : {}),
             ...(remove ? {} : { suggestion: text }),
           },

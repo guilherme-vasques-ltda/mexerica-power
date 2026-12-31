@@ -54,19 +54,27 @@ export function writePrompt(input: {
   data: string
 }): string {
   return [
-    'Write the pages listed under "Write". For each, output a line "=== id" and then its Markdown, without the page title. Where it says it has no title, output "=== id | title of up to 60 characters | one sentence of up to 140 characters" instead. A page that has pages inside it introduces them. Output nothing else.',
+    'Write the pages listed under "Write". For each, output a line "=== id" and then its Markdown, without the page title. A page that has pages inside it introduces them. Output nothing else.',
     'The book:',
     ...input.index,
     '',
     'Write:',
     ...input.pages.map((page) =>
       page.title === page.about
-        ? `${page.id}: it has no title. It is about ${page.title}`
+        ? `${page.id}: it has no title yet. It is about ${page.title}`
         : `${page.id}: ${page.title}. ${page.about}`,
     ),
     untrusted(input.data),
   ].join('\n')
 }
+
+export const namePrompt = (input: { index: readonly string[]; data: string }) =>
+  [
+    'Give a title to each page below. For each, output only the line "=== page-id | title of up to 60 characters | one sentence of up to 140 characters on what it is about".',
+    'The book:',
+    ...input.index,
+    untrusted(input.data),
+  ].join('\n')
 
 export function updatePrompt(input: { index: readonly string[]; data: string }): string {
   return [

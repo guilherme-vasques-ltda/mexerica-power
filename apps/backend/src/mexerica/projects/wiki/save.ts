@@ -12,7 +12,15 @@ import type { WikiBook, WikiDoc, WikiPage, WikiVersionDoc, WikiWhy } from './sch
 
 type WikiProgress = Pick<
   WikiDoc,
-  'locale' | 'heads' | 'headEtags' | 'itemsAt' | 'brief' | 'toWrite' | 'waiting' | 'tokens'
+  | 'locale'
+  | 'heads'
+  | 'headEtags'
+  | 'itemsAt'
+  | 'brief'
+  | 'toWrite'
+  | 'toName'
+  | 'waiting'
+  | 'tokens'
 >
 
 export type SaveInput = {

@@ -6,6 +6,7 @@ import { visibleWiki } from './access'
 import { carriesSecret } from './ai-parse'
 import { blockView } from './present'
 import { saveBook } from './save'
+import { WIKI_LIMITS, mergeSources } from './schema'
 import { projectFor, savedOr, stillThere, wikiServiceDeps } from './service-access'
 import { getWiki } from './store'
 
@@ -34,7 +35,13 @@ export async function patchWikiBlock(
     if (!outdated || (input.suggestion === 'accept' && !outdated.suggestion))
       throw new AppError(400, 'project_wiki_no_suggestion', 'This block has no suggestion')
 
-    return input.suggestion === 'accept' ? { ...block, text: outdated.suggestion! } : block
+    if (input.suggestion !== 'accept') return block
+
+    return {
+      ...block,
+      text: outdated.suggestion!,
+      sources: mergeSources([...block.sources, ...outdated.sources], WIKI_LIMITS.blockPaths),
+    }
   }
   const saved = savedOr(
     await saveBook({

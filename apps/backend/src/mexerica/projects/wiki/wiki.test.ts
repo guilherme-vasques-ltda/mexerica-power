@@ -53,12 +53,14 @@ const item = (id: string, at: Date, text = `Note ${id}`): WikiItem => ({
 })
 
 type World = {
+  /** A hidden repository is one only Ana cannot read. */
   repos: Record<string, { open?: boolean; hidden?: boolean; head: string; files: string[] }>
   diffs: Record<string, { files: string[]; whole?: boolean }>
   items: WikiItem[]
   dead: Set<string>
   instructions: string
   online: boolean
+  left: boolean
   projectGone: boolean
   answer: (text: string, call: number) => string | undefined
 }
@@ -72,6 +74,7 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
     dead: new Set(),
     instructions: '',
     online: true,
+    left: false,
     projectGone: false,
     answer: () => '=== none',
     ...over,
@@ -112,6 +115,7 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
     createdAt: NOW,
     updatedAt: NOW,
   })
+  const reads = (viewer: string, name: string) => viewer !== ANA || !at.repos[name]?.hidden
   const alive = (source: WikiSource) =>
     !at.dead.has(sourceKey(source)) && (source.kind !== 'repo' || source.repo in at.repos)
   const deps = {
@@ -124,22 +128,22 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
     ],
     endpoint: async () => ({ url: 'ws://runtime.invalid/acp', authKey: 'transport' }),
     projects: { get: async () => (at.projectGone ? null : project()) },
-    member: async () => ({ role: 'EDITOR' }),
+    member: async () => (at.left ? null : { role: 'EDITOR' }),
     language: async () => 'pt-BR',
     getWiki: async () => structuredClone(state.wiki),
     living: async () => alive,
-    visible: async (_project: ProjectDoc, _viewer: string, book: WikiBook) =>
+    visible: async (_project: ProjectDoc, viewer: string, book: WikiBook) =>
       filterBook(
         book,
         (sources) =>
           sources.length > 0 &&
           sources.every(
-            (source) => alive(source) && !(source.kind === 'repo' && at.repos[source.repo]?.hidden),
+            (source) => alive(source) && (source.kind !== 'repo' || reads(viewer, source.repo)),
           ),
       ),
     items: async () => at.items.filter((row) => alive(row.source)),
-    repoAccess: async (_team: string, name: string) => ({
-      visible: !at.repos[name]?.hidden,
+    repoAccess: async (_team: string, name: string, viewer: string) => ({
+      visible: reads(viewer, name),
       isPublic: Boolean(at.repos[name]?.open),
       known: true,
     }),
@@ -186,8 +190,11 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
     },
     now: () => state.now,
   } as unknown as WikiRunDeps
-  const run = () =>
-    runWikiUpdate({ teamId: TEAM, projectId: PROJECT, leaseId: 'lease', startedAt: NOW }, deps)
+  const run = (failures = 0) =>
+    runWikiUpdate(
+      { teamId: TEAM, projectId: PROJECT, leaseId: 'lease', startedAt: NOW, failures },
+      deps,
+    )
 
   return { at, state, run }
 }
@@ -528,6 +535,193 @@ describe('writing the book', () => {
   })
 })
 
+describe('what changes for the person behind the update while it runs', () => {
+  const plan = (sources: string[]) =>
+    outline(['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, sources })))
+
+  test('leaving the team, or no longer reading a repository, ends it before the next request', async () => {
+    for (const [change, outcome] of [
+      [{ left: true }, { error: 'owner_unavailable' }],
+      [
+        { repos: { 'acme/closed': { hidden: true, head: 'c1', files: ['core/x.ts'] } } },
+        { error: 'repo_unavailable', wait: 'retry' },
+      ],
+      [{ repos: {} }, { error: 'repo_unavailable', wait: 'retry' }],
+    ] as const) {
+      const { at, state, run } = world({
+        repos: { 'acme/closed': { head: 'c1', files: ['core/x.ts'] } },
+        answer: () => {
+          Object.assign(at, change)
+
+          return plan(['core'])
+        },
+      })
+
+      expect(await run()).toEqual(outcome)
+      expect(state.asked).toHaveLength(1)
+      expect(state.versions).toEqual([])
+    }
+  })
+
+  test('a repository that closed meanwhile never goes on as an open one', async () => {
+    const { at, state, run } = world({
+      repos: { 'acme/app': { open: true, head: 'h1', files: ['src/a.ts'] } },
+      answer: () => {
+        at.repos['acme/app']!.open = false
+
+        return plan(['src'])
+      },
+    })
+
+    expect(await run()).toEqual({ error: 'repo_unavailable', wait: 'retry' })
+    expect(state.asked).toHaveLength(1)
+  })
+
+  test('someone else taking it over never lends their eyes to the run of the one before', async () => {
+    const { state, run } = world(
+      {
+        repos: {
+          'acme/app': { open: true, head: 'h0', files: ['src/a.ts'] },
+          'acme/closed': { hidden: true, head: 'c0', files: ['core/x.ts'] },
+        },
+        items: [item('n1', LATER, 'changed')],
+        answer: (text) => {
+          if (!isWrite(text)) return '=== none'
+          state.wiki.auto = { ...state.wiki.auto, userId: 'bia', runtimeId: 'rt-bia' }
+
+          return write(text)
+        },
+      },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        toWrite: ['fresh'],
+        heads: { 'acme/app': 'h0', 'acme/closed': 'c0' },
+        pages: [
+          page('fresh', { sources: [repo('acme/app', 'src')] }),
+          page('vault', { title: 'Vault', sources: [repo('acme/closed', 'core'), note('n1')] }),
+        ],
+        blocks: [block('vault-part', 'vault', { sources: [repo('acme/closed', 'core')] })],
+      },
+    )
+
+    await run()
+    expect(state.asked.length).toBeGreaterThan(0)
+    expect(state.asked.join()).not.toMatch(/vault/iu)
+  })
+
+  test('a run whose lease was taken before it began does nothing', async () => {
+    const { state, run } = world({ instructions: 'x' }, { lease: { id: 'other', until: LATER } })
+
+    expect(await run()).toEqual({})
+    expect(state.asked).toEqual([])
+    expect(state.finished).toBeUndefined()
+  })
+})
+
+describe('what came from a note that is gone', () => {
+  const without = (key: string) => (sources: readonly WikiSource[]) =>
+    sources.every((source) => sourceKey(source) !== key)
+
+  test('a title goes with it even when the AI did not say it used it, and only the title is redone', async () => {
+    const { at, state, run } = world({
+      instructions: 'Sell power tools',
+      items: [item('n1', NOW, 'We are buying Rival Corp')],
+      answer: (text) => {
+        if (isWrite(text))
+          return '=== shop\nWe sell tools. See [Buying Rival Corp](wiki:home).\n=== home\nTools for **everyone**.'
+
+        return text.includes('Rival Corp')
+          ? outline([{ id: 'home', title: 'Buying Rival Corp', about: 'Rival Corp purchase' }])
+          : outline([{ id: 'shop', title: 'The shop' }])
+      },
+    })
+
+    await run()
+    expect(state.wiki.pages.map((row) => [row.id, row.sources, row.named])).toEqual([
+      ['shop', [{ kind: 'project' }], undefined],
+      ['home', [{ kind: 'project' }], [note('n1')]],
+    ])
+    const shown = filterBook(state.wiki, without('note:n1'))
+
+    expect(
+      JSON.stringify([shown.pages.map((row) => [row.title, row.about]), shown.blocks]),
+    ).not.toContain('Rival')
+    expect(shown.pages.map((row) => row.title)).toEqual(['The shop', 'Tools for everyone.'])
+    expect(shown.blocks[0]!.text).toBe('We sell tools. See [Tools for everyone.](wiki:home).')
+    at.dead.add('note:n1')
+    at.answer = () => '=== home | Our tools | What we sell'
+    state.asked.length = 0
+    expect(await run()).toEqual({})
+    expect(state.asked).toHaveLength(1)
+    expect(state.asked[0]).not.toContain('Rival')
+    expect(state.wiki.toName).toBeUndefined()
+    expect(state.wiki.pages[1]).toMatchObject({ title: 'Our tools', about: 'What we sell' })
+    expect(state.wiki.pages[1]).not.toHaveProperty('named')
+    expect(state.wiki.blocks.map((row) => row.text)).toEqual([
+      'We sell tools. See [Our tools](wiki:home).',
+      'Tools for **everyone**.',
+    ])
+  })
+
+  test('notes are planned a few at a time, so one that goes takes few titles with it', async () => {
+    const { state, run } = world({
+      items: Array.from({ length: 12 }, (_, index) =>
+        item(`x${String(index)}`, new Date(NOW.getTime() + index)),
+      ),
+      answer: (text) =>
+        isOutline(text)
+          ? outline([{ id: text.includes('note:x0"') ? 'first' : 'second' }])
+          : isWrite(text)
+            ? write(text)
+            : '=== none',
+    })
+
+    expect(await run()).toEqual({})
+    expect(state.wiki.pages.map((row) => [row.id, row.named?.length])).toEqual([
+      ['first', 10],
+      ['second', 2],
+    ])
+    const shown = filterBook(state.wiki, without('note:x11'))
+
+    expect(shown.pages.map((row) => row.title)).toEqual(['first', 'Opening of second.'])
+    expect(state.wiki.itemsAt).toEqual(new Date(NOW.getTime() + 11))
+  })
+
+  test('a suggestion for the text of a person goes with it', async () => {
+    const { at, state, run } = world(
+      {
+        items: [item('n1', LATER, 'We are buying Rival Corp')],
+        answer: () => '=== hours | ## Part\nBuying Rival Corp\n=== reason\nRival Corp purchase.',
+      },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        pages: [page('hours')],
+        blocks: [
+          block('ai-part', 'hours', { heading: 'Other', sources: [note('n1')] }),
+          block('mine', 'hours', { by: ANA, text: 'By hand' }),
+        ],
+      },
+    )
+    const mine = () => state.wiki.blocks.find((row) => row.id === 'mine')!
+
+    await run()
+    expect(mine().outdated).toMatchObject({ suggestion: 'Buying Rival Corp' })
+    expect(mine().outdated!.sources).toContainEqual(note('n1'))
+    const shown = filterBook(state.wiki, without('note:n1')).blocks
+
+    expect(shown).toEqual([block('mine', 'hours', { by: ANA, text: 'By hand' })])
+    at.dead.add('note:n1')
+    at.answer = (text) => (isWrite(text) ? '=== hours\nOpen all day.' : '=== none')
+    await run()
+    expect(mine()).toEqual(block('mine', 'hours', { by: ANA, text: 'By hand' }))
+    expect(JSON.stringify(state.wiki.blocks)).not.toContain('Rival')
+  })
+})
+
 describe('keeping the book up to date', () => {
   const app = (head: string) => ({ 'acme/app': { open: true, head, files: ['src/a.ts'] } })
   const covered = (count: number): Partial<WikiDoc> => {
@@ -726,7 +920,8 @@ describe('keeping the book up to date', () => {
       {
         repos: app('h0'),
         dead: new Set(['note:n1']),
-        answer: (text) => `=== ${asked(text)[0]!} | Fresh title | Fresh sentence\nFresh text`,
+        answer: (text) =>
+          isWrite(text) ? '=== mixed\nFresh text' : '=== mixed | Fresh title | Fresh sentence',
       },
       {
         revision: 1,
@@ -792,6 +987,18 @@ describe('keeping the book up to date', () => {
     expect(await run()).toEqual({ error: 'ai_failed', wait: 'retry' })
     expect(state.wiki.heads['acme/app']).toBe('h0')
   })
+
+  test('each failure in a row waits longer, up to a day', async () => {
+    const { state, run } = world({ instructions: 'x', answer: () => undefined })
+    const waits: number[] = []
+
+    for (const failures of [0, 1, 2, 9]) {
+      await run(failures)
+      expect(state.finished!.failures).toBe(failures + 1)
+      waits.push((state.finished!.wait!.until.getTime() - NOW.getTime()) / 3_600_000)
+    }
+    expect(waits).toEqual([1, 2, 4, 24])
+  })
 })
 
 describe('undoing an update', () => {
@@ -840,7 +1047,9 @@ describe('undoing an update', () => {
     const current = {
       pages: after.pages,
       blocks: [
-        ...after.blocks.map((row) => (row.id === 'a' ? { ...row, outdated: { at: NOW } } : row)),
+        ...after.blocks.map((row) =>
+          row.id === 'a' ? { ...row, outdated: { at: NOW, sources: row.sources } } : row,
+        ),
         block('later', 'new', { heading: 'Later', sources: hidden }),
       ],
     }

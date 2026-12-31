@@ -7,7 +7,7 @@ import { WIKI_LIMITS } from './schema'
 import { stripContacts } from './text'
 
 export type BlockDraft = { heading?: string; text: string }
-export type PageDraft = { title?: string; about?: string; blocks: BlockDraft[] }
+export type PageName = { title: string; about: string }
 export type UpdatePart = BlockDraft & { page: string; remove?: true }
 export type NewPageDraft = { parent?: string; title: string; about: string; blocks: BlockDraft[] }
 export type UpdateReply = { parts: UpdatePart[]; newPages: NewPageDraft[]; reason?: string }
@@ -70,31 +70,51 @@ function sectionsOf(reply: string) {
     : null
 }
 
-/** Pages written from scratch, each under "=== id" or "=== id | title | sentence". */
+/** Pages written from scratch, each under "=== id". */
 export async function parsePageWrites(
   reply: string,
   asked: ReadonlySet<string>,
-): Promise<Map<string, PageDraft> | null> {
+): Promise<Map<string, BlockDraft[]> | null> {
   const sections = sectionsOf(reply)
 
   if (!sections) return null
-  const pages = new Map<string, PageDraft>()
+  const pages = new Map<string, BlockDraft[]>()
 
   for (const { fields, body } of sections) {
-    const [id = '', title, about] = fields
+    const id = fields[0] ?? ''
 
     if (!asked.has(id) || pages.has(id)) continue
     const blocks = await blocksFromMarkdown(body)
 
-    if (blocks.length)
-      pages.set(id, {
-        title: await cleanLine(title, WIKI_LIMITS.pageTitle),
-        about: await cleanLine(about, WIKI_LIMITS.pageAbout),
-        blocks,
-      })
+    if (blocks.length) pages.set(id, blocks)
   }
 
   return pages
+}
+
+/** Titles given to pages, each as "=== id | title | sentence". */
+export async function parsePageNames(
+  reply: string,
+  asked: ReadonlySet<string>,
+): Promise<Map<string, PageName> | null> {
+  const sections = sectionsOf(reply)
+
+  if (!sections) return null
+  const names = new Map<string, PageName>()
+
+  for (const {
+    fields: [id = '', first, ...rest],
+  } of sections) {
+    const title = await cleanLine(first, WIKI_LIMITS.pageTitle)
+
+    if (!title || !asked.has(id)) continue
+    names.set(id, {
+      title,
+      about: (await cleanLine(rest.join(' | '), WIKI_LIMITS.pageAbout)) ?? title,
+    })
+  }
+
+  return names
 }
 
 /**

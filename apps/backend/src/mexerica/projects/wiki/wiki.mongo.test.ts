@@ -556,7 +556,8 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
 
   test('a person edits a part, takes or leaves a suggestion, and never writes over a newer Wiki', async () => {
     const project = projectDoc()
-    const outdated = { at: NOW, suggestion: 'From the AI' }
+    const decision: WikiSource = { kind: 'note', id: randomUUID() }
+    const outdated = { at: NOW, suggestion: 'From the AI', sources: [decision] }
 
     await mongoProjectStore.insert(project)
     await projectWikis().insertOne(
@@ -569,6 +570,7 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
         ],
       }),
     )
+    await entries().insertOne(noteRow(project, decision.id))
     const app = wikiApp()
     const patch = async (id: string, body: object) => {
       const response = await app.patch(`/${project._id}/wiki/blocks/${id}`, body)
@@ -578,7 +580,10 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
 
     expect(await patch('one', { expectedRevision: 1, suggestion: 'accept' })).toMatchObject({
       status: 200,
-      body: { revision: 2, block: { text: 'From the AI', by: bia } },
+      body: {
+        revision: 2,
+        block: { text: 'From the AI', by: bia, sources: [{ kind: 'project' }, decision] },
+      },
     })
     const left = await patch('two', { expectedRevision: 2, suggestion: 'dismiss' })
 
@@ -669,7 +674,12 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
       status: 200,
       body: { auto: { on: true, perDay: 6, mine: true, runtimeId: `rt-${ana}` }, pending: true },
     })
-    expect((await put({ perDay: null })).body.auto).toMatchObject({ perDay: null })
+    await claimDueWiki(NOW)
+    expect((await put({ perDay: null })).body).toMatchObject({
+      auto: { perDay: null },
+      state: 'running',
+    })
+    expect(await read(project._id)).toHaveProperty('lease')
     app.as(bia)
     expect((await put({ on: false })).status).toBe(403)
     const roleOfBia = (role: string) =>
@@ -685,9 +695,12 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     expect(seen.auto).toEqual({ on: true, perDay: null, mine: false })
     expect((await put({ perDay: 24 })).status).toBe(403)
     expect((await put({ on: true })).status).toBe(403)
-    expect((await put({ on: true, runtimeId: `rt-${bia}` })).body.auto).toMatchObject({
-      mine: true,
+    expect((await put({ on: true, runtimeId: `rt-${bia}` })).body).toMatchObject({
+      auto: { mine: true },
+      state: 'idle',
+      pending: true,
     })
+    expect(await read(project._id)).not.toHaveProperty('lease')
     app.as(ana)
     expect((await put({ on: false })).body).toMatchObject({ auto: { on: false }, pending: false })
     expect((await app.post(`/${project._id}/wiki/refresh`)).status).toBe(409)
