@@ -3,8 +3,8 @@ import { ObjectId as MongoObjectId } from 'mongodb'
 
 import { getLastActiveByTeam, getLastActiveByUser } from '@/lib/agent/db/admin'
 import { escapeRegExp, mapTeam, mapUser, teams, users } from '@/lib/identity/shared'
+import { markTeamDeleted } from '@/lib/identity/team-removal'
 import { getMyTeams } from '@/lib/identity/teams'
-import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 
 import type { NuphosTeam, NuphosTeamRole, NuphosUser } from '@/lib/identity/types'
 
@@ -222,21 +222,11 @@ function byLastActiveThenCreated(
 export type DeleteTeamForAdminResult = 'deleted' | 'team_not_found'
 
 /** Admin override: soft-delete any team without the owner check. */
-export async function deleteTeamForAdmin(teamId: string): Promise<DeleteTeamForAdminResult> {
+export async function deleteTeamForAdmin(
+  teamId: string,
+  listed?: { userId: string; deviceId: string }[],
+): Promise<DeleteTeamForAdminResult> {
   if (!MongoObjectId.isValid(teamId)) return 'team_not_found'
-  const teamObjectId = new MongoObjectId(teamId)
-  const team = await teams().findOne({
-    _id: teamObjectId,
-    deletedAt: { $exists: false },
-  })
 
-  if (!team) return 'team_not_found'
-  const result = await teams().updateOne(
-    { _id: teamObjectId, deletedAt: { $exists: false } },
-    { $set: { deletedAt: new Date(), updatedAt: new Date() } },
-  )
-
-  if (result.modifiedCount > 0) await revokeComposioOnTeamDeletion(teamId)
-
-  return result.modifiedCount > 0 ? 'deleted' : 'team_not_found'
+  return (await markTeamDeleted(teamId, listed)) ? 'deleted' : 'team_not_found'
 }
