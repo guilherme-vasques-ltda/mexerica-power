@@ -4496,6 +4496,7 @@
   "Every 2 hours": "2時間ごと",
   "Every 30 min": "30分ごと",
   "Every Bot starts without external access until you allow it": "すべてのエージェントは許可するまで外部アクセスなしで開始",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "毎週月曜日の9:00に、遅れている注文をこの会話でまとめてください。チームには何も送らないでください。",
   "Every action|history": "すべての操作",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "接続済みのすべてのプロバイダから応答がありませんでした。上のエラー表示を確認するか、再試行してください。",
   "Every day": "毎日",

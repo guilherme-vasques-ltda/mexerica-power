@@ -64,13 +64,19 @@ export default {
 
     await prepareDesktopApp(packager.projectDir, electronPlatformName, arch)
   },
-  async afterPack({ electronPlatformName, packager, appOutDir }) {
+  async afterPack({ electronPlatformName, arch, packager, appOutDir }) {
     const { checkDesktopEngine } =
       await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
 
     const resources = packager.getResourcesDir(appOutDir)
 
     checkDesktopEngine(resources, electronPlatformName)
+    if (electronPlatformName === 'win32') {
+      const { addWindowsRuntime } =
+        await import('../apps/desktop/local-runtime/mexerica/windows-runtime.mjs')
+
+      addWindowsRuntime(resources, arch)
+    }
     if (electronPlatformName === 'darwin') {
       for (const file of engineResource.filter)
         chmodSync(join(resources, engineResource.to, file), 0o644)

@@ -1093,6 +1093,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "When creating an automation from the **Calendar**, **Use example** fills an empty description with a request you can edit. Nothing is scheduled or sent.",
+        "pt-BR": "Ao criar uma automação pelo **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que você pode editar. Nada é agendado nem enviado.",
+        "pt-PT": "Ao criar uma automação no **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que pode editar. Nada é agendado nem enviado.",
+        "es": "Al crear una automatización desde el **Calendario**, **Usar ejemplo** completa la descripción vacía con un pedido que puedes editar. No se programa ni se envía nada.",
+        "es-AR": "Al crear una automatización desde el **Calendario**, **Usar ejemplo** completa la descripción vacía con un pedido que podés editar. No se programa ni se envía nada.",
+        "fr": "Lorsque vous créez une automatisation depuis le **Calendrier**, **Utiliser l’exemple** remplit la description vide avec une demande modifiable. Rien n’est planifié ni envoyé.",
+        "de": "Beim Erstellen einer Automatisierung im **Kalender** füllt **Beispiel verwenden** die leere Beschreibung mit einer Anfrage, die du bearbeiten kannst. Nichts wird geplant oder gesendet.",
+        "it": "Quando crei un’automazione dal **Calendario**, **Usa esempio** compila la descrizione vuota con una richiesta che puoi modificare. Nulla viene pianificato o inviato.",
+        "pl": "Przy tworzeniu automatyzacji w **Kalendarzu** przycisk **Użyj przykładu** wypełnia pusty opis prośbą, którą można edytować. Nic nie jest planowane ani wysyłane.",
+        "ru": "При создании автоматизации из **Календаря** кнопка **Использовать пример** заполняет пустое описание запросом, который можно изменить. Ничего не планируется и не отправляется.",
+        "uk": "Під час створення автоматизації з **Календаря** кнопка **Використати приклад** заповнює порожній опис запитом, який можна змінити. Нічого не планується й не надсилається.",
+        "id": "Saat membuat otomatisasi dari **Kalender**, **Gunakan contoh** mengisi deskripsi yang kosong dengan permintaan yang bisa Anda ubah. Tidak ada yang dijadwalkan atau dikirim.",
+        "ja": "**カレンダー**から自動化を作成するとき、**例を使う**を押すと、空の説明欄に編集できる依頼文が入ります。予約も送信もされません。",
+        "ko": "**캘린더**에서 자동화를 만들 때 **예시 사용**을 누르면 빈 설명에 수정할 수 있는 요청이 채워집니다. 아무것도 예약되거나 전송되지 않습니다.",
+        "zh-CN": "从**日历**创建自动化时，**使用示例**会在空白的说明中填入一条可编辑的请求。不会安排或发送任何内容。",
+        "zh-TW": "從**行事曆**建立自動化時，**使用範例**會在空白的說明中填入一則可編輯的請求。不會排程或傳送任何內容。",
+        "th": "เมื่อสร้างระบบอัตโนมัติจาก**ปฏิทิน** ปุ่ม**ใช้ตัวอย่าง**จะเติมคำขอที่แก้ไขได้ลงในช่องคำอธิบายที่ว่าง โดยไม่มีการตั้งเวลาหรือส่งสิ่งใด",
+        "hi": "**कैलेंडर** से ऑटोमेशन बनाते समय, **उदाहरण इस्तेमाल करें** खाली विवरण में एक अनुरोध भर देता है जिसे आप बदल सकते हैं। कुछ भी शेड्यूल या भेजा नहीं जाता।",
+        "bn": "**ক্যালেন্ডার** থেকে অটোমেশন তৈরির সময় **উদাহরণ ব্যবহার করুন** খালি বিবরণে একটি সম্পাদনাযোগ্য অনুরোধ বসিয়ে দেয়। কিছুই নির্ধারিত বা পাঠানো হয় না।",
+        "ur": "**کیلنڈر** سے آٹومیشن بناتے وقت **مثال استعمال کریں** خالی تفصیل میں ایک قابلِ ترمیم درخواست بھر دیتا ہے۔ کچھ بھی شیڈول یا بھیجا نہیں جاتا۔",
+        "gn": "Embosako jave peteĩ automatización **Calendario** guive, **Eipuru techapyrã** omyenyhẽ pe ñemombe’u nandíva peteĩ mba’ejerure emoambue kuaávape. Ndaipóri mba’eve oñeprograma térã oñemondóva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",
