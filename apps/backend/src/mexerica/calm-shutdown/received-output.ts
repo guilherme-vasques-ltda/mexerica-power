@@ -34,11 +34,9 @@ export function newOutput(params: unknown): boolean {
 }
 
 /** For a session this server held until now: another one's would hear again what was already saved. */
-export function receivedMeta(sessionId: string): Record<string, unknown> | undefined {
-  const last = received.get(sessionId)
-
-  return last && { 'ai.mexerica/outputReceived': last }
-}
+export const receivedMeta = (sessionId: string): Record<string, unknown> => ({
+  'ai.mexerica/outputReceived': received.get(sessionId) ?? {},
+})
 
 /** Whether part of the answer was lost for good since the last time this was asked. */
 export const outputIncomplete = (sessionId: string): boolean => incomplete.delete(sessionId)
