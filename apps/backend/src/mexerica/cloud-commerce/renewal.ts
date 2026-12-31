@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { matchesOrder, matchesPlan, settledInvoice } from './reading'
+import { sameQuote } from '../cloud-stock/commerce'
 
 import type { StockOrder } from '../cloud-stock/store'
 import type { BillingCycle, CloudBillingSnapshot } from './reading'
@@ -12,13 +13,17 @@ type Sale = Pick<StockOrder, '_id' | 'teamId' | 'machineId' | 'generation' | 'qu
   cycle?: BillingCycle
 }
 
+export type CloudAllocation = Pick<
+  StockOrder,
+  '_id' | 'teamId' | 'userId' | 'machineId' | 'generation' | 'quote'
+> & {
+  deviceId: string
+}
+
 export type CloudSubscription = {
-  allocation: Pick<
-    StockOrder,
-    '_id' | 'teamId' | 'userId' | 'machineId' | 'generation' | 'quote'
-  > & {
-    deviceId: string
-  }
+  allocation: CloudAllocation
+  /** All machines held by this purchase; the primary allocation remains for legacy callers. */
+  allocations?: CloudAllocation[]
   stripeCustomerId: string
   cycle: BillingCycle
   graceUntil: Date
@@ -41,7 +46,7 @@ function graceDeadline(cycle: BillingCycle, graceMs: number) {
   return end
 }
 
-function allocation(order: StockOrder) {
+export function cloudAllocation(order: StockOrder): CloudAllocation | null {
   const { _id, teamId, userId, machineId, generation, quote, deviceId } = order
 
   if (order.status !== 'linked' || !deviceId?.trim()) return null
@@ -54,7 +59,7 @@ export function startCloudSubscription(
   sale: Sale,
   graceMs: number,
 ): CloudSubscription | null {
-  const linked = allocation(order)
+  const linked = cloudAllocation(order)
   const { cycle, session, confirmedAt } = sale
 
   if (
@@ -72,12 +77,13 @@ export function startCloudSubscription(
     sale.teamId !== order.teamId ||
     sale.machineId !== order.machineId ||
     sale.generation !== order.generation ||
-    !isDeepStrictEqual(sale.quote, order.quote)
+    !sameQuote(sale.quote, order.quote)
   )
     return null
 
   return {
     allocation: structuredClone(linked),
+    allocations: [structuredClone(linked)],
     stripeCustomerId: session.stripeCustomerId,
     cycle: structuredClone(cycle),
     graceUntil: graceDeadline(cycle, graceMs),
@@ -165,7 +171,10 @@ export function reconcileCloudSubscription(
   now: Date,
   graceMs: number,
 ): { subscription: CloudSubscription; actions: RenewalAction[] } | null {
-  if (!Number.isFinite(now.getTime()) || !isDeepStrictEqual(allocation(order), current.allocation))
+  if (
+    !Number.isFinite(now.getTime()) ||
+    !isDeepStrictEqual(cloudAllocation(order), current.allocation)
+  )
     return null
   if (current.status === 'retained') return { subscription: current, actions: [] }
   const checked =
