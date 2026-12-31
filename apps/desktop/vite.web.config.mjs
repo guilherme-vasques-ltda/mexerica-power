@@ -8,18 +8,27 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 
 import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 import { mexericaReleaseNews } from './scripts/release-news.ts'
+import { webImages } from './web/images.mjs'
 import { nodeStubs } from './web/node-stubs.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const web = path.join(here, 'web')
+const at = (file) => path.join(here, file)
+/** Modules the page has its own version of. */
 const swaps = new Map(
   [
-    ['auth/config', 'auth-config.ts'],
-    ['api-endpoint', 'api-endpoint.ts'],
-    ['main/account-leave', 'account-leave.ts'],
-    ['../../../brand/protected-paths', 'protected-paths.ts'],
-  ].map(([from, to]) => [path.join(here, 'electron', from), path.join(web, to)]),
+    ['electron/auth/config', 'auth-config.ts'],
+    ['electron/api-endpoint', 'api-endpoint.ts'],
+    ['electron/main/account-leave', 'account-leave.ts'],
+    ['../../brand/protected-paths', 'protected-paths.ts'],
+    ['src/mexerica/skyberga/copy', 'skyberga-copy.ts'],
+  ].map(([from, to]) => [at(from), path.join(web, to)]),
 )
+/** The same, only for one importer: [importer, imported, stand-in]. */
+const lazySwaps = [
+  ['electron/mexerica/main-channels.ts', 'electron/mexerica/bot-packages/channels', 'bot-packages.ts'],
+  ['electron/agent/bot-templates.ts', 'electron/mexerica/bot-packages/catalog', 'bot-template-packages.ts'],
+].map(([importer, from, to]) => [at(importer), at(from), path.join(web, to)])
 
 const swapModules = {
   name: 'web-swap-modules',
@@ -27,9 +36,11 @@ const swapModules = {
   resolveId(id, importer) {
     if (id === 'electron') return path.join(web, 'electron.ts')
     if (!importer || !id.startsWith('.')) return null
-    const target = path.resolve(path.dirname(importer.split('?')[0]), id).replace(/\.ts$/, '')
+    const from = importer.split('?')[0]
+    const target = path.resolve(path.dirname(from), id).replace(/\.ts$/, '')
+    const lazy = lazySwaps.find(([only, one]) => only === from && one === target)
 
-    return swaps.get(target) ?? null
+    return lazy?.[2] ?? swaps.get(target) ?? null
   },
 }
 
@@ -37,11 +48,26 @@ export default defineConfig({
   base: '/',
   define: { __E2E_DECISION_FILES__: 'false' },
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
-  plugins: [swapModules, nodeStubs(web), react(), mexericaBrandAssets(), mexericaReleaseNews()],
+  plugins: [
+    swapModules,
+    nodeStubs(web),
+    webImages(),
+    react(),
+    mexericaBrandAssets(),
+    mexericaReleaseNews(),
+  ],
   build: {
     outDir: 'dist-web',
     emptyOutDir: true,
     sourcemap: false,
-    rolldownOptions: { input: 'web/index.html' },
+    rolldownOptions: {
+      input: 'web/index.html',
+      // A channel table importing what the page has no stand-in for breaks the build.
+      onLog(level, log, handler) {
+        if (log.code === 'IMPORT_IS_UNDEFINED' || log.code === 'MISSING_EXPORT')
+          throw new Error(log.message)
+        handler(level, log)
+      },
+    },
   },
 })

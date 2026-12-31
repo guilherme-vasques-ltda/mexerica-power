@@ -1,3 +1,4 @@
+import { stub } from './stub.ts'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 
@@ -54,3 +55,6 @@ export const getHashes = () => ['sha256']
 export const hkdfSync = unavailable('hkdfSync')
 export const diffieHellman = unavailable('diffieHellman')
 export default { randomUUID, randomBytes, createHash, randomInt }
+
+/** The Vault's key derivation, which this page has no stand-in for: present, refusing once called. */
+export const argon2 = stub('node:crypto').argon2

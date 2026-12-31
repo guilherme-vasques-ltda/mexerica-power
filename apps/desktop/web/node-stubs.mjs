@@ -6,6 +6,8 @@ const PREFIX = '\0web-node:'
 const NATIVE = new Set([
   '@kubernetes/client-node', 'node-pty', '@napi-rs/keyring', 'electron-updater', 'ws', 'archiver',
   'electron-chrome-extensions', 'electron-log', 'electron-log/main', 'electron-log/main.js', 'undici',
+  // Read files of this computer's disk and windows of its own.
+  'pdf-lib', 'tldts',
 ])
 const REAL = {
   'node:path': 'path.ts', path: 'path.ts',

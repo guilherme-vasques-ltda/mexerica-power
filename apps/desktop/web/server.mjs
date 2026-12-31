@@ -173,6 +173,11 @@ export function createWebServer({ backend, origin, files }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Off unless the person who runs the server asks for it.
+  if (process.env.MEXERICA_WEB !== 'true') {
+    console.error('The web client is off. Set MEXERICA_WEB=true to start it.')
+    process.exit(1)
+  }
   const { values } = parseArgs({
     options: {
       backend: { type: 'string' }, port: { type: 'string', default: '19600' },

@@ -35,17 +35,21 @@ export const webContents = {
 
 const event = { sender: webContents, senderFrame: webContents.mainFrame, returnValue: undefined }
 
-/** Channels asked for that this client does not have, for the report of what the web lacks. */
-export const missing = new Map<string, number>()
+/** What a channel the browser does not have answers with: a refusal the caller can tell apart. */
+export class NotInBrowser extends Error {
+  readonly code = 'ENOTSUP'
+
+  constructor(channel: string) {
+    super(`Not available in the browser: ${channel}`)
+    this.name = 'NotInBrowser'
+  }
+}
 
 export const ipcRenderer = {
   invoke: async (name: string, ...args: unknown[]) => {
     const handler = handlers.get(name)
 
-    if (!handler) {
-      missing.set(name, (missing.get(name) ?? 0) + 1)
-      throw new Error(`Not available in the browser: ${name}`)
-    }
+    if (!handler) throw new NotInBrowser(name)
 
     return structuredClone(await (handler as (...a: unknown[]) => unknown)(event, ...args))
   },
@@ -146,6 +150,7 @@ export const screen = stub('screen')
 export const desktopCapturer = stub('desktopCapturer')
 export const globalShortcut = stub('globalShortcut')
 export const clipboard = stub('clipboard')
+export const ClipboardItem = stub('ClipboardItem')
 export const nativeImage = stub('nativeImage')
 export const Menu = stub('Menu')
 export const MenuItem = stub('MenuItem')
