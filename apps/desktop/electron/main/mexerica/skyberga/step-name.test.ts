@@ -274,6 +274,29 @@ test('a name field that closes right after it was seen keeps the key off the fil
   assert.deepEqual(r.files, ['return'])
 })
 
+for (const before of [[[key('return')], [type('new')]], [[key('return'), type('new')]]]) {
+  const calls = String(before.length)
+
+  test(`with another app in front, a Return for the name sends nothing there (${calls})`, async () => {
+    const r = await finder()
+    const sent: string[] = []
+
+    r.mac.windows.Messenger!.key = (_, keys) => sent.push(keys)
+    for (const steps of before) await r.run(steps)
+    r.mac.front = 'Messenger'
+    for (let again = 0; again < 2; again++)
+      assert.deepEqual(reasons(await r.run([key('return')])), ['target_changed'])
+    assert.deepEqual(sent, [])
+    assert.deepEqual(r.names, [])
+    // The window the Bot was last shown is the other app, so the first look back only finds the field.
+    r.mac.front = 'Name'
+    await r.run([key('return')])
+    await r.run([key('return')])
+    assert.deepEqual(r.names, ['new'])
+    assert.deepEqual(sent, [])
+  })
+}
+
 test('a name field that closed between two calls refuses the key once', async () => {
   const r = await finder()
 

@@ -59,7 +59,10 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
-  const names = createNameSteps((grant) => deps.nameField(grant))
+  const names = createNameSteps(
+    (grant) => deps.nameField(grant),
+    (grant) => deps.here(grant),
+  )
   const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null

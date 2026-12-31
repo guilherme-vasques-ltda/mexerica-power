@@ -11,6 +11,7 @@ import { pauseFor } from './step-evidence.ts'
 import { returns } from './work-step.ts'
 
 import type { CaptureAdmission, SurfaceIdentity } from './safety-gate.ts'
+import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
@@ -56,7 +57,10 @@ function inField(step: WorkStep): WorkStep {
   return { ...said, ends: null, marked: false, mark: null, stays: true, name: true }
 }
 
-export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity | null) {
+export function createNameSteps(
+  field: (grant: SkybergaGrant) => SurfaceIdentity | null,
+  front: (grant: SkybergaGrant) => StepWindow | null,
+) {
   let session = ''
   let request = ''
   let open: SurfaceIdentity | null = null
@@ -116,7 +120,11 @@ export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity
 
         return true
       }
-      if (!(open || asked) || !removes(step)) return true
+      // A Return meant to commit the name would send what is written in another app.
+      const strays =
+        returns(step.direct) && (open !== null || front(grant)?.bundleId !== 'com.apple.finder')
+
+      if (!(open || asked) || !(removes(step) || strays)) return true
       // Refusing once is not enough: asking again would reach the files just the same.
       open = null
       asked = true
