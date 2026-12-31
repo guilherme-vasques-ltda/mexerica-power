@@ -8,7 +8,6 @@ import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { SPACE_TOOL } from '../specialists/berga-tool'
-
 import { alwaysLoaded } from './always-loaded'
 import { invalidDeadlineTurn } from './deadline-reference'
 import { directorTools } from './director-tools'
@@ -223,6 +222,7 @@ const decision = z
     multiSelect: z.boolean().optional(),
     // A secret the person types into the Vault card: its name, never its value.
     secretName: z.string().regex(SECRET_NAME).optional(),
+    askAgain: z.boolean().optional(),
   })
   .strict()
   .refine((d) => (d.category === 'credential') === (d.secretName !== undefined))

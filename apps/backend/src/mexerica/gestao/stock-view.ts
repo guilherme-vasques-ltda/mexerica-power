@@ -1,4 +1,9 @@
-import { EXPIRING_WITHIN_MS, SIGNAL_MAX_AGE_MS, STOCK_OFFER } from '../cloud-stock/store'
+import {
+  EXPIRING_WITHIN_MS,
+  SIGNAL_MAX_AGE_MS,
+  STOCK_LOW_STOCK_AT,
+  STOCK_OFFER,
+} from '../cloud-stock/store'
 import { purchaseIdOf, unitOf } from '../cloud-stock/orders'
 
 import type { StockMachine, StockOrder } from '../cloud-stock/store'
@@ -8,7 +13,6 @@ import type { saleSummaries } from '../cloud-checkout/summary'
 export const STALLED_RESERVATION_MS = 30 * 60_000
 /** How many of each the stock and the sale hand over at once. */
 export const STOCK_PAGE = 500
-export const STOCK_LOW_STOCK_AT = 2
 
 const signalOf = (machine: StockMachine, now: Date) =>
   !machine.lastSignalAt
@@ -44,6 +48,12 @@ const BLOCKS = [
   'payment_not_confirmed',
   'paid_after_release',
   'machine_unavailable',
+  'partial_delivery',
+  'refund_requested',
+  'refund_disputed',
+  'refund_incomplete',
+  'refunded',
+  'plan_not_granted',
   'forbidden',
 ]
 
@@ -80,7 +90,9 @@ function orderView(
   machine: StockMachine | undefined,
   now: Date,
 ) {
-  const sold = sale?.state === 'linked' || sale?.state === 'released' ? sale.state : 'reserved'
+  const sold = ['linked', 'released', 'refund_requested', 'refunded'].includes(sale?.state ?? '')
+    ? sale!.state
+    : 'reserved'
   const blockedBy = sale?.blockedBy ?? order?.linkIssue ?? null
 
   return {
