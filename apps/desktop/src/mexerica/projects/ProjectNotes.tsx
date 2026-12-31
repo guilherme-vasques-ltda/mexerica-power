@@ -15,6 +15,8 @@ import { ReferencePicker } from '../wiki/References'
 
 import { addNote, addPrivateNote, dropNote, editNote, editPrivateNote } from './client'
 import { NOTE_LIMITS } from './contract'
+import { EditedElsewhere } from './EditedElsewhere'
+import { draftOver, unsavedText } from './note-editing'
 import { asItem, readOnlyNotes } from './note-item'
 import { NoteList } from './NoteList'
 import { PrivateNotes } from './PrivateNotes'
@@ -23,33 +25,12 @@ import { useCapability, projectNotesQuery, usePrivateNotesEnabled } from './quer
 import { projectGone } from './save-error'
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
-import type { PrivateNote } from './private-contract'
+import type { Audience, Editing } from './note-editing'
 import type { Ref } from 'react'
-
-type Audience = 'me' | 'project'
-type Editing =
-  | { audience: 'project'; note: ProjectNote }
-  | { audience: 'me'; note: PrivateNote & { text: string } }
 
 export type NoteInProgress = {
   unsaved: string | null
   focus: () => void
-}
-
-function unsavedText(draft: NoteDraft, editing?: Editing): string | null {
-  if (!editing)
-    return draft.text.trim() || draft.references?.length
-      ? t('What you wrote in this new note is not saved.')
-      : null
-  if (
-    draft.text === editing.note.text &&
-    draft.kind === editing.note.kind &&
-    (editing.audience === 'me' ||
-      JSON.stringify(draft.references ?? []) === JSON.stringify(editing.note.references ?? []))
-  )
-    return null
-
-  return t('This note has changes that are not saved yet.')
 }
 
 type Props = { teamId: string; projectId: string; ref?: Ref<NoteInProgress> }
@@ -81,12 +62,19 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
     useCapability(teamId, 'projectWiki') &&
     notes.data?.every((n) => n.references !== undefined) === true
   const refresh = () => refreshProjectWiki({ teamId, userId, projectId })
+  // Someone else may change or forget the note meanwhile: the typed text stays and can be saved.
+  const opened = editing?.audience === 'project' ? editing.note : undefined
+  const now = opened && notes.data?.find((n) => n.id === opened.id)
+  const gone = Boolean(opened && state === 'active' && notes.isSuccess && !now)
   const save = useMutation(
     {
       mutationFn: () => {
         if (editing?.audience === 'me')
           return editPrivateNote(teamId, projectId, editing.note, draft)
-        if (editing) return editNote(teamId, projectId, editing.note, draft)
+        if (opened && !gone)
+          return now
+            ? editNote(teamId, projectId, now, draftOver(draft, opened, now))
+            : editNote(teamId, projectId, opened, draft)
 
         return audience === 'me'
           ? addPrivateNote(teamId, projectId, draft)
@@ -97,8 +85,10 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
         setEditing(undefined)
         await refresh()
       },
-      onError: (error: unknown) =>
-        toast.apiError(t('Could not save the note'), editing ? error : projectGone(error)),
+      onError: (error: unknown) => {
+        toast.apiError(t('Could not save the note'), editing && !gone ? error : projectGone(error))
+        if (opened) void refresh()
+      },
     },
     queryClient,
   )
@@ -202,9 +192,9 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
         <p className="text-[12px] text-secondary">{t('Nothing saved yet.')}</p>
       )}
       {state === 'active' &&
-        (audience === 'me' ||
-          (!notes.isError && (!editing || notes.data?.some((n) => n.id === editing.note.id)))) && (
+        (audience === 'me' || (!notes.isError && (!editing || notes.isSuccess))) && (
           <div className="space-y-1.5">
+            {opened && !save.isPending && <EditedElsewhere opened={opened} now={now} />}
             <div className="flex items-center gap-2">
               <AppSelect
                 size="sm"
@@ -248,7 +238,7 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
               ref={field}
               rows={2}
               maxLength={limit}
-              aria-label={editing ? t('Edit note') : t('New note')}
+              aria-label={editing && !gone ? t('Edit note') : t('New note')}
               className={`${fieldClass} w-full resize-y p-2.5`}
               value={draft.text}
               onChange={(event) => setDraft({ ...draft, text: event.target.value })}
@@ -278,7 +268,7 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
                 }
                 onClick={() => save.mutate()}
               >
-                {editing ? t('Save') : t('Add')}
+                {editing && !gone ? t('Save') : t('Add')}
               </Button>
             </div>
           </div>
