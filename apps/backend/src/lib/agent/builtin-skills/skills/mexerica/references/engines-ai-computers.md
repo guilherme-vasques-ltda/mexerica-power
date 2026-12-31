@@ -144,7 +144,7 @@ In an updated Desktop app, a connected computer can show one of its tools as **U
 
 For a shared Agent, the member list in an updated app indicates when a connected computer lacks the selected tool. An older app shows that Agent as offline instead. Ask the owner to switch tools. Only the availability status is shared.
 
-On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.
+On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there, with the same notices as any move. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.
 
 **On Windows:** if DeepSeek sign-in stopped before it finished, update Mexerica on the computer running it and sign in again. The update also makes Codex startup errors easier to read on systems using Chinese, Japanese or Korean text.
 
@@ -165,11 +165,19 @@ On Desktop, a live near-full disk reading is shown once above the message box. I
 - **What it did** keeps your analyses, with who asked, you or Berga, and your removals for 90 days. Only you see them. **Maintenance Agent on** turns it off; Berga cannot call it while it is off.
 - Only your own Mac, signed in to your account, on an updated Desktop. Windows and Linux are not covered yet, and the phone apps have no screen for it: ask Berga there. A server administrator can turn it off.
 
+### Moving an Open Conversation (Desktop)
+
+- In the message box, choose the computer's name and then **Move to this computer**, **Move to {name}** or **Move to the cloud**. The conversation keeps its AI. A computer that cannot take it is dimmed with the reason: **Turned off**, **No {AI}**, **{AI} needs sign-in** or **No free memory**. To change the AI, open the model picker and choose **Switch AI**.
+- Everything about the move shows right above the message box. It only asks when something would stay behind or access would change: changes not sent to GitHub (or that could not be checked), files that do not go along, a folder missing on the destination, a teammate's computer, people who would lose the ability to reply, or services that do not work there. The box says what stays, with **Move anyway** and **Cancel**.
+- While the Agent is answering, the move waits and the notice offers **Stop and move now** and **Cancel**. Text you wrote and queued messages are kept. With an older server, it asks first and stops the response.
+- After the move, **Undo** takes the conversation back to where it was, with the folder it had there. It is gone once you send your next message. A move that fails says why and that the conversation stayed, with **Try again**.
+- The files left on the computer you moved from stay there until the conversation is archived.
+
 ### Moving a Conversation With Its Files (Desktop)
 
 - A conversation without a project can move to another computer together with its own files (the files the Agent created or received in that conversation, up to **500 files** and **200 MB**, with each file up to **25 MB**). A conversation in a project keeps moving its project folder as before.
-- Before moving, Desktop asks for confirmation and says how many files and how much space go along ("2 files (3.4 MB) from this conversation go along."); the button reads **Move with files**. If the files do not go along because the setting is off, a file is over the limit (500 files or 200 MB, or 25 MB per file), the destination computer needs an updated Mexerica app, or the files cannot be read there, the button reads **Move without files** and a message says the files do not go along.
-- **Setting:** in **Settings → Computers & AI → This computer**, **Bring the conversation's files when moving** is on by default. Turn it off to always move only the conversation; a message before moving says the files do not go along when the conversation has files.
+- Files that go along move without a question. If they do not go along because the setting is off, a file is over the limit (500 files or 200 MB, or 25 MB per file), the destination computer needs an updated Mexerica app, or the files cannot be read there, the notice above the message box says so before moving, with **Move anyway** and **Cancel**.
+- **Setting:** in **Settings → Computers & AI → This computer**, **Bring the conversation's files when moving** is on by default. Turn it off to always move only the conversation; the notice before moving says the files do not go along when the conversation has files.
 - After the conversation moves, its files finish moving in the background. When it ends, one message says the files reached the other computer, or that some did not (with **Try again**), or that they did not go along (with **Try again** when it can be retried). The conversation never moves back automatically: it already moved, but its files did not go along.
 
 ### This Computer (`Settings → This computer`)

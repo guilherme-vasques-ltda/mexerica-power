@@ -19,7 +19,6 @@
     <string name="vault_remove">Quitar</string>
     <string name="vault_remove_title">¿Quitar %1$s de tu bóveda?</string>
     <string name="vault_remove_body">Dejará de recibir elementos nuevos. Los elementos que ya abrió pueden seguir siendo legibles desde una copiá que conserve.</string>
-    <string name="vault_items">Elementos</string>
     <string name="vault_empty">Tu bóveda está vacía.</string>
     <string name="vault_shared_with">Compartido con %1$s</string>
     <string name="vault_add">Agregar elemento</string>
