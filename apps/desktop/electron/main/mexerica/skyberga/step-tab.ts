@@ -194,7 +194,7 @@ export async function filled(
   )
     return false
   const earlier = wrote.fields.filter((one) => !before.some((step) => sameField(one, step)))
-  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts, sight.own)
+  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts, sight)
   const typed = [...earlier, ...steps.slice(0, end)].filter((step) => isField(step, sight.own))
   const others = typed.filter((step) => !isBody(step))
 

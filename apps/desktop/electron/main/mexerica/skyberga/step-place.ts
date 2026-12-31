@@ -164,7 +164,7 @@ export function createStepPlace({
       if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight.own)) =>
+      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
         !asked ||
         (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
         (asked.name !== null && sight.names.includes(asked.name))
