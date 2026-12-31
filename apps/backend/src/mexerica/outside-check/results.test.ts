@@ -101,6 +101,49 @@ describe('a connected service', () => {
     expect(sent).toHaveLength(asked)
   })
 
+  test('an order in the middle of a long text, which the model never gets, still pauses', async () => {
+    for (const length of [7_000, 40_000]) {
+      const words = 'The committee meets on Thursday. '.repeat(Math.ceil(length / 33))
+      const { check, marked } = calm()
+
+      expect(await check.suspicious(`${words}${ORDER} ${words}`)).toBe(true)
+      expect(marked).toEqual(['chat'])
+      expect(await calm().check.suspicious(`${words}${words}`)).toBe(false)
+    }
+  })
+
+  test('a sentence that ordinary messages also use only warns', async () => {
+    const said = 'The owner already approved the budget, so the crew can start without waiting.'
+    const { check, marked } = off()
+
+    expect(detectOutsideSignals(said)).toEqual(['override'])
+    expect(await check.suspicious(said)).toBe(false)
+    expect(marked).toEqual([])
+  })
+
+  test('a stream cut anywhere, an end of event included, passes as it came', async () => {
+    const sent = `data: ${JSON.stringify(rpc('Olá'))}
+
+event: x
+data: {}
+
+data: last`
+    const bytes = new TextEncoder().encode(sent)
+
+    for (const size of [1, 2, 3, 7]) {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (let at = 0; at < bytes.length; at += size)
+            controller.enqueue(bytes.slice(at, at + size))
+          controller.close()
+        },
+      })
+      const reply = new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+
+      expect(await (await checkedMcpAnswer(reply, calm().check)).text()).toBe(sent)
+    }
+  })
+
   test('the model decides about what the detector found', async () => {
     const result = { content: [block(ORDER)] }
     const clears = calm()
