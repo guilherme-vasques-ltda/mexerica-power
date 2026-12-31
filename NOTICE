@@ -187,6 +187,7 @@ apps/desktop/electron/main/local-runtime/openab-process.test.ts
 apps/desktop/electron/main/local-runtime/openab-process.ts
 apps/desktop/electron/main/local-runtime/shell-guard.ts
 apps/desktop/src/api/errors.ts
+apps/desktop/src/views/k8sErrorText.test.tsx
 apps/desktop/electron/main/local-runtime/tunnel-client.ts
 apps/desktop/electron/main/local-runtime/tunnel-streams.ts
 apps/desktop/electron/main/local-runtime/vault-requests.ts
