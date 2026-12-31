@@ -855,6 +855,22 @@ test('a reply confirmed in Sent at 15h40 prevents even a linked deadline alert',
   expect(await watch.list()).toEqual([])
 })
 
+test('opening an own reply flags the moved deadline only once its mail check is due', async () => {
+  const watch = await linkedOwnReply()
+
+  await watch.changeDelivery()
+  const early = (await watch.list())[0]!
+
+  expect(await watch.detail(early.version)).not.toHaveProperty('decisionNeedsReview')
+  watch.advance(16)
+  const due = (await watch.list())[0]!
+
+  expect(await watch.detail(due.version)).toMatchObject({
+    state: 'pending',
+    decisionNeedsReview: true,
+  })
+})
+
 test('losing project access during the mail check hides the link and keeps the original promise', async () => {
   const watch = await linkedOwnReply()
 
