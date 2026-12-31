@@ -9,6 +9,7 @@ export type DestinationService = {
   name?: string
   state: ServiceState
   reason?: string
+  already?: boolean
 }
 export type DestinationServices = { revision: string; items: DestinationService[] }
 
@@ -19,7 +20,8 @@ const CHOSEN = new Set(['not_allowed', 'not_selected', 'not_listed'])
 export function servicesNeedReview(services: DestinationServices | undefined): boolean {
   return Boolean(
     services?.items.some(
-      ({ kind, key, state, reason }) =>
+      ({ kind, key, state, reason, already }) =>
+        !already &&
         !CHOSEN.has(reason ?? '') &&
         (state === 'unavailable' ||
           (state === 'unverified' && (kind !== 'computer' || key === 'whatsapp'))),

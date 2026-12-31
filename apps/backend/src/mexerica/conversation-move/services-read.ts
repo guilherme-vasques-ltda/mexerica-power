@@ -230,9 +230,10 @@ export async function moveServices(
   }
   const source = await deps.source(sessionId).catch(unread)
   const own = source?.teamId === teamId && source.userId === userId ? source : null
-  const [status, connections, whatsapp, personalSkills, offered, otherConnections] =
+  const [status, currentStatus, connections, whatsapp, personalSkills, offered, otherConnections] =
     await Promise.all([
       to ? deps.status(to.userId, to.deviceId).catch(unread) : null,
+      from ? deps.status(from.userId, from.deviceId).catch(unread) : null,
       own ? deps.connections({ teamId, userId, sessionId }, own).catch(unread) : null,
       // The number is the Agent's own: a job below it moves without it.
       own?.sessionId === sessionId ? deps.whatsapp(sessionId).catch(unread) : false,
@@ -241,16 +242,21 @@ export async function moveServices(
       own ? selection.otherConnections().catch(unread) : null,
     ])
 
-  return destinationServices({
-    teamId,
-    targetId,
-    provider: to?.provider ?? 'unknown',
-    status,
-    connections,
-    sameComputer: Boolean(from && to && from.userId === to.userId && from.deviceId === to.deviceId),
-    offered,
-    whatsapp,
-    personalSkills,
-    otherConnections,
-  })
+  return destinationServices(
+    {
+      teamId,
+      targetId,
+      provider: to?.provider ?? 'unknown',
+      status,
+      connections,
+      sameComputer: Boolean(
+        from && to && from.userId === to.userId && from.deviceId === to.deviceId,
+      ),
+      offered,
+      whatsapp,
+      personalSkills,
+      otherConnections,
+    },
+    from ? { provider: from.provider, status: currentStatus } : undefined,
+  )
 }

@@ -30,6 +30,8 @@ export type DestinationService = {
   name?: string
   state: ServiceState
   reason?: ServiceReason
+  /** It does not work where the conversation is either, for the same reason: moving loses nothing. */
+  already?: true
 }
 export type DestinationServices = {
   /** Changes with the team, the destination, an account or a permission. */
@@ -121,7 +123,7 @@ function whatsappVerdict({ status, sameComputer, whatsapp }: ServicesRead): Verd
   return sameComputer ? { state: 'available' } : { state: 'unverified', reason: 'session_stays' }
 }
 
-export function destinationServices(read: ServicesRead): DestinationServices {
+function serviceItems(read: ServicesRead): DestinationService[] {
   const items: DestinationService[] = (read.connections ?? []).map((connection) => ({
     kind: 'connection',
     key: connection.key,
@@ -149,6 +151,23 @@ export function destinationServices(read: ServicesRead): DestinationServices {
             ? { state: 'available' }
             : { state: 'unverified', reason: 'offline' }),
     })
+
+  return items
+}
+
+/** `current` is the computer the conversation is on, absent where it is on none. */
+export function destinationServices(
+  read: ServicesRead,
+  current?: Pick<ServicesRead, 'provider' | 'status'>,
+): DestinationServices {
+  const items = serviceItems(read)
+  const now = current ? serviceItems({ ...read, ...current, sameComputer: true }) : []
+  const already = (item: DestinationService) =>
+    item.state === 'unavailable' &&
+    now.some(
+      ({ kind, key, state, reason }) =>
+        kind === item.kind && key === item.key && state === item.state && reason === item.reason,
+    )
   const marks = (read.connections ?? []).map(({ key, mark, policy }) => [
     key,
     mark,
@@ -160,6 +179,6 @@ export function destinationServices(read: ServicesRead): DestinationServices {
     revision: createHash('sha256')
       .update(JSON.stringify([read.teamId, read.targetId, read.provider, marks, items]))
       .digest('hex'),
-    items,
+    items: items.map((item) => (already(item) ? { ...item, already: true } : item)),
   }
 }

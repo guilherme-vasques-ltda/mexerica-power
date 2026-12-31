@@ -21,6 +21,7 @@ test('only a loss or a doubt about the destination asks first', () => {
   assert.equal(needs({}), false)
   assert.equal(needs({ state: 'read_only' }), false)
   assert.equal(needs({ state: 'unavailable', reason: 'reconnect' }), true)
+  assert.equal(needs({ state: 'unavailable', reason: 'reconnect', already: true }), false)
   assert.equal(needs({ state: 'unverified', reason: 'unread' }), true)
   assert.equal(needs({ key: 'other', state: 'unverified', reason: 'not_listed' }), false)
   assert.equal(needs({ kind: 'computer', key: 'browser', state: 'unverified' }), false)

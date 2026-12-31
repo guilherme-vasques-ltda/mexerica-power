@@ -63,6 +63,24 @@ const item = async (key: string, patch: Partial<ServicesDeps> = {}, target = TAR
 const agenda = (patch: Partial<ConnectionRead>, target = TARGET) =>
   item('composio:agenda', { connections: async () => [plugin(patch)] }, target)
 
+test('what did not work on the current computer either is marked, and a loss is not', async () => {
+  const marked = async (now: Partial<LocalRuntimeStatus> | null) => {
+    const { items } = await read({
+      status: async (_, deviceId) =>
+        deviceId === 'notebook-loja' ? status({ localTerminal: false }) : now && status(now),
+    })
+
+    return items.find(({ key }) => key === 'terminal')
+  }
+
+  expect(await marked({ localTerminal: false })).toMatchObject({
+    state: 'unavailable',
+    already: true,
+  })
+  expect((await marked({}))?.already).toBeUndefined()
+  expect((await marked(null))?.already).toBeUndefined()
+})
+
 describe('connections', () => {
   test('follow what the owner allowed', async () => {
     expect(await agenda({})).toEqual(['available', undefined])
