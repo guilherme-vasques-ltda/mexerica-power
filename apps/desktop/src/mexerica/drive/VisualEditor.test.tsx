@@ -490,7 +490,7 @@ async function mount(content: string, locked = false) {
 
   await act(async () => show(content))
 
-  return { edits, handle }
+  return { edits, handle, outside: (next: string) => act(async () => show(next)) }
 }
 
 const textFields = () => all('[aria-label^="Text of block"]')
@@ -820,4 +820,131 @@ test('an open text block stays on its text when blocks change above and below it
   assert.equal(active(), named('Text of block 3'))
   await type(active(), 'notes!')
   assert.equal(await source(), 'new\n\na\n\nnotes!\n\nz, changed')
+})
+
+test('the caret stays on its item when lists change above and below it', async () => {
+  const cases = [
+    ['- a\n\n- b\n\n- c\n\nend', 'b', '- new\n\n- a\n\n- b\n\n- c\n\nend!'],
+    [
+      '- x\n- y\n\n- a\n- b\n\n- m\n- n\n\nend',
+      'b',
+      '- new\n\n- x\n- y\n\n- a\n- b\n\n- m\n- n\n\nend!',
+    ],
+    ['- a\n\n- b\n\n- c\n\n- d\n\n- e', 'c', '- b\n\n- c\n\n- d\n\n- e!'],
+  ] as const
+
+  for (const [before, item, after] of cases) {
+    const { edits, outside } = await mount(before)
+    const field = all<Field>('textarea').find((area) => area.value === item)!
+
+    await focus(field)
+    await outside(after)
+    assert.equal(active().value, item, after)
+    await type(active(), `${item} typed`)
+    assert.equal(edits.at(-1), after.replace(`- ${item}`, `- ${item} typed`))
+    await act(async () => root.unmount())
+  }
+  await open('x')
+})
+
+type Part = { kind: 'list' | 'table' | 'text'; rows: string[] }
+
+const written = (parts: Part[]) =>
+  parts
+    .map(({ kind, rows }) => {
+      if (kind === 'list') return rows.map((row) => `- ${row}`).join('\n')
+      if (kind === 'text') return rows[0]
+      const [head, ...body] = rows.map((row) => `| ${row} | z${row} |`)
+
+      return [head, '| --- | --- |', ...body].join('\n')
+    })
+    .join('\n\n')
+
+test('random outside changes: typing goes to the item that had the caret, or nowhere', async () => {
+  let seed = 7
+  const pick = (below: number) => {
+    seed = (seed * 48_271) % 2_147_483_647
+
+    return seed % below
+  }
+  let words = 0
+  const word = () => `w${String((words += 1))}`
+  const part = (): Part => {
+    const kind = (['list', 'list', 'list', 'table', 'text'] as const)[pick(5)]!
+    const length = kind === 'text' ? 1 : 1 + pick(3) + (kind === 'table' ? 1 : 0)
+
+    return { kind, rows: Array.from({ length }, word) }
+  }
+  let kept = 0
+  let dropped = 0
+
+  for (let round = 0; round < 300; round++) {
+    const parts = Array.from({ length: 2 + pick(5) }, part)
+
+    parts.push({ kind: 'list', rows: [word()] })
+    const places = parts.flatMap((entry) =>
+      entry.kind === 'text' ? [] : entry.rows.map((row) => ({ kind: entry.kind, row })),
+    )
+    const held = places[pick(places.length)]!
+    const before = written(parts)
+    const { edits, outside } = await mount(before)
+    const field = all<Field>('textarea, input[data-field]').find((one) => one.value === held.row)!
+
+    await focus(field)
+    for (let changes = 1 + pick(4); changes > 0; changes--) {
+      const at = pick(parts.length)
+      const { kind, rows } = parts[at]!
+      const row = pick(rows.length)
+      const action = pick(6)
+
+      if (action === 0) parts.splice(pick(parts.length + 1), 0, part())
+      else if (action === 1 && parts.length > 1) parts.splice(at, 1)
+      else if (action === 2 && kind !== 'text') rows.splice(pick(rows.length + 1), 0, word())
+      else if (action === 3 && rows.length > 1) rows.splice(row, 1)
+      else if (action === 4) rows[row] = word()
+      // The first and last blocks change, so no block in between is matched from either end.
+      else {
+        parts.unshift({ kind: 'list', rows: [word()] })
+        parts.push({ kind: 'text', rows: [word()] })
+      }
+    }
+    const after = written(parts)
+    const stays = parts.some((entry) => entry.kind === held.kind && entry.rows.includes(held.row))
+    const message = `round ${String(round)}: ${held.row} in ${JSON.stringify(before)} -> ${JSON.stringify(after)}`
+
+    await outside(after)
+    const now = active()
+
+    if (now.isConnected && now.dataset.field) await type(now, `${now.value}TYPED`)
+    if (stays) {
+      kept += 1
+      assert.equal(edits.length, 1, message)
+      assert.ok(edits[0]!.includes(`${held.row}TYPED`), `${message}: ${edits[0]!}`)
+      assert.equal(edits[0]!.replace('TYPED', ''), after, message)
+    } else {
+      dropped += 1
+      assert.deepEqual(edits, [], message)
+    }
+    await act(async () => root.unmount())
+  }
+  assert.ok(kept > 150 && dropped > 30, `${String(kept)} ${String(dropped)}`)
+  await open('x')
+}, 120_000)
+
+test('a block left while the pointer is down does not bring back an older document', async () => {
+  const { edits, outside } = await mount('- a\n\n- b\n\nend')
+  const pointer = (name: string) =>
+    act(async () => {
+      dom.window.dispatchEvent(new dom.Event(name))
+      await new Promise((done) => setTimeout(done, 5))
+    })
+  const values = () => all<Field>('textarea').map((field) => field.value)
+
+  await focus(named('Item 1'))
+  await pointer('pointerdown')
+  await focus(all<Field>('textarea')[1]!)
+  await outside('- new\n\n- a\n\n- b\n\nend!')
+  await pointer('pointerup')
+  assert.deepEqual(values(), ['new', 'a', 'b'])
+  assert.deepEqual(edits, [])
 })

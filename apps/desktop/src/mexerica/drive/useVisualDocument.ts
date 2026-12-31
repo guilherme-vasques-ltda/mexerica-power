@@ -27,6 +27,11 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
   const pointer = useRef(false)
   const leaving = useRef<(() => void) | null>(null)
 
+  // Before the effects that move the focus: the blur that follows reads these.
+  useLayoutEffect(() => {
+    current.current = state
+    input.current = { locked, onEdit }
+  })
   const { scope, hold } = useFollowFocus(root)
 
   // Text that arrives from elsewhere is shown at once.
@@ -40,8 +45,6 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
   }
 
   useLayoutEffect(() => {
-    current.current = state
-    input.current = { locked, onEdit }
     const target = wanted.current
 
     if (!target) return
