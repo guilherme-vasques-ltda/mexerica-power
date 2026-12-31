@@ -23,7 +23,7 @@ export const stepsToolDefinition = {
     'Batch known steps on a stable target. End the list at a focus, menu, window or tab change. ' +
     'Prefer to type the fields of a page form and click its button in one call, with what: form ' +
     'on the button. what: form is never for a message: writing in a To and a Message field is ' +
-    'a message, which needs to. ' +
+    'a message, and its button needs `to` with the name of the person or group. ' +
     'Use the returned screen (app, title, roles, labels and optional text excerpts) for the next call. ' +
     'Use steps: [] only for a needed fresh view. Check the field before typing literal text; never ' +
     'send an unconfirmed edit. Look before asking. If ambiguous, offer up to four matching names. ' +
