@@ -18,11 +18,16 @@ const prefs = {
   ignoredSources: [],
   temporaryTasks: [],
   reviewEnabled: false,
+  memoryModel: { routeId: muse.id, effort: 'low' as const },
 }
 
-test('recommend Muse low only when its configured route exists', () => {
+test('stay local until the person chooses a configured route', () => {
   expect(catalog.map((row) => row.id)).toEqual(['other', muse.id])
-  expect(selectMemoryModel(undefined, catalog)).toMatchObject({ id: muse.id, effort: 'low' })
+  expect(selectMemoryModel(undefined, catalog)).toBeUndefined()
+  expect(selectMemoryModel({ routeId: muse.id, effort: 'low' }, catalog)).toMatchObject({
+    id: muse.id,
+    effort: 'low',
+  })
   expect(selectMemoryModel(null, catalog)).toBeUndefined()
   expect(selectMemoryModel(undefined, [])).toBeUndefined()
   expect(selectMemoryModel({ routeId: 'other', effort: 'high' }, catalog)).toBeUndefined()
