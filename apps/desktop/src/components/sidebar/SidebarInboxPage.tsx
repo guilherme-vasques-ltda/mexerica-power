@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import { t } from '../../i18n'
 import { waitingMessages } from '../../mexerica/held-messages/contract'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { OldestQuestion } from '../../mexerica/inbox-oldest/OldestQuestion'
+import { stillListed } from '../../mexerica/inbox-oldest/oldest'
 import { DismissAllButton } from '../../views/inbox/DismissAllButton'
 import { isToolApprovalRow, openQuestion, shownQuestions } from '../../views/inbox/inboxItems'
 import {
@@ -14,7 +16,7 @@ import {
 } from '../../views/inbox/inboxSelection'
 import { snoozeQuestion } from '../../views/inbox/dismissQuestion'
 import { QuestionRail, SnoozedRail } from '../../views/inbox/QuestionRail'
-import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
+import { useInboxQuestionList, useInboxQuestions } from '../../views/inbox/useInboxQuestions'
 import { SkeletonReveal } from '../SkeletonReveal'
 import { SearchBox } from '../toolbar-search'
 
@@ -36,7 +38,8 @@ export function SidebarInboxPage({
   onOpenInbox: () => void
   onScroll: UIEventHandler<HTMLElement>
 }) {
-  const all = useInboxQuestions(teamId)
+  const listed = useInboxQuestionList(teamId)
+  const all = listed.rows
   const search = useInboxSearch(teamId)
   const rows = all && shownQuestions(all, search)
   const snoozed = useInboxQuestions(teamId, undefined, true)
@@ -85,14 +88,26 @@ export function SidebarInboxPage({
               {any ? t('No matches') : nothing}
             </p>
           ) : (
-            <QuestionRail
-              rows={rows ?? []}
-              openId={open?.request.id}
-              onSelect={(row) => {
-                selectInboxQuestion(teamId, row.request.id)
-                onOpenInbox()
-              }}
-            />
+            <>
+              <OldestQuestion
+                rows={rows ?? []}
+                loadedOnly={listed.truncated}
+                onOpen={(id) => {
+                  // Gone between paint and click: refresh the candidate, never open another.
+                  if (!stillListed(rows ?? [], id)) return
+                  selectInboxQuestion(teamId, id)
+                  onOpenInbox()
+                }}
+              />
+              <QuestionRail
+                rows={rows ?? []}
+                openId={open?.request.id}
+                onSelect={(row) => {
+                  selectInboxQuestion(teamId, row.request.id)
+                  onOpenInbox()
+                }}
+              />
+            </>
           )}
           <SnoozedRail
             rows={snoozed ?? []}

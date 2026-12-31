@@ -6,7 +6,11 @@ import { QueryObserver } from '@tanstack/react-query'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 
-type Page = { conversations: AgentConversation[]; nextCursor: null }
+type Page = {
+  conversations: AgentConversation[]
+  nextCursor: string | null
+  hasMore?: boolean
+}
 const pages: Promise<Page>[] = []
 
 Object.defineProperty(globalThis, 'window', {
@@ -20,7 +24,8 @@ mock.module('../../api.ts', {
 })
 
 const { createQueryClient } = await import('../../lib/query/client.ts')
-const { inboxListingQuery, reloadListings } = await import('./inboxListing.ts')
+const { inboxListingQuery, inboxListingTruncated, reloadListings } =
+  await import('./inboxListing.ts')
 
 const page = (sessionId: string) =>
   ({ conversations: [{ sessionId } as AgentConversation], nextCursor: null }) as Page
@@ -107,5 +112,38 @@ test('chat, count and Inbox share one in-flight read with setup questions per te
       ['b', true],
     ],
   )
+  client.clear()
+})
+
+test('a listing that ends is the whole set', async () => {
+  const client = createQueryClient()
+  const shown = new QueryObserver(client, inboxListingQuery('done'))
+  const stop = shown.subscribe(() => {})
+
+  pages.push(Promise.resolve(page('only')))
+  await shown.refetch()
+  assert.equal(inboxListingTruncated(shown.getCurrentResult().data), false)
+  stop()
+  client.clear()
+})
+
+test('stopping at the page cap does not claim every waiting conversation was loaded', async () => {
+  const client = createQueryClient()
+  const shown = new QueryObserver(client, inboxListingQuery('capped'))
+  const stop = shown.subscribe(() => {})
+
+  for (let n = 0; n < 10; n++) {
+    pages.push(
+      Promise.resolve({
+        conversations: [{ sessionId: `p${String(n)}` } as AgentConversation],
+        nextCursor: `c${String(n)}`,
+        hasMore: true,
+      }),
+    )
+  }
+  await shown.refetch()
+  assert.equal(shown.getCurrentResult().data?.length, 10)
+  assert.equal(inboxListingTruncated(shown.getCurrentResult().data), true)
+  stop()
   client.clear()
 })

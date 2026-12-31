@@ -7764,6 +7764,8 @@
   "Older skills are also unavailable if the check is incomplete.": "以前からあるスキルも、確認が完了していない場合は利用できません。",
   "Older than 30 days": "30 日より前",
   "Older than 90 days": "90 日より前",
+  "Oldest of the loaded ones · {time}": "読み込んだ中でいちばん古い · {time}",
+  "Oldest · {time}": "いちばん古い · {time}",
   "Omitted": "省略",
   "On": "オン",
   "On GitHub": "GitHub で表示",

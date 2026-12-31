@@ -7764,6 +7764,8 @@
   "Older skills are also unavailable if the check is incomplete.": "若未完成檢查，舊技能也無法使用。",
   "Older than 30 days": "30 天以前",
   "Older than 90 days": "90 天以前",
+  "Oldest of the loaded ones · {time}": "已載入中最早的 · {time}",
+  "Oldest · {time}": "最早的 · {time}",
   "Omitted": "已省略",
   "On": "開啟",
   "On GitHub": "在 GitHub 上",

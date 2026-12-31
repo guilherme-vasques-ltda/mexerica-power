@@ -7764,6 +7764,8 @@
   "Older skills are also unavailable if the check is incomplete.": "यदि चेक अधूरा है तो पुराने skills भी अनुपलब्ध हैं।",
   "Older than 30 days": "30 दिन से अधिक पुराना",
   "Older than 90 days": "90 दिन से अधिक पुराना",
+  "Oldest of the loaded ones · {time}": "लोड हुए में सबसे पुराना · {time}",
+  "Oldest · {time}": "सबसे पुराना · {time}",
   "Omitted": "शामिल नहीं",
   "On": "चालू",
   "On GitHub": "GitHub पर",

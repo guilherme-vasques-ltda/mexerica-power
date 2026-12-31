@@ -7764,6 +7764,8 @@
   "Older skills are also unavailable if the check is incomplete.": "اگر چیک نامکمل ہے تو پرانے skills بھی دستیاب نہیں ہیں۔",
   "Older than 30 days": "30 دن سے زیادہ پرانا",
   "Older than 90 days": "90 دن سے زیادہ پرانا",
+  "Oldest of the loaded ones · {time}": "لوڈ شدہ میں سب سے پرانا · {time}",
+  "Oldest · {time}": "سب سے پرانا · {time}",
   "Omitted": "شامل نہیں",
   "On": "آن",
   "On GitHub": "GitHub پر",
