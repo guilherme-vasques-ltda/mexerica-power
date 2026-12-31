@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
+import { noteHeld, reportedAs } from './step-held.ts'
 import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
@@ -125,7 +126,6 @@ export function createStepWork(deps: Deps) {
         current.steps[index] = step
         current.report.marks = startingReport(current.id, current.steps).marks
       }
-      const lost = place.lost(index)
       const fail = (reason: StepReport['reason']): Ending => {
         report('failed', reason)
 
@@ -150,7 +150,7 @@ export function createStepWork(deps: Deps) {
         )
           return fail('locked')
         const paused = go.lookAgain && !step.keepsGoing
-        const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
+        const still = await place.check(index, paused, retrying, go.dropped)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -334,10 +334,7 @@ export function createStepWork(deps: Deps) {
     tell(current)
   }
 
-  const reported = ({ report }: Job): WorkReport =>
-    structuredClone(
-      report.status === 'running' && deps.work.paused() ? { ...report, status: 'paused' } : report,
-    )
+  const reported = ({ report }: Job) => reportedAs(report, deps.work.paused())
 
   function tell(current: Job) {
     if (current !== job) return
@@ -349,8 +346,10 @@ export function createStepWork(deps: Deps) {
     )
     for (const listener of listeners) listener(reported(current))
   }
-  deps.sessions.subscribe(() => {
-    if (job?.report.status === 'running') tell(job)
+  deps.sessions.subscribe((snapshot) => {
+    if (job?.report.status !== 'running') return
+    noteHeld(job.report, snapshot)
+    tell(job)
   })
 
   return {

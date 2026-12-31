@@ -277,3 +277,50 @@ test('an older desktop, a scheduled turn and a malformed call run nothing', asyn
     expect((await run(bad)).isError).toBe(true)
   expect(calls).toEqual([])
 })
+
+test('while the person holds the pause, the work is still asked for by its id', async () => {
+  const calls: string[] = []
+  const module = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      request: async (op: string) => {
+        calls.push(op)
+
+        // Paused, the computer shows no session to work in.
+        return op === 'steps-wait'
+          ? { work: 'w1', status: 'paused', steps: [], screen: null }
+          : null
+      },
+    }),
+    async () => {},
+    undefined,
+    async () => {},
+  )[0]!()
+  const run = module.handlers(ctx).skyberga_steps!
+
+  expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'paused' })
+  expect(calls).toEqual(['status', 'steps-wait'])
+  // A new list needs the session, and nothing is sent to the computer for it.
+  expect(JSON.stringify((await run({ steps })).content)).toContain('policy_denied')
+  expect(calls).toEqual(['status', 'steps-wait', 'status'])
+})
+
+test('after a pause the Agent hears what ran, what may have and what was not tried', async () => {
+  const done = { index: 0, status: 'done' }
+  const cut = { index: 1, status: 'uncertain', reason: 'cancelled' }
+  const { run } = await setup({
+    answers: [
+      { work: 'w1', status: 'uncertain', resumed: true, total: 4, steps: [done, cut] },
+      { work: 'w1', status: 'done', resumed: true, total: 1, steps: [done] },
+      { work: 'w1', status: 'uncertain', total: 4, steps: [done, cut] },
+    ],
+  })
+  const paused = (await run({ work: 'w1' })).structuredContent as { note?: string }
+
+  expect(paused.note).toContain('paused')
+  expect(paused.note).toContain('Ran: 0. May have run: 1. Not tried: 2, 3.')
+  expect(paused.note).toContain('only what is still missing')
+  expect((await run({ work: 'w1' })).structuredContent).not.toHaveProperty('note')
+  expect((await run({ work: 'w1' })).structuredContent).not.toHaveProperty('note')
+})

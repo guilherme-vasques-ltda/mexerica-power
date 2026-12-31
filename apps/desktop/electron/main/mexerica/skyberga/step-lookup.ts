@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { id } from '../../../../../../packages/skyberga/src/schema.ts'
 import { pauseFor } from './step-evidence.ts'
+import { heldReport } from './step-held.ts'
 
 import type { WorkReport } from './step-left.ts'
 import type { RecordOfWork } from './step-result.ts'
@@ -45,7 +46,7 @@ export function workLookup<T extends Work>(
       body: Record<string, unknown>,
       sessionId: string,
       until: number,
-      recheck: (ms: number) => Promise<boolean>,
+      recheck: (ms: number) => Promise<boolean | 'paused'>,
     ) {
       const { work, turnId } = body
       const scoped = Object.hasOwn(body, 'turnId')
@@ -56,11 +57,13 @@ export function workLookup<T extends Work>(
       if (!current || current.lookupClosed || (scoped && current.turnId !== turnId)) return null
       await settle(current, until - performance.now())
 
-      return (await recheck(until - performance.now())) &&
-        current === getWork() &&
-        !current.lookupClosed
-        ? report(current)
-        : null
+      // Work a correction dropped has nothing left to wait for Continue for.
+      const over = report(current).status === 'stopped'
+      const seen = await recheck(over ? 0 : until - performance.now())
+
+      if (!seen || current !== getWork() || current.lookupClosed) return null
+
+      return seen === 'paused' ? heldReport(report(current)) : report(current)
     },
   }
 }

@@ -26,6 +26,8 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
+  /** The person or a safety check paused this work and it went on. */
+  resumed?: true
 }
 
 const appOf = ({ direct }: WorkStep) =>

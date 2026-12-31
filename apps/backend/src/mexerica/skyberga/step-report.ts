@@ -12,8 +12,30 @@ export const reportOf = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : null
 
+/** For work that was paused and did not finish: what is known of each step, and how to go on. */
+function afterPause({ resumed, status, steps, total }: Record<string, unknown>) {
+  if (resumed !== true || (status !== 'failed' && status !== 'uncertain')) return
+  const over = steps as { status?: unknown }[]
+  const listed = (indexes: number[]) => indexes.join(', ') || 'none'
+  const having = (wanted: string[]) =>
+    over.flatMap((step, index) => (wanted.includes(String(step?.status)) ? [index] : []))
+  const untried = Array.from({ length: Number(total) || 0 }, (_, index) => index).filter(
+    (index) => index >= over.length || over[index]?.status === 'failed',
+  )
+
+  return (
+    'This work was paused, by the person or a safety check, and then continued. Nothing was retried on its own. ' +
+    `Ran: ${listed(having(['done', 'unconfirmed']))}. May have run: ${listed(having(['uncertain']))}. ` +
+    `Not tried: ${listed(untried)}. ` +
+    'Look at screen, or ask with steps: [] when there is none, then do only what is still missing. ' +
+    'Never repeat a send, save or deletion that may have run. A field cut while being typed may ' +
+    'hold only part of its text: tell the person which one instead of typing it again, and do not send it.'
+  )
+}
+
 export function stepResult(report: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
+  const note = afterPause(report)
   const steps = report.steps.map((step) => {
     if (step?.status !== 'uncertain' || step.reason !== 'cancelled') return step
     const { reason: _interruption, ...result } = step
@@ -21,5 +43,5 @@ export function stepResult(report: Record<string, unknown>) {
     return result
   })
 
-  return toolResult({ ...report, steps })
+  return toolResult({ ...report, steps, ...(note && { note }) })
 }

@@ -20,6 +20,7 @@ import { chromeStep } from './chrome-step.ts'
 import type { OpenDownload } from './open-download.ts'
 import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
+import { afterHeld, isHeld } from './step-held.ts'
 
 export type Binding = SessionOwner & { teamId: string }
 export function matches(owner: SessionOwner, other: SessionOwner | null) {
@@ -93,7 +94,9 @@ export function desktopRequest(options: Options) {
       !matches(grant, binding) ||
       !fields(body.owner, ['conversationId', 'deviceId', 'userId']) ||
       !matches(grant, body.owner as SessionOwner) ||
-      (body.op !== 'steps-stop' && !options.current(grant))
+      (body.op !== 'steps-stop' &&
+        !options.current(grant) &&
+        !(body.op === 'steps-wait' && isHeld(runtime.controller, grant)))
     )
       return null
     switch (body.op) {
@@ -166,10 +169,11 @@ export function desktopRequest(options: Options) {
       case 'steps-wait':
         return (
           options.steps?.lookup(body, grant.sessionId, until, async (ms) => {
-            await back(ms)
-            const next = runtime.controller.grant()
+            const end = performance.now() + ms
 
-            return !!next && next.sessionId === grant.sessionId && options.current(next)
+            await back(ms)
+
+            return afterHeld(runtime.controller, grant.sessionId, end, options.current)
           }) ?? null
         )
       case 'steps-stop':

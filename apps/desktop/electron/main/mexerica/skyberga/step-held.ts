@@ -1,0 +1,71 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// What a pause does to work in several steps: what the server hears while the person holds it, and
+// that it heard of it after Continue.
+import { pauseFor } from './step-evidence.ts'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { SkybergaSessionController } from './session-controller.ts'
+import type { WorkReport } from './step-left.ts'
+
+type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'subscribe'>
+type Snapshot = NonNullable<ReturnType<Sessions['snapshot']>>
+
+export const isHeld = (controller: Sessions, grant: SkybergaGrant) =>
+  controller.snapshot(grant)?.state === 'paused_human'
+
+/**
+ * Waits out a held pause, until `until` at the latest. Then says what a wait may be answered with:
+ * the work as it is, only that it is paused, or nothing.
+ */
+export async function afterHeld(
+  controller: Sessions,
+  sessionId: string,
+  until: number,
+  current: (grant: SkybergaGrant) => boolean,
+): Promise<boolean | 'paused'> {
+  const same = () => {
+    const grant = controller.grant()
+
+    return grant?.sessionId === sessionId ? grant : null
+  }
+  const held = () => {
+    const grant = same()
+
+    return grant !== null && isHeld(controller, grant)
+  }
+  const left = until - performance.now()
+
+  if (held() && left > 0) {
+    const timer = new AbortController()
+    let off = () => {}
+    const over = new Promise<void>((resolve) => {
+      off = controller.subscribe(() => !held() && resolve())
+    })
+
+    await Promise.race([over, pauseFor(left, timer.signal)]).finally(() => {
+      off()
+      timer.abort()
+    })
+  }
+  const grant = same()
+
+  if (!grant) return false
+
+  return isHeld(controller, grant) ? 'paused' : current(grant)
+}
+
+/** While paused only what already happened is told: no screen, and nothing to go on with. */
+export function heldReport({ resumed: _resumed, ...report }: WorkReport): WorkReport {
+  const status = report.status === 'stopped' ? 'stopped' : 'paused'
+
+  return { ...report, status, screen: null, left: [] }
+}
+
+/** A lost connection is not a pause: the work goes on by itself. */
+export function noteHeld(report: WorkReport, snapshot: Snapshot) {
+  if (snapshot.state === 'paused_human' && snapshot.pauseReason !== 'disconnected')
+    report.resumed = true
+}
+
+export const reportedAs = (report: WorkReport, paused: boolean): WorkReport =>
+  structuredClone(report.status === 'running' && paused ? { ...report, status: 'paused' } : report)
