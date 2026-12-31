@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -17,6 +17,7 @@ import { forgetAll } from './memory'
 import { asanaProvider } from './provider'
 
 import type { Owner } from '../store'
+import type { InboxFetch } from '../types'
 
 const testUri = process.env.TEST_MONGODB_URI
 const teamId = new ObjectId().toHexString()
@@ -119,6 +120,24 @@ describe.skipIf(!testUri)('personal Inbox with Asana on MongoDB', () => {
     expect((await inboxAccounts().findOne({}))?.grant).toBeUndefined()
   })
 
+  test('what Asana says it granted is what is kept', async () => {
+    const fetch: InboxFetch = async (url, init) =>
+      url.endsWith('/-/oauth_token')
+        ? Response.json({ access_token: 'acesso', expires_in: 3600, scope: 'tasks:read' })
+        : asana.fetch(url, init)
+    const started = await startSignIn(
+      { teamId, userId, source: 'asana', initiator, write: true },
+      deps(),
+    )
+    const state = new URL(started.authorizeUrl).searchParams.get('state')!
+    const back = await finishCallback({ state, code: 'código' }, { fetch })
+
+    if ('error' in back) throw new Error(back.error)
+    await completeSignIn({ teamId, userId, initiator, ...back }, deps())
+
+    expect((await inboxAccounts().findOne({}))!.scopes).toEqual(['tasks:read'])
+  })
+
   test('nothing read from Asana is stored', async () => {
     const accountId = await connect()
     const key = `${accountId}:1:11`
@@ -132,5 +151,69 @@ describe.skipIf(!testUri)('personal Inbox with Asana on MongoDB', () => {
     )
 
     expect(JSON.stringify(stored)).not.toMatch(/Da primeira conta|Comentário|acesso|renovação/u)
+  })
+
+  async function signInFails(team: string) {
+    asana.failures.set('/api/1.0/workspaces', { status: 500 })
+    const started = await startSignIn({ teamId: team, userId, source: 'asana', initiator }, deps())
+    const state = new URL(started.authorizeUrl).searchParams.get('state')!
+
+    expect(await finishCallback({ state, code: 'código' }, deps())).toEqual({
+      error: 'personal_inbox_failed',
+    })
+  }
+
+  test('a sign-in that fails after naming the person is revoked', async () => {
+    await signInFails(teamId)
+
+    expect(asana.paths()).toContain('/-/oauth_revoke')
+  })
+
+  test('it is not revoked while another team uses the same account', async () => {
+    await connect()
+    const other = new ObjectId()
+
+    await teams().deleteOne({ _id: other })
+    await teams().insertOne({
+      _id: other,
+      name: 'Outra Equipe Exemplo',
+      avatarUrl: '',
+      ownerID: new ObjectId(),
+      contactEmails: [],
+      members: [{ userId: new ObjectId(userId), role: 'MEMBER', joinedAt: new Date(0) }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as never)
+    await signInFails(other.toHexString())
+
+    expect(asana.paths()).not.toContain('/-/oauth_revoke')
+    await teams().deleteOne({ _id: other })
+  })
+
+  test('the person still sees the task when its stories are slow', async () => {
+    await connect()
+    const moved = Array.from({ length: 300 }, (_, at) => ({
+      ...comment(String(5000 + at), '2026-12-04T10:00:00.000Z'),
+      resource_subtype: 'due_date_changed',
+    }))
+
+    asana.stories.set('11', [...moved, comment('1', '2026-12-02T10:00:00.000Z')])
+    const start = Date.now()
+    let now = start
+    const slow = {
+      fetch: (url: string, init: RequestInit) => {
+        now += 4200
+        setSystemTime(new Date(now))
+
+        return asana.fetch(url, init)
+      },
+    }
+    const inbox = await inboxOf(owner, slow).finally(() => {
+      setSystemTime()
+    })
+
+    expect(inbox.items).toHaveLength(1)
+    expect(inbox.accounts[0]).toMatchObject({ coverage: 'partial' })
+    expect(now - start).toBeLessThan(20_000)
   })
 })
