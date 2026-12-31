@@ -120,7 +120,7 @@ function DeliverableRow({
             <span className="block truncate text-[13px] font-medium text-main">{item.title}</span>
             <span
               className={`mt-1 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-[12px] text-tertiary${
-                showFolder ? ' h-5 flex-wrap' : ''
+                showFolder ? ' h-5 flex-wrap gap-y-3' : ''
               }`}
             >
               {showFolder && (
