@@ -8,7 +8,7 @@ export type AgentExchangeEntry = {
   state: AgentExchangeState
   text: string
   /** Where it can be read in a conversation. */
-  at: { sessionId: string; messageId: string }
+  at: { sessionId: string; messageId: string; index: number }
 }
 
 export type AgentExchange = {

@@ -1,9 +1,10 @@
 import { agentMessages } from '@/lib/agent/db'
 import { getReadableConversation } from '@/lib/agent/db/conversations'
+import { hasPendingUserMessage } from '@/lib/agent/pending-messages'
 import { canSeeProject } from '@/mexerica/projects/access'
 import { mongoProjectStore } from '@/mexerica/projects/store'
 
-import { collectExchange, unprovenIds } from './collect'
+import { collectExchange, sentIds } from './collect'
 
 import type { ExchangeEntry, ExchangeSide } from './collect'
 
@@ -15,6 +16,8 @@ export type AgentExchange = {
 }
 
 const LIMIT = 200
+/** Only a recent message can still be waiting for its turn. */
+const RECENT = 20
 
 /** Asked on every read: the person's own conversation, in this team, that they can still open. */
 async function ownConversation(sessionId: string, { userId, teamId }: ExchangeScope) {
@@ -67,11 +70,19 @@ async function side(sessionId: string, peer: string, userId: string): Promise<Ex
       .toArray(),
   ])
 
-  return { sessionId, received, sent, undelivered: new Set() }
+  const queued = await Promise.all(
+    received
+      .slice(0, RECENT)
+      .map(async ({ messageId }) =>
+        (await hasPendingUserMessage(userId, sessionId, messageId)) ? [messageId] : [],
+      ),
+  )
+
+  return { sessionId, received, sent, undelivered: new Set(), waiting: new Set(queued.flat()) }
 }
 
 async function withProof(from: ExchangeSide, to: ExchangeSide, userId: string) {
-  const ids = unprovenIds(from, to)
+  const ids = sentIds(from, to)
 
   if (ids.length === 0) return from
   const notices = await agentMessages()

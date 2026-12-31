@@ -34,6 +34,7 @@ const side = (sessionId: string, patch: Partial<ExchangeSide> = {}): ExchangeSid
   received: [],
   sent: [],
   undelivered: new Set(),
+  waiting: new Set(),
   ...patch,
 })
 
@@ -55,7 +56,7 @@ describe('collectExchange', () => {
     expect(entries.every((e) => e.state === 'unconfirmed')).toBe(true)
   })
 
-  test('the recipient copy wins over the receipt, a late answer sorts where it belongs', () => {
+  test('the recipient copy wins over a bare receipt, a late answer sorts where it belongs', () => {
     const a = side('a', {
       received: [got('volta', 'b', 90)],
       sent: [
@@ -64,7 +65,6 @@ describe('collectExchange', () => {
           receipt('ida', 'b', (v) => v),
         ),
       ],
-      undelivered: new Set(['ida']),
     })
     const b = side('b', { received: [got('ida', 'a', 1)] })
 
@@ -73,6 +73,15 @@ describe('collectExchange', () => {
         ['ida', 'delivered'],
         ['volta', 'delivered'],
       ])
+  })
+
+  test('a copy on screen is not delivery while it waits, or once said never to have run', () => {
+    const state = (a: Partial<ExchangeSide>, b: Partial<ExchangeSide>) =>
+      collectExchange(side('a', a), side('b', { received: [got('ida', 'a', 1)], ...b }))[0]?.state
+
+    expect(state({}, {})).toBe('delivered')
+    expect(state({}, { waiting: new Set(['ida']) })).toBe('unconfirmed')
+    expect(state({ undelivered: new Set(['ida']) }, {})).toBe('undelivered')
   })
 
   test('a failed call, a send to a third conversation and removed text show nothing', () => {

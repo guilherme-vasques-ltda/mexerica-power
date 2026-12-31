@@ -8,8 +8,9 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
 
+import { dispatchMessageSearchReveal } from '../search/useSearchMessageReveal'
+
 import { AgentExchangeDialog } from './AgentExchangeDialog'
-import { locateMessage } from './open-at'
 
 import type { OpenLink } from '../../components/agent/panel/LocalUrlChip'
 
@@ -60,8 +61,14 @@ export function AgentExchangeButton({
           onClose={() => setOpen(false)}
           onOpen={(entry) => {
             setOpen(false)
-            locateMessage(entry.at)
             onOpenLink(toAbsoluteAtlasUrl(`/teams/${teamId}/agent/${entry.at.sessionId}`), false)
+            // Loads earlier pages of the conversation until the message is there.
+            dispatchMessageSearchReveal({
+              sessionId: entry.at.sessionId,
+              messageId: entry.at.messageId,
+              messageIndex: entry.at.index,
+              conversationKind: 'agent',
+            })
           }}
         />
       )}

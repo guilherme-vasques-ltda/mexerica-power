@@ -119,7 +119,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the messages between two Agents'
       m4: ['undelivered', 'ida'],
     })
     expect(exchange!.entries).toHaveLength(4)
-    expect(exchange?.entries.find((e) => e.messageId === 'm1')?.at).toEqual({
+    expect(exchange?.entries.find((e) => e.messageId === 'm1')?.at).toMatchObject({
       sessionId: b,
       messageId: 'm1',
     })

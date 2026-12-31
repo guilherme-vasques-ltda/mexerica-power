@@ -12,6 +12,8 @@ export type ExchangeSide = {
   sent: AgentMessage[]
   /** Ids of its sends that the server said never ran. */
   undelivered: ReadonlySet<string>
+  /** Ids of received messages still waiting for a turn, though already on screen. */
+  waiting: ReadonlySet<string>
 }
 
 export type ExchangeEntry = {
@@ -23,7 +25,7 @@ export type ExchangeEntry = {
   state: 'delivered' | 'undelivered' | 'unconfirmed'
   text: string
   /** Where it can be read in a conversation. */
-  at: { sessionId: string; messageId: string }
+  at: { sessionId: string; messageId: string; index: number }
 }
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -81,6 +83,13 @@ function sends(message: AgentMessage, peer: string) {
   })
 }
 
+/** A copy on the recipient's screen is not enough: the turn that wrote it may not have run. */
+const proven = (from: ExchangeSide, to: ExchangeSide, id: string) => {
+  if (from.undelivered.has(id)) return 'undelivered'
+
+  return to.waiting.has(id) ? 'unconfirmed' : 'delivered'
+}
+
 function delivered(to: ExchangeSide, from: ExchangeSide): ExchangeEntry[] {
   return to.received
     .filter((message) => !message.metadata?.botTopicRelay)
@@ -89,9 +98,9 @@ function delivered(to: ExchangeSide, from: ExchangeSide): ExchangeEntry[] {
       from: from.sessionId,
       to: to.sessionId,
       sentAt: message.metadata?.sentAt ?? message.createdAt.toISOString(),
-      state: 'delivered' as const,
+      state: proven(from, to, message.messageId),
       text: textOf(message),
-      at: { sessionId: to.sessionId, messageId: message.messageId },
+      at: { sessionId: to.sessionId, messageId: message.messageId, index: message.index },
     }))
 }
 
@@ -106,7 +115,7 @@ function pending(from: ExchangeSide, to: ExchangeSide): ExchangeEntry[] {
         ? ('undelivered' as const)
         : ('unconfirmed' as const),
       text: send.text,
-      at: { sessionId: from.sessionId, messageId: message.messageId },
+      at: { sessionId: from.sessionId, messageId: message.messageId, index: message.index },
     })),
   )
 }
@@ -132,6 +141,7 @@ export function collectExchange(one: ExchangeSide, other: ExchangeSide): Exchang
   return [...entries.values()].toSorted((a, b) => a.sentAt.localeCompare(b.sentAt))
 }
 
-/** The ids of the sends from `from` that are still without the recipient's copy. */
-export const unprovenIds = (from: ExchangeSide, to: ExchangeSide) =>
-  pending(from, to).map((entry) => entry.messageId)
+/** Every id `from` sent that a notice could be about, with or without the recipient's copy. */
+export const sentIds = (from: ExchangeSide, to: ExchangeSide) => [
+  ...new Set([...delivered(to, from), ...pending(from, to)].map((entry) => entry.messageId)),
+]

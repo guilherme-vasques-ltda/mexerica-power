@@ -13,7 +13,7 @@ const entry = (messageId: string, from: string, state: string, text: string) => 
   sentAt: '2026-12-01T10:00:00.000Z',
   state,
   text,
-  at: { sessionId: from, messageId },
+  at: { sessionId: from, messageId, index: 4 },
 })
 const browser: Record<string, unknown> = {
   window: Object.assign(dom, {
@@ -50,6 +50,7 @@ const { createRoot } = await import('react-dom/client')
 const { AgentExchangeButton } = await import('./AgentExchangeButton')
 const { CardConversationContext } = await import('../../components/agent/panel/connectCardContext')
 const { queryClient } = await import('../../lib/query/client')
+const { getPendingMessageReveal } = await import('../search/messageNavigation')
 
 const settle = () => act(() => Bun.sleep(20))
 
@@ -103,6 +104,7 @@ test('opens the two-way list with each state and goes to the message', async () 
       ?.click(),
   )
   expect(opened).toHaveLength(1)
+  expect(getPendingMessageReveal()).toMatchObject({ messageId: 'm1', messageIndex: 4 })
   expect(opened[0]).toEndWith('/teams/loja/agent/a')
   act(() => root.unmount())
   queryClient.clear()
