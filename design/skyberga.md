@@ -8,6 +8,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Telas (seção 6)
 
+- **Navegador:** quando uma ação fica com a pessoa, ela a faz no navegador e pede à Skyberga para seguir com o restante. Não mostre cartão de aprovação.
 - **Prévias do Windows e do Linux/X11:** desligadas por padrão. Quando ativadas, na barra o pedido é por escrito e os modos são **Agir** e **Segundo plano**. Em Configurações, mostre o interruptor do Skyberga, o estado do motor, o atalho para focar a barra e **Esc** duas vezes para pausar. Use Ctrl e Alt. Não mostre controles de voz local, desenho, chave própria ou seletor de apps do Mac. No Linux, sem a prévia ou fora de uma sessão X11 local, mostre só a disponibilidade.
 - **Prévias do Windows:** com `MEXERICA_SKYBERGA_POINT=1`, mostre **Apontar** na barra, sem atalho. Um clique ou arrasto na janela ativa leva à prévia do recorte. **Esc** cancela. Com `MEXERICA_SKYBERGA_WINDOWS_LIVE=1`, mostre **Live** na barra e em Configurações, só com a opção de nuvem. Mostre o limite de custo e deixe claro quando microfone e tela estão em uso. A chamada só começa pelo botão na barra.
 

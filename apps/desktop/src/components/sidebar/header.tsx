@@ -145,7 +145,7 @@ export function SidebarUserEntry({
     } catch (e: unknown) {
       // Said, not downgraded to signing out of this account alone; and
       // this window's drafts come back, since every account stays.
-      undo(user)
+      undo()
       toast.apiError(t('Could not log out'), e)
     }
   }

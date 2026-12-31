@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { inviteToOutsideCheck } from '../../../mexerica/outside-check/invite'
 import {
   Menu,
   MenuContent,
@@ -222,7 +223,14 @@ export function BypassControlMenu({
             </span>
           </div>
         </MenuItem>
-        <MenuItem selected={active === true} onClick={() => bypassControl.onSelect(true)}>
+        <MenuItem
+          selected={active === true}
+          onClick={() => {
+            bypassControl.onSelect(true)
+            // Mexerica: one line, once, about the hidden order check.
+            if (!active) void inviteToOutsideCheck()
+          }}
+        >
           <div className="flex flex-col">
             <span>{t('Full Access')}</span>
             <span className="text-[11px] text-tertiary">
