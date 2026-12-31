@@ -1748,6 +1748,11 @@ Modified paths for starting the Vault again from Android and iOS:
 - apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 
+Modified paths for signing connected apps out with the other devices:
+
+- apps/backend/src/lib/identity/shared.ts
+- apps/backend/src/routes/oauth/token.ts
+
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):
 

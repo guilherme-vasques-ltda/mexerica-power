@@ -13,10 +13,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
 import { db } from '@/lib/db'
-import { users } from '@/lib/identity/shared'
 import { isLoopbackHost } from '@/lib/oauth/redirect-uri'
 
 import {
@@ -79,8 +76,7 @@ export function hostOf(redirectUri: string): string | null {
 /**
  * Records a finished sign-in and returns the grant its tokens belong to. Null
  * when the connection was ended after the sign-in was approved, even if the
- * person has signed the tool in again since, or when they signed every app out
- * since then.
+ * person has signed the tool in again since.
  */
 export async function openConnection(params: {
   userId: string
@@ -88,35 +84,6 @@ export async function openConnection(params: {
   redirectUri: string
   approvedAt: Date
 }): Promise<string | null> {
-  const opened = await open(params)
-
-  if (!opened) return null
-  // Read after opening: a sign-out that missed this connection had already left its time.
-  const account = await users().findOne(
-    { _id: new ObjectId(params.userId) },
-    { projection: { appsSignedOutAt: 1 } },
-  )
-
-  if (!account?.appsSignedOutAt || account.appsSignedOutAt < params.approvedAt)
-    return opened.grantId
-  if (opened.created) {
-    const now = new Date()
-
-    await mcpConnections().updateOne(
-      { _id: connectionId(params.userId, params.clientId), grantId: opened.grantId },
-      { $set: { endedAt: now, lastEndedAt: now } },
-    )
-  }
-
-  return null
-}
-
-async function open(params: {
-  userId: string
-  clientId: string
-  redirectUri: string
-  approvedAt: Date
-}): Promise<{ grantId: string; created: boolean } | null> {
   const { userId, clientId } = params
   const _id = connectionId(userId, clientId)
   const now = new Date()
@@ -146,7 +113,7 @@ async function open(params: {
         )
       }
 
-      return { grantId: live.grantId, created: false }
+      return live.grantId
     }
     const grantId = randomUUID()
     const reopened = await mcpConnections().findOneAndUpdate(
@@ -154,7 +121,7 @@ async function open(params: {
       { $set: { ...used, grantId, connectedAt: now, reopenedAt: now, endedAt: null } },
     )
 
-    if (reopened) return { grantId, created: true }
+    if (reopened) return grantId
     try {
       await mcpConnections().insertOne({
         _id,
@@ -168,7 +135,7 @@ async function open(params: {
         ...used,
       })
 
-      return { grantId, created: true }
+      return grantId
     } catch (error) {
       if (!isDuplicateKey(error)) throw error
     }
@@ -307,18 +274,6 @@ export async function revokeAllMcpOAuthGrants(userId: string): Promise<void> {
     mcpAuthCodes().deleteMany({ userId }),
     mcpRefreshTokens().deleteMany({ userId }),
   ])
-}
-
-/**
- * Ends them for a person who stays signed in here. The time comes first, so an app
- * whose approval was already under way is refused when it opens its connection.
- */
-export async function signOutApps(userId: string): Promise<void> {
-  await users().updateOne(
-    { _id: new ObjectId(userId) },
-    { $set: { appsSignedOutAt: new Date() } },
-  )
-  await revokeAllMcpOAuthGrants(userId)
 }
 
 export async function setupMcpConnectionIndexes(): Promise<void> {
