@@ -192,6 +192,7 @@ export const Sidebar = memo(function Sidebar({
     onItemMenu: setItemMenu,
     onSelect: projects.select,
     onOpenKey,
+    currentHref,
   }
   const showSidebar = !fullWidthMainPage && (!collapsed || peek)
   const teamMenu = { onOpenComputers, onOpenSettings, onOpenMyPreferences }

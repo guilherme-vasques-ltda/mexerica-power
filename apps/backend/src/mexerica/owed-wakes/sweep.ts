@@ -13,7 +13,7 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { addressedAgents } from '../channel-router'
 
-import { claimOwed, owedWakes, settleOwed, setupOwedWakes } from './store'
+import { claimOwed, owedWakes, settleOwed, setupOwedWakes, waitMore } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { OwedWake } from './store'
@@ -79,6 +79,7 @@ export async function deliverOwed(row: OwedWake): Promise<void> {
     row.recipients ??
     (await addressedAgents(channel, present, { text: postText(post.parts), metadata }))
   let open = false
+  let woke = false
 
   for (const agentId of recipients) {
     if (!present.includes(agentId)) continue
@@ -97,6 +98,7 @@ export async function deliverOwed(row: OwedWake): Promise<void> {
       )
       continue
     }
+    woke = true
     // Counted first: a wake that kills its server must not be tried forever.
     await owedWakes().updateOne({ _id: row._id }, { $inc: { [`again.${agentId}`]: 1 } })
     logEvent('warn', 'mexerica.owed_wakes.woken_again', {
@@ -113,6 +115,7 @@ export async function deliverOwed(row: OwedWake): Promise<void> {
       )) || open
   }
   if (!open) await settleOwed(row.channelId, row.postId)
+  else if (!woke) await waitMore(row)
 }
 
 export async function sweepOwedWakes(): Promise<void> {
