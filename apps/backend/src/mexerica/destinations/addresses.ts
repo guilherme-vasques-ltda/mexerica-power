@@ -144,28 +144,36 @@ function wholeAddresses(value: string): { address: string; name?: string }[] {
   return found.length === parts.length ? found : []
 }
 
-function walk(value: unknown, visit: (text: string, key: string, near: Fields) => void) {
-  const step = (one: unknown, key: string, near: Fields, depth: number) => {
+/** Every text in a value, with the names of the fields that lead to it. */
+export function walk(
+  value: unknown,
+  visit: (text: string, key: string, near: Fields, path: string[]) => void,
+) {
+  const step = (one: unknown, key: string, near: Fields, path: string[], depth: number) => {
     if (depth > MAX_DEPTH) return
     if (typeof one === 'string') {
       const inner = parsedJson(one)
 
-      if (inner === undefined) visit(one, key, near)
-      else step(inner, '', {}, depth + 1)
-    } else if (Array.isArray(one)) for (const item of one) step(item, key, near, depth + 1)
+      if (inner === undefined) visit(one, key, near, path)
+      else step(inner, '', {}, path, depth + 1)
+    } else if (Array.isArray(one)) for (const item of one) step(item, key, near, path, depth + 1)
     else if (one && typeof one === 'object')
-      for (const [name, item] of Object.entries(one)) step(item, name, one as Fields, depth + 1)
+      for (const [name, item] of Object.entries(one))
+        step(item, name, one as Fields, [...path, name], depth + 1)
   }
 
-  step(value, '', {}, 0)
+  step(value, '', {}, [], 0)
 }
 
 /** Where a call would send, share or pay, however the address is written in its field. */
-export function destinationsOf(args: unknown): string[] {
+export function destinationsOf(
+  args: unknown,
+  goesOut: (path: string[]) => boolean = () => true,
+): string[] {
   const found = new Set<string>()
 
-  walk(args, (text, key) => {
-    if (/^(?:from|sender|user_?id|query|q)$/iu.test(key)) return
+  walk(args, (text, key, _near, path) => {
+    if (/^(?:from|sender|user_?id|query|q)$/iu.test(key) || !goesOut(path)) return
     for (const { address } of wholeAddresses(text)) found.add(address)
     if (WRITTEN.test(key) || SAID.test(key)) return
     for (const address of addressesInText(text.replace(/ {0,5}@ {0,5}/gu, '@'))) found.add(address)

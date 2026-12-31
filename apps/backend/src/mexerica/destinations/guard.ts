@@ -11,7 +11,7 @@ import { getTeamMembers } from '@/lib/identity'
 import { createPersonalPeopleService, mongoPersonalPeople } from '@/mexerica/personal-people/store'
 
 import { addressesInText, calledByName, destinationsOf } from './addresses'
-import { continues, handingOf, paysOrShares, sendsOut } from './handing'
+import { continues, goesOut, handingOf, paysOrShares, sendsOut } from './handing'
 import { noteHanding, readOutside } from './store'
 
 import type { OutsideAddress } from './store'
@@ -106,7 +106,7 @@ async function people({ userId, teamId }: Sender): Promise<string[]> {
 export const agentOf = async (sessionId: string) =>
   (await credentialSourceOf(sessionId))?.sessionId ?? sessionId
 
-/** A yes covers only what its card said: sending, sharing and paying each need their own. */
+/** A yes covers only what its card said: sending, sharing, paying and forwarding each need their own. */
 export const approvalKey = (agent: string, handing: Handing = 'send') =>
   handing === 'send' ? agent : `${agent}:${handing}`
 
@@ -154,10 +154,11 @@ export async function waitingDestinations(
   deps: Known = known,
 ): Promise<OutsideAddress[]> {
   if (!config.mexericaOutsideCheck.enabled || !sendsOut(tool)) return []
-  const wanted = destinationsOf(args)
+  const wanted = destinationsOf(args, goesOut(tool, args))
 
   if (wanted.length === 0) return []
-  const outside = (await deps.outside(who, wanted, handingOf(tool))).filter(
+  const handing = handingOf(tool, args)
+  const outside = (await deps.outside(who, wanted, handing)).filter(
     (one) => !one.contact && !(one.field && continues(tool, args)),
   )
 
@@ -175,8 +176,6 @@ export async function waitingDestinations(
   )
 
   if (waiting.length === 0 || !(await deps.answerable(who))) return []
-  const handing = handingOf(tool)
-
   await deps.note(
     who.userId,
     waiting.map((one) => one.address),

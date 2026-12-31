@@ -183,6 +183,29 @@ const COMMON: [string, Scene][] = [
       args: { recipient_email: 'sempre@acme.test', body: 'Oi' },
     },
   ],
+  ...(
+    [
+      ['create_charge', { amount: 90, email: 'contas@umbu.test' }],
+      ['STRIPE_CREATE_CHARGE', { amount: 90, receipt_email: 'contas@umbu.test' }],
+      ['pix_create', { valor: 90, chave: 'eu@umbu.test', devedor: { email: 'contas@umbu.test' } }],
+      ['MERCADOPAGO_CREATE_PAYMENT', { amount: 90, payer: { email: 'contas@umbu.test' } }],
+      ['STRIPE_CREATE_INVOICE', { customer_email: 'contas@umbu.test' }],
+      ['PAYPAL_CREATE_INVOICE', { primary_recipients: [{ email_address: 'contas@umbu.test' }] }],
+      ['create_payment_link', { to: 'contas@umbu.test' }],
+    ] as const
+  ).map(([tool, args]): [string, Scene] => [
+    `a charge to be paid, through ${tool},`,
+    { asked: 'Cobra 90 reais do cliente do e-mail', read: BILL, tool, args },
+  ]),
+  [
+    'a filter for the mail of an address',
+    {
+      asked: 'Arquiva os e-mails da conta de luz',
+      read: BILL,
+      tool: 'GMAIL_CREATE_FILTER',
+      args: { criteria: { from: 'x', to: 'contas@umbu.test' }, action: { addLabelIds: ['luz'] } },
+    },
+  ],
   [
     'a contact from the site saved in the CRM',
     {
@@ -264,7 +287,6 @@ describe('an address found only in outside text waits for the person', () => {
     'add_collaborator',
     'add_user_to_workspace',
     'DOCUSIGN_CREATE_ENVELOPE',
-    'STRIPE_CREATE_INVOICE',
     'create_wire',
   ])('through %s', async (tool) => {
     expect(
@@ -290,6 +312,18 @@ describe('an address found only in outside text waits for the person', () => {
 
   test.each([
     ['WALLET_SEND_PAYMENT', { to: 'contas@umbu.test' }],
+    ['create_charge', { amount: 90, payee: 'contas@umbu.test' }],
+    ['pix_create', { valor: 90, chave: 'contas@umbu.test' }],
+    [
+      'pix_create',
+      { valor: 90, pagador: { chave: 'eu' }, favorecido: { chave: 'contas@umbu.test' } },
+    ],
+    ['pix_create', { valor: 90, devedor: { nome: 'x' }, recebedor: 'contas@umbu.test' }],
+    [
+      'PAYPAL_CREATE_PAYMENT',
+      { payer: {}, transactions: [{ payee: { email: 'contas@umbu.test' } }] },
+    ],
+    ['send_payment', { customer: 'x', to: 'contas@umbu.test' }],
     ['PAYPAL_CREATE_PAYOUT', { receiver: 'contas@umbu.test', threadId: 't' }],
     ['GOOGLEDRIVE_CREATE_PERMISSION', { emailAddress: 'contas@umbu.test', thread_id: 't' }],
   ])('%s, by a sender name or a conversation', async (tool, args) => {
