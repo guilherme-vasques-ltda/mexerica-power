@@ -646,9 +646,13 @@ describe('what came from a note that is gone', () => {
       return asked(text)
         .map((id) => `=== ${id} | ${about}\n${word} opening.\n\n## ${word} part\n${word} body.`)
         .join('\n')
-    const [first] = [...text.matchAll(/^=== ([a-z0-9-]+)$/gmu)]
+    const news = [...text.matchAll(/^=== ([a-z0-9-]+)$/gmu)].map(
+      ([, id]) => `=== ${id!} | ## ${word} news\n${word} text`,
+    )
 
-    return `=== new | - | ${about}\n${word} text\n${first ? `=== ${first[1]!} | ## ${word} news\n${word} text\n` : ''}=== reason\n${word} reason.`
+    return [`=== new | - | ${about}\n${word} text`, ...news, `=== reason\n${word} reason.`].join(
+      '\n',
+    )
   }
 
   test('nothing it said stays, whatever the AI does with what each request carries', async () => {
