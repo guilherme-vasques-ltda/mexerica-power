@@ -57,7 +57,7 @@ final class DetectedCodeUITests: XCTestCase {
         return app
     }
 
-    private static let request = #"/editar {"mode":"preview-only","cena":"assinatura","projeto":{"objetivo":"Lançar o Limonada, suco fictício","formato":"9:16","marca":{"nome":"Limonada","papel":"#fff3df"},"segundos":13,"cenas":[{"ritmo":[0.1,0.1,0.8,0.8],"texto":"TEM SUCO","corte":0},{"ritmo":[0.2,0.4],"texto":"NA GELADEIRA","corte":1}]}}"#
+    private static let request = ##"/editar {"mode":"preview-only","cena":"assinatura","projeto":{"objetivo":"Lançar o Limonada, suco fictício","formato":"9:16","marca":{"nome":"Limonada","papel":"#fff3df"},"segundos":13,"cenas":[{"ritmo":[0.1,0.1,0.8,0.8],"texto":"TEM SUCO","corte":0},{"ritmo":[0.2,0.4],"texto":"NA GELADEIRA","corte":1}]}}"##
 
     /// The simulator's screen only; also saved to `NUPHOS_SHOTS` when the run sets it.
     private func shot(_ name: String) {
