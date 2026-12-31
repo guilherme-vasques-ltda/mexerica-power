@@ -1,0 +1,56 @@
+/* What only the browser needs: on a phone's width, the list and the chat take turns. */
+.web-back {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  #root > div {
+    height: 100dvh;
+  }
+  [data-app-rail],
+  [data-list-resize-handle],
+  .sidebar-surface.t-resize {
+    display: none !important;
+  }
+  aside.list-card {
+    inset-inline: 8px !important;
+    width: auto !important;
+  }
+  .workspace-desk {
+    position: absolute !important;
+    inset: 0;
+  }
+  body[data-web-view='list'] .workspace-desk,
+  body[data-web-view='chat'] aside.list-card {
+    visibility: hidden;
+  }
+  body[data-web-view='chat'] .web-back {
+    position: fixed;
+    inset-block-start: 6px;
+    inset-inline-start: 8px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 44px;
+    height: 42px;
+    padding-inline: 12px;
+    border-radius: 12px;
+    background: rgb(var(--bg-surface, 243 244 246));
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .z-toast {
+    inset-block: 62px auto !important;
+  }
+  [contenteditable='true'],
+  textarea,
+  input {
+    /* Below 16 px, iPhone Safari zooms the page on focus. */
+    font-size: 16px !important;
+  }
+}
