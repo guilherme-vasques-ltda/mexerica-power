@@ -124,7 +124,7 @@ export async function reportingSession(userId: string, sessionId: string, teamId
   )
     return null
 
-  return { parent }
+  return { child, parent }
 }
 
 export async function reportTask(
