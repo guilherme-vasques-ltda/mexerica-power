@@ -41,7 +41,7 @@ const config = (currentValue: string, status: SessionConfigState['status'] = 're
     options: [{ id: 'model', kind: 'model', name: 'Model', currentValue, options: [] }],
   }) as unknown as SessionConfigState
 
-async function show(state: SessionConfigState | undefined) {
+async function show(state: SessionConfigState | undefined, ownPicker = true) {
   data = state
   const opened: string[] = []
   const host = dom.document.createElement('div')
@@ -53,11 +53,11 @@ async function show(state: SessionConfigState | undefined) {
     root.render(
       <div>
         <button data-model-chip="" onClick={() => opened.push('other chat')} />
-        <div>
+        <div data-chat-pane="">
           <section>
             <ChooseModelStart session={{ sessionId: 'bot', teamId: 't' }} />
           </section>
-          <button data-model-chip="" onClick={() => opened.push('this chat')} />
+          {ownPicker && <button data-model-chip="" onClick={() => opened.push('this chat')} />}
         </div>
       </div>,
     ),
@@ -72,6 +72,13 @@ test('with no model chosen, the empty chat asks for one and opens its own picker
   assert.match(section.textContent, /Choose a model to start/)
   await act(() => section.querySelector('button')!.click())
   assert.deepEqual(opened, ['this chat'])
+})
+
+test('before its own picker shows, the button never opens another chat’s', async () => {
+  const { section, opened } = await show(config(''), false)
+
+  await act(() => section.querySelector('button')!.click())
+  assert.deepEqual(opened, [])
 })
 
 test('a chosen model, settings still loading or an offline computer ask for nothing', async () => {

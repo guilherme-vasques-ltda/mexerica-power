@@ -635,7 +635,7 @@ export function ChannelPane({
               reply={latest?.metadata?.sender?.id === bot ? latest.id : undefined}
             />
           )}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div data-chat-pane="" className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="relative flex min-h-0 flex-1 flex-col">
               <div
                 ref={scrollRef}

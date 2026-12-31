@@ -5,12 +5,9 @@ import { t } from '../../i18n'
 
 import type { ModelSession } from '../../components/agent/panel/useSessionConfig'
 
-/** Opens the picker of the composer that shares this chat: the nearest one up the tree. */
+/** Opens the picker of this chat's own composer, never one of a chat open beside it. */
 function openPicker(from: HTMLElement) {
-  let scope = from.parentElement
-
-  while (scope && !scope.querySelector('[data-model-chip]')) scope = scope.parentElement
-  scope?.querySelector<HTMLElement>('[data-model-chip]')?.click()
+  from.closest('[data-chat-pane]')?.querySelector<HTMLElement>('[data-model-chip]')?.click()
 }
 
 /** An Agent on OpenCode answers only once its owner chose a model, so its empty chat asks for one. */
