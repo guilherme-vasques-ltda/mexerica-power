@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Everyday mouse and keyboard, by the app's own session, guard, driver, executor and steps, on real
 // apps of a disposable Mac. No model runs here. How to run it: README.md in this folder.
-import { writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 import {
   AJUSTES,
@@ -15,6 +15,7 @@ import {
   NOTAS,
   olho,
   pasta,
+  PASTA,
   sh,
   site,
   until,
@@ -258,6 +259,87 @@ for (const v of ['icnv', 'Nlsv', 'clmv']) {
   await pasta()
 }
 await vista('icnv')
+const DOCS = process.env.HOME + '/Documents'
+const resumo = (s) =>
+  s && {
+    app: s.app,
+    titulo: s.title,
+    n: s.controls.length,
+    papeis: [...new Set(s.controls.map((c) => c.role))].join(),
+    itens: s.controls.filter((c) => /TextField|TextArea|PopUp|MenuItem$|Sheet|Image|Button$/.test(c.role) && c.label).map((c) => c.role.slice(2) + ':' + c.label).slice(0, 45).join(' ; '),
+  }
+/** One call for each step, in one request, as a model does it. */
+async function conta(nome, antes, chamadas, valeu, palavra) {
+  olho('esc')
+  await wait(700)
+  await antes()
+  const grant = await session('act')
+  const turn = 'conta-' + ++turno
+  let n = 0
+  for (const feita of chamadas) {
+    trail = []
+    const passos = typeof feita === 'function' ? feita() : feita
+    const id = turn + '-' + ++n
+    const lido = readWorkSteps(passos)
+    const comeu = lido && steps.start(controller.grant() ?? grant, turn, id, lido)
+    const r = comeu && (await steps.wait(id, 45000))
+    console.log('CONTA', nome, n, JSON.stringify(passos).slice(0, 220), '=>', r?.status ?? (lido ? 'não começou' : 'passo inválido'), (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms, s.askedName && 'askedName', s.saved && 'saved'].filter(Boolean).join(':')).join(', '), '|', trail.slice(-5).join(' ; ').slice(0, 500))
+    console.log('TELA', nome, n, JSON.stringify(resumo(r?.screen)))
+    if (palavra) console.log(sh('/tmp/lab/painel', palavra))
+    writeFileSync(OUT + '/pede-conta-' + nome.replaceAll(' ', '_') + '-' + n, '')
+    await wait(900)
+  }
+  console.log(((await valeu()) ? 'ok    ' : 'FALHA ') + 'conta ' + nome)
+}
+const nomeia = (texto) => ({ action: 'type', role: 'AXTextField', text: texto })
+const temos = (f) => until(() => readdirSync(PASTA).some((x) => x.normalize('NFC') === f))
+for (let v = 1; v <= 3; v++) {
+  await conta('renomear passo a passo ' + v, pasta, [
+    [{ action: 'click', role: 'AXImage', label: 'zebra.txt' }],
+    [{ action: 'keys', keys: 'return' }],
+    [{ action: 'keys', keys: 'cmd+a' }],
+    [nomeia('girafa.txt')],
+    [{ action: 'keys', keys: 'return' }],
+  ], () => temos('girafa.txt'))
+  await conta('renomear de uma vez ' + v, pasta, [[
+    { action: 'click', role: 'AXImage', label: 'zebra.txt' },
+    { action: 'keys', keys: 'return' },
+    { action: 'keys', keys: 'cmd+a' },
+    nomeia('girafa.txt'),
+    { action: 'keys', keys: 'return' },
+  ]], () => temos('girafa.txt'))
+}
+await conta('mover para pasta', pasta, [[
+  { action: 'drag', role: 'AXImage', label: 'ação.txt', to_role: 'AXImage', to_label: 'Destino' },
+]], () => until(() => existsSync(PASTA + '/Destino/ação.txt'), 6000))
+const recado = async () => {
+  rmSync(PASTA, { recursive: true, force: true })
+  writeFileSync(DOCS + '/recado.txt', 'Reunião às 9h')
+  sh('/usr/bin/pkill', '-x', 'TextEdit')
+  await wait(800)
+  await frente(EDITOR)
+  await wait(1500)
+}
+const aberto = () => until(() => ver(EDITOR).some((n) => n.role === 'AXWindow' && String(n.title).includes('recado')))
+const abre = [{ action: 'keys', keys: 'cmd+o' }]
+await conta('abrir com dois cliques', recado, [abre, [{ action: 'double_click', role: 'AXTextField', label: 'recado.txt' }]], aberto, 'recado')
+await conta('abrir com clique e botão', recado, [abre, [{ action: 'click', role: 'AXTextField', label: 'recado.txt' }], [{ action: 'click', role: 'AXButton', label: 'Abrir' }]], aberto, 'recado')
+await conta('abrir com clique e return', recado, [abre, [{ action: 'click', role: 'AXTextField', label: 'recado.txt' }], [{ action: 'keys', keys: 'return' }]], aberto, 'recado')
+const novo = 'compras' + Date.now()
+await conta('menu Onde', async () => { await recado(); olho('esc') }, [
+  [{ action: 'keys', keys: 'cmd+n' }],
+  [{ action: 'type', role: 'AXTextArea', text: 'leite e pão' }],
+  [{ action: 'keys', keys: 'cmd+s' }],
+  [{ action: 'type', role: 'AXTextField', label: 'Salvar Como:', text: novo }],
+  [{ action: 'click', role: 'AXPopUpButton', label: 'Onde:' }],
+  [{ action: 'click', role: 'AXMenuItem', label: 'Mesa' }],
+  [],
+  [{ action: 'click', role: 'AXButton', label: 'Salvar', what: 'file', to: novo }],
+], () => until(() => readdirSync(process.env.HOME + '/Desktop').some((f) => f.startsWith(novo))), 'Mesa')
+await controller.shutdown()
+runtime.dispose()
+overlay.dispose()
+process.exit(0)
 for (let r = 1; r <= RODADAS; r++)
   for (const caso of casos) {
     if (so && !so.split(',').some((s) => (caso.app + ' ' + caso.nome).includes(s))) continue
