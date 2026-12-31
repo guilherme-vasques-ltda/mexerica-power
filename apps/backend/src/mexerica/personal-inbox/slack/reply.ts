@@ -3,7 +3,7 @@
 import { InboxError } from '../types'
 
 import { asAccount, SlackRefused } from './client'
-import { forgetContexts } from './context'
+import { forgetContexts, markShared } from './context'
 import { channelOf } from './lookups'
 import { threadOf } from './read'
 import { plainText } from './text'
@@ -43,7 +43,7 @@ export const slackReplies: InboxReplies = {
       if (!channel.visible) return failed('access')
       // Read again on screen, with the warning, before it is written outside the company.
       if (channel.external && !seenShared) {
-        forgetContexts(account.accountId)
+        markShared(account.accountId, ref)
 
         return failed('shared')
       }

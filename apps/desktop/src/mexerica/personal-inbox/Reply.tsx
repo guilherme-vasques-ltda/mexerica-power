@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -26,6 +26,7 @@ export function Reply({
   const resolve = useResolveReply(teamId, item)
   const start = useStartInbox(teamId)
   const aboutId = useId()
+  const field = useRef<HTMLTextAreaElement>(null)
   const about = { account: target.as, channel: target.place, person: target.person ?? '' }
   const sending = send.isPending
   // What the server still has open may come from another device, with no draft here.
@@ -46,6 +47,9 @@ export function Reply({
       : UNCONFIRMED
     : (draft.problem ?? (refused ? 'not_found' : undefined))
   const ready = !sending && !unconfirmed && draft.text.trim() !== ''
+  // The refusal itself says so: the warning does not wait for the conversation to be read again.
+  const sent = send.data && 'state' in send.data ? send.data : undefined
+  const shared = target.shared || draft.problem === 'shared' || sent?.reason === 'shared'
 
   if (!target.allowed) {
     return (
@@ -73,7 +77,7 @@ export function Reply({
     // What was said about an earlier try does not speak for this one.
     check.reset()
     resolve.reset()
-    send.mutate({ operationId, text, shared: target.shared })
+    send.mutate({ operationId, text, shared })
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -88,13 +92,14 @@ export function Reply({
         {target.person
           ? t('Reply as {account} in {channel}, in the thread started by {person}', about)
           : t('Reply as {account} in {channel}', about)}
-        {target.shared && (
+        {shared && (
           <span className="block text-status-attention">
             {t('This channel is shared with another company.')}
           </span>
         )}
       </p>
       <textarea
+        ref={field}
         aria-label={t('Reply')}
         aria-describedby={aboutId}
         dir="auto"
@@ -128,7 +133,11 @@ export function Reply({
               size="xs"
               variant="ghost"
               disabled={resolve.isPending || check.isPending}
-              onClick={() => resolve.mutate({ operationId: pending!, sent })}
+              onClick={() => {
+                // These buttons leave once it is settled; the keyboard stays with the reply.
+                field.current?.focus()
+                resolve.mutate({ operationId: pending!, sent })
+              }}
             >
               {sent ? t('It is there') : t('It is not there')}
             </Button>

@@ -72,24 +72,27 @@ export async function settle(
 }
 
 /**
- * Takes the turn away from a send that has not started to post: it can no longer post. False when
- * it got there first.
+ * Takes the turn away from a send that is not posting any more: it can no longer post. False when
+ * it took another step first.
  */
 export async function abandon(row: InboxReplyRow, now: number): Promise<boolean> {
   const taken = await inboxReplies().updateOne(
-    { _id: row._id, state: 'sending' },
+    { _id: row._id, state: row.state, ...(row.postBy && { postBy: row.postBy }) },
     { $set: { state: 'unknown', updatedAt: new Date(now) } },
   )
 
-  return taken.modifiedCount === 1
+  return taken.matchedCount === 1
 }
 
-/** The one swap that lets a send post: nothing concluded it meanwhile. */
-export async function claimPost(row: InboxReplyRow, now: number): Promise<boolean> {
+/**
+ * The one swap that lets a send post: nothing concluded it meanwhile. `again` for the same process
+ * trying once more with a renewed token, which keeps the turn it already has.
+ */
+export async function claimPost(row: InboxReplyRow, now: number, again: boolean): Promise<boolean> {
   const claimed = await inboxReplies().updateOne(
-    { _id: row._id, state: 'sending', open: true },
+    { _id: row._id, state: again ? 'posting' : 'sending', open: true },
     { $set: { state: 'posting', postBy: new Date(now + POST_MS), updatedAt: new Date(now) } },
   )
 
-  return claimed.modifiedCount === 1
+  return claimed.matchedCount === 1
 }

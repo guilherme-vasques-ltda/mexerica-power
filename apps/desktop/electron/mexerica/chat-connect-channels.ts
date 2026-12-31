@@ -20,11 +20,10 @@ import { linearChannels } from './linear'
 import { startOfficialMcp } from './official-mcp'
 import { officialMcpChannels } from './official-mcp-channels'
 import { ottoChannels } from './otto'
-import { personalInboxChannels, startPersonalInbox } from './personal-inbox'
+import { personalInboxChannels } from './personal-inbox'
 import { startTodoist, todoistChannels } from './todoist'
 
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
-import type { InboxSignInAgain, InboxSource } from '../../shared/mexerica/personal-inbox'
 import type { TodoistPurpose } from '../../shared/mexerica/todoist'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
@@ -71,12 +70,6 @@ export const chatConnectChannels = {
   ...linearChannels,
   ...todoistChannels,
   ...personalInboxChannels,
-  'mexerica:personalInboxStart': (
-    _e: unknown,
-    teamId: string,
-    source: InboxSource,
-    again?: InboxSignInAgain,
-  ) => startPersonalInbox(teamId, source, again).then(openExternal),
   'mexerica:todoistStart': (
     _e: unknown,
     teamId: string,
