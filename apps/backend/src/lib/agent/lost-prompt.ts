@@ -20,18 +20,15 @@ export type LostPrompt = {
 /**
  * Takes a prompt back from the runtime, which gives it up once and then never hands it to the
  * agent. `undelivered` when it may be sent again, `stopped` when a person stopped it meanwhile, and
- * `taken` for everything short of proof: no answer, an older runtime, or a Stop that cannot be read.
+ * `taken` for everything short of proof, as a Stop that cannot be read. Rejects when the runtime
+ * gives no answer.
  */
 export async function reclaimLostPrompt(
   { client, openabSessionId }: Pick<TeamSession, 'client' | 'openabSessionId'>,
   sessionId: string,
   lost: LostPrompt | undefined,
 ): Promise<'undelivered' | 'stopped' | 'taken'> {
-  if (
-    !lost ||
-    !(await client.reclaimPrompt(openabSessionId, lost.id, lost.sentTo).catch(() => false))
-  )
-    return 'taken'
+  if (!lost || !(await client.reclaimPrompt(openabSessionId, lost.id, lost.sentTo))) return 'taken'
   try {
     return (await conversationStoppedSince(sessionId, lost.sentAt)) ? 'stopped' : 'undelivered'
   } catch (error) {
