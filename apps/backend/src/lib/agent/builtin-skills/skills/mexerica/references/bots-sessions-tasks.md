@@ -119,6 +119,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Agent’s computer is offline.
 
+If the Agent's computer loses its connection for a moment before the Agent has your message, the message waits and goes by itself when the computer is back. If the computer stays away, the conversation says the message was not sent.
+
 If the wait for an offline computer expires, choose **Prepare a draft to resend** to bring the text back to that conversation's message box. In a narrow Desktop window, look below the notice. Preparing a draft does not send it.
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
