@@ -1,4 +1,5 @@
-// Where a change is looked for when its answer is missing: near the time asked, then the old one.
+// Where a change is looked for when its answer is missing: near the time asked, the old one and
+// the one the card shows.
 import { googleSpan, googleWindow } from './calendarGoogle.ts'
 import { askedEvent, foundIn } from './savingState.ts'
 
@@ -17,18 +18,18 @@ function around(event: GoogleCalendarEvent) {
 }
 
 /**
- * The event as Google has it now; null when both windows were read whole without it (deleted, or
+ * The event as Google has it now; null when every window was read whole without it (deleted, or
  * moved to another day), and undefined when a read cannot tell.
  */
 export async function lookFor(
   read: (from: string, to: string) => Promise<GoogleCalendarEvents>,
-  { original, input }: Pick<SaveEntry, 'original' | 'input'>,
+  { original, input, server }: Pick<SaveEntry, 'original' | 'input' | 'server'>,
 ): Promise<GoogleCalendarEvent | null | undefined> {
-  const windows = [askedEvent(original, input), original].map(around)
+  const shown = [askedEvent(original, input), original, ...(server ? [server] : [])]
+  const windows = new Map(shown.map(around).map((window) => [window.from, window]))
   let whole = true
 
-  for (const [at, window] of windows.entries()) {
-    if (at > 0 && window.from === windows[0].from) break
+  for (const window of windows.values()) {
     try {
       const found = foundIn(await read(window.from, window.to), original)
 

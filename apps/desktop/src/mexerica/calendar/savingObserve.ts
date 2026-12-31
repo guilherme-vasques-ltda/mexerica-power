@@ -48,7 +48,8 @@ export function laterReading(
   const behind =
     entry.phase === 'changed' &&
     entry.server &&
-    (sameEvent(found, entry.server) || sameEvent(found, entry.original))
+    (sameEvent(found, entry.server) ||
+      (found.version === entry.original.version && sameEvent(found, entry.original)))
 
   return { kind: 'seen', change: { ...(!behind && { server: found }), since: read.at } }
 }

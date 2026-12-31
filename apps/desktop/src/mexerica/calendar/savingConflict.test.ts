@@ -87,3 +87,39 @@ test('a conflict without the event is only shown, never written again', async ()
     assert.equal(entry()?.phase, 'changed')
   }
 })
+
+test('try again also looks near the time the card shows', async () => {
+  const { store, server, writes, reads, entry, said } = setup()
+  const away = event({ start: '2030-05-10T10:00:00Z', end: '2030-05-10T11:00:00Z', version: 'v9' })
+
+  // Each read brings the event only when its window holds it.
+  server.read = async () => {
+    const from = Date.parse(reads.at(-1)!.from)
+    const held = Date.parse(away.start) - from
+
+    return answer(held >= 0 && held < 3 * 24 * 60 * 60_000 ? [away] : [])
+  }
+  server.write = conflict(away)
+  await store.save(scope, event(), { title: 'Mine' })
+  server.write = () => Promise.resolve(moved())
+  await store.retry(scope, key)
+  assert.deepEqual(versions(writes), ['v1', 'v9'])
+  assert.equal(entry()?.phase, 'saved')
+  assert.ok(!said.includes('gone'))
+  assert.equal(new Set(reads.map(({ from }) => from)).size, reads.length)
+})
+
+test('an event someone put back at its old time is followed there', async () => {
+  const { store, server, shown } = setup()
+
+  server.write = conflict(event({ start: '2030-05-02T12:00:00Z', version: 'v9' }))
+  await store.save(scope, event(), move)
+  const back = reading([event({ version: 'v10' })])
+
+  store.observe(scope, back)
+  const [card] = shown(back)
+
+  assert.equal(card.start, event().start)
+  assert.equal(card.save?.google.start, event().start)
+  assert.equal(card.save?.google.version, 'v10')
+})
