@@ -62,6 +62,15 @@ describe('only what claims something is listed', () => {
       'Escolha linha grossa: o forro fino arrebenta.',
       'Traga o casaco, entregamos amanhã.',
       'Leo, vou examinar seu casaco.',
+      'Me chama no privado que a gente resolve.',
+    ])
+      expect(listed(sentence)).toEqual([sentence])
+  })
+
+  test('lists a result the person did not promise, even in their own words', () => {
+    for (const sentence of [
+      'Olhar o rasgo contra a luz evita remendo em pano fraco.',
+      'A gente garante o remendo por uma semana.',
     ])
       expect(listed(sentence)).toEqual([sentence])
   })
@@ -76,7 +85,7 @@ describe('only what claims something is listed', () => {
       'Terceiro, vira o casaco do avesso e procura o forro.',
       'Vira o casaco e procura outro defeito: o bolso, a gola do outro lado.',
       'Segundo, o forro: olhe por dentro.',
-      'Me chama no privado que a gente resolve.',
+      'Me chama no privado.',
       'Desculpa a demora.',
     ])
       expect(listed(text)).toEqual([])

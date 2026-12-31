@@ -22,6 +22,10 @@ const COMMON = new Set(
     .map((word) => fold(word)),
 )
 
+/** A result or a promise: one the person did not give lists its sentence, whatever the rest says. */
+const RESULTS =
+  /^(?:evita|garant|resolv|econom|poupa|aument|reduz|diminu|melhor|multiplic|recuper|dispens)/u
+
 const sentences = new Intl.Segmenter('pt', { granularity: 'sentence' })
 const words = new Intl.Segmenter('pt', { granularity: 'word' })
 
@@ -60,6 +64,8 @@ function unsupported(sentence: string, source: Source, alone: boolean) {
     (word) => word.length > IGNORED_LENGTH && !/\d/u.test(word) && !COMMON.has(word),
   )
   const fresh = telling.filter((word) => !known(word, source))
+
+  if (fresh.some((word) => RESULTS.test(word))) return true
 
   return telling.length > 0 && fresh.length / telling.length >= NEW_WORDS_SHARE
 }

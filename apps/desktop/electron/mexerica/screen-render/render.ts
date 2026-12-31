@@ -1,5 +1,6 @@
-// One HTML screen to one PNG and its small JPEG copy, on this computer's own Chromium: an offscreen window with an
-// in-memory session, no network, no scripts, no preload. The same walls as `report-pdf.ts`.
+// One HTML screen to one PNG and its small JPEG copy, on this computer's own Chromium: an offscreen
+// window with an in-memory session, no network, no scripts, no preload. The same walls as
+// `report-pdf.ts`.
 import { randomUUID } from 'node:crypto'
 
 import { BrowserWindow, nativeImage, session } from 'electron'

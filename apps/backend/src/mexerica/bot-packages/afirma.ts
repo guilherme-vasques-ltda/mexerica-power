@@ -21,7 +21,7 @@ const CLAIM_MARKS = new RegExp(
   `\\b(?:${list(
     'se porque pois senão quando caso enquanto então vai vão até hoje amanhã hora horas dia dias ' +
       'semana mês ano sempre nunca grátis garantido',
-  )})\\b|\\b(?:para|pra) nao\\b|\\be (?:o|a|os|as)\\b`,
+  )})\\b|\\b(?:para|pra) nao\\b|\\bque (?:a gente|eu|nos)\\b|\\be (?:o|a|os|as)\\b`,
   'u',
 )
 const GREETING = new RegExp(
