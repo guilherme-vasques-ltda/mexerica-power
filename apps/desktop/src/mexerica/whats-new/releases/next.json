@@ -2131,6 +2131,32 @@
         "ur": "جب کسی درخواست کے بیچ میں ونڈو بدل جائے تو Skyberga اب بتاتی ہے کہ وہ اسی وجہ سے رکی۔",
         "gn": "Peteĩ ventana iñambuévo mba’ejerure mbytépe, Skyberga he’i ko’ág̃a upévare opyta hague."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**OpenCode**: the conversation with a new Agent now shows a button to choose its model before you start.",
+        "pt-BR": "**OpenCode**: a conversa com um Agente novo agora mostra um botão para escolher o modelo antes de começar.",
+        "pt-PT": "**OpenCode**: a conversa com um Agente novo mostra agora um botão para escolher o modelo antes de começar.",
+        "es": "**OpenCode**: la conversación con un Agente nuevo ahora muestra un botón para elegir el modelo antes de empezar.",
+        "es-AR": "**OpenCode**: la conversación con un Agente nuevo ahora muestra un botón para elegir el modelo antes de empezar.",
+        "fr": "**OpenCode** : la conversation avec un nouvel Agent affiche désormais un bouton pour choisir le modèle avant de commencer.",
+        "it": "**OpenCode**: la conversazione con un nuovo Agente ora mostra un pulsante per scegliere il modello prima di iniziare.",
+        "de": "**OpenCode**: Die Unterhaltung mit einem neuen Agenten zeigt jetzt eine Schaltfläche, um vor dem Start das Modell zu wählen.",
+        "pl": "**OpenCode**: rozmowa z nowym Agentem pokazuje teraz przycisk wyboru modelu przed rozpoczęciem.",
+        "ru": "**OpenCode**: в разговоре с новым Агентом теперь есть кнопка, чтобы выбрать модель перед началом.",
+        "uk": "**OpenCode**: у розмові з новим Агентом тепер є кнопка, щоб вибрати модель перед початком.",
+        "id": "**OpenCode**: percakapan dengan Agen baru kini menampilkan tombol untuk memilih model sebelum memulai.",
+        "ja": "**OpenCode**: 新しいエージェントとの会話に、始める前にモデルを選ぶボタンが表示されるようになりました。",
+        "ko": "**OpenCode**: 이제 새 에이전트와의 대화에 시작 전에 모델을 선택하는 버튼이 표시됩니다.",
+        "zh-CN": "**OpenCode**：与新智能体的对话现在会显示一个按钮，供您在开始前选择模型。",
+        "zh-TW": "**OpenCode**：與新智慧體的對話現在會顯示一個按鈕，供您在開始前選擇模型。",
+        "th": "**OpenCode**: การสนทนากับเอเจนต์ใหม่จะแสดงปุ่มให้เลือกโมเดลก่อนเริ่มแล้ว",
+        "hi": "**OpenCode**: नए एजेंट के साथ बातचीत में अब शुरू करने से पहले मॉडल चुनने का बटन दिखता है।",
+        "bn": "**OpenCode**: নতুন এজেন্টের সঙ্গে কথোপকথনে এখন শুরু করার আগে মডেল বেছে নেওয়ার বোতাম দেখা যায়।",
+        "ur": "**OpenCode**: نئے ایجنٹ کے ساتھ گفتگو میں اب شروع کرنے سے پہلے ماڈل منتخب کرنے کا بٹن نظر آتا ہے۔",
+        "gn": "**OpenCode**: ñemongeta Agente pyahu ndive ohechauka ko’ág̃a peteĩ votõ eiporavo hag̃ua modelo reñepyrũ mboyve."
+      }
     }
   ]
 }

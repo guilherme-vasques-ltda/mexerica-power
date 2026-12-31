@@ -1900,6 +1900,7 @@
   "Choose a file with a name.": "Elige un archivo con nombre.",
   "Choose a file…": "Elegir archivo…",
   "Choose a future date or clear the field.": "Elige una fecha futura o deja el campo en blanco.",
+  "Choose a model to start": "Elige un modelo para empezar",
   "Choose a name and username without offensive language.": "Elige un nombre y un nombre de usuario sin expresiones ofensivas.",
   "Choose a new place for {name}.": "Elige otro lugar para {name}.",
   "Choose a permission. {access} lets Nuphos send mail and nothing else — prefer it unless Nuphos needs to manage domains or audiences.": "Elige un permiso. {access} permite a Nuphos enviar correo y nada más; elígelo a menos que Nuphos necesite gestionar dominios o audiencias.",
