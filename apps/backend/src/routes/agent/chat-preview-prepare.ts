@@ -640,7 +640,9 @@ export async function preparePreviewTurn(
       agentRuntime: args.endpoint.provider ?? 'claude-code', // holds Antigravity to the tool budget
     },
     message: forModel(lead()),
-    text: forModel(args.resume ? text : await withPackageCommand(text, { sessionId, teamId })),
+    text: forModel(
+      args.resume ? text : await withPackageCommand(text, { sessionId, teamId, userId }),
+    ),
     freshSessionMessage: (uncertain?: boolean) =>
       forModel(
         lead(

@@ -757,6 +757,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Berga tells you when a step is waiting for the specialist’s required skill or account.",
+        "pt-BR": "O Berga avisa quando uma etapa depende de uma habilidade ou conta do especialista que ainda falta.",
+        "pt-PT": "O Berga avisa quando um passo depende de uma competência ou conta do especialista que ainda falta.",
+        "es": "Berga avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "es-AR": "Berga te avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "fr": "Berga vous indique quand une étape attend une compétence ou un compte qui manque au spécialiste.",
+        "it": "Berga ti avvisa quando un passaggio attende una competenza o un account che manca allo specialista.",
+        "de": "Berga sagt dir, wenn für einen Schritt eine Fähigkeit oder ein Konto des Spezialisten fehlt.",
+        "pl": "Berga informuje, gdy krok czeka na brakującą umiejętność lub konto specjalisty.",
+        "ru": "Berga сообщает, если для шага специалисту не хватает навыка или учётной записи.",
+        "uk": "Berga повідомляє, коли для кроку фахівцеві бракує навички або облікового запису.",
+        "id": "Berga memberi tahu jika langkah menunggu keahlian atau akun yang belum dimiliki spesialis.",
+        "ja": "専門エージェントに必要なスキルやアカウントがなく、手順が待機しているときは Berga がお知らせします。",
+        "ko": "전문가에게 필요한 스킬이나 계정이 없어 단계가 대기 중이면 Berga가 알려 줍니다.",
+        "zh-CN": "如果某个步骤在等待专家缺少的技能或账号，Berga 会告诉你。",
+        "zh-TW": "如果某個步驟正在等待專家缺少的技能或帳號，Berga 會告訴你。",
+        "th": "Berga จะแจ้งเมื่อขั้นตอนหนึ่งต้องรอทักษะหรือบัญชีที่ผู้เชี่ยวชาญยังไม่มี",
+        "hi": "जब कोई चरण विशेषज्ञ की ज़रूरी स्किल या खाते के इंतज़ार में हो, तो Berga आपको बताता है।",
+        "bn": "কোনো ধাপ বিশেষজ্ঞের প্রয়োজনীয় দক্ষতা বা অ্যাকাউন্টের জন্য অপেক্ষা করলে Berga জানায়।",
+        "ur": "جب کوئی مرحلہ ماہر کی درکار مہارت یا اکاؤنٹ کا انتظار کرے تو Berga بتاتا ہے۔",
+        "gn": "Berga he’i peteĩ tembiapo oha’arõramo peteĩ katupyry térã kuenta pe experto ndoguerekóiva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "If an Agent repeats the same simple question in one private request, answer it on the card that’s already open.",
         "pt-BR": "Se um Agente repetir a mesma pergunta simples num pedido privado, responda no cartão que já está aberto.",
         "pt-PT": "Se um Agente repetir a mesma pergunta simples num pedido privado, responde no cartão que já está aberto.",

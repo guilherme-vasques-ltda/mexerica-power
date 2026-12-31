@@ -28,6 +28,8 @@ export async function moveRepeat(
       [field('status')]: step.status,
       [field('repeat.phase')]: step.repeat?.phase,
       [field('repeat.attempts')]: { $size: step.repeat?.attempts.length ?? 0 },
+      [field('methodWait.receipt')]: step.methodWait?.receipt ?? { $exists: false },
+      [field('methodResumeAt')]: step.methodResumeAt ?? { $exists: false },
       ...change.where,
     },
     {
@@ -72,6 +74,7 @@ export async function endRepeat(
   step: StoredStep,
   end: UntilEnd,
   set: Fields = {},
+  where?: Fields,
 ) {
   const reason = endReason(step, end)
   const ended = await moveRepeat(doc, step, {
@@ -83,6 +86,7 @@ export async function endRepeat(
       ...set,
     },
     unset: ['reasonCode', 'crashedAt', ...(reason ? [] : ['reason'])],
+    ...(where ? { where } : {}),
   })
 
   if (!ended) return false

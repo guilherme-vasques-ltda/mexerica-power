@@ -23,6 +23,7 @@ export { offeredEmailFollowUp } from './email-follow-up-tool'
 export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { METHOD_TOOL, runMethodAction } from './tools-method'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
@@ -210,6 +211,9 @@ export function leaderTools() {
       request(),
       ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
+    ...(config.mexericaBergaRequiredMethod
+      ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]
+      : []),
     tool(
       'berga_propose_bot',
       'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',
