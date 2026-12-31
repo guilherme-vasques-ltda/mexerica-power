@@ -43,7 +43,7 @@ export function reducedMotion() {
  * Without a thumbnail it fades in, and leaves with the viewer's own fade.
  */
 export function flyImage(
-  img: HTMLImageElement,
+  img: HTMLElement,
   viewport: HTMLElement | null,
   thumb: Element | null,
   direction: 'in' | 'out',
@@ -83,7 +83,7 @@ export function flyImage(
 }
 
 /** Ease the image from where it was drawn before a zoom (`before`) to where it is drawn now. */
-export function settleZoom(img: HTMLImageElement, before: DOMRect) {
+export function settleZoom(img: HTMLElement, before: DOMRect) {
   if (typeof img.animate !== 'function' || reducedMotion()) return
   const after = img.getBoundingClientRect()
 

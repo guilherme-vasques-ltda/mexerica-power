@@ -12,6 +12,7 @@ import {
   formatImageDimensions,
   imageLinkFileName,
   isImageFileUrl,
+  isSvgLink,
   replyImageGroupId,
 } from './imageLinkTarget'
 
@@ -34,7 +35,7 @@ function ImagePreviewBody({
   if (!open) return null
   if (groupId) {
     return (
-      <div className="max-h-60 overflow-hidden rounded-md [&_img]:max-h-56 [&_img]:w-auto">
+      <div className="max-h-60 overflow-hidden rounded-md [&_button:has(iframe)]:h-56 [&_img]:max-h-56 [&_img]:w-auto">
         <ReplyImage groupId={groupId} teamId={teamId} alt={t('Image preview')} />
       </div>
     )
@@ -110,7 +111,7 @@ export function ImageLinkPreview({
 }) {
   const [open, setOpen] = useState(false)
 
-  if (!isImageFileUrl(href)) return <>{children}</>
+  if (!isImageFileUrl(href) || isSvgLink(href)) return <>{children}</>
   const groupId = replyImageGroupId(href)
 
   if (!groupId) {
