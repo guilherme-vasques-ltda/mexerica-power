@@ -6,18 +6,18 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
+import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
-import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
-import { PersonalMemoryScope } from '../../../mexerica/memory-center/PersonalMessageMemory'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
-import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
+import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
+import { PersonalMemoryScope } from '../../../mexerica/memory-center/PersonalMessageMemory'
 import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
 import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
@@ -42,10 +42,10 @@ import { AgentHomeAnimation } from './homeAnimation'
 import { OpenQuestionCards } from './OpenQuestionCards'
 import { CollapsedWorkView } from './partChrome'
 import { collapseRepeatedFailures } from './repeatedFailures'
-import { DEFERRED_MESSAGE_STYLE } from './status'
 import { ReplyFooter } from './replyFooter'
+import { DEFERRED_MESSAGE_STYLE } from './status'
 import { TabSignInCard } from './TabSignInCard'
-import { MovingSessionLine, TimelineEventLine } from './TimelineEventLine'
+import { TimelineEventLine } from './TimelineEventLine'
 import { placeTimelineEvents } from './timelineEvents'
 import { isShownMessage } from './turnBoundaries'
 import { UserMessage } from './UserMessage'
@@ -323,7 +323,6 @@ function MessageList({
         <BrowserLive team={teamId} session={tab.sessionId} onDrawn={onWaitingCardDrawn} />
       )}
       <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
-      {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       <InlineBackgroundWork
         tab={tab}
         teamId={teamId}

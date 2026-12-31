@@ -2,13 +2,15 @@ import CryptoKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Typed Vault entries (MEP-561) inside the Vault screen, once this iPhone is in the vault and the
-/// server keeps entries: search, filter, open, create. On appear and whenever the devices change
+/// Typed Vault entries (MEP-561) of the Vault screen, once this iPhone is in the vault and the
+/// server keeps entries. On appear and whenever the devices change
 /// (one left), the entries a departed device held are sealed again.
 @MainActor @Observable
 final class VaultEntriesModel {
     let client: EntryClient
     private(set) var available = false
+    /// Whether the server said if it keeps entries.
+    private(set) var asked = false
     private(set) var documents = false
     private(set) var entries: [EntryClient.Summary]?
     var failure: String?
@@ -19,6 +21,7 @@ final class VaultEntriesModel {
         if !available {
             available = await client.available()
             documents = available ? await client.documents() : false
+            asked = true
         }
         guard available else { return }
         _ = try? await client.rotateLeft()
@@ -34,74 +37,6 @@ final class VaultEntriesModel {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
             failure = error.localizedDescription
         }
-    }
-}
-
-struct VaultEntriesSection: View {
-    @Bindable var model: VaultEntriesModel
-    @State private var search = ""
-    @State private var filter: String?
-    @State private var creating: String?
-
-    var body: some View {
-        if model.available {
-            Section {
-                TextField("Search by title", text: $search).textInputAutocapitalization(.never)
-                Picker("Filter by type", selection: $filter) {
-                    Text("All types").tag(String?.none)
-                    ForEach(EntrySchema.types, id: \.self) { Text(EntryLabels.type($0)).tag(String?.some($0)) }
-                }
-                let shown = (model.entries ?? []).filter { entry in
-                    (filter == nil || entry.type == filter) &&
-                        (search.trimmingCharacters(in: .whitespaces).isEmpty || entry.title?.localizedCaseInsensitiveContains(search.trimmingCharacters(in: .whitespaces)) == true)
-                }
-                if model.entries == nil {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else if model.entries?.isEmpty == true {
-                    Text("No entries yet.").foregroundStyle(Theme.muted)
-                } else if shown.isEmpty {
-                    Button("Clear filters") { search = ""; filter = nil }
-                }
-                ForEach(shown) { entry in
-                    if entry.type != nil {
-                        NavigationLink {
-                            VaultEntryView(model: model, summary: entry)
-                        } label: { row(entry) }
-                    } else {
-                        row(entry)
-                    }
-                }
-                if let failure = model.failure { Text(failure).foregroundStyle(.red) }
-            } header: {
-                HStack {
-                    Text("Entries")
-                    Spacer()
-                    Menu {
-                        ForEach(EntrySchema.types.filter { $0 != "document" || model.documents }, id: \.self) { type in
-                            Button(EntryLabels.type(type)) { creating = type }
-                        }
-                    } label: { Text("New entry") }
-                }
-            }
-            .listRowBackground(Theme.surface)
-            .sheet(item: Binding(get: { creating.map(Creating.init) }, set: { creating = $0?.type })) { new in
-                NavigationStack { VaultEntryForm(model: model, type: new.type, editing: nil, id: nil) }
-            }
-        }
-    }
-
-    private func row(_ entry: EntryClient.Summary) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(entry.title ?? String(localized: "Not available on this device"))
-                .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.heading).lineLimit(1)
-            Text(entry.type.map(EntryLabels.type) ?? String(localized: "Not shared with this device, or saved by a newer app."))
-                .font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(2)
-        }
-    }
-
-    private struct Creating: Identifiable {
-        let type: String
-        var id: String { type }
     }
 }
 
@@ -246,6 +181,8 @@ struct VaultEntryForm: View {
     let type: String
     let editing: EntryClient.Opened?
     let id: String?
+    /// The kind of a new password or key, changed in the form; nil when editing.
+    var kind: Binding<String>?
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var alias = ""
@@ -257,6 +194,13 @@ struct VaultEntryForm: View {
 
     var body: some View {
         Form {
+            if let kind, !kinds.isEmpty {
+                Picker(EntryLabels.type(type), selection: kind) {
+                    ForEach(kinds, id: \.self) { Text(kindLabel($0)).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
             Section {
                 TextField("Title", text: $title)
                 hint("title", default: String(localized: "Shown only on your devices."))
@@ -312,6 +256,24 @@ struct VaultEntryForm: View {
             file = old.file
         }
         .vaultPrivacyCover()
+    }
+
+    /// The kinds a new password or key may be, by what the picker keeps.
+    private var kinds: [String] {
+        switch type {
+        case "site", "login": ["site", "login"]
+        case "api_key": ["api_key", VaultAddSheet.programKey]
+        default: []
+        }
+    }
+
+    private func kindLabel(_ kind: String) -> String {
+        switch kind {
+        case "site": String(localized: "Website")
+        case "login": String(localized: "App or device")
+        case "api_key": String(localized: "For your Bots")
+        default: String(localized: "For programs and the terminal")
+        }
     }
 
     private func hint(_ field: String, default text: String) -> some View {

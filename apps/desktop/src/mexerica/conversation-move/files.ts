@@ -102,21 +102,20 @@ const FILE_ERROR_REASONS = new Map<string, (destination: Target) => string>([
 ])
 
 /** A translated explanation for the file move's own error codes, never the server's raw text. */
+export function fileMoveReason(cause: unknown, destination: Target): string | undefined {
+  const { code } = parseAtlasError(cause)
+
+  return code ? FILE_ERROR_REASONS.get(code)?.(destination) : undefined
+}
+
 export function fileMoveFailure(
   cause: unknown,
   stayedOn: Target,
   destination: Target,
 ): string | undefined {
-  const { code } = parseAtlasError(cause)
+  const reason = fileMoveReason(cause, destination)
 
-  if (!code) return undefined
-  const reason = FILE_ERROR_REASONS.get(code)
-
-  if (!reason) return undefined
-
-  return `${t('The conversation stayed on {name}.', { name: stayedOn.label })} ${reason(
-    destination,
-  )}`
+  return reason && `${t('The conversation stayed on {name}.', { name: stayedOn.label })} ${reason}`
 }
 
 export type CarriedFilesToast = {

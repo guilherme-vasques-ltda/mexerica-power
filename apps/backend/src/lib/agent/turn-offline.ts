@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
+import { accountUnchecked } from '@/lib/claude-code-preview/runtime-refusal'
 
 import type { PendingUserMessage } from './pending-messages'
 
@@ -18,7 +19,7 @@ export const withinOfflineGrace = (message: PendingUserMessage) =>
     : Date.now() - Date.parse(message.offlineSince ?? new Date().toISOString()) < OFFLINE_GRACE_MS
 
 export const reconnecting = (error: unknown, message: PendingUserMessage) =>
-  agentHostAway(error) && withinOfflineGrace(message)
+  (agentHostAway(error) || accountUnchecked(error)) && withinOfflineGrace(message)
 
 /** A thread whose runner started may have acted. One the host never took did not. */
 export const undeliveredLead = (source: string, started: boolean, error: unknown) =>

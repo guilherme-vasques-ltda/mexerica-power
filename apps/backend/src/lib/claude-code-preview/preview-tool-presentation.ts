@@ -41,6 +41,7 @@ const CLARIFICATION_FIELDS = new Set([
   'body',
   'options',
   'multiSelect',
+  'askAgain',
 ])
 
 export function isSimpleClarification(input: unknown): boolean {
@@ -54,8 +55,9 @@ export function isSimpleClarification(input: unknown): boolean {
 }
 
 export function shouldCheckPrivateClarification(tool: string | undefined, input: unknown): boolean {
+  // Mexerica: a kept answer can also mean no card opens, so this waits for the result too.
   return (
-    config.mexericaReuseOpenClarifications &&
+    (config.mexericaReuseOpenClarifications || config.mexericaSavedAnswers) &&
     tool === 'request_user_decision' &&
     isSimpleClarification(input)
   )

@@ -17,6 +17,7 @@ import { composioConnections } from '../composio-connections'
 import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
+import { OWED_WAKES_TEAM_DATA } from '../owed-wakes/store'
 import { ROUTINE_NOTICE_DATA } from '../routine-notices/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 import { memberBlocks } from '../moderation/blocks'
@@ -65,6 +66,7 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { PROJECT_ISSUE_LINKS_TEAM_DATA } from './project-issues-data'
 import { PROTOTYPES_TEAM_DATA } from './prototypes-data'
 import { OUTSIDE_CHECK_DATA } from './outside-check-data'
 import { RESEARCH_TEAM_DATA } from './research-data'
@@ -148,6 +150,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...SKYBERGA_TEAM_DATA,
   ...SPECIALISTS_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
+  ...OWED_WAKES_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...PLUGIN_PLATFORM_DATA,
   ...MAIL_TEAM_DATA,
@@ -160,6 +163,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  PROJECT_ISSUE_LINKS_TEAM_DATA,
   ...TODOIST_TEAM_DATA,
   ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,

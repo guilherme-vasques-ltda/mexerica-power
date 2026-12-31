@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Hasła</string>
+    <string name="mexerica_vault_keys">Klucze dostępu</string>
+    <string name="mexerica_vault_documents">Dokumenty</string>
+    <string name="mexerica_vault_personal">Dane osobowe</string>
+    <string name="mexerica_vault_notes">Notatki</string>
+    <string name="mexerica_vault_passwords_hint">Do strony, aplikacji lub urządzenia</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub i inne usługi</string>
+    <string name="mexerica_vault_documents_hint">PDF lub zdjęcie z datą ważności</string>
+    <string name="mexerica_vault_personal_hint">Imię i nazwisko, adres i telefon</string>
+    <string name="mexerica_vault_notes_hint">Dowolny prywatny tekst</string>
+    <string name="mexerica_vault_all">Wszystko</string>
+    <string name="mexerica_vault_add">Dodaj</string>
+    <string name="mexerica_vault_search">Szukaj w Skarbcu</string>
+    <string name="mexerica_vault_choose">Co chcesz zapisać?</string>
+    <string name="mexerica_vault_app_or_device">Aplikacja lub urządzenie</string>
+    <string name="mexerica_vault_for_agents">Dla Twoich Agentów</string>
+    <string name="mexerica_vault_for_programs">Dla programów i terminala</string>
+    <string name="mexerica_vault_used_by_programs">Używany przez programy</string>
+    <string name="mexerica_vault_security">Urządzenia i bezpieczeństwo</string>
+    <string name="mexerica_vault_security_waiting">Coś tutaj czeka na Ciebie.</string>
+    <string name="mexerica_vault_security_hint">Które urządzenia otwierają Twój Skarbiec, i jego hasło.</string>
+</resources>

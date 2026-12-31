@@ -22,6 +22,8 @@ export const projectCapabilities = (
   driveFolder = false,
   deliverableApprovals = false,
   decisionWrites = false,
+  issues = false,
+  wikiPages = false,
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1, projectDecisions: 1 } : {}),
@@ -42,4 +44,6 @@ export const projectCapabilities = (
   ...(deliverables && deliverableComments ? { deliverableComments: 1 } : {}),
   ...(workflows ? { projectWorkflows: 1 } : {}),
   ...(driveFolder ? { projectDriveFolder: 1 } : {}),
+  ...(issues ? { projectIssues: 1 } : {}),
+  ...(wikiPages ? { projectWikiPages: 1 } : {}),
 })
