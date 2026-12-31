@@ -1,5 +1,11 @@
 {
   "refuses": [
+    "GET /teams/:teamId/mexerica-saved-answers",
+    "GET /teams/:teamId/mexerica-saved-answers/capabilities",
+    "GET /teams/:teamId/mexerica-saved-answers/question/:requestId",
+    "POST /teams/:teamId/mexerica-saved-answers",
+    "PATCH /teams/:teamId/mexerica-saved-answers/:id",
+    "DELETE /teams/:teamId/mexerica-saved-answers/:id",
     "GET /agent/channels/open",
     "GET /teams/:teamId/agent-exchanges/:sessionId/:peerId",
     "GET /teams/:teamId/agent-exchanges/capability",
@@ -933,7 +939,10 @@
     "GET /teams/:teamId/personal-inbox",
     "GET /teams/:teamId/personal-inbox/accounts/:accountId/context",
     "POST /teams/:teamId/personal-inbox/accounts/:accountId/follow-link",
+    "POST /teams/:teamId/personal-inbox/accounts/:accountId/replies",
     "POST /teams/:teamId/personal-inbox/complete",
+    "POST /teams/:teamId/personal-inbox/replies/:operationId/check",
+    "POST /teams/:teamId/personal-inbox/replies/:operationId/resolve",
     "POST /teams/:teamId/personal-inbox/start",
     "PUT /teams/:teamId/personal-inbox/accounts/:accountId/gap",
     "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow",

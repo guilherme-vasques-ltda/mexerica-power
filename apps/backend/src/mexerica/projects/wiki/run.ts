@@ -80,6 +80,8 @@ export class WikiGone extends Error {}
 export type WikiRun = {
   deps: WikiRunDeps
   project: ProjectDoc
+  /** Whose AI and eyes this run has, from start to end. */
+  owner: string
   /** The book as last saved by this run. */
   wiki: WikiDoc
   /** The project's repositories the owner of the update can read. */
@@ -93,6 +95,8 @@ export type WikiRun = {
   /** The book the owner sees, or the part of it a request of that signature may carry. */
   view: (signature?: string) => Promise<WikiBook>
   snapshot: (repo: ProjectRepo) => Promise<(RepoSnapshot & { etag?: string }) | null>
+  /** Stops the run when its owner no longer has what it started with. */
+  check: () => Promise<void>
   ask: (text: string) => Promise<string>
   save: (input: Pick<SaveInput, 'apply' | 'draft'>) => Promise<void>
   /** Tokens spent so far, unless some answer came without its usage. */
@@ -108,9 +112,36 @@ function usageTokens(usage: unknown): number | undefined {
   return count(totalTokens) ?? (input === undefined ? output : input + (output ?? 0))
 }
 
+/**
+ * The repositories the owner of the update can read, which are the only ones their AI gets, and the
+ * ones not everyone on the project can.
+ */
+export async function readable(deps: WikiRunDeps, project: ProjectDoc, owner: string) {
+  const rows = await Promise.all(
+    project.repos.map(async (repo) => ({
+      repo,
+      ...(await deps.repoAccess(project.teamId, repo.fullName, owner)),
+    })),
+  )
+
+  return {
+    repos: rows.filter((row) => row.visible).map((row) => row.repo),
+    closed: new Set(
+      rows.filter((row) => !row.isPublic).map((row) => row.repo.fullName.toLowerCase()),
+    ),
+    unread: rows.filter((row) => !row.known).length,
+  }
+}
+
+export const ownerSees = async (deps: WikiRunDeps, project: ProjectDoc, owner: string) =>
+  Boolean(owner) &&
+  canSeeProject(project, owner) &&
+  Boolean(await deps.member(owner, project.teamId))
+
 export function startRun(input: {
   deps: WikiRunDeps
   project: ProjectDoc
+  owner: string
   wiki: WikiDoc
   leaseId: string
   repos: ProjectRepo[]
@@ -134,7 +165,7 @@ export function startRun(input: {
     project,
     ...known,
     view: async (signature) => {
-      const seen = await deps.visible(project, run.wiki.auto.userId, run.wiki)
+      const seen = await deps.visible(project, run.owner, run.wiki)
 
       return signature === undefined ? seen : bookFor(seen, signature, run.closed)
     },
@@ -145,12 +176,21 @@ export function startRun(input: {
 
       return found
     },
-    ask: async (text) => {
-      // Asked again each time: a run lasts minutes, and turning the Wiki off or leaving ends it.
+    check: async () => {
       const live = await deps.projects.get(teamId, projectId)
 
       if (!live || !(await deps.renew(teamId, projectId, leaseId, deps.now()))) throw new WikiGone()
-      if (!canSeeProject(live, run.wiki.auto.userId)) throw new RunFailure('owner_unavailable')
+      if (!(await ownerSees(deps, live, run.owner))) throw new RunFailure('owner_unavailable')
+      const { repos, closed } = await readable(deps, live, run.owner)
+      const same = ({ fullName }: ProjectRepo) =>
+        repos.some((repo) => repo.fullName === fullName) &&
+        closed.has(fullName.toLowerCase()) === run.closed.has(fullName.toLowerCase())
+
+      if (!run.repos.every(same)) throw new RunFailure('repo_unavailable', true)
+    },
+    ask: async (text) => {
+      // Asked again each time: a run lasts minutes, and turning the Wiki off or leaving ends it.
+      await run.check()
       // Writing the book the first time is outside the daily limit.
       if (!asked && run.wiki.revision > 0) await deps.count(teamId, projectId, deps.now())
       asked += 1

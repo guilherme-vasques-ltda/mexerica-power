@@ -66,6 +66,12 @@ export type InboxItem = {
   snoozedUntil?: string
   /** Present only when the server can follow this item's thread. */
   following?: boolean
+  /** A reply to it that is not settled, sent from this device or another. */
+  reply?: {
+    operationId: string
+    state: (typeof INBOX_REPLY_STATES)[number]
+    canResolve?: true
+  }
 }
 
 export type PersonalInbox = {
@@ -85,7 +91,32 @@ export type InboxMark = {
 export type InboxContext = {
   entries: { id: string; person?: string; text: string; at: string }[]
   partial: boolean
+  /** Present when the source takes replies in the person's name. */
+  reply?: { as: string; place: string; person?: string; shared: boolean; allowed: boolean }
 }
+
+export const INBOX_REPLY_STATES = ['sending', 'sent', 'unknown', 'failed'] as const
+
+/** How a reply stands, or the code of why the server did not take it. */
+export type InboxReplyOutcome =
+  | {
+      state: (typeof INBOX_REPLY_STATES)[number]
+      reason?: string
+      /** The person may say what they found at the source; only a server that takes it says so. */
+      canResolve?: true
+    }
+  | { error: string }
+
+export type InboxReplyRequest = {
+  operationId: string
+  key: string
+  text: string
+  /** The person saw that the destination is shared with another company. */
+  shared?: boolean
+}
+
+/** The account signing in again, and whether to also ask to reply. */
+export type InboxSignInAgain = { accountId?: string; write?: boolean }
 
 export type InboxReturn = { teamId?: string; source?: InboxSource; error?: string }
 

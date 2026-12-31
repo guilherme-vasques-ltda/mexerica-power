@@ -43,7 +43,10 @@ import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { reserveCorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { AppError } from '@/lib/errors'
-import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
+import {
+  broughtByPackage,
+  packageRoutineConnections,
+} from '@/mexerica/bot-packages/routine-connections'
 import { routineWebNote } from '@/mexerica/bot-packages/routine-search'
 import {
   runsPackageRoutines,
@@ -283,6 +286,9 @@ export async function persistPreviewTurnContext(
       activeTurnOrigin: args.origin,
       activeTurnUserId: args.actorUserId ?? args.userId,
       ...(connections ? { activePackageConnections: connections } : {}),
+      ...(!connections && args.origin === 'trigger' && (await broughtByPackage(args))
+        ? { activePackageTurn: true as const }
+        : {}),
       ...(personsOwnTurn(
         args,
         incoming.map((message) => message.id),

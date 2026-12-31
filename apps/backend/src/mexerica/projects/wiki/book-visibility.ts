@@ -1,6 +1,7 @@
 // Which closed repositories a page depends on, and the part of the book an AI request may see: what
 // comes from a closed repository never shares a request with a page that does not come from it.
 import { filterBook } from './access'
+import { isItem, sourceKey } from './schema'
 
 import type { WikiBook, WikiPage, WikiSource } from './schema'
 
@@ -35,8 +36,20 @@ export function bookFor(book: WikiBook, signature: string, closed: ClosedRepos):
   )
 }
 
-export const bookIndex = (pages: readonly WikiPage[]) =>
-  pages.map((page) => `${page.id} < ${page.parent ?? '-'} | ${page.title}`)
+/**
+ * The pages by title. One that comes from a note, deliverable or Work keeps its title out of every
+ * request that does not carry them too, so nothing else in the book can repeat it.
+ */
+export function bookIndex(pages: readonly WikiPage[], carried: readonly WikiSource[]) {
+  const known = new Set(carried.map(sourceKey))
+  const told = (page: WikiPage) =>
+    page.sources.every((source) => !isItem(source) || known.has(sourceKey(source)))
+
+  return pages.map(
+    (page) =>
+      `${page.id} < ${page.parent ?? '-'} | ${told(page) ? page.title : '(about a decision, note, document or finished work)'}`,
+  )
+}
 
 /** Pages in groups of up to `size` that come from exactly the same closed repositories. */
 export function groupPages(pages: readonly WikiPage[], closed: ClosedRepos, size: number) {

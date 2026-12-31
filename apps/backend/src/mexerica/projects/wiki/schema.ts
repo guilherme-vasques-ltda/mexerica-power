@@ -46,7 +46,13 @@ export type WikiPage = {
   changedAt: Date
 }
 
-export type WikiOutdated = { at: Date; reason?: string; suggestion?: string }
+/** `sources` is what the suggestion was written from, which may be more than the block's own. */
+export type WikiOutdated = {
+  at: Date
+  sources: WikiSource[]
+  reason?: string
+  suggestion?: string
+}
 
 export type WikiBlock = {
   id: string
@@ -110,6 +116,8 @@ export type WikiDoc = WikiBook & {
   waiting?: WikiWaiting[]
   pending?: WikiPending
   runs?: { day: string; count: number }
+  /** Runs that failed in a row; each one makes the next wait longer. */
+  failures?: number
   state: 'idle' | 'running' | 'failed'
   error?: string
   lease?: { id: string; until: Date }
@@ -130,6 +138,12 @@ export type WikiVersionDoc = WikiBook & {
   at: Date
 }
 
+/** A page still waiting for its title; what a request does not carry never names a page. */
+export const UNTITLED = '…'
+
+/** Notes, deliverables and Works, which can be forgotten or closed one by one. */
+export const isItem = (source: WikiSource) => source.kind !== 'repo' && source.kind !== 'project'
+
 /** The version that first wrote the book. */
 export const CREATION = 'creation'
 
@@ -140,8 +154,10 @@ export const sourceKey = (source: WikiSource): string => {
   return `${source.kind}:${source.kind === 'work' ? source.sessionId : source.id}`
 }
 
-export const sourcesOf = (book: WikiBook): WikiSource[] =>
-  [...book.pages, ...book.blocks].flatMap((row) => row.sources)
+export const sourcesOf = (book: WikiBook): WikiSource[] => [
+  ...book.pages.flatMap((page) => page.sources),
+  ...book.blocks.flatMap((block) => [...block.sources, ...(block.outdated?.sources ?? [])]),
+]
 
 /** Each source once; a repository's paths are joined, up to `paths` of them. */
 export function mergeSources(sources: readonly WikiSource[], paths: number): WikiSource[] {

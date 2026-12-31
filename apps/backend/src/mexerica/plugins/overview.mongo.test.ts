@@ -52,6 +52,7 @@ const REVIEWED_BLOCKED = new Set([
   ...['archive_thread', 'stop_thread', 'update_task', 'update_thread', 'set_thread_parent'],
   ...['channel_create', 'message_react', 'channel_invite', 'create_connector', 'create_box'],
   ...['update_box', 'request_user_decision', 'update_user_decision', 'withdraw_user_decision'],
+  'use_saved_answer',
   ...['port_forward_start', 'port_forward_stop', 'get_kubeconfig', 'slack_list_destinations'],
   ...['slack_post', 'slack_read', 'slack_members', 'lark_list_destinations', 'lark_post'],
   ...['local_cua', 'local_browser', 'send_sticker', 'save_memory', 'skill_create', 'skill_upsert'],
