@@ -965,6 +965,7 @@ export class SkybergaSessionController {
     {
       signal,
       place,
+      moved,
       draft,
       counted,
       goesOn,
@@ -1007,6 +1008,7 @@ export class SkybergaSessionController {
         dispatched: false,
         done: false,
         ...(place !== undefined && { place }),
+        ...(moved && { moved }),
         ...(draft && { draft }),
         ...(counted && { counted }),
         ...(goesOn && { goesOn }),
@@ -1599,6 +1601,7 @@ export class SkybergaSessionController {
       return this.failJob(job, 'target_changed')
     if (job.place !== undefined && observed.place?.() !== job.place)
       return this.failJob(job, 'target_changed')
+    if (job.moved?.(observed.tab?.())) return this.failJob(job, 'target_changed')
     const initial = { ...observed, intent: structuredClone(observed.intent) }
     const observedGate = this.admit(
       initial.intent,
@@ -1707,6 +1710,7 @@ export class SkybergaSessionController {
       !fresh ||
       !isFreshGeometry(fresh.geometryExpiresAt, this.monotonicNow()) ||
       (job.place !== undefined && fresh.place?.() !== job.place) ||
+      job.moved?.(fresh.tab?.()) ||
       !sameIntent(initial.intent, fresh.intent) ||
       fresh.identity !== initial.identity ||
       (initial.intent.browser === null &&

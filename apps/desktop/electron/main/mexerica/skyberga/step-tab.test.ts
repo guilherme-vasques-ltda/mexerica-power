@@ -5,12 +5,21 @@ import { test } from 'node:test'
 import { keepTabs, otherTab, TAB_KEPT_MS } from './step-tab.ts'
 
 test('only two numbers of the same helper tell two tabs apart', () => {
-  assert.equal(otherTab('100:0/helper:1', '100:0/helper:2'), true)
-  assert.equal(otherTab('100:0/helper:1', '100:0/helper:1'), false)
-  assert.equal(otherTab('100:0/helper:1', '100:0/another:2'), false)
-  assert.equal(otherTab('100:0/helper:1', '200:0/helper:2'), false)
-  assert.equal(otherTab('100:0/helper:1', undefined), false)
-  assert.equal(otherTab(undefined, '100:0/helper:1'), false)
+  const one = '100:0/helper:1:1'
+  const address = '100:0/helper:1:2'
+  const element = '100:0/helper:2:1'
+
+  for (const exact of [false, true]) {
+    assert.equal(otherTab(one, element, exact), true)
+    assert.equal(otherTab(one, one, exact), false)
+    assert.equal(otherTab(one, '100:0/another:2:2', exact), false)
+    assert.equal(otherTab(one, '200:0/helper:2:2', exact), false)
+    assert.equal(otherTab(one, undefined, exact), false)
+    assert.equal(otherTab(undefined, one, exact), false)
+  }
+  // The same page on another address only counts where the address was shown and nothing done since.
+  assert.equal(otherTab(one, address), false)
+  assert.equal(otherTab(one, address, true), true)
 })
 
 function kept(platform: NodeJS.Platform = 'darwin') {

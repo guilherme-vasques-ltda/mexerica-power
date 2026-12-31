@@ -152,6 +152,7 @@ export function createActionRunner(options: Options) {
       elementToken: ax.token,
       redactedSummary,
       place: () => placeOf(state),
+      tab: () => state.tab,
       still: () => stillThere(state, options.front?.()),
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:

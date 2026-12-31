@@ -9,7 +9,7 @@ import { readWorkSteps } from './work-step.ts'
 
 import type { Sight } from './window-view.ts'
 
-const TAB = '100:0/helper:1'
+const TAB = '100:0/helper:1:1'
 const page = (content: string, identity = 'first', around = content): Sight => ({
   window: { appPid: 10, windowId: 2, identity, site: 'https://lab.test' },
   page: true,
@@ -235,16 +235,19 @@ test('a window that moved only around the page is looked at again before the fir
     }),
     'still moving': [reading('frame moved'), reading('moved again')],
     'another tab': moved((sight) => {
-      sight.tab = '100:0/helper:2'
+      sight.tab = '100:0/helper:2:1'
+    }),
+    'another address': moved((sight) => {
+      sight.tab = '100:0/helper:1:2'
     }),
     'no answer about the tab': moved((sight) => {
       delete sight.tab
     }),
     'another helper': moved((sight) => {
-      sight.tab = '100:0/another:1'
+      sight.tab = '100:0/another:1:1'
     }),
     'Safari opened again': moved((sight) => {
-      sight.tab = '200:0/another:1'
+      sight.tab = '200:0/another:1:1'
     }),
     'no number at the second reading': [
       reading('frame moved'),
@@ -266,13 +269,18 @@ test('a window that moved only around the page is looked at again before the fir
     }),
   ]
 
-  assert.equal(await first(same('100:0/helper:2')), 'changed', 'the same content in another tab')
-  assert.equal(await first(same('100:0/helper:2'), true), 'changed', 'another tab after a pause')
+  assert.equal(await first(same('100:0/helper:2:1')), 'changed', 'the same content in another tab')
+  assert.equal(await first(same('100:0/helper:2:1'), true), 'changed', 'another tab after a pause')
+  assert.equal(
+    await first(same('100:0/helper:1:2')),
+    'changed',
+    'the same content, another address',
+  )
   assert.equal(await first(same()), 'here', 'no answer')
-  assert.equal(await first(same('100:0/another:1')), 'here', 'another helper')
+  assert.equal(await first(same('100:0/another:1:1')), 'here', 'another helper')
   // Opened again, the browser is another process with another window, which stops as it always did.
   const reopened = reading('as looked', (sight) => {
-    sight.tab = '200:0/another:1'
+    sight.tab = '200:0/another:1:1'
     sight.window.appPid++
     sight.window.windowId++
   })
@@ -298,6 +306,12 @@ test('a window that moved only around the page is looked at again before the fir
 
   assert.equal(await typing.check(0, false), 'here')
   await typing.settle(0)
-  switched[0] = same('100:0/helper:2')[0]!
+  switched[0] = same('100:0/helper:1:2')[0]!
+  assert.equal(
+    await typing.check(1, false),
+    'here',
+    'the page changed its address as it was filled',
+  )
+  switched[0] = same('100:0/helper:2:1')[0]!
   assert.equal(await typing.check(1, false), 'changed', 'another tab between two fields')
 })

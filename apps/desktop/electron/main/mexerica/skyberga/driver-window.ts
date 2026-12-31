@@ -7,6 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
+import { otherTab } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
@@ -23,7 +24,7 @@ type Metadata = Pick<
   | 'appName'
   | 'surfaceIdentity'
   | 'bundleId'
-  | 'tab'
+  | 'stepTab'
 > & { startTime?: string }
 export { windowSelector } from './window-selector.ts'
 
@@ -117,7 +118,7 @@ export function decodeDriverAx(
   }
   const { frontmost, displayId, scale, windowFrame, windowTitle, appName, surfaceIdentity } =
     metadata
-  const tab = metadata.tab && metadata.startTime && `${metadata.startTime}/${metadata.tab}`
+  const tab = metadata.stepTab && metadata.startTime && `${metadata.startTime}/${metadata.stepTab}`
 
   const state = {
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
@@ -183,6 +184,8 @@ async function readDriverWindow(
     after?.frontmost &&
     before.surfaceIdentity === after.surfaceIdentity &&
     before.site === after.site &&
+    // Another tab came in front during the reading, so nobody can say which one was read.
+    !otherTab(before.stepTab, after.stepTab) &&
     before.displayId === after.displayId &&
     before.scale === after.scale &&
     before.windowFrame.x === after.windowFrame.x &&
@@ -192,8 +195,7 @@ async function readDriverWindow(
     ? decodeDriverAx(
         result,
         target,
-        // A tab changed during the reading, so nobody can say which one was read.
-        before.tab === after.tab ? after : { ...after, tab: undefined },
+        after,
         'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
         'probe' in only ? only.probe : undefined,
         'readFields' in only && only.readFields,

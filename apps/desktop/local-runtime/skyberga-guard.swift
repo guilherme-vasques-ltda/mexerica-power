@@ -816,6 +816,8 @@ private func bringForward(_ target: PointWindow, _ raise: PointRaise) {
 // Tells one tab from another while a crop waits. It compares what the browser itself gives for each
 // page of the window, the element and the whole address, and only a number leaves this process. The
 // number is new when anything differs, when the window could not be read and in every new process.
+// Steps get the element and the address apart, remembered for each window: a window that could not
+// be read, or another one read meanwhile, says nothing about this one.
 private final class TabTrack {
     // Only browsers where another tab was seen to be another element.
     static let browsers: Set<String> = ["com.apple.Safari", "com.google.Chrome"]
@@ -832,6 +834,24 @@ private final class TabTrack {
         if !same { serial += 1 }
         last = (window, areas)
         return "\(mark):\(serial)"
+    }
+
+    private var pages: [String: (areas: [(AXUIElement, String)], element: Int, address: Int)] = [:]
+    private var turn = 0
+
+    /// "helper:element:address", each part new only when that part of this window changed.
+    func page(_ areas: [(AXUIElement, String)], in window: String) -> String? {
+        guard !areas.isEmpty else { return nil }
+        let old = pages[window]
+        let before = old?.areas ?? []
+        let counted = before.count == areas.count
+        let sameElement = counted && zip(before, areas).allSatisfy { CFEqual($0.0, $1.0) }
+        let sameAddress = counted && zip(before, areas).allSatisfy { $0.1 == $1.1 }
+        turn += 1
+        let element = sameElement ? old?.element ?? turn : turn
+        let address = sameAddress ? old?.address ?? turn : turn
+        pages[window] = (areas, element, address)
+        return "\(mark):\(element):\(address)"
     }
 }
 private var tabTrack: TabTrack?
@@ -1031,10 +1051,10 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         var areas: [(AXUIElement, String)] = []
         var takesExecution = false
         let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
-        if let tab = tabTrack?.number(TabTrack.browsers.contains(bundle) ? areas : [],
-                                      in: "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)") {
-            result["tab"] = tab
-        }
+        let read = TabTrack.browsers.contains(bundle) ? areas : []
+        let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
+        if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
+        if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
         if let pages {
             result["pages"] = pages
             if takesExecution { result["pageTakesExecution"] = true }
@@ -1245,6 +1265,16 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(tabs.number([], in: "v") == nil)
     precondition(!past.contains(tabs.number([(two, "https://a.example/"), (one, "https://a.example/#2")], in: "v")))
     precondition(TabTrack().number([(one, "https://a.example/#1")], in: "w") != first)
+    let page = tabs.page([(one, "https://a.example/1")], in: "w")?.split(separator: ":")
+    precondition(page?.count == 3)
+    // A window that could not be read, and another one read meanwhile, change nothing.
+    precondition(tabs.page([], in: "w") == nil && tabs.page([(two, "https://b.example/")], in: "v") != nil)
+    precondition(tabs.page([(AXUIElementCreateApplication(101), "https://a.example/1")], in: "w")?
+        .split(separator: ":") == page)
+    let moved = tabs.page([(one, "https://a.example/2")], in: "w")?.split(separator: ":")
+    precondition(moved?[1] == page?[1] && moved?[2] != page?[2])
+    let other = tabs.page([(two, "https://a.example/2")], in: "w")?.split(separator: ":")
+    precondition(other?[1] != moved?[1] && other?[2] == moved?[2])
     var reads = 0
     func row(_ id: CGWindowID, _ pid: pid_t, _ x: CGFloat, _ width: CGFloat) -> WindowRow {
         WindowRow(id: id, pid: pid, bounds: CGRect(x: x, y: 0, width: width, height: 100))

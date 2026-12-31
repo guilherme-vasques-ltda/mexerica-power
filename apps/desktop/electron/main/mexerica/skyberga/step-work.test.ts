@@ -21,6 +21,8 @@ const click = (label: string, extra = {}) => ({
   label,
   ...extra,
 })
+/** What the helper says: the element of the page and its address, each with its own number. */
+const [TAB, OTHER_TAB, OTHER_ADDRESS] = ['1:1', '2:1', '1:2'].map((n) => '100:0/helper:' + n)
 /** The conversation the window says is open. */
 const toBia = { ends: 'send', what: 'message', to: 'Bia' }
 const form = [
@@ -2124,7 +2126,7 @@ test('the next request fills the page as shown, though the browser changed aroun
   controls.unshift({ role: 'AXWebArea', label: 'Test site' })
   for (const control of controls.slice(1)) control.inside = 0
   controls.push({ role: 'AXButton', label: 'Reload this page' })
-  mac.windows.Safari!.tab = '100:0/helper:1'
+  mac.windows.Safari!.tab = '100:0/helper:1:1'
   assert.equal((await all([site]))?.status, 'done')
   controls.at(-1)!.label = 'Stop loading'
 
@@ -2161,28 +2163,93 @@ test('the same form in another tab, about someone else, is not the page that was
   assert.deepEqual(mac.sent, [])
 })
 
-for (const around of ['nothing else moved', 'a button of the browser renamed'])
-  test('the same form about someone else, in another tab or record: ' + around, async () => {
-    const { all, mac } = await rig()
-    const window = mac.windows.Safari!
-    const { controls } = window
+for (const other of ['another tab', 'another address'])
+  for (const around of ['nothing else moved', 'a button of the browser renamed'])
+    test(`the same form about someone else, ${other}: ${around}`, async () => {
+      const { all, mac } = await rig()
+      const window = mac.windows.Safari!
+      const { controls } = window
 
-    controls.unshift({ role: 'AXWebArea', label: 'Edit customer' })
-    for (const control of controls.slice(1)) control.inside = 0
-    controls.push({ role: 'AXButton', label: 'Reload this page' })
-    window.tab = '100:0/helper:1'
-    assert.equal((await all([site]))?.status, 'done')
-    // What the helper says for another tab, or for another address in the same one.
-    window.tab = '100:0/helper:2'
-    controls[1]!.value = 'Someone else'
-    if (around !== 'nothing else moved') controls.at(-1)!.label = 'Stop loading'
+      controls.unshift({ role: 'AXWebArea', label: 'Edit customer' })
+      for (const control of controls.slice(1)) control.inside = 0
+      controls.push({ role: 'AXButton', label: 'Reload this page' })
+      window.tab = TAB
+      assert.equal((await all([site]))?.status, 'done')
+      window.tab = other === 'another tab' ? OTHER_TAB : OTHER_ADDRESS
+      controls[1]!.value = 'Someone else'
+      if (around !== 'nothing else moved') controls.at(-1)!.label = 'Stop loading'
 
-    const report = await all(form.slice(1))
+      const report = await all(form.slice(1))
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(controls[1]!.value, 'Someone else')
+      assert.deepEqual(mac.sent, [])
+    })
+
+/** A page the Bot was shown in a numbered tab, ready for the next request. */
+async function shownTab() {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+
+  window.tab = TAB
+  assert.equal((await session.all([site]))?.status, 'done')
+
+  return { ...session, window }
+}
+
+for (const send of ['click', 'enter'])
+  test('a twin tab brought in front during the countdown is not sent from: ' + send, async () => {
+    const { all, hold, mac, window } = await shownTab()
+
+    window.key = () => void mac.sent.push('entered')
+    hold.subscribe((value) => {
+      if (value) window.tab = OTHER_TAB
+    })
+    const last =
+      send === 'click'
+        ? form.at(-1)!
+        : { action: 'keys', keys: 'enter', ends: 'send', what: 'form' }
+
+    const report = await all([...form.slice(1, -1), last])
 
     assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
-    assert.equal(controls[1]!.value, 'Someone else')
     assert.deepEqual(mac.sent, [])
   })
+
+test('a page that changes its own address as it is filled is filled to the end', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.prepared = (action) => {
+    if (action === 'type_text') window.tab = OTHER_ADDRESS
+  }
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('an address that settles after the page opens does not stop a refused attempt', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.tab = TAB
+  mac.unready = 1
+  mac.prepared = () => {
+    window.tab = OTHER_ADDRESS
+  }
+
+  assert.equal((await all(form))?.status, 'done')
+  assert.equal(mac.unready, 0)
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('a reading without the number of the tab does not stop the next request', async () => {
+  const { all, mac, window } = await shownTab()
+
+  delete window.tab
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
 
 test('work stopped by a window that changed says so, not that something was not found', async () => {
   const { all, mac, controller } = await rig()

@@ -18,6 +18,8 @@ export type Observation = {
   redactedSummary?: string
   /** What the whole window showed in the reading this control came from. */
   place?: () => string
+  /** The helper's numbers for the tab in front during that reading. Never sent. */
+  tab?: () => string | undefined
   /** Whether the window kept its title since that reading. Asked right before the write. */
   still?: () => boolean
   lock?: ApprovalChallenge['lock'] | null

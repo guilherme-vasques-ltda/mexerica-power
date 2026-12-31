@@ -1,18 +1,38 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Which tab of a browser the steps are in. The helper gives a number that changes with the page's
-// element or address, and only the number leaves it: `started/helper:number`.
+// Which tab of a browser the steps are in. The helper numbers the page's element and its address
+// apart, and only the numbers leave it: `started/helper:element:address`.
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 
 /**
- * Another tab, address or load, told by the one helper that saw both. Numbers from two helpers, or
- * from a browser opened again, cannot be compared: they say nothing, as a missing one.
+ * Another tab, and with `exact` also another address in the same one, told by the one helper that
+ * saw both. Numbers from two helpers, or from a browser opened again, cannot be compared: they say
+ * nothing, as a missing one. A page changes its own address as it is filled, so `exact` is only
+ * for what was shown, while nothing was done on it.
  */
-export function otherTab(shown: string | undefined, now: string | undefined) {
-  const helper = (tab: string) => tab.slice(0, tab.lastIndexOf(':'))
+export function otherTab(shown: string | undefined, now: string | undefined, exact = false) {
+  if (!shown || !now) return false
+  const read = (tab: string) => {
+    const parts = tab.split(':')
+    const address = parts.pop()
+    const element = parts.pop()
 
-  return !!shown && !!now && shown !== now && helper(shown) === helper(now)
+    return { helper: parts.join(':'), element, address }
+  }
+  const before = read(shown)
+  const after = read(now)
+
+  return (
+    before.helper === after.helper &&
+    (before.element !== after.element || (exact && before.address !== after.address))
+  )
 }
+
+/** Whether a reading's tab is another than the one a place was taken in. */
+export const movedFrom =
+  ({ tab, exact }: { tab?: string; exact?: boolean }) =>
+  (now: string | undefined) =>
+    otherTab(tab, now, exact)
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */
 export const TAB_KEPT_MS = 120_000

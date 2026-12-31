@@ -25,7 +25,7 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
-export type Shown = Place & { form?: string | null; tab?: string }
+export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -60,7 +60,7 @@ export function createStepPlace({
   appears,
   wait,
 }: Deps) {
-  let place = shown && { ...shown }
+  let place: Shown | null = shown && { ...shown, exact: !!shown.tab }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
@@ -205,7 +205,7 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
-      if (otherTab(place.tab, sight.tab)) return 'changed'
+      if (otherTab(place.tab, sight.tab, place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
@@ -237,7 +237,7 @@ export function createStepPlace({
       return sight.scrollTo?.(step) ?? 'here'
     },
     /** The only place where this step may land. */
-    of(index: number, bind = false): Place | null {
+    of(index: number, bind = false): Shown | null {
       if (bind) {
         place ??= atWindow(here())
         if (place?.content && !place.draft) {
@@ -298,6 +298,7 @@ export function createStepPlace({
       else if (place) {
         place.content = null
         place.form = null
+        place.exact = false
         const linked = feeds(index)
 
         if (!unsettled && confirmed && (linked || isDraft(step))) {
@@ -321,7 +322,6 @@ export function createStepPlace({
       }
       if (unsettled) {
         around = null
-        // What comes next may be another page, so another number.
         delete place?.tab
         if (place) delete place.draft
       }

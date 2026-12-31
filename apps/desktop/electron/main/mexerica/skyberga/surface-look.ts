@@ -26,11 +26,12 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  const { tab, pageTakesExecution, noteApp, ...sample } = value
+  const { tab, stepTab, pageTakesExecution, noteApp, ...sample } = value
 
   return {
     ...sample,
     ...(typeof tab === 'string' && { tab }),
+    ...(typeof stepTab === 'string' && { stepTab }),
     ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
     ...(noteApp === true && { noteApp }),
     category: 'ordinary',

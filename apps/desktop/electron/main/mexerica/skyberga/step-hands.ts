@@ -8,6 +8,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
+import { movedFrom } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
@@ -16,7 +17,7 @@ import { showsPage } from './recipient.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
-import type { Place } from './step-place.ts'
+import type { Place, Shown } from './step-place.ts'
 import type { DraftCheck, MessageProbe, StepBinding } from './step-draft.ts'
 import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
@@ -81,7 +82,7 @@ export function createStepHands(deps: Deps) {
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
-    place: Place | null,
+    place: Shown | null,
   ): Promise<StepResult> {
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
       outcome: refused(reason),
@@ -118,7 +119,7 @@ export function createStepHands(deps: Deps) {
         onLocked: () => {
           locked = true
         },
-        ...(place?.content && { place: place.content }),
+        ...(place?.content && { place: place.content, moved: movedFrom(place) }),
         ...(place?.draft && ends === 'send' && { draft: place.draft }),
       })
 
@@ -136,7 +137,7 @@ export function createStepHands(deps: Deps) {
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
-    place: Place | null,
+    place: Shown | null,
   ): Promise<StepResult> {
     if (!step.direct) return control(step, grant, turnId, signal, place)
     const live = deps.signalFor(grant)
@@ -153,7 +154,7 @@ export function createStepHands(deps: Deps) {
       if (!place.content) return true
       const state = await read(grant, either).catch(() => null)
 
-      return state !== null && placeOf(state) === place.content
+      return state !== null && placeOf(state) === place.content && !movedFrom(place)(state.tab)
     })
 
     if (
