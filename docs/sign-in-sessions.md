@@ -9,6 +9,10 @@ IP, Cloudflare's city and country for that IP, and the app's `x-atlas-client`
 name. A session lapses after 14 days unused or 30 days after sign-in, and ends
 at once when revoked.
 
+A session, a CLI token, a joined device and a two-factor challenge are dated by
+when the sign-in behind them was checked, not by when they were issued. A
+password or two-factor reset therefore also ends a sign-in still under way.
+
 - `GET /auth/sessions` lists the account's sessions (`current` marks the caller).
 - `DELETE /auth/sessions/:id` ends one; `current` signs this client out.
 - `DELETE /auth/sessions` signs out every other device.
