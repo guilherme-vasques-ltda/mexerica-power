@@ -1,9 +1,16 @@
-import { useSyncExternalStore } from 'react'
+import { X } from 'lucide-react'
+import { useRef, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import { deliveryOf, readAttempts, subscribeCapyConnection } from './personal-capy-session'
+import {
+  deliveryOf,
+  dismissAttempt,
+  readAttempts,
+  subscribeCapyConnection,
+} from './personal-capy-session'
 
 import type { History } from './personal-capy-queries'
 import type { Delivery } from './personal-capy-session'
@@ -45,6 +52,19 @@ export function CapyAttempts({
     (item) => item.clientKey !== draftKey && deliveryOf(item, items) === 'unknown',
   )
 
+  const status = useRef<HTMLParagraphElement>(null)
+  // The row goes away with its button: focus moves to a neighbour, else back to the message box.
+  const dismiss = (clientKey: string, button: HTMLElement) => {
+    const row = button.closest('[data-capy-attempt]')
+    const near = [row?.nextElementSibling, row?.previousElementSibling].find((element) =>
+      element?.matches('[data-capy-attempt]'),
+    )
+    const box = button.closest('form')?.querySelector('textarea')
+
+    ;(near?.querySelector('button') ?? (box?.disabled ? status.current : box))?.focus()
+    dismissAttempt(id, clientKey)
+  }
+
   return (
     <>
       {open.map((attempt) => (
@@ -63,10 +83,16 @@ export function CapyAttempts({
           >
             {t('Try again')}
           </Button>
+          <IconButton
+            type="button"
+            label={t('Dismiss')}
+            icon={<X aria-hidden />}
+            onClick={(event) => dismiss(attempt.clientKey, event.currentTarget)}
+          />
         </div>
       ))}
       {/* Kept in the page so a change is announced once, and a poll that changes nothing is not. */}
-      <p role="status" className="text-[12px] text-secondary">
+      <p ref={status} tabIndex={-1} role="status" className="text-[12px] text-secondary">
         {newest &&
           deliveryText(
             deliveryOf(newest, items),

@@ -127,7 +127,7 @@ async function conversation(
     box: () => string
     type: (text: string) => Promise<void>
     send: () => Promise<void>
-    click: (label: string) => Promise<void>
+    click: (text: string, name?: string) => Promise<void>
     refresh: () => Promise<void>
     wait: () => Promise<void>
     open: (who: Captain | null) => Promise<void>
@@ -187,9 +187,9 @@ async function conversation(
         })
         await wait()
       },
-      click: async (label) => {
-        const button = [...container.querySelectorAll('button')].find(
-          (item) => item.textContent === label,
+      click: async (label, name) => {
+        const button = [...container.querySelectorAll('button')].find((item) =>
+          name ? item.getAttribute('aria-label') === name : item.textContent === label,
         )
 
         assert(button, label)
@@ -408,6 +408,35 @@ test('an older server sends no key, so a lost answer stays unconfirmed until a r
     assert.deepEqual(capy.sends, [capy.sends[0], capy.sends[0]])
     assert.equal(capy.accepted.size, 1)
     assert.match(text(), inConversation)
+  })
+})
+
+test('an older server: dismissing rows sends nothing, stops the fast reads and keeps focus', async () => {
+  await conversation('team-dismiss', async ({ capy, type, send, click, every, text, box }) => {
+    capy.oldServer = true
+    capy.loseAnswer = true
+    capy.late = true
+    await type('First question')
+    await send()
+    await type('Second question')
+    await send()
+    await type('')
+    const rows = () => dom.document.querySelectorAll('[data-capy-attempt]')
+    const dismiss = () => click('', 'Dismiss')
+
+    assert.equal(rows().length, 2)
+    assert.equal(every(), 3000)
+    await dismiss()
+    assert.equal(rows().length, 1)
+    assert.doesNotMatch(text(), /First question/)
+    assert.equal(dom.document.activeElement?.textContent, 'Try again')
+    await dismiss()
+    assert.equal(rows().length, 0)
+    assert.equal(dom.document.activeElement, dom.document.querySelector('textarea'))
+    assert.equal(every(), 15_000)
+    assert.equal(box(), '')
+    assert.equal(capy.sends.length, 2)
+    assert.equal(capy.accepted.size, 2)
   })
 })
 

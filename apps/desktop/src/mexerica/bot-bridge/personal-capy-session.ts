@@ -115,6 +115,13 @@ export function observeHistory(id: string, items: readonly Item[]) {
   }
 }
 
+/** Stops listing and following one send. Nothing is sent, and nothing changes in Capy. */
+export const dismissAttempt = (id: string, clientKey: string) =>
+  saveAttempts(
+    id,
+    readAttempts(id).filter((item) => item.clientKey !== clientKey),
+  )
+
 /** Leaving a conversation: what the history already showed does not come back. */
 export function settleAttempts(id: string) {
   const list = readAttempts(id)
