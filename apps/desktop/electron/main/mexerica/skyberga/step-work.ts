@@ -6,14 +6,14 @@ import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
-import { createStepPlace, opens } from './step-place.ts'
+import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
-import { editsDraft, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
+import { editsDraft, opens, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -209,11 +209,11 @@ export function createStepWork(deps: Deps) {
           countedUntil.set(kind, end)
         }
         const { generation } = current.grant
-        const { outcome, sent, savedOnDesktop } = await run(step)
+        const { outcome, sent, savedOnDesktop, tab } = await run(step)
 
         if (sent) attempted.add(step, target)
         if (sent && !step.ends) {
-          place.written(step, outcome.ok)
+          place.written(step, outcome.ok, tab)
           drafts = afterStep(drafts, step)
         }
 

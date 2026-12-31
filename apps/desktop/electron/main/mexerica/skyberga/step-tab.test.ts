@@ -56,7 +56,7 @@ function kept(platform: NodeJS.Platform = 'darwin') {
   }
 }
 
-test('the helper is kept from the steps until a pause, a stop or the end of the session', () => {
+test('the helper is kept through a pause, until a stop or the end of the session', () => {
   const r = kept()
 
   for (const status of ['running', 'done', 'failed']) r.report(status)
@@ -67,11 +67,29 @@ test('the helper is kept from the steps until a pause, a stop or the end of the 
   r.report('running')
   r.report('stopped')
   r.session('stopped')
-  assert.deepEqual(r.holds.slice(3), [false, false, true, false, false])
+  assert.deepEqual(r.holds.slice(3), [true, false, false])
   r.report('running')
   r.steps.drop({ turnId: 'turn' })
-  assert.deepEqual(r.holds.slice(8), [true, false])
+  assert.deepEqual(r.holds.slice(6), [true, false])
   assert.deepEqual(r.drops, [{ turnId: 'turn' }])
+})
+
+test('a pause, however often it is told, does not give the helper more than the two minutes', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const r = kept()
+
+  r.report('running')
+  r.report('paused')
+  t.mock.timers.tick(TAB_KEPT_MS - 1)
+  r.report('paused')
+  assert.deepEqual(r.holds, [true])
+  t.mock.timers.tick(1)
+  r.report('paused')
+  assert.deepEqual(r.holds, [true, false])
+  r.report('running')
+  r.steps.drop({ turnId: 'turn' })
+  r.report('paused')
+  assert.deepEqual(r.holds.slice(2), [true, false])
 })
 
 test('with nothing new the helper is let go after a while', (t) => {

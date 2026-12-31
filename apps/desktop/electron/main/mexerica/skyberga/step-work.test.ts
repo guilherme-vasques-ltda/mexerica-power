@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { stepsLeft } from './step-left.ts'
+import { keepTabs } from './step-tab.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -2285,6 +2286,159 @@ test('a reading without the number of the tab does not stop the next request', a
 
   assert.equal((await all(form.slice(1)))?.status, 'done')
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+const fields = form.slice(1, 3)
+const filled = (window: { controls: { value?: string }[] }) =>
+  window.controls.slice(0, 2).map(({ value }) => value)
+
+test('a twin tab brought in front is not filled by a list that sends nothing', async () => {
+  const { all, window } = await shownTab()
+
+  window.tab = OTHER_TAB
+  const report = await all(fields)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(filled(window), [undefined, undefined])
+})
+
+test('a twin tab brought in front between two calls that only fill is not filled', async () => {
+  const { all, window } = await shownTab()
+
+  assert.equal((await all([fields[0]!]))?.status, 'done')
+  window.tab = OTHER_TAB
+  const report = await all([fields[1]!])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(filled(window), ['Ana', undefined])
+})
+
+test('a twin tab brought in front between two fields of a page just opened is not filled', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.tab = TAB
+  mac.marking = () => {
+    if (window.controls[0]!.value) window.tab = OTHER_TAB
+  }
+  const began = performance.now()
+  const report = await all([site, ...fields])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(filled(window), ['Ana', undefined])
+  assert.ok(performance.now() - began < 10_000)
+})
+
+test('a twin tab brought in front gets no key from a list that sends nothing', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.tab = OTHER_TAB
+  const report = await all([
+    { action: 'keys', keys: 'cmd+a' },
+    { action: 'keys', keys: 'delete' },
+  ])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(
+    mac.acted.filter((what) => what.startsWith('Safari:cmd') || what === 'Safari:delete'),
+    [],
+  )
+})
+
+test('filling alone goes on when the page changes its own address after the first field', async () => {
+  const { all, mac, window } = await shownTab()
+
+  mac.prepared = () => {
+    window.tab = OTHER_ADDRESS
+  }
+
+  assert.equal((await all(fields))?.status, 'done')
+  assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+})
+
+test('a page opened by the request itself is filled with nothing sent', async () => {
+  const { all, mac } = await rig()
+
+  mac.windows.Safari!.tab = TAB
+
+  assert.equal((await all([site, ...fields]))?.status, 'done')
+  assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
+})
+
+test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
+  const { begin, work, window } = await shownTab()
+  let pages = 0
+
+  window.key = () => {
+    window.tab = '100:0/helper:1:' + String(++pages + 1)
+  }
+  begin([{ action: 'window_scroll', direction: 'down', until_stopped: true }])
+  await until(() => pages >= 3)
+  work.pause()
+})
+
+for (const front of ['same tab', 'twin tab'])
+  test('filling alone in Chrome, ' + front, async () => {
+    const { all, mac } = await rig((mac) => {
+      Object.assign(mac.windows.Safari!, { app: 'Google Chrome', bundle: 'com.google.Chrome' })
+      mac.front = 'Safari'
+    })
+    const window = mac.windows.Safari!
+
+    window.tab = TAB
+    assert.equal((await all([]))?.status, 'done')
+    if (front === 'twin tab') window.tab = OTHER_TAB
+    const report = await all(fields)
+
+    assert.equal(report?.status, front === 'twin tab' ? 'failed' : 'done')
+    assert.deepEqual(
+      filled(window),
+      front === 'twin tab' ? [undefined, undefined] : ['Ana', 'ana at lab'],
+    )
+  })
+
+test('filling alone in an app that is no browser asks nothing about tabs', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Notes'
+  })
+
+  assert.equal((await all([]))?.status, 'done')
+  assert.equal((await all([note[1]!]))?.status, 'done')
+  assert.equal(mac.windows.Notes!.controls[0]!.value, 'Done today')
+})
+
+test('a twin tab brought in front while paused is not sent from, by a helper that numbers again', async () => {
+  const { all, begin, steps, work, hold, mac, controller } = await rig(() => {}, 400)
+  const window = mac.windows.Safari!
+  let [helper, front, kept] = [1, 1, false]
+  const number = () => {
+    window.tab = `100:0/helper${helper}:${front}:1`
+  }
+
+  // As the real one: let go, the next look comes from a new helper, which numbers from the start.
+  keepTabs(
+    steps,
+    controller,
+    (on) => {
+      if (kept && !on) helper++
+      kept = on
+      number()
+    },
+    'darwin',
+  )
+  number()
+  assert.equal((await all([site]))?.status, 'done')
+  const { id } = begin(form.slice(1))
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  front = 2
+  number()
+  assert.equal(await work.resume(), true)
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
 })
 
 test('work stopped by a window that changed says so, not that something was not found', async () => {

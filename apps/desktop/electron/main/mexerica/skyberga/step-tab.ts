@@ -2,6 +2,7 @@
 // Which tab of a browser the steps are in. The helper numbers the page's element and its address
 // apart, and only the numbers leave it: `started/helper:element:address`.
 import type { SkybergaSessionController } from './session-controller.ts'
+import type { StepBinding } from './step-draft.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 
 /**
@@ -35,18 +36,42 @@ export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | un
 /** What goes along with a key or a click, to ask again about the tab right before it. */
 export type TabWatch = { moved?: (tab: string | undefined) => boolean }
 
-/** Whether a reading's tab is another than the one a place was taken in. */
-export const movedFrom =
-  ({ tab, exact }: { tab?: string; exact?: boolean }) =>
-  (now: string | undefined) =>
-    otherTab(tab, now, exact)
+type Tabbed = { tab?: string; exact?: boolean }
+/** A place, with what goes along with its step. */
+export type InTab<P> = P & { binding?: StepBinding }
+
+/**
+ * Runs a step held to the tab of its place or, when none is known there, to the first one it sees.
+ * That one comes back with the result, for the steps that only fill after it.
+ */
+export async function inTab<P extends Tabbed & { content: string | null }, R>(
+  place: P | null,
+  act: (place: InTab<P> | null) => Promise<R>,
+): Promise<R & { tab?: string }> {
+  let tab = place?.tab
+  const moved = (now: string | undefined) => {
+    if (otherTab(tab, now, place?.exact)) return true
+    tab ??= now
+
+    return false
+  }
+  const binding = { ...(place?.content && { place: place.content }), moved }
+  const result = await act(place && { ...place, binding })
+
+  return { ...result, ...(tab && { tab }) }
+}
+
+/** A step that only fills is held to its tab as it acts. Once refused, it looks before trying again. */
+export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbed | null>) {
+  return place?.tab && otherTab(place.tab, (await look())?.tab, place.exact) ? 'changed' : 'here'
+}
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */
 export const TAB_KEPT_MS = 120_000
 
 /**
- * `steps`, with the helper that numbers tabs kept alive from one request to the next: until a
- * pause, the person stopping them, the end of the session, or two minutes with nothing new.
+ * `steps`, with the helper that numbers tabs kept alive from one request to the next and through a
+ * pause: until the person stops them, the end of the session, or two minutes with nothing new.
  */
 export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>(
   steps: T,
@@ -65,9 +90,12 @@ export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>
     timer.unref?.()
   }
 
-  steps.subscribe(({ status }) => keep(status !== 'paused' && status !== 'stopped'))
+  steps.subscribe(({ status }) => {
+    // A pause neither lets the helper go nor gives it more time: the two minutes go on.
+    if (status !== 'paused') keep(status !== 'stopped')
+  })
   sessions.subscribe(({ state }) => {
-    if (state === 'paused_human' || state === 'stopped') keep(false)
+    if (state === 'stopped') keep(false)
   })
 
   return {

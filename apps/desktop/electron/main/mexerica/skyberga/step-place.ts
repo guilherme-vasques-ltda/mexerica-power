@@ -14,9 +14,9 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { otherTab } from './step-tab.ts'
+import { otherTab, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut, needsPlace } from './work-step.ts'
+import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -43,8 +43,6 @@ type Deps = {
   wait: () => Promise<boolean>
 }
 
-export const opens = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** Anything but typing may bring up another window of the same app, or change what this one shows. */
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
@@ -115,7 +113,7 @@ export function createStepPlace({
 
         if (!sight) return 'unreadable'
         if (!goesOnIn(sight, step, steps[index - 1], place)) return 'changed'
-        place = { window: sight.window, content: null }
+        place = { window: sight.window, content: null, tab: place?.tab, exact: place?.exact }
 
         return 'here'
       }
@@ -163,7 +161,7 @@ export function createStepPlace({
         if (own || (opening && !place.content)) place.window = front
       }
       place ??= atWindow(front)
-      if (!paused && !feeds(index)) return 'here'
+      if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
@@ -250,7 +248,9 @@ export function createStepPlace({
 
       return place && (feeds(index) ? place : { ...place, content: null })
     },
-    written(step: WorkStep, confirmed: boolean) {
+    written(step: WorkStep, confirmed: boolean, tab?: string) {
+      // Something was done on the page: from here on it may change its own address.
+      if (place) Object.assign(place, { exact: false, tab: place.tab ?? tab })
       if (place && (isDraft(step) || (!confirmed && editsDraft(step))))
         pending.set(app(place.window), {
           ...place,

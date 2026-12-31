@@ -148,6 +148,23 @@ test('a refused field is still in its place when only what is in the fields diff
   assert.equal((await after(page('with button', 'other', 'form'))).gone, true)
 })
 
+test('a connection lost between two fields does not forget the tab the first one was typed in', async () => {
+  const form = [
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'Email', text: 'ana at lab' },
+  ]
+  const back = page('form')
+
+  back.screen.controls.push({ role: 'AXTextField', label: 'Email' })
+  const place = opening(form, [back])
+
+  assert.equal(await place.check(0, false), 'here')
+  place.written(readWorkSteps(form)![0]!, true, TAB)
+  await place.settle(0, false)
+  assert.equal(await place.check(1, true, false, true), 'here')
+  assert.equal(place.of(1)?.tab, TAB)
+})
+
 test('delete after opening cannot follow a different title during the first reading', async () => {
   const place = opening(
     [
