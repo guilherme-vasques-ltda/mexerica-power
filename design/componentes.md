@@ -88,6 +88,10 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 
 Um atalho registrado no sistema (ditado em outros apps, Mostrar na tela, foco do Skyberga) vale mesmo com o app atrás, e por isso nenhum atalho padrão pode ser de print: nada com Print Screen, nada de `mod+shift+número`, `mod+shift+c` ou Windows+Shift+S/R. Um atalho novo entra em `electron/main/mexerica/global-shortcuts.test.ts`, que falha quando um desses volta.
 
+## 5.15 Soltar uma conversa no painel dividido (Desktop)
+
+Arrastar uma conversa da barra lateral, ou um painel pela alça, mostra antes de soltar o que vai acontecer (`app/workspace/SplitDropOverlay.tsx`, decisão única em `mexerica/split-drop/dropDecision.ts`). Borda: **Dividir** para o lado. Centro: **Abrir aqui**, ou, quando dois painéis vão trocar de lugar, a frase "“{primeira}” e “{segunda}” vão trocar de lugar." com `ArrowLeftRight`, sem caixa alta, quebrando dentro do painel estreito; cada nome é cortado em 32 caracteres. Sem nome, com a página principal num painel ou no modo de apresentação, a frase não cita nomes. Soltar no próprio painel não faz nada e não mostra dica. A dica é anunciada ao leitor de tela (`role="status"`); com movimento reduzido, nada desliza. No teclado, continuam valendo os comandos de sempre.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.
