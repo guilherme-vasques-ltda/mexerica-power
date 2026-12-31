@@ -521,6 +521,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, See messages on a card shows what two of your Agents sent each other, and which messages were delivered.",
+        "pt-BR": "No computador, Ver recados em um cartão mostra o que dois dos seus Agentes trocaram e quais recados foram entregues.",
+        "pt-PT": "No computador, Ver recados num cartão mostra o que dois dos seus Agentes trocaram e que recados foram entregues.",
+        "es": "En el ordenador, Ver mensajes en una tarjeta muestra lo que dos de tus Agentes se enviaron y qué mensajes se entregaron.",
+        "es-AR": "En la computadora, Ver mensajes en una tarjeta muestra lo que dos de tus Agentes se enviaron y qué mensajes se entregaron.",
+        "fr": "Sur ordinateur, Voir les messages sur une carte montre ce que deux de vos Agents se sont envoyé et quels messages ont été remis.",
+        "it": "Sul computer, Vedi i messaggi su una scheda mostra cosa si sono inviati due dei tuoi Agenti e quali messaggi sono stati consegnati.",
+        "de": "Am Computer zeigt Nachrichten ansehen auf einer Karte, was zwei deiner Agenten einander geschickt haben und was zugestellt wurde.",
+        "pl": "Na komputerze opcja Zobacz wiadomości na karcie pokazuje, co dwóch Twoich Agentów sobie wysłało i które wiadomości dostarczono.",
+        "ru": "На компьютере кнопка «Посмотреть сообщения» на карточке показывает, что два ваших Агента отправили друг другу и что доставлено.",
+        "uk": "На комп’ютері кнопка «Переглянути повідомлення» на картці показує, що два ваші Агенти надіслали один одному та що доставлено.",
+        "id": "Di desktop, Lihat pesan pada kartu menampilkan pesan yang saling dikirim dua Agen Anda dan mana yang sudah terkirim.",
+        "ja": "デスクトップのカードの「メッセージを見る」で、2 つのエージェントが送り合った内容と、配信されたメッセージを確認できます。",
+        "ko": "데스크톱 카드의 메시지 보기에서 두 에이전트가 서로 보낸 내용과 전달된 메시지를 확인할 수 있습니다.",
+        "zh-CN": "在桌面端卡片上点按“查看消息”，可查看两个智能体互相发送的内容以及哪些消息已送达。",
+        "zh-TW": "在桌面版卡片上點一下「查看訊息」，可查看兩個代理互相傳送的內容以及哪些訊息已送達。",
+        "th": "บนเดสก์ท็อป ปุ่มดูข้อความบนการ์ดจะแสดงสิ่งที่เอเจนต์สองตัวของคุณส่งหากัน และข้อความใดส่งถึงแล้ว",
+        "hi": "डेस्कटॉप पर कार्ड का संदेश देखें बताता है कि आपके दो एजेंटों ने एक-दूसरे को क्या भेजा और कौन से संदेश पहुँचे।",
+        "bn": "ডেস্কটপে কার্ডের বার্তা দেখুন বোতামে আপনার দুটি এজেন্ট একে অন্যকে কী পাঠিয়েছে এবং কোন বার্তা পৌঁছেছে তা দেখা যায়।",
+        "ur": "ڈیسک ٹاپ پر کارڈ میں پیغامات دیکھیں سے پتا چلتا ہے کہ آپ کے دو ایجنٹس نے ایک دوسرے کو کیا بھیجا اور کون سے پیغامات پہنچے۔",
+        "gn": "Mohendahárape, Ehecha marandu’i peteĩ cartón-pe ohechauka mba’épa mokõi Agente nde mba’e omondo ojupe ha mávapa og̃uahẽ."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Berga tells you when a step is waiting for the specialist’s required skill or account.",
