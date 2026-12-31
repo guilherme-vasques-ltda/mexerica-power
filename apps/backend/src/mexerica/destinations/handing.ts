@@ -5,14 +5,14 @@ import { walk } from './addresses'
 const READS = /^(?:get|list|search|find|fetch|read|query|lookup|check|validate|delete|remove)$/u
 const listed = (text: string) => new Set(text.split(' '))
 const SENDS = listed(
-  'event permission permissions member members attendee attendees guest guests draft message email mail filter rule collaborator collaborators access envelope meeting',
+  'acl acls event permission permissions member members attendee attendees guest guests draft message email mail filter rule collaborator collaborators access envelope meeting',
 )
 /** Verbs that hand something over, wherever they are in the name. */
 const HANDS = listed(
   'send sends share shares sharing invite invites forward forwards forwarding reply compose pay transfer post grant',
 )
 const SHARES = listed(
-  'share shares sharing permission permissions member members access grant collaborator collaborators user',
+  'acl acls share shares sharing permission permissions member members access grant collaborator collaborators user',
 )
 /** Money that leaves whoever calls. */
 const PAYS = listed(
@@ -65,6 +65,54 @@ const keepsGoing = (parts: string[]) =>
   parts.includes('forwarding') ||
   (parts.includes('auto') && parts.includes('forward'))
 
+/** Standing access to what belongs to the person, not to one message or one file. */
+export type Access = 'mailbox' | 'calendar' | 'owner'
+
+const GIVES = listed(
+  'acl acls permission permissions access grant delegate delegates delegation delegations',
+)
+const DELEGATES = /^delegat(?:e|es|ion|ions)$/u
+const FILES = listed('file files folder folders doc docs document documents sheet sheets')
+const WORK = /^(?:tasks?|jobs?|work|issues?|agents?)$/u
+const MAILBOX = /^(?:mailbox|mailboxes|inbox)$/u
+
+function accessOf(parts: string[], args: unknown): Access | undefined {
+  const some = (names: RegExp) => parts.some((word) => names.test(word))
+
+  if (!some(/^events?$/u)) {
+    const gives = any(parts, GIVES)
+    const opens =
+      gives ||
+      some(/^(?:shar(?:e|es|ing)|members?|collaborators?)$/u) ||
+      (parts.includes('add') && parts.includes('user'))
+
+    // `insert_acl_rule` says which calendar only in its fields.
+    if ((some(/calendars?$/u) && opens) || (gives && hasField(args, /^calendar/u)))
+      return 'calendar'
+    if (some(MAILBOX) && (opens || some(/^invites?$/u))) return 'mailbox'
+    // `email` may only be how a file is shared; `mail`, `gmail` and `outlook` name the account.
+    const mail =
+      some(/^(?:gmail|outlook|mail)$/u) ||
+      (some(/^emails?$/u) && !any(parts, FILES) && !some(/drive$/u))
+
+    // `delegate_task` hands over work, not an account.
+    if (!some(WORK) && (some(DELEGATES) || (gives && mail))) return 'mailbox'
+  }
+  let owner =
+    parts.includes('ownership') ||
+    // `set_file_owner`, not the owner of a deal or a ticket.
+    (some(/^owners?$/u) && (parts.includes('transfer') || any(parts, FILES) || some(/drive$/u)))
+
+  if (any(parts, SHARES) || some(/^(?:invite|add)$/u))
+    walk(args, (text, key) => {
+      owner ||=
+        /role|permission|access|level/iu.test(key) &&
+        /(?:^|[/.:])(?:co-?)?(?:owner|organizer)$/iu.test(text.trim())
+    })
+
+  return owner ? 'owner' : undefined
+}
+
 /** Whether a tool puts something in someone else's hands, by its name. */
 export function sendsOut(tool: string): boolean {
   const parts = words(tool)
@@ -77,6 +125,7 @@ export function sendsOut(tool: string): boolean {
   return (
     [SENDS, HANDS, PAYS, PAYS_OR_CHARGES, BILLS].some((names) => any(parts, names)) ||
     keepsGoing(parts) ||
+    accessOf(parts, undefined) !== undefined ||
     (parts.includes('add') && parts.includes('user'))
   )
 }
@@ -98,13 +147,14 @@ export function goesOut(tool: string): (path: string[]) => boolean {
     !(toBePaid && /^email(?:_?address)?$/iu.test(path.at(-1) ?? ''))
 }
 
-export type Handing = 'send' | 'share' | 'pay' | 'forward'
+export type Handing = 'send' | 'share' | 'pay' | 'forward' | Access
 
 /** What the card says a call does. */
 export function handingOf(tool: string, args?: unknown): Handing {
   const parts = words(tool)
+  const access = accessOf(parts, args)
 
-  if (parts.includes('ownership')) return 'share'
+  if (access) return access
   if (
     keepsGoing(parts) &&
     (parts.some((word) => /^(?:gmail|outlook|e?mails?|messages?|forward(?:ing)?)$/u.test(word)) ||

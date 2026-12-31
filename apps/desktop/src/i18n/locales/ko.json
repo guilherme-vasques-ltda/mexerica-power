@@ -1900,6 +1900,7 @@
   "Choose a file with a name.": "이름이 있는 파일을 선택하세요.",
   "Choose a file…": "파일 선택…",
   "Choose a future date or clear the field.": "미래 날짜를 선택하거나 입력란을 비워 두세요.",
+  "Choose a model to start": "시작하려면 모델을 선택하세요",
   "Choose a name and username without offensive language.": "모욕적인 표현이 없는 이름과 사용자 이름을 선택하세요.",
   "Choose a new place for {name}.": "{name}의 새 위치를 선택하세요.",
   "Choose a permission. {access} lets Nuphos send mail and nothing else — prefer it unless Nuphos needs to manage domains or audiences.": "권한을 선택하세요. {access}는 Nuphos가 메일 전송만 할 수 있도록 허용합니다. Nuphos가 도메인이나 오디언스를 관리해야 하는 경우가 아니라면 이 권한을 선택하세요.",

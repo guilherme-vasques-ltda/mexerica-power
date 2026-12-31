@@ -8,7 +8,7 @@ import { toolError } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 import { BERGA_ALWAYS_LOADED, alwaysLoaded } from '@/mexerica/berga/always-loaded'
 import { leaderTools } from '@/mexerica/berga/tools'
-import { wikiGone } from '@/mexerica/drive/tool-copy'
+import { noWikiHere, wikiGone } from '@/mexerica/drive/tool-copy'
 import { CHECK_ITEMS_TOOL } from '@/mexerica/item-jobs/tool-name'
 import { NO_NEWS_TOOL } from '@/mexerica/news-only/tool-name'
 
@@ -108,7 +108,7 @@ function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewT
               step,
               tool: tool ?? 'unlisted',
             })
-            const gone = tool ? undefined : wikiGone(args.tool)
+            const gone = tool ? undefined : (wikiGone(args.tool) ?? noWikiHere(args.query, listed))
 
             return gone ? toolError(gone) : handler(args)
           },
