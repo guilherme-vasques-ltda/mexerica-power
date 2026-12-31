@@ -10,6 +10,21 @@ function plain(model: string) {
   return (tag > 0 ? model.slice(0, tag) : model).toLowerCase()
 }
 
+const DATE = /-(\d{8}|\d{4}-\d{2}-\d{2})$/
+
+// The model alone: without the provider, `-latest` and the release date.
+function parts(model: string) {
+  const full = plain(model)
+  const bare = full.slice(full.lastIndexOf('/') + 1)
+  const undated = bare.replace(/-latest$/, '')
+
+  return {
+    name: undated.replace(DATE, ''),
+    date: DATE.exec(undated)?.[1]?.replaceAll('-', ''),
+    latest: undated !== bare,
+  }
+}
+
 /** `unknown` when the two names cannot be told apart for sure, never a guess of a difference. */
 export function compareModels(
   asked: string,
@@ -19,15 +34,13 @@ export function compareModels(
   const resolved = resolveModelAlias(asked, sessionConfig)
 
   if (resolved === 'unknown') return 'unknown'
-  const wanted = plain(resolved)
-  const names = reported.map(plain)
-  const dated = (name: string) => name.replace(/-\d{8}$/, '')
+  const wanted = parts(resolved)
+  const names = reported.map(parts)
+  const namesakes = names.filter(({ name }) => name === wanted.name)
 
-  if (names.some((name) => name === wanted || dated(name) === wanted)) return 'same'
-  // Still an alias, or one name carries a provider the other leaves out.
-  if (!/[\d/]/.test(wanted)) return 'unknown'
-  if (names.some((name) => name.endsWith(`/${wanted}`) || wanted.endsWith(`/${name}`)))
-    return 'unknown'
+  if (namesakes.some(({ date }) => !date || !wanted.date || date === wanted.date)) return 'same'
+  // Another release of it, a name that moves, or still an alias.
+  if (namesakes.length || wanted.latest || names.some(({ latest }) => latest)) return 'unknown'
 
-  return 'different'
+  return /\d/.test(wanted.name) ? 'different' : 'unknown'
 }

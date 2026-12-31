@@ -1,109 +1,22 @@
-// The hooks in a real chat turn; the agent and the saving of the turn are doubles.
-import '@/routes/agent'
+// The hooks in a real chat turn.
+import { expect, test } from 'bun:test'
 
-import { randomUUID } from 'node:crypto'
-
-import { beforeEach, expect, test } from 'bun:test'
-
-import { useAgentDb } from '@/lib/test/doubles/agent-db'
-import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
-import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
-import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
-import { useRedis } from '@/lib/test/doubles/redis'
+import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
+import { AppError } from '@/lib/errors'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 
-import type { LastTurn } from './contract'
-import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
+import { agent, report, turn, useTurnDoubles } from './testing/turn-harness'
 
-const { runClaudeCodePreviewChatTurn } = await import('@/routes/agent/chat-preview-turn')
-const { createAgentRun } = await import('@/routes/agent/run-registry')
+import type { Run } from './testing/turn-harness'
+import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 
-let written: LastTurn[] = []
-let usage: unknown[] = []
-let stopReason = 'end_turn'
-let failure: Error | undefined
-
-useRedis({ redisEnabled: () => false, withRedis: async () => null })
-useAgentDb({
-  appendTranscriptMessages: async (args) => ({ isNew: false, count: args.messages.length }),
-  getConversationBySessionId: async () => ({ runtimeId: 'r1', runtimeLabel: 'Codex' }) as never,
-  agentConversations: () =>
-    ({
-      findOne: async () => null,
-      updateOne: async (_filter: unknown, update: { $set?: { mexericaLastTurn?: LastTurn } }) => {
-        if (update.$set?.mexericaLastTurn) written.push(update.$set.mexericaLastTurn)
-
-        return { matchedCount: 1 }
-      },
-    }) as never,
-})
-useChatPreviewPrepare({
-  preparePreviewTurn: async () => ({
-    memory: null,
-    systemPrompt: undefined,
-    message: 'go',
-    freshSessionMessage: () => 'go',
-    carried: [],
-    openPromptSuggestion: () => Promise.resolve(),
-    clearActiveTurn: async () => {},
-  }),
-  carriedUserMessages: () => [],
-})
-useChatPreviewFinish({
-  finishPreviewTurn: async () => {},
-  persistInterruptedPreviewTurn: async () => {},
-})
-useClaudeCodePreviewRuntime({
-  runClaudeCodePreviewPrompt: async (args) => {
-    for (const report of usage)
-      args.onAgentUpdate?.({ kind: 'turn-usage', ...(report as object) } as PreviewAgentUpdate)
-    if (failure) throw failure
-
-    return { stopReason }
-  },
-})
-
-beforeEach(() => {
-  written = []
-  usage = []
-  stopReason = 'end_turn'
-  failure = undefined
-})
-
-const report = (...models: string[]) => ({
-  usage: { inputTokens: 1 },
-  quota: {
-    model_usage: models.map((model) => ({ model, token_count: { inputTokens: 1 } })),
-  },
-})
-
-async function turn(turnSource?: string) {
-  const run = createAgentRun('user', 'session', `run-${randomUUID()}`)
-  const seen: unknown[] = []
-
-  await runClaudeCodePreviewChatTurn({
-    run,
-    sessionId: 'session',
-    teamId: 'team',
-    userId: 'user',
-    messages: [{ id: 'm', role: 'user', parts: [{ type: 'text', text: 'go' }] }],
-    origin: 'user',
-    firstMessage: 'go',
-    locale: 'en-US',
-    endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'k', provider: 'codex', runtimeId: 'r1' },
-    onTurnUsage: (value) => seen.push(value),
-    ...(turnSource ? { turnSource } : {}),
-  }).catch(() => {})
-  await Bun.sleep(0)
-
-  return seen
-}
+useTurnDoubles()
 
 test('records what the connection reported, and still hands the usage on', async () => {
-  usage = [report('model-large-1', 'model-small-1')]
+  agent.usage = [report('model-large-1', 'model-small-1')]
 
   expect(await turn()).toHaveLength(1)
-  expect(written).toMatchObject([
+  expect(agent.written).toMatchObject([
     {
       ended: 'normal',
       runtimeId: 'r1',
@@ -124,36 +37,126 @@ test("a model the provider's response named is kept as responded", async () => {
     inputTokens: 3,
   }
 
-  usage = [{ usage: { modelCalls: [call] } }]
+  agent.usage = [{ usage: { modelCalls: [call] } }]
   await turn()
 
-  expect(written).toMatchObject([{ models: ['gemini-large-2'], modelSource: 'responded' }])
+  expect(agent.written).toMatchObject([{ models: ['gemini-large-2'], modelSource: 'responded' }])
 })
 
 test('a connection that reports no model is recorded as such', async () => {
   await turn()
 
-  expect(written).toMatchObject([{ ended: 'normal', models: null }])
+  expect(agent.written).toMatchObject([{ ended: 'normal', models: null }])
 })
 
 test('a cancelled or cut turn is interrupted', async () => {
-  stopReason = 'cancelled'
+  agent.stopReason = 'cancelled'
   await turn()
-  stopReason = 'max_tokens'
+  agent.stopReason = 'max_tokens'
   await turn()
 
-  expect(written.map(({ ended }) => ended)).toEqual(['interrupted', 'interrupted'])
+  expect(agent.written.map(({ ended }) => ended)).toEqual(['interrupted', 'interrupted'])
 })
 
 test('a turn that fails, as with a disconnected provider, is recorded as failed', async () => {
-  failure = new Error('provider disconnected')
+  agent.failure = new Error('provider disconnected')
   await turn()
 
-  expect(written).toMatchObject([{ ended: 'failed', models: null }])
+  expect(agent.written).toMatchObject([{ ended: 'failed', models: null }])
 })
 
 test('a compaction is not the work of the turn', async () => {
-  await turn(IDLE_COMPACTION_SOURCE)
+  await turn({ turnSource: IDLE_COMPACTION_SOURCE })
 
-  expect(written).toEqual([])
+  expect(agent.written).toEqual([])
+})
+
+test('a typed /compact does not replace the record of the turn before it', async () => {
+  agent.text = '/compact'
+  await turn()
+
+  expect(agent.written).toEqual([])
+})
+
+const refusals = {
+  'a computer that is offline': new AppError(409, 'runtime_offline', 'The computer is offline.'),
+  'a computer not accepting messages': new AppError(
+    409,
+    'runtime_not_accepting_message',
+    'Responding…',
+  ),
+  'an agent out of usage': new OpenAbRpcError(
+    "**Internal Error** (code: -32603)\nInternal error: You've hit your weekly limit · resets 4pm (UTC)",
+    -32603,
+  ),
+}
+
+for (const [name, refusal] of Object.entries(refusals))
+  test(`a send that will be sent again records nothing: ${name}`, async () => {
+    agent.failure = refusal
+    await turn({ clientResendsRefusal: true, waitsOutUsage: true })
+
+    expect(agent.written).toEqual([])
+  })
+
+const held = () =>
+  ({
+    queued: {
+      id: 'm',
+      computerWait: { waitId: 'wait', expiresAt: new Date(Date.now() + 60_000).toISOString() },
+    },
+    direct: true,
+  }) as unknown as Partial<PreviewChatTurnArgs>
+
+test('a held send no computer accepted records nothing', async () => {
+  agent.during = (args) => args.authorizeComputerWait!()
+  agent.failure = new Error('the computer went away')
+  await turn(held())
+
+  expect(agent.written).toEqual([])
+})
+
+test('a send that never reached the agent records nothing', async () => {
+  agent.stopReason = 'cancelled'
+  agent.unsent = true
+  await turn()
+
+  expect(agent.written).toEqual([])
+})
+
+test('a stopped turn is recorded as interrupted from the stop path', async () => {
+  let run: Run
+
+  agent.stopReason = 'cancelled'
+  agent.during = () => run.abortController.abort()
+  await turn({}, (value) => {
+    run = value
+  })
+
+  expect(agent.written).toMatchObject([{ ended: 'interrupted' }])
+})
+
+test('a stopped held send its computer had accepted is recorded as interrupted', async () => {
+  let run: Run
+
+  agent.stopReason = 'cancelled'
+  agent.during = async (args) => {
+    await args.authorizeComputerWait!()
+    args.onPromptAccepted!()
+    run.abortController.abort()
+  }
+  await turn(held(), (value) => {
+    run = value
+  })
+
+  expect(agent.written).toMatchObject([{ ended: 'interrupted' }])
+})
+
+test('a turn on another runtime than the conversation does not borrow its computer', async () => {
+  await turn({
+    endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'k', provider: 'codex', runtimeId: 'r2' },
+  })
+
+  expect(agent.written[0]).toMatchObject({ runtimeId: 'r2' })
+  expect(agent.written[0]).not.toHaveProperty('runtimeLabel')
 })

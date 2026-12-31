@@ -49,3 +49,9 @@ test('a different model is said first, so a narrow row still shows it', () => {
 
   assert.equal(line, 'Differs from asked · Confirmed: claude-sonnet-5-5 · Codex')
 })
+
+test('with no model asked, the computer is not read as one', () => {
+  const nothing = { at: asked.at, agentChosen: false, runtimeLabel: 'Codex' }
+
+  assert.equal(executionLine({ asked: nothing }, undefined), 'Model not reported · Codex')
+})

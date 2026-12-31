@@ -9,15 +9,15 @@ import type { ThreadModelPick } from '@/lib/agent/thread-runtime'
 
 export type NotApplied = { setting: WorkSetting; value: string }
 
-/** Only a refused setting; anything else `setThreadModel` throws is a failure. */
+/** A refusal is expected; anything else is worth a log line. */
 const refused = (error: unknown) =>
   error instanceof Error &&
   error.cause instanceof AppError &&
   error.cause.code === 'invalid_runtime_config'
 
 /**
- * Each of the parent's settings carries over, the model first; one the thread's agent does not
- * offer (an effort its model has no levels for) is left to the agent's default and returned.
+ * Each of the parent's settings carries over, the model first; one that cannot be applied is left
+ * to the agent's default and returned. Inheriting never stops the delegation.
  */
 export async function inheritSettings(
   parent: ThreadModelPick,
@@ -31,8 +31,8 @@ export async function inheritSettings(
     try {
       await apply({ [setting]: value })
     } catch (error) {
-      if (!value || !refused(error)) throw error
-      notApplied.push({ setting, value })
+      if (!refused(error)) logError('agent.work_executor.inherit_failed', error, { setting })
+      if (value) notApplied.push({ setting, value })
     }
   }
 
@@ -88,8 +88,8 @@ export function notAppliedNotice(notApplied: NotApplied[] | undefined) {
 
   return {
     notApplied,
-    warning: `The thread's agent does not offer ${notApplied
+    warning: `${notApplied
       .map(({ setting, value }) => `${setting} "${value}"`)
-      .join(', ')}, so it runs with that agent's default instead.`,
+      .join(', ')} could not be applied, so the thread runs with that agent's default instead.`,
   }
 }

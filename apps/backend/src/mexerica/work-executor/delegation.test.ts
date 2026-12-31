@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { clearPendingUserMessages } from '@/lib/agent/pending-messages'
+import { createAgentThread } from '@/lib/agent/thread-bridge'
+import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useArchiveCleanup } from '@/lib/test/doubles/archive-cleanup'
@@ -8,12 +11,9 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 import { useSessionConfig } from '@/lib/test/doubles/session-config'
-import { createAgentThread } from '@/lib/agent/thread-bridge'
-import { clearPendingUserMessages } from '@/lib/agent/pending-messages'
-import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 
-import type { AgentConversation } from '@/lib/agent/db'
 import type { WorkRequest } from './contract'
+import type { AgentConversation } from '@/lib/agent/db'
 
 const actor = { userId: 'owner', teamId: 'team', sessionId: 'source', locale: 'en-US' }
 const source = {
@@ -76,14 +76,14 @@ useAgentDb({
 
     return { sessionIds: [id] }
   },
-  agentConversations: () => conversations as never,
+  agentConversations: () => conversations,
   recordAgentEvent: () => {},
 })
 useArchiveCleanup({ cleanUpArchived: async () => {} })
 useConversationChatRoute({
   resolveConversationChatRuntime: async () => ({ runtime: 'claude-code' }),
 })
-useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) as never })
+useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) })
 useRuntimeCatalog({
   listRuntimeInstances: async () => [
     {
@@ -140,12 +140,24 @@ test('a refused inherited setting is recorded and told to the delegating agent',
   expect(archived).toEqual([])
 })
 
-test('a failure that is not a refusal is never recorded as not applied', async () => {
+test('a passing failure while inheriting is recorded as not applied and never stops the work', async () => {
   broken = new AppError(409, 'runtime_unavailable', 'The conversation’s agent is unavailable.')
 
-  await expect(createAgentThread(actor, 'Work', 'Task')).rejects.toThrow('unavailable')
-  expect(request).toBeUndefined()
-  expect(archived).toEqual(threads)
+  await expect(createAgentThread(actor, 'Work', 'Task')).resolves.toMatchObject({
+    status: 'queued',
+    warning: expect.stringContaining('could not be applied'),
+  })
+  expect(request?.model).toEqual({ value: 'model-large-1', source: 'inherited', applied: false })
+  expect(archived).toEqual([])
+})
+
+test('a setting with no list of choices is not said to be missing from the agent', async () => {
+  offered = { model: ['model-large-1'], effort: [], fast: [] }
+  const receipt = (await createAgentThread(actor, 'Work', 'Task')) as { warning: string }
+
+  expect(receipt.warning).toBe(
+    'effort "high" could not be applied, so the thread runs with that agent\'s default instead.',
+  )
 })
 
 test('an explicit choice is recorded as chosen', async () => {

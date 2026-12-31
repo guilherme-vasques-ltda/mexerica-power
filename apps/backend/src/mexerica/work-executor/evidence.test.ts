@@ -58,6 +58,25 @@ describe('models a connection reported', () => {
     expect(reportedModels({ modelCalls: [gemini] }, undefined).source).toBe('responded')
     expect(reportedModels({ modelCalls: [gemini, call] }, undefined).source).toBe('configured')
   })
+
+  test('one call that named no model leaves the whole turn unconfirmed', () => {
+    const answered = {
+      id: '0b54a3f2-7c1d-4f0e-9a65-1d2c3b4a5f60',
+      route: 'google-generate-content',
+      modelId: 'gemini-large-2',
+      dispatchedAt: 1,
+      outcome: 'completed',
+      inputTokens: 3,
+    }
+    const { modelId: _, ...rest } = answered
+    const unnamed = { ...rest, id: '1c65b4a3-8d2e-4a1f-8b76-2e3d4c5b6a71' }
+
+    expect(reportedModels({ modelCalls: [answered, unnamed] }, undefined)).toEqual({
+      models: ['gemini-large-2'],
+      source: 'configured',
+      unconfirmed: true,
+    })
+  })
 })
 
 describe('asked against reported', () => {
@@ -71,10 +90,26 @@ describe('asked against reported', () => {
     expect(compareModels('claude-opus-5-5', ['claude-opus-5-5', 'claude-haiku-5'])).toBe('same')
   })
 
+  test('a release date, -latest and the provider are not another model', () => {
+    for (const [asked, reported] of [
+      ['gpt-5', 'gpt-5-2025-08-07'],
+      ['claude-opus-5-latest', 'claude-opus-5-20261001'],
+      ['claude-opus-5-5-20261001', 'claude-opus-5-5'],
+      ['anthropic/claude-opus-5-5', 'claude-opus-5-5-20261001'],
+      ['claude-opus-5-5', 'anthropic/claude-opus-5-5'],
+      ['provider/large-2', 'large-2'],
+    ])
+      expect(compareModels(asked!, [reported!])).toBe('same')
+  })
+
+  test('two releases, or a name that moves, cannot be told apart', () => {
+    expect(compareModels('gpt-5-2025-08-07', ['gpt-5-2025-12-01'])).toBe('unknown')
+    expect(compareModels('claude-opus-5-latest', ['claude-opus-5-5'])).toBe('unknown')
+  })
+
   test('says it cannot compare instead of guessing a difference', () => {
     expect(compareModels('opus', ['claude-opus-5-5'])).toBe('unknown')
     expect(compareModels('auto', ['vendor-large-2'])).toBe('unknown')
-    expect(compareModels('provider/large-2', ['large-2'])).toBe('unknown')
   })
 })
 

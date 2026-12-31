@@ -23,14 +23,24 @@ const RESPONSE_ROUTES = new Set(['anthropic-messages', 'google-generate-content'
 export function reportedModels(
   usage: unknown,
   quota: unknown,
-): { models: string[]; source: ModelSource } {
-  const calls = readModelCalls(usage)?.filter(used)
+): { models: string[]; source: ModelSource; unconfirmed?: true } {
+  const read = readModelCalls(usage)
 
-  if (!calls) return { models: quotaModels(quota), source: 'configured' }
+  if (!read) return { models: quotaModels(quota), source: 'configured' }
+  const calls = read.filter(used)
+  const models = calls.map(({ modelId }) => modelId)
+
+  // One call whose response named no model leaves the whole turn unconfirmed.
+  if (hasUnreadCall(usage, read))
+    return { models, source: 'configured', unconfirmed: true as const }
   const responded = calls.every(({ route }) => RESPONSE_ROUTES.has(route))
 
-  return {
-    models: calls.map(({ modelId }) => modelId),
-    source: responded ? 'responded' : 'configured',
-  }
+  return { models, source: responded ? 'responded' : 'configured' }
+}
+
+function hasUnreadCall(usage: unknown, read: { id: string }[]) {
+  const ids = new Set(read.map(({ id }) => id))
+  const { modelCalls } = usage as { modelCalls: ({ id?: string } | null)[] }
+
+  return modelCalls.some((call) => !call?.id || !ids.has(call.id))
 }

@@ -3,24 +3,23 @@ import * as agentDb from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
 import { releaseIdleHandedOffSession } from '@/mexerica/handoff-admission'
+import { followHandedTurn } from '@/mexerica/work-executor/handed'
 
+import { autonomousContext } from './autonomous-context'
 import {
   clearCodexAsyncTaskState,
   isTrackedCodexAsyncTaskToolUpdate,
   observeCodexAsyncTask,
 } from './codex-async-task-wakeup'
 import { storeSessionReport } from './session-report'
+import { redactStreamedUpdates } from './streamed-token-redaction'
+import { closeAutonomousTranscript } from './team-openab-runtime'
 
+import type { ClaudeCodeAutonomousContext } from './autonomous-context'
 import type { OpenAbSessionUpdate } from './openab-acp-client'
 import type { OpenAbPermissionOutcome, OpenAbPermissionRequest } from './openab-acp-session'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { TeamSession } from './team-openab-runtime'
-
-import { redactStreamedUpdates } from './streamed-token-redaction'
-import { autonomousContext } from './autonomous-context'
-import { closeAutonomousTranscript } from './team-openab-runtime'
-
-import type { ClaudeCodeAutonomousContext } from './autonomous-context'
 
 export type { ClaudeCodeAutonomousContext }
 
@@ -246,6 +245,8 @@ export function observeAutonomousUpdates(session: TeamSession): void {
             }
           : update
     const terminal = observedUpdate.kind === 'complete' || observedUpdate.kind === 'interrupted'
+
+    followHandedTurn(session, observedUpdate)
 
     if (!terminal && update.kind !== 'status' && session.runtimeThreadStatus !== 'active') {
       // A background result updates its existing card without opening a run.

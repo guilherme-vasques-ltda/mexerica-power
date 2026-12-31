@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
-import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { sameRuntimeUrl, parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
@@ -11,6 +10,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { getSessionResumeFence } from '@/mexerica/handoff-admission'
+import { loseHandedTurnAfter } from '@/mexerica/work-executor/handed'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -112,6 +112,8 @@ export function observeSession(session: TeamSession): void {
       },
       () => endAutonomousTranscriptAfterLoss(session),
     )
+
+    loseHandedTurnAfter(session)
 
     // A draining replica gives up at once; shutdown waits until the ended turn is saved.
     if (isShuttingDown()) void trackAgentProducer(() => ended)

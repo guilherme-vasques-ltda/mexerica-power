@@ -30,5 +30,5 @@ export function executionLine(
   if (asked?.model)
     return [t('Asked: {model}', { model: asked.model.value }), computer].filter(Boolean).join(' · ')
 
-  return computer ? t('Asked: {model}', { model: computer }) : undefined
+  return computer ? [t('Model not reported'), computer].join(' · ') : undefined
 }

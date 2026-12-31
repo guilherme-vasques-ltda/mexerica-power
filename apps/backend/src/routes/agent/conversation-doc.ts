@@ -53,6 +53,7 @@ export function serializeConversationDoc(
     queueDelivery: _queueDelivery,
     mexericaWorkRequest,
     mexericaLastTurn,
+    mexericaHandedTurn: _handedTurn,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,
@@ -83,7 +84,7 @@ export function serializeConversationDoc(
     rest.claudeCodePreviewContext = context
   }
   if (externalBotDirectLink) rest.externalBotDirect = true
-  const requests = openInputRequests(conversation as ConversationInputRequests)
+  const requests = openInputRequests(conversation)
 
   rest.openAnswerRequestIds = requests
     .filter((request) => request.category === 'preference')

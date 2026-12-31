@@ -15,6 +15,11 @@ import {
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/codex-turn-failure'
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
+import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
+import {
+  OpenAbConnectionLostError,
+  OpenAbRpcError,
+} from '@/lib/claude-code-preview/openab-acp-errors'
 import { consumeTurnUsage } from '@/lib/claude-code-preview/preview-agent-update'
 import {
   createPreviewAssistantPartAccumulator,
@@ -27,10 +32,11 @@ import { noteOutdated, queuedRefusal, resentAfter } from '@/lib/claude-code-prev
 import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import { RunHandoff } from '@/lib/lifecycle'
-import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
-import { automationRun } from '@/mexerica/automation-permissions/decide'
+import { logError } from '@/lib/observability'
+import { assertNotBlocked } from '@/mexerica/account-standing'
 import { watchOutside } from '@/mexerica/act-alone/outside'
+import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { chromeConnected } from '@/mexerica/chrome-extension/links'
@@ -45,30 +51,25 @@ import {
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
 import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { pushedRequests } from '@/mexerica/decision-cards/pushed-requests'
+import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
-import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
-import {
-  OpenAbConnectionLostError,
-  OpenAbRpcError,
-} from '@/lib/claude-code-preview/openab-acp-errors'
-import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
 import { compactionStep } from '@/mexerica/manual-compaction/outcome'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
+import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { noNewsReason } from '@/mexerica/news-only/turn'
-import { observeRunProof } from '@/mexerica/run-proof/observe'
-import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
-import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
+import { observeRunProof } from '@/mexerica/run-proof/observe'
+import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
-import { assertNotBlocked } from '@/mexerica/account-standing'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
-import { watchTurnExecution } from '@/mexerica/work-executor/turn'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
+import { watchTurnExecution } from '@/mexerica/work-executor/turn'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import { finishAnsweredTurn } from './chat-preview-empty-reply'
@@ -86,11 +87,10 @@ import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
-import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
-import { appendAgentRunTurnStart, turnInputMessages } from './turn-start-frame'
 import { turnSnapshots } from './turn-snapshots'
+import { appendAgentRunTurnStart, turnInputMessages } from './turn-start-frame'
 
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -149,6 +149,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       startedAt: new Date(startedAt),
       // A compaction is housekeeping, not the work's turn.
       skip: compact || Boolean(args.onManualCompaction),
+      key: executionId,
     },
     args.onTurnUsage,
   )
@@ -240,12 +241,21 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
     prepared.clearActiveTurn(options)
 
+  if (isCompactCommandText(prepared.text)) execution.skip()
+
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory, orderedParts)
 
-  const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
+  const access = await previewTurnAccess(
+    args,
+    prepared,
+    () => {
+      state.unbind()
+    },
+    executionId,
+  )
   const isolated = Boolean(prepared.publicSearchRevision)
 
   if (isolated || compact || isCompactCommandText(prepared.text)) pausing.dispose()
@@ -295,7 +305,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const plan = createPreviewPlanDisplay(state.emit, toolLog)
   const nativeReads = watchNativeReads(
     { sessionId, userId: actorUserId, conversationOwnerUserId: userId },
-    (update) => handlePreviewToolUpdate(state.emit, toolLog, update),
+    (update) => {
+      handlePreviewToolUpdate(state.emit, toolLog, update)
+    },
   )
   const outside = args.actionUndo
     ? watchOutside(
@@ -412,11 +424,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
               receipt.deliveryId,
               new Date(),
               args.onComputerWaitAccepted,
-            ).catch((error: unknown) =>
+            ).catch((error: unknown) => {
               logError('agent.computer_wait.receipt_persist_failed', error, {
                 wait_id: wait.waitId,
-              }),
-            )
+              })
+            })
             void handOff.take()
           }
         : undefined,
@@ -570,7 +582,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       prompt.catch(() => {})
       void journal.end()
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
+      if (!wait || receipt.accepted) {
+        await execution.handOff()
+        await persistHandedOff(restartedToolText(args.locale))
+      }
       await clearActiveTurn({ preserveHandoff: true })
 
       return
@@ -593,6 +608,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       )
     if (!isolated && lostToReattach(err, state.signal)) {
       lost.abort(new RunHandoff('connection lost'))
+      if (!wait || receipt.accepted) await execution.handOff()
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -618,9 +634,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
-    // A send put back on the queue never ran.
-    if (!requeued) execution.end(state.signal.aborted ? 'interrupted' : 'failed')
+    // A send that will be sent again, or that no computer took, never ran.
+    if (!resent && (!wait || receipt.accepted)) {
+      await persistInterrupted(err)
+      execution.end(state.signal.aborted ? 'interrupted' : 'failed')
+    }
 
     state.unbind()
     await clearActiveTurn()

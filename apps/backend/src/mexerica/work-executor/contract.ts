@@ -37,6 +37,15 @@ export type LastTurn = {
   repicked?: true
 }
 
+/** A turn another run carries to its end: what the first one knew of it. */
+export type HandedTurn = {
+  key: string
+  startedAt: Date
+  runtimeId?: string
+  models: string[]
+  configured?: true
+}
+
 const asked = z.strictObject({
   value: z.string(),
   source: z.enum(['chosen', 'inherited']),
