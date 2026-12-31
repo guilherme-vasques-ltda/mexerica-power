@@ -101,6 +101,8 @@ On Desktop, **New tab** shows favorites and up to six recent destinations. Searc
 
 The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
 
+To see two conversations side by side, drag one from the sidebar to an edge of the conversation area. Drop it in the middle of a pane to open it there. If it is already open in another pane, the hint says the two conversations will swap places before you let go, the same as when you drag a pane by the handle at its top. In presentation mode the hint does not show their names. Press Esc while dragging to cancel. This needs an updated Desktop app. An older one swaps them but says **Open here**.
+
 Opening a **New tab** alongside an Agent or Job chat gives access to:
 
 - **Projects** (when enabled on the server)
