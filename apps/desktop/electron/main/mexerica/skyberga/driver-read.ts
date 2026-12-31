@@ -4,8 +4,8 @@ import type { WindowAddress } from './safety-gate.ts'
 
 /**
  * Unless told, the driver stops at 250 elements and one second: around a hundred links into a page.
- * What is around a field can only be compared between readings that reach the end, so acting asks
- * for more, still with a ceiling: every read and the search in it take longer as they grow.
+ * That is the read every step makes. A longer one, still with a ceiling, is asked for only to tell
+ * what became of the end of a long page: it takes several times as long.
  */
 const WHOLE = { max_elements: 2500, timeout_ms: 3000 }
 

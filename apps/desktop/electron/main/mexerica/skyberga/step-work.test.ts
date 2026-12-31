@@ -2365,25 +2365,80 @@ test('a page opened by the request itself is filled with nothing sent', async ()
   assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
 })
 
-// What typing leaves around it cannot be told on a page whose end was never read.
-for (const [kind, steps, sent] of [
-  ['a form is not sent', form, []],
-  ['filling alone goes on', form.slice(0, 3), []],
-] as const)
-  test('on a page too long to read whole, ' + kind, async () => {
-    const { all, mac } = await rig()
-    const window = mac.windows.Safari!
+/** A page longer than one read goes: its links come after the form, up to the person on file. */
+async function longPage(person: (typed: boolean) => string = () => 'Client: Joan') {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+  let name: string | undefined
+  const add = (label: string) => ({ role: 'AXStaticText', label, row: 0 })
 
-    window.cut = true
-    const report = await all([...steps])
-
-    assert.equal(report?.status, steps.length === form.length ? 'failed' : 'done')
-    assert.deepEqual(filled(window), [
-      'Ana',
-      steps.length === form.length ? undefined : 'ana at lab',
-    ])
-    assert.deepEqual(mac.sent, sent)
+  // The page that answers is told by its title: its text comes after all the links.
+  window.controls[2]!.press = (mac) => {
+    mac.sent.push('form')
+    window.title = 'Received'
+  }
+  window.controls.push(add('Item 1'), add('Item 2'), add(person(false)), add('Footer'))
+  window.short = window.controls.length - 1
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      // What a browser draws in a field once something is typed: one more node above the end.
+      window.controls.splice(1, 0, { role: 'AXButton', label: 'AutoFill', inside: 0, row: 0 })
+      window.controls.at(-2)!.label = person(true)
+    },
   })
+
+  return { ...session, window }
+}
+
+// The added node drops the last one off a short read. That is no change, and only a whole read,
+// which has all of it still, says so.
+test('a long page whose end falls off as it is typed is filled and sent', async () => {
+  const { all, mac } = await longPage()
+  const report = await all(form)
+
+  assert.equal(report?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+  assert.equal(report?.screen?.cut, true)
+  // One for each field typed since: what fell off is looked at again every time.
+  assert.equal(mac.whole, 2)
+})
+
+test('a long page about someone else at its very end, which fell off, is not sent', async () => {
+  const { all, mac } = await longPage((typed) => (typed ? 'Client: Mary' : 'Client: Joan'))
+  const report = await all(form)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(mac.whole, 1)
+})
+
+test('a long page that loses nothing off its end is never read whole', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.controls[2]!.press = () => {
+    window.title = 'Received'
+  }
+  window.controls.push({ role: 'AXStaticText', label: 'Footer' })
+  window.short = window.controls.length - 1
+
+  assert.equal((await all(form))?.status, 'done')
+  assert.equal(mac.whole, 0)
+})
+
+test('a control past what a long page shows is not found, and the Agent is told why', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.short = 1
+  const report = await all(form)
+
+  assert.equal(report?.status, 'failed')
+  assert.equal(report?.screen?.cut, true)
+  assert.deepEqual(mac.sent, [])
+})
 
 test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
   const { begin, work, window } = await shownTab()

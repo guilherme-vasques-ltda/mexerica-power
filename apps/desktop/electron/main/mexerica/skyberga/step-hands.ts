@@ -33,6 +33,7 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
+type TextAt = (place: Place) => string
 type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string }
 type Deps = {
   allowAct: () => boolean
@@ -50,7 +51,7 @@ type Deps = {
   focus: (target: WindowAddress) => AxFacts | null
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: (
-    read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
+    read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean; whole?: boolean },
     signal: AbortSignal,
     probe?: MessageProbe,
   ) => Promise<AxSnapshot | null>
@@ -272,7 +273,7 @@ export function createStepHands(deps: Deps) {
 
       return seen === true
     },
-    async look(grant: SkybergaGrant, signal: AbortSignal, textAt?: (place: Place) => string) {
+    async look(grant: SkybergaGrant, signal: AbortSignal, textAt?: TextAt, whole?: true) {
       const admitted = deps.checkCapture(grant)
 
       if (admitted.kind !== 'allowed') return null
@@ -280,7 +281,7 @@ export function createStepHands(deps: Deps) {
       const expected = textAt?.({ window: target, content: null })
       const probe = expected ? { expected } : undefined
       const readFields = grant.mode !== 'show' && deps.appsAllowed() && deps.allowAct()
-      const state = await deps.snapshot({ grant, target, readFields }, signal, probe)
+      const state = await deps.snapshot({ grant, target, readFields, whole }, signal, probe)
 
       // Read across a pause, it may be of what the person opened meanwhile.
       if (!state || signal.aborted) return null

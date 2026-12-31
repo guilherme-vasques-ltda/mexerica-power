@@ -7,7 +7,10 @@ const frame = { x: 0, y: 0, width: 800, height: 600 }
 
 export const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 
-export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
+export function fakeReading(window: FakeWindow, id: string, whole?: boolean): AxSnapshot {
+  const end = whole ? undefined : window.short
+  const controls = window.controls.slice(0, end)
+
   return {
     snapshot_id: id,
     observedAt: performance.now(),
@@ -20,8 +23,8 @@ export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
     windowTitle: window.title,
     site: window.site,
     ...(window.tab && { tab: window.tab }),
-    ...(window.cut && { cut: window.cut }),
-    nodes: window.controls.map(({ label, title, value, inside, row, frame, ...facts }, index) => ({
+    ...(controls.length < window.controls.length && { cut: true as const }),
+    nodes: controls.map(({ label, title, value, inside, row, frame, ...facts }, index) => ({
       ...facts,
       index,
       parent_index: inside ?? null,

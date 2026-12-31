@@ -22,6 +22,8 @@ export type WindowView = {
   controls: { role: string; label: string; text?: string }[]
   /** More controls than fit here. */
   more: boolean
+  /** The window is long, and only its start was read. */
+  cut?: true
 }
 
 /** One window as it was at one moment. `content` tells two conversations of one window apart. */
@@ -35,6 +37,9 @@ export type Sight = {
   pair?: string
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
+  /** How many elements `around` is made of, and what it would be of only the first ones. */
+  rows: number
+  startOf: (rows: number) => string
   /** The tabs of a browser: the same form may be open in another one, about someone else. */
   tabs?: string
   /** The helper's number for the tab and address in front. Compared here, never sent. */
@@ -220,8 +225,9 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     ...(saveSheet && { saveSheet: true }),
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
-    // Cut short, its end was never seen: it matches no other reading.
-    around: snapshot.cut ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
+    around: contentOf({ ...snapshot, nodes }),
+    rows: nodes.length,
+    startOf: (rows) => contentOf({ ...snapshot, nodes: nodes.slice(0, rows) }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),
@@ -256,6 +262,7 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
-    more: snapshot.cut === true || controls.length > MAX_CONTROLS,
+    more: controls.length > MAX_CONTROLS,
+    ...(snapshot.cut && { cut: snapshot.cut }),
   }
 }

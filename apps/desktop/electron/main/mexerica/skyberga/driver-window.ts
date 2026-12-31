@@ -28,7 +28,11 @@ type Metadata = Pick<
 > & { startTime?: string; stepTab?: string }
 export { windowSelector } from './window-selector.ts'
 
-type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress; readFields?: boolean }
+type WindowRead = Pick<ActionIntent, 'grant'> & {
+  target: WindowAddress
+  readFields?: boolean
+  whole?: boolean
+}
 type WindowLook = Metadata | null | Promise<Metadata | null>
 type DriverRead = (
   tool: 'get_window_state',
@@ -153,7 +157,7 @@ async function readDriverWindow(
   monotonicNow: () => number,
   only:
     | { expectedIdentity: string; settled?: boolean }
-    | { probe?: MessageProbe; readFields?: boolean },
+    | { probe?: MessageProbe; readFields?: boolean; whole?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -167,8 +171,7 @@ async function readDriverWindow(
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
   const startedAt = monotonicNow()
-  // Pointing keeps the short read, whose age counts from its start.
-  const args = readArgs(target, session, !('expectedIdentity' in only))
+  const args = readArgs(target, session, 'whole' in only && !!only.whole)
   const result = await read('get_window_state', args, signal)
   const after = await frontmost()
 
@@ -212,6 +215,7 @@ export function createDriverWindowObserver(
     return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, {
       probe,
       readFields: intent.readFields && grant.mode !== 'show',
+      whole: intent.whole,
     })
   }
 }
