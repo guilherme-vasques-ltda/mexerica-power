@@ -53,6 +53,8 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
   let teamsSentTo: string[] = []
   /** What reached the server: the chat and the text of each message. */
   let sent: string[] = []
+  /** Each message as the server gets it. */
+  let texts: string[] = []
 
   const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
     new Promise((done, fail) => {
@@ -179,7 +181,9 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
       new Response(body, { headers: { ...CORS, 'content-type': 'text/event-stream' } })
 
     if (pathname === '/site') {
-      return new Response('<title>Site</title>', { headers: { 'content-type': 'text/html' } })
+      return new Response('<title>Site</title><p>Balance 4,812</p>', {
+        headers: { 'content-type': 'text/html' },
+      })
     }
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS })
     if (pathname === '/put') uploading = true
@@ -230,6 +234,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
         messages: { id: string; parts: { text?: string }[] }[]
       }
 
+      texts.push(messages[0]?.parts[0]?.text ?? '')
       sent.push(`${id}: ${messages[0]?.parts[0]?.text?.split('\n').at(-1)}`)
       teamsSentTo.push(teamId)
       if (queueing) {
@@ -338,6 +343,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     queued = ''
     teamsSentTo = []
     sent = []
+    texts = []
     await evaluate(
       blank,
       `await chrome.storage.local.clear();
@@ -422,6 +428,106 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     expect(await pages()).toEqual([])
     await send('Target.closeTarget', { targetId })
   }, 20_000)
+
+  test('a picture of a page says it came from Chrome when it goes without the page', async () => {
+    const site = await send<{ targetId: string }>('Target.createTarget', {
+      url: `${server.url.origin}/site`,
+    })
+    const page = await send<{ sessionId: string }>('Target.attachToTarget', {
+      targetId: site.targetId,
+      flatten: true,
+    })
+    const tab = await evaluate<number>(
+      blank,
+      `while (true) {
+        const tab = (await chrome.tabs.query({ status: 'complete' })).find((t) => t.title === 'Site');
+        if (tab) return tab.id;
+        await new Promise((done) => setTimeout(done, 20));
+      }`,
+    )
+
+    await send('Target.closeTarget', { targetId: panelTarget })
+    const opened = await openTab(`panel.html?tab=${tab}`)
+
+    panel = opened.sessionId
+    panelTarget = opened.targetId
+    await waitFor((now) => now.chat === 'Bot A' && now.send === 'Send')
+    await send('Target.activateTarget', { targetId: site.targetId })
+    await press('btn-annotate')
+    await evaluate(
+      page.sessionId,
+      `const find = async (get) => {
+        while (true) {
+          const found = get();
+          if (found) return found;
+          await new Promise((done) => setTimeout(done, 20));
+        }
+      };
+      const root = await find(() => [...document.querySelectorAll('*')].find((n) => n.shadowRoot)?.shadowRoot);
+      document.querySelector('p').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, clientX: 20, clientY: 20 }));
+      (await find(() => root.querySelector('.btn-primary:not(:disabled)'))).click();`,
+    )
+    expect((await waitFor((now) => now.files.length === 1)).files).toHaveLength(1)
+    await evaluate(
+      panel,
+      `document.querySelector('.tray-pill:not(.tray-pill--file) button').click()`,
+    )
+    held['/put']!.resolve()
+    // One upload fails first: the picture that comes back keeps where it came from.
+    failing = '/finalize'
+    await type('what is this')
+    await press('btn-send')
+    await waitFor((now) => now.box !== '' && now.files.length === 1)
+    failing = ''
+    await press('btn-send')
+    await waitFor((now) => now.shown === 1 && now.send === 'Send')
+    expect(texts.at(-1)).toContain('<untrusted_browser_page>')
+    expect(texts.at(-1)).toContain('@img1')
+    expect(texts.at(-1)).not.toContain('/site')
+    const shown = await evaluate<string>(
+      panel,
+      `return document.querySelector('.msg-bubble').textContent`,
+    )
+
+    expect(shown).toContain('what is this')
+    expect(shown).not.toContain('untrusted')
+    expect(shown).not.toContain('Page')
+    await send('Target.closeTarget', { targetId: site.targetId })
+  }, 30_000)
+
+  test('only a file that comes from a page is marked, not one from the computer', async () => {
+    const bring = (kind: 'drop' | 'paste', html: boolean) =>
+      evaluate(
+        panel,
+        `const data = new DataTransfer();
+        data.items.add(new File(['x'], 'a.txt', { type: 'text/plain' }));
+        if (${String(html)}) data.setData('text/html', '<img src="https://a.example/1.png">');
+        const before = document.querySelectorAll('.tray-pill--file').length;
+        const event = '${kind}' === 'drop'
+          ? new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })
+          : new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data });
+        document.getElementById('composer-input').dispatchEvent(event);
+        while (document.querySelectorAll('.tray-pill--file').length === before)
+          await new Promise((done) => setTimeout(done, 10));`,
+      )
+
+    held['/put']!.resolve()
+    for (const kind of ['drop', 'paste'] as const)
+      for (const html of [true, false]) {
+        const count = texts.length
+
+        await bring(kind, html)
+        await type('look')
+        await press('btn-send')
+        while (texts.length === count) await Bun.sleep(10)
+        await waitFor((now) => now.send === 'Send')
+        expect([kind, html, texts.at(-1)!.includes('<untrusted_browser_page>')]).toEqual([
+          kind,
+          html,
+          html,
+        ])
+      }
+  }, 30_000)
 
   test('it comes back to a box rebuilt in another language', async () => {
     await sendWithFile()
