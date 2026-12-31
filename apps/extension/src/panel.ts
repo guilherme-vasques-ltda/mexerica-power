@@ -299,6 +299,8 @@ function sendPanelInitToBg(): void {
 
 /** Calls whose model is being confirmed; a stop reaches them here, before the background knows them. */
 const checkingCalls = new Set<string>()
+/** A read that hangs must not hold the steps of the other conversations. */
+const CHECK_WAIT_MS = 10_000
 let lastCheck: Promise<unknown> = Promise.resolve()
 
 function stopSessionWork(): void {
@@ -314,7 +316,12 @@ const bridge = new ExtensionServerBridge(linkId, {
     checkingCalls.add(call.callId)
     const before = lastCheck
     const check = client
-      ? checkConversation(client, activeTeamId, call.sessionId)
+      ? Promise.race([
+          checkConversation(client, activeTeamId, call.sessionId),
+          new Promise<'unknown'>((resolve) => {
+            setTimeout(resolve, CHECK_WAIT_MS, 'unknown')
+          }),
+        ])
       : Promise.resolve('unknown' as const)
 
     lastCheck = Promise.all([before, check])

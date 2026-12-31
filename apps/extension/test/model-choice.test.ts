@@ -114,6 +114,7 @@ describe.skipIf(!chromePath)('what may use a model that trains on it', () => {
     if (pathname === '/agent/conversations') return json({ conversations: [] })
     const chat = /^\/agent\/conversations\/([^/]+)(\/model-config)?$/.exec(pathname)
 
+    if (chat?.[1] === 'hangs') return new Promise<Response>(() => {})
     if (chat?.[2]) {
       if (request.method === 'PATCH') {
         models[chat[1]!] = ((await request.json()) as { value: string }).value
@@ -342,6 +343,15 @@ describe.skipIf(!chromePath)('what may use a model that trains on it', () => {
     models.desktop = PAID
     expect(await call('desktop', 'look')).toMatchObject({ ok: true, data: { tabId: panelTab } })
     expect(await call('on-claude-code', 'look')).toMatchObject({ ok: true })
+  }, 20_000)
+
+  test('a check that hangs holds the steps of the others for ten seconds at most', async () => {
+    const start = Date.now()
+    const [stuck, next] = await Promise.all([call('hangs', 'look'), call('on-claude-code', 'look')])
+
+    expect(stuck).toMatchObject({ ok: false, code: 'unsupported' })
+    expect(next).toMatchObject({ ok: true })
+    expect(Date.now() - start).toBeLessThan(14_000)
   }, 20_000)
 
   test('the address and title of the page are not told to every Agent', async () => {

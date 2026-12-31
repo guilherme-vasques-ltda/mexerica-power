@@ -27,6 +27,8 @@ const REFUSED = [
   'x-preview-f-free',
   'openrouter/nvidia/nemotron-3-super:free',
   'openrouter/free',
+  'openrouter/stealth/tinsel-alpha',
+  'vercel/stealth/glyph-cluster',
   'nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b',
 ]
 const ALLOWED = [

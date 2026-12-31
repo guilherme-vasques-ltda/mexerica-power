@@ -5,8 +5,11 @@
 /** Free on OpenCode, and said there to neither keep nor train on what they receive. */
 const FREE_ALLOWED = new Set(['deepseek-v4.1-flash-free', 'hy4-flash-free'])
 
-/** Free, or paid for with the person's data, under a name that does not say so. */
-const REFUSED = new Set(['big-pickle', 'grok-code', 'hungerg'])
+/**
+ * Free, or paid for with the person's data, under a name that does not say so. Gateways list the
+ * models of an unnamed maker under `stealth`, and their terms let it keep or train on the prompts.
+ */
+const REFUSED = new Set(['big-pickle', 'grok-code', 'hungerg', 'stealth'])
 
 /** The paid models of OpenCode, by the start of their name. Any other one there is refused. */
 const OPENCODE_PAID =
