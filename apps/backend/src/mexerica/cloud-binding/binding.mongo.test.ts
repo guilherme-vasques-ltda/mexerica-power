@@ -30,7 +30,7 @@ import { createCloudAgentRoutes } from '../cloud-agent/routes'
 import { agentMachines } from '../cloud-agent/store'
 import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
 import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
-import { registerMachine, renewGeneration } from '../cloud-stock/machines'
+import { eligibleMachines, registerMachine, renewGeneration } from '../cloud-stock/machines'
 import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -51,6 +51,7 @@ import type { Context } from 'hono'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const tag = randomBytes(5).toString('hex')
+const originalLinodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 let clock = Date.parse('2099-03-20T12:00:00Z')
 const now = () => new Date(clock)
 const later = (seconds: number) => {
@@ -75,6 +76,7 @@ const teamIds = [
 ] as const
 const machineIds: string[] = []
 const orderIds: string[] = []
+const extraTeamIds: ObjectId[] = []
 const vaultKey = `vault-${tag}`
 
 const quote: StockQuote = {
@@ -250,7 +252,7 @@ const vaultList = async (credential: string) => {
 }
 
 /** A linked order, its enrolled machine and the computer joined with what the claim gave. */
-async function delivered(team: ObjectId) {
+async function sold(team: ObjectId) {
   const teamId = team.toHexString()
   const userId = responsible.toHexString()
   const { machineId, machine } = await spare(teamId)
@@ -286,10 +288,16 @@ async function delivered(team: ObjectId) {
     checkedAt: now(),
     createdAt: now(),
   })
-  const claim = await ask(machine)
+
+  return { teamId, userId, machine, machineId, order, cycle }
+}
+
+async function delivered(team: ObjectId) {
+  const sale = await sold(team)
+  const claim = await ask(sale.machine)
   const joined = (await join(claim.body.token!))!
 
-  return { teamId, userId, machine, machineId, order, claim, joined, cycle }
+  return { ...sale, claim, joined }
 }
 
 type Delivered = Awaited<ReturnType<typeof delivered>>
@@ -301,6 +309,7 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
   let agentB: Awaited<ReturnType<typeof connect>>
 
   beforeAll(async () => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY ??= '88'.repeat(32)
     await connectDb()
     await Promise.all([stockMachines().deleteMany({}), stockOrders().deleteMany({})])
     await db()
@@ -332,11 +341,13 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
       db().collection('agent_devices').deleteMany({ userId: responsible.toHexString() }),
       db()
         .collection('teams')
-        .deleteMany({ _id: { $in: [...teamIds] } }),
+        .deleteMany({ _id: { $in: [...teamIds, ...extraTeamIds] } }),
       vaultDevices().deleteMany({ _id: vaultKey }),
       vaultItems().deleteMany({ userId: responsible.toHexString() }),
     ])
     await closeDb()
+    if (originalLinodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = originalLinodeKey
   })
 
   test('each team has its own computer, key, credential and first task', async () => {
@@ -529,10 +540,96 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     expect(await task(a.userId, a.joined.deviceId, a.teamId, 'after resume')).toStartWith('done by')
   })
 
+  test('a linked machine past its provider term can bind, renew, and resume', async () => {
+    const team = new ObjectId()
+
+    extraTeamIds.push(team)
+    await db()
+      .collection('teams')
+      .insertOne({
+        _id: team,
+        name: 'Fictitious',
+        ownerID: responsible,
+        members: [{ userId: responsible, role: 'ADMINISTRATOR', joinedAt: now() }],
+        createdAt: now(),
+        updatedAt: now(),
+      })
+    const c = await sold(team)
+
+    await stockMachines().updateOne(
+      { _id: c.machineId },
+      {
+        $set: {
+          terms: {
+            costMinor: 1,
+            currency: 'usd',
+            paidUntil: new Date('2099-03-19T00:00:00.000Z'),
+          },
+        },
+      },
+    )
+    const claim = await ask(c.machine)
+
+    expect(claim.status).toBe(200)
+    expect(JSON.stringify(claim.body)).not.toContain(c.machine.address)
+    expect(await join(claim.body.token!)).not.toBeNull()
+
+    const at = (seconds: number) => new Date(c.cycle.periodEnd.getTime() + seconds * 1000)
+    const unconfirmed: RenewalPorts = { graceMs: 10_000, read: async () => null }
+    const apply = (command: RenewalCommand) => applyRenewalAccess(command, now())
+
+    clock = at(11).getTime()
+    expect(await advanceCloudRenewal(c.order._id, unconfirmed, now())).toBe(true)
+    expect(await deliverRenewalAction(c.order._id, apply, now(), 1_000)).toBe(true)
+    expect((await stockOrders().findOne({ _id: c.order._id }))?.access?.suspendedAt).toBeDefined()
+
+    const next = {
+      ...c.cycle,
+      invoiceId: 'inv-next',
+      periodStart: c.cycle.periodEnd,
+      periodEnd: at(1_000),
+    }
+    const paid: RenewalPorts = {
+      graceMs: 10_000,
+      read: async () => ({
+        cycle: next,
+        stripe: {
+          ...next,
+          customerId: `customer-${c.teamId}`,
+          orderId: c.order._id,
+          quote,
+          paidAt: at(12),
+          amountPaidMinor: 1,
+          settlement: 'paid',
+          subscriptionActive: true,
+        },
+        autumn: {
+          ...next,
+          customerId: c.teamId,
+          granted: true,
+          version: quote.version,
+          planId: quote.planId,
+        },
+      }),
+    }
+
+    clock = at(20).getTime()
+    await report(c.machine)
+    expect(await advanceCloudRenewal(c.order._id, paid, now())).toBe(true)
+    expect(await deliverRenewalAction(c.order._id, apply, now(), 1_000)).toBe(true)
+    expect((await stockOrders().findOne({ _id: c.order._id }))?.access?.suspendedAt).toBeUndefined()
+  })
+
   test('a move to another machine needs proof and serves only one install', async () => {
     const c = await delivered(teamIds[2])
     const agent = await connect(c.userId, c.joined.deviceId)
     const destination = await spare('destination')
+    const destinationPaidUntil = new Date(now().getTime() + 8 * 86_400_000)
+
+    await stockMachines().updateOne(
+      { _id: destination.machineId },
+      { $set: { terms: { costMinor: 1, currency: 'usd', paidUntil: destinationPaidUntil } } },
+    )
     const old = { machineId: c.machineId, generation: c.order.generation }
     const statement = { method: 'powered_off' as const, reference: 'ticket-1' }
     const target = {
@@ -578,6 +675,10 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
       now(),
     )
     expect(await fenceState(c.teamId, old)).toBe('stopped')
+    later(2 * 86_400)
+    expect(
+      await stockMachines().findOne({ ...eligibleMachines(now()), _id: destination.machineId }),
+    ).toBeNull()
     await report(destination.machine)
     await Promise.all([
       rotateIdentity(operator, move, now()),

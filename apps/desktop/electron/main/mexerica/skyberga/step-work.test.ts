@@ -628,6 +628,72 @@ test('a change after the save key that does not show a save is never told as sav
   }
 })
 
+test('the save key that brings up the panel asking for a name is no doubt, and never a save', async () => {
+  const { all, mac, steps, controller } = await rig((mac) => {
+    mac.windows.Notes!.key = (_mac, key) => {
+      if (key !== 'cmd+s') return
+      mac.windows.Notes!.controls.push(
+        { role: 'AXSheet' },
+        { role: 'AXTextField', label: 'Save As:', automation_id: 'saveAsNameTextField', inside: 1 },
+      )
+    }
+  })
+  const saving = { action: 'keys', keys: 'cmd+s', what: 'file', to: 'Report' }
+  const report = await all([...note, saving])
+  const last = report?.steps.at(-1)
+
+  assert.equal(report?.status, 'done')
+  assert.equal(last?.askedName, true)
+  assert.equal(last.saved, undefined)
+  assert.deepEqual(
+    steps.onBar(controller.grant()?.sessionId)?.goals.map(({ outcome }) => outcome),
+    ['skipped'],
+  )
+  assert.equal(mac.acted.filter((what) => what.endsWith('cmd+s')).length, 1)
+})
+
+test('what follows the panel asking for a name is left for a fresh look', async () => {
+  const { all, mac, controller } = await rig((mac) => {
+    mac.windows.Notes!.key = () =>
+      mac.windows.Notes!.controls.push(
+        { role: 'AXSheet' },
+        { role: 'AXTextField', label: 'Save As:', automation_id: 'saveAsNameTextField', inside: 1 },
+      )
+  })
+  const report = await all([...note, { action: 'keys', keys: 'cmd+s' }, ...chat])
+
+  assert.deepEqual(statuses(report), ['done', 'done', 'done', 'failed'])
+  assert.equal(report?.left.length, chat.length)
+  assert.deepEqual(mac.sent, [])
+  assert.equal(controller.snapshot(controller.grant()!)?.error ?? null, null)
+})
+
+test('a browser that was closed is waited for while it starts, and its address opens once', async () => {
+  for (const [closed, slowMs, status] of [
+    [true, 30_000, 'done'],
+    [true, 90_000, 'uncertain'],
+    [false, 30_000, 'uncertain'],
+  ] as const) {
+    let until = 0
+    const { begin, steps, mac } = await rig((mac) => {
+      const { site: address } = mac.windows.Safari!
+
+      mac.browserClosed = closed
+      mac.opened = () => {
+        until = performance.now() + slowMs
+        mac.windows.Safari!.site = undefined
+      }
+      mac.reading = () => {
+        if (until && performance.now() >= until) mac.windows.Safari!.site = address
+      }
+    })
+    const report = await steps.wait(begin([site]).id, 120_000)
+
+    assert.equal(report?.status, status, JSON.stringify([closed, slowMs]))
+    assert.equal(mac.acted.filter((what) => what.startsWith('open:')).length, 1)
+  }
+})
+
 test('what is left comes from the record of the work, and is empty after a doubt or a no', () => {
   const said = [...chat, ...note]
   const steps = readWorkSteps(said)!

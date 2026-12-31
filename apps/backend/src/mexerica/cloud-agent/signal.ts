@@ -5,6 +5,7 @@ import { createPublicKey, verify } from 'node:crypto'
 
 import { z } from 'zod'
 
+import { sealers } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 
 import { receiveSignal } from '../cloud-stock/machines'
@@ -52,6 +53,14 @@ function onTime(sentAt: number, now: Date) {
 }
 
 const requestSchema = z.strictObject({ sentAt: z.number().int().nonnegative() })
+
+function sealAddress(address: string) {
+  try {
+    return sealers.machineAddress.seal(address)
+  } catch {
+    return undefined
+  }
+}
 
 /** A request that carries nothing but its time; the caller refuses a repeated one. */
 export async function verifyMachineRequest(signed: SignedSignal, domain: string, now: Date) {
@@ -101,6 +110,7 @@ export async function acceptSignal(
   const egressHash = observedAddress ? sha256(observedAddress) : undefined
   const found = egressHash ? await egressProblem(machine, egressHash) : undefined
   const quarantine = machine.quarantine ?? found
+  const encryptedAddress = observedAddress ? sealAddress(observedAddress) : undefined
   const fresh = await agentMachines().updateOne(
     {
       _id: machine._id,
@@ -111,6 +121,7 @@ export async function acceptSignal(
       $set: {
         lastSentAt: signal.sentAt,
         ...(egressHash && !machine.egressHash ? { egressHash } : {}),
+        ...(encryptedAddress ? { encryptedAddress } : {}),
         ...(quarantine ? { quarantine } : {}),
       },
     },
