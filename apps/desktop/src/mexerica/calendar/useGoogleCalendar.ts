@@ -126,8 +126,9 @@ export function useGoogleCalendarLayer(teamId: string, userId: string, days: rea
   )
 
   useEffect(() => {
-    if (data) saveStore.observe({ teamId, userId }, data)
-  }, [teamId, userId, data])
+    // Another window's answer, kept on screen meanwhile, says nothing about this one.
+    if (data && !isPlaceholderData) saveStore.observe({ teamId, userId }, data, span ?? undefined)
+  }, [teamId, userId, data, isPlaceholderData, span])
 
   useEffect(() => {
     if (!state) return

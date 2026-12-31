@@ -7,6 +7,7 @@ import { googleOccurrences } from './calendarGoogle.ts'
 import { nextMoment } from './savingState.ts'
 import {
   answer,
+  conflict,
   event,
   key,
   move,
@@ -187,11 +188,7 @@ test('a guest answered in the middle: written once over the new version', async 
     ],
   })
 
-  server.read = async () => answer([replied])
-  server.write = () =>
-    writes.length === 1
-      ? Promise.reject(refusal('google_calendar_event_changed'))
-      : Promise.resolve(moved())
+  server.write = () => (writes.length === 1 ? conflict(replied)() : Promise.resolve(moved()))
   await store.save(scope, event(), move)
   assert.deepEqual(
     writes.map(({ ref }) => ref.version),
@@ -202,8 +199,7 @@ test('a guest answered in the middle: written once over the new version', async 
   // Refused again, it stops there.
   const again = setup()
 
-  again.server.read = async () => answer([replied])
-  again.server.write = () => Promise.reject(refusal('google_calendar_event_changed'))
+  again.server.write = conflict(replied)
   await again.store.save(scope, event(), move)
   assert.equal(again.writes.length, 2)
   assert.equal(again.entry()?.phase, 'changed')

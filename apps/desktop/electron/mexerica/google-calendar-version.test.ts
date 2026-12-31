@@ -5,7 +5,7 @@ import { mock, test } from 'node:test'
 import { isSafeRequestRoute } from '../atlas/request-path.ts'
 
 const routes: string[] = []
-let refuse: { status: number; code: string } | null = null
+let refuse: { status: number; code: string; details?: unknown } | null = null
 const event = {
   id: 'ev1',
   source: 'google',
@@ -35,7 +35,7 @@ mock.module('../atlas/client.ts', {
       routes.push(route)
       if (!refuse) return event
       options.onHttpError?.(refuse.status)
-      throw marked({ message: 'no', code: refuse.code })
+      throw marked({ message: 'no', code: refuse.code, details: refuse.details })
     },
   },
 })
@@ -68,4 +68,19 @@ test('only a 4xx answer is kept as a refusal', async () => {
       return true
     })
   }
+})
+
+test('a conflict keeps the event the server sent, checked, with the status', async () => {
+  const sent = async (details: unknown) => {
+    refuse = { status: 409, code: 'google_calendar_event_changed', details }
+    const error = await updateGoogleCalendarEvent('team', ref, {}).catch((e: Error) => e)
+
+    return JSON.parse((error as Error).message.split('__ATLAS_API_ERROR__')[1]).details
+  }
+  const kept = await sent({ event })
+
+  assert.equal(kept.status, 409)
+  assert.equal(kept.event.version, '"7"')
+  assert.deepEqual(await sent({ event: { id: 'ev1' } }), { status: 409 })
+  assert.deepEqual(await sent(undefined), { status: 409 })
 })

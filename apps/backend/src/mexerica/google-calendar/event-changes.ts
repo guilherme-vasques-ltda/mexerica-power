@@ -213,7 +213,14 @@ export async function updateEventFor(
   const current = await currentEvent(token, calendar.id, target.eventId, deps)
 
   if (ifVersion !== undefined && ifVersion !== current.etag) {
-    throw googleFailure(new GoogleCalendarError(412, 'conditionNotMet'))
+    const { status, code, message } = googleFailure(new GoogleCalendarError(412, 'conditionNotMet'))
+    // The person gets the event as it is now, so their app never has to write over it unseen.
+    const details =
+      actor.kind === 'person'
+        ? { event: eventView(current, connection, calendar, actor) }
+        : undefined
+
+    throw new AppError(status, code, message, details)
   }
 
   botMayNotInvite(actor, input, current)

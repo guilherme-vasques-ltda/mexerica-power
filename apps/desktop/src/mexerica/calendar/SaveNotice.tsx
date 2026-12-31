@@ -27,13 +27,13 @@ export function SaveNotice({
   save,
   scope,
   onDone,
-  onRetry,
+  follow,
 }: {
   save: SaveMarkOf
   scope: SaveScope
   onDone: () => void
-  /** The change is on its way again. */
-  onRetry: (key: string) => void
+  /** The event's block moves: the focus goes with it. */
+  follow: (key: string) => void
 }) {
   const { phase, google, original, input } = save
   const [confirming, setConfirming] = useState(false)
@@ -43,7 +43,7 @@ export function SaveNotice({
   function again() {
     void saveStore.retry(scope, key)
     onDone()
-    onRetry(key)
+    follow(key)
   }
 
   return (
@@ -63,6 +63,7 @@ export function SaveNotice({
             onClick={() => {
               saveStore.discard(scope, key)
               onDone()
+              follow(key)
             }}
           >
             {t('Discard|calendarSave')}

@@ -83,7 +83,7 @@ export function GoogleEventDetails({
         <time dateTime={span.start.toISOString()}>{eventWhen(google)}</time>
         {!google.allDay && <> · {zoneLabel(timeZone, span.start)}</>}
       </p>
-      {save && <SaveNotice save={save} scope={scope} onDone={onDone} onRetry={focusSaved} />}
+      {save && <SaveNotice save={save} scope={scope} onDone={onDone} follow={focusSaved} />}
       {google.recurring && <p>{t('Repeats')}</p>}
       <p className="break-words">{origin.filter(Boolean).join(' · ')}</p>
       {!google.busyOnly && google.location && (
@@ -121,7 +121,7 @@ export function GoogleEventDetails({
         onConfirm={() =>
           remove.mutate(google, {
             onSuccess: () => {
-              saveStore.discard(scope, saveKey(google))
+              saveStore.forget(scope, saveKey(google))
               onDone()
             },
           })

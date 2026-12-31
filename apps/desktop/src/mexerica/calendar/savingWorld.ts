@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { nextMoment, saveKey, withSaves } from './savingState.ts'
 import { createSaveStore } from './savingStore.ts'
 
+import type { SaveFailure } from './savingStore.ts'
+
 import type {
   GoogleCalendarEvent,
   GoogleCalendarEventInput,
@@ -59,6 +61,9 @@ export const reading = (events: GoogleCalendarEvent[], status = 'complete'): Cal
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
 export const refusal = (code: string) => Object.assign(new Error(code), { code, refused: true })
+/** A conflict, with the event as it is now when the server sends it. */
+export const conflict = (current?: GoogleCalendarEvent) => () =>
+  Promise.reject(Object.assign(refusal('google_calendar_event_changed'), { event: current }))
 export const silence = () => new Error('timed out')
 
 export function setup() {
@@ -82,7 +87,7 @@ export function setup() {
 
       return server.read()
     },
-    failure: (error) => error as { code?: string; refused: boolean },
+    failure: (error) => error as SaveFailure,
     later: (work, ms) => {
       const timer = { ms, work, off: false }
 

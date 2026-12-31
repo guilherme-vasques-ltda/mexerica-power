@@ -101,9 +101,15 @@ export async function updateGoogleCalendarEvent(
     )
   } catch (error) {
     // Only a 4xx says for sure that nothing was saved; the app reads the calendar after the rest.
-    const { message, code } = atlasErrorInfo(error)
+    const { message, code, details } = atlasErrorInfo(error)
 
-    if (code && status >= 400 && status < 500) throw buildAtlasError(message, code, { status })
+    if (code && status >= 400 && status < 500) {
+      // A conflict brings the event as it is now.
+      const sent = details as { event?: unknown } | undefined
+      const event = parseGoogleCalendarEvent(sent?.event) ?? undefined
+
+      throw buildAtlasError(message, code, { ...sent, status, event })
+    }
     throw error
   }
 }

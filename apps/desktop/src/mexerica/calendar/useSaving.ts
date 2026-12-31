@@ -7,8 +7,10 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { agendasKey } from '../agendas/use-agendas'
 
+import { keepFocus } from './focusSaved'
 import { createSaveStore } from './savingStore'
 
+import type { GoogleCalendarEvent } from '../../../shared/mexerica/google-calendar'
 import type { SaveScope } from './savingStore'
 
 export const saveStore = createSaveStore({
@@ -17,9 +19,9 @@ export const saveStore = createSaveStore({
   failure: (error) => {
     const { code, details } = parseAtlasError(error)
     // The app keeps the status of a 4xx answer only: those wrote nothing.
-    const status = (details as { status?: unknown } | undefined)?.status
+    const { status, event } = (details ?? {}) as { status?: unknown; event?: GoogleCalendarEvent }
 
-    return { code, refused: code !== undefined && typeof status === 'number' }
+    return { code, event, refused: code !== undefined && typeof status === 'number' }
   },
   later: (work, ms) => {
     const timer = setTimeout(work, ms)
@@ -50,6 +52,9 @@ export const saveStore = createSaveStore({
     ),
   settled: (teamId) => void queryClient.invalidateQueries({ queryKey: agendasKey(teamId) }),
 })
+
+// Listens before the screen redraws, while the focused block is still where it was.
+saveStore.subscribe(keepFocus)
 
 export function useSaves({ teamId, userId }: SaveScope) {
   const read = useCallback(() => saveStore.entries({ teamId, userId }), [teamId, userId])

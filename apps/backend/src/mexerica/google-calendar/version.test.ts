@@ -201,7 +201,12 @@ describe('changing one occurrence', () => {
     const res = await patch(`?ifVersion=${encodeURIComponent('"99"')}`)
 
     expect(res.status).toBe(409)
-    expect(JSON.stringify(await res.json())).toContain('google_calendar_event_changed')
+    expect(await res.json()).toMatchObject({
+      error: {
+        code: 'google_calendar_event_changed',
+        details: { event: { id: 'series_1', version: VERSION } },
+      },
+    })
     expect(writes).toEqual([])
   })
 
@@ -209,5 +214,25 @@ describe('changing one occurrence', () => {
     expect((await patch(`?ifVersion=${encodeURIComponent(VERSION)}`)).status).toBe(200)
     expect((await patch('')).status).toBe(200)
     expect(writes.map((write) => write.ifMatch)).toEqual([VERSION, '"101"'])
+  })
+})
+
+describe('a change over an older version', () => {
+  const deps = { fetch: google }
+  const stale = (actor: CalendarActor) =>
+    updateEventFor(owner, target, moved, actor, deps, '"99"').then(
+      () => null,
+      (error: { status: number; details?: { event?: CalendarEventView } }) => error,
+    )
+
+  test('brings the person the event as it is now, and an Agent nothing', async () => {
+    const person = await stale(asPerson)
+    const agent = await stale(bot)
+
+    expect(person?.status).toBe(409)
+    expect(person?.details?.event).toMatchObject({ id: 'series_1', version: VERSION })
+    expect(agent?.status).toBe(409)
+    expect(agent?.details).toBeUndefined()
+    expect(writes).toEqual([])
   })
 })

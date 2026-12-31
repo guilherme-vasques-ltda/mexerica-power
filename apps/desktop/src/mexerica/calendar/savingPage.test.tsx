@@ -54,6 +54,8 @@ const guest = {
 }
 let guests: (typeof guest)[] = []
 let changes: Partial<typeof event> = {}
+let missing = false
+let whole = true
 const shown = () => [{ ...event, attendees: guests, ...changes }]
 const writes: { ref: { version?: string }; input: { start?: string } }[] = []
 let refuse: (code?: string, status?: number) => void = () => {}
@@ -79,9 +81,13 @@ const api: Record<string, unknown> = {
         ],
   }),
   mexericaGoogleCalendarEvents: async () => ({
-    events: shown(),
-    sources: [{ kind: 'google', id: 'a', name: 'Work', status: 'complete' }],
+    events: missing ? [] : shown(),
+    sources: [{ kind: 'google', id: 'a', name: 'Work', status: whole ? 'complete' : 'partial' }],
   }),
+  mexericaGoogleCalendarDeleteEvent: async () => {
+    missing = true
+    whole = false
+  },
   mexericaGoogleCalendarUpdateEvent: (
     _team: string,
     ref: { version?: string },
@@ -383,6 +389,82 @@ test('the changed card does not say the change was lost', async () => {
   )
   assert.ok(!text.includes('not saved'))
   await press(button('Discard'))
+  changes = {}
+  await unmount()
+})
+
+test('the focus follows a refusal, a change and a discard, and is never taken back', async () => {
+  const unmount = await mount('follows')
+  const label = () => focused().getAttribute('aria-label') ?? ''
+
+  await moveToTwo()
+  await settle()
+  assert.match(label(), /14:00.*Saving…/u)
+  await act(async () => refuse())
+  await settle()
+  assert.match(label(), /10:00.*Not saved/u)
+
+  // Discarding from the card leaves the focus on the event.
+  await press(block('Not saved'))
+  await press(button('Discard'))
+  await settle()
+  assert.match(label(), /10:00/u)
+  assert.doesNotMatch(label(), /Not saved/u)
+
+  // Changed elsewhere moves the block to Google's time.
+  await moveToTwo()
+  await settle()
+  changes = { version: 'v3', start: at(8), end: at(9) }
+  await act(async () => refuse('google_calendar_event_changed', 409))
+  await settle()
+  assert.match(label(), /08:00.*Changed/u)
+  saveStore.discard(scope('follows'), ['a', 'c', 'e'].join('\n'))
+  changes = {}
+  await act(async () => void queryClient.invalidateQueries())
+  await settle()
+
+  // Someone who moved on is left where they are.
+  await moveToTwo()
+  await settle()
+  const elsewhere = button('Today')!
+
+  await act(async () => elsewhere.focus())
+  await act(async () => refuse())
+  await settle()
+  assert.equal(focused().textContent, 'Today')
+  saveStore.discard(scope('follows'), ['a', 'c', 'e'].join('\n'))
+  await unmount()
+})
+
+test('a later reading without a refused event takes it off the grid', async () => {
+  const unmount = await mount('vanished')
+
+  await moveToTwo()
+  await act(async () => refuse())
+  await settle()
+  missing = true
+  await act(async () => void queryClient.invalidateQueries())
+  await settle()
+  assert.equal(block(), undefined)
+  missing = false
+  await unmount()
+})
+
+test('deleting an event leaves nothing of its change on the grid', async () => {
+  const unmount = await mount('deleted')
+
+  await moveToTwo()
+  changes = { version: 'v3', start: at(8), end: at(9) }
+  await act(async () => refuse('google_calendar_event_changed', 409))
+  await settle()
+  await press(block('Changed'))
+  await press(button('Delete'))
+  // The confirmation is the last button with this name.
+  await press(buttons().findLast((node) => node.textContent === 'Delete'))
+  await settle()
+  assert.equal(block(), undefined)
+  missing = false
+  whole = true
   changes = {}
   await unmount()
 })

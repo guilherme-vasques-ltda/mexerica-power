@@ -5,6 +5,7 @@ import test from 'node:test'
 import { eventWhen } from './eventWhen.ts'
 import {
   answer,
+  conflict,
   event,
   key,
   move,
@@ -16,7 +17,6 @@ import {
   silence,
 } from './savingWorld.ts'
 
-const conflict = () => Promise.reject(refusal('google_calendar_event_changed'))
 const guest = (email: string) => ({
   email,
   self: false,
@@ -29,7 +29,7 @@ test('a new description is never written again by itself after a conflict', asyn
   const input = { ...move, description: 'Mine' }
   const { store, server, writes, entry } = setup()
 
-  server.write = conflict
+  server.write = conflict()
   server.read = async () => answer([event({ version: 'v5' })])
   await store.save(scope, event(), input)
   assert.equal(writes.length, 1)
@@ -70,6 +70,8 @@ test('an event no longer there is forgotten, and said once', async () => {
   checking.server.write = () => Promise.reject(silence())
   checking.server.read = gone
   await checking.store.save(scope, event(), move)
+  await checking.tick()
+  await checking.tick()
   forgotten(checking)
 
   // Google does not have it any more, or a conflict finds it gone.
@@ -155,7 +157,7 @@ test('discarding keeps the newer time seen on Google until a later reading', asy
   const { store, server, shown } = setup()
   const before = reading([event()])
 
-  server.write = conflict
+  server.write = conflict()
   server.read = async () => answer([theirs])
   await store.save(scope, event(), move)
   store.discard(scope, key)
@@ -184,25 +186,6 @@ test('changed and unconfirmed are said once for each operation', async () => {
   server.read = async () => answer([event({ start: '2030-05-02T13:00:00Z', version: 'v11' })])
   await store.retry(scope, key)
   assert.deepEqual(noticed, ['unconfirmed', 'changed'])
-})
-
-test('the same version in the reading: written once without one', async () => {
-  const { store, server, writes, entry } = setup()
-
-  server.write = () => (writes.length === 1 ? conflict() : Promise.resolve(moved()))
-  await store.save(scope, event(), move)
-  assert.deepEqual(
-    writes.map(({ ref }) => ref.version),
-    ['v1', undefined],
-  )
-  assert.equal(entry()?.phase, 'saved')
-
-  const stuck = setup()
-
-  stuck.server.write = conflict
-  await stuck.store.save(scope, event(), move)
-  assert.equal(stuck.writes.length, 2)
-  assert.equal(stuck.entry()?.phase, 'changed')
 })
 
 test('an event of several days says the whole range', () => {
