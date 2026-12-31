@@ -2067,6 +2067,18 @@ modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
 and the Go standard library). Their license texts ship beside the binary as
 rtc-host-LICENSES.txt.
 
+Mexerica Desktop bundles a modified copy of noVNC 1.7.0
+(https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its
+core library, and the changes Mexerica applies to it, are under the Mozilla
+Public License 2.0 (https://mozilla.org/MPL/2.0/). The source is available at no
+charge: noVNC at https://github.com/novnc/noVNC/tree/v1.7.0, and the changes in
+apps/desktop/patches/@novnc__novnc@1.7.0.patch of
+https://github.com/guilherme-vasques-ltda/mexerica-power, at the tag of the
+release you are running (desktop-v followed by the version). The changes are in
+core/input/keyboard.js and core/rfb.js: when a Mac controls a remote screen,
+Command shortcuts and Option characters arrive as typed. They were adapted from
+Nuphos.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
