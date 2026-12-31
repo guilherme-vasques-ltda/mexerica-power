@@ -15,11 +15,12 @@ import {
   frozen,
   installed,
   signInCode,
+  signalGroup,
   spawn,
   stop,
   until,
 } from './processes.ts'
-import { rollBackend, startRedis } from './replicas.ts'
+import { rollBackend, startProxy, startRedis } from './replicas.ts'
 import {
   agentOnline,
   fixtureBundle,
@@ -29,6 +30,8 @@ import {
 import { startSlackStub } from './slack-stub.ts'
 import { startStorage } from './storage.ts'
 import { startWebhookReceiver } from './webhook-receiver.ts'
+
+import type { ChildProcess } from 'node:child_process'
 
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 const MONGO_IMAGE = 'mongo:8.0.32'
@@ -57,6 +60,12 @@ export type Stack = {
   restartBackend: () => Promise<void>
   /** A rolling deploy: a new replica on its own address is ready, then the old one is sent SIGTERM and drains. Needs `redis`. */
   rollBackend: () => Promise<{ apiUrl: string; log: string; exited: Promise<void> }>
+  /** The server the stack started with. */
+  firstBackend: ChildProcess
+  /** With `proxy`: starts a server from `dir` (else this checkout) on the free port behind the proxy. */
+  startBehindProxy: (dir?: string) => { child: ChildProcess; url: string; log: string }
+  /** With `proxy`: kills the proxy and starts it again after `downMs`. */
+  restartProxy: (downMs: number) => Promise<void>
   /** Freezes the backend, so every request waits, runs `whileFrozen`, then lets it go on. */
   freezeBackend: (whileFrozen: () => Promise<void>) => Promise<void>
   backendEnv: Record<string, string> // The backend's environment, for a replica; needs `redis`.
@@ -134,11 +143,14 @@ export async function startStack(
     boxes?: boolean
     freeBox?: boolean
     redis?: boolean
+    /** Every app and computer reaches the servers through the local proxy. Needs `redis`. */
+    proxy?: boolean
     /** A module the backend loads first, with the environment it reads. */
     backendStub?: { preload: string; env: Record<string, string> }
   } = {},
 ): Promise<Stack> {
-  const [mongoPort, backendPort, storagePort] = await freePorts(3)
+  const [mongoPort, apiPort, storagePort, ...slots] = await freePorts(6)
+  const backendPort = options.proxy ? slots[0] : apiPort
   const mongoUri = startMongo(mongoPort)
   const fakes = {
     ...(options.redis ? await startRedis() : {}),
@@ -151,7 +163,8 @@ export async function startStack(
   }
 
   await until('MongoDB to become primary', async () => initiateReplicaSet(mongoUri))
-  const apiUrl = `http://127.0.0.1:${String(backendPort)}`
+  const apiUrl = `http://127.0.0.1:${String(apiPort)}`
+  const proxy = options.proxy ? await startProxy(apiPort, slots) : undefined
   const acpLog = join(artifacts, 'acp.jsonl')
   const holdOpening = join(artifacts, 'hold-opening')
   const standIn = join(artifacts, 'stand-in')
@@ -167,9 +180,14 @@ export async function startStack(
   const preload =
     options.backendStub?.preload ?? resolve(import.meta.dirname, 'cli-release-stub.ts')
   const backendCommand = ['bun', 'run', '--preload', discordGatewayPreload, '--preload', preload]
-  const startBackend = (name = 'backend', port = backendPort, url = apiUrl) =>
+  const startBackend = (
+    name = 'backend',
+    port = backendPort,
+    url = apiUrl,
+    cwd = process.env.E2E_FIRST_BACKEND ?? BACKEND_DIR,
+  ) =>
     spawn(name, [...backendCommand, 'src/index.ts'], {
-      cwd: BACKEND_DIR,
+      cwd,
       env: {
         ...backendEnv(port, url, mongoUri),
         ...(options.boxes
@@ -185,6 +203,7 @@ export async function startStack(
   const backendReady = () =>
     until('the backend to be ready', async () => (await fetch(`${apiUrl}/health/ready`)).ok)
   const backends = [startBackend()]
+  const inSlot = new Map([[slots[0], backends[0]]])
 
   await backendReady()
   await assertLoopbackOnly(backendPort)
@@ -246,6 +265,29 @@ export async function startStack(
       await backendReady()
     },
     rollBackend: async () => rollBackend(backends, startBackend),
+    firstBackend: backends[0],
+    startBehindProxy: (dir = BACKEND_DIR) => {
+      const port = slots.find((slot) => {
+        const child = inSlot.get(slot)
+
+        return !child || child.exitCode !== null || child.signalCode !== null
+      })
+
+      if (!proxy || !port) throw new Error('No free port behind the proxy')
+      const name = `backend-${String(backends.length + 1)}`
+      const child = startBackend(name, port, apiUrl, dir)
+
+      backends.push(child)
+      inSlot.set(port, child)
+
+      return { child, url: `http://127.0.0.1:${String(port)}`, log: logPath(name) }
+    },
+    restartProxy: async (downMs) => {
+      if (!proxy) throw new Error('This stack has no proxy')
+      signalGroup(proxy.child, 'SIGKILL')
+      await new Promise((resolve) => setTimeout(resolve, downMs))
+      proxy.child = proxy.start()
+    },
     freezeBackend: (whileFrozen) => frozen(backends.at(-1)!, whileFrozen),
     backendEnv: { ...backendEnv(backendPort, apiUrl, mongoUri), ...fakes },
     cloudflareState: () => cloudflarePending(mongoUri)._id ?? '',
