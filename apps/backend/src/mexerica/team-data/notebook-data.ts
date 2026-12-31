@@ -17,6 +17,10 @@ export const NOTEBOOK_DATA: TeamDataEntry[] = [
     // note loses the editor mark, never the other member's note.
     eraseAccount: async (userId) => {
       await entries().deleteMany({ authorId: userId })
+      // A kept answer someone else rewrote keeps saying so, without naming who left.
+      const answers = { editorId: userId, target: /^answer:/u }
+
+      await entries().updateMany(answers, { $set: { editorId: '' } })
       await entries().updateMany({ editorId: userId }, { $unset: { editorId: '' } })
     },
   },

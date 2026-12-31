@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { ACTIONS } from './action-asks.fixture'
 import { onlyYesOrNo, sensitiveTexts } from './sensitive'
 
 /** One question that must always be the person's, per app language. */
@@ -165,7 +166,34 @@ describe('the stricter check for kept answers', () => {
     expect(onlyYesOrNo(options)).toBe(false)
   })
 
+  test.each([
+    'Go for it with them today?',
+    'Move ahead with the plan?',
+    'Toco para frente com o cliente?',
+    'Which branch do I push to?',
+    'Run it on the real data?',
+    'Overwrite the file?',
+    'Restart the server?',
+    'Install the package?',
+    'Aplico a mudanca?',
+    'Who should see it?',
+    'Reply to Maria as draft or final?',
+  ])('refuses an action asked as a preference: %s', (question) => {
+    expect(sensitiveTexts([question])).toBe(true)
+  })
+
+  test.each(Object.entries(ACTIONS))(
+    'refuses going ahead, changing a machine, showing and replying in %s',
+    (_language, asks) => {
+      expect(asks.filter((ask) => !sensitiveTexts([ask]))).toEqual([])
+    },
+  )
+
+  test('covers those actions in the 21 app languages', () => {
+    expect(Object.keys(ACTIONS)).toHaveLength(21)
+  })
+
   test('a request that avoids every listed word gets through: the list is not proof', () => {
-    expect(sensitiveTexts(['Go for it with them today?'])).toBe(false)
+    expect(sensitiveTexts(['Shall we make it happen for them today?'])).toBe(false)
   })
 })

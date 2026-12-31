@@ -6,13 +6,13 @@ import { MongoServerError } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { plainAnswer, suggestionKey } from '@/mexerica/berga/answer-suggestions'
+import { plainAnswer } from '@/mexerica/berga/answer-suggestions'
 import { lockMemoryPreferences, preferences } from '@/mexerica/memory-control/settings'
 import { indexes } from '@/mexerica/notebooks/store'
 
 import { accessTo } from './access'
 import { agentOf, withRoot } from './agent'
-import { answerHash, placeOf, savedAnswers, sensitiveAnswer, targetOf } from './store'
+import { answerHash, keptKey, placeOf, savedAnswers, sensitiveAnswer, targetOf } from './store'
 import { viewsFor } from './view'
 
 import type { Person } from './access'
@@ -110,14 +110,15 @@ export async function answered(person: Person, requestId: string) {
     askedAt: closed.stated.at,
     status: 'open',
   } as InputRequest
-  const key = suggestionKey(request)
+  const key = keptKey(request)
   const said = {
     question: closed.question,
+    ...(card.body ? { body: card.body } : {}),
     options: card.options ?? [],
     answer: { ...(choices ? { choices } : { text }) },
   }
 
-  if (!key || sensitiveAnswer(said, card.body)) throw refused()
+  if (!key || sensitiveAnswer(said)) throw refused()
 
   return { conversation, family, key, multiSelect: card.multiSelect === true, ...said }
 }
@@ -147,7 +148,7 @@ export async function keepAnswer(person: Person, requestId: string, where: Where
       source,
       authorId: person.userId,
       hashes: [answerHash(target, key)],
-      suggestionKey: key,
+      keptKey: key,
       ...said,
       version: 1,
       createdAt: now,
@@ -211,6 +212,8 @@ function changedAnswer(row: SavedAnswer, answer: Answer): Answer {
   return said
 }
 
+const words = ({ choices, text }: Answer) => JSON.stringify([choices ?? [], text ?? ''])
+
 export async function changeAnswer(
   person: Person,
   id: string,
@@ -229,13 +232,14 @@ export async function changeAnswer(
     await mayWrite(person, place)
     const target = targetOf(person.teamId, place)
     const { projectId: _project, conversationObjectId: _agent, ...rest } = before
+    const answer = change.answer ? changedAnswer(before, change.answer) : before.answer
     const after: SavedAnswer = {
       ...rest,
       ...place,
       target,
-      hashes: [answerHash(target, before.suggestionKey)],
-      answer: change.answer ? changedAnswer(before, change.answer) : before.answer,
-      editorId: person.userId,
+      hashes: [answerHash(target, before.keptKey)],
+      answer,
+      ...(words(answer) === words(before.answer) ? {} : { editorId: person.userId }),
       version: before.version + 1,
       updatedAt: new Date(),
     }

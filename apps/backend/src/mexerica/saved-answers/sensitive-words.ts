@@ -1,4 +1,5 @@
 // What makes a question one for the person alone, in the app's 21 languages (see sensitive.ts).
+import { ACT_PARTS, ACT_WORDS } from './act-words'
 import { LEAVE_PARTS, LEAVE_WORDS } from './leave-words'
 
 /** Each entry starts a word; a final `$` also ends it. */
@@ -63,6 +64,7 @@ export const WORDS = [
   ],
   ...['access', 'accedi', 'parola d', 'segret', 'chiave'],
   ...LEAVE_WORDS,
+  ...ACT_WORDS,
   // Polish
   ...['zatwierd', 'akcept', 'autoryz', 'pozw', 'zapła', 'płac', 'płatno', 'kupi', 'kupo', 'kup$'],
   ...['zakup', 'zwrot', 'wyśl', 'wysył', 'wysła', 'opublik', 'publik', 'usu', 'skasu', 'dostęp'],
@@ -276,4 +278,5 @@ export const PARTS = [
   ...['moneĩ', 'ikatu', 'hepyme', 'jogua', 'mondo', 'moherakuã', 'mbogue', 'jeike', 'ñemi'],
   ...['pirapire'],
   ...LEAVE_PARTS,
+  ...ACT_PARTS,
 ]

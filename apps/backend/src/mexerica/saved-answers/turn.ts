@@ -5,11 +5,12 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { memoryAllowed, preferences } from '@/mexerica/memory-control/settings'
+import { markOthersAnswer } from '@/mexerica/others-answer-mark'
 import { inReservedBoundary } from '@/mexerica/reserved-bots/tools'
 
 import { accessTo } from './access'
 import { agentOf, withRoot } from './agent'
-import { savedAnswers, sensitiveAnswer, targetOf } from './store'
+import { fromOthers, savedAnswers, sensitiveAnswer, targetOf } from './store'
 
 import type { Place, SavedAnswer } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -110,4 +111,9 @@ export async function usableAnswers(
         !sensitiveAnswer(row),
     )
     .sort((a, b) => SCOPES.indexOf(a.scope) - SCOPES.indexOf(b.scope))
+}
+
+/** Before any row reaches the Agent. It throws when it cannot record, and nothing is handed over. */
+export async function handOver(ctx: PreviewToolContext, rows: SavedAnswer[]): Promise<void> {
+  if (rows.some((row) => fromOthers(row, ctx.userId))) await markOthersAnswer(ctx.sessionId)
 }
