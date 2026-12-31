@@ -22,7 +22,7 @@ import { CatalogStatus } from './CatalogStatus'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
-import { projectGroupsFilter, projectPlaceOf } from './home/address'
+import { ownsProjectBot, projectGroupsFilter, projectPlaceOf } from './home/address'
 import { ProjectHome } from './home/ProjectHome'
 import { useWorkListMemory } from './home/work-list-memory'
 import { groupTasks, sinceLabel } from './model'
@@ -202,8 +202,7 @@ function ProjectsArea({
   const group = groupKey ? views.find((view) => (view.id ?? 'loose') === groupKey) : undefined
 
   // Only a private project opens on its Bot, for who made it; every other one keeps the groups page.
-  const ownsBot =
-    hasBot && Boolean(userId) && project.visibility === 'private' && project.createdBy === userId
+  const ownsBot = ownsProjectBot(project, userId, hasBot)
   const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
   const captain = talkTo && (
     <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>

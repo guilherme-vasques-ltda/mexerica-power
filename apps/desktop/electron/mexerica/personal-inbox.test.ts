@@ -58,3 +58,20 @@ test('only the sign-in this app started is finished, once', async () => {
   })
   assert.equal(sent.length, 1)
 })
+
+test('following a thread goes to its own route', async () => {
+  answer = async () => ({ ok: true })
+  sent.length = 0
+  await inbox.personalInboxChannels['mexerica:personalInboxFollow'](
+    null,
+    'team',
+    'a1',
+    'a1:C1:1.2',
+    true,
+  )
+  assert.deepEqual(sent[0]!.slice(0, 3), [
+    'PUT',
+    '/teams/team/personal-inbox/accounts/a1/follow',
+    { key: 'a1:C1:1.2', following: true },
+  ])
+})

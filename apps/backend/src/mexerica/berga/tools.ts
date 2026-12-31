@@ -208,9 +208,10 @@ export function leaderTools() {
     manual(),
     tool(
       'berga_delegate',
-      'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',
+      'Start one durable request per user turn. Group up to six independent or dependent steps and name the whole request in title. Use only owned bots. The combined result returns here in the background. Never infer approval.',
       request(),
-      ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
+      ({ actor, turnKey }, { title, steps }) =>
+        berga().dispatchBerga(actor, turnKey, steps, undefined, { title }),
     ),
     ...(config.mexericaBergaRequiredMethod
       ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]

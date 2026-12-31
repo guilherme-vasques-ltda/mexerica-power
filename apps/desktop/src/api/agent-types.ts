@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
@@ -12,7 +13,6 @@ import type {
 } from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
-import type { AgentProvider } from '../types/runtime.ts'
 
 export type {
   AgentMessageMention,
@@ -69,7 +69,16 @@ export type ConversationMoveCheck = {
   /** Mexerica (MEP-1353): absent on old servers and for conversations with a project. */
   files?: ConversationMoveFilesCheck
   filesDestination?: 'ok' | 'unsupported'
+  /** Mexerica (MEP-2769): the server can leave the response running and undo a move. */
+  waitsForTurn?: true
+  /** What the project folder has not sent to GitHub and would stay behind. */
+  unsent?:
+    | { state: 'clean' }
+    | { state: 'changed'; files: number; commits: number; noRemote: boolean }
+    | { state: 'unknown' }
 }
+
+export type ConversationMoveOptions = { whenIdle?: true; undo?: true }
 
 /** A participant replies while they may use the computer the session runs on; else they read. */
 export type ConversationAccess = 'owner' | 'reply' | 'view'
@@ -145,6 +154,8 @@ export type AgentConversation = AgentDecisionCardState & {
     summary: string
     updatedAt: string
   }
+  /** Mexerica (MEP-2700): who ran the work; absent from an older server. */
+  workExecution?: import('../mexerica/work-executor/types').WorkExecution
   /** The last structured report the agent filed on this conversation; `ready` awaits review. */
   taskReport?: { status: 'waiting' | 'ready' | 'blocked' | 'failed' | 'done'; at: string }
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder

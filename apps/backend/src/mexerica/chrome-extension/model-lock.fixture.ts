@@ -1,6 +1,6 @@
 // A runtime over a real WebSocket that says which model its session is on, and keeps what it is sent.
 export const FREE = 'opencode/big-pickle'
-export const PAID = 'opencode/claude-opus-5-6'
+export const PAID = 'anthropic/claude-opus-5-6'
 
 type Frame = { id?: number; method?: string; params?: { prompt?: unknown; restore?: unknown } }
 
