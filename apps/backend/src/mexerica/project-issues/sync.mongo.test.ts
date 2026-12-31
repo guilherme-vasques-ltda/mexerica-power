@@ -150,6 +150,30 @@ describe('facts', () => {
     expect(s.made()!.stateId).toBe('st-doing')
   })
 
+  test('only what the updates wrote is marked as the Agent’s', async () => {
+    const { base } = await started({
+      taskReport: { id: 'r', status: 'done', summary: 'secret', at: new Date() },
+    })
+
+    await s.sweep()
+    await s.tick()
+    const issueId = s.made()!.id
+    const byHand = { issueId, body: 'by hand', reactions: [] }
+
+    h.linear().comments.set('person', { ...byHand, id: 'person', userId: 'user-bia' })
+    h.linear().comments.set('linear', { ...byHand, id: 'linear', userId: '' })
+    const read = await h.as({ userId: ana })('GET', `${base}/${issueId}`)
+    const seen = read.body.comments.nodes as { body: string; agent: boolean; user: unknown }[]
+
+    expect(seen.map((each) => [each.body, each.agent])).toEqual([
+      ['The task finished without a pull request. This issue stays open.', true],
+      ['by hand', false],
+      ['by hand', false],
+    ])
+    expect(seen[2]!.user).toBeNull()
+    expect(read.body.agentCreated).toBe(true)
+  })
+
   test('a finished issue is never moved, and a move made by hand is not fought', async () => {
     const [, finished] = h.linear().issues
     const { sessionId } = await started()

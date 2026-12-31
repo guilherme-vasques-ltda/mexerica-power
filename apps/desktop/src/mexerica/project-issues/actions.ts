@@ -12,6 +12,7 @@ import { issueKeys } from './queries'
 import type {
   Issue,
   IssueChanges,
+  IssueDetail,
   IssueDraft,
   IssuePage,
 } from '../../../shared/mexerica/project-issues/model'
@@ -22,6 +23,14 @@ import type { InfiniteData } from '@tanstack/react-query'
 export const offlineFallback = () => t('Check your connection and try again.')
 
 function replaceEverywhere(at: Where, issue: Issue) {
+  queryClient.setQueriesData<InfiniteData<IssueDetail>>(
+    { queryKey: [...issueKeys.details(at), issue.id] },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({ ...page, issue: { ...page.issue, ...issue } })),
+      },
+  )
   const swap = (page: IssuePage) => ({
     ...page,
     issues: page.issues.map((each) => (each.id === issue.id ? issue : each)),
@@ -38,6 +47,7 @@ export function refreshIssues(at: Where) {
   void queryClient.invalidateQueries({ queryKey: issueKeys.lists(at) })
   void queryClient.invalidateQueries({ queryKey: issueKeys.children(at) })
   void queryClient.invalidateQueries({ queryKey: issueKeys.tasks(at) })
+  void queryClient.invalidateQueries({ queryKey: issueKeys.details(at) })
 }
 
 type Change = { issue: Issue; changes: IssueChanges; shown: Partial<Issue> }
@@ -82,7 +92,16 @@ export function useUpdateIssue(at: Where) {
     queryClient,
   )
 
-  return { update: (change: Change) => mutation.mutate(change), saving }
+  return {
+    update: (change: Change) => mutation.mutate(change),
+    /** Resolves to whether Linear kept it, for what must not be lost when it did not. */
+    save: (change: Change) =>
+      mutation.mutateAsync(change).then(
+        () => true,
+        () => false,
+      ),
+    saving,
+  }
 }
 
 export function useCreateIssue(at: Where) {

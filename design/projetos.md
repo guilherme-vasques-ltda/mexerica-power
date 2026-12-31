@@ -138,3 +138,15 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - **Sem acesso**, sem ligação ou Linear fora: aviso no meio, sem nenhum nome do Linear.
 - **Atalhos**: C criar, J e K andar, Enter abrir, S estado, P prioridade, A responsável, I pegar para mim, L rótulo, B lista ou quadro, F filtrar, / pesquisar, ? ajuda. Calam enquanto se digita ou há lista ou janela aberta.
 - **Prévia**: `apps/desktop/test-fixtures/projects/issues.html?screen=…` (os nomes estão no topo de `issues.tsx`), com dados inventados.
+
+### A página de uma issue
+
+Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
+
+- **Cabeçalho**: voltar, caminho das issues mãe, como está o Linear, "n de m" com anterior e próxima (da lista de onde veio, ou das irmãs) e abrir no Linear.
+- **Título e descrição** editados no lugar, salvos ao sair; Esc cancela. Se mudou no Linear enquanto a pessoa digitava, as duas versões aparecem e ela escolhe.
+- **Agora**: os Trabalhos, com Agente, estado e pull request; sem nenhum, **Iniciar Trabalho**.
+- **Subissues**: quantas prontas e a barra; abrem em níveis; criar (várias linhas criam várias), ligar existente, mover (arrasto, menu ou Alt+setas) e soltar.
+- **Atividade**: comentários, mudanças, pull requests e resultados numa linha só; o que o Agente escreveu leva a etiqueta **Agente**. Mudanças seguidas da mesma pessoa viram uma.
+- **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
+- **Propriedades** ao lado.

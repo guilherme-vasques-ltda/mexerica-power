@@ -2,6 +2,24 @@
 import type { IssueChanges, IssueDraft, IssueScope, IssueSync, ListFilter } from './model.ts'
 
 type At = { projectId: string }
+type On = { issueId: string }
+type OnComment = On & { commentId: string }
+
+/** What only the page of one issue asks. */
+export type IssuePageOperation =
+  | (On & { kind: 'projectIssue'; commentsAfter?: string; historyAfter?: string })
+  | (On & { kind: 'projectIssueComment'; id: string; body: string; parentId?: string })
+  | (OnComment & { kind: 'projectIssueCommentEdit'; body: string })
+  | (OnComment & { kind: 'projectIssueReact'; id: string; emoji: string })
+  | (OnComment & { kind: 'projectIssueUnreact'; reactionId: string })
+  | (On & {
+      kind: 'projectIssueStart'
+      id: string
+      botId: string
+      request: string
+      locale?: string
+    })
+  | { kind: 'projectIssueBots' }
 
 export type IssuesOperation = At &
   (
@@ -29,6 +47,7 @@ export type IssuesOperation = At &
     | { kind: 'projectIssueTasks' }
     | { kind: 'projectIssueChoose'; sessionId: string; issueId: string | null }
     | { kind: 'projectIssueRetry'; sessionId: string }
+    | IssuePageOperation
   )
 
 export const isIssuesOperation = (
@@ -67,6 +86,10 @@ export function issuesRequest(
   const team = encodeURIComponent(checked(teamId, SEGMENT))
   const base = `/teams/${team}/mexerica-projects/${uuid(op.projectId)}/issues`
   const task = (sessionId: string) => `${base}/tasks/${encodeURIComponent(sessionId)}`
+
+  const issue = (id: string) => `${base}/${uuid(id)}`
+  const comment = (on: { issueId: string; commentId: string }) =>
+    `${issue(on.issueId)}/comments/${uuid(on.commentId)}`
 
   switch (op.kind) {
     case 'projectIssueLink':
@@ -125,5 +148,43 @@ export function issuesRequest(
       }
     case 'projectIssueRetry':
       return { method: 'POST', path: `${task(checked(op.sessionId, SEGMENT))}/retry` }
+    case 'projectIssue': {
+      const { commentsAfter, historyAfter } = op
+
+      return {
+        method: 'GET',
+        path: `${issue(op.issueId)}${query({ commentsAfter, historyAfter })}`,
+      }
+    }
+    case 'projectIssueComment': {
+      const { id, body, parentId } = op
+
+      return {
+        method: 'POST',
+        path: `${issue(op.issueId)}/comments`,
+        body: { id, body, ...(parentId ? { parentId: uuid(parentId) } : {}) },
+      }
+    }
+    case 'projectIssueCommentEdit':
+      return { method: 'PATCH', path: comment(op), body: { body: op.body } }
+    case 'projectIssueReact':
+      return {
+        method: 'POST',
+        path: `${comment(op)}/reactions`,
+        body: { id: op.id, emoji: op.emoji },
+      }
+    case 'projectIssueUnreact':
+      return { method: 'DELETE', path: `${comment(op)}/reactions/${uuid(op.reactionId)}` }
+    case 'projectIssueStart': {
+      const { id, botId, request, locale } = op
+
+      return {
+        method: 'POST',
+        path: `${issue(op.issueId)}/start`,
+        body: { id, botId, request, ...(locale ? { locale } : {}) },
+      }
+    }
+    case 'projectIssueBots':
+      return { method: 'GET', path: `${base}/bots` }
   }
 }

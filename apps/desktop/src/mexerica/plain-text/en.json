@@ -1570,5 +1570,11 @@
   "Create an issue for each new Task": "Create an issue for each new Job",
   "When a Task starts without an issue. When off, you choose one.": "When a Job starts without an issue. When off, you choose one.",
   "Use my account for my Tasks": "Use my account for my Jobs",
-  "The issue shows your name, the Task title and the PR address. Each person chooses their own.": "The issue shows your name, the Job title and the PR address. Each person chooses their own."
+  "The issue shows your name, the Task title and the PR address. Each person chooses their own.": "The issue shows your name, the Job title and the PR address. Each person chooses their own.",
+  "Start a Task on {id}": "Start a Job on {id}",
+  "Start Task": "Start Job",
+  "Open the Task {title}": "Open the Job {title}",
+  "Tasks on this issue": "Jobs on this issue",
+  "There is already a Task on this issue": "There is already a Job on this issue",
+  "Could not start the Task": "Could not start the Job"
 }

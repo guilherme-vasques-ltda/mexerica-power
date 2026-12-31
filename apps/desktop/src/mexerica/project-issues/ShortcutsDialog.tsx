@@ -14,6 +14,9 @@ const shortcuts = (): [string, string[]][] => [
   [t('List or board'), ['b']],
   [t('Filter'), ['f']],
   [t('Search'), ['/']],
+  [t('Back'), ['esc']],
+  [t('Move a sub-issue'), ['alt+up', 'alt+down']],
+  [t('Send the comment'), ['mod+enter']],
 ]
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {

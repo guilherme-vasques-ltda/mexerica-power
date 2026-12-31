@@ -12,6 +12,7 @@ import {
   TASKS,
   TEAMS,
 } from './issues-data'
+import { descriptions, pageAnswer } from './issues-page-server'
 
 let issues = [...ISSUES]
 let tasks = [...TASKS]
@@ -40,7 +41,7 @@ function linkState(screen: string): LinkState {
     linked: true,
     access: 'ok',
     canEdit: true,
-    canWrite: screen !== 'readonly',
+    canWrite: screen !== 'readonly' && screen !== 'issuereadonly',
     consent: consent ?? (screen === 'consent' ? 'unset' : 'yes'),
     link: {
       kind,
@@ -86,6 +87,9 @@ function applied(issue: Issue, changes: Record<string, unknown>): Issue {
 
   return {
     ...issue,
+    ...(changes.title !== undefined && { title: changes.title as string }),
+    ...(changes.dueDate !== undefined && { dueDate: changes.dueDate as string | null }),
+    ...(changes.parentId !== undefined && { parentId: changes.parentId as string | null }),
     ...(changes.priority !== undefined && { priority: changes.priority as number }),
     ...(changes.stateId !== undefined && {
       state: team.states.find((state) => state.id === changes.stateId)!,
@@ -103,6 +107,14 @@ const later = <T>(value: T) => new Promise<T>((resolve) => setTimeout(() => reso
 
 export async function answer(screen: string, op: IssuesOperation | { kind: 'capabilities' }) {
   switch (op.kind) {
+    case 'projectIssue':
+    case 'projectIssueComment':
+    case 'projectIssueCommentEdit':
+    case 'projectIssueReact':
+    case 'projectIssueUnreact':
+    case 'projectIssueStart':
+    case 'projectIssueBots':
+      return pageAnswer(screen, op, issues)
     case 'capabilities':
       return ok({ projects: 1, ...(screen !== 'noserver' && { projectIssues: 1 }) })
     case 'projectIssueLink':
@@ -156,6 +168,7 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
       const changed = applied(issue, op.changes)
 
       issues = issues.map((each) => (each.id === changed.id ? changed : each))
+      if (op.changes.description !== undefined) descriptions.set(changed.id, op.changes.description)
 
       return later(ok({ issue: changed }))
     }

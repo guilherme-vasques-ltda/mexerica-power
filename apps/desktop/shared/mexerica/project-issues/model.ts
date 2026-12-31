@@ -10,7 +10,13 @@ export type IssueState = {
   color: string
   position: number
 }
-export type Person = { id: string; name: string; avatarUrl: string | null }
+export type Person = {
+  id: string
+  name: string
+  avatarUrl: string | null
+  /** The profile address Linear reads as a mention; only the team's members carry it. */
+  url?: string
+}
 export type Label = { id: string; name: string; color: string }
 export type Cycle = {
   id: string
@@ -31,6 +37,8 @@ export type Issue = {
   priority: number
   dueDate: string | null
   updatedAt: string
+  createdAt?: string
+  subIssueSortOrder?: number | null
   state: IssueState
   assignee: Person | null
   labels: Label[]
@@ -100,7 +108,9 @@ export type IssueTask = {
   own?: boolean
   status: 'open' | 'waiting' | 'ready' | 'blocked' | 'failed' | 'done'
   bot: Named | null
-  pulls: { key: string; title: string; url: string; state: string }[]
+  pulls: { key: string; title: string; url: string; state: string; linkedAt?: string }[]
+  /** What the Task reported when it finished. */
+  report?: { summary: string; at: string }
   issueId: string | null
   sync: TaskSync
   errorCode?: string
@@ -129,9 +139,15 @@ export type IssueDraft = {
   labelIds?: string[]
   cycleId?: string
   projectId?: string
+  parentId?: string
 }
 
 export type IssueChanges = {
+  title?: string
+  description?: string
+  dueDate?: string | null
+  parentId?: string | null
+  subIssueSortOrder?: number
   stateId?: string
   assigneeId?: string | null
   priority?: number
@@ -139,3 +155,60 @@ export type IssueChanges = {
   cycleId?: string | null
   projectId?: string | null
 }
+
+/** Another issue named by this one: a parent, a sub-issue or a related one. */
+export type IssueRef = {
+  id: string
+  identifier: string
+  title: string
+  url: string
+  state: IssueState
+  team: Team
+}
+export type Reaction = { id: string; emoji: string; user: Named | null }
+export type Comment = {
+  id: string
+  body: string
+  url: string
+  createdAt: string
+  updatedAt: string
+  parent: { id: string } | null
+  /** Null for what Linear or an integration wrote. */
+  user: Person | null
+  reactions: Reaction[]
+  /** Written by the automatic updates; older servers leave it out. */
+  agent?: boolean
+}
+export type HistoryEntry = {
+  id: string
+  createdAt: string
+  updatedDescription?: boolean | null
+  actor: Person | null
+  fromState: Omit<IssueState, 'position'> | null
+  toState: Omit<IssueState, 'position'> | null
+  fromAssignee: Person | null
+  toAssignee: Person | null
+  fromPriority: number | null
+  toPriority: number | null
+  fromTitle: string | null
+  toTitle: string | null
+  fromDueDate: string | null
+  toDueDate: string | null
+  fromEstimate: number | null
+  toEstimate: number | null
+  fromCycle: Cycle | null
+  toCycle: Cycle | null
+  fromProject: Named | null
+  toProject: Named | null
+  addedLabels: Label[] | null
+  removedLabels: Label[] | null
+}
+export type Paged<T> = { nodes: T[]; nextCursor: string | null }
+export type IssueDetail = {
+  issue: Issue & { description: string | null; creator?: Person | null }
+  agentCreated?: boolean
+  ancestors: IssueRef[]
+  comments: Paged<Comment>
+  history: Paged<HistoryEntry>
+}
+export type StartedTask = { sessionId: string; existing: boolean }

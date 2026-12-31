@@ -209,8 +209,26 @@ export const TASKS: IssueTask[] = [
   task('t58', 'Corrigir o frete com dois endereços', 58, 'ready'),
   task('t57', 'Avisar quando um produto volta ao estoque', 57, 'open'),
   task('t55', 'Banner da coleção de verão', 55, 'open', BOTS[1]),
-  task('t30', 'Preparar a reabertura', 30, 'open'),
+  {
+    ...task('t30', 'Preparar a reabertura', 30, 'open'),
+    pulls: [
+      {
+        key: 'example/shop#41',
+        title: 'Fotos novas na página inicial',
+        url: 'https://github.com/example/shop/pull/41',
+        state: 'open',
+        linkedAt: '2026-12-31T08:40:00.000Z',
+      },
+    ],
+  },
   task('t56', 'Corrigir o preço repetido', 56, 'done'),
+  {
+    ...task('t31', 'Trocar as fotos da página inicial', 30, 'done', BOTS[1]),
+    report: {
+      summary: 'As fotos novas estão na página inicial, em três tamanhos.',
+      at: '2026-12-30T18:00:00.000Z',
+    },
+  },
 ]
 
 export const RUNNING = ['t57', 't55', 't30']

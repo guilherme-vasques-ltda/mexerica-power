@@ -90,6 +90,7 @@ export const ISSUE_DETAIL_QUERY = `
     issue(id: $id) {
       ${issueFields(ALONE)}
       description
+      creator { ${PERSON} }
       above: parent { ${ancestors(5)} }
       children(first: 50, filter: $children) { nodes { ${REF} } }
       relations(first: 50) { nodes { id type relatedIssue { ${REF} } } }
@@ -149,7 +150,7 @@ export const TEAM_META_QUERY = `
       ${TEAM}
       states(first: 100) { nodes { ${STATE} } }
       labels(first: 100) { nodes { ${LABEL} } }
-      members(first: 100) { nodes { ${PERSON} } }
+      members(first: 100) { nodes { ${PERSON} url } }
       cycles(first: 50) { nodes { ${CYCLE} completedAt } }
     }
   }

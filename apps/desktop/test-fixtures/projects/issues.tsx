@@ -1,6 +1,7 @@
 // The Issues screen with fictional data: no account, no service, nothing is sent.
 // ?screen= list, board, unlinked, noaccount, reconnect, unavailable, off, consent, readonly,
 // fail, choose, empty, loading, error, offline, noserver, refuse, link, settings, create, keys
+// The page of one issue: the names are at the top of issues-page-server.ts.
 // &theme=light|dark &lang=pt-BR
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -8,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 
 import type { IssuesOperation } from '../../shared/mexerica/project-issues/request'
 
+import { PAGES } from './issues-page-server'
 import { answer } from './issues-server'
 import { BOTS, PROJECT_ID, RUNNING, TEAM } from './issues-data'
 
@@ -45,7 +47,7 @@ await import('../../src/mexerica/theme/classic.css')
 publishRuntimeStates(RUNNING.map((sessionId) => [sessionId, { state: 'active' }]))
 
 export function Demo() {
-  const [issueId, setIssueId] = useState<string | null>(null)
+  const [issueId, setIssueId] = useState<string | null>(PAGES[screen] ?? null)
 
   return (
     <main
@@ -60,6 +62,7 @@ export function Demo() {
         onIssueChange={setIssueId}
         onBack={() => toast.success('Voltaria ao projeto.')}
         onConnectLinear={() => toast.success('Abriria a página do Linear.')}
+        onOpenTask={() => toast.success('Abriria a conversa do Trabalho.')}
       />
     </main>
   )

@@ -29,6 +29,8 @@ export type ProjectIssuesProps = {
   onBack?: () => void
   /** Opens where a person connects their Linear account. */
   onConnectLinear?: () => void
+  /** Opens the conversation of a Task. */
+  onOpenTask?: (sessionId: string) => void
 }
 
 export function ProjectIssues(props: ProjectIssuesProps) {

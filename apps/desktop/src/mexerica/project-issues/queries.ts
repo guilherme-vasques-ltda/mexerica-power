@@ -24,13 +24,14 @@ export const issueKeys = {
   list: (at: Where, filter: ListFilter) => [...issueKeys.lists(at), filter] as const,
   children: (at: Where) => [...issueKeys.all(at), 'children'] as const,
   tasks: (at: Where) => [...issueKeys.all(at), 'tasks'] as const,
+  details: (at: Where) => [...issueKeys.all(at), 'detail'] as const,
 }
 
 /** Every 30 s, and only while the person is looking. */
 const whileLooking = () =>
   document.visibilityState === 'visible' && document.hasFocus() ? 30_000 : false
 
-const live = { refetchInterval: whileLooking, refetchOnWindowFocus: 'always' as const }
+export const live = { refetchInterval: whileLooking, refetchOnWindowFocus: 'always' as const }
 
 export const linkQuery = (at: Where) =>
   queryOptions({

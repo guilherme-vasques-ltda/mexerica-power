@@ -7,26 +7,25 @@ import { useIssueChange, useUpdateIssue } from './actions'
 import { Banners } from './Banners'
 import { displayChoices } from './choices'
 import { BoardContext } from './context'
-import { CreateDialog } from './CreateDialog'
 import { Header, HeaderActions } from './Header'
-import { LinkDialog } from './LinkDialog'
 import { groupIssues } from './model'
-import { Picker } from './Picker'
+import { IssueScreen } from './page/IssueScreen'
+import { useTrail } from './page/useTrail'
 import { Results } from './Results'
-import { SettingsDialog } from './SettingsDialog'
-import { ShortcutsDialog } from './ShortcutsDialog'
 import { Toolbar } from './Toolbar'
 import { useFreshness } from './useFreshness'
 import { useIssueData, useOnline } from './useIssueData'
 import { usePickers } from './usePickers'
 import { useShortcuts } from './useShortcuts'
+import { WorkspaceDialogs } from './WorkspaceDialogs'
 
 import type { LinkState } from '../../../shared/mexerica/project-issues/model'
-import type { ProjectIssuesProps } from './ProjectIssues'
 import type { Board } from './context'
 import type { CreateStart } from './CreateDialog'
 import type { Choices, GroupBy, View } from './model'
+import type { ProjectIssuesProps } from './ProjectIssues'
 import type { Where } from './queries'
+import type { WorkspaceDialog } from './WorkspaceDialogs'
 
 const START: Choices = { tab: 'all', chips: [], q: '', showDone: true }
 
@@ -59,9 +58,10 @@ export function Workspace({
   const [groupBy, setGroupBy] = useState<GroupBy>('state')
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
-  const [dialog, setDialog] = useState<'settings' | 'link' | 'keys' | { create: CreateStart }>()
+  const [dialog, setDialog] = useState<WorkspaceDialog>()
   const root = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const trail = useTrail(root, props.issueId, props.onIssueChange)
   const online = useOnline()
   const data = useIssueData(at, choices)
   const { update, saving } = useUpdateIssue(at)
@@ -136,7 +136,7 @@ export function Workspace({
     expanded,
     current: props.issueId,
     toggle: (key) => setExpanded((now) => toggled(now, key)),
-    open: props.onIssueChange,
+    open: trail.enter,
     pick: pickers.property,
     retry: (sessionId) => retry([sessionId]),
   }
@@ -148,118 +148,96 @@ export function Workspace({
 
   return (
     <BoardContext.Provider value={board}>
-      <div ref={root} className="flex min-h-0 flex-1 flex-col">
-        <Header projectName={props.projectName} onBack={props.onBack}>
-          <HeaderActions
-            linkName={name}
-            linkState={freshness}
-            failed={failed}
-            view={view}
-            onSettings={() => setDialog('settings')}
-            onView={() => setView(view === 'list' ? 'board' : 'list')}
-            onKeys={() => setDialog('keys')}
-            onCreate={canCreate ? () => create() : undefined}
-          />
-        </Header>
-        <Toolbar
-          tab={choices.tab}
-          chips={choices.chips}
-          q={choices.q}
-          searchRef={search}
-          onTab={(tab) => setChoices((now) => ({ ...now, tab }))}
-          onSearch={(q) => setChoices((now) => ({ ...now, q }))}
-          onRemove={(chip) =>
-            setChoices((now) => ({ ...now, chips: now.chips.filter((each) => each !== chip) }))
-          }
-          onClear={clear}
-          onFilter={pickers.filter}
-          onDisplay={display}
-        />
-        <Banners
-          offline={!online}
-          stale={data.list.isError && Boolean(data.list.data)}
-          readOnly={!state.canWrite}
-          tasks={data.tasks}
-          issues={data.issues}
-          askConsent={state.consent === 'unset' && state.link.sync.enabled && state.canWrite}
-          viewer={meta?.viewer ?? null}
-          saving={change.isPending}
-          onConnect={props.onConnectLinear}
-          onConsent={consent}
-          onRetry={retry}
-          onChoose={pickers.task}
-        />
-        <div className="min-h-0 flex-1 overflow-auto pb-7 scrollbar-thin">
-          <Results
-            data={data}
-            view={view}
-            groups={groups}
-            showDone={choices.showDone}
-            closed={closed}
-            name={name}
-            onFold={(key) => setClosed((now) => toggled(now, key))}
-            onCreate={canCreate ? create : undefined}
-            onMove={(issue, column) =>
-              update({ issue, changes: { stateId: column.key }, shown: { state: column.state! } })
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={root}
+          inert={Boolean(props.issueId)}
+          className={`flex min-h-0 flex-1 flex-col ${props.issueId ? 'invisible' : ''}`}
+        >
+          <Header projectName={props.projectName} onBack={props.onBack}>
+            <HeaderActions
+              linkName={name}
+              linkState={freshness}
+              failed={failed}
+              view={view}
+              onSettings={() => setDialog('settings')}
+              onView={() => setView(view === 'list' ? 'board' : 'list')}
+              onKeys={() => setDialog('keys')}
+              onCreate={canCreate ? () => create() : undefined}
+            />
+          </Header>
+          <Toolbar
+            tab={choices.tab}
+            chips={choices.chips}
+            q={choices.q}
+            searchRef={search}
+            onTab={(tab) => setChoices((now) => ({ ...now, tab }))}
+            onSearch={(q) => setChoices((now) => ({ ...now, q }))}
+            onRemove={(chip) =>
+              setChoices((now) => ({ ...now, chips: now.chips.filter((each) => each !== chip) }))
             }
             onClear={clear}
+            onFilter={pickers.filter}
+            onDisplay={display}
           />
+          <Banners
+            offline={!online}
+            stale={data.list.isError && Boolean(data.list.data)}
+            readOnly={!state.canWrite}
+            tasks={data.tasks}
+            issues={data.issues}
+            askConsent={state.consent === 'unset' && state.link.sync.enabled && state.canWrite}
+            viewer={meta?.viewer ?? null}
+            saving={change.isPending}
+            onConnect={props.onConnectLinear}
+            onConsent={consent}
+            onRetry={retry}
+            onChoose={pickers.task}
+          />
+          <div className="min-h-0 flex-1 overflow-auto pb-7 scrollbar-thin">
+            <Results
+              data={data}
+              view={view}
+              groups={groups}
+              showDone={choices.showDone}
+              closed={closed}
+              name={name}
+              onFold={(key) => setClosed((now) => toggled(now, key))}
+              onCreate={canCreate ? create : undefined}
+              onMove={(issue, column) =>
+                update({ issue, changes: { stateId: column.key }, shown: { state: column.state! } })
+              }
+              onClear={clear}
+            />
+          </div>
         </div>
+        {props.issueId && (
+          <IssueScreen
+            issueId={props.issueId}
+            trail={trail}
+            order={groups.flatMap((group) => group.issues.map((issue) => issue.id))}
+            writes={state.link.sync.enabled && state.consent === 'yes'}
+            offline={!online}
+            readOnly={!state.canWrite}
+            onGo={props.onIssueChange}
+            onCreate={() => create()}
+            onHelp={() => setDialog('keys')}
+            onOpenTask={props.onOpenTask}
+          />
+        )}
       </div>
-      {pickers.open && (
-        <Picker key={pickers.open.label} {...pickers.open} onClose={pickers.close} />
-      )}
-      {dialog === 'keys' && <ShortcutsDialog onClose={() => setDialog(undefined)} />}
-      {dialog === 'settings' && (
-        <SettingsDialog
-          state={state}
-          name={name}
-          saving={change.isPending}
-          onSync={(sync) =>
-            change.mutate({
-              op: {
-                kind: 'projectIssueSaveSync',
-                projectId: at.projectId,
-                sync,
-                expectedRevision: state.link.revision,
-              },
-              failed: t('Could not save'),
-            })
-          }
-          onConsent={consent}
-          onChange={() => setDialog('link')}
-          onUnlink={() =>
-            change.mutate(
-              {
-                op: { kind: 'projectIssueUnlink', projectId: at.projectId },
-                failed: t('Could not unlink'),
-              },
-              {
-                onSuccess: () => setDialog(undefined),
-              },
-            )
-          }
-          onClose={() => setDialog(undefined)}
-        />
-      )}
-      {dialog === 'link' && (
-        <LinkDialog
-          at={at}
-          current={state.link}
-          onClose={() => setDialog(undefined)}
-          onConnect={props.onConnectLinear}
-        />
-      )}
-      {typeof dialog === 'object' && meta && (
-        <CreateDialog
-          at={at}
-          teams={meta.teams}
-          projects={pickers.projects}
-          fixedProject={state.link.kind === 'project'}
-          start={dialog.create}
-          onClose={() => setDialog(undefined)}
-        />
-      )}
+      <WorkspaceDialogs
+        at={at}
+        state={state}
+        props={props}
+        name={name}
+        dialog={dialog}
+        setDialog={setDialog}
+        pickers={pickers}
+        change={change}
+        meta={meta}
+        onConsent={consent}
+      />
     </BoardContext.Provider>
   )
 }

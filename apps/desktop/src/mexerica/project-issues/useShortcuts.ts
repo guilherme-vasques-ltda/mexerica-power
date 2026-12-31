@@ -39,7 +39,16 @@ export function useShortcuts(root: RefObject<HTMLElement | null>, actions: Short
       const area = root.current
       const target = event.target as HTMLElement
 
-      if (!area || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      // Underneath the page of an issue the list is inert and keeps quiet.
+      if (
+        !area ||
+        area.closest('[inert]') ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return
       // Only this area's keys: another pane of the app keeps its own.
       if (target !== document.body && !area.contains(target)) return
       if (target.closest(BUSY) || document.querySelector('[aria-modal="true"]')) return
