@@ -3,8 +3,10 @@ import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
-import { retryBrief, stepBrief } from './dispatch-brief'
+import { stepBrief } from './dispatch-brief'
+import { holdAtCeiling } from './dispatch-ceiling'
 import { claimStep, setStep } from './dispatch-claims'
+import { activeDeadline } from './dispatch-deadline'
 import {
   bergaDispatchDeps,
   botActor,
@@ -13,13 +15,13 @@ import {
   refuseStep,
   requestMarks,
   scopeOf,
-  stepField,
   stopTask,
 } from './dispatch-deps'
 import { hasStopped } from './dispatch-idle'
 import { checkStepMethod, holdMethod, launchMessage } from './dispatch-method'
 import { ingestReport } from './dispatch-report'
-import { activeDispatch, bergaRequests, dependenciesOf } from './dispatch-store'
+import { retryStep } from './dispatch-retry'
+import { bergaRequests, dependenciesOf } from './dispatch-store'
 import { assertLaunchReviewer } from './reviewer-dispatch'
 import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
 import { checkRepeat, firstAttempt } from './until/run'
@@ -28,17 +30,6 @@ import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
 
 export { ingestReport }
-
-async function activeDeadline(doc: BergaRequestDoc, step: StoredStep) {
-  if (!step.deadlineCheckId) throw refuseStep('Check the current deadline again.')
-  const scope = scopeOf(doc)
-  const { deadlineBrief } = await import('./deadline-brief')
-  const authors = await Promise.all(
-    doc.steps.map((item) => eligibleBot(scope, item.botId, doc.originSessionId)),
-  )
-
-  return deadlineBrief(scope, doc.steps, authors, step.deadlineCheckId)
-}
 
 /** Routes, prepares and starts the step's Task under its Bot; returns whether the Task exists. */
 async function launchStep(
@@ -62,6 +53,7 @@ async function launchStep(
   const route = await bergaDispatchDeps.pickRoute(scope, bot, step, {
     key: step.key,
     locale: doc.locale,
+    ...(step.ceilingOverride === 'start' ? { overCeiling: true } : {}),
   })
 
   if (
@@ -174,6 +166,7 @@ export async function startStep(doc: BergaRequestDoc, candidate: StoredStep, inl
     // A stop that landed while this step was starting must still reach its Task.
     if (!started && now?.status === 'stopped') await stopTask(doc, step)
   } catch (error) {
+    if (await holdAtCeiling(doc, step, error, inline)) return true
     await setStep(doc, step, ['starting'], { status: 'failed', reason: reasonOf(error) })
     if (!prepared.done || !(await taskStarted(step)))
       await bergaDispatchDeps
@@ -191,52 +184,6 @@ async function taskStarted(step: StoredStep) {
   const task = await getConversationBySessionId(step.sessionId)
 
   return Boolean(task?.messageCount)
-}
-
-/** The one automatic retry of a stalled step: the same Task is asked again, never a new Task. */
-async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
-  const at = new Date()
-  // Only the worker that records the retry sends it, so a step is asked again once.
-  const claimed = await bergaRequests().updateOne(
-    {
-      ...activeDispatch(doc),
-      [stepField(step.index, 'status')]: 'running',
-      [stepField(step.index, 'retriedAt')]: { $exists: false },
-    },
-    {
-      $set: { [stepField(step.index, 'retriedAt')]: at, updatedAt: at },
-      ...(step.requiredReviewer
-        ? { $unset: { [stepField(step.index, 'confirmedReviewer')]: '' } }
-        : {}),
-    },
-  )
-
-  if (!claimed.modifiedCount) return false
-  try {
-    // The Bot may have been archived, shared out or marked since the step began.
-    if (!(await getTeamMembership(doc.userId, doc.teamId)))
-      throw refuseStep('You no longer belong to this team.')
-    const bot = await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
-
-    await assertLaunchReviewer(doc, step, bot, step.route)
-    if (step.projectDeadline) await activeDeadline(doc, step)
-    await bergaDispatchDeps.startTurn({
-      ...botActor(doc, step.botId),
-      targetSessionId: step.sessionId,
-      messageId: `delegation-${step.sessionId}-retry`,
-      prompt: retryBrief(step),
-      ...(await requestMarks(doc)),
-    })
-    const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
-
-    // A stop that landed while the retry was starting must still reach its Task.
-    if (now?.status === 'stopped') await stopTask(doc, step)
-  } catch (error) {
-    await setStep(doc, step, ['running'], { status: 'failed', reason: reasonOf(error) })
-    logError('berga.dispatch.step_retry_failed', error, { request_id: doc._id, step: step.index })
-  }
-
-  return true
 }
 
 /** A crashed step: back to running once its Task runs again; until then it waits as failed. */

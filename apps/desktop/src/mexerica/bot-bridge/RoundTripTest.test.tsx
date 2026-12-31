@@ -27,10 +27,11 @@ const otherId = '44444444-4444-4444-8444-444444444444'
 const user = 'b'.repeat(24)
 const asked: Extract<BridgeOp, { kind: 'ask' }>[] = []
 let offline = false
+let reading: Promise<{ receipts: unknown[] }> = Promise.resolve({ receipts: [] })
 
 mock.module('./useExternalBots', () => ({
   bridgeCall: (_team: string, op: BridgeOp) => {
-    if (op.kind !== 'ask') return Promise.resolve({ receipts: [] })
+    if (op.kind !== 'ask') return reading
     asked.push(op)
 
     return offline ? Promise.reject(new Error('offline')) : Promise.resolve({ id: requestId })
@@ -39,6 +40,7 @@ mock.module('./useExternalBots', () => ({
 
 const { RoundTripTest } = await import('./RoundTripTest')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
 const now = new Date().toISOString()
@@ -101,6 +103,8 @@ function mount() {
 afterEach(() => {
   asked.length = 0
   offline = false
+  reading = Promise.resolve({ receipts: [] })
+  queryClient.clear()
   localStorage.clear()
 })
 
@@ -180,4 +184,21 @@ test('the test is still there after the page closes, and an expired one can be s
   expect(again.host.textContent).toContain('Reply with only: ORCHARD')
   expect(asked).toHaveLength(1)
   again.close()
+})
+
+test('the test cannot be sent again while its receipt is still loading', async () => {
+  const view = mount()
+  const loaded = Promise.withResolvers<{ receipts: unknown[] }>()
+
+  reading = loaded.promise
+  await view.show()
+  await view.press('Send question')
+  expect(view.button('Test again')?.disabled).toBe(true)
+  await act(async () => {
+    loaded.resolve({ receipts: [] })
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  })
+  // No receipt was found: the person is not left without a way on.
+  expect(view.button('Test again')?.disabled).toBe(false)
+  view.close()
 })

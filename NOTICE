@@ -186,6 +186,8 @@ apps/desktop/electron/main/local-runtime/agent-scope.ts
 apps/desktop/electron/main/local-runtime/openab-process.test.ts
 apps/desktop/electron/main/local-runtime/openab-process.ts
 apps/desktop/electron/main/local-runtime/shell-guard.ts
+apps/desktop/electron/main/local-runtime/used-agent.ts
+apps/desktop/electron/main/local-runtime/own-agents.test.ts
 apps/desktop/src/api/errors.ts
 apps/desktop/src/components/agent/panel/DecisionOptionsVoice.test.tsx
 apps/desktop/src/views/k8sErrorText.test.tsx
