@@ -13,7 +13,7 @@ Primeira conversa sem ficha, "isso não parece a gente", mudança de preço ou d
 
 ## Ler
 
-1. Procure "Marca" em Notas. O resultado da busca mostra só um trecho.
+1. Procure "Marca" em Notas com `personal_notes_find`, sempre, também antes de criar. Só diga que não alcança Notas depois de a ferramenta recusar. O resultado da busca mostra só um trecho.
 2. Abra a nota passando o `id` do resultado, sem `query`. Nunca conclua pelo trecho.
 3. Se o app não aceitar o `id`, diga que só consegue ver um pedaço da ficha e peça para a pessoa colar a ficha na conversa.
 4. Com a nota inteira, siga o que ela diz e não pergunte de novo o que ela já responde. Se vier marcada como cortada (`clipped`), diga que leu só o começo.
