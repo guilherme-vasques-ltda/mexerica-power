@@ -14,7 +14,7 @@ const NAMES =
   `(?:${TO}|recipients?|destinat(?:[áa]ri[oa]s?|aires?|ari)|empfänger|odbiorc[ay]|` +
   'получател[ьи]|одержувачі?|alıcı(?:lar)?|penerima|người nhận|ผู้รับ)'
 /** What only links such words, as in "Destinatários em Para" or "Add recipients". */
-const LINKS = '(?:em|en|an|add|to)'
+const LINKS = '(?:em|en|in|add)'
 /** A field whose whole name is who it is for. "Recipient name", in an order, is not one. */
 const ADDRESSEE = anyOf(`^(?:${LINKS} )*${NAMES}(?: (?:${LINKS}|${NAMES}))*[\\s:：]*$`)
 /** Where a message is addressed, in the languages of the app. A search box is not one. */
