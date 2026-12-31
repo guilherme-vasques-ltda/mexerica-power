@@ -247,15 +247,8 @@ export function createOutsideCheck(deps: CheckDeps) {
   }
 
   return {
-    /** Whether this person asked for the check; false whenever that cannot be told. */
-    async on(ownerId: string): Promise<boolean> {
-      if (!deps.settings().enabled) return false
-
-      return deps.choices.read(ownerId).then(
-        ({ enabled }) => enabled,
-        () => false,
-      )
-    },
+    /** Whether this server looks at what Bots read at all. */
+    on: () => deps.settings().enabled,
     /** Never throws and never waits longer than the two deadlines. */
     async check(request: CheckRequest): Promise<CheckOutcome> {
       if (!deps.settings().enabled || request.text.trim().length < MIN_CHARS) return 'off'

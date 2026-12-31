@@ -106,6 +106,38 @@ afterEach(() => {
   globalWithChrome.chrome = previousChrome
 })
 
+test('debugger links survive the worker but store only ids and omit a stopped scope on a shared tab', async () => {
+  const original = await manager()
+
+  await original.rememberDebuggerLink(41, 'first-scope')
+  await original.rememberDebuggerLink(41, 'second-scope')
+  await original.rememberDebuggerLink(42, 'first-scope')
+  expect(saved['mexerica.debuggerLinksToRelease']).toEqual([
+    [41, 'first-scope'],
+    [41, 'second-scope'],
+    [42, 'first-scope'],
+  ])
+  expect(kept).toEqual({})
+  const restarted = await manager()
+
+  expect(await restarted.debuggerTabsToRelease('first-scope')).toEqual([41, 42])
+  expect(await restarted.canReleaseDebugger(41, 'first-scope')).toBe(false)
+  expect(await restarted.debuggerTabsToRelease('second-scope')).toEqual([41])
+  expect(await restarted.debuggerTabsToRelease('first-scope')).toEqual([42])
+  expect(await restarted.canReleaseDebugger(42, 'first-scope')).toBe(true)
+})
+
+test('closing a tab prunes its debugger link without changing other tabs', async () => {
+  const worker = await manager()
+
+  worker.installTabManagerListeners()
+  await worker.rememberDebuggerLink(41, 'fixture-scope')
+  await worker.rememberDebuggerLink(42, 'fixture-scope')
+  open.delete(41)
+  removed(41)
+  expect(await worker.debuggerTabsToRelease('fixture-scope')).toEqual([42])
+})
+
 test('taking over keeps one tab out of tools and batch close after worker restart', async () => {
   const original = await manager()
 

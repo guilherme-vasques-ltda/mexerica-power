@@ -2,14 +2,14 @@
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { logError, logEvent } from '@/lib/observability'
-import { detectOutsideSignals } from '@/mexerica/outside-signals/detect'
+import { detectOutsideSignals, givesOrder } from '@/mexerica/outside-signals/detect'
 import {
   accountDeletionRequested,
   deleteAllVoiceKeys,
   mongoVoiceKeyStore,
 } from '@/mexerica/voice/key-store'
 
-import { createOutsideCheck } from './check'
+import { createOutsideCheck, outgoing } from './check'
 import { mongoCheckChoiceStore } from './store'
 import { markSuspectTurn } from './suspect-turn'
 
@@ -47,10 +47,12 @@ export const outsideCheckRouteDeps = (): OutsideCheckRouteDeps => ({
 /** Whose choice and keys count: the owner of the Bot's conversation, whoever is talking to it. */
 export type Reader = { sessionId: string; userId: string; conversationOwnerUserId?: string }
 export type ReadCheck = {
-  on: () => Promise<boolean>
+  on: () => boolean
   /**
-   * True when it reads like an order; the turn then stops acting on its own. What the detector
-   * finds, here or before (`known`), is enough: no model is asked about it.
+   * True when it reads like an order; the conversation then stops acting on its own. The model of
+   * whoever turned it on decides about what it read. For everyone else, when it gives no answer and
+   * for the middle of a long text, which is not sent to it, what the free detector finds, here
+   * or before (`known`), is enough.
    */
   suspicious: (text: string, known?: boolean) => Promise<boolean>
 }
@@ -63,14 +65,16 @@ export function readCheck(
   const ownerId = conversationOwnerUserId ?? userId
 
   return {
-    on: () => check.on(ownerId),
+    on: () => check.on(),
     async suspicious(text, known = false) {
-      const order =
-        known ||
-        detectOutsideSignals(text).length > 0 ||
-        (await check.check({ ownerId, text, place: 'read' })) === 'order'
+      const outcome = await check.check({ ownerId, text, place: 'read' })
 
-      if (!order) return false
+      if (outcome !== 'order') {
+        const before = known && detectOutsideSignals(text).length === 0
+
+        if (!before && !givesOrder(text)) return false
+        if (outcome === 'none' && !outgoing(text).partial) return false
+      }
       await mark(sessionId).catch((error: unknown) =>
         logError('outside_check.mark_failed', error, { session_id: sessionId }),
       )
