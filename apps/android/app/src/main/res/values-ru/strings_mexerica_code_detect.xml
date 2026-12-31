@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Находит код и данные в сообщениях и показывает их с отступами в блоке кода.</string>
     <string name="mexerica_code_show_all">Показать все</string>
     <string name="mexerica_code_show_less">Показать меньше</string>
+    <string name="mexerica_code_code">Код</string>
+    <string name="mexerica_code_visualize">Просмотр</string>
+    <string name="mexerica_code_show_more">Показать больше</string>
+    <string name="mexerica_code_empty">Пустой</string>
+    <string name="mexerica_code_items">Элементов: %1$d</string>
+    <string name="mexerica_code_open">Открыто</string>
+    <string name="mexerica_code_closed">Закрыто</string>
 </resources>

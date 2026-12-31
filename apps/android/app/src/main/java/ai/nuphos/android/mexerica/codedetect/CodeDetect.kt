@@ -8,7 +8,7 @@ private class Found(val start: Int, var end: Int, val language: String)
 private val FENCE = shape("""^ {0,3}(`{3,}|~{3,})""")
 // Lists, quotes, headings, tables and indented blocks belong to Markdown.
 private val MARKDOWN = shape("""^(?: {4}|\t| {0,3}(?:[-*+]\s|\d{1,9}[.)]\s|>|#{1,6}\s|\|))""")
-private val ANY_CODE = shape("""[{[<]|[;:=(]|^(?:\$ |[a-z][\w-]* )""", RegexOption.MULTILINE)
+private val ANY_CODE = shape("""[{[<]|[;:=(\t]|,\S|^(?:\$ |[a-z][\w-]* )""", RegexOption.MULTILINE)
 private val INDENTED = shape("""\n[ \t]+\S""")
 private val STRAY = shape("""^[.,;:]+(?=\s|$)""")
 private val TICKS = shape("`+")
@@ -29,7 +29,8 @@ private fun jsonAt(text: String, at: Int, lineStart: Int): Pair<Found?, Int> {
 }
 
 private val READERS = listOf<Pair<String?, (List<String>, Int) -> LineScan>>(
-    "bash" to ::commandLines, "sql" to ::sqlLines, "yaml" to ::yamlLines, null to ::sourceLines,
+    "bash" to ::commandLines, "sql" to ::sqlLines, "yaml" to ::yamlLines,
+    "csv" to ::csvLines, "tsv" to ::tsvLines, null to ::sourceLines,
 )
 
 private class Finder(private val text: String, private val streaming: Boolean) {

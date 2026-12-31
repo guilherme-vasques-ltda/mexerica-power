@@ -154,6 +154,11 @@ export const ID: Record<MessageKey, string> = {
   showLess: 'Tampilkan lebih sedikit',
   copyCode: 'Salin',
   codeCopied: 'Disalin',
+  viewCode: 'Kode',
+  viewVisualize: 'Tampilan',
+  showMore: 'Tampilkan lebih banyak',
+  emptyValue: 'Kosong',
+  itemsCount: '{n} item',
   detectCodeLabel: 'Kode dalam pesan',
   detectCodeDesc:
     'Mengenali kode dan data dalam pesan lalu menampilkannya dengan indentasi di blok kode.',

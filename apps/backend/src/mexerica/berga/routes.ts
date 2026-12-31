@@ -21,6 +21,7 @@ import {
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
 import { bergaCapabilities } from './capabilities'
+import { createCeilingRoutes } from './ceiling-routes'
 import { createConsultationRoutes } from './consultation-routes'
 import { createCouncilRoutes } from './council/routes'
 import { decisionRoutes } from './decision/routes'
@@ -48,7 +49,7 @@ import {
 } from './proposals'
 import { autopilotSendBody, chat, ruleAnswer } from './route-bodies'
 import { createStepAdjustmentRoutes } from './step-adjustment-routes'
-import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
+import { catalogBerga, readBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
@@ -120,6 +121,7 @@ export function createBergaRoutes(options?: {
   app.route('/corrections', createBergaCorrectionRoutes())
   app.route('/decisions', decisionRoutes()).route('/council', createCouncilRoutes())
   app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
+  app.route('/', createCeilingRoutes())
   app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())
   app.route('/', createConsultationRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
@@ -268,9 +270,6 @@ export function createBergaRoutes(options?: {
   )
   app.get('/bots/:botId/route', bot, async (c) =>
     c.json(await readBergaRoutePolicy(scope(c), c.req.valid('param').botId)),
-  )
-  app.put('/bots/:botId/route', bot, zv('json', record), async (c) =>
-    c.json(await updateBergaRoutePolicy(scope(c), c.req.valid('param').botId, c.req.valid('json'))),
   )
 
   return app
