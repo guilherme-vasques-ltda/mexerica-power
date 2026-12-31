@@ -4584,7 +4584,7 @@ async fn handle_session_close_fenced(
     if let Some(registry) = &state.acp_reply_registry {
         remove_idle_reply_sink(registry, &channel);
     }
-    state.acp_missed_output.forget(&channel);
+    state.acp_missed_output.close(&channel);
     JsonRpcResponse::success(id, json!({}))
 }
 
