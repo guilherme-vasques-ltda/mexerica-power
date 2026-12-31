@@ -186,7 +186,10 @@ for (const [name, view] of [
   ['YAML tab load', createElement(YamlTab, { target, refreshKey: 0 })],
   ['CronJob overview', createElement(CronJobOverview, named)],
   ['cluster overview', createElement(ClusterOverview, { refreshKey: 0 })],
-  ['env tab load', createElement(DeploymentEnvTab, { kind: 'Deployment', namespace: 'shop', name: 'load' })],
+  [
+    'env tab load',
+    createElement(DeploymentEnvTab, { kind: 'Deployment', namespace: 'shop', name: 'load' }),
+  ],
 ] as const)
   test(`${name}: a load error is readable`, async () => {
     await mount(view)
@@ -194,11 +197,14 @@ for (const [name, view] of [
   })
 
 test('env tab: a failure to load ConfigMap and Secret choices is readable', async () => {
-  await mount(createElement(DeploymentEnvTab, { kind: 'Deployment', namespace: 'shop', name: 'choices' }), {
-    getDeploymentEnv: async () => ({
-      containers: [{ name: 'web', type: 'container', env: [], envFrom: [] }],
-    }),
-  })
+  await mount(
+    createElement(DeploymentEnvTab, { kind: 'Deployment', namespace: 'shop', name: 'choices' }),
+    {
+      getDeploymentEnv: async () => ({
+        containers: [{ name: 'web', type: 'container', env: [], envFrom: [] }],
+      }),
+    },
+  )
   assertReadable(`Could not load ConfigMap/Secret choices: ${MESSAGE}`)
 })
 
@@ -214,20 +220,23 @@ test('env tab: a refused save is readable', async () => {
     else Reflect.deleteProperty(proto, 'offsetHeight')
   })
 
-  await mount(createElement(DeploymentEnvTab, { kind: 'Deployment', namespace: 'shop', name: 'save' }), {
-    getDeploymentEnv: async () => ({
-      containers: [
-        {
-          name: 'web',
-          type: 'container',
-          env: [{ name: 'COLOR', value: 'blue', source: 'value' }],
-          envFrom: [],
-        },
-      ],
-    }),
-    listConfigMaps: async () => [],
-    listSecrets: async () => [],
-  })
+  await mount(
+    createElement(DeploymentEnvTab, { kind: 'Deployment', namespace: 'shop', name: 'save' }),
+    {
+      getDeploymentEnv: async () => ({
+        containers: [
+          {
+            name: 'web',
+            type: 'container',
+            env: [{ name: 'COLOR', value: 'blue', source: 'value' }],
+            envFrom: [],
+          },
+        ],
+      }),
+      listConfigMaps: async () => [],
+      listSecrets: async () => [],
+    },
+  )
   const remove = dom.document.querySelector('button[title="Remove"]')
 
   assert.ok(remove, `a Remove button in: ${text()}`)
