@@ -20,21 +20,23 @@ import { CitationDraftKeyContext } from '../../../mexerica/citations/citationCon
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { moveNoticeSeen } from '../../../mexerica/conversation-move/moveFlow'
+import { moveKey } from '../../../mexerica/conversation-move/moveStore'
 import { continueReply, ContinueReplyContext } from '../../../mexerica/cut-reply/continueReply'
+import { FollowConfirmationSlot } from '../../../mexerica/follow-confirmation/FollowConfirmationSlot'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
-import { useFollowUpCommands } from '../../../mexerica/mail/follow-up-intent'
-import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
-import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
-import { heldInFull } from '../../../mexerica/queue/held'
-import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
 import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMessages'
+import { useFollowUpCommands } from '../../../mexerica/mail/follow-up-intent'
+import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
+import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
+import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
+import { heldInFull } from '../../../mexerica/queue/held'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
-import { FollowConfirmationSlot } from '../../../mexerica/follow-confirmation/FollowConfirmationSlot'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
@@ -50,7 +52,6 @@ import { composerDraftKey } from './composerDrafts'
 import { sentHistory } from './composerRecall'
 import { ConnectCardContext } from './connectCardContext'
 import { unconfirmedChatNotice } from './conversationCatchUp'
-import { RetainedConversations } from './RetainedConversations'
 import { ConversationPlaceholder } from './ConversationPlaceholder'
 import { useConversationRuntimeControl } from './conversationRuntimeControl'
 import { DelayedPanelReveal } from './homeAnimation'
@@ -60,6 +61,7 @@ import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
 import { matchInputRequest } from './replyTarget'
+import { RetainedConversations } from './RetainedConversations'
 import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
@@ -422,7 +424,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     outbox: localDelivery,
     placeholder: shown.berga ? t('Ask Berga') : undefined,
     aboveStatus,
-    onSend: quote.sendWithQuote,
+    onSend: (...message: Parameters<typeof quote.sendWithQuote>) => {
+      moveNoticeSeen(moveKey(teamId ?? undefined, shown.sessionId))
+
+      return quote.sendWithQuote(...message)
+    },
     onLocalCommand: followUp,
     onStop: stopActive,
     onSendFirstQueued: sendFirstQueued,
