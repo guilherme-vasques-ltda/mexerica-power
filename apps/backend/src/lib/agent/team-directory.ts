@@ -12,6 +12,8 @@ export type DirectoryBot = {
   avatar: string
   public: boolean
   reserved?: true
+  /** The viewer's own, when it has team MCP servers and they may change it: whether teammates use them. */
+  teammatesMcp?: boolean
 }
 export type DirectoryMember = {
   id: string
@@ -56,6 +58,8 @@ export async function teamDirectory(
           avatar: 1,
           public: 1,
           reservedFromBots: 1,
+          teammatesMcp: 1,
+          'credentialAccess.mcpServerIds': 1,
         },
       },
     )
@@ -73,6 +77,11 @@ export async function teamDirectory(
         avatar: bot.avatar ?? '',
         public: isPublicBot(bot),
         ...(bot.reservedFromBots ? { reserved: true as const } : {}),
+        ...(bot.userId === viewerId &&
+        bot.credentialAccess?.mcpServerIds?.length &&
+        (bot.teammatesMcp || member.role === 'ADMINISTRATOR')
+          ? { teammatesMcp: bot.teammatesMcp === true }
+          : {}),
       }))
 
     const entry = (bots: DirectoryBot[]) => {

@@ -15,8 +15,9 @@ import { userSessions } from '@/lib/identity/sessions'
  * where `forEveryAccount` says so (turning MFA on); elsewhere they pass.
  */
 const WINDOW_MS = 30 * 60 * 1000
+
 /** For what cannot be undone, and for a new way into the account. */
-const SHORT_WINDOW_MS = 10 * 60 * 1000
+export const SHORT_WINDOW_MS = 10 * 60 * 1000
 const FINAL: [string, RegExp][] = [
   ['DELETE', /^\/teams\/[^/]+\/?$/],
   ['POST', /^\/teams\/[^/]+\/transfer-ownership\/?$/],

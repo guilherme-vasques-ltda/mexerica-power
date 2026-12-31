@@ -202,6 +202,7 @@ export function createGoogleCalendarRoutes(
 
   team.patch(
     '/accounts/:id/calendars/:calendarId/events/:eventId',
+    zv('query', z.object({ ifVersion: z.string().max(200).optional() })),
     zv('json', eventBody),
     async (c) =>
       c.json(
@@ -215,6 +216,7 @@ export function createGoogleCalendarRoutes(
           c.req.valid('json'),
           PERSON,
           deps,
+          c.req.valid('query').ifVersion,
         ),
       ),
   )

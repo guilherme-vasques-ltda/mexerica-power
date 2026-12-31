@@ -151,7 +151,10 @@ export type WindowAppApi = MexericaWindowApi &
     selectLocalFile(): Promise<string[]>
     selectLocalFolder(): Promise<string[]>
     saveTextFile(defaultPath: string, content: string): Promise<{ saved: boolean; path?: string }>
-    listLocalAgentSessions(source: LocalSessionSource): Promise<LocalAgentSessionInfo[]>
+    listLocalAgentSessions(
+      source: LocalSessionSource,
+      limit?: number,
+    ): Promise<LocalAgentSessionInfo[]>
     getPathForFile(file: File): string
     savePastedAttachments(payload: PastedAttachmentPayload): Promise<string[]>
     updaterGetState(): Promise<UpdaterState>

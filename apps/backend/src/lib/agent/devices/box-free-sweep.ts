@@ -15,6 +15,7 @@ import { boxAgentBusy, hostAgents } from '@/lib/claude-code-preview/box-update'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { ownerIsLeaving } from '@/mexerica/team-data/origin/account-teams'
 
 import { deleteBox } from './box-delete'
 import { IDLE_PAUSE_MS, freeAllowance, monthVcpuHours, teamVcpuHours } from './box-free'
@@ -143,6 +144,8 @@ export type FreeDeleteDeps = {
   /** Whether one of the team's Boxes is running, read now. */
   teamRunning: (teamId: string) => Promise<boolean>
   ranVcpuHours: typeof teamVcpuHours
+  /** Whether the owner asked to delete their account, which keeps the Box until the team's erasure. */
+  leaving: (teamId: string) => Promise<boolean>
   /** Runs `fn` holding the team's start lease, which a resume takes too. */
   lease: <T>(teamId: string, fn: () => Promise<T>) => Promise<T>
   /** Kills the Box's machine; throws when instabox refuses, so the row stays for the next run. */
@@ -175,6 +178,7 @@ const defaultDeleteDeps: FreeDeleteDeps = {
       ({ state }) => isRunning(state),
     ),
   ranVcpuHours: teamVcpuHours,
+  leaving: ownerIsLeaving,
   // A team with no document cannot resume a Box, and the lease needs one.
   lease: async (teamId, fn) =>
     (await teams().countDocuments({ _id: new ObjectId(teamId) }, { limit: 1 }))
@@ -213,6 +217,7 @@ export async function deleteUnstartedFreeBoxes(
   const unused = async (teamId: string) =>
     !(await deps.subscribed([teamId])).has(teamId) &&
     !(await deps.teamRunning(teamId)) &&
+    !(await deps.leaving(teamId)) &&
     (await deps.ranVcpuHours(teamId, from, nowMs)) === 0
 
   for (const [teamId, boxes] of byTeam) {

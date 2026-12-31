@@ -45,6 +45,7 @@ import { createModelCatalogRoutes } from '@/mexerica/model-catalog/routes'
 import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
+import { createAgentExchangeRoutes } from '@/mexerica/agent-exchanges/routes'
 import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
 import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
 import { createDeliverableRoutes } from '@/mexerica/projects/deliverables/routes'
@@ -385,6 +386,7 @@ teamScoped.route(
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
 teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
+teamScoped.route('/agent-exchanges', createAgentExchangeRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
 teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())

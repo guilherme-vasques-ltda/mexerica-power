@@ -96,6 +96,8 @@ export type AgentConversation = AgentDecisionCardState & {
   group?: true
   groupPhoto?: string
   faces?: ChannelFace[]
+  /** The server pushes this row's new activity. Absent on a server that does not say. */
+  activityPushed?: boolean
   agentSessionIds?: string[]
   runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
   linkedResources?: SessionResource[]

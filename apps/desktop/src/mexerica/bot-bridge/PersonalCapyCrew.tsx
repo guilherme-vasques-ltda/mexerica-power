@@ -123,12 +123,10 @@ export function CapyCrew({
 type CrewProps = { scope: Scope; target: CapyTarget }
 
 function CrewList({ scope, target }: CrewProps) {
-  const crew = useCapy<{ items: Front[]; more: boolean }>(scope, {
-    kind: 'capy-crew',
-    ...target,
-  })
+  const op = { kind: 'capy-crew', ...target } as const
+  const crew = useCapy<{ items: Front[]; more: boolean }>(scope, op)
 
-  if (!crew.isSuccess) return <QueryState query={crew} />
+  if (!crew.isSuccess) return <QueryState query={crew} scope={scope} op={op} />
 
   return (
     <>
@@ -167,12 +165,8 @@ function Subagents({
   found,
 }: CrewProps & { thread: string; found: (any: boolean) => void }) {
   const pages = useCapyPages()
-  const agents = useCapy<{ items: (Front & { path: string })[]; cursor: string | null }>(scope, {
-    kind: 'capy-subagents',
-    ...target,
-    thread,
-    after: pages.cursor,
-  })
+  const op = { kind: 'capy-subagents', ...target, thread, after: pages.cursor } as const
+  const agents = useCapy<{ items: (Front & { path: string })[]; cursor: string | null }>(scope, op)
   // Only the first page, with nothing after it, can say the task has no subagents.
   const any =
     agents.isSuccess && !pages.cursor
@@ -186,7 +180,7 @@ function Subagents({
   return (
     <>
       {!agents.isSuccess ? (
-        <QueryState query={agents} />
+        <QueryState query={agents} scope={scope} op={op} />
       ) : (
         <>
           {!agents.data.items.length && (

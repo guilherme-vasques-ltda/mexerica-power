@@ -62,8 +62,17 @@ function preferences(change: PreferenceChange) {
   if (change.memoryModel !== undefined) {
     const model = change.memoryModel
 
-    if (model === null) patch.memoryModel = null
-    else {
+    if (model === null || model === 'auto') patch.memoryModel = model
+    else if (typeof model === 'object' && 'runtimeId' in model) {
+      const { runtimeId, model: id } = model
+
+      requireValid(
+        [runtimeId, id].every((text) => typeof text === 'string' && Boolean(text.trim())) &&
+          runtimeId.length <= 512 &&
+          id.length <= 200,
+      )
+      patch.memoryModel = { runtimeId, model: id }
+    } else {
       requireValid(
         typeof model?.routeId === 'string' &&
           /^[\w.:@-]{1,100}$/u.test(model.routeId) &&
