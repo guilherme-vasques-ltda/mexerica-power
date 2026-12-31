@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">メッセージ内のコード</string>
+    <string name="mexerica_detect_code_help">メッセージ内のコードやデータを見つけ、字下げしてコードブロックに表示します。</string>
+    <string name="mexerica_code_show_all">すべて表示</string>
+    <string name="mexerica_code_show_less">表示を減らす</string>
+</resources>

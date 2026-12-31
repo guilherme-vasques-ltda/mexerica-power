@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test'
 
 import { createPersonalPeopleService } from '../personal-people/store'
 
-import { personalAreasToolModule, RUN } from '.'
 import { secretIn } from './secrets'
+
+import { personalAreasToolModule, RUN } from '.'
 
 import type { Services } from '.'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -67,7 +68,7 @@ function memoryNotes() {
 const store = (): Services => ({
   tasks: {} as never,
   people: memoryPeople(),
-  notes: memoryNotes() as never,
+  notes: memoryNotes(),
 })
 
 const on = { sessionId: 'chat-1', autosave: true }
@@ -103,8 +104,14 @@ test('the same person is found by phone or e-mail however typed, and never added
   expect(await RUN.personal_people_find(owner, { query: '11 91234 5678' }, s)).toMatchObject({
     people: [{ id: ana.created.id, name: 'Ana Souza', relation: 'cliente' }],
   })
-  expect(await RUN.personal_people_find(owner, { query: 'feira' }, s)).toMatchObject({
-    people: [{ history: [{ text: 'Conheci na feira de março' }] }],
+  const list = await RUN.personal_people_find(owner, { query: 'feira' }, s)
+
+  expect(list).toMatchObject({ people: [{ id: ana.created.id }] })
+  expect(JSON.stringify(list)).not.toContain('Conheci na feira')
+  expect(
+    await RUN.personal_people_find(owner, { id: ana.created.id, topic: 'feira' }, s),
+  ).toMatchObject({
+    history: [{ text: 'Conheci na feira de março' }],
   })
 
   for (const twin of [
@@ -126,19 +133,33 @@ test('the same person is found by phone or e-mail however typed, and never added
     ),
   ).toMatchObject({ existing: [{ id: ana.created.id }] })
   expect(
-    await RUN.personal_person_create(owner, { name: 'Ana Lima', distinct: true }, s, on),
+    await RUN.personal_person_create(
+      owner,
+      { name: 'Ana Lima', contact: 'lima@example.test', distinct: true },
+      s,
+      on,
+    ),
   ).toMatchObject({ created: { title: 'Ana Lima' } })
   expect((await s.people.snapshot(owner)).people).toHaveLength(2)
 })
 
 test('adding is saved at once, keeps what was there and can be undone', async () => {
   const s = store()
-  const { created } = (await RUN.personal_person_create(
-    owner,
-    { name: 'Bruno Lima', relation: 'fornecedor', notes: 'Prefere WhatsApp' },
-    s,
-    on,
-  )) as Created
+  // A contact created in the app may predate a known phone or e-mail.
+  const created = { id: crypto.randomUUID() }
+
+  await s.people.apply(owner, {
+    kind: 'person.create',
+    id: created.id,
+    opId: `${String(Date.now())}-${crypto.randomUUID()}`,
+    fields: {
+      name: 'Bruno Lima',
+      relation: 'fornecedor',
+      notes: 'Prefere WhatsApp',
+      dates: [],
+      routines: [],
+    },
+  })
   const result = (await RUN.personal_person_update(
     owner,
     { id: created.id, contact: 'bruno@exemplo.com', addNote: 'Fechou desconto de 10% até março' },
@@ -267,7 +288,12 @@ test('with saving on their own off, nothing is written, whatever the turn says',
 
   expect(note.proposed.op.kind).toBe('note.create')
   expect(await s.notes.list(owner)).toEqual([])
-  const { created } = (await RUN.personal_person_create(owner, { name: 'Eva' }, s, on)) as Created
+  const { created } = (await RUN.personal_person_create(
+    owner,
+    { name: 'Eva', contact: 'eva@example.test' },
+    s,
+    on,
+  )) as Created
   const revision = (await s.people.snapshot(owner)).revision
   const update = (await RUN.personal_person_update(
     owner,
@@ -285,7 +311,12 @@ test('with saving on their own off, nothing is written, whatever the turn says',
 
 test('the history keeps the latest lines only', async () => {
   const s = store()
-  const { created } = (await RUN.personal_person_create(owner, { name: 'Carla' }, s, on)) as Created
+  const { created } = (await RUN.personal_person_create(
+    owner,
+    { name: 'Carla', contact: 'carla@example.test' },
+    s,
+    on,
+  )) as Created
 
   for (let i = 0; i < 32; i += 1)
     await RUN.personal_person_update(owner, { id: created.id, addNote: `fato ${i}` }, s, on)
@@ -376,6 +407,7 @@ async function module(autosave: boolean, turnKey: string, run = {}, asks = false
     handlers: (
       await personalAreasToolModule(turn, {
         turn: () => Promise.resolve(true),
+        hidden: async () => [],
         area: () => true,
         autosave: () => Promise.resolve(autosave),
         alone: {
@@ -454,4 +486,55 @@ test('asked to be asked first, a save that adds waits for the person too', async
 
   await handlers.personal_note_create?.({ body: 'Resumo' })
   expect(seen).toEqual([{ sessionId: 'chat-1', autosave: false }])
+})
+
+test('new contacts need a usable address or number, including before suggesting a save', async () => {
+  const s = store()
+
+  for (const contact of [undefined, '', 'não sei', '1234567', 'a@b', 'p@.a.b', '2026-12-15']) {
+    for (const from of [on, off]) {
+      expect(
+        await RUN.personal_person_create(owner, { name: 'Ana', contact }, s, from),
+      ).toMatchObject({ refused: expect.stringContaining('phone') })
+    }
+  }
+  expect((await s.people.snapshot(owner)).people).toHaveLength(0)
+})
+
+test('local phone ambiguity never merges numbers with distinct area codes or permits a silent change', async () => {
+  const s = store()
+  const a = (await RUN.personal_person_create(
+    owner,
+    { name: 'Lia', contact: '+55 (11) 95555-1111' },
+    s,
+    on,
+  )) as Created
+  const b = (await RUN.personal_person_create(
+    owner,
+    { name: 'Leo', contact: '(21) 95555-1111' },
+    s,
+    on,
+  )) as Created
+
+  expect(await RUN.personal_people_find(owner, { query: '21 95555 1111' }, s)).toMatchObject({
+    people: [{ id: b.created.id }],
+  })
+  expect(await RUN.personal_people_find(owner, { query: '955551111' }, s)).toMatchObject({
+    ambiguous: expect.any(String),
+    people: [{ id: a.created.id }, { id: b.created.id }],
+  })
+  expect(
+    await RUN.personal_person_create(
+      owner,
+      { name: 'Lívia', contact: '955551111', distinct: true },
+      s,
+      on,
+    ),
+  ).toMatchObject({
+    existing: [{ id: a.created.id }, { id: b.created.id }],
+  })
+  expect(
+    await RUN.personal_person_update(owner, { id: a.created.id, contact: '31 95555 1111' }, s, on),
+  ).toMatchObject({ proposed: { reason: 'replaces' } })
+  expect((await s.people.snapshot(owner)).people[0]?.contact).toBe('+55 (11) 95555-1111')
 })

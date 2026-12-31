@@ -4,7 +4,6 @@
 // here deletes: a write returns what the person's app needs to undo it.
 import { randomUUID } from 'node:crypto'
 
-import { config } from '@/config'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -12,14 +11,15 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { actorOf, mayActAlone } from '../act-alone/policy'
 import { asksFirst } from '../act-alone/store'
 import { taskEditedAlone } from '../act-alone/task-edit'
-import { hiddenAreasOf, personalAreaEnabled } from '../area-preferences/store'
+import { hiddenAreasOf } from '../area-preferences/store'
 import { INBOX, operation as taskOperation } from '../personal-tasks/model'
 
 import { areaOn, ownerOf, ownerTurn } from './gate'
 import { NOTES_RUN } from './run-notes'
 import { PEOPLE_RUN } from './run-people'
+import { listTasks } from './run-task-list'
 import { TASKS_RUN } from './run-tasks'
-import { DATA_NOTE, matches, MAX_LISTED, opId, page, services, valid } from './run-shared'
+import { opId, page, services, valid } from './run-shared'
 import { DESCRIPTIONS, inputs, PERSONAL_AREA_TOOLS, WRITES } from './schema'
 import { secretIn } from './secrets'
 
@@ -41,47 +41,11 @@ export type { From, Services } from './run-shared'
 
 export const MAX_CREATES_PER_TURN = 5
 
-/** A list this short carries the notes too, so an edit starts from what is saved. */
-const NOTES_SHOWN = 5
-
 /** The preference key a person sets to stop Berga and the Bots from saving on their own. */
 export const AUTOSAVE_KEY = 'autosave'
 
 export const RUN: Record<PersonalAreaTool, Run> = {
-  async personal_tasks_list(owner, data, store) {
-    const { items, lists, blocks = [] } = await store.tasks.snapshot(owner)
-    const listName = new Map(lists.map((list) => [list.id, list.name]))
-    const open = items
-      .filter((item) => !item.completedAt && !item.archivedAt)
-      .filter((item) => matches(data.query as string | undefined, item.title))
-      .sort((a, b) => (a.due?.date ?? '9999').localeCompare(b.due?.date ?? '9999'))
-
-    const planned = (id: string) =>
-      blocks
-        .filter((block) => block.taskId === id && block.status === 'open')
-        .sort((a, b) => a.instant.localeCompare(b.instant))
-        .map(({ date, time, zone, minutes }) => ({ date, time, timeZone: zone, minutes }))
-
-    return {
-      note: DATA_NOTE,
-      tasks: open.slice(0, MAX_LISTED).map((item) => ({
-        id: item.id,
-        title: item.title,
-        priority: item.priority,
-        ...(item.notes
-          ? open.length <= NOTES_SHOWN
-            ? { notes: item.notes }
-            : { hasNotes: true }
-          : {}),
-        ...(item.due ? { due: item.due } : {}),
-        ...(config.mexericaPersonalTasks.blocks && planned(item.id).length > 0
-          ? { reserved: planned(item.id) }
-          : {}),
-        list: item.listId === INBOX ? 'Inbox' : (listName.get(item.listId) ?? ''),
-      })),
-      more: open.length > MAX_LISTED,
-    }
-  },
+  personal_tasks_list: listTasks,
   async personal_task_create(owner, data, store) {
     const id = randomUUID()
     const date = data.date as string | undefined
@@ -135,7 +99,7 @@ type Deps = {
   turn?: (ctx: PreviewToolContext) => Promise<boolean>
   area?: (owner: Owner, area: PersonalArea) => boolean | Promise<boolean>
   autosave?: (owner: Owner) => Promise<boolean>
-  peopleRecall?: (owner: Owner) => Promise<boolean>
+  hidden?: typeof hiddenAreasOf
   alone?: {
     asks: typeof asksFirst
     actor: (ctx: PreviewToolContext) => Promise<Actor | undefined>
@@ -156,16 +120,27 @@ export async function personalAreasToolModule(
   deps: Deps = {},
 ): Promise<PreviewToolModule> {
   const { turn = ownerTurn, area = areaOn, services: open = services, autosave = autosaveOn } = deps
-  const {
-    alone = { asks: asksFirst, actor: actorOf, may: mayActAlone },
-    peopleRecall = (owner) => personalAreaEnabled(owner, 'people'),
-  } = deps
-  // The list depends only on the server's switches, never on the turn: a list that changed from
-  // turn to turn would drop the prompt cache and restart the agent. The turn is checked per call.
+  const { alone = { asks: asksFirst, actor: actorOf, may: mayActAlone }, hidden = hiddenAreasOf } =
+    deps
+  // A preference changes the tool list once for this owner. The turn still gates each call.
   const owner = ownerOf(ctx)
   const all = Object.keys(PERSONAL_AREA_TOOLS) as PersonalAreaTool[]
   const on = await Promise.all(all.map(async (name) => area(owner, PERSONAL_AREA_TOOLS[name])))
-  const names = all.filter((_, i) => on[i])
+
+  if (!on.some(Boolean)) return none
+  const disabled = await hidden(owner.userId).catch(() => null)
+
+  if (!disabled) return none
+  const names = all.filter((name, i) => on[i] && !disabled.includes(PERSONAL_AREA_TOOLS[name]))
+  const allowed = async (current: PreviewToolContext, name: PersonalAreaTool) => {
+    const key = PERSONAL_AREA_TOOLS[name]
+
+    return (
+      (await turn(current)) &&
+      (await area(owner, key)) &&
+      !(await hidden(owner.userId)).includes(key)
+    )
+  }
 
   if (!names.length) return none
   /** A server rule, never the model's word: off, People and Notes only get suggestions. */
@@ -213,19 +188,10 @@ export async function personalAreasToolModule(
             const parsed = inputs[name].safeParse(args)
 
             if (!parsed.success) return toolError('Invalid arguments. Check the tool definition.')
-            if (
-              !(await turn(current).catch(() => false)) ||
-              !(await area(owner, PERSONAL_AREA_TOOLS[name]))
-            )
+            if (!(await allowed(current, name).catch(() => false)))
               return toolError('Only the person, in their own private chat, can use this area.')
             const data = parsed.data as Record<string, unknown>
 
-            if (
-              name === 'personal_people_find' &&
-              data.topic !== undefined &&
-              !(await peopleRecall(owner).catch(() => false))
-            )
-              return toolError('This person has turned off People. Leave their history out.')
             if (WRITES.has(name)) {
               const secret = await secretIn(TEXT_FIELDS.map((field) => data[field] as string))
 
@@ -236,12 +202,20 @@ export async function personalAreasToolModule(
                 )
             }
             try {
-              return toolResult(
-                await (deps.run?.[name] ?? RUN[name])(owner, data, open(), {
-                  sessionId: current.sessionId,
-                  ...(WRITES.has(name) ? await savesAlone(current, name) : { autosave: false }),
-                }),
-              )
+              const write = WRITES.has(name)
+              const from = write ? await savesAlone(current, name) : { autosave: false }
+
+              if (write && !(await allowed(current, name).catch(() => false)))
+                return toolError('This area is no longer available.')
+              const result = await (deps.run?.[name] ?? RUN[name])(owner, data, open(), {
+                sessionId: current.sessionId,
+                ...from,
+              })
+
+              if (!write && !(await allowed(current, name).catch(() => false)))
+                return toolError('This area is no longer available.')
+
+              return toolResult(result, write ? undefined : 'compact')
             } catch (error) {
               return toolError(
                 error instanceof AppError ? error.message : 'This area is unavailable right now.',

@@ -154,6 +154,8 @@ export function expandSearchQuery(rawQuery: string): string {
   const extra = portugueseAlternatives(query)
 
   for (const term of recallAlternatives(query)) extra.add(term)
+  if (/(?:^|\s)backup(?:[?!,]|\s|$)/iu.test(query)) extra.add('cópia cópias')
+  if (/\bc[oó]pias? de seguran[cç]a\b/iu.test(query)) extra.add('backup')
   for (const [simp, trad] of ZH_VARIANT_PAIRS) {
     if (query.includes(simp)) extra.add(trad)
     if (query.includes(trad)) extra.add(simp)

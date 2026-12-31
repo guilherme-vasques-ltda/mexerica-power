@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Code in messages</string>
+    <string name="mexerica_detect_code_help">Finds code and data in messages and shows them indented, in a code block.</string>
+    <string name="mexerica_code_show_all">Show all</string>
+    <string name="mexerica_code_show_less">Show less</string>
+</resources>

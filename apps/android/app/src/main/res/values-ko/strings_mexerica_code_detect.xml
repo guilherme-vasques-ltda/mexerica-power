@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">메시지 속 코드</string>
+    <string name="mexerica_detect_code_help">메시지에서 코드와 데이터를 찾아 들여쓰기한 코드 블록으로 보여줍니다.</string>
+    <string name="mexerica_code_show_all">모두 표시</string>
+    <string name="mexerica_code_show_less">간략히 보기</string>
+</resources>

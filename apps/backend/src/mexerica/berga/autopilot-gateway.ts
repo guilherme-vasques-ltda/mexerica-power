@@ -44,6 +44,7 @@ export type GatewayClassifyDeps = {
   strict?: boolean
   /** The longest answer asked for; the Director's short verdict when absent. */
   maxTokens?: number
+  effort?: string
   retry?: NonNullable<ForwardInput['retry']>
 }
 
@@ -112,6 +113,7 @@ export async function completeViaMexericaAi(
       messages,
     },
     signal,
+    effort: overrides.effort,
     retry: overrides.retry,
     ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
     meter: overrides.meter ?? meterAiUsage,
