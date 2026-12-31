@@ -25,6 +25,9 @@ const listeners = new Set<() => void>()
 // One connection at a time: another account, team or connection starts from nothing.
 let owner = ''
 let revision: string | undefined
+let refused = false
+// These answer without proving that Capy still takes the key.
+const local = ['capabilities', 'capy-tree']
 
 const changed = () => listeners.forEach((listener) => listener())
 
@@ -41,6 +44,7 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
   if (connection !== owner) {
     owner = connection
     revision = undefined
+    refused = false
     reads.clear()
     changed()
   }
@@ -55,6 +59,7 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
         if (revision) reads.clear()
         revision = answer.revision
       }
+      if (answer.connected === false || !local.includes(op.kind)) refused = false
       reads.set(id, { lastSuccessAt: Date.now() })
       changed()
     },
@@ -63,7 +68,11 @@ export function trackCapyRead(scope: Scope, op: ReadOp) {
       const failure = capyReason(error)
       const { lastSuccessAt } = reads.get(id) ?? unread
 
-      if (failure === 'connection_changed') reads.clear()
+      if (failure === 'key_refused') refused = true
+      if (failure === 'connection_changed') {
+        refused = false
+        reads.clear()
+      }
       reads.set(id, {
         failure,
         ...(failure === 'connection_changed' ? {} : { lastSuccessAt }),
@@ -77,4 +86,9 @@ export function useCapyHealth(scope: Scope | null, op: ReadOp): CapyHealth {
   return useSyncExternalStore(subscribe, () =>
     hashKey(root(scope)) === owner ? (reads.get(hashKey([op])) ?? unread) : unread,
   )
+}
+
+/** Stays true from a refused key until a read succeeds or the connection changes. */
+export function useCapyRefused(scope: Scope | null) {
+  return useSyncExternalStore(subscribe, () => hashKey(root(scope)) === owner && refused)
 }

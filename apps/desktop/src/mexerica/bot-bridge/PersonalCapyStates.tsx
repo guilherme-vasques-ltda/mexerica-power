@@ -15,7 +15,6 @@ import { lastUpdated, reasonText } from './personal-capy-text'
 import type { CapyHealth } from './personal-capy-health'
 import type { ReadOp, Scope, useCapyPages } from './personal-capy-queries'
 import type { UseQueryResult } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 
 const faceSizes = {
   row: {
@@ -96,14 +95,11 @@ export function QueryState({
   scope,
   op,
   server = false,
-  keyForm,
 }: {
   query: UseQueryResult
   scope: Scope
   op: ReadOp
   server?: boolean
-  /** Where the screen has no Manage of its own, the place to paste a new key. */
-  keyForm?: ReactNode
 }) {
   const { lastSuccessAt } = useCapyHealth(scope, op)
   const reason = query.isError ? capyReason(query.error) : undefined
@@ -135,14 +131,12 @@ export function QueryState({
         </Button>
       ) : (
         query.isError &&
-        reason !== 'key_refused' &&
         reason !== 'captain_gone' && (
           <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
             {t('Try again')}
           </Button>
         )
       )}
-      {reason === 'key_refused' && keyForm}
     </div>
   )
 }

@@ -12,7 +12,6 @@ import { t } from '../../i18n'
 import { useCapyHealth } from './personal-capy-health'
 import { statusText, useCapy } from './personal-capy-queries'
 import { CapyComposer } from './PersonalCapyComposer'
-import { CapyConnection } from './PersonalCapyConnection'
 import { CapyAvatar, ConversationSkeleton, QueryState, StaleNotice } from './PersonalCapyStates'
 
 import type { Captain, History, Scope } from './personal-capy-queries'
@@ -68,12 +67,7 @@ export function CapyHistory({
           <Transcript data={data} name={name} page={page} move={setPage} />
         ) : history.isError ? (
           <ChatColumn className="min-h-0 flex-1 py-4">
-            <QueryState
-              query={history}
-              scope={scope}
-              op={op}
-              keyForm={<CapyConnection scope={scope} connected={false} />}
-            />
+            <QueryState query={history} scope={scope} op={op} />
           </ChatColumn>
         ) : (
           <ConversationSkeleton />

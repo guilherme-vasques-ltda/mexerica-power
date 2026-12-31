@@ -5,7 +5,6 @@ import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { capyReason } from './personal-capy-failure'
 import { root, trackCapyRead } from './personal-capy-health'
 import { nextCapyPage, previousCapyPage } from './personal-capy-session'
 
@@ -137,10 +136,8 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       networkMode: 'always',
       gcTime: 0,
       staleTime: 0,
-      // Only a new key fixes a refused one, and polling would clear what is being pasted.
       refetchInterval: ({ state }) =>
-        capyReason(state.error) !== 'key_refused' &&
-        (op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error)))
+        op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error))
           ? 15_000
           : false,
       refetchOnWindowFocus: 'always',
