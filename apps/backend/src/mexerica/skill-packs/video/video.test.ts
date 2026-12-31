@@ -1,14 +1,16 @@
-import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { afterAll, describe, expect, test } from 'bun:test'
+
 import { discoverSkills } from '@/lib/agent/skill-store/github/discover'
 import { scanSkill } from '@/mexerica/skill-validation/scan'
 
+import { packArchive } from '../archive'
 import { latestCommit } from '../github'
-import { packArchive, packDownload } from '../packs'
+import { packDownload } from '../packs'
 import { skillPackSource } from '../sources'
 
 import type { SkillPackDeps } from '../packs'
@@ -50,7 +52,7 @@ describe('the video editing pack', () => {
     const archive = await packArchive(pack, null, download)
 
     expect(asked).toEqual([pack.commit!])
-    expect(archive?.commitSha).toBe(pack.commit!)
+    expect(archive?.commitSha).toBe(pack.commit)
     expect(await latestCommit(pack, null)).toEqual({ status: 'new', sha: pack.commit!, etag: null })
   })
 

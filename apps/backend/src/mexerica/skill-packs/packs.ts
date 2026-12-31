@@ -4,10 +4,10 @@ import {
   previewGithubSkills,
 } from '@/lib/agent/skill-store/github/install'
 import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
-import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
 import { deleteSkillByName, skillPackageExists } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 
+import { packArchive } from './archive'
 import { executablesIn } from './executables'
 import { stillBehind } from './notices'
 import { locks } from './locks'
@@ -19,6 +19,7 @@ import { fromPack, packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sourc
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdateId, scopeUpdates } from './watch'
 
+import type { Archive, Download } from './archive'
 import type { Locks } from './locks'
 import type { PackOrigin, Provenance } from './provenance'
 import type { Reviews } from './reviews'
@@ -27,9 +28,6 @@ import type { ScopeUpdate } from './watch'
 import type { GithubSkillCandidate } from '@/lib/agent/skill-store/github/install'
 import type { GithubSkillUpdate } from '@/lib/agent/skill-store/github/updates'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
-
-type Download = typeof fetchRepoArchive
-export type Archive = Awaited<ReturnType<Download>>
 
 export type SkillPackDeps = {
   sources: readonly SkillPackSource[]
@@ -99,20 +97,6 @@ function packSummary(pack: SkillPackSource) {
     homepage: pack.homepage,
     license: pack.license.spdx,
   }
-}
-
-/** The pack's files at `ref`, or at the commit we chose; null past its size limit. */
-export async function packArchive(
-  pack: SkillPackSource,
-  ref: string | null,
-  download: Download,
-): Promise<Archive | null> {
-  const archive = await download(parseGithubSource(packRepo(pack)), pack.commit ?? ref)
-  const bytes = [...archive.files.values()].reduce((sum, data) => sum + data.byteLength, 0)
-
-  if (bytes > pack.maxBytes) return null
-
-  return pack.adapt ? { ...archive, files: pack.adapt(archive.files) } : archive
 }
 
 /**
