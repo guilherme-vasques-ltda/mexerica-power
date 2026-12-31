@@ -4,6 +4,7 @@ import {
   deepgramSpeech,
   openRouterSpeech,
   openRouterTranscription,
+  qwenSpeech,
   qwenTranscription,
   vercelSpeech,
   vercelTranscription,
@@ -15,6 +16,7 @@ import {
   bearer,
   binarySpeech,
   checkKey,
+  eventSpeech,
   jsonPost,
   transcript,
 } from './upstream'
@@ -197,6 +199,24 @@ export const voiceModelAdapters = [
     provider: 'qwen',
     checkKey: (key, upstream) =>
       checkKey(upstream, `${QWEN}/compatible-mode/v1/models`, bearer(key)),
+    tts: {
+      models: qwenSpeech,
+      async synthesize({ key, model, voice, text, upstream, signal }) {
+        const { outputFormat } = speechModel(qwenSpeech, model, voice, text)
+        const response = await ask(
+          upstream,
+          `${QWEN}/api/v1/services/audio/tts/SpeechSynthesizer`,
+          jsonPost(
+            { ...bearer(key), 'X-DashScope-SSE': 'enable' },
+            { model, input: { text, voice, format: outputFormat, sample_rate: 24_000 } },
+          ),
+          signal,
+          'speech',
+        )
+
+        return eventSpeech(response, outputFormat, signal)
+      },
+    },
     stt: {
       models: qwenTranscription,
       async transcribe({ key, model, audio, hints, upstream, signal }) {
