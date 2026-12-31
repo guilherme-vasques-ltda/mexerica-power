@@ -106,8 +106,11 @@ const sameField = (a: WorkStep, b: WorkStep) =>
  * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
  * of what was typed to send it again as a form.
  */
-export function refusedSend(tabs: Tabs | undefined, steps: readonly WorkStep[]) {
-  const send = steps.find(({ ends }) => ends === 'send')
+export function refusedSend(
+  { tabs, steps }: { tabs?: Tabs; steps: readonly WorkStep[] },
+  index: number,
+) {
+  const send = steps.slice(index).find(({ ends }) => ends === 'send')
 
   if (send?.recipient || send?.mark?.what === 'message') delete tabs?.wrote
 
@@ -191,7 +194,7 @@ export async function filled(
   )
     return false
   const earlier = wrote.fields.filter((one) => !before.some((step) => sameField(one, step)))
-  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts, sight.own)
+  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts, sight)
   const typed = [...earlier, ...steps.slice(0, end)].filter((step) => isField(step, sight.own))
   const others = typed.filter((step) => !isBody(step))
 

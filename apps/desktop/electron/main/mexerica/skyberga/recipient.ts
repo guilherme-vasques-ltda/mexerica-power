@@ -71,15 +71,36 @@ export const isField = (step: WorkStep, own?: Own) =>
 type Places = ReadonlySet<string | null>
 /**
  * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
- * where it was written who a text is for, and `written` where the text of a message was.
+ * where it was written who a text is for, and `written` where the text of a message was. `typed`:
+ * the sites where text was written, '' for one not known. `emptied`: one of them was opened after.
+ * `reopened`: some site was, which may lead to one of them.
+ * `site`: that of the page in front. `opened`: the one asked for, while nothing but typing was
+ * done since, as an address may lead to another.
  */
-export type Drafts = { at: string | null; waiting: Places; addressed: Places; written: Places }
+export type Drafts = {
+  at: string | null
+  waiting: Places
+  addressed: Places
+  written: Places
+  typed?: ReadonlySet<string>
+  emptied?: boolean
+  reopened?: boolean
+  site?: string | null
+  opened?: string
+}
 export const NO_DRAFTS: Drafts = {
   at: null,
   waiting: new Set(),
   addressed: new Set(),
   written: new Set(),
 }
+/** What a new request of the person starts with: the drafts, not what was done to a page. */
+export const newRequest = (drafts: Drafts): Drafts => ({
+  ...drafts,
+  typed: undefined,
+  emptied: false,
+  reopened: false,
+})
 /** A page just opened. Its name cannot be mixed up with one of an app. */
 const PAGE = 'url:'
 
@@ -95,9 +116,36 @@ export const isBody = ({ selector }: WorkStep) =>
 /** `drafts` with nothing left in the places of `gone`. */
 function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {
   const left = (places: Places) => new Set([...places].filter((place) => !gone.includes(place)))
-  const { at, waiting, addressed, written } = drafts
+  const { waiting, addressed, written } = drafts
 
-  return { at, waiting: left(waiting), addressed: left(addressed), written: left(written) }
+  return { ...drafts, waiting: left(waiting), addressed: left(addressed), written: left(written) }
+}
+
+/** A site opened: its form is empty when text was written in it, or where nobody knows. */
+function reopened(drafts: Drafts, url: string): Drafts {
+  const origin = URL.canParse(url) ? new URL(url).origin : ''
+  const { typed } = drafts
+  const emptied = !!typed && (!origin || typed.has(origin) || typed.has(''))
+
+  return {
+    ...without(drafts, PAGE),
+    at: PAGE,
+    site: origin,
+    opened: origin,
+    emptied,
+    reopened: !!typed,
+  }
+}
+
+/** `drafts` after text written in what may be a page. */
+function typedOnPage({ typed, site, opened }: Drafts) {
+  const sites = [site, opened].filter((origin): origin is string => !!origin)
+
+  return {
+    typed: new Set([...(typed ?? []), ...(sites.length ? sites : [''])]),
+    emptied: false,
+    reopened: false,
+  }
 }
 
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
@@ -107,15 +155,17 @@ export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
     return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
-  if (direct?.action === 'open_url') return { ...without(drafts, PAGE), at: PAGE }
+  if (direct?.action === 'open_url') return reopened(drafts, direct.url)
   if (isDraft(step))
     return {
-      at,
+      ...drafts,
+      ...((at === null || at === PAGE) && typedOnPage(drafts)),
       waiting: new Set([...waiting, at]),
       addressed: isAddress(step, ADDRESSEE) ? new Set([...addressed, at]) : addressed,
       written: isBody(step) ? new Set([...written, at]) : written,
     }
-  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return drafts
+  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete'))
+    return { ...drafts, opened: undefined }
 
   return without(drafts, at, null)
 }
@@ -201,22 +251,25 @@ export function formPair(field: string, button: string) {
  * The name the window has to show before the step at `index` types or sends: null when it needs
  * none. Its `name` is null when a message says nothing of who it is for. `form`: a page needs no
  * name, and a program still does. A button only known by its name, such as Reply or Share, counts as
- * sending once there is text, also from the call before: `drafts`.
+ * sending once there is text, also from the call before: `drafts`. `sight`: what is in front.
  */
 export function recipientOf(
   steps: readonly WorkStep[],
   index: number,
   drafts: Drafts,
-  own?: Own,
+  sight?: { own?: Own; window: { site?: string | null } },
 ): { name: string | null; form: boolean; pair?: string } | null {
   const next = sending(steps, index)
 
   if (!next) return null
   const { ends, marked, mark, recipient } = next.step
   const then = steps.slice(0, next.end).reduce(afterStep, drafts)
-  const draft = hasDraft(then)
+  // After a site is opened again, a button alone would send its form empty.
+  const site = sight?.window.site
+  const led = !!then.reopened && !!site && !!then.typed?.has(site)
+  const draft = hasDraft(then) || (then.at === PAGE && (!!then.emptied || led))
   const calledForm = mark?.what === 'form' && !hasMessage(then)
-  const form = calledForm && fillsForm(steps, next.end, draft, own)
+  const form = calledForm && fillsForm(steps, next.end, draft, sight?.own)
   const field = steps[next.end - 1]
 
   if (
