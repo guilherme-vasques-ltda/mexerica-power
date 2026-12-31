@@ -44,14 +44,20 @@ export async function provenDestination(teamId: string, target: Install, now = n
 }
 
 export async function currentBinding(teamId: string): Promise<Install | null> {
-  const order = await stockOrders().findOne({ teamId, status: 'linked' })
+  const order = await stockOrders().findOne(
+    { teamId, status: 'linked' },
+    { sort: { unit: 1, createdAt: 1 } },
+  )
 
   return order && { machineId: order.machineId, generation: order.generation }
 }
 
 /** `stopped` only on an operator's recorded proof; a closed tunnel or a suspension is not one. */
 export async function fenceState(teamId: string, old: Install): Promise<'stopped' | 'unconfirmed'> {
-  const order = await stockOrders().findOne({ teamId, status: 'linked' })
+  const order = await stockOrders().findOne(
+    { teamId, status: 'linked' },
+    { sort: { unit: 1, createdAt: 1 } },
+  )
   const same = (install: Install) =>
     install.machineId === old.machineId && install.generation === old.generation
   const proven = order?.relocation?.isolated && same(order)

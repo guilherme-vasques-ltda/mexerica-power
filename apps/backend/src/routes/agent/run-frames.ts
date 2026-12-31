@@ -51,7 +51,7 @@ export function appendAgentRunFrame(run: AgentRun, frame: string) {
 
   if (kept === undefined) return
   run.frames.push(kept)
-  mirrorAgentRunFrame(run.userId, run.streamId, kept)
+  mirrorAgentRunFrame(run.userId, run.sessionId, run.streamId, kept)
 
   // A turn a channel woke answers in the channel; its own conversation has nothing
   // new for its owner. A pause can still need the owner, so it counts.
