@@ -817,6 +817,8 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/identity/google.ts
 - apps/backend/src/lib/identity/mfa-passkeys.ts
 - apps/backend/src/lib/identity/mfa.test.ts
+- apps/backend/src/lib/secrets/nuphos-rule.ts
+- apps/backend/src/lib/secrets/scan.test.ts
 - apps/backend/src/routes/agent/chat-channel-messages.ts
 - apps/backend/src/routes/agent/chat-resume.ts
 - apps/backend/src/routes/agent/chat-system-messages.ts
@@ -824,6 +826,7 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-native.test.ts
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.ts
+- apps/desktop/electron/project-memory/sources.ts
 - apps/backend/src/routes/mcp/control.test.ts
 - apps/backend/src/routes/mcp/control.ts
 
