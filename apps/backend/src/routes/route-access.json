@@ -1572,6 +1572,7 @@
   "POST /teams/:teamId/mexerica-projects/:projectId/decisions/confirm": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/decisions/preview": "member",
   "POST /teams/:teamId/mexerica-projects/wiki-selection": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/drive-folder": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/area/groups": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/bot": "member",
