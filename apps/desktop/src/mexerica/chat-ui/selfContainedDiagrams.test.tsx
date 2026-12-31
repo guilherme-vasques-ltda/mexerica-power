@@ -22,6 +22,12 @@ const outside = {
   'a parenthesis by name': `block-beta\n a["a"]\n style a fill:url#lpar;//example.com/a.svg)`,
   'a CSS escape': `block-beta\n a["a"]\n style a fill:u\\72l(//example.com/a.svg)`,
   'an imported sheet': `stateDiagram-v2\n classDef k @import "//example.com/a.css"`,
+  'a semicolon Mermaid drops from a class': `stateDiagram-v2\n [*] --> A:::k\n classDef k background-image:u;rl(//example.com/a.svg)`,
+  'a semicolon Mermaid drops from a style': `gantt\n todayMarker font-style:#a,filter:u;rl(//example.com/a.svg#a)`,
+  'a comment in a class': `block-beta\n a["a"]\n classDef k --x:u/**/rl(//example.com/a.svg),background-image:var(--x)`,
+  'a directive in the middle of a word': `sequenceDiagram\n rect u%%{wrap}%%rl(//example.com/a.svg)\n A->>B: x\n end`,
+  'a backslash by name': `sequenceDiagram\n rect u#bsol;72l(//example.com/a.svg)\n A->>B: x\n end`,
+  'the marks Mermaid leaves for a character': `sequenceDiagram\n rect urlﬂ°°40¶ß//example.com/a.svg)\n A->>B: x\n end`,
 }
 
 const inside = {
@@ -29,6 +35,8 @@ const inside = {
   'line breaks and generics': `classDiagram\n class Animal~T~ {\n  <<interface>>\n }\n note "one\\ntwo<br/>three"`,
   'quoted characters': `flowchart TD\n A["#quot;curl(x)#quot; #35;1 url"]`,
   'node shapes': `flowchart TD\n A@{ shape: rect, label: "one" }`,
+  'colour functions': `stateDiagram-v2\n classDef k fill:rgb(1, 2, 3),stroke:rgba(1, 2, 3, 0.4),color:var(--x)`,
+  'a directive before the diagram': `%%{init: {"theme": "base"}}%% sequenceDiagram\n rect rgb(200, 220, 240)\n A->>B: one; two\n end`,
 }
 
 test('a diagram that needs an outside file is not drawn', async () => {
