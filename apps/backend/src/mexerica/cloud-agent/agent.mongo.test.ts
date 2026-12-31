@@ -3,6 +3,7 @@ import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { decryptLinodeToken } from '@/lib/byos/secrets'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
@@ -15,6 +16,7 @@ import { createCloudAgentRoutes } from './routes'
 import { agentMachines } from './store'
 
 const tag = randomBytes(5).toString('hex')
+const originalLinodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 let clock = Date.parse('2099-03-20T12:00:00Z')
 const now = () => new Date(clock)
 const app = new Hono()
@@ -93,6 +95,7 @@ async function installed(name: string, machine = agent()) {
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and health', () => {
   beforeAll(async () => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY ??= '66'.repeat(32)
     await connectDb()
   })
 
@@ -103,6 +106,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     await stockMachines().deleteMany({ provider: tag })
     await stockOrders().deleteMany({ machineId: { $in: ids } })
     await closeDb()
+    if (originalLinodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = originalLinodeKey
   })
 
   test('the code works for one key only, and the same key may retry', async () => {
@@ -148,12 +153,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
 
   test('a healthy report is sellable only once verified, and lost signal ends it', async () => {
     const { id, machine } = await installed('signal')
+    const answer = await report(machine)
 
-    expect((await report(machine)).body).toEqual({
+    expect(answer.body).toEqual({
       healthy: true,
       problems: [],
       intervalSeconds: 30,
     })
+    expect(JSON.stringify(answer.body)).not.toContain(machine.address)
+    const identity = await agentMachines().findOne({ _id: id })
+
+    expect(identity?.encryptedAddress).toBeDefined()
+    expect(JSON.stringify(identity)).not.toContain(machine.address)
+    expect(decryptLinodeToken(identity!.encryptedAddress!)).toBe(machine.address)
     expect((await stockMachine(id)).size).toEqual({ vcpus: 4, memoryGb: 8, diskGb: 90 })
     expect(await sellable(id)).toBe(false)
     await verify(id)
@@ -231,6 +243,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     const again = await issueEnrollment(id, now())
 
     expect(again.generation).toBe(before + 1)
+    expect((await agentMachines().findOne({ _id: id }))?.encryptedAddress).toBeUndefined()
     expect(await sellable(id)).toBe(false)
     expect((await report(machine)).status).toBe(401)
     const reinstalled = agent()
@@ -264,6 +277,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     const moved = await installed('moved')
 
     await renewGeneration(moved.id, (await stockMachine(moved.id)).generation, now())
+    expect((await agentMachines().findOne({ _id: moved.id }))?.encryptedAddress).toBeUndefined()
     expect((await report(moved.machine)).status).toBe(401)
   })
 })

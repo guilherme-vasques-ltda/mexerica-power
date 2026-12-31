@@ -5,6 +5,7 @@ import { createPublicKey, verify } from 'node:crypto'
 
 import { z } from 'zod'
 
+import { encryptLinodeToken } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 
 import { receiveSignal } from '../cloud-stock/machines'
@@ -111,6 +112,7 @@ export async function acceptSignal(
       $set: {
         lastSentAt: signal.sentAt,
         ...(egressHash && !machine.egressHash ? { egressHash } : {}),
+        ...(observedAddress ? { encryptedAddress: encryptLinodeToken(observedAddress) } : {}),
         ...(quarantine ? { quarantine } : {}),
       },
     },

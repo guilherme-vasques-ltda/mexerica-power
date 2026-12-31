@@ -12,40 +12,73 @@ import { stockView } from './stock'
 import type { GestaoAuditEntry } from './audit'
 import type { GestaoRole } from './contract'
 import type { StockDeps } from './stock'
-import type { StockMachine, StockOrder } from '../cloud-stock/store'
+import type { MachineTerms, StockMachine, StockOrder } from '../cloud-stock/store'
 
 const ID = '11111111-2222-4333-8444-555555555555'
 
-function entry(role: GestaoRole, options: { recordFails?: boolean } = {}) {
+function entry(
+  role: GestaoRole,
+  options: {
+    recordFails?: boolean
+    moderationOperator?: string
+    userId?: string
+    address?: string
+    machines?: StockMachine[]
+  } = {},
+) {
   const records: GestaoAuditEntry[] = []
   const calls: string[] = []
+  const events: string[] = []
+  const writes: unknown[] = []
   const called = <T>(name: string, value: T) => {
     calls.push(name)
 
     return Promise.resolve(value)
   }
   const stock: StockDeps = {
-    list: () => called('list', { machines: [], orders: [] }),
+    list: () => called('list', { machines: options.machines ?? [], orders: [] }),
     sales: () => Promise.resolve([]),
     eligible: () => Promise.resolve(new Set<string>()),
-    add: () => called('add', ID),
-    set: () => called('set', undefined),
+    addresses: (ids) => Promise.resolve(new Set(ids)),
+    address: () => {
+      events.push('address')
+
+      return called('address', options.address ?? '203.0.113.22')
+    },
+    add: (_operator, input) => {
+      writes.push(input)
+
+      return called('add', ID)
+    },
+    set: (_operator, _id, change) => {
+      writes.push(change)
+
+      return called('set', undefined)
+    },
   }
   const { app } = createGestaoApp({
     settings: () => ({ origin: 'https://panel.example.test', channelKeys: [KEY] }),
     authorize: (token, at) =>
       authorizeGestao(token, at, {
-        findSession: () => Promise.resolve({ id: 's1', userId: 'u1', passkeyAt: NOW }),
-        findOperator: () => Promise.resolve({ id: 'op-1', userId: 'u1', role }),
+        findSession: () =>
+          Promise.resolve({ id: 's1', userId: options.userId ?? 'u1', passkeyAt: NOW }),
+        findOperator: () =>
+          Promise.resolve({
+            id: 'op-1',
+            userId: options.userId ?? 'u1',
+            role,
+          }),
         touchSession: () => Promise.resolve({} as never),
       }),
     record: (record) => {
       if (options.recordFails) return Promise.reject(new Error('write concern timeout'))
       records.push(record)
+      events.push('record')
 
       return Promise.resolve()
     },
     nonces: new NonceMemory(),
+    moderationOperator: () => options.moderationOperator,
     claimNonce: () => Promise.resolve('claimed'),
     now: () => NOW,
     data: { stock },
@@ -58,7 +91,7 @@ function entry(role: GestaoRole, options: { recordFails?: boolean } = {}) {
       }),
     )
 
-  return { send, records, calls }
+  return { send, records, calls, events, writes }
 }
 
 const added = { provider: 'provider-a', providerRef: 'contract-001', region: 'eu' }
@@ -70,6 +103,7 @@ describe('machine stock entry', () => {
     for (const response of [
       await send('/v1/stock'),
       await send('/v1/stock/add', added),
+      await send('/v1/stock/address', { id: ID }),
       // A role sent by the panel is not a role.
       await send('/v1/stock/change', { id: ID, blocked: true, role: 'owner' }),
     ])
@@ -78,6 +112,7 @@ describe('machine stock entry', () => {
     expect(records.map((r) => [r.action, r.outcome, r.reason])).toEqual([
       ['stock.list', 'refused', 'capability'],
       ['stock.add', 'refused', 'capability'],
+      ['stock.address.read', 'refused', 'capability'],
       ['stock.change', 'refused', 'capability'],
     ])
   })
@@ -95,7 +130,110 @@ describe('machine stock entry', () => {
 
     expect((await broken.send('/v1/stock/change', { id: ID, blocked: true })).status).toBe(503)
     expect((await broken.send('/v1/stock/add', added)).status).toBe(503)
+    expect((await broken.send('/v1/stock/address', { id: ID })).status).toBe(503)
     expect(broken.calls).toEqual([])
+  })
+
+  test('terms and place are accepted together and partial or invalid terms are refused', async () => {
+    const owner = entry('owner')
+    const input = {
+      ...added,
+      place: { city: 'Fixture City', country: 'ZZ' },
+      costMinor: 321,
+      currency: 'brl',
+      paidUntil: '2099-03-28',
+    }
+
+    expect((await owner.send('/v1/stock/add', input)).status).toBe(200)
+    expect(owner.writes[0]).toMatchObject({
+      place: input.place,
+      terms: { costMinor: 321, currency: 'brl', paidUntil: new Date('2099-03-28T00:00:00.000Z') },
+    })
+    expect(
+      (
+        await owner.send('/v1/stock/change', {
+          id: ID,
+          costMinor: 432,
+          currency: 'usd',
+          paidUntil: '2099-04-01',
+        })
+      ).status,
+    ).toBe(200)
+    expect(owner.writes[1]).toMatchObject({
+      terms: { costMinor: 432, currency: 'usd', paidUntil: new Date('2099-04-01T00:00:00.000Z') },
+    })
+
+    for (const invalid of [
+      { costMinor: 1 },
+      { costMinor: 0, currency: 'usd', paidUntil: '2099-04-01' },
+      { costMinor: 1, currency: 'xxx', paidUntil: '2099-04-01' },
+      { costMinor: 1, currency: 'usd', paidUntil: '2099-02-30' },
+    ]) {
+      const refused = await owner.send('/v1/stock/change', { id: ID, ...invalid })
+
+      expect(refused.status).toBe(400)
+      expect(await refused.json()).toEqual({ error: { code: 'invalid_terms' } })
+    }
+    expect(owner.writes).toHaveLength(2)
+  })
+
+  test('the address response is recorded first for its machine and only returned to the owner', async () => {
+    const address = '203.0.113.23'
+    const owner = entry('owner', { address })
+    const response = await owner.send('/v1/stock/address', { id: ID })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ id: ID, address })
+    expect(owner.records[0]).toMatchObject({
+      action: 'stock.address.read',
+      target: { kind: 'machine', id: ID },
+      outcome: 'allowed',
+    })
+    expect(JSON.stringify(owner.records)).not.toContain(address)
+    expect(owner.calls).toEqual(['address'])
+    expect(owner.events).toEqual(['record', 'address'])
+    const viewer = entry('viewer', { address })
+
+    expect((await viewer.send('/v1/stock/address', { id: ID })).status).toBe(403)
+    expect(viewer.calls).toEqual([])
+  })
+
+  test('the stock list exposes only address presence', async () => {
+    const address = '203.0.113.24'
+    const machine: StockMachine = {
+      _id: ID,
+      provider: 'provider-a',
+      providerRef: 'contract-001',
+      region: 'eu',
+      generation: 1,
+      verified: true,
+      blocked: false,
+      createdAt: NOW,
+    }
+    const owner = entry('owner', { address, machines: [machine] })
+    const response = await owner.send('/v1/stock')
+    const body = (await response.json()) as { machines: Record<string, unknown>[] }
+
+    expect(body.machines[0]).toMatchObject({ hasAddress: true })
+    expect(body.machines[0]).not.toHaveProperty('address')
+    expect(JSON.stringify(body)).not.toContain(address)
+  })
+
+  test('restricted stock is visible only to the designated owner', async () => {
+    const designated = entry('owner', { moderationOperator: 'u1' })
+    const me = (await (await designated.send('/v1/me')).json()) as { capabilities: string[] }
+
+    expect(me.capabilities).toContain('stock.read')
+    expect(me.capabilities).toContain('stock.write')
+    expect((await designated.send('/v1/stock/address', { id: ID })).status).toBe(200)
+
+    const other = entry('owner', { moderationOperator: 'u-other' })
+    const viewer = entry('viewer', { moderationOperator: 'u1' })
+
+    expect((await other.send('/v1/stock/address', { id: ID })).status).toBe(404)
+    expect((await viewer.send('/v1/stock/address', { id: ID })).status).toBe(404)
+    expect(other.calls).toEqual([])
+    expect(viewer.calls).toEqual([])
   })
 
   test('an address, a credential-like reference or a change of another field is refused', async () => {
@@ -151,6 +289,36 @@ describe('machine stock entry', () => {
     expect(JSON.stringify(view)).not.toContain(secret)
     expect(view.machines[0]).toMatchObject({ state: 'linked', signal: 'never' })
     expect(view.orders[0]).toMatchObject({ payment: 'unknown', attention: null })
+  })
+
+  test('the panel gets only address presence, terms, place, and the near-expiry state', () => {
+    const machine: StockMachine = {
+      _id: ID,
+      provider: 'provider-a',
+      providerRef: 'contract-001',
+      region: 'eu',
+      place: { city: 'Fixture City', country: 'ZZ' },
+      terms: {
+        costMinor: 321,
+        currency: 'eur',
+        paidUntil: new Date('2099-03-26T00:00:00.000Z'),
+      } satisfies MachineTerms,
+      generation: 1,
+      verified: true,
+      blocked: false,
+      orderId: 'order-1',
+      createdAt: NOW,
+    }
+    const view = stockView({ machines: [machine], orders: [] }, [], new Set(), NOW, new Set([ID]))
+
+    expect(view).toMatchObject({ terms: true, offer: { lowStockAt: 2 } })
+    expect(view.machines[0]).toMatchObject({
+      place: machine.place,
+      terms: { costMinor: 321, currency: 'eur', paidUntil: '2099-03-26' },
+      hasAddress: true,
+      state: 'expiring',
+    })
+    expect(JSON.stringify(view)).not.toContain('203.0.113.')
   })
 
   test('a released order comes from the sale, without its billing references or unknown text', () => {
