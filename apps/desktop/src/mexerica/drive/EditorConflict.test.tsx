@@ -376,3 +376,34 @@ test('a document that became read only offers no join', async () => {
   assert.ok(!shows('Your draft and the current version both changed these parts'))
   assert.ok(button('Duplicate to my Drive'))
 })
+
+const mergeable = () => diverge('FIRST\n\nsecond\n\nthird', { content: 'first\n\nsecond\n\nTHIRD' })
+
+test('a failed join is reported as a failed save', async () => {
+  await mergeable()
+  assert.ok(!shows('Save failed'))
+  write = refuse(500)
+  await click('Join both edits')
+  assert.ok(shows('Save failed'))
+})
+
+test('a double click joins once and says it is saving', async () => {
+  const answer = Promise.withResolvers<DriveDoc>()
+
+  await mergeable()
+  write = () => answer.promise
+  await act(async () => {
+    button('Join both edits').click()
+    button('Join both edits').click()
+  })
+  assert.equal(actions.length, 1)
+  assert.ok(shows('Saving…'))
+  await act(async () => answer.resolve({ ...latest, ...(sent() as Partial<DriveDoc>), version: 3 }))
+  assert.ok(!shows('Saving…'))
+})
+
+test('a draft already in the current version offers no join', async () => {
+  await diverge('FIRST\n\nsecond\n\nthird', { content: 'FIRST\n\nsecond\n\nTHIRD' })
+  assert.equal(button('Join both edits'), undefined)
+  assert.ok(button('Save my version'))
+})

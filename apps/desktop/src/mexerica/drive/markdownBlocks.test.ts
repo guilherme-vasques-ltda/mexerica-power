@@ -25,6 +25,30 @@ test('keeps an indented fence whole and an unclosed one to the end', () => {
   assert.equal(splitBlocks('```\na\n\n').tail, '\n\n')
 })
 
+test('a fence opened on a list item line is part of that item', () => {
+  for (const marker of ['- ', '1. ', '- [ ] ', '  * [x] ']) {
+    const pad = ' '.repeat(marker.replace(/\[.\] /, '').length)
+    const item = `${marker}\`\`\`js\n${pad}one\n\n${pad}- two\n${pad}\`\`\``
+    const source = `- first\n${item}\n\nend`
+    const [list, end] = splitBlocks(source).blocks
+
+    assert.deepEqual(
+      [list?.kind, list?.text, end?.text],
+      ['list', `- first\n${item}`, 'end'],
+      marker,
+    )
+    assert.deepEqual(
+      listItems(list?.text ?? '').map((piece) => piece.text),
+      ['- first', item],
+    )
+    assert.equal(rebuild(source.replaceAll('\n', '\r\n')), source.replaceAll('\n', '\r\n'))
+  }
+})
+
+test('an unclosed fence on a list item ends with the item', () => {
+  assert.deepEqual(kinds('- ```\n  a\n\nend\n\n```\nb\n```'), ['list', 'other', 'fence'])
+})
+
 test('is lossless with CRLF, no final line break and only blanks', () => {
   for (const source of ['', '\n', '  \r\n\t\n', 'a\r\n\r\nb', '- a\r\n- b\r\n', 'a\r', '\n\na'])
     assert.equal(rebuild(source), source, JSON.stringify(source))
@@ -48,6 +72,8 @@ test('random documents split without losing a character', () => {
     '\r',
     '- ',
     '1. ',
+    '[ ] ',
+    '  ',
     '|',
     '---',
     '```',

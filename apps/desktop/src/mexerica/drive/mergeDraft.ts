@@ -1,12 +1,11 @@
 // Joins two edits of the same starting text when they touched different parts. When in doubt it
 // reports a conflict: nothing anyone wrote may be lost or repeated.
-import { alignLists } from '../../../../../packages/file-changes/src/align.ts'
-
 import { sameDraft, validDraft } from './EditorDraft.ts'
-import { listItems, splitBlocks } from './markdownBlocks.ts'
+import { clashing, compare, isReplacement, sameHunk, unitsOf } from './mergeHunks.ts'
 
 import type { Draft } from './EditorDraft.ts'
 import type { Piece } from './markdownBlocks.ts'
+import type { Hunk, Side } from './mergeHunks.ts'
 
 export type Clash = {
   field: 'title' | 'folder' | 'template' | 'content'
@@ -17,97 +16,12 @@ export type Clash = {
 export type Merge = { merged: Draft; conflicts?: never } | { conflicts: Clash[]; merged?: never }
 
 type Text = Omit<Clash, 'field'>
-/** Base units `start` to `end` replaced by `add` on one side. */
-type Hunk = { start: number; end: number; add: Piece[] }
-type Side = { tail: string; hunks: Hunk[]; kept: (Piece | undefined)[] }
-
 const MAX_CELLS = 4_000_000
 
 function pick<T>(base: T, mine: T, theirs: T): T | undefined {
   if (mine === base) return theirs
 
   return theirs === base || mine === theirs ? mine : undefined
-}
-
-/** Blocks as they are, except lists, where each item stands alone. */
-function unitsOf(source: string) {
-  const { blocks, tail } = splitBlocks(source)
-  const units = blocks.flatMap((block): Piece[] =>
-    block.kind === 'list'
-      ? listItems(block.text).map((item, index) =>
-          index ? item : { before: block.before, text: item.text },
-        )
-      : [block],
-  )
-
-  return { units, tail }
-}
-
-function compare(base: Piece[], source: string, spend: (cells: number) => boolean): Side {
-  const { units, tail } = unitsOf(source)
-  const side: Side = { tail, hunks: [], kept: [] }
-  const texts = (list: Piece[]) => list.map((unit) => unit.text)
-  let hunk: Hunk | undefined
-  let at = 0
-
-  for (const step of alignLists(texts(base), texts(units), spend))
-    if ('before' in step && 'after' in step) {
-      side.kept[step.before] = units[step.after]
-      hunk = undefined
-      at = step.before + 1
-    } else {
-      if (!hunk) {
-        hunk = { start: at, end: at, add: [] }
-        side.hunks.push(hunk)
-      }
-      if ('before' in step) {
-        at = step.before + 1
-        hunk.end = at
-      } else hunk.add.push(units[step.after])
-    }
-
-  return side
-}
-
-const isReplacement = (hunk: Hunk) => hunk.end - hunk.start === 1 && hunk.add.length === 1
-const isInsertion = (hunk: Hunk) => hunk.start === hunk.end
-const sameHunk = (a: Hunk, b: Hunk) =>
-  a.start === b.start &&
-  a.end === b.end &&
-  a.add.length === b.add.length &&
-  a.add.every((unit, index) => unit.text === b.add[index]?.text)
-const adds = (hunk: Hunk, text: string) => hunk.add.some((unit) => unit.text === text)
-
-function collide(a: Hunk, b: Hunk) {
-  if (a.start > b.end || b.start > a.end) return false
-  if (a.start < b.end && b.start < a.end) return true
-
-  return !(
-    (isReplacement(a) && (isReplacement(b) || isInsertion(b))) ||
-    (isReplacement(b) && isInsertion(a))
-  )
-}
-
-function clashing(base: Piece[], mine: Side, theirs: Side) {
-  const bad = new Set<Hunk>()
-
-  for (const a of mine.hunks)
-    for (const b of theirs.hunks) {
-      if (!sameHunk(a, b)) {
-        // The same text added in two places would be repeated in the joined document.
-        if (collide(a, b) || a.add.some((unit) => adds(b, unit.text))) bad.add(a).add(b)
-        continue
-      }
-      // Removed by both but written again elsewhere by only one: moved here, deleted there.
-      for (const { text } of base.slice(a.start, a.end)) {
-        const here = mine.hunks.find((hunk) => adds(hunk, text))
-        const there = theirs.hunks.find((hunk) => adds(hunk, text))
-
-        if (Boolean(here) !== Boolean(there)) bad.add(a).add((here ?? there)!)
-      }
-    }
-
-  return bad
 }
 
 /** What one side has where base had units `start` to `end`. */
@@ -147,7 +61,7 @@ function regions(base: Piece[], mine: Side, theirs: Side, bad: Set<Hunk>) {
   return found
     .filter((region) => region.bad)
     .map(({ start, end }) => ({
-      base: sideText(base, { tail: '', hunks: [], kept: [] }, start, end),
+      base: sideText(base, { tail: '', hunks: [], kept: [], added: new Map() }, start, end),
       mine: sideText(base, mine, start, end),
       theirs: sideText(base, theirs, start, end),
     }))
@@ -260,6 +174,17 @@ export function offerJoin(
 ): Merge | null {
   if (!base || !editable || head.scope !== 'personal' || sameDraft(base, head)) return null
   const result = mergeDraft(base, draft, head)
+  const { merged } = result
+  // Already all in the current version: there is nothing to join.
+  const same =
+    merged &&
+    sameDraft(
+      { ...merged, content: lf(merged.content) },
+      {
+        ...head,
+        content: lf(head.content),
+      },
+    )
 
-  return result.merged && !validDraft(result.merged) ? null : result
+  return merged && (same || !validDraft(merged)) ? null : result
 }

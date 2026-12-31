@@ -172,3 +172,83 @@ test('random edits: every changed line survives or a conflict is reported', () =
   }
   assert.ok(merges > 500 && refused > 500, `${String(merges)} ${String(refused)}`)
 })
+
+const blocks = (...list: string[]) => list.join('\n\n')
+
+test('a block both removed and one side wrote again edited is not joined', () => {
+  const base = blocks('Budget 10', 'x', 'y')
+
+  assert.ok(clashes(base, blocks('x', 'y'), blocks('x', 'y', 'Budget 20')).length)
+  assert.ok(clashes(base, blocks('x', 'y', 'Budget 20'), blocks('x', 'y')).length)
+  assert.ok(
+    clashes(
+      blocks('Budget 10', 'x', 'y', 'z'),
+      blocks('x', 'Budget 20', 'y', 'z'),
+      blocks('x', 'y', 'Budget 30', 'z'),
+    ).length,
+  )
+})
+
+test('an edit next to a block the other side moved away is not joined', () => {
+  const base = '- A\n  - a1\n- B\n- C'
+  const moved = '- C\n  - a1\n- B\n- A'
+  const added = '- A\n  - a0\n  - a1\n- B\n- C'
+
+  assert.ok(clashes(base, moved, added).length)
+  assert.ok(clashes(base, added, moved).length)
+})
+
+test('two edits of a fence that opens on a list item conflict as one piece', () => {
+  const list = (a: string, b: string) => `- \`\`\`js\n  ${a}\n\n  ${b}\n  \`\`\`\n\nend`
+
+  assert.deepEqual(clashes(list('one', 'two'), list('ONE', 'two'), list('one', 'TWO')), [
+    {
+      field: 'content',
+      base: list('one', 'two').slice(0, -5),
+      mine: list('ONE', 'two').slice(0, -5),
+      theirs: list('one', 'TWO').slice(0, -5),
+    },
+  ])
+})
+
+test('joined lines that would read as one block are refused', () => {
+  assert.deepEqual(clashes('- i0', 'p1', 'p2\n- i0'), [
+    { field: 'content', base: '- i0', mine: 'p1', theirs: 'p2\n- i0' },
+  ])
+})
+
+test('two large insertions are compared', () => {
+  const items = (mark: string) =>
+    Array.from({ length: 28_000 }, (_, i) => `- ${mark}${String(i)}`).join('\n')
+
+  assert.ok(
+    joined(
+      '- s0\n- mid\n- s1',
+      `- s0\n${items('m')}\n- mid\n- s1`,
+      `- s0\n- mid\n${items('t')}\n- s1`,
+    ),
+  )
+})
+
+test('the same folder typed in another Unicode form is not a change', () => {
+  const base = doc('a')
+  const typed = 'Cafe\u0301'
+
+  assert.equal(
+    mergeDraft(base, { ...base, folder: typed }, { ...base, folder: 'Café' }).merged?.folder,
+    'Café',
+  )
+  assert.equal(
+    mergeDraft({ ...base, folder: 'Café' }, { ...base, folder: typed }, { ...base, folder: 'b' })
+      .merged?.folder,
+    'b',
+  )
+})
+
+test('nothing is offered when the current version already has the whole draft', () => {
+  const offer = (head: string) =>
+    offerJoin(doc('a\n\nx\n\nb'), doc('A\n\nx\n\nb'), { ...doc(head), scope: 'personal' }, true)
+
+  assert.equal(offer('A\n\nx\n\nB'), null)
+  assert.equal(offer('A\r\n\r\nx\r\n\r\nB'), null)
+})
