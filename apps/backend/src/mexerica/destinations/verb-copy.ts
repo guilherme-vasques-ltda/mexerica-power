@@ -1,8 +1,10 @@
 // What the card says for each thing a call does: its question, and what a yes covers.
 import type { SupportedLanguage } from '@/mexerica/error-copy'
-import type { Handing } from './handing'
+import type { Access, Handing } from './handing'
 
-export const ASK: Record<SupportedLanguage, Record<Handing, string>> = {
+type Verb = Exclude<Handing, Access>
+
+export const ASK: Record<SupportedLanguage, Record<Verb, string>> = {
   en: {
     send: 'Send to {to}?',
     share: 'Share with {to}?',
@@ -131,7 +133,7 @@ export const ASK: Record<SupportedLanguage, Record<Handing, string>> = {
   },
 }
 
-export const AFTER: Record<SupportedLanguage, Record<Handing, string>> = {
+export const AFTER: Record<SupportedLanguage, Record<Verb, string>> = {
   en: {
     send: 'If you approve, the Agent will not ask again to send to it.',
     share: 'If you approve, the Agent will not ask again to share with it.',

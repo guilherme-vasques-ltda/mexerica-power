@@ -95,7 +95,39 @@ test('which tools send, share, invite or pay', () => {
       handingOf,
     ),
   ).toEqual(['send', 'share', 'pay'])
-  expect(handingOf('GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('share')
+  expect(handingOf('GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('owner')
+  for (const [tool, args, handing] of [
+    ['GMAIL_ADD_DELEGATE', {}, 'mailbox'],
+    ['GMAIL_SETTINGS_DELEGATES_CREATE', {}, 'mailbox'],
+    ['OUTLOOK_ADD_MAILBOX_PERMISSION', {}, 'mailbox'],
+    ['OUTLOOK_CREATE_MAIL_FOLDER_PERMISSION', {}, 'mailbox'],
+    ['share_mailbox', {}, 'mailbox'],
+    ['GOOGLECALENDAR_ACL_INSERT', {}, 'calendar'],
+    ['GOOGLECALENDAR_CREATE_ACL_RULE', {}, 'calendar'],
+    ['OUTLOOK_CREATE_CALENDAR_PERMISSION', {}, 'calendar'],
+    ['delegate_calendar', {}, 'calendar'],
+    ['insert_acl_rule', { calendarId: 'primary', role: 'writer' }, 'calendar'],
+    ['acl_insert', { calendarId: 'primary' }, 'calendar'],
+    ['create_permission', { calendar_id: 'primary' }, 'calendar'],
+    ['add_calendar_member', {}, 'calendar'],
+    ['add_shared_mailbox_member', {}, 'mailbox'],
+    ['delegate_inbox_to_agent', {}, 'mailbox'],
+    ['put_object_acl', {}, 'share'],
+    ['transfer_file_owner', {}, 'owner'],
+    ['set_file_owner', {}, 'owner'],
+    ['add_iam_member', { role: 'roles/owner' }, 'owner'],
+    ['GOOGLEDRIVE_CREATE_PERMISSION', { role: 'owner' }, 'owner'],
+    ['GOOGLEDRIVE_CREATE_PERMISSION', { permission: { role: 'organizer' } }, 'owner'],
+    ['ONEDRIVE_INVITE_USER', { roles: ['owner'] }, 'owner'],
+    ['GOOGLEDRIVE_CREATE_PERMISSION', { role: 'reader' }, 'share'],
+    ['share_file_with_email_permission', {}, 'share'],
+    ['GOOGLECALENDAR_CREATE_EVENT', {}, 'send'],
+  ] as const) {
+    expect([tool, sendsOut(tool)]).toEqual([tool, true])
+    expect([tool, args, handingOf(tool, args)]).toEqual([tool, args, handing])
+  }
+  expect(sendsOut('delegate_task')).toBe(false)
+  expect(sendsOut('GMAIL_LIST_DELEGATES')).toBe(false)
   for (const tool of [
     'GMAIL_CREATE_FILTER',
     'GMAIL_CREATE_FORWARDING_ADDRESS',

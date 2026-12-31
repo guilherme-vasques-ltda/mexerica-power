@@ -64,6 +64,7 @@ test.each([
   ['send', 'chat'],
   ['pay', 'chat:pay'],
   ['forward', 'chat:forward'],
+  ['mailbox', 'chat:mailbox'],
 ] as const)('a yes to %s is kept for what the card said', async (handing, key) => {
   const { deps } = person('approved')
   const keys: string[] = []
