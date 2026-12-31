@@ -154,6 +154,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                             })
                     }
                     ai.nuphos.android.mexerica.clock.ClockFormatSetting()
+                    ai.nuphos.android.mexerica.codedetect.DetectCodeSetting()
                 },
                 conversationSettings = {
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()

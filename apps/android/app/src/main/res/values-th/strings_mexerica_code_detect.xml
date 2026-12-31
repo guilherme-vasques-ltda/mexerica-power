@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">โค้ดในข้อความ</string>
+    <string name="mexerica_detect_code_help">ค้นหาโค้ดและข้อมูลในข้อความ แล้วแสดงแบบจัดย่อหน้าในบล็อกโค้ด</string>
+    <string name="mexerica_code_show_all">แสดงทั้งหมด</string>
+    <string name="mexerica_code_show_less">แสดงน้อยลง</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Kod w wiadomościach</string>
+    <string name="mexerica_detect_code_help">Rozpoznaje kod i dane w wiadomościach i pokazuje je z wcięciami w bloku kodu.</string>
+    <string name="mexerica_code_show_all">Pokaż wszystko</string>
+    <string name="mexerica_code_show_less">Pokaż mniej</string>
+</resources>

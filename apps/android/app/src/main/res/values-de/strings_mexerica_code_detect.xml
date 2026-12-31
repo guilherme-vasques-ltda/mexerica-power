@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Code in Nachrichten</string>
+    <string name="mexerica_detect_code_help">Erkennt Code und Daten in Nachrichten und zeigt sie eingerückt in einem Codeblock.</string>
+    <string name="mexerica_code_show_all">Alle anzeigen</string>
+    <string name="mexerica_code_show_less">Weniger anzeigen</string>
+</resources>
