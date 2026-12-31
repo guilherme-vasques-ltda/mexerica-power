@@ -72,6 +72,8 @@ function Group({ title, count, children }: { title: string; count: number; child
 
 export function ChannelMembers({
   title,
+  adding,
+  onAdding,
   onMention,
   onOpenBot,
   onOpenSession,
@@ -80,6 +82,9 @@ export function ChannelMembers({
 }: Omit<ParticipantsProps, 'channel'> & {
   channel: NonNullable<ParticipantsProps['channel']>
   title: string
+  /** Whether "Add to channel" is open. */
+  adding: boolean
+  onAdding: (adding: boolean) => void
   /** Writes a mention in the message box; absent where the viewer cannot write. */
   onMention?: (name: string, id: string) => void
   onOpenBot: (bot: string) => void
@@ -88,7 +93,6 @@ export function ChannelMembers({
 }) {
   const here = useSessionParticipants(share)
   const { sessionId, teamId, currentUserId, canManage, channel } = share
-  const [adding, setAdding] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [review, setReview] = useState<ChannelAgent>()
   const url = agentSessionUrl(teamId, sessionId)
@@ -188,10 +192,7 @@ export function ChannelMembers({
         {here.canPick && (isIn || canManage) && (
           <button
             type="button"
-            onClick={() => {
-              here.onOpenChange(true)
-              setAdding(true)
-            }}
+            onClick={() => onAdding(true)}
             className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-[13px] font-medium text-main outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
           >
             <span className="flex size-8 shrink-0 items-center justify-center text-secondary">
@@ -207,9 +208,7 @@ export function ChannelMembers({
         busy={pending !== null}
         onChange={here.changeGeneralAccess}
       />
-      {adding && !here.added && (
-        <AddToChannel {...here} title={title} onClose={() => setAdding(false)} />
-      )}
+      {adding && <AddToChannel {...here} title={title} onClose={() => onAdding(false)} />}
       {here.sharingDialog}
       {leaving && (
         <LeaveChatConfirm

@@ -24,8 +24,10 @@ import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
 import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
-import { mentionInComposer } from '../../mexerica/channels/channel'
+import { mentionInComposer, repliedAgent, wearsChannelMark } from '../../mexerica/channels/channel'
+import { ChannelStart } from '../../mexerica/channels/ChannelStart'
 import { ChannelSide } from '../../mexerica/channels/ChannelSide'
+import { WhoAnswers } from '../../mexerica/channels/WhoAnswers'
 import { useChannelSide } from '../../mexerica/channels/useChannelSide'
 import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
 import { useFollowConfirmation } from '../../mexerica/follow-confirmation/useFollowConfirmation'
@@ -188,8 +190,10 @@ export function ChannelPane({
   const title = chat ? chat.title || t('New Group Chat') : ''
   const bot = externalDirect ? undefined : botOfChannel(chat)
   const [named, openBot] = useNamedBot(bot)
+  const findRef = useRef<{ open: () => void }>(null)
   const sideFrame = useRef<HTMLSpanElement>(null)
   const membersSide = useChannelSide(sideFrame)
+  const [adding, setAdding] = useState(false)
   const namedOpen = useBotDetailsOpen(named?.bot ?? '') && named !== undefined
   // One panel at a time: an Agent's details stand in for who is in the channel.
   const side = {
@@ -582,6 +586,7 @@ export function ChannelPane({
         channelId={channelId}
         channel={{ detail, chat, agents: everyAgent }}
         members={side}
+        onFind={() => findRef.current?.open()}
         externalDirect={externalDirect}
         title={title}
         bot={bot}
@@ -629,7 +634,7 @@ export function ChannelPane({
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
         onOpenNuphosLink={onOpenNuphosLink}
       />
-      <SessionFindBar rootRef={scrollRef} active={visible && !showConnection} />
+      <SessionFindBar ref={findRef} rootRef={scrollRef} active={visible && !showConnection} />
       {!bot && <GroupLeadPause agents={agents} />}
       {bot && botOwned && (
         <BotTopicStrip
@@ -680,7 +685,21 @@ export function ChannelPane({
             the one width every row takes, the composer's own. */}
                 <ChatColumn>
                   {/* A Bot already writing its first message needs no introduction. */}
-                  {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
+                  {detail && messages.length === 0 && wearsChannelMark(chat) && (
+                    <ChannelStart
+                      {...{ teamId, channelId, title, agents }}
+                      viewerId={user.id}
+                      onAdd={() => {
+                        side.setOpen(true)
+                        setAdding(true)
+                      }}
+                    />
+                  )}
+                  {detail &&
+                    messages.length === 0 &&
+                    !wearsChannelMark(chat) &&
+                    !preparingFirstReply &&
+                    !fallbackBot && (
                     <ChannelEmptyState
                       faces={detail.faces}
                       title={title}
@@ -849,6 +868,18 @@ export function ChannelPane({
                   placeholder={t('Message {name}', { name: title })}
                   runtimeControl={controls.runtimeControl}
                   modelSession={controls.modelSession}
+                  hint={
+                    !bot &&
+                    !bridgeBots.length &&
+                    !externalDirect &&
+                    detail && (
+                      <WhoAnswers
+                        {...{ teamId, channelId, agents, composer }}
+                        viewerId={user.id}
+                        repliedTo={replying ? repliedAgent(messages, replying.id) : undefined}
+                      />
+                    )
+                  }
                   videoDestination={canKeepVideo ? { channelId } : 'blocked'}
                 />
               </div>
@@ -913,6 +944,8 @@ export function ChannelPane({
                 open={side.open}
                 floating={side.narrow}
                 onClose={() => side.setOpen(false)}
+                adding={adding}
+                onAdding={setAdding}
                 title={title}
                 sessionId={channelId}
                 teamId={teamId}

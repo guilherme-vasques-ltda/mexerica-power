@@ -53,6 +53,7 @@ export function Composer(props: ComposerProps) {
     replies,
     queued,
     aboveStatus,
+    hint,
   } = props
   const {
     streaming,
@@ -196,6 +197,7 @@ export function Composer(props: ComposerProps) {
             }
             tools={
               <>
+                {!readOnly && hint}
                 {runtimeControl && (
                   <ComposerPlan
                     {...{ control: runtimeControl, picker, open: agentMenuOpen }}

@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
@@ -19,6 +20,8 @@ export function AddToChannel({
   pending,
   togglePicked,
   invite,
+  added,
+  onOpenChange,
   onClose,
 }: {
   teamId: string
@@ -30,9 +33,23 @@ export function AddToChannel({
   pending: string | null
   togglePicked: (member: Pickable) => void
   invite: () => void
+  /** Set once they are in. */
+  added: Pickable[] | null
+  onOpenChange: (open: boolean) => void
   onClose: () => void
 }) {
   const busy = pending !== null
+  // Opening reads who can come in; once they are in, there is nothing left to do here.
+  const opened = useEffectEvent(() => onOpenChange(true))
+  const done = useEffectEvent(onClose)
+  const earlier = useRef(added)
+
+  useEffect(() => {
+    opened()
+  }, [])
+  useEffect(() => {
+    if (added && added !== earlier.current) done()
+  }, [added])
 
   return (
     <Modal

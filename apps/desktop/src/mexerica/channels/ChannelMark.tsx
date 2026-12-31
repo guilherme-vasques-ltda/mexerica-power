@@ -23,3 +23,15 @@ export function ChannelMark({ size = 22, className }: { size?: number; className
     </svg>
   )
 }
+
+/** The # where a list draws a face, in the same box, so the names stay in line. */
+export function ChannelRowMark({ size = 36 }: { size?: number }) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center justify-center text-secondary"
+      style={{ width: size, height: size }}
+    >
+      <ChannelMark size={Math.round(size * 0.64)} />
+    </span>
+  )
+}

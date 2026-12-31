@@ -1,12 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
+import { Maximize2, Minimize2, Search } from 'lucide-react'
 
 import { t } from '../../i18n'
 import { ChannelAccessLine, ChannelMembersButton } from '../../mexerica/channels/ChannelTitle'
 
 import { ChannelHeading } from './BotDetails'
 import { BotStatusPill } from './BotStatusPill'
+import { IconButton } from '../ui/icon-button'
 
+import type { useChannelSide } from '../../mexerica/channels/useChannelSide'
 import type { useChannel } from './useChannel'
 import type { ReactNode, RefObject } from 'react'
 
@@ -28,6 +31,7 @@ export function ChannelTitlebar({
   onOpenNuphosLink,
   externalDirect,
   members,
+  onFind,
 }: {
   teamId: string
   channelId: string
@@ -47,7 +51,9 @@ export function ChannelTitlebar({
   onOpenNuphosLink?: (href: string, beside?: boolean) => boolean
   externalDirect?: boolean
   /** Whether who is in the channel shows beside it. */
-  members: { open: boolean; setOpen: (open: boolean) => void }
+  members: Pick<ReturnType<typeof useChannelSide>, 'open' | 'setOpen' | 'alone' | 'toggleAlone'>
+  /** Opens the search inside the conversation. */
+  onFind: () => void
 }) {
   const people = !bot && !externalDirect && detail && {
     teamId,
@@ -96,6 +102,23 @@ export function ChannelTitlebar({
           agents={agents.length}
           open={members.open}
           onToggle={() => members.setOpen(!members.open)}
+        />
+      )}
+      {people && (
+        <IconButton
+          label={t('Find in conversation')}
+          shortcut="mod+f"
+          icon={<Search aria-hidden />}
+          onClick={onFind}
+          className="titlebar-no-drag"
+        />
+      )}
+      {people && members.toggleAlone && (
+        <IconButton
+          label={members.alone ? t('Leave full screen') : t('Full screen')}
+          icon={members.alone ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+          onClick={members.toggleAlone}
+          className="titlebar-no-drag"
         />
       )}
       {grip}

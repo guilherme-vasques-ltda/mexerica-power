@@ -2,7 +2,11 @@ import { nameChip } from '../../components/agent/panel/composerMentionChips'
 import { botOfChannel } from '../../components/channels/botChats'
 import { t } from '../../i18n'
 
-import type { AgentConversation, GeneralAccess } from '../../api/agent-types'
+import type {
+  AgentConversation,
+  AgentPersistedMessage,
+  GeneralAccess,
+} from '../../api/agent-types'
 
 type Chat = Pick<
   AgentConversation,
@@ -33,6 +37,13 @@ export const channelAccess = (value: GeneralAccess) =>
       detail: t('Anyone in the team can find the channel'),
     },
   })[value]
+
+/** The Agent that wrote a post, for a reply to it. */
+export function repliedAgent(messages: readonly AgentPersistedMessage[], id?: string) {
+  const sender = messages.find((message) => id && message.id === id)?.metadata?.sender
+
+  return sender?.type === 'agent' ? sender.id : undefined
+}
 
 /** Puts a mention at the end of the message being written, as picking it in the `@` menu does. */
 export function mentionInComposer(composer: HTMLElement | null, name: string, id: string) {

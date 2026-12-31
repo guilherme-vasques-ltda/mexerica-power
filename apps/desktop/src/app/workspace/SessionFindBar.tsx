@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -10,7 +10,7 @@ import { isMac } from '../../lib/platform'
 import { isActivityFindActive, setActivityFindQuery } from '../../mexerica/activity-detail/find'
 import { createTextCollector } from '../../mexerica/code-detect/findText'
 
-import type { RefObject } from 'react'
+import type { Ref, RefObject } from 'react'
 
 // Electron ships no find-in-page UI, and webContents.findInPage searches the
 // whole window (sidebar, other panes, this input). The CSS Custom Highlight
@@ -247,15 +247,25 @@ function FindBar({
 
 /** ⌘F for one session pane: searches the messages rendered inside `rootRef`. */
 export function SessionFindBar({
+  ref,
   rootRef,
   active,
 }: {
+  /** Opens the search from a button, as ⌘F does. */
+  ref?: Ref<{ open: () => void }>
   rootRef: RefObject<HTMLElement | null>
   /** Whether this is the pane keyboard input currently belongs to. */
   active: boolean
 }) {
   const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  useImperativeHandle(ref, () => ({
+    open: () => {
+      setOpen(true)
+      inputRef.current?.focus()
+    },
+  }))
 
   useEffect(() => {
     if (!active) return
