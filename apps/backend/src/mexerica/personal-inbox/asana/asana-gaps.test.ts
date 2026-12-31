@@ -223,6 +223,15 @@ describe('429', () => {
     expect(listing.items).toHaveLength(2)
   })
 
+  test('a wait longer than an hour is cut to an hour', async () => {
+    asana.failures.set('/workspaces', { status: 429, retryAfter: 86_400 })
+
+    expect(await list()).toMatchObject({
+      reason: 'rate_limited',
+      retryAt: new Date(deps.now!() + 3_600_000).toISOString(),
+    })
+  })
+
   test('with nothing read yet the source is unavailable', async () => {
     asana.failures.set('/workspaces', { status: 429 })
 

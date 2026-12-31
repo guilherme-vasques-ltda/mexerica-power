@@ -67,7 +67,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 **When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Agent. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
 
-**When a reply fails for something you can fix (Desktop):** next to **Turn failed.**, the conversation says what to do: check the internet, proxy or VPN of that computer, update Mexerica there, choose another model, or start a new conversation when this one is too long for the model.
+**When a reply fails for something you can fix (Desktop):** next to **Turn failed.**, the conversation says what to do: check the internet, proxy or VPN of that computer, update Mexerica there, choose another model, or start a new conversation when this one is too long for the model. When even shortening the history does not fit, the next message continues in the same conversation from its recent part. In a group conversation where an Agent's reply failed, choosing another model for that Agent makes it try the reply again.
 
 **Using an API key with Claude Code or Codex (Desktop):** when the agent saves a key through its sign-in, the confirmation says **API key saved**. The connection is checked on your first request. If that request is refused, check the key or its access in the original provider. A separate **Test key** in **Connect your AI** still reports the result of the test.
 

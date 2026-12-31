@@ -62,6 +62,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
   'mexerica/opencode-subagents.mjs',
+  'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',

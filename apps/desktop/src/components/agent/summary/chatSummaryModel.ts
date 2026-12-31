@@ -7,6 +7,7 @@ import type { AgentConversation } from '../../../api/agent-types.ts'
 import type { SessionResource } from '../../../api/session-resource-types.ts'
 import type { ChangesFilter, SubAgentsFilter } from '../../../lib/chatSummaryPanel.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
+import type { PartStatus } from '../../../mexerica/delegation-card/delegation.ts'
 import type { WorkStatus } from '../../../mexerica/work-tree/workStatus.ts'
 import type { FileTransferGroup } from '../../../types/app-misc.ts'
 import type { ChangeStatus } from '../../sidebar/sessionResourcePresentation.ts'
@@ -152,7 +153,7 @@ type SubAgentStatus = Exclude<SubAgentsFilter, 'all'>
 const SUB_AGENT_STATUS_ORDER = ['active', 'unconfirmed', 'done'] as const
 
 /** One with nothing to prove what it is doing lists under All only. */
-function subAgentStatus({ state }: SubAgent): SubAgentStatus | 'unconfirmed' {
+function subAgentStatus({ state }: { state: PartStatus }): SubAgentStatus | 'unconfirmed' {
   return state === 'done' || state === 'unconfirmed' ? state : 'active'
 }
 
@@ -162,7 +163,9 @@ export type SubAgentsFilterOption = { filter: SubAgentsFilter; label: string; co
  * All, then Active and Done where they hold something. Empty when every sub-agent
  * would fall under the same one, since a filter would then tell nothing apart.
  */
-export function subAgentsFilterOptions(subAgents: readonly SubAgent[]): SubAgentsFilterOption[] {
+export function subAgentsFilterOptions(
+  subAgents: readonly { state: PartStatus }[],
+): SubAgentsFilterOption[] {
   const count = (status: SubAgentStatus) =>
     subAgents.filter((subAgent) => subAgentStatus(subAgent) === status).length
   const groups: SubAgentsFilterOption[] = [
@@ -192,10 +195,10 @@ export function shownSubAgentsFilter(
  * The sub-agents a filter shows. All lists active ones, then done ones; each
  * group keeps the order it came in (newest activity first from subThreadsOf).
  */
-export function filterSubAgents(
-  subAgents: readonly SubAgent[],
+export function filterSubAgents<Agent extends { state: PartStatus }>(
+  subAgents: readonly Agent[],
   filter: SubAgentsFilter,
-): SubAgent[] {
+): Agent[] {
   if (filter !== 'all') return subAgents.filter((subAgent) => subAgentStatus(subAgent) === filter)
 
   return SUB_AGENT_STATUS_ORDER.flatMap((status) =>

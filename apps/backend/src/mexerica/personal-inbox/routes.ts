@@ -11,6 +11,8 @@ import { currentOwner, personSession } from '../official-mcp/person'
 import { disconnect } from './accounts'
 import { inboxAvailable, inboxUnavailable } from './availability'
 import { reconcileInboxDepartures } from './departures'
+import { checkReply, sendReply } from './replies'
+import { resolveReply } from './reply-resolve'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { acknowledgeGap, followLink, setFollow } from './follow'
 import { contextOf, inboxOf } from './list'
@@ -26,10 +28,26 @@ const DESKTOP_RETURN = appLink('personal-inbox-callback')
 
 const initiator = z.string().min(32).max(128)
 const oneTime = z.string().min(1).max(256)
-const startBody = z.object({ source: z.enum(INBOX_SOURCES), initiator }).strict()
+const startBody = z
+  .object({
+    source: z.enum(INBOX_SOURCES),
+    initiator,
+    accountId: z.string().min(1).max(64).optional(),
+    write: z.boolean().optional(),
+  })
+  .strict()
 const completeBody = z.object({ state: oneTime, code: oneTime, initiator }).strict()
 const itemKey = z.string().min(1).max(512)
 const gapBody = z.object({ until: z.iso.datetime() }).strict()
+const replyBody = z
+  .object({
+    operationId: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/u),
+    key: itemKey,
+    text: z.string().trim().min(1).max(4000),
+    shared: z.boolean().optional(),
+  })
+  .strict()
+const resolveBody = z.object({ sent: z.boolean() }).strict()
 const linkBody = z.object({ link: z.string().min(1).max(2048) }).strict()
 const followBody = z.object({ key: itemKey, following: z.boolean() }).strict()
 const markBody = z
@@ -118,6 +136,23 @@ export function createPersonalInboxRoutes(deps: Parameters<typeof createSlackInb
     await acknowledgeGap(await currentOwner(c), c.req.param('accountId')!, until)
 
     return c.json({ ok: true })
+  })
+
+  team.post('/accounts/:accountId/replies', zv('json', replyBody), async (c) => {
+    const input = { accountId: c.req.param('accountId')!, ...c.req.valid('json') }
+
+    return c.json(await sendReply(await currentOwner(c), input, deps))
+  })
+
+  team.post('/replies/:operationId/check', async (c) =>
+    c.json(await checkReply(await currentOwner(c), c.req.param('operationId')!, deps)),
+  )
+
+  team.post('/replies/:operationId/resolve', zv('json', resolveBody), async (c) => {
+    const { sent } = c.req.valid('json')
+    const operationId = c.req.param('operationId')!
+
+    return c.json(await resolveReply(await currentOwner(c), operationId, sent, deps))
   })
 
   team.get('/accounts/:accountId/context', zv('query', z.object({ key: itemKey })), async (c) =>
