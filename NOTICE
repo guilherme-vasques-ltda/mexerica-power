@@ -1890,6 +1890,12 @@ Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 - apps/backend/src/routes/agent-sessions/plaud.test.ts
 - apps/backend/src/routes/agent-sessions/plaud.ts
 
+Inherited files modified so a runtime's state keeps a bounded size, adapted from
+later Nuphos changes:
+
+- apps/backend/src/lib/claude-code-preview/runtime-execution-snapshot.ts
+- apps/backend/src/lib/claude-code-preview/runtime-snapshot-limit.ts
+
 Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.86.0).
 The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
 binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
