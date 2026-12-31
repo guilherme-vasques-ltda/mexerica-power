@@ -9,7 +9,7 @@ import { sameWindow } from './window-view.ts'
 
 import type { Sight } from './window-view.ts'
 
-type Page = Pick<Sight, 'window' | 'screen' | 'tab' | 'page'>
+type Page = Pick<Sight, 'window' | 'pageTexts' | 'tab' | 'page'>
 
 const ANSWER = { watchMs: 3000, pollMs: 250 }
 const words = (list: string) => list.split(' ')
@@ -79,14 +79,14 @@ export function pageAnswered(before: Page, after: Page, typed: readonly string[]
     before.window.site !== after.window.site ||
     !sameWindow(before.window, after.window) ||
     otherTab(before.tab, after.tab) ||
-    after.screen.more
+    !before.pageTexts ||
+    !after.pageTexts
   )
     return false
-  const texts = ({ screen }: Page) =>
-    screen.controls.map(({ label }) => normalizeScreenText(label)).filter(Boolean)
-  const known = new Set(texts(before))
+  const texts = (said: string[]) => said.map(normalizeScreenText).filter(Boolean)
+  const known = new Set(texts(before.pageTexts))
   const written = typed.map(normalizeScreenText).filter((text) => text.length > 1)
-  const fresh = texts(after).filter((text) => !known.has(text))
+  const fresh = texts(after.pageTexts).filter((text) => !known.has(text))
 
   if (hasVisibleError(fresh) || fresh.some(doubtful)) return false
 

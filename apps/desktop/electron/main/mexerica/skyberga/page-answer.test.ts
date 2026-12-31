@@ -16,12 +16,7 @@ const page = (labels: string[], change: object = {}) => ({
   window,
   tab: '1:0/helper:1:1',
   page: true,
-  screen: {
-    app: 'Safari',
-    title: '',
-    more: false,
-    controls: labels.map((label) => ({ role: 'AXStaticText', label })),
-  },
+  pageTexts: labels,
   ...change,
 })
 const before = page(['Inscrição na oficina', 'Nome completo', 'Quero participar'])
@@ -78,10 +73,15 @@ test('another site, window or tab, or a page not read to its end, tells nothing'
   assert.equal(answered(thanks, { window: { ...window, windowId: 3 } }), false)
   assert.equal(answered(thanks, { tab: '1:0/helper:2:1' }), false)
   assert.equal(answered(thanks, { page: false }), false)
-  assert.equal(answered(thanks, { screen: { ...page(thanks).screen, more: true } }), false)
+  assert.equal(answered(thanks, { pageTexts: undefined }), false)
   assert.equal(pageAnswered(page(thanks), page(thanks), typed), false)
 })
 
+/** The page comes first here. The menus of the browser alone fill what one report can show. */
+const browser = () => [
+  { role: 'AXWebArea', label: '' },
+  ...Array.from({ length: 160 }, (_, at) => ({ role: 'AXMenuItem', label: `Menu ${at}` })),
+]
 const form = [
   { action: 'open_url', url: 'https://lab.test/form' },
   { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
@@ -91,7 +91,11 @@ const form = [
 
 test('the form goes out once and the bar says only what the page showed', async () => {
   const shows = (mac: FakeMac, ...labels: string[]) => {
-    mac.windows.Safari!.controls = labels.map((label) => ({ role: 'AXStaticText', label }))
+    mac.windows.Safari!.controls = [
+      ...browser(),
+      ...labels.map((label) => ({ role: 'AXStaticText', label, inside: 0 })),
+      { role: 'AXMenuItem', label: 'Reopen Last Closed Window?' },
+    ]
   }
   const cases: [string, (mac: FakeMac) => void, string][] = [
     ['success', (mac) => shows(mac, 'Order received'), 'answered'],
@@ -103,7 +107,11 @@ test('the form goes out once and the bar says only what the page showed', async 
   for (const [name, press, outcome] of cases) {
     const mac = fakeMac()
 
-    mac.windows.Safari!.controls[2]!.press = (now) => {
+    const fields = mac.windows.Safari!.controls
+
+    for (const control of fields) control.inside = 0
+    mac.windows.Safari!.controls = [...browser().slice(0, 1), ...fields, ...browser().slice(1)]
+    fields[2]!.press = (now) => {
       now.sent.push('form')
       press(now)
     }

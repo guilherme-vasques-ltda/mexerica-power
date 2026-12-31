@@ -1,29 +1,38 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { desktopApps } from './windows-apps.ts'
+import { execFile } from 'node:child_process'
+import { basename } from 'node:path'
 
-type Apps = Pick<ReturnType<typeof desktopApps>, 'resolve' | 'running'>
+/** The programs running now, by path. It reads no app from disk, which is slow on a Mac just started. */
+const programs = () =>
+  new Promise<string>((resolve, reject) => {
+    execFile(
+      '/bin/ps',
+      ['-axo', 'comm='],
+      { encoding: 'utf8', timeout: 2000, maxBuffer: 1024 * 1024 },
+      (error, out) =>
+        error ? reject(new Error('Programs not listed', { cause: error })) : resolve(out),
+    )
+  })
 
-/** Whether the browser that opens addresses is closed. False when nobody can tell. */
-export function browserClosed(apps: Apps, browserName: () => Promise<string>) {
-  let known: { name: string; app: Awaited<ReturnType<Apps['resolve']>> } | undefined
+/** Whether the browser that opens addresses is closed. False when nobody can tell, and off the Mac. */
+export async function browserClosed(
+  browserPath: () => Promise<string>,
+  running: () => Promise<string> = programs,
+  platform = process.platform,
+) {
+  if (platform !== 'darwin') return false
+  try {
+    const name = basename(await browserPath())
+    const inside = `/${name}/Contents/MacOS/`
 
-  return async () => {
-    try {
-      const name = await browserName()
-
-      if (known?.name !== name) known = { name, app: await apps.resolve(name) }
-      const { app } = known
-
-      return app !== null && app !== 'ambiguous' && !(await apps.running(app))
-    } catch {
-      return false
-    }
+    return name.endsWith('.app') && !(await running()).includes(inside)
+  } catch {
+    return false
   }
 }
 
-export const defaultBrowserClosed = (root: string) =>
+export const defaultBrowserClosed = () =>
   browserClosed(
-    desktopApps(root, () => []),
     async () =>
-      (await (await import('electron')).app.getApplicationInfoForProtocol('https://')).name,
+      (await (await import('electron')).app.getApplicationInfoForProtocol('https://')).path,
   )
