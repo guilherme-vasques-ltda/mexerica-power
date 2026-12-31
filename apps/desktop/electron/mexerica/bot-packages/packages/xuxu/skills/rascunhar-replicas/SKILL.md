@@ -22,7 +22,7 @@ Não use para post novo que responde várias pessoas (use `perguntas-que-viram-p
 1. Leia o post original e a conversa toda antes de escrever.
 2. Ache a pergunta de verdade. "Caro, hein?" pode ser pedido de preço ou reclamação; se houver dúvida, escreva a réplica que serve aos dois.
 3. Responda primeiro, explique depois. "Faço sim" vem antes de qualquer detalhe.
-4. Uma réplica, uma ideia. Mire em até 240 caracteres no X; para conferir o tamanho, use o contador da habilidade `post-curto`. No Instagram e no YouTube, o mesmo tamanho também funciona.
+4. Uma réplica, uma ideia. Mire em até 240 caracteres no X; para conferir o tamanho, conte com `contar_post`, como diz a habilidade `post-curto`. No Instagram e no YouTube, o mesmo tamanho também funciona.
 5. Demora de 3 dias ou mais: um "desculpa a demora" curto, uma vez, sem justificar.
 6. Dados de pedido, telefone, endereço e pagamento vão para o privado. A réplica pública só convida.
 7. Elogio: agradeça citando algo do que a pessoa disse. Não cole o mesmo "obrigado!" em cinco comentários, porque parece robô e pode ser visto como spam.

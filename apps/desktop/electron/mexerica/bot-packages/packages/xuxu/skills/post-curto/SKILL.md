@@ -11,7 +11,7 @@ description: Use para escrever um post do X e contar o tamanho como o X conta.
 2. Comece pelo fato ou pela posição, sem anunciar. Um exemplo concreto vale mais que três adjetivos.
 3. Quando a pessoa pedir opções, dê duas versões de ângulos diferentes (a conta, a cena, a discordância), não a mesma frase trocada.
 4. Sem hashtag por hábito e sem pedir curtida.
-5. Conte o tamanho, passe a habilidade `conferir` e mostre o número.
+5. Passe a habilidade `conferir` e conte o tamanho da versão que vai entregar.
 
 ## Como o X conta
 
@@ -24,21 +24,9 @@ Regra lida em 31/12/2026 em https://docs.x.com/fundamentals/counting-characters.
 - Letra com acento vale 1. Quebra de linha vale 1.
 - Os arrobas que o X põe sozinho no começo de uma resposta não contam; os que a pessoa digita contam.
 
-## Contador
+## Contar
 
-Nunca conte de cabeça. Grave o texto num arquivo `post.txt` em UTF-8 e rode o contador desta habilidade, gravando antes o arquivo dele com `read_bot_package` (`name: "post-curto"`, `file:` o nome abaixo):
-
-| Computador         | Arquivo      | Comando                                                        |
-| ------------------ | ------------ | -------------------------------------------------------------- |
-| Mac e Linux        | `contar.py`  | `python3 contar.py post.txt`                                   |
-| Windows com Python | `contar.py`  | `py contar.py post.txt`                                        |
-| Windows sem Python | `contar.ps1` | `powershell -ExecutionPolicy Bypass -File contar.ps1 post.txt` |
-
-A saída é `1: 143 de 280`. Para uma sequência, separe os posts com uma linha só com `---`.
-
-Sem terminal, sem Python ou PowerShell, ou se o comando falhar: diga que o tamanho não foi conferido. Não dê um número estimado como se fosse contado.
-
-O contador reconhece as terminações de site mais comuns. Com uma terminação incomum ou um emoji muito novo, a tela do X é a palavra final.
+Conte com `contar_post`, uma vez por versão entregue. Se a ferramenta não existir ou falhar, entregue o texto e diga que o tamanho não foi conferido. Não tente contar por comando, outro Agente ou de cabeça. Passe `rede: "x"` e o texto em `posts`; numa sequência, um item por post, na mesma chamada. Contado, mostre o número.
 
 ## Post longo
 

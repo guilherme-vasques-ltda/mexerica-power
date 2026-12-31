@@ -19,7 +19,7 @@ Use os comentários já vistos e as perguntas guardadas. Se houver menos de 3 pe
 2. Para cada grupo, conte pessoas diferentes. A mesma pessoa insistindo conta uma vez.
 3. Ordene: primeiro o que trava uma venda, depois o que causa reclamação, depois curiosidade.
 4. Escolha no máximo 3 grupos. Um post por grupo.
-5. Escreva o post com a resposta na primeira linha, em até 280 caracteres contados como o X conta (contador da habilidade `post-curto`). Sem "muita gente tem perguntado".
+5. Escreva o post com a resposta na primeira linha, em até 280 caracteres contados como o X conta (`contar_post`, como diz a habilidade `post-curto`). Sem "muita gente tem perguntado".
 6. Inclua o que o leitor precisa para agir: até quando, onde, como pedir.
 7. Não cite quem perguntou nem copie o texto da pessoa.
 8. Se a resposta tiver data que vence, escreva a data no post e avise para apagar ou atualizar depois.

@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { strFromU8, unzipSync } from 'fflate'
@@ -45,34 +42,3 @@ for (const { id, commands, routine } of agents)
     )
     assert.deepEqual(card.routines, [{ ...routine, connections: [] }])
   })
-
-const python = ['/usr/bin/python3', '/usr/local/bin/python3', '/opt/homebrew/bin/python3'].find(
-  (path) => existsSync(path),
-)
-
-test('the Xuxu counter weighs links, emoji and accents as X does', { skip: !python }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'xuxu-'))
-  const script = join(dir, 'contar.py')
-  const posts = join(dir, 'post.txt')
-  const cases: [string, number][] = [
-    ['ação é não café', 15],
-    ['cafe\u0301', 4],
-    ['veja https://example.com/a/very/long/path?x=1&y=2.', 29],
-    ['exemplo.com.br e a@b.com', 33],
-    ['👍🏽 👨‍👩‍👧‍👦 🇧🇷 1️⃣', 11],
-    ['中文かな', 8],
-    ['a'.repeat(281), 281],
-  ]
-
-  writeFileSync(script, bundle('xuxu')['skills/post-curto/contar.py']!)
-  writeFileSync(posts, cases.map(([text]) => text).join('\n---\n'))
-  const { stdout } = spawnSync(python!, [script, posts], { encoding: 'utf8' })
-
-  assert.deepEqual(
-    stdout
-      .trim()
-      .split('\n')
-      .map((line) => Number(line.split(' ')[1])),
-    cases.map(([, size]) => size),
-  )
-})

@@ -69,7 +69,7 @@ Agente de LinkedIn, sempre no catálogo e sem conexão obrigatória. O Otto é u
 
 Agente do X, posts e comentários, sempre no catálogo e sem conexão obrigatória. Usa as quatro skills de `comum-redes/`. Os comentários chegam só por print ou texto colado.
 
-A contagem fica em `skills/post-curto/contar.py` e `contar.ps1`, com a regra de https://docs.x.com/fundamentals/counting-characters lida em 31/12/2026. Os dois têm o mesmo algoritmo: mude os dois juntos e compare com a biblioteca `twitter-text`. `redes.test.ts` roda o de Python; o de PowerShell não tem teste automático. A lista de terminações de site sem `https://` é curta de propósito.
+A contagem é a ferramenta `contar_post` do servidor, com a regra de https://docs.x.com/fundamentals/counting-characters lida em 31/12/2026. `contar-post.test.ts`, no backend, tem os tamanhos dados pela biblioteca `twitter-text`. A lista de terminações de site sem `https://` é curta de propósito.
 
 ## Atualização
 

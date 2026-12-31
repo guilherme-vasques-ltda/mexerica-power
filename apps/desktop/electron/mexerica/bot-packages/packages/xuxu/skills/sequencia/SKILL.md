@@ -16,8 +16,8 @@ Passo a passo, comparação, conta com explicação ou história com antes e dep
 3. O primeiro post já entrega o fato ou a posição, sem "segue o fio".
 4. Cada post precisa fazer sentido para quem vir só ele.
 5. O último fecha com a conclusão e, no máximo, um pedido.
-6. Conte cada post com o contador da habilidade `post-curto`: ponha todos num arquivo, separados por uma linha só com `---`.
-7. Passe a habilidade `conferir`.
+6. Passe a habilidade `conferir`.
+7. Conte a versão que vai entregar com `contar_post`, todos os posts numa chamada só, como diz a habilidade `post-curto`.
 
 ## Formato da resposta
 
