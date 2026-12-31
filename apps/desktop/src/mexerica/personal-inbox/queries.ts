@@ -105,6 +105,22 @@ export function useFollowLink(teamId: string) {
   )
 }
 
+/** Puts away the notice of an interval the person has seen. */
+export function useAckGap(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ accountId, until }: { accountId: string; until: string }) =>
+        window.api.mexericaPersonalInboxAckGap(teamId, accountId, until),
+      onError: (err) =>
+        toast.apiError(t('Could not update the item'), err, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
 /** Opens the source's sign-in in the system browser. */
 export function useStartInbox(teamId: string) {
   return useMutation(

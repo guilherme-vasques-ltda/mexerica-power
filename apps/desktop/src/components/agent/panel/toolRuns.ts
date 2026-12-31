@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support.ts'
 import { isActedPart } from '../../../mexerica/act-alone/acted.ts'
+import { isDelegationCardPart } from '../../../mexerica/delegation-card/delegation.ts'
 import { todoToolRefs } from '../../../mexerica/entity-refs/todo-tool.ts'
 import { isImageCardPart } from '../../../mexerica/images/contract.ts'
 import { isDeliverableCardPart } from '../../../mexerica/projects-area/deliverables/deliverableToolResult.ts'
-import { isSpaceCardPart } from '../../../mexerica/specialists/space-card.ts'
 import { isResearchCardPart, researchNotSetUp } from '../../../mexerica/research/sources.ts'
+import { isSpaceCardPart } from '../../../mexerica/specialists/space-card.ts'
 import { isPlanProposalToolName } from '../planReference.ts'
 
 import { parseChoiceRequest } from './choiceRequest.ts'
@@ -71,7 +72,7 @@ export function isPlainToolPart(part: Part): part is ToolPart {
   if (isThreadBadgePart(part) || isTriggerCardPart(part)) return false
   if (isSupportReportCardPart(part) || isResearchCardPart(part)) return false
   if (isImageCardPart(part) || isSpaceCardPart(part) || isDeliverableCardPart(part)) return false
-  if (todoToolRefs(part).length > 0 || isActedPart(part)) return false
+  if (todoToolRefs(part).length > 0 || isActedPart(part) || isDelegationCardPart(part)) return false
 
   return !BOOKKEEPING_TOOL_NAMES.has(part.toolName)
 }
@@ -167,6 +168,7 @@ export function isLiftedCardPart(part: Part): part is ToolPart {
     isResearchCardPart(part) ||
     isImageCardPart(part) ||
     isSpaceCardPart(part) ||
+    isDelegationCardPart(part) ||
     isDeliverableCardPart(part) ||
     todoToolRefs(part).length > 0 ||
     isActedPart(part) ||
