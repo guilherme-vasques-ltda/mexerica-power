@@ -4,8 +4,9 @@
 
 import { db } from '@/lib/db'
 
-import type { CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
+import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
+import type { OperatorNoticeKind } from './ports'
 
 export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
@@ -29,6 +30,8 @@ export type RenewalRecord = Pick<
   CloudSubscription,
   'cycle' | 'status' | 'graceUntil' | 'review'
 > & {
+  allocation: CloudAllocation
+  allocations: CloudAllocation[]
   binding: string
   revision: number
   checkedAt: Date
@@ -62,6 +65,12 @@ export type CheckoutRecord = {
   renewal?: RenewalRecord
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
+  /** Durable idempotency for operator notifications. */
+  operatorNotices?: OperatorNoticeKind[]
+  /** Set once before asking the provider; every retry uses the same refund key. */
+  refundRequestedAt?: Date
+  /** Set only after the provider confirms the refund. */
+  refundedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */

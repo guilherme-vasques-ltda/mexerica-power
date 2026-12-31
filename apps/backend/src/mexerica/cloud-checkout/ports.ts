@@ -33,6 +33,9 @@ export type SaleEvent = {
 /** Null when the signature does not match the body. */
 export type VerifySaleEvent = (rawBody: string, signature: string) => SaleEvent | null
 
+export type OperatorNoticeKind =
+  'moved' | 'refund_requested' | 'refunded' | 'needs_person' | 'low_stock' | 'out_of_stock'
+
 export type SalePorts = {
   environment: SaleEvent['environment']
   verify: Record<SaleSource, VerifySaleEvent>
@@ -42,4 +45,8 @@ export type SalePorts = {
   attach: (intent: AttachIntent) => Promise<void>
   /** `absent` when the provider has no session for the order; it may still be on its way. */
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
+  /** Repeated calls use the same key until the provider confirms the refund. */
+  refund: (orderId: string, idempotencyKey: string) => Promise<'pending' | 'refunded'>
+  /** Only the event kind and purchase id leave this process. */
+  notifyOperator: (kind: OperatorNoticeKind, orderId: string) => Promise<void>
 }

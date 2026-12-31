@@ -21,6 +21,7 @@ export const STOCK_OFFER = {
 export const SIGNAL_MAX_AGE_MS = 90_000
 /** New sales stop seven calendar days before the provider's paid-through date. */
 export const EXPIRING_WITHIN_MS = 7 * 24 * 60 * 60_000
+export const STOCK_LOW_STOCK_AT = 2
 
 export type MachineSize = { vcpus: number; memoryGb: number; diskGb: number }
 export type MachineTerms = {
@@ -67,6 +68,8 @@ export type StockOrder = {
   /** The install of the machine that was reserved. */
   generation: number
   status: 'reserved' | 'linked'
+  /** Stops a delivery transaction from winning after a purchase refund was requested. */
+  refundRequested?: boolean
   /** Why this reserved unit is still waiting after its purchase was confirmed. */
   linkIssue?: string
   /** The device the team sees once linked. */

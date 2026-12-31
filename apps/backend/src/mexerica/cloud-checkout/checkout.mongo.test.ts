@@ -129,6 +129,8 @@ function saleSide() {
 
       return sessions.get(orderId) ?? 'absent'
     },
+    refund: async () => 'pending',
+    notifyOperator: async () => undefined,
   }
   const change = (orderId: string, next: Partial<ProviderCheckout>) =>
     sessions.set(orderId, { ...sessions.get(orderId)!, ...next })

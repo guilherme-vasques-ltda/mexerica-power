@@ -185,7 +185,7 @@ export async function linkPaidPurchase(
     if (unit.status !== 'reserved') continue
     await withTransaction(async (session) => {
       const current = await stockOrders().findOne(
-        { _id: unit._id, status: 'reserved' },
+        { _id: unit._id, status: 'reserved', refundRequested: { $ne: true } },
         { session },
       )
 
@@ -210,7 +210,7 @@ export async function linkPaidPurchase(
       }
       const deviceId = randomUUID()
       const claimed = await stockOrders().updateOne(
-        { _id: current._id, status: 'reserved' },
+        { _id: current._id, status: 'reserved', refundRequested: { $ne: true } },
         {
           $set: { status: 'linked', deviceId, linkedAt: now },
           $unset: { linkIssue: '' },

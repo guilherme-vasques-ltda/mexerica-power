@@ -31,7 +31,11 @@ export async function saleSummaries(limit = 500) {
           ? { purchaseId: record._id, unit: unit.unit }
           : {}),
         machineId: unit.machineId,
-        state: record.phase,
+        state: record.refundedAt
+          ? 'refunded'
+          : record.refundRequestedAt
+            ? 'refund_requested'
+            : record.phase,
         payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
         blockedBy: record.review ?? linkIssues.get(unit.orderId) ?? null,
         createdAt: record.createdAt,

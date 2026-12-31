@@ -132,6 +132,8 @@ function paidSaleSide(): SalePorts {
       })
     },
     find: async (orderId) => sessions.get(orderId) ?? 'absent',
+    refund: async () => 'pending',
+    notifyOperator: async () => undefined,
   }
 }
 
