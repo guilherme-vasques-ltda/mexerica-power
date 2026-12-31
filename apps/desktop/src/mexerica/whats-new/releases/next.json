@@ -2053,6 +2053,32 @@
         "ur": "Mac پر Skyberga اب Notes اور TextEdit میں تب بھی ٹائپ کرتی ہے جب عنوان ٹرمینل جیسا لگے، جیسے “SSH keys”۔",
         "gn": "Mac-pe, Skyberga ko’ág̃a ohai Notas ha TextEdit-pe jepe téra ojoguáramo peteĩ terminal réra, taha’e “SSH keys”."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a window changes partway through a request, Skyberga now says that is why it stopped.",
+        "pt-BR": "Quando a janela muda no meio de um pedido, a Skyberga agora diz que parou por isso.",
+        "pt-PT": "Quando a janela muda a meio de um pedido, a Skyberga passa a dizer que parou por isso.",
+        "es": "Cuando la ventana cambia a mitad de un pedido, Skyberga ahora dice que se detuvo por eso.",
+        "es-AR": "Cuando la ventana cambia a mitad de un pedido, Skyberga ahora dice que se detuvo por eso.",
+        "fr": "Quand une fenêtre change au milieu d’une demande, Skyberga dit désormais qu’elle s’est arrêtée pour cette raison.",
+        "it": "Quando una finestra cambia a metà di una richiesta, Skyberga ora dice che si è fermata per questo.",
+        "de": "Wenn sich mitten in einer Anfrage ein Fenster ändert, sagt Skyberga jetzt, dass sie deshalb aufgehört hat.",
+        "pl": "Gdy okno zmienia się w połowie prośby, Skyberga mówi teraz, że właśnie dlatego się zatrzymała.",
+        "ru": "Если окно меняется посреди просьбы, Skyberga теперь сообщает, что остановилась именно из-за этого.",
+        "uk": "Якщо вікно змінюється посеред прохання, Skyberga тепер пояснює, що зупинилася саме через це.",
+        "id": "Saat jendela berubah di tengah permintaan, Skyberga kini memberi tahu bahwa itulah alasannya berhenti.",
+        "ja": "依頼の途中でウインドウが変わった場合、Skybergaがそのために止まったことを伝えるようになりました。",
+        "ko": "요청 도중에 창이 바뀌면 이제 Skyberga가 그 때문에 멈췄다고 알려 줍니다.",
+        "zh-CN": "当窗口在请求中途发生变化时，Skyberga 现在会说明它是因此停下的。",
+        "zh-TW": "當視窗在要求進行到一半時改變，Skyberga 現在會說明它是因此停下的。",
+        "th": "เมื่อหน้าต่างเปลี่ยนไประหว่างคำขอ ตอนนี้ Skyberga จะบอกว่าหยุดเพราะเหตุนี้",
+        "hi": "जब किसी अनुरोध के बीच में विंडो बदल जाती है, तो Skyberga अब बताती है कि वह इसी वजह से रुकी।",
+        "bn": "কোনো অনুরোধের মাঝপথে উইন্ডো বদলে গেলে Skyberga এখন জানায় যে সে এ কারণেই থেমেছে।",
+        "ur": "جب کسی درخواست کے بیچ میں ونڈو بدل جائے تو Skyberga اب بتاتی ہے کہ وہ اسی وجہ سے رکی۔",
+        "gn": "Peteĩ ventana iñambuévo mba’ejerure mbytépe, Skyberga he’i ko’ág̃a upévare opyta hague."
+      }
     }
   ]
 }
