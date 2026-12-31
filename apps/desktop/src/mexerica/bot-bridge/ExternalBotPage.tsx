@@ -19,6 +19,7 @@ import { ConnectSteps } from './GrokSteps'
 import { DotsSection } from './DotsSection'
 import { MuseSection } from './MuseSection'
 import { PendingRequests } from './PendingRequests'
+import { RoundTripTest } from './RoundTripTest'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
 import { bridgeCall, useExternalCapabilities } from './useExternalBots'
@@ -166,6 +167,16 @@ export function ExternalBotPage({
                     </>
                   )}
                 </>
+              )}
+              {offer.requestReceipts === 1 && grant?.kind === 'direct' && !grant.paused && (
+                <RoundTripTest
+                  key={bot.id}
+                  teamId={teamId}
+                  channel={channel}
+                  bot={bot}
+                  refresh={refresh}
+                  onOpenConversation={onClose}
+                />
               )}
               <div className="space-y-2 border-t border-line-control/60 pt-4">
                 {bot.expiresAt && (

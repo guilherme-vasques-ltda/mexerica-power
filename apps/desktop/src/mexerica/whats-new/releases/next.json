@@ -2261,6 +2261,32 @@
         "ur": "Grok جیسے بیرونی ایجنٹ اب آپ کے نجی گروپس میں بھی پیغامات تلاش کرتے ہیں، چاہے ان کی اپنی چیٹ خالی ہو۔ اگر آپ کا روٹین پہلے سے موجود ہے تو کنکشن کے صفحے سے نئی ہدایت کاپی کریں۔",
         "gn": "Umi Agente okapegua, Grok-icha, ko’ág̃a oheka avei marandu ne aty ñemiguápe, iñomongeta tee nandi ramo jepe. Reguerekóma ramo peteĩ rutina, embohasa pe instrucción pyahu pe joaju kuatiaroguégui."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On the connection page for Grok, Muse or Dots, **Test a question and its reply** sends a sample question if you want. You see when it was picked up and when its reply was saved.",
+        "pt-BR": "Na página da conexão com o Grok, o Muse ou o Dots, **Testar pergunta e resposta** envia uma pergunta de exemplo, se você quiser. Você vê quando ela foi retirada e quando a resposta foi salva.",
+        "pt-PT": "Na página da ligação ao Grok, ao Muse ou ao Dots, **Testar pergunta e resposta** envia uma pergunta de exemplo, se quiser. Vê quando foi recolhida e quando a resposta foi guardada.",
+        "es": "En la página de conexión de Grok, Muse o Dots, **Probar una pregunta y su respuesta** envía una pregunta de ejemplo si quieres. Verás cuándo se recogió y cuándo se guardó su respuesta.",
+        "es-AR": "En la página de conexión de Grok, Muse o Dots, **Probar una pregunta y su respuesta** envía una pregunta de ejemplo si querés. Vas a ver cuándo se tomó y cuándo se guardó su respuesta.",
+        "fr": "Sur la page de connexion de Grok, Muse ou Dots, **Tester une question et sa réponse** envoie une question d’exemple si vous le souhaitez. Vous voyez quand elle a été récupérée et quand sa réponse a été enregistrée.",
+        "it": "Nella pagina di connessione di Grok, Muse o Dots, **Prova una domanda e la sua risposta** invia, se vuoi, una domanda di esempio. Vedi quando è stata ritirata e quando la risposta è stata salvata.",
+        "de": "Auf der Verbindungsseite von Grok, Muse oder Dots sendet **Eine Frage und ihre Antwort testen** auf Wunsch eine Beispielfrage. Du siehst, wann sie abgeholt und wann die Antwort gespeichert wurde.",
+        "pl": "Na stronie połączenia z Grok, Muse lub Dots **Sprawdź pytanie i odpowiedź** wysyła przykładowe pytanie, jeśli chcesz. Widzisz, kiedy je pobrano i kiedy zapisano odpowiedź.",
+        "ru": "На странице подключения Grok, Muse или Dots пункт **Проверить вопрос и ответ** по вашему желанию отправляет пример вопроса. Вы видите, когда его забрали и когда сохранился ответ.",
+        "uk": "На сторінці з’єднання з Grok, Muse або Dots пункт **Перевірити запитання й відповідь** за бажанням надсилає приклад запитання. Ви бачите, коли його забрали й коли збережено відповідь.",
+        "id": "Di halaman koneksi Grok, Muse, atau Dots, **Uji pertanyaan dan jawabannya** mengirim contoh pertanyaan jika Anda mau. Anda melihat kapan pertanyaan diambil dan kapan jawabannya tersimpan.",
+        "ja": "Grok、Muse、Dots の接続ページの **質問と回答をテスト** から、必要なときに質問の例を送れます。受け取られた時刻と回答が保存された時刻を確認できます。",
+        "ko": "Grok, Muse 또는 Dots 연결 페이지의 **질문과 답변 테스트**에서 원할 때 예시 질문을 보낼 수 있습니다. 질문을 가져간 시간과 답변이 저장된 시간을 볼 수 있습니다.",
+        "zh-CN": "在 Grok、Muse 或 Dots 的连接页面，**测试提问与回复**可按需发送一个示例问题。你能看到问题何时被取走、回复何时保存。",
+        "zh-TW": "在 Grok、Muse 或 Dots 的連線頁面，**測試提問與回覆**可視需要傳送一個範例問題。你能看到問題何時被取走、回覆何時儲存。",
+        "th": "ในหน้าการเชื่อมต่อของ Grok, Muse หรือ Dots **ทดสอบคำถามและคำตอบ** จะส่งคำถามตัวอย่างหากคุณต้องการ คุณจะเห็นว่าคำถามถูกรับไปเมื่อใดและคำตอบถูกบันทึกเมื่อใด",
+        "hi": "Grok, Muse या Dots के कनेक्शन पेज पर **सवाल और उसका जवाब जाँचें** आपके चाहने पर एक नमूना सवाल भेजता है। आप देखते हैं कि सवाल कब लिया गया और जवाब कब सहेजा गया।",
+        "bn": "Grok, Muse বা Dots-এর সংযোগ পৃষ্ঠায় **প্রশ্ন ও উত্তর পরীক্ষা করুন** আপনি চাইলে একটি নমুনা প্রশ্ন পাঠায়। প্রশ্নটি কখন নেওয়া হয়েছে এবং উত্তর কখন সেভ হয়েছে তা দেখা যায়।",
+        "ur": "Grok، Muse یا Dots کے کنکشن کے صفحے پر **سوال اور اس کا جواب آزمائیں** آپ کے چاہنے پر ایک نمونہ سوال بھیجتا ہے۔ آپ دیکھتے ہیں کہ سوال کب لیا گیا اور جواب کب محفوظ ہوا۔",
+        "gn": "Grok, Muse térã Dots joaju kuatiaroguépe, **Eha’ã porandu ha mbohovái** omondo peteĩ porandu techapyrã reipotáramo. Rehecháta araka’épa ojegueraha ha araka’épa oñeñongatu imbohovái."
+      }
     }
   ]
 }
