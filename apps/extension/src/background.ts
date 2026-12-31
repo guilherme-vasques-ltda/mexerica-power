@@ -49,6 +49,7 @@ import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
 import { accountKey, isOnboarded, loadAuth, loadSettings } from './shared/storage'
 import {
   enqueuePendingXMention,
+  keepXMentionsOf,
   parseXHandles,
   sanitizeXMentionPayload,
   X_MENTIONS_MATCHES,
@@ -160,11 +161,21 @@ function reportTabLoadFailure(): void {
   recordDiag('warn', 'Chrome could not restore tab control. Try again.')
 }
 
+/** The account that saves mentions on X now: none when signed out or when the person turned it off. */
+async function xMentionsAccount(): Promise<string | null> {
+  const [settings, auth] = await Promise.all([loadSettings(), loadAuth()])
+
+  return auth && settings.xMentionsEnabled !== false ? accountKey(auth) : null
+}
+
 async function syncXMentionsContentScript(): Promise<void> {
   const settings = await loadSettings().catch(() => null)
-  const enabled = settings?.xMentionsEnabled !== false
+  const account = await xMentionsAccount().catch(() => undefined)
+  const enabled = Boolean(account)
   const handles = parseXHandles(settings?.xMentionsHandles)
 
+  // Not being able to read the account is no sign-out.
+  if (account !== undefined) await keepXMentionsOf(account).catch(() => {})
   try {
     const registered = await chrome.scripting.getRegisteredContentScripts({
       ids: [X_MENTIONS_SCRIPT_ID],
@@ -205,8 +216,9 @@ async function syncXMentionsContentScript(): Promise<void> {
 }
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== 'local' || !changes['mexerica.settings']) return
-  void syncXMentionsContentScript()
+  if (areaName !== 'local') return
+  if (changes['mexerica.settings'] || changes['mexerica.auth']) void syncXMentionsContentScript()
+  if (!changes['mexerica.settings']) return
   const { oldValue, newValue } = changes['mexerica.settings'] as {
     oldValue?: { browserAccess?: boolean }
     newValue?: { browserAccess?: boolean }
@@ -1008,6 +1020,9 @@ const USES_FIELDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'pr
 const BY_HAND =
   'Not sent: the final amount of this payment, or what this part of the page does, cannot be verified, and a yes from the person does not cover that. Do not guess it and do not try again. Tell the person to finish this step by hand on the page, with op "handoff".'
 
+const SENSITIVE_FIELD =
+  'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.'
+
 const NOT_COUNTED =
   'Not sent: the person cancelled it during the countdown, or the countdown could not be shown to them. Do not send it again or another way unless they ask in a new message.'
 
@@ -1051,7 +1066,9 @@ async function performStep(
   const ask = async (lock: FoundLock | null): Promise<StepResult | null> => {
     checkStop()
     if (lock?.unverified) {
-      return { refused: { ok: false, code: 'sensitive_field', error: BY_HAND } }
+      const error = lock.kind === 'password' ? SENSITIVE_FIELD : BY_HAND
+
+      return { refused: { ok: false, code: 'sensitive_field', error } }
     }
     const seen = lock && approved.get(lock.kind)
     const money = [lock?.total, seen && whatChanged(seen, lock)]
@@ -1145,8 +1162,7 @@ async function performStep(
       refused: {
         ok: false,
         code: 'sensitive_field',
-        error:
-          'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
+        error: SENSITIVE_FIELD,
       },
     }
   }
@@ -1647,14 +1663,14 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
   const msg = raw as Record<string, unknown>
 
   if (msg.type === 'x-mentions-config') {
-    void loadSettings()
-      .then((s) =>
+    void Promise.all([loadSettings(), xMentionsAccount()])
+      .then(([s, account]) =>
         sendResponse({
-          enabled: s.xMentionsEnabled !== false,
+          enabled: account !== null,
           handles: parseXHandles(s.xMentionsHandles),
         }),
       )
-      .catch(() => sendResponse({ enabled: true, handles: parseXHandles(undefined) }))
+      .catch(() => sendResponse({ enabled: false, handles: parseXHandles(undefined) }))
 
     return true
   }
@@ -1667,17 +1683,23 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
 
     if (!sanitized) return
     const senderTabId = sender.tab?.id
-    const pending: PendingXMention = {
-      id: crypto.randomUUID(),
-      ...(senderTabId !== undefined ? { tabId: senderTabId } : {}),
-      payload: sanitized,
-    }
 
     void (async () => {
-      const auth = await loadAuth().catch(() => null)
+      const account = await xMentionsAccount().catch(() => null)
 
-      if (auth) pending.account = accountKey(auth)
+      if (!account) return
+      const pending: PendingXMention = {
+        id: crypto.randomUUID(),
+        ...(senderTabId !== undefined ? { tabId: senderTabId } : {}),
+        account,
+        payload: sanitized,
+      }
+
       await enqueuePendingXMention(pending)
+      // The person may have signed out while it was being saved.
+      const now = await xMentionsAccount().catch(() => null)
+
+      if (now !== account) return keepXMentionsOf(now)
       recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
       const targetPanel =
         senderTabId !== undefined

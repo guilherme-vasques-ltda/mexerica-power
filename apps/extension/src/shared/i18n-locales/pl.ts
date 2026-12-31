@@ -178,6 +178,8 @@ export const PL: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Bezpieczna praca w tle',
   onboardingFeat3Desc:
     'Osobne karty, które nie zabierają uwagi, z ochroną haseł i kart płatniczych.',
+  onboardingXMentionsDesc:
+    'Gdy masz otwarte konto i wspomnisz @mexericabot w odpowiedzi na X, rozszerzenie zapisuje na tym komputerze Twoją odpowiedź i do 12 wpisów z wątku. Przy otwartym panelu bocznym wysyła je na serwer Twojego konta, dla Agenta i AI, z której korzysta. Wyłączenie tej opcji tutaj lub wylogowanie się usuwa to, co nie zostało jeszcze wysłane. Możesz to później zmienić w ustawieniach.',
   onboardingReadyTitle: 'Wszystko gotowe!',
   onboardingReadyBody:
     'Twoje konto Mexerica jest połączone. Kliknij ikonę Mexerica na pasku Chrome, aby otworzyć panel boczny na dowolnej stronie.',

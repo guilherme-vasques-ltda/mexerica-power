@@ -177,6 +177,8 @@ export const JA: Record<MessageKey, string> = {
   onboardingFeat2Desc: '画面の要素にピンを置いて、注釈付き画像をそのままチャットへ送れます。',
   onboardingFeat3Title: '安全なバックグラウンド操作',
   onboardingFeat3Desc: '作業を邪魔しない別タブで動き、パスワードやカード入力では自動で止まります。',
+  onboardingXMentionsDesc:
+    'サインイン中に X の返信で @mexericabot をメンションすると、拡張機能はあなたの返信とスレッドの投稿を最大 12 件、このコンピューターに保存します。サイドパネルが開いていると、それらをアカウントのサーバーに送り、エージェントとそのエージェントが使う AI に渡します。ここでオフにするかサインアウトすると、まだ送っていないものは削除されます。あとから設定で変更できます。',
   onboardingReadyTitle: '準備完了です！',
   onboardingReadyBody:
     'Mexerica アカウントが接続されました。Chrome のツールバーの Mexerica アイコンをクリックすると、どのサイトでもサイドパネルを開けます。',
