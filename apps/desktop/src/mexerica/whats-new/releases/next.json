@@ -1275,6 +1275,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In **New → Quick question**, ask your AI without choosing an Agent. If you want, search the web and check the sources.",
+        "pt-BR": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "pt-PT": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "es": "En **Nuevo → Pregunta rápida**, pregúntale a tu IA sin elegir un Agente. Si quieres, busca en la web y revisa las fuentes.",
+        "es-AR": "En **Nuevo → Pregunta rápida**, preguntale a tu IA sin elegir un Agente. Si querés, buscá en la web y revisá las fuentes.",
+        "fr": "Dans **Nouveau → Question rapide**, posez votre question à votre IA sans choisir d’Agent. Si vous le voulez, recherchez sur le web et vérifiez les sources.",
+        "de": "Unter **Neu → Schnelle Frage** fragst du deine KI, ohne einen Agenten auszuwählen. Wenn du willst, suche im Web und prüfe die Quellen.",
+        "it": "In **Nuovo → Domanda rapida**, chiedi alla tua IA senza scegliere un Agente. Se vuoi, cerca sul web e controlla le fonti.",
+        "pl": "W **Nowy → Szybkie pytanie** zapytaj swoją AI bez wybierania Agenta. Jeśli chcesz, wyszukaj w sieci i sprawdź źródła.",
+        "ru": "В **Новый → Быстрый вопрос** спросите свой ИИ без выбора Агента. Если хотите, поищите в интернете и проверьте источники.",
+        "uk": "У **новий → Швидке запитання** спитайте свій ШІ без вибору Агента. За бажання пошукайте в мережі й перевірте джерела.",
+        "id": "Di **Baru → Pertanyaan cepat**, tanyakan kepada AI Anda tanpa memilih Agen. Jika mau, cari di web dan periksa sumbernya.",
+        "ja": "**新規 → クイック質問**で、Agentを選ばずにAIに質問できます。必要なら、ウェブを検索して情報源を確認できます。",
+        "ko": "**신규 → 빠른 질문**에서 Agent를 고르지 않고 AI에 질문할 수 있습니다. 원하면 웹을 검색하고 출처를 확인하세요.",
+        "zh-CN": "在**新 → 快速提问**中，无需选择 Agent 即可向你的 AI 提问。如果需要，可以搜索网页并查看来源。",
+        "zh-TW": "在**新 → 快速提問**中，無需選擇 Agent 即可向你的 AI 提問。如果需要，可以搜尋網頁並查看來源。",
+        "th": "ใน **ใหม่ → คำถามด่วน** ถาม AI ของคุณได้โดยไม่ต้องเลือก Agent หากต้องการ ค้นหาบนเว็บและตรวจสอบแหล่งที่มาได้",
+        "hi": "**नया → झटपट सवाल** में बिना कोई Agent चुने अपनी AI से पूछें। चाहें तो वेब पर खोजें और स्रोत देखें।",
+        "bn": "**নতুন → দ্রুত প্রশ্ন**-এ কোনো Agent না বেছেই আপনার AI-কে প্রশ্ন করুন। চাইলে ওয়েবে খুঁজে সূত্রগুলো দেখুন।",
+        "ur": "**نیا → فوری سوال** میں کوئی Agent چنے بغیر اپنے AI سے سوال کریں۔ اگر چاہیں تو ویب پر تلاش کریں اور ذرائع دیکھیں۔",
+        "gn": "**Ipyahúva → Porandu pya’e**-pe, peẽ nde AI-pe porandu Agente ndapoiporiha. Upéicha pejerure ramo, ehecha web-pe ha ehecha mba’épa oúva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",
