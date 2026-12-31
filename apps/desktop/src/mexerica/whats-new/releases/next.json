@@ -2183,6 +2183,32 @@
         "ur": "پیغام میں موجود کوڈ اور ڈیٹا، جیسے JSON، اب کوڈ بلاک میں ترتیب سے نظر آتے ہیں، اور لمبے ہوں تو **سب دکھائیں** ملتا ہے۔ اسے بند کرنے کے لیے **ترتیبات** میں **ظاہری شکل** کھولیں۔",
         "gn": "Código ha dato oĩva marandúpe, JSON-icha, ko’ág̃a ojehechauka hendapeguáicha peteĩ bloque de código-pe, ha ipukúramo oguereko **Ehechauka opa mba’e**. Embogue hag̃ua, eike **Ñemboheko**-pe, **Apariencia rehegua**-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Video studio**, a request to change a scene now shows as a short line in the conversation. Open **Project** to see the details. The Agent still receives everything.",
+        "pt-BR": "No **Estúdio de vídeo**, o pedido para mudar uma cena agora aparece na conversa em uma linha curta. Abra **Projeto** para ver os detalhes. O Agente continua recebendo tudo.",
+        "pt-PT": "No **Estúdio de vídeo**, o pedido para mudar uma cena aparece agora na conversa numa linha curta. Abra **Projeto** para ver os detalhes. O Agente continua a receber tudo.",
+        "es": "En **Estudio de video**, el pedido para cambiar una escena ahora aparece en la conversación en una línea corta. Abre **Proyecto** para ver los detalles. El Agente sigue recibiendo todo.",
+        "es-AR": "En **Estudio de video**, el pedido para cambiar una escena ahora aparece en la conversación en una línea corta. Abrí **Proyecto** para ver los detalles. El Agente sigue recibiendo todo.",
+        "fr": "Dans **Studio vidéo**, la demande de modification d’une scène tient maintenant en une ligne dans la conversation. Ouvrez **Projet** pour voir les détails. L’Agent reçoit toujours tout.",
+        "de": "Im Bereich **Videostudio** steht der Wunsch, eine Szene zu ändern, jetzt als kurze Zeile im Gespräch. Öffne **Projekt** für die Details. Der Agent erhält weiterhin alles.",
+        "it": "In **Studio video**, la richiesta di modificare una scena ora appare nella conversazione in una riga breve. Apri **Progetto** per vedere i dettagli. L’Agente continua a ricevere tutto.",
+        "ru": "В разделе **Видеостудия** просьба изменить сцену теперь занимает в чате одну короткую строку. Откройте **Проект**, чтобы увидеть подробности. Агент по-прежнему получает всё.",
+        "uk": "У розділі **Відеостудія** прохання змінити сцену тепер займає в розмові один короткий рядок. Відкрийте **Проект**, щоб побачити подробиці. Агент і далі отримує все.",
+        "pl": "W sekcji **Studio wideo** prośba o zmianę sceny jest teraz w rozmowie jednym krótkim wierszem. Otwórz **Projekt**, aby zobaczyć szczegóły. Agent nadal otrzymuje wszystko.",
+        "id": "Di **Studio video**, permintaan mengubah adegan kini tampil sebagai satu baris pendek dalam percakapan. Buka **Proyek** untuk melihat detailnya. Agen tetap menerima semuanya.",
+        "ja": "**動画スタジオ**でシーンの変更を頼むと、会話には短い1行で表示されるようになりました。**プロジェクト**を開くと詳細を確認できます。エージェントにはこれまでどおりすべて届きます。",
+        "ko": "**동영상 스튜디오**에서 장면 변경을 요청하면 이제 대화에 짧은 한 줄로 표시됩니다. **프로젝트** 항목을 열면 자세한 내용을 볼 수 있습니다. 에이전트는 계속 모든 내용을 받습니다.",
+        "zh-CN": "在**视频工作室**中，修改场景的请求现在在对话里只显示为一行短文字。打开**项目**可查看详情。智能体仍会收到全部内容。",
+        "zh-TW": "在**影片工作室**中，修改場景的要求現在在對話裡只顯示為一行短文字。打開**專案**可查看詳細資料。代理仍會收到全部內容。",
+        "th": "ใน **สตูดิโอวิดีโอ** คำขอแก้ไขฉากจะแสดงในการสนทนาเป็นบรรทัดสั้น ๆ เปิด **โปรเจกต์** เพื่อดูรายละเอียด เอเจนต์ยังได้รับข้อมูลทั้งหมดเหมือนเดิม",
+        "hi": "**वीडियो स्टूडियो** में दृश्य बदलने का अनुरोध अब बातचीत में एक छोटी पंक्ति में दिखता है। विवरण देखने के लिए **प्रोजेक्ट** खोलें। एजेंट को अब भी सब कुछ मिलता है।",
+        "bn": "**ভিডিও স্টুডিও**-তে দৃশ্য বদলানোর অনুরোধ এখন কথোপকথনে এক ছোট লাইনে দেখা যায়। বিস্তারিত দেখতে **প্রকল্প** খুলুন। এজেন্ট আগের মতোই সব পায়।",
+        "ur": "**ویڈیو اسٹوڈیو** میں منظر بدلنے کی درخواست اب گفتگو میں ایک مختصر سطر میں نظر آتی ہے۔ تفصیل دیکھنے کے لیے **پروجیکٹ** کھولیں۔ ایجنٹ کو اب بھی سب کچھ ملتا ہے۔",
+        "gn": "**Video apoha**-pe, pedido emoambue hag̃ua peteĩ escena ojehechauka ko’ág̃a ñomongetápe peteĩ línea mbykýpe. Eipe’a **Proyecto rehegua** ehecha hag̃ua detalle-kuéra. Agente ohupyty gueteri opa mba’e."
+      }
     }
   ]
 }
