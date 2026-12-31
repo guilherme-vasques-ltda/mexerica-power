@@ -68,7 +68,7 @@ test('a screen that reads data and ignores a failed read is pointed out', () => 
   )
 })
 
-test('an iPhone change is told that no pull request check compiles it', () => {
+test('an iPhone change is told that no pull request check runs its tests', () => {
   const read = () => ''
 
   assert.match(
