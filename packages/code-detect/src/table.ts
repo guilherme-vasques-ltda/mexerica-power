@@ -25,21 +25,31 @@ function cells(line: string, separator: string): string[] | undefined {
   return out
 }
 
-function rowsOf(lines: string[], from: number, separator: string): number {
-  const read = (i: number) => {
-    const line = (lines[i] ?? '').replace(/\r$/, '')
+function readRow(written: string | undefined, separator: string): string[] | undefined {
+  const line = (written ?? '').replace(/\r$/, '')
 
-    // A sentence puts a space after its commas; a table does not.
-    if (!line.trim() || line.length > MAX_LINE) return
-    if (separator !== '\t' && /[,;] /.test(line.replace(/"[^"]*"/g, '""'))) return
+  // A sentence puts a space after its commas; a table does not.
+  if (!line.trim() || line.length > MAX_LINE) return
+  if (separator !== '\t' && /[,;] /.test(line.replace(/"[^"]*"/g, '""'))) return
 
-    return cells(line, separator)
-  }
-  const header = read(from)
+  return cells(line, separator)
+}
 
-  if (!header || header.length < (separator === '\t' ? 2 : 3)) return 0
+function headerOf(line: string | undefined, separator: string): string[] | undefined {
+  const header = readRow(line, separator)
+
+  if (!header || header.length < (separator === '\t' ? 2 : 3)) return
   if (!header.every((cell) => HEADER_CELL.test(cell)) || new Set(header).size < header.length)
-    return 0
+    return
+
+  return header
+}
+
+function rowsOf(lines: string[], from: number, separator: string): number {
+  const read = (i: number) => readRow(lines[i], separator)
+  const header = headerOf(lines[from], separator)
+
+  if (!header) return 0
   const first = [read(from + 1), read(from + 2)]
 
   // Decided by the first rows alone, so a table being written never goes back to text.
@@ -63,7 +73,7 @@ function tableLines(separators: string[]) {
       if (count) return { count, next: from + count }
     }
     // While its first rows are still being written, a header alone is not yet decided.
-    const undecided = lines.length - from < 4 && separators.some((it) => lines[from]?.includes(it))
+    const undecided = lines.length - from < 4 && separators.some((it) => headerOf(lines[from], it))
 
     return { count: 0, next: undecided ? lines.length : from + 1 }
   }

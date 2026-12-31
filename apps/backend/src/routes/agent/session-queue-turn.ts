@@ -145,6 +145,10 @@ export async function admitQueueableChat(
       ...args.context,
       streamId: args.streamId,
       message,
+      // Only the turn that opens the conversation takes them (queuedChatBody).
+      ...(conversation?.messageCount === 0 && args.body.initialSessionConfig
+        ? { initialSessionConfig: args.body.initialSessionConfig }
+        : {}),
       ...(args.credentialAccess ? { credentialAccess: args.credentialAccess } : {}),
     },
   }

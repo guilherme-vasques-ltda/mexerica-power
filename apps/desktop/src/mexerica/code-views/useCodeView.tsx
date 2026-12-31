@@ -64,6 +64,10 @@ export function useCodeView({
   const view = found instanceof Promise ? (late?.from === found ? late.view : null) : found
 
   if (!view || !Markdown) return { control: null, preview: null }
+  const show = (next: Shown) => {
+    remember(key, next)
+    setShown(next)
+  }
   const control = (
     <RangeSwitch
       label={t('View')}
@@ -72,10 +76,7 @@ export function useCodeView({
         { value: 'preview', label: t('Visualize') },
       ]}
       value={finding ? 'code' : shown}
-      onChange={(next) => {
-        remember(key, next)
-        setShown(next)
-      }}
+      onChange={show}
     />
   )
 
@@ -96,7 +97,7 @@ export function useCodeView({
           </div>
         </div>
         <div className="max-h-[70vh] overflow-auto px-3 py-2.5 text-[13.5px] scrollbar-thin">
-          <CodePreview view={view} code={code} Markdown={Markdown} />
+          <CodePreview view={view} code={code} Markdown={Markdown} onStuck={() => show('code')} />
         </div>
       </CodeBlockContainer>
     ),
