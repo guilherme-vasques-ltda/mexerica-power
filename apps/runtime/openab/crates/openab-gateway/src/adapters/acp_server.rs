@@ -3170,6 +3170,7 @@ async fn handle_acp_connection(
                                     mcp_enabled,
                                     permission_relay_handle.clone(),
                                 );
+                                state.acp_missed_output.reopen(&channel_id);
                                 if let Some(registry) = state.acp_reply_registry.as_ref() {
                                     install_reply_sink_after(
                                         registry,
@@ -4584,7 +4585,7 @@ async fn handle_session_close_fenced(
     if let Some(registry) = &state.acp_reply_registry {
         remove_idle_reply_sink(registry, &channel);
     }
-    state.acp_missed_output.forget(&channel);
+    state.acp_missed_output.close(&channel);
     JsonRpcResponse::success(id, json!({}))
 }
 
@@ -13155,6 +13156,116 @@ mod acp_ws_integration {
                 return frame;
             }
         }
+    }
+
+    #[tokio::test]
+    async fn a_session_resumed_during_its_closed_turn_still_replays_a_lost_answer() {
+        let store = Arc::new(CredentialStore::in_memory(None, Some("c".repeat(40))));
+        let key = store
+            .create_pending("a".into(), Default::default())
+            .unwrap()
+            .transport_key;
+        let (events, mut dispatched) = tokio::sync::broadcast::channel(64);
+        let mut state = crate::AppState::test_default(events);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: None,
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: Some(store),
+            console: None,
+        });
+        let registry = new_reply_registry();
+        state.acp_reply_registry = Some(registry.clone());
+        state.acp_resume_fences = ResumeFences::in_memory();
+        let (close_tx, _close_rx) = tokio::sync::mpsc::channel(8);
+        state.acp_pool_close = Some(close_tx);
+        let state = Arc::new(state);
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let sess = format!("sess_{}", Uuid::new_v4());
+        let channel = derive_channel_id(&sess).unwrap();
+        let resume = |epoch: u64, received: Value| {
+            let mut meta = json!({"dev.openab/resumeFence": {
+                "generation": 1, "handoffEpoch": epoch, "reservationToken": format!("t{epoch}")
+            }});
+            if !received.is_null() {
+                meta["ai.mexerica/outputReceived"] = received;
+            }
+            json!({"sessionId": sess, "cwd": "/w", "mcpServers": [], "_meta": meta})
+        };
+        let prompt = |id: u64| {
+            json!({"jsonrpc": "2.0", "id": id, "method": "session/prompt", "params": {
+                "sessionId": sess, "prompt": [{"type": "text", "text": "hi"}]
+            }})
+        };
+        let says = |event: &Value, text: &str| -> GatewayReply {
+            let update = json!({
+                "sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}
+            });
+            serde_json::from_value(json!({
+                "schema": "openab.gateway.reply.v1", "reply_to": event["event_id"],
+                "platform": "acp", "channel": {"id": channel, "thread_id": null},
+                "content": {"type": "text", "text": update.to_string()}, "command": "agent_update"
+            }))
+            .unwrap()
+        };
+        let kept = Some(&state.acp_missed_output);
+
+        let mut ws = connect_bearer(&url, &key).await.expect("connects");
+        initialize(&mut ws).await;
+        call(&mut ws, 2, "session/resume", resume(5, Value::Null)).await;
+        send(&mut ws, prompt(3)).await;
+        let old: Value = serde_json::from_str(&dispatched.recv().await.unwrap()).unwrap();
+        call(&mut ws, 4, "session/close", json!({"sessionId": sess})).await;
+        let resumed = call(&mut ws, 5, "session/resume", resume(6, Value::Null)).await;
+        assert!(resumed["result"].is_object(), "{resumed}");
+        let mut end = says(&old, "");
+        end.command = Some("finish_turn:end_turn".into());
+        end.content.text = String::new();
+        handle_reply_with_error(&end, &registry, None, kept).await;
+        while recv(&mut ws).await["id"] != 3 {}
+
+        send(&mut ws, prompt(6)).await;
+        let new: Value = serde_json::from_str(&dispatched.recv().await.unwrap()).unwrap();
+        handle_reply_with_error(&says(&new, "one"), &registry, None, kept).await;
+        let one = recv(&mut ws).await;
+        assert_eq!(one["params"]["update"]["content"]["text"], "one");
+        drop(ws);
+        while registry.lock().unwrap().contains_key(&channel) {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(keep_missed_reply(&state, &says(&new, "two")));
+
+        let mut ws = connect_bearer(&url, &key).await.expect("connects again");
+        initialize(&mut ws).await;
+        let received = one["params"]["_meta"]["ai.mexerica/output"].clone();
+        let back = json!({
+            "jsonrpc": "2.0", "id": 9, "method": "session/resume", "params": resume(6, received)
+        });
+        send(&mut ws, back).await;
+        let mut heard = String::new();
+        loop {
+            let frame = recv(&mut ws).await;
+            if frame["id"] == 9 {
+                break;
+            }
+            heard += frame["params"]["update"]["content"]["text"]
+                .as_str()
+                .unwrap_or_default();
+        }
+        assert_eq!(heard, "two");
     }
 
     fn listed_sessions(state: &Value) -> Vec<String> {
