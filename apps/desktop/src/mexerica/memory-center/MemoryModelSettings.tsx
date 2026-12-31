@@ -48,7 +48,7 @@ export function MemoryModelSettings({
   return (
     <section className="space-y-3 rounded-xl border border-line-control/60 px-4 py-3">
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="size-2 rounded-full bg-orange-500" />
+        <span aria-hidden="true" className="size-2 rounded-full bg-line-brand" />
         <h3 className="font-semibold">{t('Memory model')}</h3>
       </div>
       <p className="text-secondary">
