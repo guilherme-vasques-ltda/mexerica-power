@@ -56,7 +56,7 @@ const FOLDER_TIMEOUT_MS = 5_000
 const supportsFolderCheck: Supports = async (userId, deviceId) =>
   Boolean((await runtimePresenceStore().get(userId, deviceId))?.status?.folderCheck)
 
-function sameComputer(runtimeId: string, targetId: string) {
+export function sameComputer(runtimeId: string, targetId: string) {
   if (runtimeId === targetId) return true
   const from = parseLocalRuntimeId(runtimeId)
   const to = parseLocalRuntimeId(targetId)

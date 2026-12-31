@@ -14,6 +14,8 @@
 import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
 import { PROVIDER_SHAPES } from '@/mexerica/secrets/provider-shapes'
 
+import { PEM_BLOCK } from './pem-block'
+
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
 export const NUPHOS_RULE_ID = '@nuphos/secretlint-rule-nuphos'
@@ -43,10 +45,7 @@ const messages = {
 const TOKEN_SHAPES: Shape[] = [
   {
     kind: 'pem-private-key',
-    // The body stops at the next BEGIN line and is capped well above an
-    // 8192-bit RSA key, so many unclosed BEGIN lines stay cheap.
-    pattern:
-      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:[^-]|-(?!----BEGIN )){0,16384}?-----END [A-Z0-9 ]*PRIVATE KEY-----/dg,
+    pattern: PEM_BLOCK,
   },
   { kind: 'aws-access-key-id', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/dg },
   // The secret key and session token have no shape of their own, so they are
@@ -115,7 +114,7 @@ const TOKEN_SHAPES: Shape[] = [
 
 const PEM_HEADER: Shape = {
   kind: 'pem-private-key',
-  pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/dg,
+  pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/dg,
 }
 
 const CONTEXTUAL: Shape[] = [
