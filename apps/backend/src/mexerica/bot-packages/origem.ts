@@ -4,6 +4,11 @@ import { claimsNothing, fold } from './afirma'
 
 /** A sentence goes to the list when at least this share of its words is not in the source. */
 export const NEW_WORDS_SHARE = 0.5
+/** A sentence that explains or concludes needs less: that is where an explanation of the AI's hides. */
+export const EXPLAINING_SHARE = 0.3
+const EXPLAINS =
+  /\b(?:entao|portanto|porque|pois|por isso|ou seja|quer dizer|significa|(?:nao )?provam?|mostram? que)\b/u
+
 /** Shorter words ("que", "uma", "do") say nothing about where a sentence came from. */
 export const IGNORED_LENGTH = 3
 /** Words match by their start, so "conserto" meets "consertos" and "consertar". */
@@ -67,7 +72,11 @@ function unsupported(sentence: string, source: Source, alone: boolean) {
 
   if (fresh.some((word) => RESULTS.test(word))) return true
 
-  return telling.length > 0 && fresh.length / telling.length >= NEW_WORDS_SHARE
+  // One new word may be a number written out ("Sete porque…"), so an explanation takes two.
+  const share =
+    fresh.length > 1 && EXPLAINS.test(fold(sentence)) ? EXPLAINING_SHARE : NEW_WORDS_SHARE
+
+  return telling.length > 0 && fresh.length / telling.length >= share
 }
 
 /** The sentences of a post, and whether each has its own line above more text. */

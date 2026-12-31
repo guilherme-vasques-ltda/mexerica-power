@@ -61,7 +61,7 @@ export const SCREEN_DEFINITIONS = [
 ]
 
 const OWNER_ONLY =
-  'owner_only: screens are drawn only for the person who owns this Agent, in their own conversation with it'
+  'owner_only: screens are drawn only for the person who owns this Agent, in their own conversation with it. If they just answered a card, ask them to send you a message here and draw in that turn'
 const NO_COMPUTER = {
   off: 'sem_computador: nenhum computador da pessoa está ligado. Peça para abrir o Mexerica no computador e entregue os textos e a legenda assim mesmo.',
   outdated:

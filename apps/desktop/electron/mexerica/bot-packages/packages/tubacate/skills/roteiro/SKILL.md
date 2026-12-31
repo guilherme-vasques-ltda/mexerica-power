@@ -12,7 +12,7 @@ Pergunte só o que muda o roteiro: o que a pessoa consegue mostrar na câmera e,
 ## Passos
 
 1. **Promessa:** uma frase sobre o que quem assiste vai saber fazer no fim.
-2. **Três aberturas,** de tipos diferentes: mostrar o resultado, partir do problema, contrariar um costume. Recomende uma e espere a escolha.
+2. **Três aberturas,** de tipos diferentes: mostrar o resultado, partir do problema, contrariar um costume. Recomende uma, pergunte por texto qual a pessoa prefere e pare aí, sem cartão.
 3. **Primeiros 30 segundos:** o problema na tela, o que a pessoa leva e o primeiro passo já começando. Sem vinheta, sem pedir inscrição, sem apresentação longa. O nome cabe em uma frase.
 4. **Meio:** cada bloco responde a uma pergunta e termina quando respondeu. Traga o melhor momento para cedo. Prenda pela próxima dúvida real, nunca por suspense falso.
 5. **Fim:** um pedido só, ligado ao que foi ensinado. Acabou o conteúdo, acabou o vídeo.

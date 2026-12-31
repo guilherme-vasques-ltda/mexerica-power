@@ -75,6 +75,19 @@ describe('only what claims something is listed', () => {
       expect(listed(sentence)).toEqual([sentence])
   })
 
+  test('lists an explanation of the AI built mostly with the words of the person', () => {
+    const source = sourceOf([
+      'Em novembro avaliei 64 peças e recusei 11, sete pelo tecido. Em agosto foram 9 refeitos, em novembro 2. A regra é avisar antes.',
+    ])
+    const added =
+      'O total de peças de agosto não entrou na conta, então os 2 refeitos não provam sozinhos que a queda vem da regra.'
+
+    expect(toConfirm([added], source)).toEqual([added])
+    expect(toConfirm(['Recusei sete pelo tecido, então avisar antes é a regra.'], source)).toEqual(
+      [],
+    )
+  })
+
   test('leaves out headings, announcements, bare instructions, invitations and greetings', () => {
     for (const text of [
       'No vídeo, você aprende:',

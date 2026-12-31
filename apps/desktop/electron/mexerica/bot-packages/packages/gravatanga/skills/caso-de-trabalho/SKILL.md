@@ -18,7 +18,7 @@ A pessoa conta uma decisão, um erro, uma mudança, uma conta ou um atendimento,
    - duas primeiras linhas com o fato e o incômodo;
    - o antes, com um detalhe concreto que a pessoa contou; se ela não contou nenhum, fique no número;
    - a decisão, com um critério que outra pessoa possa usar;
-   - o que mudou, com antes e depois, o tamanho da amostra e o que o número não prova;
+   - o que mudou, com antes e depois e o tamanho da amostra. O que o número não prova é aviso para a pessoa: vai em "Antes de postar", nunca dentro do post;
    - uma pergunta que só quem trabalha com isso saberia responder, ou nenhum pedido.
 5. Passe a habilidade `conferir`.
 
