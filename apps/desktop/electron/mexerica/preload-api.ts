@@ -29,6 +29,7 @@ import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { chatSummaryPreloadApi } from './chat-summary-preload'
+import { quickQuestionPreloadApi } from './quick-question-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
@@ -107,6 +108,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
     ...chatSummaryPreloadApi,
+    ...quickQuestionPreloadApi,
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
@@ -193,6 +195,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:google-calendar', cb),
     onTodoistDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:todoist', cb),
+    onPersonalInboxDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:personal-inbox', cb),
     onMailSignIn: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:mail-sign-in', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>

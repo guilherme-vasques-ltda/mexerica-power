@@ -71,6 +71,8 @@ export function decodeDriverAx(
     return null
   const snapshot = result.snapshot_id
   const nodes: AxSnapshot['nodes'][number][] = []
+  /** Finder adds the icons of the desktop to its windows, held by nothing there. */
+  const outside = new Set<number>()
 
   for (const value of result.elements) {
     const node = object(value)
@@ -79,14 +81,20 @@ export function decodeDriverAx(
       !node ||
       !integer(node.element_index) ||
       !integer(node.depth) ||
-      typeof node.role !== 'string' ||
-      (node.depth > 0 && !integer(node.parent_index))
+      typeof node.role !== 'string'
     )
       return null
     const secure =
       node.role === 'AXSecureTextField' ||
       node.subrole === 'AXSecureTextField' ||
       node.role.toLowerCase().includes('password')
+
+    if (integer(node.parent_index) ? outside.has(node.parent_index) : node.depth > 0) {
+      // A password whose place is unknown still refuses the window.
+      if (secure) return null
+      outside.add(node.element_index)
+      continue
+    }
     const entry = {
       index: node.element_index,
       parent_index: integer(node.parent_index) ? node.parent_index : null,

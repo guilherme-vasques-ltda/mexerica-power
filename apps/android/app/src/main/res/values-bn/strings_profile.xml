@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">প্রত্যাহার করুন</string>
     <string name="profile_group_accounts">অ্যাকাউন্ট</string>
     <string name="profile_group_app_icon">অ্যাপ আইকন</string>
-    <string name="profile_group_privacy">গোপনীয়তা</string>
     <string name="profile_withdraw_action">AI শেয়ার সম্মতি প্রত্যাহার করুন</string>
     <string name="profile_ai_sharing_off">AI ডেটা শেয়ার বন্ধ আছে। নোটিশ পড়তে অ্যাকাউন্ট বন্ধ করুন।</string>
     <string name="profile_edit_image_unreadable">এই ছবি পড়া যায়নি।</string>
