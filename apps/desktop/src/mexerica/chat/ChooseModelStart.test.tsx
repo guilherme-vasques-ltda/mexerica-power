@@ -11,6 +11,8 @@ let data: SessionConfigState | undefined
 mock.module('../../components/agent/panel/useSessionConfig', () => ({
   useSessionConfig: () => ({ data }),
 }))
+// Read before there is a window, so the texts stay in English.
+const { ChooseModelStart } = await import('./ChooseModelStart')
 const dom = new Window()
 const globals = {
   window: dom,
@@ -32,7 +34,6 @@ afterAll(() => {
     else Reflect.deleteProperty(globalThis, key)
 })
 const { createRoot } = await import('react-dom/client')
-const { ChooseModelStart } = await import('./ChooseModelStart')
 
 const config = (currentValue: string, status: SessionConfigState['status'] = 'ready') =>
   ({
