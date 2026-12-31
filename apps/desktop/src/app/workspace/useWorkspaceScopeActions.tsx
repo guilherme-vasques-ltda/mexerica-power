@@ -148,8 +148,17 @@ export function useWorkspaceScopeActions(a: WorkspaceScopeActionsArgs) {
   const openAgentChatWithPrompt = useCallback(
     (
       prompt: string,
-      options?: { send?: boolean; background?: boolean; handoff?: CloudSetupHandoffPart },
+      options?: {
+        send?: boolean
+        background?: boolean
+        handoff?: CloudSetupHandoffPart
+        preserveDraft?: boolean
+        teamId?: string
+      },
     ) => {
+      const teamId = selectScope(workspaceStore.getState())?.teamId
+
+      if (options?.teamId && teamId !== options.teamId) return
       chatPromptNonceRef.current += 1
       workspaceActions.setSessionReadOnly(false)
       if (!options?.background) {
@@ -157,8 +166,6 @@ export function useWorkspaceScopeActions(a: WorkspaceScopeActionsArgs) {
         setWorkspaceDockExpanded(false)
         // A new task's composer is on the Tasks page: on the Bots page the prompt
         // would wait unseen behind the New Bot screen and never send.
-        const teamId = selectScope(workspaceStore.getState())?.teamId
-
         if (teamId) setSidebarMode(teamId, 1)
       }
       enqueueChatPrompt({
@@ -166,7 +173,8 @@ export function useWorkspaceScopeActions(a: WorkspaceScopeActionsArgs) {
         autoSend: options?.send !== false,
         newChat: true,
         mode: 'text',
-        replace: options?.send === false,
+        replace: options?.send === false && !options.preserveDraft,
+        ...(options?.teamId ? { teamId: options.teamId } : {}),
         handoff: options?.handoff,
         nonce: chatPromptNonceRef.current,
       })

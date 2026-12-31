@@ -62,11 +62,14 @@ For a personal or team text memory you can manage, mark it **Useful** or **Incor
 **Reserved Agents:** the memory a reserved Agent saves stays bound to that Agent: no other Agent finds it, and a search from another Agent or with no Agent does not return it. Its helper jobs save no memory of their own. An Agent that already exists cannot be turned into a reserved one, so a reserved Agent starts with no earlier memories or Playbooks of its own to carry over. A memory shared with the whole team is saved only after you approve everything that leaves: the text, the one-line title, the search words and the categories. A reserved Agent never replaces a shared memory, and replaces only its own private ones.
 
 ## Skills (`Settings → Skills`)
+
+On Desktop, open **Skills → Team → Create for team** to start an editable request for the Agent. The action works in an empty or filtered list. Text and attachments already in the composer stay there. Review the request and send it when ready. Your team's usual skill approvals apply.
+
 Reusable instruction packages that teach Agents how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what an Agent already has.
 - **Scopes:** **Team** (shared with everyone; overrides a Personal skill with the same name) and **Personal** (used only in your own turns on your Agents and Jobs). Requires skills storage configured on the server.
 - If storage is slow, a skill may be missing. Mexerica waits up to three seconds for a refresh and checks saved copies before use. If you need a missing skill, wait and try again.
 - **Ways to add skills:**
-  - Ask an Agent (**Create a skill for me**) or upload/edit files in the detail panel.
+  - Ask an Agent (**Create for team**) or upload/edit files in the detail panel.
   - **Import from this computer** (or mirror continuously via **Settings → Sync my setup**).
   - **Install & update from GitHub.**
   - **Link to GitHub** (when enabled, on by default): links a skill to a GitHub repo/branch/folder, tracks commits, lets you pick **Tell me and wait for my review** or **Do not check**, review changed/executable files, skip a version, or unlink.

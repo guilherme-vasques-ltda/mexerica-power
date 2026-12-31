@@ -52,7 +52,18 @@ export function useWorkspaceActiveTab(a: Args) {
     () => tabs.find((tab) => tab.id === activeTabId) ?? null,
     [tabs, activeTabId],
   )
-  const pendingChatPrompt = pendingChatPromptQueue[0] ?? null
+  const queuedPrompt = pendingChatPromptQueue[0] ?? null
+  const wasForAnotherTeam = Boolean(
+    queuedPrompt?.teamId && queuedPrompt.teamId !== workspaceScope?.teamId,
+  )
+  const { setPendingChatPromptQueue } = a
+
+  useEffect(() => {
+    if (!wasForAnotherTeam) return
+    setPendingChatPromptQueue((queue) => queue.filter((seed) => seed.nonce !== queuedPrompt?.nonce))
+  }, [queuedPrompt?.nonce, setPendingChatPromptQueue, wasForAnotherTeam])
+
+  const pendingChatPrompt = wasForAnotherTeam ? null : queuedPrompt
   const activePageUrl = activeTab
     ? toAbsoluteAtlasUrl(pageLocationForTab(activeTab).href)
     : undefined

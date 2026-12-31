@@ -44,6 +44,7 @@ export type AgentPromptSeed = {
   newChat?: boolean
   // Only this conversation's composer takes the seed; without it, the one on screen does.
   sessionId?: string
+  teamId?: string
   mode?: 'mention' | 'text'
   // Clear the composer before inserting — prefill shortcuts replace any
   // existing draft instead of stacking onto it on repeated clicks.

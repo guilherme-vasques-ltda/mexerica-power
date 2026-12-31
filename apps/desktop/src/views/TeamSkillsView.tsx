@@ -1,12 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the skill-links lines keep the page as Nuphos wrote it. */
 import clsx from 'clsx'
-import { AlertCircle, BookOpen } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ContextMenu } from '../components/ContextMenu'
-import { EmptyState } from '../components/EmptyState'
 import { Table } from '../components/Table'
 import { useToolbarSlot } from '../hooks/useToolbarControls'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
@@ -21,9 +19,11 @@ import { useTeamSkills } from './skills/useTeamSkills'
 import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
 import { skillScopeFor } from '../mexerica/skill-scope'
 import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
+import { CreateTeamSkill } from '../mexerica/team-skills/CreateTeamSkill'
+import { TeamSkillsEmpty } from '../mexerica/team-skills/TeamSkillsEmpty'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
-import type { ReactNode } from 'react'
+import type { TeamSkillDraftOptions } from '../mexerica/team-skills/CreateTeamSkill'
 
 const SCOPES: { scope: SkillScope; label: string; title: string }[] = [
   { scope: 'team', label: t('Team'), title: t('Skills shared with everyone in this team') },
@@ -36,26 +36,13 @@ const SCOPES: { scope: SkillScope; label: string; title: string }[] = [
   },
 ]
 
-/** Splits a translated sentence on `token` and puts `node` in its place. */
-function withNode(sentence: string, token: string, node: ReactNode) {
-  const [pre, post = ''] = sentence.split(token)
-
-  return (
-    <>
-      {pre}
-      {node}
-      {post}
-    </>
-  )
-}
-
 type Props = {
   teamId: string
   currentUserId: string
   filter?: string
   onCount?: (n: number) => void
-  /** Open a fresh agent chat and auto-send the given prompt. */
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  /** Open an editable request in the current team's composer. */
+  onOpenAgentChat?: (prompt: string, options: TeamSkillDraftOptions) => void
   /** Mexerica: the new skill approval page opened or closed, so the frame hides its search. */
   onApprovalOpenChange?: (open: boolean) => void
 }
@@ -156,19 +143,7 @@ export function TeamSkillsView({
 
   if (state.kind === 'error') {
     if (state.unconfigured) {
-      return (
-        <EmptyState
-          icon={BookOpen}
-          title={t('Skills')}
-          description={withNode(
-            t(
-              'The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.',
-            ),
-            '{name}',
-            <code className="px-1 py-0.5 bg-surface-muted rounded">ATLAS_SKILLS_BUCKET</code>,
-          )}
-        />
-      )
+      return <TeamSkillsEmpty scope={scope} unconfigured />
     }
 
     return (
@@ -215,6 +190,14 @@ export function TeamSkillsView({
               onChanged={showSkill}
             />
             {approval.button}
+            {scope === 'team' && canEdit && approval.canCreate && onOpenAgentChat && (
+              <CreateTeamSkill
+                key={`${teamId}:${currentUserId}`}
+                teamId={teamId}
+                userId={currentUserId}
+                onOpenDraft={onOpenAgentChat}
+              />
+            )}
             <LocalSkillImport
               teamId={teamId}
               scope={scope}
@@ -235,36 +218,7 @@ export function TeamSkillsView({
         )}
       >
         {state.kind === 'ready' && rows.length === 0 && !filter.trim() ? (
-          <EmptyState
-            icon={BookOpen}
-            title={t('Skills')}
-            description={
-              scope === 'personal'
-                ? t(
-                    "Personal skills are yours in this team. Claude Code runtimes load them on your turns in Bots and tasks you own, and never on another member's turn. A team skill with the same name is used instead. Move a skill to the team when everyone should have it.",
-                  )
-                : withNode(
-                    t(
-                      'Skills are reusable instructions that teach Nuphos how your team works. Ask Nuphos to create one, or upload skill directories under {path} to your team bucket.',
-                    ),
-                    '{path}',
-                    <code className="px-1 py-0.5 bg-surface-muted rounded">
-                      skills/&lt;name&gt;/
-                    </code>,
-                  )
-            }
-            agentAction={
-              scope === 'personal'
-                ? undefined
-                : {
-                    label: t('Create a skill for me'),
-                    prompt: t(
-                      'Create a team skill for me — ask me what workflow or convention it should teach, then write and save it.',
-                    ),
-                  }
-            }
-            onOpenAgentChat={onOpenAgentChat}
-          />
+          <TeamSkillsEmpty scope={scope} />
         ) : (
           <Table<TeamSkillSummary>
             loading={state.kind === 'loading'}

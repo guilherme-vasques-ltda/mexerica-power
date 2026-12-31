@@ -42,7 +42,12 @@ export function useSkillApproval(
     /** The page opened or closed, for the frame to hide the list's search. */
     openChange?: (open: boolean) => void
   },
-): { button: ReactNode; page: ReactElement | null; columns: (columns: Columns) => Columns } {
+): {
+  button: ReactNode
+  page: ReactElement | null
+  columns: (columns: Columns) => Columns
+  canCreate: boolean
+} {
   const offered = useQuery(capabilityQuery(teamId)).data ?? null
   const [open, setOpenState] = useState(false)
   const queue = useQuery({
@@ -56,11 +61,13 @@ export function useSkillApproval(
     on.openChange?.(next)
   }
 
-  if (offered === null) return { button: null, page: null, columns: (columns) => columns }
+  if (offered === null)
+    return { button: null, page: null, columns: (columns) => columns, canCreate: true }
   const waiting = queue.data?.pending.length ?? 0
   const held = new Map(queue.data?.pending.map((skill) => [skill.name, skill.kind]))
 
   return {
+    canCreate: queue.data?.policy !== 'block',
     button: showButton && (
       <button
         type="button"
