@@ -122,7 +122,8 @@ export function AutomationCalendarView({
   }
 
   // With a calendar not fully read, only the filters may explain an empty grid.
-  const mayBeEmpty = !own.notice.sources.length || (hiddenCount > 0 && triggers.length > 0)
+  const mayBeEmpty =
+    (!own.notice.sources.length && !own.notice.unlisted) || (hiddenCount > 0 && triggers.length > 0)
   const empty =
     query.isSuccess && !events.size && mayBeEmpty ? (
       <CalendarEmpty

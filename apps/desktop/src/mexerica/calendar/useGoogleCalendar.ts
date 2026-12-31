@@ -49,7 +49,10 @@ function pruneReadings(teamId: string, accounts: GoogleCalendarState) {
 
 /** The events of the days on screen; nothing on a server from before calendars. */
 export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
-  const state = useAgendas(teamId).data
+  const accounts = useAgendas(teamId)
+  const state = accounts.data
+  // No list at all; a server from before calendars answers null. Stays so while it is read again.
+  const unlisted = state === undefined && accounts.errorUpdateCount > 0
   const span = useMemo(() => googleWindow(days), [days])
   const enabled = hasCalendars(state) && span !== null
   const query = useQuery(
@@ -84,6 +87,7 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
   const events = isPlaceholderData ? (data?.events ?? NONE.events) : view.events
 
   function retry() {
+    if (unlisted) return void accounts.refetch()
     void query.refetch()
     void refreshAccounts(teamId)
   }
@@ -94,7 +98,8 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
     events: enabled ? events : NONE.events,
     sources: enabled ? view.sources : NONE.sources,
     retry,
-    retrying: isFetching,
+    retrying: unlisted ? accounts.isFetching : isFetching,
+    unlisted,
     answeredAt: query.dataUpdatedAt,
   }
 }
@@ -106,7 +111,7 @@ const NONE: Reading = { events: [], sources: [] }
  * whose events may be missing. `notShown` is a view or a filter with no calendar in it.
  */
 export function calendarReadings(
-  { sources, retry, retrying, answeredAt }: ReturnType<typeof useGoogleCalendarLayer>,
+  { sources, retry, retrying, answeredAt, unlisted }: ReturnType<typeof useGoogleCalendarLayer>,
   now: Date,
   notShown: boolean,
   hidden: ReadonlySet<string>,
@@ -118,6 +123,7 @@ export function calendarReadings(
       now: new Date(Math.max(now.getTime(), answeredAt)),
     },
     notice: {
+      unlisted: unlisted && !notShown,
       sources: notShown
         ? []
         : sources.filter((source) => source.state !== 'complete' && !hidden.has(freshKey(source))),

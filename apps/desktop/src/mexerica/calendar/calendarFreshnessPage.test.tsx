@@ -44,11 +44,15 @@ type Asked = { team: string; from: string; answer: (value: GoogleCalendarEvents 
 
 const asked: Asked[] = []
 let lists = 0
+/** Whether listing the accounts fails, and whether the server is from before calendars. */
+let listing: 'ok' | 'fails' | 'none' = 'ok'
 const api: Record<string, unknown> = {
   apiUrlSync: () => 'https://server.test',
   agentListTriggers: async () => [],
   mexericaGoogleCalendarList: async () => {
     lists += 1
+    if (listing === 'fails') throw new Error('request timed out')
+    if (listing === 'none') return null
 
     return {
       google: { available: true },
@@ -133,7 +137,14 @@ const notice = () =>
   [...dom.document.querySelectorAll('[role="status"]')]
     .map((node) => node.textContent ?? '')
     .find((text) => text.includes('may not be free')) ?? ''
-const emptyClaim = () => /No events|No automations/u.test(page())
+const reading = () => page().includes('Reading your calendars. Empty times may not be free.')
+const tryAgain = () =>
+  [...dom.document.querySelectorAll('button')].some((node) => node.textContent === 'Try again')
+/** The card over an empty grid; the sidebar's own line about automations is not it. */
+const emptyClaim = () =>
+  [...dom.document.querySelectorAll('[role="status"]')].some((node) =>
+    /No events|No automations/u.test(node.textContent ?? ''),
+  )
 let unmount: (() => Promise<void>) | undefined
 
 async function mount(team = 'team-a') {
@@ -202,6 +213,7 @@ afterEach(async () => {
   queryClient.clear()
   asked.length = 0
   lists = 0
+  listing = 'ok'
   accounts = [account('ana', 'Home'), account('work', 'Office')]
   if (zone === undefined) delete process.env.TZ
   else process.env.TZ = zone
@@ -210,7 +222,7 @@ afterAll(() => dom.happyDOM.close())
 
 test('reading, then up to date: the notice goes away and each calendar says when', async () => {
   await mount()
-  assert.match(notice(), /Home and Office/u)
+  assert.equal(reading(), true)
   assert.match(page(), /Reading…/u)
   assert.equal(emptyClaim(), false)
 
@@ -281,7 +293,7 @@ test('answers out of order stay in their own window', async () => {
   await press('ArrowRight')
   const next = asked.at(-1)!
 
-  assert.match(notice(), /Home and Office/u)
+  assert.equal(reading(), true)
   await press('ArrowRight')
   const after = asked.at(-1)!
 
@@ -390,4 +402,51 @@ test('only a calendar on screen is named in the notice', async () => {
   assert.equal(notice(), '')
   assert.match(page(), /Incomplete/u)
   dom.localStorage.removeItem('mexerica.automationCalendar.hidden.team-a')
+})
+
+test('reading is a neutral line; a calendar that failed is warned about on its own', async () => {
+  await mount()
+  await answer(good())
+  await press('ArrowRight')
+  assert.equal(reading(), true)
+  assert.equal(notice().includes('Not fully read'), false)
+  assert.equal(tryAgain(), false)
+  assert.equal(dom.document.querySelector('[role="status"] svg'), null)
+
+  // An account the answer leaves out is not read, while the other window is still on its way.
+  accounts = [...accounts, account('new', 'School')]
+  await answer(good())
+  await press('ArrowRight')
+  await answer({
+    events: [],
+    sources: [source('ana', 'unavailable', { reason: 'failed' }), source('work')],
+  })
+  await act(async () => {
+    void queryClient.invalidateQueries({ queryKey: ['team', 'team-a', 'google-calendar'] })
+  })
+  await pause()
+  // School is still on its way, so only the calendar that failed is named.
+  assert.match(notice(), /Not fully read: Home\./u)
+  assert.match(page(), /School/u)
+  assert.equal(tryAgain(), true)
+})
+
+test('a list of calendars that cannot be loaded is warned about and can be tried again', async () => {
+  listing = 'fails'
+  await mount()
+  assert.match(page(), /Could not load your calendars/u)
+  assert.equal(emptyClaim(), false)
+
+  listing = 'ok'
+  await click('Try again')
+  await answer(good())
+  assert.doesNotMatch(page(), /Could not load your calendars/u)
+  assert.match(page(), /Dentist/u)
+})
+
+test('a server from before calendars has no notice', async () => {
+  listing = 'none'
+  await mount()
+  assert.doesNotMatch(page(), /may not be free|Could not load your calendars/u)
+  assert.equal(emptyClaim(), true)
 })

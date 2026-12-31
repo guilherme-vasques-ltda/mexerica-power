@@ -30,7 +30,7 @@ In the calendar sidebar, each connected Google account and calendar link has a s
 - **Connect again:** sign in to that account again in the Calendars settings. Its events are removed from the screen.
 - **Reading…:** the days on screen are still being read.
 
-When a calendar you have not filtered out is not fully read, a line above **Month**, **Week** or **Day** names it, says that empty times may not be free, and offers **Try again**. A calendar link can be up to five minutes old, and the time shown is when it was actually read. With an older server the states appear without times. Events are kept only while the app is open. Agents do not receive these read times.
+While the calendars on screen are still being read, a plain line above **Month**, **Week** or **Day** says so and that empty times may not be free. When a calendar you have not filtered out could not be fully read, the line names it, shows a warning sign and offers **Try again**. If the list of your calendars cannot be loaded, the line says **Could not load your calendars**, also with **Try again**. A calendar link can be up to five minutes old, and the time shown is when it was actually read. With an older server the states appear without times. Events are kept only while the app is open. Agents do not receive these read times.
 
 ### See the next seven days (Desktop)
 
