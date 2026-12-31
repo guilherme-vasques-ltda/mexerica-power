@@ -54,10 +54,10 @@ export function patchDesktopShim(source) {
   // it. Added before the shim reads the list, so its permission rules cover it too.
   patched = replaceOnce(
     patched,
-    "    const servers =\n      provider === 'opencode'\n",
+    '    const servers =',
     `    if (provider === 'opencode' && message.params?.mcpServers)
       message = { ...message, params: { ...message.params, mcpServers: nuphosBoxDesktopMcpServers(message.params.mcpServers, context?.env, runtimeEnv) } }
-    const servers =\n      provider === 'opencode'\n`,
+    const servers =`,
   )
 
   // Appended: a declaration hoists, and the shim's #! line has to stay first.

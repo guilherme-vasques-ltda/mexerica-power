@@ -101,3 +101,12 @@ test('another shim runtime on a desktop host is not', { timeout: 20_000 }, async
 test('without a desktop host it is given only its own servers', { timeout: 20_000 }, async () => {
   assert.deepEqual(await openedWith('opencode', {}), ['tools'])
 })
+
+test('the shim is patched with Windows line endings too', () => {
+  const shim = readFileSync(new URL('../../runtime/image/acp-shim.mjs', import.meta.url), 'utf8')
+
+  assert.match(
+    patchDesktopShim(shim.replace(/\r?\n/g, '\r\n')),
+    /mcpServers: nuphosBoxDesktopMcpServers\(/,
+  )
+})
