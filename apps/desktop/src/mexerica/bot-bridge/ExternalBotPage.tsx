@@ -19,11 +19,13 @@ import { ConnectSteps } from './GrokSteps'
 import { DotsSection } from './DotsSection'
 import { MuseSection } from './MuseSection'
 import { PendingRequests } from './PendingRequests'
+import { RoundTripTest } from './RoundTripTest'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
 import { bridgeCall, useExternalCapabilities } from './useExternalBots'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+import type { AgentPersistedMessage } from '../../api/agent-types'
 
 const shortDate = (at: string) =>
   new Date(at).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
@@ -35,6 +37,7 @@ export function ExternalBotPage({
   title,
   bots,
   refresh,
+  messages = [],
   onClose,
   onOpenChat,
 }: {
@@ -43,6 +46,7 @@ export function ExternalBotPage({
   title: string
   bots: BridgeLink[]
   refresh: () => Promise<unknown>
+  messages?: AgentPersistedMessage[]
   onClose: () => void
   /** Opens another chat (a new chat with the same Captain). */
   onOpenChat?: (channel: string) => void
@@ -93,10 +97,17 @@ export function ExternalBotPage({
             bot.bell?.configured &&
             typeof (checkIn === undefined ? bot.seenAt : checkIn) === 'string',
           )
+          // One test at a time: the question covers the notice once the Agent has come by.
+          const roundTrip =
+            offer.requestReceipts === 1 &&
+            grant?.kind === 'direct' &&
+            !grant.paused &&
+            typeof checkIn === 'string'
           const bell = bot.bell && (
             <GrokBell
               bell={bot.bell}
               ready={ready}
+              noticeTest={!roundTrip}
               missed={state.kind === 'missed'}
               teamId={teamId}
               id={bot.id}
@@ -166,6 +177,17 @@ export function ExternalBotPage({
                     </>
                   )}
                 </>
+              )}
+              {roundTrip && (
+                <RoundTripTest
+                  key={bot.id}
+                  teamId={teamId}
+                  channel={channel}
+                  bot={bot}
+                  messages={messages}
+                  refresh={refresh}
+                  onOpenConversation={onClose}
+                />
               )}
               <div className="space-y-2 border-t border-line-control/60 pt-4">
                 {bot.expiresAt && (

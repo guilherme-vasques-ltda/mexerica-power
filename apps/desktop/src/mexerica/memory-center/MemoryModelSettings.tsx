@@ -36,10 +36,7 @@ export function MemoryModelSettings({
   const { memoryModels: models, memoryModel: saved } = settings
 
   if (!models?.length && !saved) return null
-  const selected =
-    saved === undefined
-      ? models?.find((model) => model.recommended)
-      : models?.find((model) => model.id === saved?.routeId)
+  const selected = models?.find((model) => model.id === saved?.routeId)
   const provider = selected?.provider ?? local
   const effort = saved?.effort ?? 'low'
   const providerOptions = [...new Set(models?.map((model) => model.provider))]

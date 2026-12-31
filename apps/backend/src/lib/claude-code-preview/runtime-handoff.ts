@@ -35,6 +35,7 @@ import {
   runtimeHandoffField as field,
   sessionHandoff,
 } from './runtime-handoff-store'
+import { endAutonomousTranscriptAfterLoss } from './session-reattach'
 
 import type { RuntimeHandoff } from './runtime-handoff-store'
 import type { TeamPreviewClient } from './team-openab-runtime'
@@ -64,6 +65,8 @@ export async function publishRuntimeHandoffs(): Promise<number> {
     clients.add(session.client)
   }
   for (const client of clients) client.close()
+  // What a turn without a prompt here has said so far is only in memory: saved before it moves.
+  await Promise.all(sessions.map(endAutonomousTranscriptAfterLoss))
 
   if (handoffs.length === 0) return 0
   await fence.releasePublishedHandoffAdoptions(sessions, agentDb.releaseConversationHandoffAdoption)
