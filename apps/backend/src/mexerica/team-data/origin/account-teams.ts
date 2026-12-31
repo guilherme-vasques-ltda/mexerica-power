@@ -173,4 +173,6 @@ export const deletionRequests = () =>
     immediate?: true
     /** What the account could still use elsewhere has not all been ended yet (removed-use.ts). */
     cleanupPending?: true
+    /** Boxes in the person's own teams still to pause: all, or these (leaving-boxes.ts). */
+    boxesPending?: true | string[]
   }>('account_deletion_requests')

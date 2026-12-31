@@ -1749,6 +1749,11 @@ Modified paths for starting the Vault again from Android and iOS:
 - apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 
+Modified paths for signing connected apps out with the other devices:
+
+- apps/backend/src/lib/identity/shared.ts
+- apps/backend/src/routes/oauth/token.ts
+
 Modified paths for letting teammates use an Agent's team MCP servers:
 
 - apps/backend/src/lib/agent/db/credential-source.ts
@@ -1764,6 +1769,21 @@ Modified paths for letting teammates use an Agent's team MCP servers:
 - apps/desktop/src/api/bot-directory-types.ts
 - apps/desktop/src/api/channels-api.ts
 - apps/desktop/src/api/window-channels.ts
+
+Modified paths for hiding keys in reports, reminders, ratings and chat names:
+
+- apps/backend/src/lib/agent/reminder-delivery.ts
+- apps/backend/src/lib/agent/reminder-notice.ts
+- apps/backend/src/lib/agent/reminders.mongo.test.ts
+- apps/backend/src/lib/agent/task-reports.test.ts
+- apps/backend/src/lib/agent/task-reports.ts
+- apps/backend/src/lib/agent/tools-coordination.ts
+- apps/backend/src/lib/secrets/scan.ts
+- apps/backend/src/lib/slack/external-chats.ts
+- apps/backend/src/lib/telegram/delivery.mongo.test.ts
+- apps/backend/src/lib/telegram/external-chats.ts
+- apps/backend/src/lib/telegram/inbound.ts
+- docs/bot-starters.md
 
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):

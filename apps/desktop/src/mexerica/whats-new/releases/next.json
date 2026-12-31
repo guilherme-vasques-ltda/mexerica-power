@@ -1041,6 +1041,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Download conversation**, in a job’s menu and in the sidebar menu of any conversation, saves a text file with who wrote, when, and the names of the attachments.",
+        "pt-BR": "**Baixar conversa**, no menu do trabalho e no menu de qualquer conversa na barra lateral, salva um arquivo de texto com quem escreveu, quando e os nomes dos anexos.",
+        "pt-PT": "**Transferir conversa**, no menu do trabalho e no menu de qualquer conversa na barra lateral, guarda um ficheiro de texto com quem escreveu, quando e os nomes dos anexos.",
+        "es": "**Descargar conversación**, en el menú del trabajo y en el de cualquier conversación de la barra lateral, guarda un archivo de texto con quién escribió, cuándo y los nombres de los adjuntos.",
+        "es-AR": "**Descargar conversación**, en el menú del trabajo y en el de cualquier conversación de la barra lateral, guarda un archivo de texto con quién escribió, cuándo y los nombres de los adjuntos.",
+        "fr": "**Télécharger la conversation**, dans le menu du travail et dans celui de toute conversation de la barre latérale, enregistre un fichier texte avec qui a écrit, quand et les noms des pièces jointes.",
+        "it": "**Scarica conversazione**, nel menu del lavoro e in quello di ogni conversazione nella barra laterale, salva un file di testo con chi ha scritto, quando e i nomi degli allegati.",
+        "de": "**Gespräch herunterladen** im Menü der Arbeit und im Menü jedes Gesprächs in der Seitenleiste speichert eine Textdatei mit Verfasser, Zeitpunkt und den Namen der Anhänge.",
+        "pl": "**Pobierz rozmowę** w menu pracy i w menu każdej rozmowy na pasku bocznym zapisuje plik tekstowy z autorami, godzinami i nazwami załączników.",
+        "ru": "**Скачать разговор** в меню работы и в меню любого разговора на боковой панели сохраняет текстовый файл: кто писал, когда и названия вложений.",
+        "uk": "**Завантажити розмову** в меню роботи та в меню будь-якої розмови на бічній панелі зберігає текстовий файл: хто писав, коли та назви вкладень.",
+        "id": "**Unduh percakapan**, di menu pekerjaan dan di menu percakapan mana pun di bilah samping, menyimpan file teks berisi siapa yang menulis, kapan, dan nama lampirannya.",
+        "ja": "作業のメニューとサイドバーの各会話のメニューにある**会話をダウンロード**で、誰がいつ書いたかと添付ファイル名を含むテキストファイルを保存できます。",
+        "ko": "작업 메뉴와 사이드바의 모든 대화 메뉴에 있는 **대화 다운로드**로 누가 언제 썼는지와 첨부 파일 이름이 담긴 텍스트 파일을 저장합니다.",
+        "zh-CN": "在工作的菜单和侧边栏任意对话的菜单中，**下载对话**会保存一个文本文件，包含谁写的、何时写的以及附件名称。",
+        "zh-TW": "在工作的選單和側邊欄任一對話的選單中，**下載對話**會儲存一個文字檔，包含誰寫的、何時寫的以及附件名稱。",
+        "th": "**ดาวน์โหลดการสนทนา** ในเมนูของงานและเมนูของการสนทนาใดก็ได้ในแถบด้านข้าง จะบันทึกไฟล์ข้อความที่บอกว่าใครเขียน เมื่อไร และชื่อไฟล์แนบ",
+        "hi": "काम के मेनू और साइडबार में किसी भी बातचीत के मेनू में **बातचीत डाउनलोड करें** एक टेक्स्ट फ़ाइल सहेजता है, जिसमें किसने कब लिखा और अटैचमेंट के नाम होते हैं।",
+        "bn": "কাজের মেনু ও সাইডবারে যেকোনো কথোপকথনের মেনুতে **কথোপকথন ডাউনলোড করুন** একটি টেক্সট ফাইল সংরক্ষণ করে, যাতে কে কখন লিখেছে ও সংযুক্তির নাম থাকে।",
+        "ur": "کام کے مینو اور سائڈبار میں کسی بھی گفتگو کے مینو میں **گفتگو ڈاؤن لوڈ کریں** ایک ٹیکسٹ فائل محفوظ کرتا ہے جس میں کس نے کب لکھا اور منسلکات کے نام ہوتے ہیں۔",
+        "gn": "**Emboguejy ñemongeta**, tembiapo menu-pe ha oimeraẽ ñemongeta menu-pe barra lateral-pe, oñongatu peteĩ archivo moñe’ẽrã: máva ohai, araka’épa ha adjunto réra."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
