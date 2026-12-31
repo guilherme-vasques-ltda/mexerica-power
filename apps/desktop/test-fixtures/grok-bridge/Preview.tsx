@@ -6,15 +6,18 @@ import { ExternalBotHint } from '../../src/mexerica/bot-bridge/ExternalBotHint'
 import { ExternalBotPage } from '../../src/mexerica/bot-bridge/ExternalBotPage'
 
 import type { BridgeLink } from '../../shared/mexerica/bot-bridge'
+import type { AgentPersistedMessage } from '../../src/api/agent-types'
 
 export function Preview({
   channel,
   link,
   state,
+  messages,
 }: {
   channel: string
   link: BridgeLink
   state: string
+  messages: AgentPersistedMessage[]
 }) {
   const dialog = /^(capy-key|capy-refused|capy-pick|devin-key)$/u.test(state)
   const [page, setPage] = useState(
@@ -46,6 +49,7 @@ export function Preview({
             title={agent ? link.name : 'Grok'}
             bots={[link]}
             refresh={() => Promise.resolve()}
+            messages={messages}
             onClose={() => setPage(false)}
           />
         ) : (

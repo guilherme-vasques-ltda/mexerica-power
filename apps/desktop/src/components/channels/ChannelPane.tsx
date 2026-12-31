@@ -620,6 +620,7 @@ export function ChannelPane({
           title={title}
           bots={bridgeBots}
           refresh={externalBots.refresh}
+          messages={stored}
           onOpenChat={onOpenSession}
           onClose={() => {
             forgetFreshCredential(channelId)
