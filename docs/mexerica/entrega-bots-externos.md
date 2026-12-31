@@ -31,6 +31,10 @@ A primeira retirada inicia um novo prazo conforme o provedor e reserva o pedido 
 
 O servidor mantém `delivery: 1`, o resumo `delivery`, `waiting` e `seenAt`. A consulta da conversa, as contagens e os recibos por pedido são campos adicionais. O servidor anuncia `requestReceipts: 1` para que o Desktop possa ler os recibos das mensagens carregadas, inclusive no histórico após a limpeza da fila. O comprovante fica junto à mensagem original e segue a retenção da conversa. Em servidor anterior, o Desktop pode mostrar contato e a informação de entrega que o servidor já confirmou. Um pedido existente mantém o prazo armazenado até a retirada. Uma retirada antiga sem reserva não volta à fila automaticamente.
 
+### Consulta às Salas
+
+A instrução copiada para o Grok, Muse ou Dots começa com `check_in`. Mesmo que a conversa privada esteja vazia, o Agente percorre os identificadores em `pending_rooms`. Quando `more` vem ativo, repete a consulta no mesmo local depois de responder. A resposta preserva `request_id` e o mesmo `room_id`, quando houver. No Grok, edite a instrução da rotina existente usando o texto atualizado do Mexerica.
+
 ## Teste local reproduzível
 
 Use Bun na versão de `.bun-version`, as dependências do backend e uma réplica MongoDB **descartável** com transações. Execute na raiz do projeto. O teste cria usuários sintéticos e usa o cliente MCP oficial com transporte em memória. A chamada de saída do Grok é simulada.
