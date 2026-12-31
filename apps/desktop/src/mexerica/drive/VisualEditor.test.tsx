@@ -868,7 +868,11 @@ test('random outside changes: typing goes to the item that had the caret, or now
     return seed % below
   }
   let words = 0
-  const word = () => `w${String((words += 1))}`
+  const word = () => {
+    words += 1
+
+    return `w${String(words)}`
+  }
   const part = (): Part => {
     const kind = (['list', 'list', 'list', 'table', 'text'] as const)[pick(5)]!
     const length = kind === 'text' ? 1 : 1 + pick(3) + (kind === 'table' ? 1 : 0)
