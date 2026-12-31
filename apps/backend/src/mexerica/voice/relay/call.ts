@@ -1,5 +1,5 @@
 import { CallAudio } from './call-audio'
-import { callSeconds, passOn } from './call-options'
+import { CALL_NOTICE_SECONDS, callSeconds, passOn } from './call-options'
 import { CallTranscripts } from './call-transcripts'
 import { CLOSED, FAILURES, warning } from './ending'
 import { HeldAudio } from './held-audio'
@@ -18,7 +18,6 @@ const TICK_MS = 1_000
 const PING_MS = 10_000
 const PONG_MS = 20_000
 const WARN_SECONDS = 60
-const DRAIN_SECONDS = 5
 const ALLOWED_TICKS = 5
 
 /** One app socket and one provider. Only audio crosses upstream. The server owns the clock. */
@@ -234,8 +233,8 @@ export class RelayCall {
       )
     }
     if (this.drainAt === undefined && this.options.shuttingDown()) {
-      this.drainAt = now + DRAIN_SECONDS * 1000
-      this.send({ type: 'ending', reason: 'server', inSeconds: DRAIN_SECONDS })
+      this.drainAt = now + CALL_NOTICE_SECONDS * 1000
+      this.send({ type: 'ending', reason: 'server', inSeconds: CALL_NOTICE_SECONDS })
     }
     if (this.drainAt !== undefined && now >= this.drainAt) this.end('server')
     else if (this.live && now >= this.limitAt) this.end('limit')
