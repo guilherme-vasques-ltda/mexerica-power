@@ -77,3 +77,5 @@ $T estado
 podman exec "$N-net" touch /tmp/fim; wait $P
 echo "pedidos: $(cat "$D/pedidos")"
 ! grep -qE "[45][0-9][0-9] |Error|Timeout|Refused|Disconnected" "$D/pedidos" && echo "PASSA nenhum pedido recusado"
+D0=$(date +%s); $T direto; confere v1 "caminho direto, $(($(date +%s) - D0)) s"
+[ -z "$(podman ps -q --filter "name=^$N-proxy$")" ] && echo "PASSA proxy parado"
