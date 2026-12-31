@@ -89,10 +89,11 @@ export function startMongo(freePort: number): string {
   } else {
     // Kernel 6.19+: let glibc own rseq, as deploy/compose does (SERVER-121912).
     const run = ['docker', 'run', '--rm', '-e', 'GLIBC_TUNABLES=glibc.pthread.rseq=1']
+    const files = ['--ulimit', 'nofile=64000:64000']
     // The same port inside and out, so the replica set's one member is the address we dial.
     const publish = ['-p', `127.0.0.1:${port}:${port}`]
 
-    spawn('mongo', [...run, ...publish, MONGO_IMAGE, '--replSet', 'rs0', '--port', port])
+    spawn('mongo', [...run, ...files, ...publish, MONGO_IMAGE, '--replSet', 'rs0', '--port', port])
   }
 
   return `mongodb://127.0.0.1:${port}/?directConnection=true`
