@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 {
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
@@ -104,7 +105,8 @@
     "test-fixtures/motion/*.tsx",
     "test-fixtures/motion/*.ts",
     "test-fixtures/device-apps/*.tsx",
-    "test-fixtures/device-apps/*.ts"
+    "test-fixtures/device-apps/*.ts",
+    "test-fixtures/tab-drag/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.
