@@ -8,6 +8,8 @@ import {
   CHROME,
   EDITOR,
   FINDER,
+  finderSel,
+  vista,
   frente,
   nota,
   NOTAS,
@@ -122,6 +124,8 @@ const DEFAULT = [
   'Tab',
   'nova nota e escrever',
   'clicar em arquivo',
+  'clicar em outro arquivo',
+  'clicar em arquivo na lista',
   'botão direito',
   'clicar em link',
   'rolar uma lista',
@@ -192,6 +196,7 @@ async function roda(caso, modo, rodada) {
     )
     await wait(500)
   }
+  if (caso.app === 'Finder') console.log('SELECAO', modo, caso.nome, JSON.stringify(finderSel()), 'frente', olho('frente'))
   const linha = {
     v: NOME,
     modo,
@@ -246,6 +251,12 @@ await calibra('Ajustes', AJUSTES)
 await site()
 await calibra('Chrome', CHROME)
 const so = process.env.LAB_SO
+for (const v of ['icnv', 'Nlsv', 'clmv']) {
+  await vista(v)
+  await pasta()
+  console.log(sh('/tmp/lab/sonda', v))
+}
+await vista('icnv')
 for (let r = 1; r <= RODADAS; r++)
   for (const caso of casos) {
     if (so && !so.split(',').some((s) => (caso.app + ' ' + caso.nome).includes(s))) continue

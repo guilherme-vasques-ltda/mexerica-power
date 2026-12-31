@@ -106,6 +106,11 @@ export const pasta = async (n = 0) => {
   await until(() => olho('frente') === FINDER)
   await wait(1500)
 }
+export const vista = async (nome) => {
+  sh('/usr/bin/defaults', 'write', 'com.apple.finder', 'FXPreferredViewStyle', nome)
+  sh('/usr/bin/killall', 'Finder')
+  await wait(4000)
+}
 export const finderSel = () =>
   ver(FINDER)
     .filter((n) => n.sel === '1')

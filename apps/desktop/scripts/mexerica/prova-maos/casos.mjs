@@ -26,6 +26,7 @@ import {
   until,
   ver,
   visto,
+  vista,
   wait,
 } from './apps.mjs'
 import { chrome } from './casos-chrome.mjs'
@@ -149,8 +150,28 @@ export const casos = [
   },
   {
     app: 'Finder',
-    nome: 'clique duplo abre pasta',
+    nome: 'clicar em outro arquivo',
     antes: pasta,
+    passos: () => [C('AXImage', 'ação.txt'), C('AXImage', 'zebra.txt')],
+    valeu: () => until(() => finderSel().length === 1 && finderSel()[0].includes('zebra')),
+  },
+  {
+    app: 'Finder',
+    nome: 'clicar em arquivo na lista',
+    antes: async () => {
+      await vista('Nlsv')
+      await pasta()
+    },
+    passos: () => [C('AXTextField', 'zebra.txt')],
+    valeu: () => until(() => finderSel().some((s) => s.includes('zebra') || s === '')),
+  },
+  {
+    app: 'Finder',
+    nome: 'clique duplo abre pasta',
+    antes: async () => {
+      await vista('icnv')
+      await pasta()
+    },
     passos: () => [C('AXImage', 'Destino', 'double_click')],
     valeu: () => until(() => ver(FINDER)[0]?.title === 'Destino'),
   },
