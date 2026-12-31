@@ -6,6 +6,7 @@ import { useId } from 'react'
 
 import { t } from '../../../i18n'
 import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
+import { ComposerWhereItRuns } from '../../../mexerica/where-it-runs/ComposerWhereItRuns'
 import { Button } from '../../ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
 
@@ -310,6 +311,12 @@ export function ComposerSecondaryControls({
     <ComposerTools>
       {runtime?.statusOnly ? (
         <ComposerRuntime control={runtime} />
+      ) : runtime?.movable ? (
+        <ComposerWhereItRuns
+          control={runtime}
+          agentMenuOpen={agentMenuOpen}
+          setAgentMenuOpen={setAgentMenuOpen}
+        />
       ) : (
         runtime && (
           <RuntimeSelector

@@ -175,7 +175,7 @@ async function committerIdentity(local: Map<string, string>) {
   for (const [key, variable] of [
     ['user.name', 'GIT_COMMITTER_NAME'],
     ['user.email', 'GIT_COMMITTER_EMAIL'],
-  ]) {
+  ] as const) {
     if (local.has(key)) continue
     const value = await globalGitConfig(key)
 
@@ -196,7 +196,7 @@ export async function mutateGit(root: string, args: string[], guard: () => void)
 
 export function parseWorktrees(output: string) {
   return output.split('\0\0').flatMap((record) => {
-    const [directory, ...fields] = record.split('\0')
+    const [directory = '', ...fields] = record.split('\0')
 
     if (!directory.startsWith('worktree ')) return []
     const head = fields.find((field) => field.startsWith('HEAD '))?.slice(5)
