@@ -179,6 +179,27 @@ describe('drainRunsUntilForcePause', () => {
     expect(clock.value).toBe(0)
   })
 
+  test('pauses only after what must come first, and not a run that ended meanwhile', async () => {
+    const clock = fakeClock()
+    const paused: string[] = []
+    let inFlight = ['ending', 'long']
+
+    await drainRunsUntilForcePause<string>({
+      listInFlight: () => inFlight,
+      forcePause: (r) => paused.push(r),
+      forcePauseAtMs: 0,
+      now: clock.now,
+      sleep: clock.sleep,
+      beforeForcePause: async () => {
+        await Promise.resolve()
+        expect(paused).toEqual([])
+        inFlight = ['long']
+      },
+    })
+
+    expect(paused).toEqual(['long'])
+  })
+
   test('stops waiting as soon as the last run finishes on its own', async () => {
     const clock = fakeClock()
     const paused: string[] = []

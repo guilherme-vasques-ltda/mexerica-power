@@ -36,6 +36,7 @@ let refuse: AppError | undefined
 let runs: Record<string, unknown>[]
 let finishRun: () => void
 let events: { event: string; data?: Record<string, unknown> }[]
+const byAgent: (true | undefined)[] = []
 let claims: { userId: string; actorUserId?: string }[]
 // Full Access as each new session was given it, in order with the runs started.
 let steps: string[]
@@ -104,6 +105,7 @@ usePendingQueue({
 useClaimOrEnqueue({
   claimAgentRunOrEnqueue: async ({ userId, message }) => {
     claims.push({ userId, actorUserId: message.actorUserId })
+    byAgent.push(message.byAgent)
     if (queuedBehind) return { mode: 'queued' }
 
     return { mode: 'run', release: () => undefined, carried }
@@ -287,6 +289,23 @@ describe('nuphos_ask on a teammate’s session', () => {
 })
 
 describe('nuphos_ask with a Bot’s or personal CLI token', () => {
+  test('a message says whether a task or agent token sent it', async () => {
+    byAgent.length = 0
+    for (const caller of [
+      { userId: ME },
+      { userId: ME, cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } } },
+      { userId: ME, cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' } } },
+      { userId: ME, agentRun: true },
+    ]) {
+      await nuphosAsk(
+        { prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false },
+        caller as never,
+      )
+      finishRun()
+    }
+    expect(byAgent).toEqual([undefined, undefined, true, true])
+  })
+
   test('the message is the Bot’s without passing its agent bearer to the run', async () => {
     const principal = { id: 'bot-1', kind: 'agent', userId: ME, teamId: 't1', name: 'Deploy Bot' }
     const bot = { userId: ME, cliToken: { principal, token: 'nup_bot' } } as never

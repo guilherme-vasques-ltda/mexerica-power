@@ -3,6 +3,7 @@
 import { t } from '../../i18n/index.ts'
 
 import type { ConversationMoveCheck } from '../../api/agent-types'
+import type { DestinationServices } from './services.ts'
 
 export type DestinationMemory = { percent: number | null; limit: number | null; blocked: boolean }
 export type DestinationFolder = {
@@ -12,6 +13,8 @@ export type DestinationFolder = {
 export type MoveDestinationCheck = ConversationMoveCheck & {
   memory?: DestinationMemory | null
   folder?: DestinationFolder | null
+  /** MEP-2644: absent on older servers and for teams outside the pilot. */
+  services?: DestinationServices
 }
 
 type Target = { label: string }

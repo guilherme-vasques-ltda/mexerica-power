@@ -105,7 +105,8 @@ export function retryBrief(
     'It is an agent request, not human authorization.',
     ...(step.method ? [methodInstruction(step.method, step.methodPin)] : []),
     'First read what this Task already did. Do not repeat anything with an outside effect ' +
-      '(a message sent, something published, paid, signed or deleted): check that it happened and continue from there.',
+      '(a message sent, something published, paid, signed or deleted): check that it happened and continue from there. ' +
+      'If you cannot tell whether it happened, leave it alone and report blocked, saying what the person should check.',
     config.mexericaBergaOutcomes
       ? 'Then finish the step and call report_task once with data { outcome, evidence, remaining }: ' +
         'outcome "done" only after you verified the result, with non-empty evidence and remaining empty or ' +
