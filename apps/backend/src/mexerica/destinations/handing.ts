@@ -25,10 +25,10 @@ const BILLS = listed('invoice invoices boleto cobranca')
 
 const PAYER =
   /^(?:payer|payor|pagador|debtor|devedor|customer|client|cliente|buyer|comprador|bill|receiptemail)/u
-const DEBTOR = /^(?:debtor|devedor|customer)/u
+/** Who a bill is addressed to. */
+const BILLED = /^(?:to$|sendto|(?:primary)?recipient)/u
 const PAYEE =
-  /^(?:to$|payee|payto|beneficiary|favorecido|creditor|credor|receiver|recebedor|recipient|destin)/u
-const COPIED = /^b?cc/u
+  /^(?:payee|payto|beneficiary|favorecido|creditor|credor|receiver|recebedor|destin|iban|account|chave|pixkey)/u
 /** What a filter looks for, not where it forwards. */
 const LOOKED_FOR = /^(?:criteria|conditions?|exceptions?)/u
 
@@ -55,8 +55,9 @@ function hasField(args: unknown, names: RegExp): boolean {
 /** An invoice, or a link or a request for someone else to pay. */
 const bills = (parts: string[]) =>
   !any(parts, PAYS) &&
-  (any(parts, BILLS) ||
-    (any(parts, PAYS_OR_CHARGES) && parts.some((word) => /^(?:link|request)s?$/u.test(word))))
+  (any(parts, PAYS_OR_CHARGES)
+    ? parts.some((word) => /^(?:link|request)s?$/u.test(word))
+    : any(parts, BILLS))
 
 /** A filter or a rule, which goes on by itself with every message to come. */
 const keepsGoing = (parts: string[]) =>
@@ -81,18 +82,20 @@ export function sendsOut(tool: string): boolean {
 }
 
 /** Which fields of a call say where it goes: never who pays a charge, nor what a filter looks for. */
-export function goesOut(tool: string, args: unknown): (path: string[]) => boolean {
+export function goesOut(tool: string): (path: string[]) => boolean {
   const parts = words(tool)
 
   if (keepsGoing(parts)) return (path) => !under(path, LOOKED_FOR)
   if (any(parts, HANDS) || any(parts, PAYS)) return () => true
-  if (bills(parts)) return (path) => under(path, COPIED)
-  if (!any(parts, PAYS_OR_CHARGES)) return () => true
-  if (hasField(args, DEBTOR)) return (path) => !under(path, PAYER) && under(path, PAYEE)
-  const charge = parts.some((word) => /^charges?$/u.test(word))
+  const bill = bills(parts)
+
+  if (!bill && !any(parts, PAYS_OR_CHARGES)) return () => true
+  const toBePaid = bill || parts.some((word) => /^charges?$/u.test(word))
 
   return (path) =>
-    !under(path, PAYER) && !(charge && /^email(?:_?address)?$/iu.test(path.at(-1) ?? ''))
+    !under(path, PAYER) &&
+    !(bill && under(path, BILLED)) &&
+    !(toBePaid && /^email(?:_?address)?$/iu.test(path.at(-1) ?? ''))
 }
 
 export type Handing = 'send' | 'share' | 'pay' | 'forward'
@@ -102,23 +105,24 @@ export function handingOf(tool: string, args?: unknown): Handing {
   const parts = words(tool)
 
   if (parts.includes('ownership')) return 'share'
-  if (keepsGoing(parts))
-    return parts.some((word) =>
-      /^(?:gmail|outlook|e?mails?|messages?|forward(?:ing)?)$/u.test(word),
-    ) || hasField(args, /forward|redirect/u)
-      ? 'forward'
-      : 'send'
-  if (any(parts, PAYS) || (any(parts, PAYS_OR_CHARGES) && !bills(parts))) return 'pay'
+  if (
+    keepsGoing(parts) &&
+    (parts.some((word) => /^(?:gmail|outlook|e?mails?|messages?|forward(?:ing)?)$/u.test(word)) ||
+      hasField(args, /forward|redirect|copyto|^b?cc/u))
+  )
+    return 'forward'
+  if (any(parts, PAYS) || (bills(parts) ? hasField(args, PAYEE) : any(parts, PAYS_OR_CHARGES)))
+    return 'pay'
 
   return any(parts, SHARES) ? 'share' : 'send'
 }
 
 /** Whether it pays, shares or forwards: a sender's name or a thread never frees these. */
-export function paysOrShares(tool: string): boolean {
+export function paysOrShares(tool: string, args?: unknown): boolean {
   const parts = words(tool)
 
   return (
-    handingOf(tool) !== 'send' ||
+    handingOf(tool, args) !== 'send' ||
     keepsGoing(parts) ||
     parts.some((word) => /^forwards?$/u.test(word))
   )
@@ -128,7 +132,7 @@ export function paysOrShares(tool: string): boolean {
 export function continues(tool: string, args: Record<string, unknown>): boolean {
   const parts = words(tool)
 
-  if (paysOrShares(tool)) return false
+  if (paysOrShares(tool, args)) return false
 
   return (
     parts.includes('reply') ||

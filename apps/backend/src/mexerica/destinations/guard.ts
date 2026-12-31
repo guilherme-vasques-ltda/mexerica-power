@@ -154,7 +154,7 @@ export async function waitingDestinations(
   deps: Known = known,
 ): Promise<OutsideAddress[]> {
   if (!config.mexericaOutsideCheck.enabled || !sendsOut(tool)) return []
-  const wanted = destinationsOf(args, goesOut(tool, args))
+  const wanted = destinationsOf(args, goesOut(tool))
 
   if (wanted.length === 0) return []
   const handing = handingOf(tool, args)
@@ -172,7 +172,7 @@ export async function waitingDestinations(
   const waiting = strangers.filter(
     (one) =>
       !written.has(one.address) &&
-      !(one.field && !paysOrShares(tool) && calledByName(text.latest, one)),
+      !(one.field && !paysOrShares(tool, args) && calledByName(text.latest, one)),
   )
 
   if (waiting.length === 0 || !(await deps.answerable(who))) return []

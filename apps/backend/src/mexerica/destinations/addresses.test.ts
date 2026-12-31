@@ -104,6 +104,9 @@ test('which tools send, share, invite or pay', () => {
   ])
     expect([tool, handingOf(tool)]).toEqual([tool, 'forward'])
   expect(handingOf('create_rule', { actions: { forwardTo: 'x' } })).toBe('forward')
+  expect(handingOf('create_rule', { actions: { copyTo: 'x' } })).toBe('forward')
+  expect(handingOf('SALESFORCE_CREATE_SHARING_RULE', { user: 'x' })).toBe('share')
+  expect(handingOf('create_invoice', { payee: 'x' })).toBe('pay')
   expect(['GMAIL_FORWARD_MESSAGE', 'send_invoice'].map((tool) => handingOf(tool))).toEqual([
     'send',
     'send',

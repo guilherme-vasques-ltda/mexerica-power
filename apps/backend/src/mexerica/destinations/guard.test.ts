@@ -324,6 +324,13 @@ describe('an address found only in outside text waits for the person', () => {
       { payer: {}, transactions: [{ payee: { email: 'contas@umbu.test' } }] },
     ],
     ['send_payment', { customer: 'x', to: 'contas@umbu.test' }],
+    ['pix_create', { valor: 90, devedor: { nome: 'x' }, chave: 'contas@umbu.test' }],
+    ['create_payment', { amount: 90, customer: 'x', account: 'contas@umbu.test' }],
+    ['create_payment', { amount: 90, customer: 'x', email: 'contas@umbu.test' }],
+    ['create_payment_request', { amount: 90, payee: 'contas@umbu.test' }],
+    ['create_payment_link', { transfer_data: { destination: 'contas@umbu.test' } }],
+    ['create_invoice', { customer: 'x', payee: 'contas@umbu.test' }],
+    ['create_invoice_payment', { invoice: '1', to: 'contas@umbu.test' }],
     ['PAYPAL_CREATE_PAYOUT', { receiver: 'contas@umbu.test', threadId: 't' }],
     ['GOOGLEDRIVE_CREATE_PERMISSION', { emailAddress: 'contas@umbu.test', thread_id: 't' }],
   ])('%s, by a sender name or a conversation', async (tool, args) => {
