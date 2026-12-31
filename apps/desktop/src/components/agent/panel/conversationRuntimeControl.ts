@@ -16,12 +16,16 @@ import {
 } from '../../../mexerica/conversation-move/destination'
 import { useTopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
 import { carryFilesPlan, fileMoveFailure } from '../../../mexerica/conversation-move/files'
+import { DestinationServicesList } from '../../../mexerica/conversation-move/DestinationServicesList'
+import { servicesNeedReview } from '../../../mexerica/conversation-move/services'
 import { readCarryFilesSetting } from '../../../mexerica/conversation-move/preference'
 import { useCarriedFilesStatus } from '../../../mexerica/conversation-move/useCarriedFilesStatus'
 import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
 
+import type { MoveDestinationCheck } from '../../../mexerica/conversation-move/destination'
+import type { DestinationServices } from '../../../mexerica/conversation-move/services'
 import type { TopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
 import type { RuntimeInstance } from '../../../types/runtime'
 import type { PanelViewCtx } from './ctx'
@@ -227,7 +231,13 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     grant: boolean
     carryFiles: boolean
     withoutFiles: boolean
+    /** Where the answer was read: another conversation or team never confirms with it. */
+    scope: string
+    services?: DestinationServices
+    changed?: boolean
   } | null>(null)
+  const scope = `${teamId ?? ''}:${sessionId ?? ''}`
+  const keepOpen = useRef(false)
 
   const runtimeControl = useMemo<RuntimeControl | undefined>(() => {
     if (!sessionId || !teamId || tab?.readOnly) return
@@ -304,7 +314,9 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
                 .filter(Boolean)
                 .join(' ') || undefined
 
-            if (!notice && !filesPlan.carry) {
+            const services = (check as MoveDestinationCheck | null)?.services
+
+            if (!notice && !filesPlan.carry && !servicesNeedReview(services)) {
               await move(runtimeId)
 
               return
@@ -316,6 +328,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
               grant: Boolean(check?.canGrant && check.losing.length > 0),
               carryFiles: filesPlan.carry,
               withoutFiles: filesPlan.withoutFiles,
+              scope,
+              ...(services ? { services } : {}),
             })
           } finally {
             checkInFlight.current = false
@@ -329,21 +343,70 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
       loading: runtimeInstancesLoading,
       error: runtimeInstancesError,
       onSettings: onOpenAgentSettings,
-      ...(canMove && pendingMove
+      ...(canMove && pendingMove?.scope === scope
         ? {
             confirm: {
               title: t('Move to {name}?', { name: pendingMove.target.label }),
               description: pendingMove.notice,
+              ...(pendingMove.services
+                ? {
+                    details: createElement(DestinationServicesList, {
+                      target: pendingMove.target.label,
+                      services: pendingMove.services,
+                      changed: pendingMove.changed,
+                    }),
+                  }
+                : {}),
               sharedComputerDocs: pendingMove.docs,
               confirmLabel: confirmMoveLabel(pendingMove.carryFiles, pendingMove.withoutFiles),
               ...(pendingMove.carryFiles
                 ? { icon: createElement(FolderInput, { className: 'h-4 w-4', strokeWidth: 2 }) }
                 : {}),
-              onConfirm: () => {
+              onConfirm: async () => {
+                // Mexerica (MEP-2644): the list the person read must still hold on the server.
+                if (pendingMove.services) {
+                  let latest: MoveDestinationCheck
+
+                  try {
+                    latest = await api.agentCheckConversationMove(
+                      sessionId,
+                      teamId,
+                      pendingMove.target.id,
+                    )
+                  } catch (cause) {
+                    keepOpen.current = true
+                    toast.apiError(t('Could not move this task'), cause, {
+                      fallback: t('Check your connection and try again.'),
+                    })
+
+                    return
+                  }
+                  const refusal = destinationRefusal(pendingMove.target, latest)
+
+                  if (refusal) {
+                    setPendingMove(null)
+                    toast.error(t('Could not move this task'), refusal)
+
+                    return
+                  }
+                  if (
+                    latest.services &&
+                    latest.services.revision !== pendingMove.services.revision
+                  ) {
+                    keepOpen.current = true
+                    setPendingMove({ ...pendingMove, services: latest.services, changed: true })
+
+                    return
+                  }
+                }
                 setPendingMove(null)
                 void move(pendingMove.target.id, pendingMove.grant, pendingMove.carryFiles)
               },
-              onCancel: () => setPendingMove(null),
+              onCancel: () => {
+                // The dialog also closes itself after a confirmation, which a changed list outlives.
+                if (keepOpen.current) keepOpen.current = false
+                else setPendingMove(null)
+              },
             },
           }
         : {}),
@@ -352,6 +415,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     current,
     embedded,
     pendingMove,
+    scope,
     c.currentUser?.id,
     move,
     moving,

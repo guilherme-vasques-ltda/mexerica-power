@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { controlRegistry } from '@/lib/claude-code-preview/agent-chat-registry'
 import * as runtimeFile from '@/lib/claude-code-preview/runtime-file'
 import { AppError, errorHandler } from '@/lib/errors'
@@ -520,4 +521,33 @@ test('the owner reads the latest status and retry clears retryAfter and starts t
     bytes: 8,
   })
   assertNoAbsolutePaths(body)
+})
+
+test('the services of the destination are read only for a pilot team and for its owner alone', async () => {
+  const pilot = config.mexericaMoveServices.teams
+  const target = `local_${OWNER}_destino`
+  const path = `/conversations/s1/runtime-move?runtimeId=${target}`
+
+  seedConversation({ participantIds: [PARTICIPANT] })
+  try {
+    config.mexericaMoveServices.teams = []
+    expect(((await (await request(path)).json()) as JsonBody).services).toBeUndefined()
+    config.mexericaMoveServices.teams = [TEAM]
+    localPresence.delete('destino')
+    const { services } = (await (await request(path)).json()) as {
+      services: { items: { kind: string; state: string; reason?: string }[] }
+    }
+
+    expect(services.items.filter(({ kind }) => kind === 'computer')).toEqual([
+      expect.objectContaining({ state: 'unverified', reason: 'offline' }),
+      expect.objectContaining({ state: 'unverified', reason: 'offline' }),
+      expect.objectContaining({ state: 'unverified', reason: 'offline' }),
+    ])
+    viewer = PARTICIPANT
+    expect((await request(path)).status).toBe(403)
+    viewer = OUTSIDER
+    expect((await request(path)).status).toBe(404)
+  } finally {
+    config.mexericaMoveServices.teams = pilot
+  }
 })
