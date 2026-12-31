@@ -19,7 +19,6 @@
     <string name="vault_remove">Ojepe’a</string>
     <string name="vault_remove_title">¿Eipe\'a %1$s nde bóveda-gui?</string>
     <string name="vault_remove_body">Ndojagarravéima elementos pyahu.</string>
-    <string name="vault_items">Umi mba’e</string>
     <string name="vault_empty">Nde bóveda oĩ nandi.</string>
     <string name="vault_shared_with">Oñemboja\'o %1$s ndive.</string>
     <string name="vault_add">Emoĩ elemento</string>

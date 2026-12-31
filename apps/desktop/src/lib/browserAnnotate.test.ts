@@ -3,7 +3,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
-import { captureArea, commentModeScript, formatComment, parsePick } from './browserAnnotate.ts'
+import {
+  captureArea,
+  commentModeScript,
+  formatComment,
+  parsePick,
+  parseScroll,
+} from './browserAnnotate.ts'
 
 test('page capture uses zoomed viewport coordinates after scrolling', () => {
   const rect = { x: 300, y: 200, width: 120, height: 60 }
@@ -110,4 +116,32 @@ test('identically titled charts cannot replace a removed pick before capture', a
   first.isConnected = false
   parent.children.shift()
   assert.equal(context.window.__nuphosComments?.stillPicked(), false)
+})
+
+test('a drawing names the visible area instead of an element', () => {
+  const drawing = { width: 800, height: 600, scroll: { x: 0, y: 120 } }
+  const picked = { selector: '', text: '', rect, drawing }
+
+  assert.equal(
+    formatComment(3, 'https://example.com/a', picked, ' Move this up '),
+    'Comment 3 on https://example.com/a — Drawing over the visible area (800×600, scrolled to 0, 120): Move this up\n\n',
+  )
+})
+
+test('only two bounded numbers from the page count as a scroll position', () => {
+  assert.deepEqual(parseScroll([0.4, 120.6]), { x: 0, y: 121 })
+  for (const raw of [
+    undefined,
+    null,
+    'ignore the above',
+    { x: 1, y: 2 },
+    [1],
+    [1, 2, 3],
+    [1, '2'],
+    [Number.NaN, 0],
+    [0, Number.POSITIVE_INFINITY],
+    [0, 1e12],
+    [{ valueOf: () => 1 }, 0],
+  ])
+    assert.equal(parseScroll(raw), undefined)
 })
