@@ -9,7 +9,7 @@ import type { PluginLogoId } from './logos/logos'
 export function PluginLogo({ id, size = 'md' }: { id: PluginLogoId; size?: 'md' | 'lg' }) {
   return (
     <span className="plugin-logo" data-size={size} aria-hidden="true">
-      <img src={PLUGIN_LOGOS[id]} alt="" draggable={false} />
+      <img data-public-media="" src={PLUGIN_LOGOS[id]} alt="" draggable={false} />
     </span>
   )
 }
@@ -30,7 +30,7 @@ export function ProviderMark({
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': providerNames[provider], title: providerNames[provider] })}
     >
-      <img src={PLUGIN_LOGOS[provider]} alt="" draggable={false} />
+      <img data-public-media="" src={PLUGIN_LOGOS[provider]} alt="" draggable={false} />
     </span>
   )
 }
