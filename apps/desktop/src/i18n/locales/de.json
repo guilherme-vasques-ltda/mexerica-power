@@ -14558,7 +14558,7 @@
   "{count} app containers": "{count} App-Container",
   "{count} approving review.": "{count} genehmigende Überprüfung.",
   "{count} approving reviews.": "{count} genehmigende Bewertungen.",
-  "{count} awaiting a response": "{count} mit ausstehender Antwort",
+  "{count} waiting|step": "{count} wartend",
   "{count} background tasks running": "{count} Hintergrundaufträge werden ausgeführt",
   "{count} changed": "{count} geändert",
   "{count} changes ready to add to the main project": "{count} Änderungen bereit, um sie zum Hauptprojekt hinzuzufügen",

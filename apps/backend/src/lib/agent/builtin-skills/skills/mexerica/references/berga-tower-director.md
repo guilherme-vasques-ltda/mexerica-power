@@ -158,9 +158,9 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 - **Learning from answers (Desktop, iPhone and Android):** a notice about e-mail, a meeting or an unblocked pull request takes **Sooner**, **Later** or **Not needed** (meetings have no **Later**). **Two equal answers in a row** within **14 days**, about two different notices of the same kind and trigger, become a rule; it uses no AI. **Later** keeps the notice for the daily summary while the summary is on and comes every day; otherwise the notice shows when it happens. Waiting notices are under **Kept for the daily summary**. Every rule shows in **What Berga learned**, in the notice settings on Desktop and in the **Control tower** on the phone, with **Undo**, up to **20 rules**. A rule ends when its trigger is deleted or its filter changes. Open decisions, changed meetings, blocked pull requests and source problems are **never silenced**, and quiet hours, focus and Do not disturb come before any rule. Agents cannot read or change the rules.
 - **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.
 
-### Steps in progress and awaiting a response
+### Steps in progress and waiting
 
-On Desktop, the request row can show **2 in progress · 1 awaiting a response**. These are counts of steps in the same request. A step that has not started, including one waiting for an earlier step, stays out of both counts. Open the request to identify which step needs a reply.
+On Desktop, the request row can show **2 in progress · 1 waiting**. These are counts of steps in the same request. A step that has not started, including one waiting for an earlier step, stays out of both counts. A waiting step may have a question for the person, miss a Skill or account, or wait for something outside the conversation. Open the request to see which one.
 
 ### A delegated job is waiting for usage
 

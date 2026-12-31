@@ -14558,7 +14558,7 @@
   "{count} app containers": "{count} umi mba’e’oka app rehegua",
   "{count} approving review.": "{count} omonéîvo revisión.",
   "{count} approving reviews.": "{count} omonéîvo umi revisión.",
-  "{count} awaiting a response": "{count} oha’arõ mbohovái",
+  "{count} waiting|step": "{count} oha’arõva",
   "{count} background tasks running": "{count} tembiapo tenondegua oñemboguatáva",
   "{count} changed": "{count} oñemoambueva",
   "{count} changes ready to add to the main project": "{count} cambio oĩma oñembojoapy hag̃ua proyecto principal-pe",

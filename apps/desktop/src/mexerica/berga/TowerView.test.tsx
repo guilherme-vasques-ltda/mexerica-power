@@ -439,10 +439,10 @@ test('the request list and compact rail show what is active and what waits for a
       entry.textContent?.includes('Contrato da Aurora'),
     )
 
-  assert.match(row()?.textContent ?? '', /2 in progress · 1 awaiting a response/)
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
   assert.match(row()?.textContent ?? '', /0 of 4 steps/)
   await view.click('Contrato da Aurora')
-  assert.match(row()?.textContent ?? '', /2 in progress · 1 awaiting a response/)
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
   assert.doesNotMatch(row()?.textContent ?? '', /0 of 4 steps/)
   assert.ok(view.button('Open origin conversation'))
   await act(() => view.root.unmount())

@@ -14558,7 +14558,7 @@
   "{count} app containers": "{count} ऐप कंटेनर",
   "{count} approving review.": "{count} अनुमोदन समीक्षा।",
   "{count} approving reviews.": "{count} समीक्षाओं का अनुमोदन कर रहा है।",
-  "{count} awaiting a response": "{count} जवाब के इंतज़ार में",
+  "{count} waiting|step": "{count} प्रतीक्षा में",
   "{count} background tasks running": "{count} पृष्ठभूमि काम चल रहे हैं",
   "{count} changed": "{count} बदली गईं",
   "{count} changes ready to add to the main project": "{count} बदलाव मुख्य प्रोजेक्ट में जोड़ने को तैयार",

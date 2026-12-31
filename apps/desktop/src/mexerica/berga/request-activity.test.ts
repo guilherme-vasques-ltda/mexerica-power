@@ -27,7 +27,7 @@ const request: BergaRequest = {
 }
 
 test('lists in-progress and waiting counts side by side, excluding future or held steps', () => {
-  assert.equal(requestActivity(request), '2 in progress · 1 awaiting a response')
+  assert.equal(requestActivity(request), '2 in progress · 1 waiting')
 })
 
 test('an open question moves only its own step from in progress to waiting', () => {
@@ -42,8 +42,8 @@ test('an open question moves only its own step from in progress to waiting', () 
   const waiting = withRequestAttention(page, new Map(), new Set(['copy']))
 
   assert.ok(waiting)
-  assert.equal(requestActivity(waiting.requests[0]), '1 in progress · 2 awaiting a response')
-  assert.equal(requestActivity(request), '2 in progress · 1 awaiting a response')
+  assert.equal(requestActivity(waiting.requests[0]), '1 in progress · 2 waiting')
+  assert.equal(requestActivity(request), '2 in progress · 1 waiting')
 })
 
 test('an empty count or a closed request omits step activity', () => {

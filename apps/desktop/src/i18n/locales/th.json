@@ -14558,7 +14558,7 @@
   "{count} app containers": "คอนเทนเนอร์แอป {count} รายการ",
   "{count} approving review.": "อนุมัติแล้ว {count} รายการ",
   "{count} approving reviews.": "อนุมัติแล้ว {count} รายการ",
-  "{count} awaiting a response": "{count} รายการรอคำตอบ",
+  "{count} waiting|step": "{count} กำลังรอ",
   "{count} background tasks running": "มีภารกิจเบื้องหลัง {count} รายการกำลังทำงาน",
   "{count} changed": "แก้ไข {count}",
   "{count} changes ready to add to the main project": "มีการเปลี่ยนแปลง {count} รายการพร้อมเพิ่มในโปรเจกต์หลัก",

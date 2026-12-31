@@ -23,7 +23,7 @@ export function requestActivity(request: BergaRequest): string {
 
   return [
     working > 0 && t('{count} in progress', { count: working }),
-    waiting > 0 && t('{count} awaiting a response', { count: waiting }),
+    waiting > 0 && t('{count} waiting|step', { count: waiting }),
   ]
     .filter(Boolean)
     .join(' · ')

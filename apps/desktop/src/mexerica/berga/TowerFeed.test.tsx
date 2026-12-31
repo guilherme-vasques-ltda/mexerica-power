@@ -266,7 +266,7 @@ test('the narrow feed shows simultaneous work and questions without hiding overa
   const view = await render()
   const row = view.q('[data-feed-row="request:campaign"]')[0]
 
-  assert.match(row.textContent ?? '', /1 in progress · 1 awaiting a response/)
+  assert.match(row.textContent ?? '', /1 in progress · 1 waiting/)
   assert.match(row.textContent ?? '', /0 of 3 steps/)
   const button = row.querySelector('button[aria-describedby]')
 

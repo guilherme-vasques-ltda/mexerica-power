@@ -16,7 +16,7 @@ O Berga fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resu
 
 A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delegada continua sob o bot que a executa, com a mesma sessão nativa. Ela aparece uma vez dentro do pedido. A indicação **Estado a confirmar** significa que faltam informações sobre a execução.
 
-No Desktop, a linha de um pedido pode mostrar **2 em andamento · 1 aguardando resposta**. Você vê que parte do pedido continua enquanto outra espera. Uma etapa futura, como enviar o material depois de concluir a revisão, fica fora dessas contagens. Abra o pedido para ver os nomes das etapas e responder na conversa quando necessário.
+No Desktop, a linha de um pedido pode mostrar **2 em andamento · 1 aguardando**. Você vê que parte do pedido continua enquanto outra espera. A espera pode ser uma pergunta para você, uma habilidade ou conta que falta, ou algo de fora da conversa. Uma etapa futura, como enviar o material depois de concluir a revisão, fica fora dessas contagens. Abra o pedido para ver os nomes das etapas e responder na conversa quando necessário.
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 

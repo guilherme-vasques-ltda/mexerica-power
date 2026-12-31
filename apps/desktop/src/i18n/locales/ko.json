@@ -14558,7 +14558,7 @@
   "{count} app containers": "앱 컨테이너 {count}개",
   "{count} approving review.": "승인 리뷰 {count}개.",
   "{count} approving reviews.": "승인 리뷰 {count}개.",
-  "{count} awaiting a response": "{count}개 응답 대기 중",
+  "{count} waiting|step": "{count}개 대기 중",
   "{count} background tasks running": "백그라운드 작업 {count}개 실행 중",
   "{count} changed": "{count}개 변경",
   "{count} changes ready to add to the main project": "메인 프로젝트에 추가할 변경 {count}개",

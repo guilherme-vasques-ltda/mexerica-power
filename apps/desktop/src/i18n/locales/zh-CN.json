@@ -14558,7 +14558,7 @@
   "{count} app containers": "{count} 个应用容器",
   "{count} approving review.": "{count} 个批准的审阅。",
   "{count} approving reviews.": "{count} 个批准的审阅。",
-  "{count} awaiting a response": "{count} 项等待回复",
+  "{count} waiting|step": "{count} 个等待中",
   "{count} background tasks running": "{count} 个后台工作运行中",
   "{count} changed": "修改 {count} 个",
   "{count} changes ready to add to the main project": "{count} 项更改可添加到主项目",

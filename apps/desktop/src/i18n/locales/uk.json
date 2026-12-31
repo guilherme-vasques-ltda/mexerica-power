@@ -14558,7 +14558,7 @@
   "{count} app containers": "{count} контейнери програм",
   "{count} approving review.": "{count} схвальний огляд.",
   "{count} approving reviews.": "{count} схвальні відгуки.",
-  "{count} awaiting a response": "{count} в очікуванні відповіді",
+  "{count} waiting|step": "{count} в очікуванні",
   "{count} background tasks running": "Виконується фонових доручень: {count}",
   "{count} changed": "Змінено: {count}",
   "{count} changes ready to add to the main project": "{count} змін готові до додавання в основний проєкт",

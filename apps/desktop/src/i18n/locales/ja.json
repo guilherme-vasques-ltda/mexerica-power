@@ -14558,7 +14558,7 @@
   "{count} app containers": "アプリコンテナ {count} 個",
   "{count} approving review.": "承認レビュー {count} 件。",
   "{count} approving reviews.": "承認レビュー {count} 件。",
-  "{count} awaiting a response": "{count}件が回答待ち",
+  "{count} waiting|step": "待機中 {count} 件",
   "{count} background tasks running": "バックグラウンドジョブ {count} 件を実行中",
   "{count} changed": "変更 {count}",
   "{count} changes ready to add to the main project": "メインプロジェクトに追加できる変更 {count} 件",
