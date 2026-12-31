@@ -34,6 +34,8 @@ export type BergaRouteStep = {
   runtimeId?: string
   model?: string
   effort?: string
+  /** The Task the run belongs to. */
+  sessionId?: string
 }
 
 export type BergaRoute = {
@@ -44,6 +46,14 @@ export type BergaRoute = {
   choice: RouteChoice
   receiptId: string
   policyRevision: number
+}
+
+export type RouteOptions = {
+  key?: string
+  locale?: string
+  now?: Date
+  /** The person chose to start this step although a ceiling held it. */
+  overCeiling?: boolean
 }
 
 const BOT_FIELDS = {
@@ -142,7 +152,7 @@ export async function pickBergaRoute(
   scope: BergaScope,
   bot: AgentConversation,
   step: BergaRouteStep,
-  opts: { key?: string; locale?: string; now?: Date } = {},
+  opts: RouteOptions = {},
 ): Promise<BergaRoute> {
   const locale = routeLocale(opts.locale)
   const now = opts.now ?? new Date()
@@ -150,7 +160,7 @@ export async function pickBergaRoute(
   const live = await liveBot(scope, bot.sessionId, locale)
 
   try {
-    return await route(scope, live, step, { key, locale, now })
+    return await route(scope, live, step, { ...opts, key, locale, now })
   } catch (error) {
     await releaseReceipt(scope, live.sessionId, key)
     throw error
@@ -161,7 +171,12 @@ async function route(
   scope: BergaScope,
   bot: AgentConversation,
   step: BergaRouteStep,
-  { key, locale, now }: { key: string; locale: RouteLocale; now: Date },
+  {
+    key,
+    locale,
+    now,
+    overCeiling,
+  }: RouteOptions & { key: string; locale: RouteLocale; now: Date },
 ): Promise<BergaRoute> {
   const t = routeText(locale)
   const [policy, machines] = await Promise.all([
@@ -176,9 +191,11 @@ async function route(
     candidates: machines.candidates,
     quotaOf: quotaReader(machines.instances, now),
   })
-  const spendPart = await checkSpend(scope, bot, policy, locale, now)
+  const spendPart = overCeiling
+    ? t.overCeiling
+    : await checkSpend(scope, bot, policy, locale, now)
   const max = policy?.maxRunsPerMonth
-  const reserved = await reserveRun(scope, bot.sessionId, key, max, now)
+  const reserved = await reserveRun(scope, bot.sessionId, key, overCeiling ? undefined : max, now)
 
   if (!reserved.fits) throw refuse('run_ceiling', t.run_ceiling(bot.title, max ?? 0))
   const parts = [
@@ -193,6 +210,8 @@ async function route(
     provider: decision.runtime.provider,
     model: decision.model,
     effort: decision.effort,
+    ...(step.sessionId ? { sessionId: step.sessionId } : {}),
+    accountPlan: await routingSources.accountPlan(decision.runtime.id).catch(() => undefined),
     reason,
     policyRevision: policy?.revision ?? 0,
   })

@@ -14,7 +14,7 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor, ThreadTurn } from '@/lib/agent/thread-bridge'
 import type { prepareThread } from '@/lib/agent/thread-delegation'
 
-type RouteAsk = Pick<StoredStep, 'title' | 'prompt' | 'runtimeId' | 'model' | 'effort'>
+type RouteAsk = Pick<StoredStep, 'title' | 'prompt' | 'runtimeId' | 'model' | 'effort' | 'sessionId'>
 
 /** The native calls a request makes, as one seam the tests replace. Lazy: the turn graph imports this module. */
 export const bergaDispatchDeps = {
@@ -39,7 +39,7 @@ export const bergaDispatchDeps = {
     scope: BergaScope,
     bot: AgentConversation,
     step: RouteAsk,
-    opts: { key: string; locale: string },
+    opts: { key: string; locale: string; overCeiling?: boolean },
   ): Promise<BergaRoute> => (await import('./routing')).pickBergaRoute(scope, bot, step, opts),
   checkReviewerRuntime: async (scope: BergaScope, pick: ReviewerPick) =>
     (await import('./reviewer-runtime')).assertReviewerRuntime(scope, pick),

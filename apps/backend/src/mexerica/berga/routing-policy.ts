@@ -57,6 +57,9 @@ export type BergaRouteReceipt = BergaScope & {
   provider?: string
   model?: string
   effort?: string
+  /** The Task the run belongs to, and whether the account's plan paid for it when it began. */
+  sessionId?: string
+  accountPlan?: boolean
   reason: string
   policyRevision: number
   createdAt: Date
@@ -171,10 +174,20 @@ export async function recordReceipt(
   key: string,
   fields: Pick<
     BergaRouteReceipt,
-    'runtimeId' | 'runtimeLabel' | 'provider' | 'model' | 'effort' | 'reason' | 'policyRevision'
+    | 'runtimeId'
+    | 'runtimeLabel'
+    | 'provider'
+    | 'model'
+    | 'effort'
+    | 'sessionId'
+    | 'accountPlan'
+    | 'reason'
+    | 'policyRevision'
   >,
 ): Promise<string> {
-  const unset = (['runtimeId', 'runtimeLabel', 'provider', 'model', 'effort'] as const).filter(
+  const unset = (
+    ['runtimeId', 'runtimeLabel', 'provider', 'model', 'effort', 'accountPlan'] as const
+  ).filter(
     (field) => fields[field] === undefined,
   )
   const set = Object.fromEntries(
@@ -190,6 +203,26 @@ export async function recordReceipt(
   )
 
   return row?._id.toHexString() ?? ''
+}
+
+/** Which of these Tasks ran only on an account's plan, as their runs were recorded. */
+export async function planTasks(scope: BergaScope, botId: string, sessionIds: string[]) {
+  const rows = await routeReceipts()
+    .aggregate<{ _id: string }>([
+      {
+        $match: {
+          teamId: scope.teamId,
+          userId: scope.userId,
+          botId,
+          sessionId: { $in: sessionIds },
+        },
+      },
+      { $group: { _id: '$sessionId', charged: { $sum: { $cond: ['$accountPlan', 0, 1] } } } },
+      { $match: { charged: 0 } },
+    ])
+    .toArray()
+
+  return rows.map((row) => row._id)
 }
 
 export async function releaseReceipt(scope: BergaScope, botId: string, key: string) {

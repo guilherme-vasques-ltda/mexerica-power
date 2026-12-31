@@ -16,12 +16,13 @@ import { RouteLimits } from './RouteLimits'
 import type { RoutePolicy, RouteRuntime, RouteView } from './contract'
 import type { RouteDraft, SetDraft } from './route-model'
 
-function usageText(usage: RouteView['usage']): string {
+/** `brief` leaves out what the warning beside it already says. */
+function usageText(usage: RouteView['usage'], brief = false): string {
   const parts = [t('This month: {runs} runs', { runs: usage.runs })]
   const cost = usage.measuredCostUsd
 
   if (cost !== undefined) parts.push(t('{cost} measured', { cost: `US$ ${cost.toFixed(2)}` }))
-  if (usage.unmeasuredTurns > 0)
+  if (usage.unmeasuredTurns > 0 && !brief)
     parts.push(t('{n} turns without a measured cost', { n: usage.unmeasuredTurns }))
 
   return parts.join(' · ')
@@ -120,7 +121,13 @@ function Receipts({ receipts }: { receipts: RouteView['receipts'] }) {
   )
 }
 
-function useSaveRoute(view: RouteView, teamId: string, userId: string, setDraft: SetDraft) {
+function useSaveRoute(
+  view: RouteView,
+  teamId: string,
+  userId: string,
+  setDraft: SetDraft,
+  onSaved?: () => void,
+) {
   const key = bergaKeys.route(teamId, userId, view.botId)
 
   return useMutation(
@@ -131,6 +138,7 @@ function useSaveRoute(view: RouteView, teamId: string, userId: string, setDraft:
         queryClient.setQueryData(key, next)
         setDraft(draftOf(next))
         toast.success(t('Rule saved'))
+        onSaved?.()
       },
       onError: (error) => {
         if (error instanceof BergaError && error.status === 409) {
@@ -146,9 +154,22 @@ function useSaveRoute(view: RouteView, teamId: string, userId: string, setDraft:
   )
 }
 
-function Editor({ view, teamId, userId }: { view: RouteView; teamId: string; userId: string }) {
+function Editor({
+  view,
+  teamId,
+  userId,
+  onSaved,
+  limitsOnly,
+}: {
+  view: RouteView
+  teamId: string
+  userId: string
+  onSaved?: () => void
+  /** Only the monthly limits; the rest of the rule is kept as it is. */
+  limitsOnly?: boolean
+}) {
   const [draft, setDraft] = useState(() => draftOf(view))
-  const save = useSaveRoute(view, teamId, userId, setDraft)
+  const save = useSaveRoute(view, teamId, userId, setDraft, onSaved)
 
   return (
     <form
@@ -158,10 +179,12 @@ function Editor({ view, teamId, userId }: { view: RouteView; teamId: string; use
         save.mutate(policyOf(draft, view.policy))
       }}
     >
-      {view.rule && <p className="text-primary">{view.rule}</p>}
-      <p className="text-secondary">{usageText(view.usage)}</p>
-      <RuntimeChoices runtimes={view.runtimes} draft={draft} setDraft={setDraft} />
-      <RouteLimits draft={draft} setDraft={setDraft} />
+      {!limitsOnly && view.rule && <p className="text-primary">{view.rule}</p>}
+      <p className="text-secondary">{usageText(view.usage, limitsOnly)}</p>
+      {!limitsOnly && (
+        <RuntimeChoices runtimes={view.runtimes} draft={draft} setDraft={setDraft} />
+      )}
+      <RouteLimits draft={draft} setDraft={setDraft} limitsOnly={limitsOnly} />
       {view.usage.unmeasuredTurns > 0 && (
         <p className="text-status-warning">
           {t('Its turns have no measured cost, so a spend limit blocks it. Prefer a run limit.')}
@@ -171,7 +194,7 @@ function Editor({ view, teamId, userId }: { view: RouteView; teamId: string; use
         <Button type="submit" size="xs" disabled={save.isPending}>
           {t('Save rule')}
         </Button>
-        {view.policy && (
+        {view.policy && !limitsOnly && (
           <Button
             type="button"
             size="xs"
@@ -183,7 +206,7 @@ function Editor({ view, teamId, userId }: { view: RouteView; teamId: string; use
           </Button>
         )}
       </div>
-      <Receipts receipts={view.receipts} />
+      {!limitsOnly && <Receipts receipts={view.receipts} />}
     </form>
   )
 }
@@ -193,10 +216,15 @@ export function RouteEditor({
   teamId,
   userId,
   botId,
+  onSaved,
+  limitsOnly,
 }: {
   teamId: string
   userId: string
   botId: string
+  onSaved?: () => void
+  /** Only the monthly limits; the rest of the rule is kept as it is. */
+  limitsOnly?: boolean
 }) {
   const route = useQuery(routeQuery(teamId, userId, botId), queryClient)
 
@@ -222,6 +250,8 @@ export function RouteEditor({
       view={route.data}
       teamId={teamId}
       userId={userId}
+      onSaved={onSaved}
+      limitsOnly={limitsOnly}
     />
   )
 }

@@ -4,7 +4,7 @@ import { assertModelAllowed } from './delegation-model'
 import { choiceOf } from './routing-choice'
 import { refuse, routeText } from './routing-text'
 
-import type { RouteChoice } from './routing-choice'
+import type { AiName, PassedOver, RouteChoice } from './routing-choice'
 import type { BergaRoutePolicy } from './routing-policy'
 import type { RouteLocale } from './routing-text'
 
@@ -15,6 +15,9 @@ export type RouteCandidate = {
   provider: string
   kind: 'external' | 'development' | 'local'
   blocked?: string
+  agent?: string
+  account?: string
+  computer?: string
 }
 
 export type CandidateQuota = {
@@ -23,7 +26,7 @@ export type CandidateQuota = {
   /** Used share of its limit, in percent, only from a valid reading. */
   usedPercent?: number
   /** The person's other AIs on the same account. */
-  sharedWith?: string[]
+  sharedWith?: AiName[]
 }
 
 export type RouteDecisionInput = {
@@ -162,7 +165,7 @@ function chosen(
   input: RouteDecisionInput,
   result: Extract<Attempt, { runtime: RouteCandidate }>,
   where: string,
-  insteadOf?: string,
+  passed?: PassedOver,
 ): RouteDecision {
   const t = routeText(input.locale)
   const effort = effortOf(input)
@@ -177,9 +180,11 @@ function chosen(
       result.modelPart,
       ...(effort.part ? [effort.part] : []),
       usedPercent === undefined ? t.usageUnread : t.usageRead(usedPercent),
-      ...(sharedWith?.length ? [t.sharedWith(sharedWith.join(', '))] : []),
+      ...(sharedWith?.length ? [t.sharedWith(
+              sharedWith.map(({ agent, computer }) => [agent, computer].filter(Boolean).join(' · ')).join(', '),
+            )] : []),
     ],
-    choice: choiceOf(input, result.runtime, result.model, result.quota, insteadOf),
+    choice: choiceOf(input, result.runtime, result.model, result.quota, passed),
   }
 }
 
@@ -206,6 +211,7 @@ export async function decideRoute(input: RouteDecisionInput): Promise<RouteDecis
   const [preferred = ''] = ids
   const first = input.candidates.get(preferred)
   const spentAccounts = new Set<string>()
+  const sharing: RouteCandidate[] = []
   const skipped: string[] = []
   let firstFailure: Failure | undefined
 
@@ -217,12 +223,13 @@ export async function decideRoute(input: RouteDecisionInput): Promise<RouteDecis
     const result = await attempt(input, id, spentAccounts)
 
     if ('runtime' in result) {
-      const first = labelOf(input, preferred)
+      if (!firstFailure) return chosen(input, result, why)
+      const where = t.fallback(labelOf(input, preferred), firstFailure.failure)
 
-      return firstFailure
-        ? chosen(input, result, t.fallback(first, firstFailure.failure), first)
-        : chosen(input, result, why)
+      return chosen(input, result, where, { first, sharing })
     }
+    if (result.accountKey && spentAccounts.has(result.accountKey))
+      sharing.push(...[input.candidates.get(id) ?? []].flat())
     if (result.accountKey) spentAccounts.add(result.accountKey)
     firstFailure ??= result
   }

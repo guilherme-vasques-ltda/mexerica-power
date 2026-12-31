@@ -46,15 +46,28 @@ export type BergaUntil = {
 
 export type BergaReviewer = { requestedModel: string; confirmedModel: string | null }
 
+/** An AI by its parts; `account` is the name the person gave to an added one. */
+export type BergaAi = { agent: string; account?: string; computer?: string }
+
 /** Why a step runs on the AI it runs on, as an updated server sends it. */
 export type BergaChoice = {
-  machine: string
+  ai: BergaAi
   model?: string
   why: 'step' | 'rule' | 'own' | 'fallback'
-  insteadOf?: string
+  insteadOf?: BergaAi
+  /** The AIs passed over because they spend one plan and it ran out. */
+  spentTogether: BergaAi[]
   /** Absent when there was no valid reading. */
   usedPercent?: number
-  sharedWith: string[]
+  sharedWith: BergaAi[]
+}
+
+/** A monthly ceiling keeps the step from running; the receipt lets the person start it anyway. */
+export type BergaCeiling = {
+  kind: 'unmeasured' | 'unread' | 'spent' | 'runs'
+  receipt: string
+  /** It had already run, and what waits is its automatic retry. */
+  started?: true
 }
 
 export type BergaStep = {
@@ -70,6 +83,7 @@ export type BergaStep = {
   /** The server's own text, for a server that sends no `choice`. */
   routingReason?: string
   choice?: BergaChoice
+  ceiling?: BergaCeiling
   reviewer?: BergaReviewer
   summary?: string
   /** The structured outcome when the helper closed the step with one; an older server sends none. */

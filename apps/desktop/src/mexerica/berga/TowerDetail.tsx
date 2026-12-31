@@ -14,7 +14,9 @@ import {
   stepTone,
 } from './labels'
 import { OutcomeDetails } from './OutcomeDetails'
+import { ReportCard } from './ReportCard'
 import { PauseStatus, RequestActions } from './RequestActions'
+import { StepCeiling } from './StepCeiling'
 import { StepChoice } from './StepChoice'
 import { StepReviewer } from './StepReviewer'
 import { StepWait } from './StepWait'
@@ -42,25 +44,6 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
       <dt className="text-secondary">{term}</dt>
       <dd className="min-w-0 break-words text-primary">{children}</dd>
     </div>
-  )
-}
-
-function ReportCard({ row }: { row: TowerRow }) {
-  return (
-    <section
-      aria-label={t('Latest report')}
-      className="rounded-lg border border-line-control/70 bg-surface-raised p-3"
-    >
-      <h3 className="text-[12px] font-semibold text-secondary">
-        {t('Latest report')}
-        {row.reportedAt && (
-          <span className="font-normal text-tertiary"> · {shortTime(row.reportedAt)}</span>
-        )}
-      </h3>
-      <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-primary">
-        {row.summary}
-      </p>
-    </section>
   )
 }
 
@@ -215,6 +198,7 @@ export function RequestDetail({
           {request.steps.map((step, index) => {
             const { sessionId } = step
             const bot = common.botName(step.botId)
+            const reason = stepReason(step, bot)
 
             return (
               <li
@@ -259,8 +243,18 @@ export function RequestDetail({
                     </p>
                   )}
                   {step.outcome && <OutcomeDetails outcome={step.outcome} />}
-                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
-                  {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
+                  {reason ? (
+                    <p className="mt-0.5 text-secondary">{reason}</p>
+                  ) : (
+                    <StepWait step={step} steps={request.steps} />
+                  )}
+                  <StepCeiling
+                    step={step}
+                    request={request}
+                    teamId={teamId}
+                    userId={userId}
+                    refresh={refresh}
+                  />
                   {step.until && <UntilDetails until={step.until} />}
                   {adjustment.canOpen(step) && (
                     <Button

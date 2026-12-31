@@ -25,7 +25,10 @@ const machine = (id: string, label: string): RouteCandidate => ({
   label,
   provider: 'claude-code',
   kind: 'local',
+  agent: 'Claude Code',
+  computer: label,
 })
+const mini = { agent: 'Claude Code', computer: 'Mini' }
 const input = (
   over: Partial<RouteDecisionInput>,
   quotas: Record<string, CandidateQuota> = {},
@@ -69,10 +72,19 @@ describe('readUsage', () => {
 
 test('only other AIs on the same account share the limit, by name', () => {
   const instance = (id: string, accountKey?: string) =>
-    [id, { id, label: id.toUpperCase(), local: { accountKey } } as RuntimeInstance] as const
+    [
+      id,
+      {
+        id,
+        provider: 'claude-code',
+        local: { accountKey, deviceLabel: id.toUpperCase() },
+      } as RuntimeInstance,
+    ] as const
   const instances = new Map([instance('a', 'k1'), instance('b', 'k1'), instance('c', 'k2')])
 
-  expect(sharedWith(instances, 'a', 'k1')).toEqual(['B'])
+  expect(sharedWith(instances, 'a', 'k1')).toEqual([
+    { agent: 'Claude Code', computer: 'B' },
+  ])
   expect(sharedWith(instances, 'a', undefined)).toEqual([])
 })
 
@@ -85,13 +97,12 @@ describe('the choice as data', () => {
     )
 
     expect(own.choice).toEqual({
-      machine: 'Mac',
-      provider: 'claude-code',
+      ai: { agent: 'Claude Code', computer: 'Mac' },
       model: 'sonnet',
       why: 'own',
     })
-    expect(rule.choice).toMatchObject({ machine: 'Mini', why: 'rule' })
-    expect(step.choice).toMatchObject({ machine: 'Mac', why: 'step' })
+    expect(rule.choice).toMatchObject({ ai: { computer: 'Mini' }, why: 'rule' })
+    expect(step.choice).toMatchObject({ ai: { computer: 'Mac' }, why: 'step' })
   })
 
   test('a fallback names the AI it replaced', async () => {
@@ -99,17 +110,37 @@ describe('the choice as data', () => {
       input({ policy: { runtimeIds: ['mini', 'mac'] } }, { mini: { spent: {} } }),
     )
 
-    expect(decision.choice).toMatchObject({ machine: 'Mac', why: 'fallback', insteadOf: 'Mini' })
+    expect(decision.choice).toMatchObject({
+      ai: { computer: 'Mac' },
+      why: 'fallback',
+      insteadOf: { computer: 'Mini' },
+    })
+    expect(decision.choice.spentTogether).toBeUndefined()
+  })
+
+  test('a shared limit that ran out is told as the reason, with every AI it stopped', async () => {
+    const candidates = new Map(
+      [machine('mac', 'Mac'), machine('mini', 'Mini'), machine('box', 'Box')].map((c) => [c.id, c]),
+    )
+    const decision = await decideRoute(
+      input(
+        { candidates, policy: { runtimeIds: ['mac', 'mini', 'box'] } },
+        { mac: { spent: {}, accountKey: 'k' }, mini: { spent: {}, accountKey: 'k' } },
+      ),
+    )
+
+    expect(decision.choice.ai.computer).toBe('Box')
+    expect(decision.choice.spentTogether?.map((ai) => ai.computer)).toEqual(['Mac', 'Mini'])
   })
 
   test('usage and shared limit are told, never the account', async () => {
     const decision = await decideRoute(
-      input({}, { mac: { usedPercent: 42, sharedWith: ['Mini'], accountKey: 'secret' } }),
+      input({}, { mac: { usedPercent: 42, sharedWith: [mini], accountKey: 'secret' } }),
     )
 
-    expect(decision.choice).toMatchObject({ usedPercent: 42, sharedWith: ['Mini'] })
+    expect(decision.choice).toMatchObject({ usedPercent: 42, sharedWith: [mini] })
     expect(decision.parts).toContain('42% do limite usado')
-    expect(decision.parts).toContain('limite dividido com Mini')
+    expect(decision.parts).toContain('limite dividido com Claude Code · Mini')
     expect(JSON.stringify(decision)).not.toContain('secret')
     expect((await decideRoute(input({}))).parts).toContain('uso atual não informado')
   })

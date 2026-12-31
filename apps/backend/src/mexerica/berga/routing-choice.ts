@@ -3,6 +3,8 @@
 // and what the last valid usage reading of that AI said.
 import { usedUp, windowsOf } from '@/lib/claude-code-preview/runtime-quota-shape'
 
+import { nameOf } from './routing-names'
+
 import type { CandidateQuota, RouteCandidate, RouteDecisionInput } from './routing-decide'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 import type { RuntimeQuota } from '@/lib/claude-code-preview/runtime-quota-shape'
@@ -11,17 +13,21 @@ import type { RuntimeQuota } from '@/lib/claude-code-preview/runtime-quota-shape
  *  next one the owner's order allows, because the first could not run. */
 export type RouteWhy = 'step' | 'rule' | 'own' | 'fallback'
 
+/** An AI by its parts; `account` is the name the person gave to an added one. */
+export type AiName = { agent: string; account?: string; computer?: string }
+
 export type RouteChoice = {
-  machine: string
-  provider: string
+  ai: AiName
   model?: string
   why: RouteWhy
-  /** The first of the order, when a fallback took its place. */
-  insteadOf?: string
-  /** How much of its limit was used, in percent; absent without a valid reading. */
+  /** The first of the order, when a fallback took its place and it is still listed. */
+  insteadOf?: AiName
+  /** The AIs passed over because they spend one limit and it ran out. */
+  spentTogether?: AiName[]
+  /** How much of its plan was used, in percent; absent without a valid reading. */
   usedPercent?: number
-  /** The person's other AIs that spend the same limit. */
-  sharedWith?: string[]
+  /** The person's other AIs that spend the same plan. */
+  sharedWith?: AiName[]
 }
 
 /** An older reading no longer says how much is used now. */
@@ -57,32 +63,43 @@ export function sharedWith(
   instances: Map<string, RuntimeInstance>,
   id: string,
   accountKey: string | undefined,
-): string[] {
+): AiName[] {
   if (!accountKey) return []
 
   return [...instances.values()]
     .filter((instance) => instance.id !== id && instance.local?.accountKey === accountKey)
-    .map((instance) => instance.label)
+    .map(nameOf)
     .slice(0, MAX_SHARED)
 }
+
+/** What the order named before the chosen one, and the ones left out for sharing its spent limit. */
+export type PassedOver = { first?: RouteCandidate; sharing: RouteCandidate[] }
+
+const aiName = ({ agent, account, computer, label }: RouteCandidate): AiName => ({
+  agent: agent ?? label,
+  ...(account ? { account } : {}),
+  ...(computer ? { computer } : {}),
+})
 
 export function choiceOf(
   { step, policy, bot }: RouteDecisionInput,
   runtime: RouteCandidate,
   model: string | undefined,
   quota: CandidateQuota,
-  insteadOf?: string,
+  passed?: PassedOver,
 ): RouteChoice {
   const ruled = Boolean(policy?.runtimeIds?.length || policy?.model || policy?.models?.length)
   const chosen: RouteWhy = step.runtimeId || step.model ? 'step' : ruled ? 'rule' : 'own'
   const named = model ?? (runtime.id === bot.runtimeId ? bot.model : undefined)
 
   return {
-    machine: runtime.label,
-    provider: runtime.provider,
+    ai: aiName(runtime),
     ...(named ? { model: named } : {}),
-    why: insteadOf ? 'fallback' : chosen,
-    ...(insteadOf ? { insteadOf } : {}),
+    why: passed ? 'fallback' : chosen,
+    ...(passed?.first ? { insteadOf: aiName(passed.first) } : {}),
+    ...(passed?.first && passed.sharing.length
+      ? { spentTogether: [passed.first, ...passed.sharing].map(aiName) }
+      : {}),
     ...(quota.usedPercent === undefined ? {} : { usedPercent: quota.usedPercent }),
     ...(quota.sharedWith?.length ? { sharedWith: quota.sharedWith } : {}),
   }

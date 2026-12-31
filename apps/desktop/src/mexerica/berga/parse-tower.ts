@@ -1,5 +1,5 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
-import { parseRoute } from './parse-choice.ts'
+import { parseCeiling, parseRoute } from './parse-choice.ts'
 import { parseOutcome, parseReviewer } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
 import { parseStepDependencies } from './parse-step-dependencies.ts'
@@ -113,6 +113,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
           ),
           botId: text(step.botId) ?? '',
           ...parseRoute(step.route),
+          ...parseCeiling(step.ceiling, step.status),
           ...(step.reasonCode === 'stalled_after_retry' || step.reasonCode === 'missing_outcome'
             ? { reasonCode: step.reasonCode }
             : {}),

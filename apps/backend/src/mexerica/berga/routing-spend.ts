@@ -1,15 +1,16 @@
 // What a Bot and its Tasks spent this month. Only frozen, trusted provider costs
-// count as measured, not estimates or unverified runtime-reported amounts.
+// count as measured, not estimates or unverified runtime-reported amounts. What an account's
+// plan paid costs nothing more, so it counts as zero.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 
-import { monthStart } from './routing-policy'
+import { monthStart, planTasks } from './routing-policy'
 
 import type { BergaScope } from './routing-policy'
 
 export type BergaSpend = {
   measuredCostUsd?: number
-  /** Turns with no trusted cost, and finished Tasks that recorded no usage at all. */
+  /** Charged turns with no trusted cost, and finished Tasks that recorded no usage at all. */
   unmeasuredTurns: number
   /** There were more Tasks than are read here, so the sum is not the whole month. */
   incomplete?: true
@@ -46,6 +47,24 @@ export async function spendThisMonth(
     )
     .limit(MAX_TASKS + 1)
     .toArray()
+  const plan = await planTasks(
+    scope,
+    botId,
+    tasks.map((task) => task.sessionId),
+  )
+  // A row that says how it was paid is believed; one that does not follows how its run began.
+  const free = {
+    $or: [
+      { $eq: ['$accountPlan', true] },
+      {
+        $and: [
+          { $eq: [{ $type: '$accountPlan' }, 'missing'] },
+          { $eq: [{ $type: '$modelCall' }, 'missing'] },
+          { $in: ['$sessionId', plan] },
+        ],
+      },
+    ],
+  }
   const [row] = await agentTokenUsage()
     .aggregate<{
       cost: number
@@ -67,17 +86,16 @@ export async function spendThisMonth(
           _id: null,
           cost: { $sum: { $cond: [MEASURED_COST, '$providerCostUsd', 0] } },
           priced: { $sum: { $cond: [MEASURED_COST, 1, 0] } },
-          unpriced: { $sum: { $cond: [MEASURED_COST, 0, 1] } },
+          unpriced: { $sum: { $cond: [{ $or: [MEASURED_COST, free] }, 0, 1] } },
           sessions: { $addToSet: '$sessionId' },
         },
       },
     ])
     .toArray()
-
-  const measured = new Set(row?.sessions)
+  const known = new Set([...(row?.sessions ?? []), ...plan])
   const silent = tasks.filter(
     ({ sessionId, taskReport }) =>
-      !measured.has(sessionId) &&
+      !known.has(sessionId) &&
       (sessionId === stoppedTask ||
         (taskReport &&
           taskReport.at >= since &&

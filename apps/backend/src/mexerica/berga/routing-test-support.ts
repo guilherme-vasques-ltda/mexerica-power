@@ -34,6 +34,7 @@ export function useMachines(
   spent: string[] = [],
   quotas: Record<string, Partial<RuntimeQuota> | undefined> = {},
 ) {
+  routingSources.accountPlan = () => Promise.resolve(undefined)
   routingSources.ownMachines = (): Promise<OwnMachines> =>
     Promise.resolve({
       candidates: new Map(list.map((c) => [c.id, c])),

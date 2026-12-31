@@ -31,8 +31,10 @@ import {
   setupBergaDispatch,
   stopBerga,
 } from './dispatch'
+import { startOverCeiling } from './dispatch-ceiling'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { registerBerga } from './routes'
+import { refuse } from './routing-text'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TaskStatus } from '@/lib/agent/task-reports'
@@ -438,16 +440,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     bergaDispatchDeps.checkCeiling = (_scope, _bot, stoppedTask) => {
       checked.push(stoppedTask)
 
-      return Promise.reject(new Error('Spend ceiling cannot be checked'))
+      return Promise.reject(refuse('spend_unmeasured', 'Spend ceiling cannot be checked'))
     }
     await sweep(2)
     expect(checked).toEqual([task])
     expect(started).toHaveLength(1)
-    expect(await taskOf()).toMatchObject({
-      status: 'failed',
+    const held = await taskOf()
+
+    expect(held).toMatchObject({
+      status: 'waiting',
       sessionId: task,
+      ceilingWait: { kind: 'unmeasured' },
       reason: 'Spend ceiling cannot be checked',
     })
+    await startOverCeiling(scope, {
+      requestId: (await requestOf())._id,
+      index: 0,
+      receipt: held.ceilingWait!.receipt,
+    })
+    expect(started.map(({ taskId }) => taskId)).toEqual([task, task])
+    expect(started[1]?.prompt).toContain('First read what this Task already did')
+    expect((await taskOf()).status).toBe('running')
   })
 
   test('a retry that cannot start fails the step with the reason and answers once', async () => {
