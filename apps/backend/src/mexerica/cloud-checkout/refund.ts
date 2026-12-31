@@ -1,143 +1,100 @@
-import { withTransaction } from '@/lib/db'
-
-import { eligibleMachines } from '../cloud-stock/machines'
-import { ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
-import { stockMachines, stockOrders } from '../cloud-stock/store'
+import { settledInvoice } from '../cloud-commerce/reading'
 
 import { notifyOnce } from './operator-notices'
-import { cloudCheckouts } from './store'
+import { finishRefund, holdRefundRequest, recordRefundRequest } from './refund-state'
+import { ensureRefundRequest, recordLatePaymentRequest } from './refund-late'
+import { cloudRefundRequests } from './store'
 
-import type { SalePorts } from './ports'
+import type { CloudRefundRequest } from './store'
+import type { ProviderCheckout, SalePorts } from './ports'
 
-class AbortRefund extends Error {}
+type RefundOutcome = 'requested' | 'refunded' | 'partial_delivery' | 'unavailable'
 
-type RequestResult = 'requested' | 'partial_delivery' | 'unavailable'
+function refundedAndClosed(
+  found: ProviderCheckout | 'absent',
+  orderId: string,
+  request: CloudRefundRequest,
+) {
+  if (
+    found === 'absent' ||
+    !found.stripe ||
+    !found.autumn ||
+    found.stripe.orderId !== orderId ||
+    found.stripe.settlement !== 'refunded' ||
+    found.stripe.subscriptionActive ||
+    found.autumn.granted
+  )
+    return false
 
-async function recordRefundRequest(orderId: string, now: Date): Promise<RequestResult> {
-  let result: RequestResult = 'unavailable'
-
-  try {
-    await withTransaction(async (session) => {
-      result = 'unavailable'
-      const sale = await cloudCheckouts().findOne(
-        { _id: orderId, phase: 'open', confirmedAt: { $lte: now } },
-        { session },
-      )
-
-      if (!sale) return
-      if (sale.refundRequestedAt) {
-        result = 'requested'
-
-        return
-      }
-      const units = await ordersInPurchase(orderId, session)
-
-      if (!units.length) return
-      if (units.some((unit) => unit.status === 'linked')) {
-        if (units.some((unit) => unit.status === 'reserved')) {
-          await cloudCheckouts().updateOne(
-            { _id: orderId, phase: 'open', refundRequestedAt: { $exists: false } },
-            { $set: { review: 'partial_delivery' } },
-            { session },
-          )
-          result = 'partial_delivery'
-        }
-
-        return
-      }
-      if (
-        units.some(
-          (unit) => unit.status !== 'reserved' || unit.linkIssue !== 'machine_unavailable',
-        ) ||
-        (await stockMachines().findOne(eligibleMachines(now), { session, projection: { _id: 1 } }))
-      )
-        return
-
-      for (const unit of units) {
-        const held = await stockOrders().updateOne(
-          {
-            _id: unit._id,
-            status: 'reserved',
-            linkIssue: 'machine_unavailable',
-            refundRequested: { $ne: true },
-          },
-          { $set: { refundRequested: true } },
-          { session },
-        )
-
-        if (!held.matchedCount) throw new AbortRefund()
-      }
-      const requested = await cloudCheckouts().updateOne(
-        { _id: orderId, phase: 'open', refundRequestedAt: { $exists: false } },
-        { $set: { refundRequestedAt: now, review: 'refund_requested' } },
-        { session },
-      )
-
-      if (!requested.matchedCount) throw new AbortRefund()
-      result = 'requested'
-    })
-  } catch (error) {
-    if (!(error instanceof AbortRefund)) throw error
-    const units = await ordersInPurchase(orderId)
-
-    if (
-      units.some((unit) => unit.status === 'linked') &&
-      units.some((unit) => unit.status === 'reserved')
-    )
-      return 'partial_delivery'
-  }
-
-  return result
+  return (
+    (!request.stripeCustomerId || found.stripe.customerId === request.stripeCustomerId) &&
+    (!request.subscriptionId || found.stripe.subscriptionId === request.subscriptionId) &&
+    (!request.planId || found.autumn.planId === request.planId) &&
+    (request.planVersion === undefined || found.autumn.version === request.planVersion)
+  )
 }
 
-async function markRefunded(orderId: string, now: Date) {
-  let result: 'refunded' | 'partial_delivery' | 'unchanged' = 'unchanged'
+function canAskForRefund(found: ProviderCheckout | 'absent', orderId: string, now: Date) {
+  return (
+    found !== 'absent' &&
+    found.stripe?.orderId === orderId &&
+    found.stripe.settlement === 'paid' &&
+    settledInvoice(found.stripe, now)
+  )
+}
 
-  await withTransaction(async (session) => {
-    result = 'unchanged'
-    const sale = await cloudCheckouts().findOne(
-      { _id: orderId, refundRequestedAt: { $exists: true }, refundedAt: { $exists: false } },
-      { session },
-    )
+async function closeConfirmedRefund(orderId: string, ports: SalePorts, now: Date) {
+  const outcome = await finishRefund(orderId, now)
 
-    if (!sale) return
-    if (sale.phase === 'open') {
-      const units = await ordersInPurchase(orderId, session)
+  if (outcome === 'refunded') await notifyOnce(orderId, 'refunded', ports)
+  if (outcome === 'partial_delivery') await notifyOnce(orderId, 'needs_person', ports)
 
-      if (units.some((unit) => unit.status === 'linked')) {
-        await cloudCheckouts().updateOne(
-          { _id: orderId, refundedAt: { $exists: false } },
-          { $set: { review: 'partial_delivery', refundedAt: now } },
-          { session },
-        )
-        result = 'partial_delivery'
+  return outcome === 'unchanged' ? 'requested' : outcome
+}
 
-        return
-      }
-      const closed = await cloudCheckouts().updateOne(
-        { _id: orderId, phase: 'open', refundedAt: { $exists: false } },
-        { $set: { phase: 'released', closedAt: now, refundedAt: now, review: 'refunded' } },
-        { session },
-      )
+async function holdForPerson(
+  orderId: string,
+  reason: 'disputed' | 'refund_incomplete',
+  ports: SalePorts,
+) {
+  if (await holdRefundRequest(orderId, reason)) await notifyOnce(orderId, 'needs_person', ports)
+}
 
-      if (!closed.matchedCount || !(await releaseReservation(orderId, session)))
-        throw new AbortRefund()
-      result = 'refunded'
+/** Read the provider both before and after a request; a refund is complete only with closed access. */
+export async function processRefundRequest(
+  orderId: string,
+  ports: SalePorts,
+  now: Date,
+): Promise<RefundOutcome> {
+  const request = await cloudRefundRequests().findOne({ _id: orderId })
 
-      return
-    }
-    if (sale.phase === 'released') {
-      const closed = await cloudCheckouts().updateOne(
-        { _id: orderId, phase: 'released', refundedAt: { $exists: false } },
-        { $set: { refundedAt: now, review: 'refunded' } },
-        { session },
-      )
+  if (!request) return 'unavailable'
+  const before = await ports.find(orderId)
 
-      if (closed.matchedCount) result = 'refunded'
-    }
-  })
+  if (refundedAndClosed(before, orderId, request)) return closeConfirmedRefund(orderId, ports, now)
+  if (before === 'absent') return 'requested'
+  if (before.stripe?.settlement === 'disputed') {
+    await holdForPerson(orderId, 'disputed', ports)
 
-  return result
+    return 'requested'
+  }
+  if (before.stripe?.settlement === 'refunded') {
+    await holdForPerson(orderId, 'refund_incomplete', ports)
+
+    return 'requested'
+  }
+  if (request.hold || !canAskForRefund(before, orderId, now)) return 'requested'
+
+  const outcome = await ports.refund(orderId, `cloud:refund:${orderId}`)
+  const after = await ports.find(orderId)
+
+  if (refundedAndClosed(after, orderId, request)) return closeConfirmedRefund(orderId, ports, now)
+  if (after !== 'absent' && after.stripe?.settlement === 'disputed')
+    await holdForPerson(orderId, 'disputed', ports)
+  else if (after !== 'absent' && after.stripe?.settlement === 'refunded')
+    await holdForPerson(orderId, 'refund_incomplete', ports)
+
+  return outcome === 'refunded' || outcome === 'pending' ? 'requested' : 'unavailable'
 }
 
 export async function requestAndProcessRefund(
@@ -145,8 +102,10 @@ export async function requestAndProcessRefund(
   ports: SalePorts,
   now: Date,
   requestedAlready = false,
-) {
-  const requested = requestedAlready ? 'requested' : await recordRefundRequest(orderId, now)
+): Promise<RefundOutcome> {
+  const requested = requestedAlready
+    ? await ensureRefundRequest(orderId, now)
+    : await recordRefundRequest(orderId, now)
 
   if (requested === 'unavailable') return requested
   if (requested === 'partial_delivery') {
@@ -155,29 +114,28 @@ export async function requestAndProcessRefund(
     return requested
   }
   await notifyOnce(orderId, 'refund_requested', ports)
-  const outcome = await ports.refund(orderId, `cloud:refund:${orderId}`)
 
-  if (outcome !== 'refunded') return 'requested'
-  const confirmed = await markRefunded(orderId, now)
-
-  const resolved = confirmed as 'refunded' | 'partial_delivery' | 'unchanged'
-
-  if (resolved === 'partial_delivery') await notifyOnce(orderId, 'needs_person', ports)
-  if (resolved === 'refunded') await notifyOnce(orderId, 'refunded', ports)
-
-  return resolved
+  return processRefundRequest(orderId, ports, now)
 }
 
-export async function requestLatePaymentRefund(orderId: string, ports: SalePorts, now: Date) {
-  await cloudCheckouts().updateOne(
-    {
-      _id: orderId,
-      phase: 'released',
-      refundedAt: { $exists: false },
-      refundRequestedAt: { $exists: false },
-    },
-    { $set: { refundRequestedAt: now, review: 'paid_after_release' } },
+export async function requestLatePaymentRefund(
+  orderId: string,
+  ports: SalePorts,
+  now: Date,
+  found: ProviderCheckout,
+): Promise<RefundOutcome> {
+  if (
+    found.payment !== 'paid' ||
+    found.stripe?.orderId !== orderId ||
+    found.stripe.settlement !== 'paid' ||
+    !settledInvoice(found.stripe, now)
   )
+    return 'unavailable'
 
-  return requestAndProcessRefund(orderId, ports, now, true)
+  const requested = await recordLatePaymentRequest(orderId, now, found)
+
+  if (requested !== 'requested') return requested
+  await notifyOnce(orderId, 'refund_requested', ports)
+
+  return processRefundRequest(orderId, ports, now)
 }

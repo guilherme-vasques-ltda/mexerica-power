@@ -1,6 +1,11 @@
 // The machine stock, its orders and their sale, for the registry. None travels in a team ZIP. A
 // deleted team's order and checkout go; the machine it held stays held, so it is never offered again unchecked.
-import { CLOUD_CHECKOUTS, CLOUD_SALE_EVENTS, cloudCheckouts } from '../cloud-checkout/store'
+import {
+  CLOUD_CHECKOUTS,
+  CLOUD_REFUND_REQUESTS,
+  CLOUD_SALE_EVENTS,
+  cloudCheckouts,
+} from '../cloud-checkout/store'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
 
 import { sameTeam } from './sign-in-erasure'
@@ -30,6 +35,14 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'An order of this server',
     eraseTeam: (teamId) => cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) }),
+  },
+  {
+    collection: CLOUD_REFUND_REQUESTS,
+    holds: 'Provider references and times for computer refunds not yet confirmed complete',
+    exported: false,
+    why: 'A requested refund must finish even if its team is deleted',
+    keptBecause:
+      'Only the order ID, provider references and times remain until the refund and subscription are closed',
   },
   {
     collection: CLOUD_SALE_EVENTS,

@@ -646,6 +646,71 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     ).toBe(false)
   })
 
+  test('every delivered allocation suspends and resumes when any unit is waiting', async () => {
+    for (const waitingIndex of [0, 1, 2]) {
+      const purchase = await makePurchase(3)
+      const waiting = purchase.orders[waitingIndex]!
+      const delivered = purchase.orders.filter((order) => order._id !== waiting._id)
+
+      await stockMachines().updateOne({ _id: waiting.machineId }, { $inc: { generation: 1 } })
+      expect(
+        await advanceCloudRenewal(
+          purchase.purchaseId,
+          { graceMs: 0, read: async () => null },
+          at(0),
+        ),
+      ).toBe(true)
+      const suspended: string[] = []
+
+      while (suspended.length < delivered.length) {
+        expect(
+          await deliverRenewalAction(
+            purchase.purchaseId,
+            async (command) => {
+              await applyRenewalAccess(command, at(1), applySessions)
+              suspended.push(command.orderId)
+            },
+            at(1),
+            60_000,
+          ),
+        ).toBe(true)
+      }
+      expect(new Set(suspended)).toEqual(new Set(delivered.map((order) => order._id)))
+      expect(
+        (await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal?.pending,
+      ).toEqual([expect.objectContaining({ kind: 'suspend', orderId: waiting._id })])
+
+      await Promise.all(
+        delivered.map((order) =>
+          stockMachines().updateOne({ _id: order.machineId }, { $set: { lastSignalAt: at(2) } }),
+        ),
+      )
+      expect(
+        await advanceCloudRenewal(
+          purchase.purchaseId,
+          renewalPorts(purchase.orders, purchase.team.toHexString()),
+          at(2),
+        ),
+      ).toBe(true)
+      const resumed: string[] = []
+
+      while (resumed.length < delivered.length) {
+        expect(
+          await deliverRenewalAction(
+            purchase.purchaseId,
+            async (command) => {
+              await applyRenewalAccess(command, at(2), applySessions)
+              resumed.push(command.orderId)
+            },
+            at(2),
+            60_000,
+          ),
+        ).toBe(true)
+      }
+      expect(new Set(resumed)).toEqual(new Set(delivered.map((order) => order._id)))
+    }
+  })
+
   test('an open purchase rebinds a moved first unit while another unit waits', async () => {
     const purchase = await makePurchase(3)
     const primary = purchase.orders[0]!

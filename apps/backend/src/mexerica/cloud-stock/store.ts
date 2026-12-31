@@ -70,6 +70,8 @@ export type StockOrder = {
   status: 'reserved' | 'linked'
   /** Stops a delivery transaction from winning after a purchase refund was requested. */
   refundRequested?: boolean
+  /** Stops a unit handed to a person from linking without review resolution. */
+  deliveryPaused?: boolean
   /** Why this reserved unit is still waiting after its purchase was confirmed. */
   linkIssue?: string
   /** The device the team sees once linked. */

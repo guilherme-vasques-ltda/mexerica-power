@@ -10,6 +10,7 @@ import type { OperatorNoticeKind } from './ports'
 
 export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
+export const CLOUD_REFUND_REQUESTS = 'mexerica_cloud_refund_requests'
 
 export type BillingCycle = {
   subscriptionId: string
@@ -65,18 +66,36 @@ export type CheckoutRecord = {
   renewal?: RenewalRecord
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
+  /** A person took responsibility; automatic delivery stays paused until explicitly resolved. */
+  manualReview?: string
   /** Durable idempotency for operator notifications. */
   operatorNotices?: OperatorNoticeKind[]
   /** Set once before asking the provider; every retry uses the same refund key. */
   refundRequestedAt?: Date
   /** Set only after the provider confirms the refund. */
   refundedAt?: Date
+  /** First provider-confirmed payment time, whether or not the plan was granted. */
+  paymentConfirmedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */
   closedAt?: Date
   checkedAt: Date
   createdAt: Date
+}
+
+export type CloudRefundRequest = {
+  /** The purchase/order ID; no team, person, or quote is retained here. */
+  _id: string
+  checkoutId?: string
+  stripeCustomerId?: string
+  subscriptionId?: string
+  invoiceId?: string
+  planId?: string
+  planVersion?: number
+  paidAt: Date
+  requestedAt: Date
+  hold?: 'disputed' | 'refund_incomplete'
 }
 
 export type SaleSource = 'stripe' | 'autumn'
@@ -92,6 +111,7 @@ export type SaleEventRecord = {
 
 export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
 export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
+export const cloudRefundRequests = () => db().collection<CloudRefundRequest>(CLOUD_REFUND_REQUESTS)
 
 let indexes: Promise<unknown> | undefined
 

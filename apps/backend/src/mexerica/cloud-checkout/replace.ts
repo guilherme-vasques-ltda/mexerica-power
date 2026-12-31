@@ -19,7 +19,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
           _id: purchaseId,
           phase: 'open',
           refundRequestedAt: { $exists: false },
-          review: { $ne: 'partial_delivery' },
+          manualReview: { $exists: false },
         },
         { session },
       )
@@ -40,17 +40,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
         { session, sort: { createdAt: 1 }, returnDocument: 'after' },
       )
 
-      if (!replacement) {
-        const blocked = await stockMachines().updateOne(
-          { _id: current.machineId, orderId: current._id },
-          { $set: { blocked: true } },
-          { session },
-        )
-
-        if (!blocked.matchedCount) throw new AbortReplacement()
-
-        return
-      }
+      if (!replacement) return
       const blocked = await stockMachines().updateOne(
         {
           _id: current.machineId,
@@ -84,7 +74,7 @@ async function replaceUnit(purchaseId: string, orderId: string, now: Date) {
           _id: purchaseId,
           phase: 'open',
           refundRequestedAt: { $exists: false },
-          review: { $ne: 'partial_delivery' },
+          manualReview: { $exists: false },
         },
         {
           $set: {

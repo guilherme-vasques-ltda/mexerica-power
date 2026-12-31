@@ -25,7 +25,7 @@ export function renewalRecord(
         id,
         kind,
         revision,
-        ...(allocation._id === state.allocation._id ? {} : { orderId: allocation._id }),
+        orderId: allocation._id,
       })
     }
   }
@@ -44,7 +44,7 @@ export function renewalRecord(
         id: `${allocation._id}:${String(revision)}:${kind}`,
         kind,
         revision,
-        ...(allocation._id === state.allocation._id ? {} : { orderId: allocation._id }),
+        orderId: allocation._id,
       })
     }
   }

@@ -37,7 +37,7 @@ export async function saleSummaries(limit = 500) {
             ? 'refund_requested'
             : record.phase,
         payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
-        blockedBy: record.review ?? linkIssues.get(unit.orderId) ?? null,
+        blockedBy: record.manualReview ?? record.review ?? linkIssues.get(unit.orderId) ?? null,
         createdAt: record.createdAt,
         checkoutOpenedAt: record.session?.openedAt ?? null,
         confirmedAt: record.confirmedAt ?? null,

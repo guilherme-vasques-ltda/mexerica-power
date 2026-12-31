@@ -45,7 +45,10 @@ export type SalePorts = {
   attach: (intent: AttachIntent) => Promise<void>
   /** `absent` when the provider has no session for the order; it may still be on its way. */
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
-  /** Repeated calls use the same key until the provider confirms the refund. */
+  /**
+   * Finds an existing refund for this order before creating one (keys may expire), and returns
+   * `refunded` only when money is back and the subscription and plan are ended.
+   */
   refund: (orderId: string, idempotencyKey: string) => Promise<'pending' | 'refunded'>
   /** Only the event kind and purchase id leave this process. */
   notifyOperator: (kind: OperatorNoticeKind, orderId: string) => Promise<void>

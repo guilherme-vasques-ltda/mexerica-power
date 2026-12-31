@@ -4,17 +4,17 @@
 
 import { isDeepStrictEqual } from 'node:util'
 
-import { createCommerceReader } from '../cloud-commerce/reading'
+import { confirmedPaymentAt, createCommerceReader } from '../cloud-commerce/reading'
 import { covers } from '../cloud-stock/commerce'
 import { linkPaidPurchase, ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { notifyOnce, notifyStockLevel } from './operator-notices'
-import { requestAndProcessRefund, requestLatePaymentRefund } from './refund'
+import { processRefundRequest, requestAndProcessRefund, requestLatePaymentRefund } from './refund'
 import { replaceUnavailableUnits } from './replace'
 import { sendCheckout } from './send'
-import { cloudCheckouts } from './store'
+import { cloudCheckouts, cloudRefundRequests } from './store'
 import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { ReadCommerce } from '../cloud-stock/commerce'
@@ -26,6 +26,7 @@ const NEEDS_PERSON = new Set([
   'provider_mismatch',
   'paid_after_release',
   'partial_delivery',
+  'plan_not_granted',
   'forbidden',
 ])
 
@@ -91,11 +92,9 @@ async function activate(
   now: Date,
 ) {
   let coveredThisPass = false
-  const load = createCommerceReader(async () => {
-    if (!cycle) return null
-
-    return {
-      link: {
+  let paymentConfirmedThisPass: Date | undefined
+  const link = cycle
+    ? {
         ...cycle,
         orderId: record._id,
         teamId: record.teamId,
@@ -103,12 +102,27 @@ async function activate(
         stripeCustomerId: session.stripeCustomerId,
         checkoutOpenedAt: session.openedAt,
         checkoutExpiresAt: session.expiresAt,
-      },
+      }
+    : null
+  const load = createCommerceReader(async () => {
+    if (!link) return null
+
+    return {
+      link,
       stripe: found.stripe,
       autumn: found.autumn,
     }
   }, now)
   const read: ReadCommerce = async (order) => {
+    const paidAt = link && confirmedPaymentAt(order, link, found.stripe, now)
+
+    if (paidAt) {
+      paymentConfirmedThisPass = paidAt
+      await cloudCheckouts().updateOne(
+        { _id: record._id, paymentConfirmedAt: { $exists: false } },
+        { $set: { paymentConfirmedAt: paidAt } },
+      )
+    }
     const reading = await load(order)
 
     if (covers(reading, order.quote, now)) {
@@ -131,6 +145,15 @@ async function activate(
       (order) => order.status === 'reserved' && order.linkIssue === 'machine_unavailable',
     )
     const confirmedAt = coveredThisPass ? (record.confirmedAt ?? now) : undefined
+    const paymentAt = record.paymentConfirmedAt ?? paymentConfirmedThisPass
+
+    if (
+      paymentAt &&
+      paymentConfirmedThisPass &&
+      !coveredThisPass &&
+      now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
+    )
+      return await flag(record._id, 'plan_not_granted', ports)
 
     if (confirmedAt && waiting.length) {
       const age = now.getTime() - confirmedAt.getTime()
@@ -170,15 +193,20 @@ async function watchReleased(record: CheckoutRecord, ports: SalePorts, now: Date
   const found = await ports.find(record._id)
 
   if (found === 'absent') return
-  if (found.payment === 'paid' || found.autumn?.granted)
-    return requestLatePaymentRefund(record._id, ports, now)
-  if (found.payment !== 'none') await flag(record._id, 'paid_after_release', ports)
+  if (found.payment === 'paid' && found.stripe?.settlement === 'paid') {
+    const outcome = await requestLatePaymentRefund(record._id, ports, now, found)
+
+    if (outcome !== 'unavailable') return outcome
+  }
+  if (found.payment !== 'none' || found.autumn?.granted)
+    return flag(record._id, 'paid_after_release', ports)
 }
 
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
-  if (record.phase === 'released') return watchReleased(record, ports, now)
   if (record.refundedAt) return
   if (record.refundRequestedAt) return requestAndProcessRefund(record._id, ports, now, true)
+  if (record.manualReview) return
+  if (record.phase === 'released') return watchReleased(record, ports, now)
   const orders = await ordersInPurchase(record._id)
   const order = orders[0]
 
@@ -249,11 +277,22 @@ export async function advancePendingCheckouts(ports: SalePorts, now = new Date()
     .sort({ checkedAt: 1 })
     .limit(limit)
     .toArray()
+  const pendingRefunds = await cloudRefundRequests()
+    .find({}, { projection: { _id: 1 } })
+    .sort({ requestedAt: 1 })
+    .limit(limit)
+    .toArray()
+  const checkedOrders = new Set(records.map(({ _id }) => _id))
   const failed: string[] = []
 
   for (const { _id } of records) {
     await advanceCheckout(_id, ports, now).catch(() => failed.push(_id))
   }
+  for (const { _id } of pendingRefunds) {
+    if (checkedOrders.has(_id)) continue
+    checkedOrders.add(_id)
+    await processRefundRequest(_id, ports, now).catch(() => failed.push(_id))
+  }
 
-  return { checked: records.length, failed }
+  return { checked: checkedOrders.size, failed }
 }

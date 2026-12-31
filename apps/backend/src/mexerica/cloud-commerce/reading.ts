@@ -97,6 +97,26 @@ export function settledInvoice(stripe: StripeInvoice, now: Date) {
   )
 }
 
+export function confirmedPaymentAt(
+  order: StockOrder,
+  link: BillingLink,
+  stripe: StripeInvoice | null,
+  now: Date,
+) {
+  if (
+    !stripe ||
+    !canStartCheckout(order, link.checkoutOpenedAt, true) ||
+    !matchesOrder(order, link, stripe) ||
+    !settledInvoice(stripe, now) ||
+    stripe.paidAt === null ||
+    stripe.paidAt < link.checkoutOpenedAt ||
+    stripe.paidAt >= link.checkoutExpiresAt
+  )
+    return null
+
+  return stripe.paidAt
+}
+
 export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerce {
   return async (order) => {
     const snapshot = await load(order._id)
@@ -105,24 +125,13 @@ export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerc
 
     const { link, stripe, autumn } = snapshot
 
-    if (
-      !stripe ||
-      !autumn ||
-      !canStartCheckout(order, link.checkoutOpenedAt, true) ||
-      !matchesOrder(order, link, stripe) ||
-      !matchesPlan(order, link, autumn)
-    )
-      return null
+    const paidAt = confirmedPaymentAt(order, link, stripe, now)
 
-    const paid =
-      settledInvoice(stripe, now) &&
-      stripe.paidAt !== null &&
-      link.checkoutOpenedAt <= stripe.paidAt &&
-      stripe.paidAt < link.checkoutExpiresAt
+    if (!paidAt || !stripe) return null
 
     return {
-      paid,
-      granted: autumn.granted,
+      paid: true,
+      granted: Boolean(autumn?.granted && matchesPlan(order, link, autumn)),
       quote: stripe.quote,
       periodStart: stripe.periodStart,
       periodEnd: stripe.periodEnd,

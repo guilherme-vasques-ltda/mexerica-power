@@ -9,12 +9,18 @@ import { reserveMachine } from '../cloud-stock/orders'
 import { migrateStockOrders, STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 import { customerSubscription } from '../cloud-customer/status'
 import { stockView } from '../gestao/stock-view'
+import { CLOUD_STOCK_TEAM_DATA } from '../team-data/cloud-stock-data'
 
 import { receiveSaleEvent } from './events'
 import { advanceCheckout, advancePendingCheckouts } from './reconcile'
 import { requestAndProcessRefund } from './refund'
 import { reserveForCheckout } from './reserve'
-import { cloudCheckouts, cloudSaleEvents } from './store'
+import {
+  CLOUD_REFUND_REQUESTS,
+  cloudCheckouts,
+  cloudRefundRequests,
+  cloudSaleEvents,
+} from './store'
 import { saleSummaries } from './summary'
 
 import type { StockQuote } from '../cloud-stock/commerce'
@@ -165,12 +171,25 @@ function saleSide(teamId: string, purchaseQuote = quote) {
         throw new Error('Synthetic refund failure')
       }
 
+      if (refundState.result === 'refunded') {
+        const session = sessions.get(orderId)
+
+        if (session?.stripe)
+          sessions.set(orderId, {
+            ...session,
+            stripe: { ...session.stripe, settlement: 'refunded', subscriptionActive: false },
+            autumn: session.autumn ? { ...session.autumn, granted: false } : null,
+          })
+      }
+
       return refundState.result
     },
     notifyOperator: async (kind, orderId) => {
       notices.push({ kind, orderId })
     },
   }
+  const change = (orderId: string, next: Partial<ProviderCheckout>) =>
+    sessions.set(orderId, { ...sessions.get(orderId)!, ...next })
   const pay = (purchaseId: string) => {
     const session = sessions.get(purchaseId)
 
@@ -206,11 +225,23 @@ function saleSide(teamId: string, purchaseQuote = quote) {
     if (!session?.stripe) throw new Error('Missing synthetic payment')
     sessions.set(purchaseId, {
       ...session,
-      stripe: { ...session.stripe, settlement: 'refunded' },
+      stripe: { ...session.stripe, settlement: 'refunded', subscriptionActive: false },
+      autumn: session.autumn ? { ...session.autumn, granted: false } : null,
     })
   }
 
-  return { ports, attached, pay, refund, notices, refundCalls, refundState, cycle, sessions }
+  return {
+    ports,
+    attached,
+    change,
+    pay,
+    refund,
+    notices,
+    refundCalls,
+    refundState,
+    cycle,
+    sessions,
+  }
 }
 
 async function payPurchase(purchaseId: string, ports: SalePorts, now = at(4)) {
@@ -221,6 +252,42 @@ async function payPurchase(purchaseId: string, ports: SalePorts, now = at(4)) {
   })
 
   return receiveSaleEvent('stripe', event, 'good', ports, now)
+}
+
+async function paidWaitingPurchase(attemptKey: string) {
+  const machineId = await readyMachine()
+  const purchaseQuote = { ...quote, units: 1 }
+  const team = await fictitiousTeam()
+  const sale = saleSide(team.teamId, purchaseQuote)
+  const purchase = await reserveForCheckout(
+    { ...team, attemptKey, quote: purchaseQuote, expiresAt: at(60) },
+    NOW,
+  )
+
+  await stockMachines().updateOne({ _id: machineId }, { $set: { healthy: false } })
+  await advanceCheckout(purchase._id, sale.ports, at(1))
+  sale.pay(purchase._id)
+  await payPurchase(purchase._id, sale.ports)
+  await advanceCheckout(purchase._id, sale.ports, at(14))
+
+  return { purchase, sale, machineId }
+}
+
+async function releasedPurchase(attemptKey: string) {
+  await readyMachine()
+  const purchaseQuote = { ...quote, units: 1 }
+  const team = await fictitiousTeam()
+  const sale = saleSide(team.teamId, purchaseQuote)
+  const purchase = await reserveForCheckout(
+    { ...team, attemptKey, quote: purchaseQuote, expiresAt: at(2) },
+    NOW,
+  )
+
+  await advanceCheckout(purchase._id, sale.ports, at(1))
+  sale.change(purchase._id, { state: 'expired' })
+  await advanceCheckout(purchase._id, sale.ports, at(3))
+
+  return { purchase, sale, team }
 }
 
 describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
@@ -266,6 +333,7 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
       stockMachines().deleteMany({}),
       stockOrders().deleteMany({}),
       cloudCheckouts().deleteMany({}),
+      cloudRefundRequests().deleteMany({}),
       cloudSaleEvents().deleteMany({}),
       agentDevices().deleteMany({ 'box.provider': 'stock' }),
     ])
@@ -276,6 +344,7 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
       stockMachines().deleteMany({}),
       stockOrders().deleteMany({}),
       cloudCheckouts().deleteMany({}),
+      cloudRefundRequests().deleteMany({}),
       cloudSaleEvents().deleteMany({}),
       agentDevices().deleteMany({ 'box.provider': 'stock' }),
       db()
@@ -488,6 +557,45 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     expect(sale.notices.some(({ kind }) => kind === 'moved')).toBe(false)
   })
 
+  test('a machine restored after ten minutes links when no replacement was available', async () => {
+    const machineId = await readyMachine()
+    const purchaseQuote = { ...quote, units: 1 }
+    const team = await fictitiousTeam()
+    const sale = saleSide(team.teamId, purchaseQuote)
+    const order = await reserveForCheckout(
+      {
+        ...team,
+        attemptKey: 'restore-no-spare-synthetic',
+        quote: purchaseQuote,
+        expiresAt: at(60),
+      },
+      NOW,
+    )
+
+    await stockMachines().updateOne({ _id: machineId }, { $set: { healthy: false } })
+    await advanceCheckout(order._id, sale.ports, at(1))
+    sale.pay(order._id)
+    await payPurchase(order._id, sale.ports)
+    await advanceCheckout(order._id, sale.ports, at(14))
+
+    expect(await stockMachines().findOne({ _id: machineId })).toMatchObject({
+      blocked: false,
+      orderId: order._id,
+    })
+    await report(machineId, at(20))
+    await advanceCheckout(order._id, sale.ports, at(20))
+
+    expect(await stockOrders().findOne({ _id: order._id })).toMatchObject({
+      status: 'linked',
+      machineId,
+    })
+    expect(await stockMachines().findOne({ _id: machineId })).toMatchObject({
+      blocked: false,
+      orderId: order._id,
+    })
+    expect(sale.refundCalls).toHaveLength(0)
+  })
+
   test('refund retries keep one request and key after two provider failures', async () => {
     const machineId = await readyMachine()
     const purchaseQuote = { ...quote, units: 1 }
@@ -518,7 +626,7 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
       refundRequested: true,
     })
     expect(await stockMachines().findOne({ _id: machineId })).toMatchObject({
-      blocked: true,
+      blocked: false,
       orderId: first._id,
     })
     expect(await advancePendingCheckouts(sale.ports, at(65))).toMatchObject({ failed: [first._id] })
@@ -551,7 +659,7 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
       blockedBy: 'refunded',
     })
     expect(await stockOrders().countDocuments({ _id: first._id })).toBe(0)
-    expect(await stockMachines().findOne({ _id: machineId })).toMatchObject({ blocked: true })
+    expect(await stockMachines().findOne({ _id: machineId })).toMatchObject({ blocked: false })
     expect(sale.notices.filter(({ kind }) => kind === 'refund_requested')).toHaveLength(1)
     expect(sale.notices.filter(({ kind }) => kind === 'refunded')).toHaveLength(1)
   })
@@ -583,6 +691,151 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     ])
     expect(sale.notices.filter(({ kind }) => kind === 'refund_requested')).toHaveLength(1)
     expect(sale.notices.filter(({ kind }) => kind === 'refunded')).toHaveLength(1)
+  })
+
+  test('released purchases do not request a refund without an unpaid or refundable payment', async () => {
+    const grantOnly = await releasedPurchase('late-grant-only-synthetic')
+
+    grantOnly.sale.change(grantOnly.purchase._id, {
+      autumn: {
+        ...grantOnly.sale.cycle,
+        customerId: grantOnly.team.teamId,
+        planId: quote.planId,
+        version: quote.version,
+        granted: true,
+      },
+    })
+    await advanceCheckout(grantOnly.purchase._id, grantOnly.sale.ports, at(4))
+
+    expect(await cloudCheckouts().findOne({ _id: grantOnly.purchase._id })).toMatchObject({
+      review: 'paid_after_release',
+    })
+    expect(grantOnly.sale.refundCalls).toHaveLength(0)
+
+    const alreadyRefunded = await releasedPurchase('already-refunded-synthetic')
+
+    alreadyRefunded.sale.pay(alreadyRefunded.purchase._id)
+    alreadyRefunded.sale.refund(alreadyRefunded.purchase._id)
+    await advanceCheckout(alreadyRefunded.purchase._id, alreadyRefunded.sale.ports, at(4))
+
+    expect(await cloudCheckouts().findOne({ _id: alreadyRefunded.purchase._id })).toMatchObject({
+      review: 'paid_after_release',
+    })
+    expect(alreadyRefunded.sale.refundCalls).toHaveLength(0)
+    expect(alreadyRefunded.sale.notices.filter(({ kind }) => kind === 'needs_person')).toHaveLength(
+      1,
+    )
+  })
+
+  test('a dispute stops refund retries and notifies a person only once', async () => {
+    const { purchase, sale } = await paidWaitingPurchase('disputed-refund-synthetic')
+
+    await advanceCheckout(purchase._id, sale.ports, at(64))
+    const payment = sale.sessions.get(purchase._id)!
+
+    sale.change(purchase._id, { stripe: { ...payment.stripe!, settlement: 'disputed' } })
+    await Promise.all([65, 66, 67].map((minute) => advancePendingCheckouts(sale.ports, at(minute))))
+
+    expect(sale.refundCalls).toHaveLength(1)
+    expect(sale.notices.filter(({ kind }) => kind === 'needs_person')).toHaveLength(1)
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toMatchObject({
+      review: 'refund_disputed',
+    })
+    expect(await cloudRefundRequests().findOne({ _id: purchase._id })).toMatchObject({
+      hold: 'disputed',
+    })
+  })
+
+  test('a refund stays pending until money, subscription and plan are all closed', async () => {
+    const { purchase, sale } = await paidWaitingPurchase('refund-closure-synthetic')
+
+    await advanceCheckout(purchase._id, sale.ports, at(64))
+    const payment = sale.sessions.get(purchase._id)!
+
+    sale.change(purchase._id, {
+      stripe: { ...payment.stripe!, settlement: 'refunded' },
+    })
+    await advancePendingCheckouts(sale.ports, at(65))
+
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toMatchObject({
+      phase: 'open',
+      review: 'refund_incomplete',
+    })
+    expect((await cloudCheckouts().findOne({ _id: purchase._id }))?.refundedAt).toBeUndefined()
+    expect(await cloudRefundRequests().countDocuments({ _id: purchase._id })).toBe(1)
+    expect(sale.refundCalls).toHaveLength(1)
+
+    sale.change(purchase._id, {
+      stripe: { ...payment.stripe!, settlement: 'refunded', subscriptionActive: false },
+      autumn: { ...payment.autumn!, granted: false },
+    })
+    await advancePendingCheckouts(sale.ports, at(66))
+
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toMatchObject({
+      phase: 'released',
+      review: 'refunded',
+      refundedAt: at(66),
+    })
+    expect(await cloudRefundRequests().countDocuments({ _id: purchase._id })).toBe(0)
+  })
+
+  test('pending late refunds continue after the provider stops reporting payment as paid', async () => {
+    const { purchase, sale } = await releasedPurchase('late-refund-retry-synthetic')
+
+    sale.pay(purchase._id)
+    await payPurchase(purchase._id, sale.ports, at(4))
+    expect(await cloudRefundRequests().countDocuments({ _id: purchase._id })).toBe(1)
+    expect(sale.refundCalls).toHaveLength(1)
+    sale.refundState.result = 'refunded'
+    sale.change(purchase._id, { payment: 'none' })
+    await advancePendingCheckouts(sale.ports, at(5))
+
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toMatchObject({
+      phase: 'released',
+      review: 'refunded',
+      refundedAt: at(5),
+    })
+    expect(sale.refundCalls).toHaveLength(2)
+    expect(await cloudRefundRequests().countDocuments({ _id: purchase._id })).toBe(0)
+  })
+
+  test('a minimal refund request survives team-data erasure and finishes on the next pass', async () => {
+    const { purchase, sale } = await paidWaitingPurchase('refund-team-erasure-synthetic')
+
+    sale.refundState.failures = 1
+    expect(await advancePendingCheckouts(sale.ports, at(64))).toMatchObject({
+      failed: [purchase._id],
+    })
+    const request = await cloudRefundRequests().findOne({ _id: purchase._id })
+
+    expect(request).toMatchObject({
+      _id: purchase._id,
+      checkoutId: `session-${purchase._id}`,
+      stripeCustomerId: `customer-${purchase.teamId}`,
+      requestedAt: at(64),
+    })
+    expect(request).not.toHaveProperty('teamId')
+    expect(request).not.toHaveProperty('userId')
+    expect(request).not.toHaveProperty('name')
+    expect(request).not.toHaveProperty('address')
+    const teamData = CLOUD_STOCK_TEAM_DATA.find(
+      (entry) => entry.collection === CLOUD_REFUND_REQUESTS,
+    )
+
+    expect(teamData?.keptBecause).toContain('Only the order ID')
+    for (const entry of CLOUD_STOCK_TEAM_DATA) await entry.eraseTeam?.(purchase.teamId)
+    await db()
+      .collection('teams')
+      .deleteOne({ _id: new ObjectId(purchase.teamId) })
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toBeNull()
+    expect(await stockOrders().countDocuments({ teamId: purchase.teamId })).toBe(0)
+    expect(await cloudRefundRequests().findOne({ _id: purchase._id })).not.toBeNull()
+
+    sale.refundState.result = 'refunded'
+    await advancePendingCheckouts(sale.ports, at(65))
+
+    expect(await cloudRefundRequests().findOne({ _id: purchase._id })).toBeNull()
+    expect(sale.refundCalls).toHaveLength(2)
   })
 
   test('a partial delivery waits for a person instead of requesting a refund', async () => {
@@ -620,6 +873,94 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     expect((await saleSummaries()).find(({ orderId }) => orderId === first._id)?.blockedBy).toBe(
       'partial_delivery',
     )
+  })
+
+  test('a partial-delivery handoff stays stopped when another machine appears', async () => {
+    await Promise.all(Array.from({ length: 3 }, readyMachine))
+    const purchaseQuote = { ...quote, units: 3 }
+    const team = await fictitiousTeam()
+    const sale = saleSide(team.teamId, purchaseQuote)
+    const purchase = await reserveForCheckout(
+      { ...team, attemptKey: 'partial-handoff-synthetic', quote: purchaseQuote, expiresAt: at(60) },
+      NOW,
+    )
+    const waiting = await stockOrders().findOne({ _id: purchase._id, unit: 1 })
+
+    await advanceCheckout(purchase._id, sale.ports, at(1))
+    await stockMachines().updateOne({ _id: waiting!.machineId }, { $set: { healthy: false } })
+    sale.pay(purchase._id)
+    await Promise.all(
+      (
+        await stockOrders()
+          .find({ purchaseId: purchase._id, _id: { $ne: waiting!._id } })
+          .toArray()
+      ).map((unit) => report(unit.machineId, at(4))),
+    )
+    await payPurchase(purchase._id, sale.ports)
+    await advanceCheckout(purchase._id, sale.ports, at(64))
+
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toMatchObject({
+      manualReview: 'partial_delivery',
+      review: 'partial_delivery',
+    })
+    expect(await stockOrders().findOne({ _id: waiting!._id })).toMatchObject({
+      status: 'reserved',
+      deliveryPaused: true,
+    })
+    const spare = await readyMachine()
+
+    await report(spare, at(70))
+    await advanceCheckout(purchase._id, sale.ports, at(70))
+
+    expect(await stockOrders().findOne({ _id: waiting!._id })).toMatchObject({
+      status: 'reserved',
+      machineId: waiting!.machineId,
+      deliveryPaused: true,
+    })
+    expect(await stockOrders().countDocuments({ purchaseId: purchase._id, status: 'linked' })).toBe(
+      2,
+    )
+    expect(await stockMachines().findOne({ _id: spare })).toMatchObject({ blocked: false })
+    expect((await saleSummaries()).find(({ orderId }) => orderId === waiting!._id)?.blockedBy).toBe(
+      'partial_delivery',
+    )
+    expect(sale.refundCalls).toHaveLength(0)
+  })
+
+  test('a confirmed payment without a plan asks a person after an hour and can later link', async () => {
+    const machineId = await readyMachine()
+    const purchaseQuote = { ...quote, units: 1 }
+    const team = await fictitiousTeam()
+    const sale = saleSide(team.teamId, purchaseQuote)
+    const purchase = await reserveForCheckout(
+      { ...team, attemptKey: 'missing-plan-synthetic', quote: purchaseQuote, expiresAt: at(60) },
+      NOW,
+    )
+
+    await advanceCheckout(purchase._id, sale.ports, at(1))
+    sale.pay(purchase._id)
+    const paid = sale.sessions.get(purchase._id)!
+
+    sale.change(purchase._id, { autumn: { ...paid.autumn!, granted: false } })
+    await payPurchase(purchase._id, sale.ports)
+    await advanceCheckout(purchase._id, sale.ports, at(64))
+    await advanceCheckout(purchase._id, sale.ports, at(65))
+
+    expect(await cloudCheckouts().findOne({ _id: purchase._id })).toMatchObject({
+      phase: 'open',
+      review: 'plan_not_granted',
+      paymentConfirmedAt: at(3),
+    })
+    expect(sale.notices.filter(({ kind }) => kind === 'needs_person')).toHaveLength(1)
+    expect(sale.refundCalls).toHaveLength(0)
+    sale.change(purchase._id, { autumn: { ...paid.autumn!, granted: true } })
+    await report(machineId, at(66))
+    await advanceCheckout(purchase._id, sale.ports, at(66))
+
+    expect(await stockOrders().findOne({ _id: purchase._id })).toMatchObject({
+      status: 'linked',
+      machineId,
+    })
   })
 
   test('delivery and refund cannot both win the same unit', async () => {
