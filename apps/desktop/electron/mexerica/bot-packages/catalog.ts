@@ -13,6 +13,9 @@ import contaManifest from './packages/contabilidade-brasil/manifest.json' with {
 import fiscalCard from './packages/gestao-tributaria-br/card.json' with { type: 'json' }
 import fiscalFiles from './packages/gestao-tributaria-br/files.json' with { type: 'json' }
 import fiscalManifest from './packages/gestao-tributaria-br/manifest.json' with { type: 'json' }
+import gravatangaCard from './packages/gravatanga/card.json' with { type: 'json' }
+import gravatangaFiles from './packages/gravatanga/files.json' with { type: 'json' }
+import gravatangaManifest from './packages/gravatanga/manifest.json' with { type: 'json' }
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
@@ -46,6 +49,7 @@ type Source = { manifest: Manifest; card: Card; files: Record<string, string> }
 /** Only packages whose every part works today are listed here (README.md). */
 const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
+  { manifest: gravatangaManifest, card: gravatangaCard, files: gravatangaFiles },
   ...(CONTABILIDADE_BRASIL_ENABLED
     ? [{ manifest: contaManifest, card: contaCard, files: contaFiles }]
     : []),

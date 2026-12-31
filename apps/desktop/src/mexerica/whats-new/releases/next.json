@@ -2963,6 +2963,32 @@
         "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
         "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "New complete Agent: **Gravatanga** writes LinkedIn posts from what really happened at your work. Add it in **New Agent → Start from a template**.",
+        "pt-BR": "Novo Agente completo: a **Gravatanga** escreve posts de LinkedIn a partir do que aconteceu de verdade no seu trabalho. Adicione em **Novo Agente → Começar com um modelo**.",
+        "pt-PT": "Novo Agente completo: a **Gravatanga** escreve publicações de LinkedIn a partir do que aconteceu mesmo no seu trabalho. Adicione em **Novo Agente → Começar com um modelo**.",
+        "es": "Nuevo Agente completo: **Gravatanga** escribe publicaciones de LinkedIn a partir de lo que de verdad pasó en tu trabajo. Añádelo en **Nuevo Agente → Empezar con una plantilla**.",
+        "es-AR": "Nuevo Agente completo: **Gravatanga** escribe publicaciones de LinkedIn a partir de lo que de verdad pasó en tu trabajo. Agregalo en **Nuevo Agente → Empezar con una plantilla**.",
+        "fr": "Nouvel Agent complet : **Gravatanga** écrit des posts LinkedIn à partir de ce qui s’est vraiment passé dans votre travail. Ajoutez-le dans **Nouvel Agent → Partir d’un modèle**.",
+        "it": "Nuovo Agente completo: **Gravatanga** scrive post LinkedIn a partire da ciò che è successo davvero nel tuo lavoro. Aggiungilo in **Nuovo Agente → Inizia da un modello**.",
+        "de": "Neuer vollständiger Agent: **Gravatanga** schreibt LinkedIn-Beiträge aus dem, was bei deiner Arbeit wirklich passiert ist. Füge ihn unter **Neuer Agent → Beginne mit einer Vorlage** hinzu.",
+        "pl": "Nowy kompletny Agent: **Gravatanga** pisze posty na LinkedIn na podstawie tego, co naprawdę wydarzyło się w Twojej pracy. Dodasz go w **Nowy Agent → Zacznij od szablonu**.",
+        "ru": "Новый готовый Агент: **Gravatanga** пишет посты для LinkedIn на основе того, что действительно произошло у вас на работе. Добавьте его в разделе **Новый Агент → Начните с шаблона**.",
+        "uk": "Новий готовий Агент: **Gravatanga** пише дописи для LinkedIn на основі того, що справді сталося у вас на роботі. Додайте його в розділі **Новий Агент → Почніть із шаблону**.",
+        "id": "Agen lengkap baru: **Gravatanga** menulis postingan LinkedIn dari hal yang benar-benar terjadi di pekerjaan Anda. Tambahkan di **Agen baru → Mulai dari templat**.",
+        "ja": "新しい完成版エージェント **Gravatanga** は、仕事で実際に起きたことをもとに LinkedIn の投稿を書きます。**新しいエージェント → テンプレートから始める** で追加できます。",
+        "ko": "새로운 완성형 에이전트 **Gravatanga**가 업무에서 실제로 있었던 일을 바탕으로 LinkedIn 게시물을 작성합니다. **새 에이전트 → 템플릿으로 시작**에서 추가하세요.",
+        "zh-CN": "新增完整智能体：**Gravatanga** 根据你工作中真实发生的事撰写 LinkedIn 帖子。在**新智能体 → 从模板开始**中添加。",
+        "zh-TW": "新增完整智慧體：**Gravatanga** 根據你工作中真實發生的事撰寫 LinkedIn 貼文。在**新智慧體 → 從範本開始**中加入。",
+        "th": "เอเจนต์สำเร็จรูปใหม่ **Gravatanga** เขียนโพสต์ LinkedIn จากเรื่องที่เกิดขึ้นจริงในงานของคุณ เพิ่มได้ที่ **เอเจนต์ใหม่ → เริ่มจากเทมเพลต**",
+        "hi": "नया पूरा एजेंट: **Gravatanga** आपके काम में सच में हुई बातों से LinkedIn पोस्ट लिखता है। इसे **नया एजेंट → एक टेम्पलेट से प्रारंभ करें** में जोड़ें।",
+        "bn": "নতুন সম্পূর্ণ এজেন্ট: **Gravatanga** আপনার কাজে সত্যিই যা ঘটেছে তা থেকে LinkedIn পোস্ট লেখে। **নতুন এজেন্ট → একটি টেমপ্লেট থেকে শুরু করুন**-এ যোগ করুন।",
+        "ur": "نیا مکمل ایجنٹ: **Gravatanga** آپ کے کام میں واقعی ہونے والی باتوں سے LinkedIn پوسٹیں لکھتا ہے۔ اسے **نیا ایجنٹ → ایک ٹیمپلیٹ سے شروع کریں** میں شامل کریں۔",
+        "gn": "Agente pyahu kompletopyre: **Gravatanga** ohai LinkedIn marandu ne rembiapópe añetehápe oikóva guive. Embojoapy **Agente pyahu → Eñepyrũ peteĩ plantilla-gui**-pe."
+      }
     }
   ]
 }
