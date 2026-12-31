@@ -552,12 +552,16 @@ test.each([false, true])(
       }),
     })
     const reader = response.body!.getReader()
-    // The heartbeat opens the stream, and what it already held follows.
-    await reader.read()
-    const { value } = await Promise.race([reader.read(), Bun.sleep(500, { value: undefined })])
+    let text = ''
+    const tooLate = setTimeout(() => void reader.cancel(), 500)
 
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      text += new TextDecoder().decode(read.value as Uint8Array)
+      if (text.includes('tool-approval-request')) break
+    }
+    clearTimeout(tooLate)
     await reader.cancel()
-    expect(new TextDecoder().decode(value)).toContain('tool-approval-request')
+    expect(text).toContain('tool-approval-request')
   },
 )
 
