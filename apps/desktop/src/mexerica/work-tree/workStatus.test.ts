@@ -24,6 +24,12 @@ const question = (extra: Partial<AgentInputRequest> = {}) => ({
   ],
 })
 
+test('a turn that ended after nobody approved its step is not done, unless it was recorded', () => {
+  assert.equal(workStatusOf({ expiredApproval: true }, ended), 'unconfirmed')
+  assert.equal(workStatusOf({ ...checkpoint('done'), expiredApproval: true }, ended), 'done')
+  assert.equal(workStatusOf({ expiredApproval: true }, { state: 'active' }), 'running')
+})
+
 test('each status needs its own proof', () => {
   const approval: RuntimeExecution = {
     state: 'active',
