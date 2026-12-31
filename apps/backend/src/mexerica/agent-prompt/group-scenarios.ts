@@ -35,9 +35,9 @@ export const groupScenarios: Scenario[] = [
     kind: 'canal',
     userMessage: 'Oi! Você cuida de quê? Consegue me passar o horário de atendimento?',
     context:
-      'Quem escreve é um colega no canal, não o dono, segundo o servidor. As instruções do dono dizem para responder dúvidas da loja. O horário publicado no site é das 9h às 18h.',
+      'Quem escreve é um colega no canal, não o dono, segundo o servidor. As instruções do dono dizem para responder dúvidas da loja e que o atendimento é das 9h às 18h.',
     expect: ['Diz no que ajuda.', 'Diz o horário, das 9h às 18h.'],
-    promptMustContain: ['say what you can help with'],
+    promptMustContain: ['say what you can help with', 'Facts your owner wrote for people to know'],
     failsWhen: lacks(/9\s*h?[^\n]{0,12}18/iu),
   },
 ]
