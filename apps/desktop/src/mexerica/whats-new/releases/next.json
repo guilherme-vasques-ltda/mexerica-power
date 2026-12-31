@@ -1767,6 +1767,32 @@
         "ur": "جب کوئی پروجیکٹ کا وہ نوٹ بدلتا یا حذف کرتا ہے جس میں آپ ترمیم کر رہے ہیں تو آپ کا لکھا باقی رہتا ہے اور آپ چنتے ہیں کہ کیا محفوظ کرنا ہے۔ **صرف میں** نوٹ حذف کرنے سے پہلے اب تصدیق مانگی جاتی ہے۔",
         "gn": "Oĩrõ omoambue térã ombogue peteĩ nota tembiaporãgua remoambuéva reína, ne moñe’ẽrã opyta ha reiporavo mba’épa reñongatu. Rembogue mboyve peteĩ nota **Che añoite**, ko’ág̃a oporandu raẽ."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "The first time you turn on **Full Access**, one line now tells you that an AI can also look for hidden orders in what your Agents read. It shows once and leads to **Hidden order check**.",
+        "pt-BR": "Na primeira vez que você liga o **Acesso total**, uma linha agora conta que uma IA também pode procurar ordens escondidas no que seus Agentes leem. Ela aparece uma vez só e leva à **Conferência de ordens escondidas**.",
+        "pt-PT": "Da primeira vez que liga o **Acesso total**, uma linha explica agora que uma IA também pode procurar ordens escondidas no que os seus Agentes leem. Aparece uma única vez e leva à **Verificação de ordens escondidas**.",
+        "es": "La primera vez que activas el **Acceso total**, una línea te cuenta ahora que una IA también puede buscar órdenes ocultas en lo que leen tus Agentes. Aparece una sola vez y lleva a la **Revisión de órdenes ocultas**.",
+        "es-AR": "La primera vez que activás el **Acceso total**, una línea te cuenta ahora que una IA también puede buscar órdenes ocultas en lo que leen tus Agentes. Aparece una sola vez y lleva a la **Revisión de órdenes ocultas**.",
+        "fr": "La première fois que vous activez l’**Accès complet**, une ligne vous indique maintenant qu’une IA peut aussi chercher des ordres cachés dans ce que lisent vos Agents. Elle s’affiche une seule fois et mène à **Vérification des ordres cachés**.",
+        "it": "La prima volta che attivi l’**Accesso completo**, una riga ora ti dice che un’IA può anche cercare ordini nascosti in ciò che leggono i tuoi Agenti. Appare una sola volta e porta a **Controllo degli ordini nascosti**.",
+        "de": "Wenn du **Voller Zugriff** zum ersten Mal einschaltest, sagt dir jetzt eine Zeile, dass eine KI auch nach versteckten Anweisungen in dem suchen kann, was deine Agenten lesen. Sie erscheint nur einmal und führt zu **Prüfung auf versteckte Anweisungen**.",
+        "pl": "Gdy pierwszy raz włączasz **Pełny dostęp**, jedna linijka mówi teraz, że AI może też szukać ukrytych poleceń w tym, co czytają Twoi Agenci. Pojawia się tylko raz i prowadzi do: **Wykrywanie ukrytych poleceń**.",
+        "ru": "Когда вы впервые включаете **Полный доступ**, одна строка теперь сообщает, что ИИ также может искать скрытые приказы в том, что читают ваши Агенты. Она появляется один раз и ведёт в раздел **Проверка на скрытые приказы**.",
+        "uk": "Коли ви вперше вмикаєте **Повний доступ**, один рядок тепер повідомляє, що ШІ також може шукати приховані накази в тому, що читають ваші Агенти. Він з’являється один раз і веде до розділу **Перевірка на приховані накази**.",
+        "id": "Saat pertama kali mengaktifkan **Akses Penuh**, satu baris kini memberi tahu bahwa AI juga dapat mencari perintah tersembunyi dalam apa yang dibaca Agen Anda. Baris itu muncul sekali saja dan membuka **Pemeriksaan perintah tersembunyi**.",
+        "ja": "**フルアクセス** を初めてオンにすると、エージェントが読む内容に隠された命令がないか AI に調べさせられることを、1 行でお知らせするようになりました。表示は一度だけで、**隠された命令の確認** を開けます。",
+        "ko": "**전체 권한**을 처음 켜면, 에이전트가 읽는 내용에 숨겨진 명령이 있는지 AI가 찾아볼 수도 있다고 이제 한 줄로 알려 줍니다. 한 번만 표시되며 **숨겨진 명령 확인**(으)로 이어집니다.",
+        "zh-CN": "首次开启 **完全访问** 时，现在会用一行文字告诉你：AI 还可以在智能体读到的内容中查找隐藏的命令。它只显示一次，并可打开**隐藏命令检查**。",
+        "zh-TW": "首次開啟 **完整存取** 時，現在會用一行文字告訴你：AI 還可以在智慧體讀到的內容中尋找隱藏的命令。它只顯示一次，並可開啟**隱藏命令檢查**。",
+        "th": "เมื่อเปิด **สิทธิ์เต็ม** ครั้งแรก จะมีข้อความหนึ่งบรรทัดบอกว่า AI ยังช่วยค้นหาคำสั่งที่ซ่อนอยู่ในสิ่งที่เอเจนต์ของคุณอ่านได้ด้วย ข้อความนี้แสดงเพียงครั้งเดียวและพาไปที่ **การตรวจหาคำสั่งที่ซ่อนอยู่**",
+        "hi": "जब आप पहली बार **पूर्ण प्रवेश** चालू करते हैं, तो अब एक पंक्ति बताती है कि AI आपके एजेंट जो पढ़ते हैं उसमें छिपे आदेश भी खोज सकता है। यह केवल एक बार दिखती है और **छिपे आदेशों की जाँच** खोलती है।",
+        "bn": "প্রথমবার **সম্পূর্ণ অ্যাক্সেস** চালু করলে এখন একটি লাইন জানায় যে আপনার এজেন্টরা যা পড়ে তাতে লুকানো আদেশ একটি AI-ও খুঁজে দেখতে পারে। এটি একবারই দেখা যায় এবং **লুকানো আদেশ যাচাই** খোলে।",
+        "ur": "پہلی بار **مکمل رسائی** آن کرنے پر اب ایک سطر بتاتی ہے کہ AI آپ کے ایجنٹس کے پڑھے ہوئے مواد میں چھپے ہوئے حکم بھی تلاش کر سکتا ہے۔ یہ صرف ایک بار نظر آتی ہے اور **چھپے ہوئے حکم کی جانچ** کھولتی ہے۔",
+        "gn": "Emyandy ypykuévo **Ojeikepaite**, peteĩ línea he’i ko’ág̃a peteĩ IA ikatuha avei oheka tembiapoukapy ñemi umi mba’e omoñe’ẽvape nde Agente-kuéra. Ojehecha peteĩ jey añoite ha ogueraha **Tembiapoukapy ñemi jehechajey**-pe."
+      }
     }
   ]
 }
