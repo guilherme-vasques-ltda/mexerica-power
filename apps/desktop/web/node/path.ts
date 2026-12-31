@@ -1,6 +1,14 @@
 export const sep = '/'
 export const delimiter = ':'
 export const isAbsolute = (path: string) => path.startsWith('/')
+const trimSlashes = (path: string) => {
+  let end = path.length
+
+  while (end > 0 && path[end - 1] === '/') end -= 1
+
+  return path.slice(0, end)
+}
+
 export function normalize(path: string): string {
   const out: string[] = []
 
@@ -24,12 +32,12 @@ export const resolve = (...parts: string[]) => {
   return normalize(isAbsolute(path) ? path : `/${path}`)
 }
 export const basename = (path: string, suffix = '') => {
-  const base = path.replace(/\/+$/u, '').split('/').at(-1) ?? ''
+  const base = trimSlashes(path).split('/').at(-1) ?? ''
 
   return suffix && base !== suffix && base.endsWith(suffix) ? base.slice(0, -suffix.length) : base
 }
 export const dirname = (path: string) => {
-  const at = path.replace(/\/+$/u, '').lastIndexOf('/')
+  const at = trimSlashes(path).lastIndexOf('/')
 
   if (at < 0) return '.'
 

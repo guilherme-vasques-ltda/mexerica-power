@@ -7,7 +7,9 @@ export const arch = () => 'x64'
 export const type = () => 'Linux'
 export const EOL = '\n'
 export const devNull = '/dev/null'
+
 const none = () => []
+
 export const cpus = none
 export const totalmem = () => 0
 export const freemem = () => 0

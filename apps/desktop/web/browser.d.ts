@@ -1,7 +1,7 @@
 // The browser globals the page itself uses. web/ is checked with the Node library rather than the
 // DOM one, because the main-process modules it runs keep their own Node typings.
 
-interface WebEvent {
+type WebEvent = {
   readonly key?: string
   readonly target: unknown
 }
@@ -23,7 +23,7 @@ declare class HTMLButtonElement extends Element {
   append(node: Element): void
 }
 
-interface WebDocument {
+type WebDocument = {
   title: string
   readonly hidden: boolean
   readonly body: Element & { append(node: Element): void }
@@ -34,17 +34,18 @@ interface WebDocument {
   addEventListener(type: string, listener: WebMaybeListener): void
 }
 
-interface WebLocation {
+type WebLocation = {
   readonly href: string
   reload(): void
 }
 
-interface WebWindow {
+type WebWindow = {
   open(url: string, target?: string, features?: string): unknown
   readonly location: WebLocation
   addEventListener(type: string, listener: WebMaybeListener): void
 }
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- merges with the DOM's Navigator
 interface Navigator {
   readonly onLine: boolean
 }

@@ -51,6 +51,7 @@ globalThis.fetch = (input, init = {}) => {
 
 // Node's timers are objects a caller may `unref`; the browser's are numbers.
 for (const name of ['ref', 'unref'])
+  // eslint-disable-next-line no-extend-native -- browser timer handles are numbers and Node callers call these
   Object.defineProperty(Number.prototype, name, {
     value(this: number) {
       return this

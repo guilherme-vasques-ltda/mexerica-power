@@ -26,6 +26,7 @@ export function createHash(algorithm: string) {
 
       return self
     },
+    // eslint-disable-next-line sonarjs/function-return-type -- Node returns the Buffer or the asked encoding
     digest: (encoding?: string) => {
       const out = hash.digest()
 
@@ -34,7 +35,10 @@ export function createHash(algorithm: string) {
 
       if (encoding === 'base64') return base64
       if (encoding === 'base64url')
-        return base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '')
+        return base64
+          .replaceAll('+', '-')
+          .replaceAll('/', '_')
+          .replace(/={1,2}$/u, '')
 
       return out
     },
@@ -42,9 +46,11 @@ export function createHash(algorithm: string) {
 
   return self
 }
+
 const unavailable = (name: string) => () => {
   throw new Error(`Not available in the browser: crypto.${name}`)
 }
+
 export const createHmac = unavailable('createHmac')
 export const createCipheriv = unavailable('createCipheriv')
 export const createDecipheriv = unavailable('createDecipheriv')
