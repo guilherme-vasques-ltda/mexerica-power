@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { useRedis } from '@/lib/test/doubles/redis'
 
@@ -46,16 +46,44 @@ useRedis({
 
 // The tunnel's windows are tens of ms here, so on the real clock a busy runner that paused the
 // process read as a silent computer. The test moves the clock itself, one ms at a time.
+type Interval = { run: () => void; every: number; next: number }
+const intervals = new Set<Interval>()
+let now = 0
+let spies: { mockRestore: () => void }[] = []
+
 const tick = async (ms: number) => {
   for (let passed = 0; passed < ms; passed++) {
-    jest.advanceTimersByTime(1)
+    now++
+    for (const interval of intervals)
+      if (now >= interval.next) {
+        interval.next += interval.every
+        interval.run()
+      }
     await new Promise((resolve) => setImmediate(resolve))
   }
 }
 
 describe('local runtime tunnel during a Redis stall', () => {
-  beforeEach(() => jest.useFakeTimers())
-  afterEach(() => jest.useRealTimers())
+  beforeEach(() => {
+    now = Date.now()
+    spies = [
+      spyOn(Date, 'now').mockImplementation(() => now),
+      spyOn(globalThis, 'setInterval').mockImplementation(((run: () => void, every: number) => {
+        const interval = { run, every, next: now + every }
+
+        intervals.add(interval)
+
+        return interval
+      }) as never),
+      spyOn(globalThis, 'clearInterval').mockImplementation(((interval: Interval) => {
+        intervals.delete(interval)
+      }) as never),
+    ]
+  })
+  afterEach(() => {
+    for (const spy of spies) spy.mockRestore()
+    intervals.clear()
+  })
 
   test('keeps pinging the computer and keeps its tunnel open', async () => {
     stalled = false
