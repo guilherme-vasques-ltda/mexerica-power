@@ -1559,5 +1559,9 @@
   "{n} accounts · no Bot allowed": "{n} accounts · no Agent allowed",
   "Maintenance Bot": "Maintenance Agent",
   "Maintenance Bot on": "Maintenance Agent on",
-  "The Maintenance Bot is off. Turn it on to see what takes space.": "The Maintenance Agent is off. Turn it on to see what takes space."
+  "The Maintenance Bot is off. Turn it on to see what takes space.": "The Maintenance Agent is off. Turn it on to see what takes space.",
+  "1 task stops. What is done stays.": "1 job stops. What is done stays.",
+  "{count} tasks stop. What is done stays.": "{count} jobs stop. What is done stays.",
+  "Task stopped.": "Job stopped.",
+  "{count} tasks stopped.": "{count} jobs stopped."
 }

@@ -1,4 +1,5 @@
 import {
+  Ban,
   CircleAlert,
   CircleCheck,
   CircleDashed,
@@ -22,6 +23,7 @@ export const STATUSES = {
   review: { Icon: Eye, tone: 'text-secondary', label: () => t('Ready for review|work') },
   done: { Icon: CircleCheck, tone: 'text-tertiary', label: () => t('Done') },
   unconfirmed: { Icon: CircleDashed, tone: 'text-tertiary', label: () => t('Unconfirmed|work') },
+  stopped: { Icon: Ban, tone: 'text-tertiary', label: () => t('Stopped') },
 }
 
 export const workStatusLabel = (status: WorkStatus) => STATUSES[status].label()

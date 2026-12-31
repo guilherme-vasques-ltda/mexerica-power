@@ -1015,6 +1015,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",
+        "pt-BR": "Na árvore de **Trabalhos auxiliares**, agora você responde, para e tenta de novo sem abrir a conversa. O que aguarda você ou falhou vem primeiro.",
+        "pt-PT": "Na árvore de **Trabalhos auxiliares**, já podes responder, parar e tentar de novo sem abrir a conversa. O que espera por ti ou falhou vem primeiro.",
+        "es": "En el árbol de **Trabajos auxiliares**, ahora puedes responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "es-AR": "En el árbol de **Trabajos auxiliares**, ahora podés responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "fr": "Dans l’arbre des **Travaux auxiliaires**, vous pouvez maintenant répondre, arrêter et réessayer sans ouvrir la conversation. Ce qui vous attend ou a échoué vient en premier.",
+        "it": "Nell’albero dei **Lavori ausiliari** ora puoi rispondere, fermare e riprovare senza aprire la conversazione. Ciò che aspetta te o non è riuscito viene per primo.",
+        "de": "Im Baum der **Hilfsaufträge** kannst du jetzt antworten, stoppen und es erneut versuchen, ohne die Unterhaltung zu öffnen. Was auf dich wartet oder fehlgeschlagen ist, steht zuerst.",
+        "pl": "W drzewie **Zlecenia pomocnicze** możesz teraz odpowiadać, zatrzymywać i próbować ponownie bez otwierania rozmowy. To, co czeka na ciebie lub się nie powiodło, jest na początku.",
+        "ru": "В дереве **Вспомогательные работы** теперь можно ответить, остановить и попробовать ещё раз, не открывая чат. Сначала идёт то, что ждёт вас или завершилось ошибкой.",
+        "uk": "У дереві **Допоміжні доручення** тепер можна відповісти, зупинити й спробувати знову, не відкриваючи розмову. Спершу йде те, що чекає на вас або не вдалося.",
+        "id": "Di pohon **Pekerjaan pendukung**, kini kamu bisa membalas, menghentikan, dan mencoba lagi tanpa membuka percakapan. Yang menunggu kamu atau gagal muncul lebih dulu.",
+        "ja": "**補助ジョブ**のツリーで、会話を開かずに返信、停止、再試行ができるようになりました。あなたを待っているものや失敗したものが先に表示されます。",
+        "ko": "**보조 작업** 트리에서 이제 대화를 열지 않고도 답장하고, 중지하고, 다시 시도할 수 있습니다. 나를 기다리거나 실패한 작업이 먼저 표시됩니다.",
+        "zh-CN": "在**辅助工作**的树中，现在无需打开对话即可回复、停止和重试。等待你处理或失败的工作排在最前面。",
+        "zh-TW": "在**輔助工作**的樹狀結構中，現在不必開啟對話就能回覆、停止和再試一次。等待你處理或失敗的工作排在最前面。",
+        "th": "ในแผนผัง**ภารกิจเสริม** ตอนนี้คุณตอบ หยุด และลองอีกครั้งได้โดยไม่ต้องเปิดการสนทนา สิ่งที่รอคุณหรือล้มเหลวจะอยู่ก่อน",
+        "hi": "**सहायक काम** के ट्री में अब आप बातचीत खोले बिना जवाब दे सकते हैं, रोक सकते हैं और फिर से कोशिश कर सकते हैं। जो आपका इंतज़ार कर रहा है या विफल हुआ है, वह सबसे पहले आता है।",
+        "bn": "**সহায়ক জব** ট্রিতে এখন কথোপকথন না খুলেই উত্তর দিতে, থামাতে ও আবার চেষ্টা করতে পারবেন। যা আপনার অপেক্ষায় আছে বা ব্যর্থ হয়েছে, তা আগে দেখায়।",
+        "ur": "**معاون ٹاسک** کے ٹری میں اب آپ گفتگو کھولے بغیر جواب دے سکتے ہیں، روک سکتے ہیں اور دوبارہ کوشش کر سکتے ہیں۔ جو آپ کا منتظر ہے یا ناکام ہوا، وہ پہلے آتا ہے۔",
+        "gn": "**Tembiapo pytyvõrã** yvyrápe ikatúma reñembohovái, remombyta ha reñeha’ã jey reipe’a’ỹre pe ñemongeta. Nde rehe oha’arõva térã ndosẽporãiva osẽ tenonderã."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "With **Full Access** on, the Agent now asks you before sending something to an e-mail address it only found in a text written by someone else. Approve it once and it does not ask again for the same action.",

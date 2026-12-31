@@ -10,7 +10,8 @@ import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { SubAgentState } from '../../lib/subAgentState.ts'
 
 /** `waiting` asks the viewer and `paused` waits on something else; `done` needs proof. */
-export type WorkStatus = SubAgentState | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed'
+export type WorkStatus =
+  SubAgentState | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed' | 'stopped'
 
 type Conversation = Pick<
   AgentConversation,
@@ -113,6 +114,8 @@ export function workStatusOf(
 
     return ended || cut ? 'unconfirmed' : 'done'
   }
+  // The person stopped it: only its phase says so, since the turn comes back idle.
+  if (runtime?.phase === 'cancelled') return 'stopped'
   if (cut || ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? ''))
     return 'unconfirmed'
 

@@ -2,7 +2,7 @@ import { filterSubAgents } from '../../components/agent/summary/chatSummaryModel
 
 import { workStatusOf } from './workStatus.ts'
 
-import type { WorkStatus } from './workStatus.ts'
+import type { PartStatus } from '../delegation-card/delegation.ts'
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { SubAgentsFilter } from '../../lib/chatSummaryPanel.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
@@ -15,22 +15,70 @@ const URGENCY = ['waiting', 'failed', 'running'] as const
 
 export type Urgent = (typeof URGENCY)[number]
 
-export type WorkNode = {
-  conversation: AgentConversation
-  state: WorkStatus
+/**
+ * Most important first: what asks for the person, what went wrong, what is going on, and what is
+ * over at the end. Siblings follow it, and so does the slice that stands for a branch.
+ */
+export const WORK_ORDER: readonly PartStatus[] = [
+  'waiting',
+  'failed',
+  'blocked',
+  'running',
+  'review',
+  'paused',
+  'queued',
+  'unconfirmed',
+  'stopped',
+  'skipped',
+  'done',
+]
+
+/** What a row draws. A conversation is one; a request, or work kept elsewhere, needs only this. */
+export type WorkSubject = Pick<AgentConversation, 'sessionId' | 'lastActiveAt'> &
+  Partial<
+    Pick<
+      AgentConversation,
+      | 'title'
+      | 'firstMessage'
+      | 'avatar'
+      | 'avatarBackground'
+      | 'agentRuntime'
+      | 'runtimeLabel'
+      | 'workExecution'
+      | 'isOwner'
+    >
+  >
+
+/** Who does the work, when it is not the row's own conversation. */
+export type WorkFace = { id: string; name: string; avatar?: string; avatarBackground?: string }
+
+export type WorkNode<Subject extends WorkSubject = AgentConversation> = {
+  conversation: Subject
+  state: PartStatus
   /** 1 for what the open work started. */
   depth?: number
   parentId?: string
   /** The most important status anywhere under this node. */
   inside?: Urgent
+  /** The statuses at the ends of this branch, or its own when nothing is under it. */
+  ends?: PartStatus[]
+  face?: WorkFace
+  /** The project it belongs to, named only where several are listed together. */
+  project?: string
+  /** What it is doing or why it stopped, in words that came with it. */
+  note?: string
+  /** How many finished siblings this row stands for. */
+  finished?: number
 }
 
-export type WorkRow = WorkNode & {
+export type WorkRow<Subject extends WorkSubject = WorkSubject> = WorkNode<Subject> & {
   depth: number
   hasChildren: boolean
   expanded: boolean
   setSize: number
   position: number
+  /** Listed only for what is under it: it does not match what the person looks for. */
+  onTheWay?: boolean
 }
 
 function childrenByParent(conversations: readonly AgentConversation[]) {
@@ -52,13 +100,38 @@ function childrenByParent(conversations: readonly AgentConversation[]) {
   return children
 }
 
-const mostUrgent = (states: (WorkStatus | undefined)[]) =>
+const mostUrgent = (states: (PartStatus | undefined)[]) =>
   URGENCY.find((state) => states.includes(state))
 
+type Ranked = Pick<WorkNode, 'state' | 'inside'>
+
+const rankOf = ({ state, inside }: Ranked) =>
+  Math.min(WORK_ORDER.indexOf(state), inside ? WORK_ORDER.indexOf(inside) : WORK_ORDER.length)
+
+/** Siblings by what matters most in each branch; equals keep the order they came in. */
+export const byImportance = (a: Ranked, b: Ranked) => rankOf(a) - rankOf(b)
+
+/** A node over what is under it: what its branch holds, and the slices that show it. */
+export function withBranch<Node extends WorkNode<WorkSubject>>(node: Node, below: Node[]): Node {
+  const direct = below.filter(({ parentId }) => parentId === node.conversation.sessionId)
+  const ends = direct.flatMap(({ ends: under, state }) => under ?? [state])
+  // Work that asks or failed counts by itself, and so does what still runs after all it handed on.
+  const own =
+    ends.length === 0 ||
+    node.state === 'waiting' ||
+    node.state === 'failed' ||
+    (node.state === 'running' && !ends.includes('running'))
+
+  return {
+    ...node,
+    inside: mostUrgent(below.flatMap((kid) => [kid.state, kid.inside])),
+    ends: own ? [node.state, ...ends] : ends,
+  }
+}
+
 /**
- * Everything under `rootId`, each once, parents before children. A branch waiting for the
- * viewer comes first, then activity order with finished ones last. A conversation whose chain
- * to the root is not listed is absent.
+ * Everything under `rootId`, each once, parents before children. Siblings come by importance, then
+ * by activity. A conversation whose chain to the root is not listed is absent.
  */
 export function buildWorkTree(
   rootId: string,
@@ -81,15 +154,14 @@ export function buildWorkTree(
 
     for (const { conversation } of siblings) visited.add(conversation.sessionId)
 
-    return filterSubAgents(siblings, 'all')
+    return siblings
       .map((sibling) => {
-        const { conversation } = sibling as (typeof siblings)[number]
-        const below = depth < MAX_TREE_DEPTH ? visit(conversation.sessionId, depth + 1) : []
-        const inside = mostUrgent(below.flatMap((kid) => [kid.state, kid.inside]))
+        const { sessionId } = sibling.conversation
+        const below = depth < MAX_TREE_DEPTH ? visit(sessionId, depth + 1) : []
 
-        return { node: { ...sibling, inside } as WorkNode, below }
+        return { node: withBranch<WorkNode>(sibling, below), below }
       })
-      .sort((a, b) => Number(asksViewer(b.node)) - Number(asksViewer(a.node)))
+      .sort((a, b) => byImportance(a.node, b.node))
       .flatMap(({ node, below }) => [node, ...below])
   }
 
@@ -97,21 +169,32 @@ export function buildWorkTree(
 }
 
 /** It is, or holds, something waiting for the viewer. */
-export const asksViewer = ({ state, inside }: Pick<WorkNode, 'state' | 'inside'>) =>
-  state === 'waiting' || inside === 'waiting'
+export const asksViewer = ({ state, inside }: Ranked) => state === 'waiting' || inside === 'waiting'
 
 /** The rows to draw: what the filter matches with the branches above it, minus folded ones. */
 export function visibleRows(
   nodes: readonly WorkNode[],
   filter: SubAgentsFilter,
   collapsed: ReadonlySet<string>,
-): WorkRow[] {
+): WorkRow<AgentConversation>[] {
+  const matching = new Set(
+    filterSubAgents(nodes, filter).map(({ conversation }) => conversation.sessionId),
+  )
+
+  return rowsOf(nodes, ({ conversation }) => matching.has(conversation.sessionId), collapsed)
+}
+
+export function rowsOf<Subject extends WorkSubject>(
+  nodes: readonly WorkNode<Subject>[],
+  matches: (node: WorkNode<Subject>) => boolean,
+  collapsed: ReadonlySet<string>,
+): WorkRow<Subject>[] {
   const byId = new Map(nodes.map((node) => [node.conversation.sessionId, node]))
   const included = new Set<string>()
   const parents = new Set<string>()
 
-  for (const match of filterSubAgents([...nodes], filter)) {
-    let node: WorkNode | undefined = match as WorkNode
+  for (const match of nodes.filter(matches)) {
+    let node: WorkNode<Subject> | undefined = match
 
     while (node && !included.has(node.conversation.sessionId)) {
       included.add(node.conversation.sessionId)
@@ -122,7 +205,7 @@ export function visibleRows(
 
   const sizes = new Map<string | undefined, number>()
   const hidden = new Set<string>()
-  const rows: WorkRow[] = []
+  const rows: WorkRow<Subject>[] = []
 
   for (const node of nodes) {
     const { sessionId } = node.conversation
@@ -144,6 +227,7 @@ export function visibleRows(
       expanded: hasChildren && !collapsed.has(sessionId),
       setSize: 0,
       position,
+      ...(!matches(node) && { onTheWay: true }),
     })
   }
 
