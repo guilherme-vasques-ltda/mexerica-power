@@ -1352,6 +1352,34 @@ function registerChromeTests(restartOnly: boolean) {
     }, 20_000)
   }
 
+  test('a late or unknown cancel keeps the tab of a conversation at work', async () => {
+    await setAccess(true)
+    await fresh()
+    const finished = `port.postMessage({type:'cancel-call',callId:'finished'})`
+
+    await inExtension(`
+      return new Promise(resolve => {
+        port.onMessage.addListener(m => {if (m.type === 'call-result' && m.callId === 'finished') resolve()});
+        port.postMessage({type:'execute-call',call:{callId:'finished',sessionId:'fixture',
+          agentName:'Bot',op:'devtools',params:{tabId:${back}}}});
+      });`)
+    expect(await attachedTabs()).toContain(back)
+    // Its cancel arrives after its answer.
+    await inExtension(finished)
+    await Bun.sleep(300)
+    expect(await attachedTabs()).toContain(back)
+
+    const running = batch([
+      ['Slow', {}],
+      [null, { kind: 'wait', ms: 1500 }],
+      ['Save', {}],
+    ])
+
+    await underway()
+    await inExtension(`port.postMessage({type:'cancel-call',callId:'never-received'})`)
+    expect(await running).toMatchObject({ status: 'done' })
+  }, 20_000)
+
   test('stopping a running batch keeps a shared debugger for the other conversation', async () => {
     await setAccess(true)
     const shared = await inExtension<number>(
@@ -1927,12 +1955,26 @@ function registerChromeTests(restartOnly: boolean) {
   })
 
   function registerRestartCases() {
-    for (const finish of ['stop-session', 'stop-all', 'revoke', 'switch', 'close-panel'] as const) {
+    const ends = [
+      'stop-session',
+      'stop-all',
+      'revoke',
+      'switch',
+      'close-panel',
+      'cancel-call',
+    ] as const
+
+    for (const finish of ends) {
       test(`${finish} after a worker restart releases only the intended debugger sessions`, async () => {
         const borrowedUrl = `${server.url}?borrowed=${finish}`
         const [borrowed, other] = await inExtension<[number, number]>(`
         await chrome.storage.local.set({'mexerica.settings':{browserAccess:true,language:'en'}});
-        const tab = async url => (await chrome.tabs.create({url, active:false})).id;
+        const tab = async url => {
+          const {id} = await chrome.tabs.create({url, active:false});
+          // A tab still loading has no address yet, and a call for it is refused.
+          while ((await chrome.tabs.get(id)).status !== 'complete') await new Promise(r => setTimeout(r, 20));
+          return id;
+        };
         return [await tab(${JSON.stringify(borrowedUrl)}), await tab(${JSON.stringify(`${server.url}?other=${finish}`)})];`)
         const extension = await inExtension<string>('return chrome.runtime.id')
         const targets = async () =>
@@ -2002,6 +2044,11 @@ function registerChromeTests(restartOnly: boolean) {
             )
           } else if (finish === 'close-panel') {
             await inExtension('cleanupPanel.disconnect()')
+          } else if (finish === 'cancel-call') {
+            // Stop on the Desktop only names the call, which the new worker never received.
+            await inExtension(
+              "cleanupPanel.postMessage({type:'cancel-call',callId:'from-before-the-restart'})",
+            )
           } else {
             await inExtension(`cleanupPanel.postMessage({type:${JSON.stringify(finish)}})`)
           }
