@@ -37,6 +37,7 @@ import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
 import { botInterviewChannels } from './bot-interview'
+import { savedAnswerChannels } from './saved-answers'
 import { teamNoticeChannels } from './team-notice'
 import { instructionReviewChannels } from './instruction-review'
 import { instructionVersionsChannels } from './instruction-versions'
@@ -119,6 +120,7 @@ export const mexericaAppChannels = {
   ...teamNoticeChannels,
   ...instructionReviewChannels,
   ...botInterviewChannels,
+  ...savedAnswerChannels,
   ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,

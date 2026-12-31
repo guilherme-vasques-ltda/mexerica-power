@@ -6,6 +6,7 @@ import { isImageCardPart } from '../../../mexerica/images/contract.ts'
 import { isDeliverableCardPart } from '../../../mexerica/projects-area/deliverables/deliverableToolResult.ts'
 import { isSpaceCardPart } from '../../../mexerica/specialists/space-card.ts'
 import { isResearchCardPart } from '../../../mexerica/research/sources.ts'
+import { isUsedSavedAnswerPart } from '../../../mexerica/saved-answers/used.ts'
 import { isPlanProposalToolName } from '../planReference.ts'
 
 import { parseChoiceRequest } from './choiceRequest.ts'
@@ -72,6 +73,7 @@ export function isPlainToolPart(part: Part): part is ToolPart {
   if (isSupportReportCardPart(part) || isResearchCardPart(part)) return false
   if (isImageCardPart(part) || isSpaceCardPart(part) || isDeliverableCardPart(part)) return false
   if (todoToolRefs(part).length > 0 || isActedPart(part)) return false
+  if (isUsedSavedAnswerPart(part)) return false
 
   return !BOOKKEEPING_TOOL_NAMES.has(part.toolName)
 }
@@ -169,6 +171,7 @@ export function isLiftedCardPart(part: Part): part is ToolPart {
     isDeliverableCardPart(part) ||
     todoToolRefs(part).length > 0 ||
     isActedPart(part) ||
+    isUsedSavedAnswerPart(part) ||
     isPlanProposalToolName(part.toolName)
   )
 }

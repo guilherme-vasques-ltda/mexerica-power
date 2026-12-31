@@ -3015,6 +3015,32 @@
         "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
         "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, you can answer an Agent’s preference question once: tick **Use this answer next time** and choose where it applies. See and change them in **Memories and instructions**. These screens are on Desktop only for now.",
+        "pt-BR": "No Desktop, dá para responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta nas próximas vezes** e escolha onde vale. Veja e mude em **Memórias e instruções**. Por enquanto, essas telas são só do Desktop.",
+        "pt-PT": "No Desktop, pode responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta das próximas vezes** e escolha onde se aplica. Veja e altere em **Memórias e instruções**. Para já, estes ecrãs existem só no Desktop.",
+        "es": "En Desktop puedes responder una sola vez a una pregunta de preferencia de un Agente: marca **Usar esta respuesta las próximas veces** y elige dónde se aplica. Velas y cámbialas en **Memorias e instrucciones**. Por ahora estas pantallas solo están en Desktop.",
+        "es-AR": "En Desktop podés responder una sola vez a una pregunta de preferencia de un Agente: marcá **Usar esta respuesta las próximas veces** y elegí dónde se aplica. Miralas y cambialas en **Memorias e instrucciones**. Por ahora estas pantallas solo están en Desktop.",
+        "fr": "Sur Desktop, vous pouvez répondre une seule fois à une question de préférence d’un Agent : cochez **Utiliser cette réponse les prochaines fois** et choisissez où elle s’applique. Consultez-les et modifiez-les dans **Mémoires et instructions**. Pour l’instant, ces écrans n’existent que sur Desktop.",
+        "it": "Su Desktop puoi rispondere una sola volta a una domanda di preferenza di un Agente: seleziona **Usa questa risposta le prossime volte** e scegli dove vale. Guardale e modificale in **Memorie e istruzioni**. Per ora queste schermate sono solo su Desktop.",
+        "de": "Auf dem Desktop können Sie eine Vorliebenfrage eines Agenten einmal beantworten: Aktivieren Sie **Diese Antwort künftig verwenden** und wählen Sie, wo sie gilt. Ansehen und ändern können Sie sie unter **Erinnerungen und Anweisungen**. Diese Ansichten gibt es vorerst nur auf dem Desktop.",
+        "pl": "Na komputerze możesz raz odpowiedzieć na pytanie Agenta o preferencje: zaznacz **Używaj tej odpowiedzi następnym razem** i wybierz, gdzie obowiązuje. Przeglądaj i zmieniaj je w **Pamięć i instrukcje**. Na razie te ekrany są tylko w wersji na komputer.",
+        "ru": "В приложении для компьютера на вопрос Агента о предпочтениях можно ответить один раз: отметьте **Использовать этот ответ в следующий раз** и выберите, где он действует. Смотрите и меняйте ответы в разделе **Память и инструкции**. Пока эти экраны есть только на компьютере.",
+        "uk": "У застосунку для комп’ютера на запитання Агента про вподобання можна відповісти один раз: позначте **Використовувати цю відповідь наступного разу** й виберіть, де вона діє. Переглядайте та змінюйте їх у розділі **Пам’ять та інструкції**. Поки що ці екрани є лише на комп’ютері.",
+        "id": "Di Desktop, Anda bisa menjawab pertanyaan preferensi Agen sekali saja: centang **Pakai jawaban ini lain kali** dan pilih di mana berlaku. Lihat dan ubah di **Memori dan instruksi**. Untuk saat ini layar ini hanya ada di Desktop.",
+        "ja": "デスクトップでは、エージェントの好みに関する質問に一度答えるだけで済みます。**次回以降もこの回答を使う**にチェックを入れ、適用先を選んでください。**メモリと指示**で確認・変更できます。これらの画面は現在デスクトップ版のみです。",
+        "ko": "데스크톱에서는 에이전트의 선호 질문에 한 번만 답할 수 있습니다. **다음에도 이 답변 사용**을 선택하고 적용 위치를 고르세요. **메모리 및 지침**에서 확인하고 바꿀 수 있습니다. 이 화면은 현재 데스크톱에만 있습니다.",
+        "zh-CN": "在桌面版中，智能体的偏好问题只需回答一次：勾选**以后使用此回答**并选择适用范围。可在**记忆和指令**中查看和修改。这些界面目前仅限桌面版。",
+        "zh-TW": "在桌面版中，智慧體的偏好問題只需回答一次：勾選**之後使用此回答**並選擇適用範圍。可在**記憶與指令**中查看和修改。這些畫面目前僅限桌面版。",
+        "th": "บนเดสก์ท็อป คุณตอบคำถามเรื่องความชอบของเอเจนต์เพียงครั้งเดียวได้ โดยเลือก **ใช้คำตอบนี้ในครั้งต่อไป** แล้วเลือกว่าจะใช้ที่ใด ดูและแก้ไขได้ใน **ความทรงจำและคำสั่ง** ขณะนี้หน้าจอเหล่านี้มีเฉพาะบนเดสก์ท็อป",
+        "hi": "डेस्कटॉप पर आप एजेंट के पसंद वाले सवाल का जवाब एक बार दे सकते हैं: **अगली बार भी यही जवाब इस्तेमाल करें** चुनें और तय करें कि वह कहाँ लागू हो। उन्हें **यादें और निर्देश** में देखें और बदलें। अभी ये स्क्रीन सिर्फ़ डेस्कटॉप पर हैं।",
+        "bn": "ডেস্কটপে এজেন্টের পছন্দ-সংক্রান্ত প্রশ্নের উত্তর একবার দিলেই চলে: **পরের বার এই উত্তর ব্যবহার করুন** টিক দিন এবং কোথায় প্রযোজ্য তা বেছে নিন। **স্মৃতি ও নির্দেশনা**-তে দেখুন ও বদলান। আপাতত এই স্ক্রিনগুলো শুধু ডেস্কটপে আছে।",
+        "ur": "ڈیسک ٹاپ پر آپ ایجنٹ کے ترجیح والے سوال کا جواب ایک بار دے سکتے ہیں: **آئندہ یہی جواب استعمال کریں** پر نشان لگائیں اور چنیں کہ وہ کہاں لاگو ہو۔ انہیں **یادداشتیں اور ہدایات** میں دیکھیں اور بدلیں۔ فی الحال یہ اسکرینیں صرف ڈیسک ٹاپ پر ہیں۔",
+        "gn": "Desktop-pe, ikatu rembohovái peteĩ jey Agente porandu reiporaveha rehegua: emarca **Eiporu ko mbohovái ambue jey** ha eiporavo moõpa oiko. Ehecha ha emoambue **Mandu’a ha tembiapoukapy**-pe. Ko’ág̃a rupi ko’ã pantalla oĩ Desktop-pe añoite."
+      }
     }
   ]
 }

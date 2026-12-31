@@ -26,6 +26,12 @@ On Desktop, open either instruction list to switch directly between personal and
 
 In **Personal → Memories** and **Team → Memories**, switch from **Active** to **Removed** to find removed memories in that scope. Older clients may still show separate settings entries.
 
+### Saved answers (Desktop)
+
+The saved-answer screens are on Desktop only for now, and appear when the server offers the feature. After answering an Agent's preference question, tick **Use this answer next time** and choose where it applies: this Agent, this project or the team. For a project or the team, the app first shows the exact text to be kept and who will see it. It is not used for approvals, payments, sending, access or passwords.
+
+When an Agent uses one, the chat says **I used a saved answer**, with **Ask me this time** (sends a normal message) and **Change answer**. **Memories and instructions → Saved answers** lists them to search, change or delete. With more than one answer, the Agent's wins, then the project's, then the team's. While memory is paused they are not used, and you can still delete them.
+
 ### When an answer depends on context
 
 - Use the last relevant message to understand a follow-up. A preference about one audience or document does not establish what you want for every other one. If the requested detail is missing, the Agent should say what it could not verify.
