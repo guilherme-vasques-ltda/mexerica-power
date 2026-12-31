@@ -131,7 +131,11 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
 
   if (phone) await page.locator('.web-back').click()
   await page.locator('[data-mexerica-top-bar]').getByText('Padaria Boa Fornada').click()
+
+  const reloaded = page.waitForEvent('load')
+
   await page.getByRole('menuitem', { name: 'Sair' }).click()
+  await reloaded
   await page.locator('input[type=email]').waitFor()
   await photo('5-signed-out')
   assert.deepEqual(await context.cookies(), [], 'signing out leaves no cookie')
