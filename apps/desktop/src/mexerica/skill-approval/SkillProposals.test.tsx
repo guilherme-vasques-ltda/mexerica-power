@@ -16,7 +16,9 @@ const browser: Record<string, unknown> = {
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
 for (const [key, value] of Object.entries(browser))
-  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+  Object.defineProperty(globalThis, 'Event', { configurable: true, value: dom.Event })
+Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+Object.defineProperty(globalThis, 'Event', { configurable: true, value: dom.Event })
 
 const opened: string[] = []
 
@@ -100,7 +102,7 @@ test('compares the sentences, hides them when the version changes, and opens the
 
   await click('Review in Skills')
   assert.deepEqual(opened, ['workspace.skills'])
-  assert.equal(askedSkillApproval(), 'late-orders')
+  assert.deepEqual(askedSkillApproval(), { name: 'late-orders', revision: 'b' })
 
   waiting = []
   await show('4')

@@ -13,6 +13,8 @@ import { SkillFileList } from '../../views/skills/SkillFilesReview'
 
 import { addedBy } from './addedBy'
 
+import type { AskedSkill } from './asked'
+
 import type { SkillApprovalQueue, SkillFileChange } from './contract'
 import type { TeamMember } from '../../types'
 
@@ -28,8 +30,8 @@ export function WaitingSkills({
   teamId: string
   queue: SkillApprovalQueue
   members: TeamMember[]
-  /** The skill to show first, as asked from a conversation. */
-  initial?: string
+  /** The skill and version to show first, as asked from a conversation. */
+  initial?: AskedSkill
   onView: (name: string) => void
   /** A decision failed, perhaps because the skill changed: read the queue again. */
   onFailed: () => void
@@ -39,7 +41,7 @@ export function WaitingSkills({
   const [declining, setDeclining] = useState(false)
   const [busy, setBusy] = useState(false)
   const total = queue.pending.length
-  const first = queue.pending.findIndex((entry) => entry.name === initial)
+  const first = queue.pending.findIndex((entry) => entry.name === initial?.name)
   const at = Math.min(index ?? Math.max(first, 0), Math.max(total - 1, 0))
   const skill = queue.pending[at]
 
@@ -112,6 +114,11 @@ export function WaitingSkills({
         )}
       </div>
       <p className="mt-0.5 text-[12px] text-tertiary">{addedBy(skill, members)}</p>
+      {initial?.name === skill.name && initial.revision !== skill.revision && (
+        <p role="status" className="mt-1 text-[12px] text-status-warning">
+          {t('This changed since you opened it. Check it again.')}
+        </p>
+      )}
       <div className="mt-3 max-h-56 overflow-auto scrollbar-thin">
         {skill.kind === 'edit' && skill.changes.length > 0 ? (
           <ChangedFiles name={skill.name} changes={skill.changes} />

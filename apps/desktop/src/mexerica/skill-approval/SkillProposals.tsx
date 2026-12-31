@@ -177,7 +177,7 @@ function Proposal({
                 type="button"
                 size="sm"
                 onClick={() => {
-                  askSkillApproval(proposal.name)
+                  askSkillApproval({ name: proposal.name, revision: proposal.revision })
                   requestSettingsSection('workspace.skills')
                 }}
               >

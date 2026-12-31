@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 
 import { CountBadge } from '../../components/ui/count-badge'
 import { t } from '../../i18n'
-import { askedSkillApproval } from './asked'
+import { askedSkillApproval, SKILL_APPROVAL_ASKED } from './asked'
 import { skillApprovalQueueKey as queueKey } from './query-keys'
 import { SkillApprovalPage } from './SkillApprovalPage'
 
@@ -45,7 +45,7 @@ export function useSkillApproval(
   },
 ): { button: ReactNode; page: ReactElement | null; columns: (columns: Columns) => Columns } {
   const offered = useQuery(capabilityQuery(teamId)).data ?? null
-  const [asked] = useState(() => (showButton ? askedSkillApproval() : undefined))
+  const [asked, setAsked] = useState(() => (showButton ? askedSkillApproval() : undefined))
   const [open, setOpenState] = useState(asked !== undefined)
   const queue = useQuery({
     queryKey: queueKey(teamId),
@@ -66,6 +66,19 @@ export function useSkillApproval(
     // Once, when the queue asked for from a conversation first shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openedByRequest])
+
+  useEffect(() => {
+    if (!showButton) return
+    const show = () => {
+      setAsked(askedSkillApproval())
+      setOpenState(true)
+      openChange?.(true)
+    }
+
+    window.addEventListener(SKILL_APPROVAL_ASKED, show)
+
+    return () => window.removeEventListener(SKILL_APPROVAL_ASKED, show)
+  }, [showButton, openChange])
 
   if (offered === null) return { button: null, page: null, columns: (columns) => columns }
   const waiting = queue.data?.pending.length ?? 0

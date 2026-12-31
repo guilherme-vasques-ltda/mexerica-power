@@ -18,14 +18,25 @@ async function readSkillApprovalCapabilities(teamId: string): Promise<SkillPolic
   }
 }
 
-/** What an Agent proposed in this conversation; none from an old server or on any failure. */
+/**
+ * What an Agent proposed in this conversation: none from an old server or without access. Any
+ * other failure is an error, so a card already shown stays.
+ */
 async function readSkillProposals(teamId: string, sessionId: string) {
-  try {
-    const query = `?sessionId=${encodeURIComponent(sessionId)}`
+  const query = `?sessionId=${encodeURIComponent(sessionId)}`
+  let refused = false
 
-    return parseSkillProposals(await call('GET', `${base(teamId)}/proposals${query}`))
-  } catch {
-    return []
+  try {
+    return parseSkillProposals(
+      await call('GET', `${base(teamId)}/proposals${query}`, undefined, {
+        onHttpError: (status) => {
+          refused = status === 403 || status === 404
+        },
+      }),
+    )
+  } catch (error) {
+    if (refused) return []
+    throw error
   }
 }
 

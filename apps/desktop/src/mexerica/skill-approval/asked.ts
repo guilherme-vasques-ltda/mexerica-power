@@ -1,19 +1,24 @@
 // "Review in Skills" from a conversation: the Skills page opens on the approval queue, at the
-// skill asked for, once.
-let asked: string | undefined
+// skill and version compared there, once. An event reaches a page that is already open.
+export type AskedSkill = { name: string; revision: string }
 
-export function askSkillApproval(name: string) {
-  asked = name
+export const SKILL_APPROVAL_ASKED = 'mexerica:skill-approval-asked'
+
+let asked: AskedSkill | undefined
+
+export function askSkillApproval(skill: AskedSkill) {
+  asked = skill
+  window.dispatchEvent(new Event(SKILL_APPROVAL_ASKED))
 }
 
-export function askedSkillApproval(): string | undefined {
-  const name = asked
+export function askedSkillApproval(): AskedSkill | undefined {
+  const skill = asked
 
   // React may run the first render twice; both must read the same answer.
-  if (name !== undefined)
+  if (skill !== undefined)
     queueMicrotask(() => {
-      if (asked === name) asked = undefined
+      if (asked === skill) asked = undefined
     })
 
-  return name
+  return skill
 }
