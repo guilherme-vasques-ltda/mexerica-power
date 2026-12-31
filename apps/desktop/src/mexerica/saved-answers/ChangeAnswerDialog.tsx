@@ -8,7 +8,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
-import { MODAL_FOOTER_CLASS } from '../dialog/ModalLayout'
+import { ModalFooter } from '../dialog/ModalLayout'
 import { useServerProject } from '../projects/queries'
 
 import { neverForLine, placeChoice, whyNot } from './places'
@@ -123,14 +123,14 @@ export function ChangeAnswerDialog({
       title={t('Change answer')}
       description={<span dir="auto">{row.question}</span>}
       footer={
-        <div className={MODAL_FOOTER_CLASS}>
+        <ModalFooter>
           <Button size="sm" variant="ghost" disabled={write.isPending} onClick={onClose}>
             {t('Cancel')}
           </Button>
           <Button size="sm" disabled={!ready || write.isPending} onClick={save}>
             {write.isPending ? t('Saving…') : t('Save answer')}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
       <div className="space-y-3 px-5 py-2 text-[13px] text-main">
