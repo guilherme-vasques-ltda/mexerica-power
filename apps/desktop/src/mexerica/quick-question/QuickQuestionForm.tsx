@@ -23,10 +23,12 @@ export function QuickQuestionForm({
   teamId,
   userId,
   offer,
+  pane,
   onOpenSettings,
 }: {
   teamId: string
   userId: string
+  pane?: string
   offer: QuickQuestionOffer
   onOpenSettings: (section: string) => void
 }) {
@@ -53,13 +55,15 @@ export function QuickQuestionForm({
   useEscapeCancels(form, pending ? cancel : undefined)
 
   const ask = (withSearch: boolean) => {
-    void askQuickQuestion(scope, {
+    const request = {
       teamId,
       runtimeId: choice.runtimeId,
       ...(choice.model ? { model: choice.model } : {}),
       locale,
       search: withSearch,
-    })
+    }
+
+    void askQuickQuestion(scope, request, pane)
   }
 
   return (

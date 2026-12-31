@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import { onOpenQuickQuestion } from './open.ts'
 import { QuickQuestionDialog } from './QuickQuestionDialog'
@@ -16,6 +16,7 @@ export function QuickQuestionHost({
 }) {
   const scope = quickQuestionScope(teamId, userId)
   const [openFor, setOpenFor] = useState<string>()
+  const pane = useId()
 
   useEffect(() => {
     if (!active) return
@@ -24,13 +25,13 @@ export function QuickQuestionHost({
       if (team === teamId) setOpenFor(scope)
     })
   }, [active, teamId, scope])
-  // Leaving the team stops its question: no answer is paid for out of sight.
+  // Leaving the team stops the question this pane asked: no answer is paid for out of sight.
   useEffect(
     () => () => {
-      cancelQuickQuestion(scope)
+      cancelQuickQuestion(scope, pane)
       setOpenFor(undefined)
     },
-    [scope],
+    [scope, pane],
   )
 
   if (!teamId || openFor !== scope) return null
@@ -40,6 +41,7 @@ export function QuickQuestionHost({
       key={scope}
       teamId={teamId}
       userId={userId}
+      pane={pane}
       onClose={() => setOpenFor(undefined)}
     />
   )

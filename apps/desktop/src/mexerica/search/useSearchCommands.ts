@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 
 import { matchPaletteCommands } from '../../components/session-search/paletteCommands'
-import { launcherMatchRank } from '../../lib/launcherMatch.ts'
 import { QUICK_QUESTION_COMMAND } from '../quick-question/command.ts'
 
 import { ASK_BERGA_COMMAND } from './askBergaCommand'
@@ -16,10 +15,8 @@ export const useSearchCommands = (
 ) =>
   useMemo(() => {
     if (!shown) return []
-    const matches = matchPaletteCommands(query, otherTeams)
-
-    if (quickQuestion && launcherMatchRank(QUICK_QUESTION_COMMAND.label, query) !== null)
-      if (query.trim()) matches.unshift(QUICK_QUESTION_COMMAND)
+    const offered = quickQuestion ? [QUICK_QUESTION_COMMAND] : []
+    const matches = matchPaletteCommands(query, otherTeams, offered)
 
     return asksBerga ? [ASK_BERGA_COMMAND, ...matches] : matches
   }, [shown, asksBerga, query, otherTeams, quickQuestion])

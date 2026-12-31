@@ -209,6 +209,24 @@ test('the search lists the entry only when offered and typed for', async () => {
   expect(found.map((labels) => labels.includes('Quick question'))).toEqual([true, false, false])
 })
 
+test('the entry is ranked by relevance like every other command', async () => {
+  const firsts: (string | undefined)[] = []
+  const Probe = ({ query, offered }: { query: string; offered: boolean }) => {
+    firsts.push(useSearchCommands(true, false, query, [], offered)[0]?.label)
+
+    return null
+  }
+  const host = dom.document.createElement('div')
+
+  root = createRoot(host as unknown as Element)
+  for (const query of ['t', 'k', 'on', 'c'])
+    for (const offered of [false, true])
+      await act(async () => root?.render(<Probe query={query} offered={offered} />))
+  expect(firsts.filter((_, at) => at % 2 === 1)).toEqual(firsts.filter((_, at) => at % 2 === 0))
+  await act(async () => root?.render(<Probe query="quick" offered />))
+  expect(firsts.at(-1)).toBe('Quick question')
+})
+
 test('the menu entry opens the dialog with search off and the field focused', async () => {
   await show(next(), false)
   await press('Quick question')

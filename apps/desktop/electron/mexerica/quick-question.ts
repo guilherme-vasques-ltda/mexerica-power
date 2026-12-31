@@ -7,7 +7,9 @@ const PATH = '/mexerica-quick-question'
 /** A search, two page reads and the AI: longer than the server gives all of them. */
 const ASK_TIMEOUT_MS = 180_000
 
-const requests = new Map<number, { id: string; controller: AbortController }>()
+/** One entry per window and question: panes of one window ask side by side. */
+const requests = new Map<string, AbortController>()
+const keyOf = (event: IpcMainInvokeEvent, id: string) => `${String(event.sender.id)}:${id}`
 
 export const quickQuestionChannels = {
   'mexerica:quickQuestionOffer': async (_event: unknown, teamId: string) => {
@@ -19,13 +21,10 @@ export const quickQuestionChannels = {
     }
   },
   'mexerica:askQuickQuestion': async (event: IpcMainInvokeEvent, request: QuickQuestionRequest) => {
-    const owner = event.sender.id
-
-    requests.get(owner)?.controller.abort()
+    const key = keyOf(event, request.id)
     const controller = new AbortController()
-    const current = { id: request.id, controller }
 
-    requests.set(owner, current)
+    requests.set(key, controller)
     const destroyed = () => controller.abort()
 
     event.sender.once('destroyed', destroyed)
@@ -40,12 +39,10 @@ export const quickQuestionChannels = {
       )
     } finally {
       event.sender.removeListener('destroyed', destroyed)
-      if (requests.get(owner) === current) requests.delete(owner)
+      if (requests.get(key) === controller) requests.delete(key)
     }
   },
   'mexerica:cancelQuickQuestion': (event: IpcMainInvokeEvent, id: string) => {
-    const current = requests.get(event.sender.id)
-
-    if (current?.id === id) current.controller.abort()
+    requests.get(keyOf(event, id))?.abort()
   },
 }

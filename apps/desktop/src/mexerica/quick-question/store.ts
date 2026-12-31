@@ -17,7 +17,7 @@ export type QuickQuestionState = {
   draft: string
   search: boolean
   turn?: { question: string; answer: QuickQuestionAnswer }
-  pending?: { id: string; question: string; search: boolean }
+  pending?: { id: string; question: string; search: boolean; pane?: string }
   failure?: { code?: string; search: boolean }
 }
 
@@ -47,10 +47,11 @@ function subscribe(listener: () => void) {
 export const useQuickQuestionState = (scope: string) =>
   useSyncExternalStore(subscribe, () => read(scope))
 
-export function cancelQuickQuestion(scope: string): void {
-  const id = read(scope).pending?.id
+/** With a `pane`, only the question that pane asked is stopped. */
+export function cancelQuickQuestion(scope: string, pane?: string): void {
+  const { id, pane: asker } = read(scope).pending ?? {}
 
-  if (!id) return
+  if (!id || (pane && asker !== pane)) return
   updateQuickQuestion(scope, { pending: undefined })
   void window.api.mexericaCancelQuickQuestion(id).catch(() => undefined)
 }
@@ -79,6 +80,7 @@ function report(error: unknown) {
 export async function askQuickQuestion(
   scope: string,
   request: Omit<QuickQuestionRequest, 'id' | 'previous' | 'question'>,
+  pane?: string,
 ): Promise<void> {
   const { draft, turn, pending } = read(scope)
   const question = draft.trim()
@@ -89,7 +91,7 @@ export async function askQuickQuestion(
   /** A cancelled or replaced question's answer is dropped. */
   const current = () => read(scope).pending?.id === id && !accountLeft()
 
-  updateQuickQuestion(scope, { pending: { id, question, search }, failure: undefined })
+  updateQuickQuestion(scope, { pending: { id, question, search, pane }, failure: undefined })
   try {
     const result = await window.api.mexericaAskQuickQuestion({
       ...request,

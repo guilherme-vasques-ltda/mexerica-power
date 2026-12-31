@@ -6,9 +6,9 @@ import { requestSettingsSection } from '../settings-link/openSettings'
 import { QuickQuestionForm } from './QuickQuestionForm'
 import { useQuickQuestionOffer } from './useQuickQuestionOffer.ts'
 
-type Props = { teamId: string; userId: string; onClose: () => void }
+type Props = { teamId: string; userId: string; pane?: string; onClose: () => void }
 
-export function QuickQuestionDialog({ teamId, userId, onClose }: Props) {
+export function QuickQuestionDialog({ teamId, userId, pane, onClose }: Props) {
   const offer = useQuickQuestionOffer(teamId, userId, 'always')
   const data = offer.data
   const openSettings = (section: string) => {
@@ -48,6 +48,7 @@ export function QuickQuestionDialog({ teamId, userId, onClose }: Props) {
             teamId={teamId}
             userId={userId}
             offer={data}
+            pane={pane}
             onOpenSettings={openSettings}
           />
         )}

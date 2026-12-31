@@ -77,7 +77,7 @@ test('a question carries what the person asked and can be cancelled by its id', 
   assert.equal(sender.listenerCount('destroyed'), 0)
 })
 
-test('closing the window or asking again stops the question on the way', async () => {
+test('another pane asks beside it, and closing the window stops them all', async () => {
   held = true
   const { event, sender } = windowOf(2)
   const first = assert.rejects(quickQuestionChannels['mexerica:askQuickQuestion'](event, request))
@@ -85,9 +85,30 @@ test('closing the window or asking again stops the question on the way', async (
     quickQuestionChannels['mexerica:askQuickQuestion'](event, { ...request, id: 'two' }),
   )
 
-  assert.equal(signalOf(0).aborted, true)
+  assert.equal(signalOf(0).aborted, false)
   assert.equal(signalOf(1).aborted, false)
   sender.emit('destroyed')
   await Promise.all([first, second])
+  assert.equal(signalOf(0).aborted, true)
   assert.equal(signalOf(1).aborted, true)
+})
+
+test('a window cancels only its own question, one at a time', async () => {
+  held = true
+  const one = windowOf(3)
+  const other = windowOf(4)
+  const ask = (from: typeof one, id: string) =>
+    assert.rejects(
+      quickQuestionChannels['mexerica:askQuickQuestion'](from.event, { ...request, id }),
+    )
+  const asked = [ask(one, 'a'), ask(one, 'b'), ask(other, 'a')]
+
+  quickQuestionChannels['mexerica:cancelQuickQuestion'](one.event, 'a')
+  assert.deepEqual(
+    [0, 1, 2].map((at) => signalOf(at).aborted),
+    [true, false, false],
+  )
+  one.sender.emit('destroyed')
+  other.sender.emit('destroyed')
+  await Promise.all(asked)
 })
