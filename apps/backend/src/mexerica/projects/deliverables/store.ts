@@ -4,6 +4,7 @@ import { bindQuoteVersion, reserveQuoteVersion } from '@/mexerica/item-jobs/quot
 import type { QuoteWriter } from '@/mexerica/item-jobs/quote-origin'
 
 import { removeDeliverableComments, removeProjectComments } from './comments/store'
+import { removeDeliverableCorrections, removeProjectCorrections } from './corrections/store'
 import {
   getVersion,
   listVersions,
@@ -20,7 +21,10 @@ export const deliverables = () => db().collection<DeliverableDoc>('mexerica_proj
 
 export type DeliverableSummary = Omit<DeliverableDoc, 'content'>
 export type DeliverableChanges = Partial<
-  Pick<DeliverableDoc, 'kind' | 'title' | 'folder' | 'status' | 'content' | 'link'>
+  Pick<
+    DeliverableDoc,
+    'kind' | 'title' | 'folder' | 'status' | 'content' | 'link' | 'textChangedAt'
+  >
 >
 
 export type DeliverableStore = {
@@ -108,6 +112,7 @@ async function purgeOne(teamId: string, projectId: string, id: string, due?: Dat
     purged = (await deliverables().deleteOne(match, { session })).deletedCount > 0
     if (!purged) return
     await removeDeliverableComments(teamId, projectId, id, session)
+    await removeDeliverableCorrections(teamId, projectId, id, session)
     await removeDeliverableVersions(teamId, projectId, id, session)
   })
 
@@ -220,6 +225,7 @@ export async function removeProjectDeliverables(teamId: string, projectId: strin
   await withTransaction(async (session) => {
     await deliverables().deleteMany({ teamId, projectId }, { session })
     await removeProjectComments(teamId, projectId, session)
+    await removeProjectCorrections(teamId, projectId, session)
     await removeProjectVersions(teamId, projectId, session)
   })
 }

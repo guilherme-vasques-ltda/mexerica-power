@@ -190,10 +190,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () 
     expect(await lines(BOT, OWNER, new ObjectId().toHexString())).toBe('')
   })
 
-  test('a member hears what their Bot may use, never the names only an administrator is shown', async () => {
+  test('a member’s Bot names no team MCP server: only an administrator uses one', async () => {
     const said = await lines(MEMBER_BOT, MEMBER)
 
-    expect(said).toMatch(/Connected to this Bot now: "[^"]*papers[^"]*"/u)
+    expect(said).not.toContain('papers')
     expect(said).not.toContain('billing')
   })
 

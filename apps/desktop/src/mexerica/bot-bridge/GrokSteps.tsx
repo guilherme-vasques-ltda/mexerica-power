@@ -15,8 +15,6 @@ const GROK_URL = 'https://grok.com/connectors'
 export function ConnectSteps({ credential }: { credential?: string }) {
   const url = connectorUrl(window.api.apiUrlSync())
 
-  const phrase = t('check my messages on Mexerica')
-
   return (
     <div className="space-y-3">
       <h2 className="text-[16px] font-semibold text-main">{t('How to connect')}</h2>
@@ -73,10 +71,7 @@ export function ConnectSteps({ credential }: { credential?: string }) {
         </Step>
         <Step n={4}>
           <p>{t('Save. Send your message here, then tell Grok:')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-md bg-surface-muted px-2 py-1.5 text-[12px]">{phrase}</code>
-            <CopyButton value={grokRoutineInstruction()} label={t('Copy manual check-in')} />
-          </div>
+          <CopyButton value={grokRoutineInstruction()} label={t('Copy manual check-in')} />
           <p className="text-[12px] text-tertiary">
             {t('Messages are available for Grok to fetch for up to 30 minutes.')}
           </p>

@@ -45,6 +45,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
     states: values,
     setStates,
     review,
+    takes,
   } = props
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
@@ -70,8 +71,9 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   const advance = (from: number, next: QuestionState[]) =>
     steps.advance(from, (index) => !answered(next[index], index))
   // Return in a field sends the card once every question is answered, and does nothing before.
-  const send = (next: QuestionState[]) => {
-    if (disabled || !next.every(answered)) return
+  // It also waits for words still being dictated, save those of the take that sends it (`from`).
+  const send = (next: QuestionState[], from?: string) => {
+    if (disabled || takes.some((slot) => slot !== from) || !next.every(answered)) return
     const plain = next.map((state) => ({ ...state, words: stripPhotoMarkers(state.words) }))
     const answer = upload.withFiles(formAnswer(plain), next, questions)
 
@@ -188,7 +190,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                     const onward = stepped && steps.isOpen(index) && answered(next[index], index)
 
                     if (onward && !next.every(answered)) advance(index, next)
-                    else send(next)
+                    else send(next, slots[index])
                   }}
                   onClose={() => !reply && update(index, toggleOther(state))}
                   action={null}
@@ -211,7 +213,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
           data-step-send=""
           // Sunken with a hairline, in muted text, until it can send.
           className="ml-auto h-8 px-3 disabled:!shadow-[0_0_0_1px_rgb(var(--color-line-control))]"
-          disabled={disabled || left > 0}
+          disabled={disabled || left > 0 || takes.length > 0}
           onClick={() => send(states)}
         >
           {left > 0 ? t('Answer {n} more', { n: left }) : t('Send')}

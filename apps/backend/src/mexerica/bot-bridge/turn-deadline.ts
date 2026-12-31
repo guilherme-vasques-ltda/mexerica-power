@@ -34,7 +34,7 @@ export function canFetch(turn: Turn, now: Date) {
 export function checkout(link: Link, turn: Turn, now: Date) {
   const first = turn.state === 'pending'
   const minutes = first ? turnMinutes(link, now) : REPLY_MINUTES
-  const expiresAt = new Date(now.getTime() + minutes * 60_000)
+  const expiresAt = turn.consultation ? turn.expiresAt : new Date(now.getTime() + minutes * 60_000)
 
   return {
     $set: {
