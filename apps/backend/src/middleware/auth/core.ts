@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { canMintCredentials } from '@/lib/byos/credential-role'
 import { AppError } from '@/lib/errors'
 import { authenticateToken, getTeamMembership } from '@/lib/identity'
 import { consentVersionHeader, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
@@ -19,6 +20,7 @@ import {
   readLegalConsent,
 } from '@/mexerica/legal-consent/store'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { bindingAccessPrincipals, SHARED_CONNECTION_REASON } from '@/middleware/auth/binding-access'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
@@ -164,7 +166,13 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
     c.set('teamId', teamIdParam)
     c.set('teamRole', membership.role)
     c.set('team', membership.team)
+    const others = bindingAccessPrincipals(c).filter((id) => id !== userId)
+
+    if (others.length > 0)
+      c.set('conversationMayUseShared', await canMintCredentials(teamIdParam, others))
     await next()
+    if (c.get('sharedConnectionRefused') && c.error instanceof AppError && c.error.status === 403)
+      c.res = c.json({ error: { code: c.error.code, message: SHARED_CONNECTION_REASON } }, 403)
   }
 }
 

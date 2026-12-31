@@ -189,6 +189,9 @@ apps/desktop/electron/main/local-runtime/shell-guard.ts
 apps/desktop/electron/main/local-runtime/used-agent.ts
 apps/desktop/electron/main/local-runtime/own-agents.test.ts
 apps/desktop/src/api/errors.ts
+apps/desktop/src/components/agent/panel/uploadedFilesCard.test.tsx
+apps/desktop/src/components/agent/panel/transferPreviews.tsx
+apps/desktop/src/components/agent/panel/transferDownloads.ts
 apps/desktop/src/components/agent/panel/DecisionOptionsVoice.test.tsx
 apps/desktop/src/components/agent/panel/forkRuntime.ts
 apps/desktop/src/views/k8sErrorText.test.tsx
@@ -1892,16 +1895,50 @@ Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 - apps/backend/src/routes/agent-sessions/plaud.test.ts
 - apps/backend/src/routes/agent-sessions/plaud.ts
 
+Inherited files modified for the member roles behind shared connections, adapted
+from later Nuphos changes:
+
+- apps/backend/src/lib/agent/session-resource-github-access.test.ts
+- apps/backend/src/lib/agent/session-resource-lookup.ts
+- apps/backend/src/lib/identity/request-variables.ts
+- apps/backend/src/middleware/auth/binding-access.test.ts
+- apps/backend/src/middleware/auth/binding-access.ts
+- apps/backend/src/middleware/auth/core.ts
+- apps/backend/src/routes/agent-sessions/aws-reselect-access.test.ts
+- apps/backend/src/routes/agent-sessions/gcp-credentials.test.ts
+- apps/backend/src/routes/agent-sessions/gcp-firebase.test.ts
+- apps/backend/src/routes/github-installations-token.test.ts
+
 Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.86.0).
 The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
 binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
 notices for third-party licenses and corresponding source links.
+
+Inherited files modified for the current role behind team MCP servers, adapted from
+later Nuphos changes:
+
+- apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+- apps/backend/src/lib/mcp/session-servers.test.ts
+- apps/backend/src/routes/agent-sessions/shared.ts
 
 Selected provider icons in Mexerica Desktop come from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
 The full license ships with the Desktop assets in third-party/lobe-icons-MIT.txt
 and is kept in apps/desktop/public/third-party/lobe-icons-MIT.txt. Provider
 trademarks remain the property of their respective owners.
+
+Inherited files modified for card replies by sender, adapted from later Nuphos
+changes:
+
+- apps/backend/src/lib/agent/pending-message-types.ts
+- apps/backend/src/lib/agent/pending-queue.ts
+- apps/backend/src/lib/agent/session-queue.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.ts
+- apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/mcp/ask.test.ts
+- apps/backend/src/routes/mcp/ask.ts
 
 Mexerica iOS and Android also ship selected provider icons from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
