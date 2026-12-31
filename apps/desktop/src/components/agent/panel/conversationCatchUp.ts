@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
+import { runtimeStateOf } from '../../../lib/agentRuntimeStates.ts'
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
 import { pollChat } from '../../../mexerica/chat-relist/chatPace.ts'
 
@@ -45,7 +46,7 @@ const holdsQueued = (tab: FollowedTab) =>
  * change, and two later ones while a turn is expected.
  */
 export function scheduleReads(
-  { teamId, sessionId, running }: { teamId: string; sessionId: string; running: () => boolean },
+  { teamId, sessionId }: { teamId: string; sessionId: string },
   read: () => Promise<void>,
   readTab: () => FollowedTab | undefined,
 ) {
@@ -97,7 +98,9 @@ export function scheduleReads(
     busy: () => {
       const tab = idleTab()
 
-      return !tab || holdsQueued(tab) || running()
+      const now = runtimeStateOf(sessionId)
+
+      return !tab || holdsQueued(tab) || now?.state === 'active' || Boolean(now?.requestPending)
     },
   })
 

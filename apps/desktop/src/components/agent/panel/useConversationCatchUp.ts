@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { api } from '../../../api.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { t } from '../../../i18n/index.ts'
-import { publishRuntimeStates, runtimeStateOf } from '../../../lib/agentRuntimeStates.ts'
+import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
 import { shouldResumeRuntimeWakeup } from '../../../lib/runtimeWakeup.ts'
 import { toast } from '../../ui/toast.ts'
@@ -264,12 +264,7 @@ export function useConversationCatchUp(acc: Acc) {
 
     refresh.current = () => poll(true)
 
-    const running = () => {
-      const now = runtimeStateOf(sessionId)
-
-      return now?.state === 'active' || Boolean(now?.requestPending)
-    }
-    const stopReads = scheduleReads({ teamId: teamId ?? '', sessionId, running }, poll, readTab)
+    const stopReads = scheduleReads({ teamId: teamId ?? '', sessionId }, poll, readTab)
     const pollIfThisSession = (event: Event) => {
       if ((event as CustomEvent<string>).detail === sessionId) void poll()
     }
