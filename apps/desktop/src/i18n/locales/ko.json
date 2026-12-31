@@ -11802,6 +11802,7 @@
   "The random number shows that items came from the same opening of the app. It is not sent with your account, and the next opening gets another.": "임의의 번호는 항목들이 앱을 한 번 연 동안 생긴 것임을 보여 줍니다. 계정과 함께 보내지 않으며, 다음에 열면 다른 번호를 받습니다.",
   "The read failed or took too long.": "읽기에 실패했거나 너무 오래 걸렸습니다.",
   "The reading did not finish": "읽기가 끝나지 않았습니다",
+  "The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days.": "녹음은 싱가포르의 Alibaba Cloud로 전송되며, 오디오와 텍스트가 최대 30일 동안 보관될 수 있습니다.",
   "The recording is too long for this provider. Record a shorter message.": "이 제공업체에는 녹음이 너무 깁니다. 더 짧은 메시지를 녹음하세요.",
   "The recording is too long to transcribe.": "녹음이 너무 길어 텍스트로 바꿀 수 없습니다.",
   "The recording stopped. The app does not switch to another microphone by itself.": "녹음이 중지되었습니다. 앱이 스스로 다른 마이크로 바꾸지 않습니다.",

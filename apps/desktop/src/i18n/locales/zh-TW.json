@@ -11802,6 +11802,7 @@
   "The random number shows that items came from the same opening of the app. It is not sent with your account, and the next opening gets another.": "隨機數字表示這些項目來自應用程式的同一次開啟。它不會與你的帳號一起傳送，下次開啟會換一個。",
   "The read failed or took too long.": "讀取失敗或耗時過長。",
   "The reading did not finish": "讀取沒有完成",
+  "The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days.": "錄音會傳送到新加坡的 Alibaba Cloud，對方可能會將音訊和文字保留最多 30 天。",
   "The recording is too long for this provider. Record a shorter message.": "錄音對此供應商來說太長。請錄一則較短的訊息。",
   "The recording is too long to transcribe.": "錄音太長，無法轉寫。",
   "The recording stopped. The app does not switch to another microphone by itself.": "錄音已停止。應用程式不會自行切換到其他麥克風。",

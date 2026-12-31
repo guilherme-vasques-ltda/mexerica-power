@@ -284,3 +284,68 @@ test('disabled providers and a reached personal cap make no new gateway calls', 
   ).toBe(429)
   expect(capped.calls).toHaveLength(0)
 })
+
+test('Qwen dictation stays off until the switch list names it', async () => {
+  const { send, calls } = harness()
+  const { voice } = (await (await send('/capabilities')).json()) as { voice: VoiceCapabilities }
+
+  expect(voice.modelCatalog!.stt.some(({ provider }) => provider === 'qwen')).toBe(false)
+  expect((await send('/keys/qwen', { key: 'fixture-qwen-key-1234' }, 'PUT')).status).toBe(404)
+  expect((await send('/transcription', take('qwen-audio-4-asr', 'qwen'))).status).toBe(422)
+  expect(calls).toHaveLength(0)
+})
+
+test('Qwen dictates on the personal key, within its length limit and the monthly cap', async () => {
+  const listed = { ...settings, dictationProviders: ['openai', 'qwen'] }
+  const upstream = {
+    upstream: async (url: string) =>
+      url.endsWith('/models')
+        ? Response.json({ data: [] })
+        : Response.json({ text: 'bom dia', usage: { duration: 7 } }),
+  }
+  const { send, usage, deps } = harness(listed, upstream)
+  const recording = (seconds: string) => {
+    const form = take('qwen-audio-4-asr', 'qwen')
+
+    form.set('seconds', seconds)
+
+    return form
+  }
+
+  expect((await send('/transcription', recording('6'))).status).toBe(409)
+  expect((await send('/keys/qwen', { key: 'fixture-qwen-key-1234' }, 'PUT')).status).toBe(200)
+  expect((await deps.store.get(person, 'qwen'))?.last4).toBe('1234')
+  const long = await send('/transcription', recording('301'))
+
+  expect(long.status).toBe(413)
+  expect(await long.json()).toMatchObject({ error: { code: 'voice_recording_too_long' } })
+  expect(usage).toHaveLength(0)
+  const answer = await send('/transcription', recording('6'))
+
+  expect(answer.status).toBe(200)
+  expect(await answer.json()).toEqual({ text: 'bom dia', language: null })
+  expect(usage).toMatchObject([
+    { provider: 'qwen', model: 'qwen-audio-4-asr', payerUserId: person, units: { seconds: 7 } },
+  ])
+
+  const capped = harness(
+    { ...listed, cost: true },
+    {
+      cost: {
+        caps: { read: async () => 1, save: async () => {} },
+        usage: async () => [
+          {
+            block: 'dictation',
+            provider: 'qwen',
+            model: 'qwen-audio-4-asr',
+            amount: 34_000,
+            uses: 1,
+          },
+        ],
+      },
+    },
+  )
+
+  expect((await capped.send('/transcription', recording('6'))).status).toBe(429)
+  expect(capped.calls).toHaveLength(0)
+})

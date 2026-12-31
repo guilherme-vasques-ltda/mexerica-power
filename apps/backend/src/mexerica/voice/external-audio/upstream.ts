@@ -192,7 +192,8 @@ export async function base64Speech(response: Response, format: AudioFormat, sign
 }
 
 export async function transcript(response: Response, signal: AbortSignal) {
-  const { text, language } = await answer(response, signal)
+  const { text, language, usage } = await answer(response, signal)
+  const seconds = (usage as { duration?: unknown } | null | undefined)?.duration
 
   if (typeof text !== 'string') throw unreachable()
 
@@ -200,6 +201,9 @@ export async function transcript(response: Response, signal: AbortSignal) {
     text: text.trim(),
     ...(typeof language === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}$/iu.test(language)
       ? { language }
+      : {}),
+    ...(Number.isSafeInteger(seconds) && (seconds as number) > 0
+      ? { seconds: seconds as number }
       : {}),
   }
 }

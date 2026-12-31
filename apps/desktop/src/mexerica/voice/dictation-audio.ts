@@ -11,12 +11,17 @@ export const META_TERMS_URL = 'https://dev.meta.ai/legal/terms-of-service'
  * What an added dictation provider does with the audio, only as its public docs and terms say;
  * null for a provider with nothing confirmed to say here.
  */
-export function dictationAudioText(provider: SpeechToText): string | null {
+export function dictationAudioText(provider: SpeechToText | 'qwen'): string | null {
   if (provider === 'deepgram') return retentionText('deepgram')
   if (provider === 'elevenlabs')
     return t('ElevenLabs may keep the audio and the text under its own terms.')
   if (provider === 'meta')
     return t('The audio goes to Meta and is handled under its terms. You accept a notice first.')
+
+  if (provider === 'qwen')
+    return t(
+      'The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days.',
+    )
 
   return null
 }

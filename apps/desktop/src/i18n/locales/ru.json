@@ -11802,6 +11802,7 @@
   "The random number shows that items came from the same opening of the app. It is not sent with your account, and the next opening gets another.": "Случайное число показывает, что пункты относятся к одному запуску приложения. Оно не отправляется вместе с вашим аккаунтом, а при следующем запуске будет другим.",
   "The read failed or took too long.": "Чтение не удалось или заняло слишком много времени.",
   "The reading did not finish": "Чтение не завершилось",
+  "The recording goes to Alibaba Cloud in Singapore, which may keep the audio and the text for up to 30 days.": "Запись отправляется в Alibaba Cloud в Сингапуре, где аудио и текст могут храниться до 30 дней.",
   "The recording is too long for this provider. Record a shorter message.": "Запись слишком длинная для этого провайдера. Запишите более короткое сообщение.",
   "The recording is too long to transcribe.": "Запись слишком длинная, чтобы ее можно было расшифровать.",
   "The recording stopped. The app does not switch to another microphone by itself.": "Запись остановлена. Приложение само не переключается на другой микрофон.",
