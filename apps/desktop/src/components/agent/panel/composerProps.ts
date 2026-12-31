@@ -75,5 +75,6 @@ export type ComposerProps = {
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
+  planControl?: ReactNode
   queued?: ReactNode // what waits to send: under the banners above the composer, not behind them
 } & Pick<Parameters<typeof ComposerOverlays>[0], 'aboveStatus'>

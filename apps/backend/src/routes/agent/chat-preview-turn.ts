@@ -60,6 +60,7 @@ import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { askPlanAgain, planReady } from '@/mexerica/plan-first/stages'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
@@ -133,6 +134,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     input: args.messages.at(-1),
   })
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
+
+  if (startedByPerson(args)) await askPlanAgain(sessionId)
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
   // Mexerica (MEP-2052): the run's own, so its record, session and lease all name the same turn.
@@ -672,6 +675,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await prepared.openPromptSuggestion()
   const [input] = turnInputMessages(args.messages)
 
+  if (completed.stopReason === 'end_turn' && !isEmptyTurnText(acc.text)) await planReady(sessionId)
   await nativeReads.settled()
 
   // Mexerica (MEP-1768): read before the turn closes, which is what tells people of it. Someone

@@ -148,9 +148,17 @@ export type WorkspaceRequests = {
     result: WorkspaceSetRemoval
   }
   'project-workspaces:create': {
-    input: { projectId: string; sessionId: string; runtimeId: string; branchSlug: string }
+    input: {
+      projectId: string
+      sessionId: string
+      runtimeId: string
+      branchSlug: string
+      snapshot?: boolean
+    }
     result: WorktreeRecord
   }
+  /** Removes the copy a plan was made in, once the conversation works in the project itself. */
+  'project-workspaces:plan-done': { input: { sessionId: string }; result: boolean }
   'project-workspaces:fork': {
     input: { sourceSessionId: string; sessionId: string; runtimeId: string }
     result: WorktreeRecord | null

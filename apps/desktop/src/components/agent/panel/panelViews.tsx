@@ -31,6 +31,7 @@ import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMe
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
+import { PlanFirstSlot } from '../../../mexerica/plan-first/PlanFirstSlot'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
@@ -586,6 +587,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   sessionId={shown.sessionId}
                   teamId={teamId}
                 />
+                {serverHasConversation(shown) && !shown.foreign && !shown.readOnly && (
+                  <PlanFirstSlot
+                    sessionId={shown.sessionId}
+                    teamId={teamId}
+                    streaming={shown.streaming}
+                    onSend={(text) => stableSendInActive(text, [])}
+                  />
+                )}
                 <TurnGuardNotice streamId={shown.streamId} />
                 {shown.messages.length === 0 ? (
                   <DelayedPanelReveal>

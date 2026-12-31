@@ -7,6 +7,7 @@ import { isHandedOff } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
 import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
@@ -64,6 +65,7 @@ const PERMISSION_SUPERSEDED_TEXT =
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
+  refusePlan?: typeof refusePlanExecution
   renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
@@ -221,6 +223,14 @@ export async function handleOpenAbPermissionRequest(
     )
   )
     return settleDenied('Permission denied', 'reject')
+  if (
+    await (deps.refusePlan ?? refusePlanExecution)(
+      args.conversationId,
+      request.toolCall,
+      args.knownTool,
+    )
+  )
+    return settleDenied(PLAN_FIRST_REFUSAL, 'reject')
   const bypass = await deps.getSessionBypass(
     args.conversationId,
     args.conversationOwnerUserId ?? args.userId,

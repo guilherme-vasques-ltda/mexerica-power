@@ -39,6 +39,7 @@ export function Composer(props: ComposerProps) {
     onImportSession,
     nextPrompt,
     workspaceControl,
+    planControl,
     outbox,
     runtimeState,
     executing = false,
@@ -214,6 +215,7 @@ export function Composer(props: ComposerProps) {
                   />
                 )}
                 <MachineRamStatus {...machine} />
+                {planControl}
                 {modelSession && !readOnly && (
                   <span className="ms-auto flex items-center gap-1 empty:hidden">
                     <NativeToolsProof session={modelSession} config={modelControl.data} />

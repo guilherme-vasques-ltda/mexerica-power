@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'bun:test'
+
+import { PLAN_FIRST_ENV, PLAN_FIRST_MARK, assertPlanLockArmed, planFirstEnv } from './runtime'
+
+const plan = { stage: 'planning', version: 1 } as const
+const on = { [PLAN_FIRST_ENV]: '1' }
+const says = (version: string) => () =>
+  Promise.resolve({ agentCapabilities: { _meta: { 'dev.openab/adapterVersion': version } } })
+const current = says(`codex-acp@1.1.4+${PLAN_FIRST_MARK}`)
+
+describe('a request that waits for its plan starts only with the lock on', () => {
+  test('on a runtime that has it', async () => {
+    await assertPlanLockArmed(plan, 'codex', on, current)
+  })
+
+  test.each([
+    ['an older app', 'codex', on, says('codex-acp@1.1.4')],
+    ['a session opened without it', 'codex', {}, current],
+    ['an AI that has none', 'grok', on, current],
+  ])('never on %s', async (_what, provider, env, initialize) => {
+    await expect(assertPlanLockArmed(plan, provider, env, initialize)).rejects.toMatchObject({
+      code: 'plan_first_unavailable',
+    })
+  })
+
+  test('any other request is not asked for it', async () => {
+    await assertPlanLockArmed(undefined, 'grok', {}, says('grok@acp-shim'))
+    await assertPlanLockArmed({ stage: 'approved', version: 1 }, 'codex', {}, says('old'))
+  })
+
+  test('the session is told until the approval', async () => {
+    expect(await planFirstEnv('s', () => Promise.resolve(plan))).toEqual(on)
+    expect(
+      await planFirstEnv('s', () => Promise.resolve({ stage: 'approved', version: 1 })),
+    ).toEqual({})
+  })
+})
