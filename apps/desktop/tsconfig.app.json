@@ -32,6 +32,8 @@
     "test-fixtures/box-wake/*.tsx",
     "test-fixtures/cloud/*.tsx",
     "test-fixtures/cloud/*.ts",
+    "test-fixtures/billing/*.tsx",
+    "test-fixtures/billing/*.ts",
     "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/turn-changes/*.tsx",
     "test-fixtures/activity-detail/*.tsx",
