@@ -19,6 +19,7 @@ import type { Delivery } from './personal-capy-saving'
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
 
 type Saved = { file: { id: string }; existing: boolean }
+type Answer = Saved | { changed: CapyFile }
 
 type Props = {
   scope: Scope
@@ -54,7 +55,7 @@ export function CapySaveDialog(props: Props) {
     {
       networkMode: 'always',
       mutationFn: () =>
-        call<Saved>(scope, {
+        call<Answer>(scope, {
           kind: 'capy-save-file',
           ...target,
           ...delivery.page,
@@ -68,18 +69,14 @@ export function CapySaveDialog(props: Props) {
             ...(file.mark ? { mark: file.mark } : {}),
           },
         }),
-      onSuccess: (result) => props.onSaved(file, result.file.id),
+      onSuccess: (result) => {
+        if (!('changed' in result)) return props.onSaved(file, result.file.id)
+        setFile(result.changed)
+        setChanged(true)
+        props.refresh()
+      },
       onError: (error) => {
-        const { code, details } = parseAtlasError(error)
-        const fresh = (details as { file?: CapyFile } | undefined)?.file
-
-        if (code === 'capy_file_changed' && fresh) {
-          setFile(fresh)
-          setChanged(true)
-          props.refresh()
-
-          return
-        }
+        const { code } = parseAtlasError(error)
         const words = refusals[code ?? '']?.()
 
         if (words) toast.error(t('Could not save to Drive'), words)
@@ -100,7 +97,7 @@ export function CapySaveDialog(props: Props) {
     setChanged(false)
     save.mutate()
   }
-  const done = save.data
+  const done = save.data && 'file' in save.data ? save.data : undefined
   const sent = delivery.message.at && new Date(delivery.message.at)
   const where = folder ? `${t('Drive')} / ${folder.split('/').join(' / ')}` : t('Drive')
 

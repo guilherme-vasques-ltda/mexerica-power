@@ -9,6 +9,17 @@ import { appWindow } from './app-window.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
 
+/**
+ * A file that changed is answered as a value: an error's text may be printed, and this one
+ * carries the file's name.
+ */
+function changedFile(error: unknown) {
+  const { code, details } = error as { code?: unknown; details?: { file?: unknown } }
+
+  if (code === 'capy_file_changed' && details?.file) return { changed: details.file }
+  throw error
+}
+
 export const botBridgeChannels = {
   'mexerica:botBridge': async (
     event: IpcMainInvokeEvent,
@@ -39,7 +50,7 @@ export const botBridgeChannels = {
       // Saving a file waits for the server to fetch it.
       body.kind === 'capy-save-file' ? 150_000 : 30_000,
       account,
-    )
+    ).catch(changedFile)
 
     if (personal && appWindow(event) !== window) throw new Error('Capy window changed')
 

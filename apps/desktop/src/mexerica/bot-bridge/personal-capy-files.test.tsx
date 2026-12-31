@@ -78,6 +78,8 @@ function fakeBridge(offer: boolean) {
     lost: null as Error | null,
     /** What the Drive answers about a saved copy; null is no answer at all. */
     copy: { ok: true, value: {} } as object | null,
+    /** Holds the answer about a saved copy back. */
+    slow: undefined as Promise<void> | undefined,
     reachable: true,
     answer: (_op: Save): Promise<unknown> =>
       Promise.resolve({ file: { id: 'drive_1' }, existing: false }),
@@ -93,6 +95,7 @@ function fakeBridge(offer: boolean) {
         if (op.kind === 'capabilities')
           return { ok: true, value: { botStorageDocuments: true, driveFolders: true } }
         if (op.kind === 'fileInfo') {
+          await server.slow
           if (!server.copy) throw new Error('offline')
 
           return server.copy
@@ -222,11 +225,11 @@ test('saving confirms once, sends once, and asks again when the file changed', a
     await view.press('Save Report.pdf to Drive')
     assert.match(view.text(), /From.*Orchard/)
     assert.match(view.text(), /Versionv1/)
-    let refuse!: (error: Error) => void
+    let reply!: (value: unknown) => void
 
     server.answer = () =>
-      new Promise((_, reject) => {
-        refuse = reject
+      new Promise((resolve) => {
+        reply = resolve
       })
     await act(async () => {
       view.button('Save')!.click()
@@ -238,7 +241,7 @@ test('saving confirms once, sends once, and asks again when the file changed', a
     server.file = { ...server.file, name: 'Report final.pdf', size: 3000, version: 'v2' }
     const reads = server.histories.length
 
-    await act(async () => refuse(apiError('capy_file_changed', { file: { ...server.file } })))
+    await act(async () => reply({ changed: { ...server.file } }))
     await view.flush()
     assert.match(view.text(), /This file changed in Capy/)
     assert.match(view.text(), /Report final\.pdf/)
@@ -443,5 +446,39 @@ test('a conversation that can no longer be read takes its files and dialog with 
     assert.doesNotMatch(view.text(), /Report\.pdf/)
   } finally {
     await view.close()
+  }
+})
+
+test('a slow check says it is opening, and opens nothing once the screen is gone', async () => {
+  const opened: unknown[] = []
+  const listen = (event: unknown) => opened.push((event as CustomEvent).detail)
+
+  dom.addEventListener('nuphos:open-in-app', listen as never)
+  try {
+    for (const leave of [false, true]) {
+      const server = fakeBridge(true)
+      const view = await mount(history({ userId: `waiter-${leave}` }))
+      let answer!: () => void
+
+      await saveOnce(view)
+      server.slow = new Promise((resolve) => {
+        answer = resolve
+      })
+      server.copy = { ok: true, value: stored }
+      opened.length = 0
+      await view.press('Open Report.pdf in Drive')
+      await act(() => Bun.sleep(350))
+      assert.match(view.text(), /Opening…/)
+      if (leave) await view.close()
+      await act(async () => answer())
+      await view.flush()
+      assert.equal(opened.length, leave ? 0 : 1)
+      if (!leave) {
+        assert.doesNotMatch(view.text(), /Opening…/)
+        await view.close()
+      }
+    }
+  } finally {
+    dom.removeEventListener('nuphos:open-in-app', listen as never)
   }
 })

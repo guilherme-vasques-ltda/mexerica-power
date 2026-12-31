@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { request } from '../drive/client'
 import { parseFile } from '../files/contract'
@@ -26,6 +26,9 @@ async function copyGone(teamId: string, id: string) {
   }
 }
 
+/** A check shorter than this shows nothing. */
+const SLOW_MS = 300
+
 type Props = {
   scope: Scope
   target: CapyTarget
@@ -40,6 +43,18 @@ export function useSavingCapyFile({ scope, target, captain, lost, refresh }: Pro
   const [open, setOpen] = useState<Delivery>()
   const [, setSavedCount] = useState(0)
   const checking = useRef(false)
+  const [slow, setSlow] = useState<string>()
+  const who = JSON.stringify([scope.userId, scope.teamId, scope.epoch, scope.connectionVersion])
+  /** Who is on screen now; empty once it is gone. */
+  const shown = useRef(who)
+
+  useEffect(() => {
+    shown.current = who
+
+    return () => {
+      shown.current = ''
+    }
+  }, [who])
   const key = ({ message, file }: Pick<Delivery, 'message' | 'file'>) =>
     JSON.stringify([
       scope.userId,
@@ -59,6 +74,7 @@ export function useSavingCapyFile({ scope, target, captain, lost, refresh }: Pro
   return {
     lost,
     savedId: (delivery: Delivery) => saved.get(key(delivery)),
+    opening: (delivery: Delivery) => slow === key(delivery),
     open: async (delivery: Delivery) => {
       const at = key(delivery)
       const id = saved.get(at)
@@ -66,9 +82,14 @@ export function useSavingCapyFile({ scope, target, captain, lost, refresh }: Pro
       if (!id) return setOpen(delivery)
       if (checking.current) return
       checking.current = true
+      const timer = setTimeout(() => setSlow(at), SLOW_MS)
       const gone = await copyGone(scope.teamId, id)
 
+      clearTimeout(timer)
+      setSlow(undefined)
       checking.current = false
+      // Left the screen, the account or the team meanwhile: nothing opens.
+      if (shown.current !== who) return
       if (!gone) return openDriveFile(scope.teamId, driveLinkFilterForFile(scope.userId, id))
       saved.delete(at)
       setSavedCount((count) => count + 1)

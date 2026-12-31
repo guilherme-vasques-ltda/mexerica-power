@@ -54,9 +54,14 @@ export function CapyMessageFiles({
                   ? t('Open {name} in Drive', { name: file.name })
                   : t('Save {name} to Drive', { name: file.name })
               }
+              aria-busy={files.opening(delivery)}
               onClick={() => void files.open(delivery)}
             >
-              {saved ? t('Open in Drive') : t('Save to Drive')}
+              {files.opening(delivery)
+                ? t('Opening…')
+                : saved
+                  ? t('Open in Drive')
+                  : t('Save to Drive')}
             </Button>
           </li>
         )

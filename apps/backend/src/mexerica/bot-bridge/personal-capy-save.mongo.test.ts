@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises'
 import { createServer } from 'node:net'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
@@ -794,6 +795,56 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
       expect(await refusedWith(Promise.resolve(refused))).toEqual([404, 'capy_file_unavailable'])
       expect(refused.body.error).not.toHaveProperty('details')
     }
+    await nothingKept(person)
+  })
+
+  const fences = async () =>
+    (await readdir(fx.settings.dir, { recursive: true })).filter(
+      (path) => path.endsWith('fence') || path.endsWith('.partial'),
+    )
+
+  test('a save refused once its bytes are in leaves no fence on the disk', async () => {
+    const person = await fx.person()
+    const before = await fences()
+
+    fx.state.host = () => {
+      fx.state.file.sha = 'other'
+
+      return new Response(TEXT)
+    }
+    expect(await refusedWith(person.save())).toEqual([404, 'capy_file_unavailable'])
+    expect(await fences()).toEqual(before)
+    await nothingKept(person)
+  })
+
+  test('a claim that cannot be read neither hides the refusal nor keeps the room', async () => {
+    const person = await fx.person()
+    const real = Reflect.get(Collection.prototype, 'findOne') as (
+      ...args: unknown[]
+    ) => Promise<unknown>
+    let failed = 0
+    const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+      this: Collection,
+      ...args: unknown[]
+    ) {
+      const filter = args[0] as { _id?: unknown; 'origin.delivery'?: unknown } | undefined
+
+      if (filter?._id && filter['origin.delivery']) {
+        failed++
+        throw new Error('database away')
+      }
+
+      return (await real.apply(this, args)) as never
+    } as never)
+
+    fx.state.host = () => new Response(null, { status: 403 })
+    try {
+      expect(await refusedWith(person.save())).toEqual([502, 'capy_file_incomplete'])
+    } finally {
+      spy.mockRestore()
+    }
+    expect(failed).toBe(1)
+    expect(await person.files()).toEqual([])
     await nothingKept(person)
   })
 })

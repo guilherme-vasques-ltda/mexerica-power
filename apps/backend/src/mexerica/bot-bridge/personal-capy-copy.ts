@@ -51,9 +51,13 @@ async function dropAttempt(ctx: BotStorageContext, fileId: string) {
   const provider = await providerFor(ctx, left.location)
 
   // This writer is done. On the server's disk the fence shuts out anything it had left to land,
-  // and works where a clean-up already fenced the file. Elsewhere, only unsent bytes are known.
-  if (provider instanceof LocalDiskProvider) await provider.removeFenced(left.objectKey)
-  else if (left.sending) return
+  // and works where a clean-up already fenced the file; it stays behind, so only then.
+  if (provider instanceof LocalDiskProvider) {
+    if (left.sending) await provider.removeFenced(left.objectKey)
+    else await provider.remove(left.objectKey).catch(() => provider.removeFenced(left.objectKey))
+  } else if (left.sending)
+    // Elsewhere, only unsent bytes are known.
+    return
   else await provider.remove(left.objectKey)
   await discardUpload(left, { state: 'discarding' })
 }
@@ -108,7 +112,13 @@ async function fill(
   } catch (error) {
     // A request that took this one's place also took its claim on the delivery.
     const claim = { _id: pending._id, 'origin.delivery': { $exists: true } }
-    const takenOver = !(await storageFiles().findOne(claim))
+    // Unread, the claim counts as still held: the attempt is dropped and its error stays.
+    const takenOver = await storageFiles()
+      .findOne(claim)
+      .then(
+        (held) => !held,
+        () => false,
+      )
 
     await dropAttempt(ctx, pending._id).catch(() => undefined)
     if (download?.failed()) throw incompleteDownload()
