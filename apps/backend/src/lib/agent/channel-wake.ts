@@ -8,7 +8,7 @@ import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { noticeAsk } from '@/mexerica/own-request/channel'
 
-import { channelPage } from './channel-wake-page'
+import { channelPage, POSTS_BYTES } from './channel-wake-page'
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
@@ -176,6 +176,7 @@ export async function withChannelPosts<
   M extends { source?: string; metadata?: MessageMetadata; renderedText: string },
 >(agentSessionId: string, ownerId: string, messages: M[]) {
   const kept: M[] = []
+  const room = POSTS_BYTES / messages.filter(channelIdOf).length
   const read: {
     channel: AgentConversation
     from: number | undefined
@@ -227,7 +228,7 @@ export async function withChannelPosts<
       // What people see of it: the newest post, as the agent got it.
       ...(channelPost ? { metadata: { ...message.metadata!, channelPost, ...asked } } : {}),
       // From the bare notice, so a requeued one does not carry its posts twice.
-      renderedText: `${channelNotice(channel)}\n\n${channelPage(page)}`,
+      renderedText: `${channelNotice(channel)}\n\n${channelPage(page, room)}`,
     })
   }
 

@@ -34,6 +34,7 @@ useIdentity({
 })
 // Worse than the real read, which hides another person's Bot: the route must refuse it by itself.
 useAgentDb({
+  getConversationBySessionId: async () => null,
   getReadableConversation: (sessionId) =>
     Promise.resolve((conversations[sessionId] ?? null) as never),
   updateBotSelf: () => {

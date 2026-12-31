@@ -1041,6 +1041,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Download conversation**, in a job’s menu and in the sidebar menu of any conversation, saves a text file with who wrote, when, and the names of the attachments.",
+        "pt-BR": "**Baixar conversa**, no menu do trabalho e no menu de qualquer conversa na barra lateral, salva um arquivo de texto com quem escreveu, quando e os nomes dos anexos.",
+        "pt-PT": "**Transferir conversa**, no menu do trabalho e no menu de qualquer conversa na barra lateral, guarda um ficheiro de texto com quem escreveu, quando e os nomes dos anexos.",
+        "es": "**Descargar conversación**, en el menú del trabajo y en el de cualquier conversación de la barra lateral, guarda un archivo de texto con quién escribió, cuándo y los nombres de los adjuntos.",
+        "es-AR": "**Descargar conversación**, en el menú del trabajo y en el de cualquier conversación de la barra lateral, guarda un archivo de texto con quién escribió, cuándo y los nombres de los adjuntos.",
+        "fr": "**Télécharger la conversation**, dans le menu du travail et dans celui de toute conversation de la barre latérale, enregistre un fichier texte avec qui a écrit, quand et les noms des pièces jointes.",
+        "it": "**Scarica conversazione**, nel menu del lavoro e in quello di ogni conversazione nella barra laterale, salva un file di testo con chi ha scritto, quando e i nomi degli allegati.",
+        "de": "**Gespräch herunterladen** im Menü der Arbeit und im Menü jedes Gesprächs in der Seitenleiste speichert eine Textdatei mit Verfasser, Zeitpunkt und den Namen der Anhänge.",
+        "pl": "**Pobierz rozmowę** w menu pracy i w menu każdej rozmowy na pasku bocznym zapisuje plik tekstowy z autorami, godzinami i nazwami załączników.",
+        "ru": "**Скачать разговор** в меню работы и в меню любого разговора на боковой панели сохраняет текстовый файл: кто писал, когда и названия вложений.",
+        "uk": "**Завантажити розмову** в меню роботи та в меню будь-якої розмови на бічній панелі зберігає текстовий файл: хто писав, коли та назви вкладень.",
+        "id": "**Unduh percakapan**, di menu pekerjaan dan di menu percakapan mana pun di bilah samping, menyimpan file teks berisi siapa yang menulis, kapan, dan nama lampirannya.",
+        "ja": "作業のメニューとサイドバーの各会話のメニューにある**会話をダウンロード**で、誰がいつ書いたかと添付ファイル名を含むテキストファイルを保存できます。",
+        "ko": "작업 메뉴와 사이드바의 모든 대화 메뉴에 있는 **대화 다운로드**로 누가 언제 썼는지와 첨부 파일 이름이 담긴 텍스트 파일을 저장합니다.",
+        "zh-CN": "在工作的菜单和侧边栏任意对话的菜单中，**下载对话**会保存一个文本文件，包含谁写的、何时写的以及附件名称。",
+        "zh-TW": "在工作的選單和側邊欄任一對話的選單中，**下載對話**會儲存一個文字檔，包含誰寫的、何時寫的以及附件名稱。",
+        "th": "**ดาวน์โหลดการสนทนา** ในเมนูของงานและเมนูของการสนทนาใดก็ได้ในแถบด้านข้าง จะบันทึกไฟล์ข้อความที่บอกว่าใครเขียน เมื่อไร และชื่อไฟล์แนบ",
+        "hi": "काम के मेनू और साइडबार में किसी भी बातचीत के मेनू में **बातचीत डाउनलोड करें** एक टेक्स्ट फ़ाइल सहेजता है, जिसमें किसने कब लिखा और अटैचमेंट के नाम होते हैं।",
+        "bn": "কাজের মেনু ও সাইডবারে যেকোনো কথোপকথনের মেনুতে **কথোপকথন ডাউনলোড করুন** একটি টেক্সট ফাইল সংরক্ষণ করে, যাতে কে কখন লিখেছে ও সংযুক্তির নাম থাকে।",
+        "ur": "کام کے مینو اور سائڈبار میں کسی بھی گفتگو کے مینو میں **گفتگو ڈاؤن لوڈ کریں** ایک ٹیکسٹ فائل محفوظ کرتا ہے جس میں کس نے کب لکھا اور منسلکات کے نام ہوتے ہیں۔",
+        "gn": "**Emboguejy ñemongeta**, tembiapo menu-pe ha oimeraẽ ñemongeta menu-pe barra lateral-pe, oñongatu peteĩ archivo moñe’ẽrã: máva ohai, araka’épa ha adjunto réra."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
@@ -1122,7 +1148,7 @@
       "kind": "improved",
       "text": {
         "en": "In the **Calendar**, a Google event now shows its account and guests, and you can join the meeting, copy its link or open it in Google Calendar.",
-        "pt-BR": "Na **Agenda**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
+        "pt-BR": "No **Calendário**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
         "pt-PT": "Na **Agenda**, um evento do Google mostra agora a conta e os convidados, e pode entrar na reunião, copiar a ligação ou abrir no Google Calendar.",
         "es": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y puedes unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
         "es-AR": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y podés unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
@@ -1381,6 +1407,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Saving a new time for a Google event no longer holds the window: the calendar shows it at once and tells you if it could not be saved or confirmed.",
+        "pt-BR": "Salvar um novo horário de um evento do Google não prende mais a janela: o calendário já mostra a mudança e avisa se ela não foi salva ou confirmada.",
+        "pt-PT": "Guardar um novo horário de um evento do Google já não prende a janela: o calendário mostra logo a alteração e avisa se não foi guardada ou confirmada.",
+        "es": "Guardar un nuevo horario de un evento de Google ya no bloquea la ventana: el calendario lo muestra al instante y avisa si no se pudo guardar o confirmar.",
+        "es-AR": "Guardar un horario nuevo de un evento de Google ya no traba la ventana: el calendario lo muestra al instante y avisa si no se pudo guardar o confirmar.",
+        "fr": "Enregistrer un nouvel horaire d’un évènement Google ne bloque plus la fenêtre : l’agenda l’affiche aussitôt et signale s’il n’a pas pu être enregistré ou confirmé.",
+        "it": "Salvare un nuovo orario di un evento Google non blocca più la finestra: il calendario lo mostra subito e avvisa se non è stato possibile salvarlo o confermarlo.",
+        "de": "Eine neue Zeit für einen Google-Termin blockiert das Fenster nicht mehr: Der Kalender zeigt sie sofort und meldet, wenn sie nicht gespeichert oder bestätigt werden konnte.",
+        "pl": "Zapisywanie nowej godziny wydarzenia Google nie blokuje już okna: kalendarz od razu ją pokazuje i informuje, gdy nie udało się jej zapisać lub potwierdzić.",
+        "ru": "Сохранение нового времени события Google больше не блокирует окно: календарь сразу показывает его и сообщает, если сохранить или подтвердить не удалось.",
+        "uk": "Збереження нового часу події Google більше не блокує вікно: календар одразу показує його й повідомляє, якщо зберегти або підтвердити не вдалося.",
+        "id": "Menyimpan waktu baru acara Google tidak lagi menahan jendela: kalender langsung menampilkannya dan memberi tahu jika tidak bisa disimpan atau dikonfirmasi.",
+        "ja": "Google の予定の新しい時間を保存しても画面が待たされなくなりました。カレンダーにすぐ反映され、保存や確認ができなかった場合はお知らせします。",
+        "ko": "Google 일정의 새 시간을 저장할 때 창에서 기다릴 필요가 없습니다. 캘린더에 바로 표시되고, 저장하거나 확인하지 못하면 알려 줍니다.",
+        "zh-CN": "保存 Google 活动的新时间时不再需要停在窗口等待：日历会立即显示新时间，并在无法保存或确认时提醒你。",
+        "zh-TW": "儲存 Google 活動的新時間時不必再停在視窗等待：日曆會立即顯示新時間，並在無法儲存或確認時提醒您。",
+        "th": "การบันทึกเวลาใหม่ของกิจกรรม Google ไม่ต้องรออยู่ที่หน้าต่างอีกต่อไป ปฏิทินจะแสดงทันทีและแจ้งหากบันทึกหรือยืนยันไม่ได้",
+        "hi": "Google इवेंट का नया समय सहेजते समय अब विंडो पर रुकना नहीं पड़ता: कैलेंडर उसे तुरंत दिखाता है और सहेजा या पुष्टि न हो पाने पर बताता है।",
+        "bn": "Google ইভেন্টের নতুন সময় সংরক্ষণ করতে আর উইন্ডোতে অপেক্ষা করতে হয় না: ক্যালেন্ডার সঙ্গে সঙ্গে তা দেখায় এবং সংরক্ষণ বা নিশ্চিত করা না গেলে জানায়।",
+        "ur": "Google ایونٹ کا نیا وقت محفوظ کرتے وقت اب ونڈو پر رکنا نہیں پڑتا: کیلنڈر اسے فوراً دکھاتا ہے اور محفوظ یا تصدیق نہ ہو سکنے پر بتاتا ہے۔",
+        "gn": "Oñeñongatúvo aravo pyahu peteĩ mba’e Google-pegua ndopytái ovetã: agénda ohechauka pya’e ha omombe’u ndaikatúiramo oñongatu térã omoneĩ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
         "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
         "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
@@ -1402,6 +1454,32 @@
         "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
         "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
         "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In the Drive editor on the computer, the new Visual mode lets you edit task lists, lists and simple tables without writing Markdown.",
+        "pt-BR": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
+        "pt-PT": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
+        "es": "En el editor de Drive del ordenador, el nuevo modo Visual permite editar listas de tareas, listas y tablas sencillas sin escribir Markdown.",
+        "es-AR": "En el editor de Drive de la computadora, el nuevo modo Visual permite editar listas de tareas, listas y tablas simples sin escribir Markdown.",
+        "fr": "Dans l’éditeur du Drive sur ordinateur, le nouveau mode Visuel permet de modifier des listes de tâches, des listes et des tableaux simples sans écrire en Markdown.",
+        "it": "Nell’editor di Drive sul computer, la nuova modalità Visuale permette di modificare elenchi di attività, elenchi e tabelle semplici senza scrivere in Markdown.",
+        "de": "Im Drive-Editor auf dem Computer lassen sich im neuen Modus „Visuell“ Aufgabenlisten, Listen und einfache Tabellen bearbeiten, ohne Markdown zu schreiben.",
+        "pl": "W edytorze Dysku na komputerze nowy tryb Wizualny pozwala edytować listy zadań, listy i proste tabele bez pisania w Markdown.",
+        "ru": "В редакторе Диска на компьютере новый режим «Визуально» позволяет изменять списки задач, списки и простые таблицы, не набирая Markdown.",
+        "uk": "У редакторі Диска на комп’ютері новий режим «Візуально» дає змогу редагувати списки завдань, списки та прості таблиці без написання Markdown.",
+        "id": "Di editor Drive pada komputer, mode Visual yang baru memungkinkan Anda mengedit daftar tugas, daftar, dan tabel sederhana tanpa menulis Markdown.",
+        "ja": "パソコンの Drive エディタに「ビジュアル」モードが加わり、Markdown を書かずにタスクリスト、リスト、簡単な表を編集できます。",
+        "ko": "컴퓨터의 Drive 편집기에서 새 비주얼 모드를 사용하면 Markdown을 작성하지 않고 할 일 목록, 목록, 간단한 표를 편집할 수 있습니다.",
+        "zh-CN": "电脑端的云端硬盘编辑器新增“可视化”模式，无需编写 Markdown 即可编辑任务列表、列表和简单表格。",
+        "zh-TW": "電腦版的雲端硬碟編輯器新增「視覺化」模式，不用寫 Markdown 就能編輯任務清單、清單和簡單表格。",
+        "th": "ในตัวแก้ไขของ Drive บนคอมพิวเตอร์ โหมดแบบวิชวลใหม่ช่วยให้แก้ไขรายการงาน รายการ และตารางแบบง่ายได้โดยไม่ต้องเขียน Markdown",
+        "hi": "कंप्यूटर पर Drive के एडिटर में नए विज़ुअल मोड से Markdown लिखे बिना कार्य सूचियाँ, सूचियाँ और साधारण तालिकाएँ संपादित की जा सकती हैं।",
+        "bn": "কম্পিউটারে Drive-এর সম্পাদকে নতুন ভিজ্যুয়াল মোডে Markdown না লিখেই কাজের তালিকা, তালিকা ও সাধারণ টেবিল সম্পাদনা করা যায়।",
+        "ur": "کمپیوٹر پر Drive کے ایڈیٹر میں نئے بصری موڈ سے Markdown لکھے بغیر کاموں کی فہرستیں، فہرستیں اور سادہ جدولیں ترمیم کی جا سکتی ہیں۔",
+        "gn": "Drive moñeʼẽrã mbosakoʼihápe mohendahápe, modo Visual pyahu ohejáta embosakoʼi tembiapo lista, lista ha tabla simple ehai’ỹre Markdown."
       }
     },
     {
@@ -1454,6 +1532,32 @@
         "bn": "সার্ভার আবার চালু হওয়ার মুহূর্তে পাঠানো বার্তা আর উত্তর ছাড়া পড়ে থাকে না। অ্যাপ সেটি রেখে দেয় এবং নিজেই আবার পাঠায়।",
         "ur": "سرور کے دوبارہ شروع ہوتے وقت بھیجا گیا پیغام اب جواب کے بغیر نہیں رہتا۔ ایپ اسے محفوظ رکھتی ہے اور خود دوبارہ بھیج دیتی ہے۔",
         "gn": "Peteĩ marandu reguerahaukáva pe servidor oñepyrũ jave jey ndopytavéima ñembohovái’ỹre. App oñongatu ha omondo jey ijehegui."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When the Capy connection fails, the app now says why, what to do and when it was last updated.",
+        "pt-BR": "Quando a conexão com o Capy falha, o app agora diz o motivo, o que fazer e quando foi a última atualização.",
+        "pt-PT": "Quando a ligação ao Capy falha, a aplicação diz agora o motivo, o que fazer e quando foi a última atualização.",
+        "es": "Cuando falla la conexión con Capy, la aplicación ahora dice por qué, qué hacer y cuándo fue la última actualización.",
+        "es-AR": "Cuando falla la conexión con Capy, la app ahora dice por qué, qué hacer y cuándo fue la última actualización.",
+        "fr": "Quand la connexion à Capy échoue, l’application indique désormais pourquoi, quoi faire et quand a eu lieu la dernière mise à jour.",
+        "it": "Quando la connessione a Capy non riesce, l’app ora spiega il motivo, cosa fare e quando è avvenuto l’ultimo aggiornamento.",
+        "de": "Wenn die Verbindung zu Capy fehlschlägt, sagt die App jetzt warum, was zu tun ist und wann zuletzt aktualisiert wurde.",
+        "pl": "Gdy połączenie z Capy zawodzi, aplikacja mówi teraz dlaczego, co zrobić i kiedy była ostatnia aktualizacja.",
+        "ru": "Если подключение к Capy не работает, приложение теперь объясняет причину, что делать и когда данные обновлялись в последний раз.",
+        "uk": "Якщо підключення до Capy не працює, застосунок тепер пояснює причину, що робити і коли дані оновлювалися востаннє.",
+        "id": "Saat koneksi Capy gagal, aplikasi kini menjelaskan penyebabnya, apa yang harus dilakukan, dan kapan terakhir diperbarui.",
+        "ja": "Capy との接続に失敗したとき、理由と対処方法、最終更新の時刻が表示されるようになりました。",
+        "ko": "Capy 연결에 실패하면 이제 앱이 이유와 해야 할 일, 마지막 업데이트 시각을 알려 줍니다.",
+        "zh-CN": "Capy 连接失败时，应用现在会说明原因、该怎么做以及上次更新时间。",
+        "zh-TW": "Capy 連線失敗時，應用程式現在會說明原因、該怎麼做以及上次更新時間。",
+        "th": "เมื่อเชื่อมต่อ Capy ไม่สำเร็จ แอปจะบอกสาเหตุ สิ่งที่ต้องทำ และเวลาที่อัปเดตล่าสุด",
+        "hi": "जब Capy कनेक्शन विफल होता है, तो ऐप अब कारण, क्या करना है और आखिरी अपडेट का समय बताता है।",
+        "bn": "Capy সংযোগ ব্যর্থ হলে অ্যাপ এখন কারণ, কী করতে হবে এবং শেষ কখন হালনাগাদ হয়েছে তা জানায়।",
+        "ur": "Capy کنکشن ناکام ہونے پر ایپ اب وجہ، کیا کرنا ہے اور آخری تازہ کاری کا وقت بتاتی ہے۔",
+        "gn": "Capy ñembojuaju ndoikóiramo, tembipuru he’i ko’ág̃a mba’érepa, mba’épa ejapova’erã ha araka’épa oñembopyahu ipahaite."
       }
     },
     {
@@ -1558,6 +1662,32 @@
         "bn": "কোনো সিদ্ধান্ত বা নথিতে আপনি যা লেখেন, অন্য কেউ মূলটি বদলালে বা আর্কাইভ করলেও তা থেকে যায়।",
         "ur": "کسی فیصلے یا دستاویز میں آپ جو لکھتے ہیں، وہ کسی اور کے اصل کو بدلنے یا آرکائیو کرنے پر بھی باقی رہتا ہے۔",
         "gn": "Umi mba’e rehaíva peteĩ decisión térã kuatiápe opyta ambue tapicha omoambue térã oarchiva jave pe ypykue."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "If you already use **Claude Code** or **Codex** on this computer, the first screen and a new job now offer to continue one of those conversations in Mexerica.",
+        "pt-BR": "Se você já usa o **Claude Code** ou o **Codex** neste computador, a primeira tela e um trabalho novo agora oferecem continuar uma dessas conversas no Mexerica.",
+        "pt-PT": "Se já usa o **Claude Code** ou o **Codex** neste computador, o primeiro ecrã e um trabalho novo oferecem agora continuar uma dessas conversas no Mexerica.",
+        "es": "Si ya usas **Claude Code** o **Codex** en este equipo, la primera pantalla y un trabajo nuevo ahora ofrecen continuar una de esas conversaciones en Mexerica.",
+        "es-AR": "Si ya usás **Claude Code** o **Codex** en esta computadora, la primera pantalla y un trabajo nuevo ahora ofrecen continuar una de esas conversaciones en Mexerica.",
+        "fr": "Si vous utilisez déjà **Claude Code** ou **Codex** sur cet ordinateur, le premier écran et un nouveau travail proposent désormais de reprendre une de ces conversations dans Mexerica.",
+        "it": "Se usi già **Claude Code** o **Codex** su questo computer, la prima schermata e un nuovo lavoro ora propongono di continuare una di quelle conversazioni in Mexerica.",
+        "de": "Wenn du **Claude Code** oder **Codex** schon auf diesem Computer nutzt, bieten der erste Bildschirm und eine neue Arbeit jetzt an, eines dieser Gespräche in Mexerica fortzusetzen.",
+        "pl": "Jeśli używasz już **Claude Code** lub **Codex** na tym komputerze, pierwszy ekran i nowa praca proponują teraz kontynuowanie jednej z tych rozmów w Mexerica.",
+        "ru": "Если вы уже пользуетесь **Claude Code** или **Codex** на этом компьютере, первый экран и новая работа теперь предлагают продолжить один из этих разговоров в Mexerica.",
+        "uk": "Якщо ви вже користуєтеся **Claude Code** або **Codex** на цьому комп’ютері, перший екран і нова робота тепер пропонують продовжити одну з цих розмов у Mexerica.",
+        "id": "Jika Anda sudah memakai **Claude Code** atau **Codex** di komputer ini, layar pertama dan pekerjaan baru kini menawarkan untuk melanjutkan salah satu percakapan itu di Mexerica.",
+        "ja": "このコンピューターで **Claude Code** や **Codex** を使っている場合、最初の画面と新しい作業から、その会話を Mexerica で続けられるようになりました。",
+        "ko": "이 컴퓨터에서 **Claude Code**나 **Codex**를 이미 쓰고 있다면, 이제 첫 화면과 새 작업에서 그 대화를 Mexerica에서 이어서 할 수 있습니다.",
+        "zh-CN": "如果你已在这台电脑上使用 **Claude Code** 或 **Codex**，首屏和新工作现在会提供在 Mexerica 中继续其中某个对话的选项。",
+        "zh-TW": "如果你已在這台電腦上使用 **Claude Code** 或 **Codex**，第一個畫面和新工作現在會提供在 Mexerica 中繼續其中某個對話的選項。",
+        "th": "หากคุณใช้ **Claude Code** หรือ **Codex** บนคอมพิวเตอร์นี้อยู่แล้ว หน้าจอแรกและงานใหม่จะเสนอให้สนทนาต่อจากการสนทนาเหล่านั้นใน Mexerica",
+        "hi": "अगर आप इस कंप्यूटर पर पहले से **Claude Code** या **Codex** इस्तेमाल करते हैं, तो पहली स्क्रीन और नया काम अब उनमें से कोई बातचीत Mexerica में जारी रखने का विकल्प देते हैं।",
+        "bn": "আপনি এই কম্পিউটারে আগে থেকেই **Claude Code** বা **Codex** ব্যবহার করলে, প্রথম স্ক্রিন ও নতুন কাজ এখন সেই কথোপকথনগুলোর একটি Mexerica-তে চালিয়ে যাওয়ার সুযোগ দেয়।",
+        "ur": "اگر آپ اس کمپیوٹر پر پہلے سے **Claude Code** یا **Codex** استعمال کرتے ہیں تو پہلی اسکرین اور نیا کام اب ان میں سے کوئی گفتگو Mexerica میں جاری رکھنے کی پیشکش کرتے ہیں۔",
+        "gn": "Reipurúma ramo **Claude Code** térã **Codex** ko computadora-pe, pe pantalla peteĩha ha tembiapo pyahu ko’ág̃a oikuave’ẽ remotenonde hag̃ua peteĩva umi ñemongeta Mexerica-pe."
       }
     },
     {
@@ -1769,29 +1899,29 @@
       }
     },
     {
-      "kind": "improved",
+      "kind": "fixed",
       "text": {
-        "en": "A project rule you have not saved waits for you when you leave the project and come back.",
-        "pt-BR": "Uma regra que você ainda não salvou espera por você quando sai do projeto e volta.",
-        "pt-PT": "Uma regra que ainda não guardou espera por si quando sai do projeto e volta.",
-        "es": "Una regla del proyecto que aún no guardaste te espera cuando sales del proyecto y vuelves.",
-        "es-AR": "Una regla del proyecto que todavía no guardaste te espera cuando salís del proyecto y volvés.",
-        "fr": "Une règle de projet pas encore enregistrée vous attend quand vous quittez le projet et y revenez.",
-        "it": "Una regola del progetto non ancora salvata ti aspetta quando esci dal progetto e ci torni.",
-        "de": "Eine noch nicht gespeicherte Projektregel wartet auf dich, wenn du das Projekt verlässt und zurückkommst.",
-        "pl": "Niezapisana reguła projektu czeka na Ciebie, gdy wyjdziesz z projektu i wrócisz.",
-        "ru": "Несохранённое правило проекта дождётся вас, если вы выйдете из проекта и вернётесь.",
-        "uk": "Незбережене правило проєкту чекатиме на вас, якщо ви вийдете з проєкту й повернетеся.",
-        "id": "Aturan proyek yang belum Anda simpan tetap menunggu saat Anda keluar dari proyek lalu kembali.",
-        "ja": "まだ保存していないプロジェクトのルールは、プロジェクトを離れて戻ってきても残っています。",
-        "ko": "아직 저장하지 않은 프로젝트 규칙은 프로젝트를 나갔다가 돌아와도 그대로 남아 있습니다.",
-        "zh-CN": "尚未保存的项目规则会在您离开项目再返回时保留。",
-        "zh-TW": "尚未儲存的專案規則會在您離開專案再返回時保留。",
-        "th": "กฎของโปรเจกต์ที่คุณยังไม่ได้บันทึกจะยังรออยู่เมื่อคุณออกจากโปรเจกต์แล้วกลับมา",
-        "hi": "प्रोजेक्ट का जो नियम आपने अभी सहेजा नहीं है, वह प्रोजेक्ट से बाहर जाकर लौटने पर भी बना रहता है।",
-        "bn": "প্রকল্পের যে নিয়ম আপনি এখনও সংরক্ষণ করেননি, প্রকল্প থেকে বেরিয়ে ফিরে এলেও তা থেকে যায়।",
-        "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
-        "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
+        "en": "What you type in a document or a project rule and do not save now waits for you on this computer, even if the app closes. Signing out erases it.",
+        "pt-BR": "O que você escreve em um documento ou em uma regra de projeto e não salva agora espera por você neste computador, mesmo se o app fechar. Sair da conta apaga.",
+        "pt-PT": "O que escreve num documento ou numa regra de projeto e não guarda espera agora por si neste computador, mesmo que a aplicação feche. Terminar sessão apaga-o.",
+        "es": "Lo que escribes en un documento o en una regla de proyecto y no guardas ahora te espera en este equipo, aunque la aplicación se cierre. Al cerrar sesión se borra.",
+        "es-AR": "Lo que escribís en un documento o en una regla de proyecto y no guardás ahora te espera en esta computadora, aunque la aplicación se cierre. Al cerrar sesión se borra.",
+        "fr": "Ce que vous écrivez dans un document ou une règle de projet sans l’enregistrer vous attend maintenant sur cet ordinateur, même si l’application se ferme. La déconnexion l’efface.",
+        "it": "Quello che scrivi in un documento o in una regola di progetto e non salvi ora ti aspetta su questo computer, anche se l’app si chiude. Uscendo dall’account viene cancellato.",
+        "de": "Was du in einem Dokument oder einer Projektregel schreibst und nicht speicherst, wartet jetzt auf diesem Computer auf dich, auch wenn die App geschlossen wird. Beim Abmelden wird es gelöscht.",
+        "pl": "To, co wpiszesz w dokumencie lub regule projektu i czego nie zapiszesz, czeka teraz na Ciebie na tym komputerze, nawet gdy aplikacja się zamknie. Wylogowanie to usuwa.",
+        "ru": "Текст, который вы ввели в документе или правиле проекта и не сохранили, теперь ждёт вас на этом компьютере, даже если приложение закроется. При выходе из аккаунта он удаляется.",
+        "uk": "Текст, який ви ввели в документі або правилі проєкту й не зберегли, тепер чекає на вас на цьому комп’ютері, навіть якщо застосунок закриється. Після виходу з облікового запису він видаляється.",
+        "id": "Yang Anda tulis di dokumen atau aturan proyek dan belum disimpan kini menunggu Anda di komputer ini, meski aplikasi ditutup. Keluar dari akun akan menghapusnya.",
+        "ja": "ドキュメントやプロジェクトのルールに入力して保存していない内容は、アプリが閉じてもこのコンピューターに残るようになりました。サインアウトすると消去されます。",
+        "ko": "문서나 프로젝트 규칙에 쓰고 저장하지 않은 내용이 이제 앱이 닫혀도 이 컴퓨터에 남아 있습니다. 로그아웃하면 지워집니다.",
+        "zh-CN": "您在文档或项目规则中输入但未保存的内容，现在即使应用关闭也会保留在这台电脑上。退出登录后会被清除。",
+        "zh-TW": "您在文件或專案規則中輸入但未儲存的內容，現在即使應用程式關閉也會保留在這台電腦上。登出後會被清除。",
+        "th": "สิ่งที่คุณพิมพ์ในเอกสารหรือกฎของโปรเจกต์แล้วยังไม่ได้บันทึก ตอนนี้จะรอคุณอยู่บนคอมพิวเตอร์เครื่องนี้ แม้แอปจะปิดไป การออกจากระบบจะลบข้อความนั้น",
+        "hi": "दस्तावेज़ या प्रोजेक्ट के नियम में आप जो लिखते हैं और सहेजते नहीं, वह अब ऐप बंद होने पर भी इस कंप्यूटर पर बना रहता है। साइन आउट करने पर वह मिट जाता है।",
+        "bn": "কোনো নথি বা প্রকল্পের নিয়মে আপনি যা লেখেন কিন্তু সংরক্ষণ করেন না, অ্যাপ বন্ধ হলেও তা এখন এই কম্পিউটারে থেকে যায়। সাইন আউট করলে তা মুছে যায়।",
+        "ur": "کسی دستاویز یا پروجیکٹ کے اصول میں آپ جو لکھتے ہیں اور محفوظ نہیں کرتے، وہ اب ایپ بند ہونے پر بھی اس کمپیوٹر پر باقی رہتا ہے۔ سائن آؤٹ کرنے پر وہ مٹ جاتا ہے۔",
+        "gn": "Rehaíva peteĩ documento-pe térã tembiaporã rembipotápe ha neñongatúiva opyta ko’ág̃a nera’arõvo ko computadora-pe, oñembotýramo jepe pe aplicación. Resẽramo ne cuenta-gui oñembogue."
       }
     },
     {
@@ -2858,6 +2988,32 @@
         "bn": "**Skill প্যাক**-এ **Video editing** ইনস্টল করুন: আপনার এজেন্ট বিরতি কেটে দেয়, রেকর্ডিং খাড়া করে, ক্যাপশন যোগ করে এবং ভিডিও জোড়া দেয়, সবসময় নতুন ফাইলে।",
         "ur": "**Skill پیک** میں **Video editing** انسٹال کریں: آپ کا ایجنٹ وقفے کاٹتا ہے، ریکارڈنگ کو عمودی کرتا ہے، کیپشن لگاتا ہے اور ویڈیوز جوڑتا ہے، ہمیشہ نئی فائل میں۔",
         "gn": "**Skills paquete-kuéra**-pe emohenda **Video editing**: ne Agente oikytĩ kirirĩ, omoñembo’y nde grabación, omoĩ subtítulo ha ombojoaju video, akóinte peteĩ archivo pyahúpe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent whose AI ran out of credit now shows **Out of usage**, and messages are no longer retried when waiting would not help.",
+        "pt-BR": "Um Agente cuja IA ficou sem crédito agora mostra **Sem uso disponível**, e as mensagens não são mais repetidas quando esperar não adianta.",
+        "pt-PT": "Um Agente cuja IA ficou sem crédito mostra agora **Sem uso disponível**, e as mensagens já não são repetidas quando esperar não ajuda.",
+        "es": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "es-AR": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "fr": "Un Agent dont l’IA n’a plus de crédit affiche désormais **Quota épuisé**, et les messages ne sont plus renvoyés quand attendre ne sert à rien.",
+        "it": "Un Agente la cui IA ha finito il credito ora mostra **Quota esaurita**, e i messaggi non vengono più ritentati quando aspettare non serve.",
+        "de": "Ein Agent, dessen KI kein Guthaben mehr hat, zeigt jetzt **Kontingent aufgebraucht**, und Nachrichten werden nicht mehr wiederholt, wenn Warten nichts bringt.",
+        "pl": "Agent, którego AI nie ma już środków, pokazuje teraz **Limit wykorzystany**, a wiadomości nie są ponawiane, gdy czekanie nic nie da.",
+        "ru": "Агент, у ИИ которого закончились средства, теперь показывает **Лимит исчерпан**, а сообщения больше не отправляются повторно, если ждать бесполезно.",
+        "uk": "Агент, у ШІ якого закінчилися кошти, тепер показує **Ліміт вичерпано**, а повідомлення більше не надсилаються повторно, якщо чекати марно.",
+        "id": "Agen yang AI-nya kehabisan kredit kini menampilkan **Kuota habis**, dan pesan tidak lagi dicoba ulang bila menunggu tidak membantu.",
+        "ja": "AI のクレジットがなくなったエージェントに **使用量の上限** と表示されるようになり、待っても回復しない場合はメッセージを再試行しなくなりました。",
+        "ko": "AI 크레딧이 떨어진 에이전트에 이제 **사용량 소진**이 표시되며, 기다려도 소용없을 때는 메시지를 더 이상 다시 시도하지 않습니다.",
+        "zh-CN": "AI 额度耗尽的智能体现在会显示 **用量已用完**，等待无济于事时也不再重试消息。",
+        "zh-TW": "AI 額度耗盡的智慧體現在會顯示 **用量已用完**，等待無濟於事時也不再重試訊息。",
+        "th": "เอเจนต์ที่ AI หมดเครดิตจะแสดง **ใช้งานครบโควตา** และจะไม่ลองส่งข้อความซ้ำอีกเมื่อการรอไม่ช่วยอะไร",
+        "hi": "जिस एजेंट के AI का क्रेडिट खत्म हो गया है, वह अब **उपयोग सीमा समाप्त** दिखाता है, और जब इंतज़ार से फ़ायदा न हो तो संदेश दोबारा नहीं भेजे जाते।",
+        "bn": "যে এজেন্টের AI-এর ক্রেডিট শেষ, সে এখন **ব্যবহারের সীমা শেষ** দেখায়, আর অপেক্ষায় লাভ না হলে বার্তা আর বারবার পাঠানো হয় না।",
+        "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
+        "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
     }
   ]

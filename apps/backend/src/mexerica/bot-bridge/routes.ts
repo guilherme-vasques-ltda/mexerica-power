@@ -7,13 +7,14 @@ import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
 import { redisEnabled } from '@/lib/redis'
 
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
-import { BellSetupError, setBell, switchBell, testBell } from './bell'
+import { setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { operation } from './operations'
 import { personalCapy, supportsPersonalCapy } from './personal-capy'
 import { capyLinks } from './personal-capy-links'
+import { bridgeError } from './personal-capy-reason'
 import { withoutBridgeTelemetry } from './privacy'
 import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
@@ -71,15 +72,7 @@ export function createBotBridge({
     return indexes
   }
 
-  app.onError((error, c) => {
-    c.header('Cache-Control', 'no-store')
-    const message = error instanceof BellSetupError ? error.message : 'Operação indisponível.'
-
-    if (error instanceof BellSetupError || (error instanceof AppError && error.status < 500))
-      return c.json({ error: { code: error.code, message } }, error.status)
-
-    return c.json({ error: { code: 'bridge_temporary', message } }, 503)
-  })
+  app.onError(bridgeError)
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     if ((!global && !allowed.length) || c.req.method !== 'POST') return c.body(null, 404)

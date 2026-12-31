@@ -118,6 +118,7 @@ export function CalendarPeriod({
           </div>
           <h2
             ref={heading}
+            data-period-title
             tabIndex={-1}
             aria-live="polite"
             className="mt-1 rounded-sm text-sm text-secondary outline-none first-letter:uppercase focus-visible:ring-2 focus-visible:ring-line-focus"

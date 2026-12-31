@@ -1,18 +1,18 @@
-// MEP-997: the RAM of the machine the chat's Bot runs on, read every 5 seconds while the window
-// shows, from the same devices list every other screen reads. Readings are kept for the
+// MEP-997: the RAM of the machine the chat's Bot runs on, read while the window
+// shows (memoryPace.ts), from the same devices list every other screen reads. Readings are kept for the
 // popover's small charts.
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { useAgentDevices } from '../../views/settings/useAgentDevices'
 
+import { memoryPollMs } from './memoryPace'
 import { machineMemory } from './presentation'
 
-import type { AgentDevice, DeviceMetrics } from '../../api/device-types'
+import type { AgentDevice, AgentDeviceList, DeviceMetrics } from '../../api/device-types'
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
 import type { MachineMemory } from './presentation'
 
-export const MACHINE_MEMORY_POLL_MS = 5_000
-/** Five minutes of readings at one every 5 seconds. */
+/** Five minutes of readings at one every 5 seconds, its pace while the charts are open. */
 export const HISTORY_LENGTH = 60
 
 export type MetricHistoryPoint = { at: number; cpu: number; memory: number }
@@ -69,7 +69,11 @@ export function useMachineMemory(control: RuntimeControl | undefined): {
 } {
   const deviceId = selectedDeviceId(control)
   const teamId = control?.teamId
-  const devices = useAgentDevices(() => MACHINE_MEMORY_POLL_MS, `ram:${teamId ?? ''}`, {
+  const selected = ({ devices: listed }: AgentDeviceList) =>
+    listed.find((candidate) => candidate.deviceId === deviceId)
+  // Only the open charts listen for readings.
+  const pace = (list: AgentDeviceList) => memoryPollMs(selected(list), listeners.size > 0)
+  const devices = useAgentDevices(pace, `ram:${teamId ?? ''}`, {
     metrics: true,
     enabled: Boolean(teamId && deviceId),
     teamId,
