@@ -1895,6 +1895,7 @@ from later Nuphos changes:
 - apps/backend/src/routes/agent-sessions/aws-reselect-access.test.ts
 - apps/backend/src/routes/agent-sessions/gcp-credentials.test.ts
 - apps/backend/src/routes/agent-sessions/gcp-firebase.test.ts
+- apps/backend/src/routes/github-installations-token.test.ts
 
 Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.86.0).
 The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the

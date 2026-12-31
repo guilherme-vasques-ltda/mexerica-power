@@ -283,7 +283,10 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
 
     for (const principal of [
       {},
-      { sessionId: 'human-session-1', conversationAgent: { sessionId: 'panel:panel-1' } },
+      {
+        sessionId: 'human-session-1',
+        conversationAgent: { sessionId: 'panel:panel-1', userId: MEMBER },
+      },
       { sessionId: 'human-session-1', cliToken: { kind: 'cli' } },
       { sessionId: 'human-session-1', agentRun: true },
     ]) {
@@ -370,7 +373,7 @@ describe('a conversation in a project', () => {
   test('lists only its repositories and reads no other through the server', async () => {
     placed = { 'conv-1': inProject }
     listed([{ fullName: 'acme/site', branch: 'main' }])
-    testPrincipal = { conversationAgent: { sessionId: 'conv-1' } }
+    testPrincipal = { conversationAgent: { sessionId: 'conv-1', userId: MEMBER } }
     const at = (path: string) =>
       app.request(`/teams/${TEAM}/github-installations/${String(INSTALLATION)}${path}`)
     const { repositories } = (await (await at('/repositories')).json()) as {
