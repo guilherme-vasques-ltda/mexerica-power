@@ -21,10 +21,10 @@ test('a restarted computer counts from one again and is heard', () => {
   expect(receivedMeta('restart')).toEqual({ 'ai.mexerica/outputReceived': { run: 'b', n: 1 } })
 })
 
-test('an older app sends no number: everything passes and nothing is asked back', () => {
+test('an older app sends no number: everything passes and nothing is said to have arrived', () => {
   expect(newOutput(piece('old'))).toBe(true)
   expect(newOutput(piece('old'))).toBe(true)
-  expect(receivedMeta('old')).toBeUndefined()
+  expect(receivedMeta('old')).toEqual({ 'ai.mexerica/outputReceived': {} })
 })
 
 test('a hole in the answer is told once', () => {

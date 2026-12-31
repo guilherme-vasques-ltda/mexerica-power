@@ -171,7 +171,12 @@ test('resumes an observed session on a fresh transport when its transport closes
   await Bun.sleep(5)
 
   expect(session.client).toBe(replacement)
-  expect(replacement.loads).toEqual([['sess-1', '/workspace', [], 'context', undefined]])
+  // It held the session, so it asks for what was lost on the way.
+  const received = { 'ai.mexerica/outputReceived': {} }
+
+  expect(replacement.loads).toEqual([
+    ['sess-1', '/workspace', [], 'context', undefined, undefined, received],
+  ])
   expect(await session.reattached).toBe(true)
 })
 
