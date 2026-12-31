@@ -4,11 +4,7 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import {
-  agentConversations,
-  setConversationParent,
-  updateConversationTitle,
-} from '@/lib/agent/db'
+import { agentConversations, setConversationParent, updateConversationTitle } from '@/lib/agent/db'
 import { recordTranscript } from '@/lib/agent/db/transcript-conversation-record'
 import { fallbackTitle } from '@/lib/agent/title-fallback'
 import { withTransaction } from '@/lib/db'
@@ -21,7 +17,7 @@ import { setAccountBot } from '../linear/grants'
 import { linearKeys } from '../linear/store'
 import { currentEntry } from '../official-mcp/membership'
 
-import { ana, bia, issueHarness, team } from './project-issues.harness.fixture'
+import { ana, bia, issueHarness, team } from './tests/project-issues.harness.fixture'
 import { issueConsents } from './sync-store'
 import { syncHarness } from './sync.harness.fixture'
 
@@ -116,7 +112,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the title of a new issue', () =>
     const { sessionId } = await started({ titleNamed: undefined })
 
     await recordTranscript(
-      { sessionId, userId: ana, teamId: team, messages: [], firstMessage: message, title: '' } as never,
+      {
+        sessionId,
+        userId: ana,
+        teamId: team,
+        messages: [],
+        firstMessage: message,
+        title: '',
+      } as never,
       1,
       new Date(),
     )

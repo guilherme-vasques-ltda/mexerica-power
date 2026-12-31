@@ -10,7 +10,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { linearKeys } from '../linear/store'
 import { PROJECT_ISSUE_TASKS_TEAM_DATA } from '../team-data/project-issues-data'
 
-import { ana, bia, issueHarness, team } from './project-issues.harness.fixture'
+import { ana, bia, issueHarness, team } from './tests/project-issues.harness.fixture'
 import { issueConsents, removeProjectSync, taskLinks } from './sync-store'
 import { passDelay } from './sync-sweeper'
 import { wakeTasks } from './sync-wake'
