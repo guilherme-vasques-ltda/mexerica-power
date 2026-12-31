@@ -33,7 +33,8 @@ export function formatClock(
   if (!Number.isFinite(at.getTime())) return ''
   const explicit = settings.format === '12h' ? 'h12' : 'h23'
   const hourCycle = settings.format === 'system' ? settings.system : explicit
-  const time = options.timeStyle ? {} : ({ hour: 'numeric', minute: '2-digit' } as const)
+  const hour = hourCycle === 'h23' ? '2-digit' : 'numeric'
+  const time = options.timeStyle ? {} : ({ hour, minute: '2-digit' } as const)
 
   return new Intl.DateTimeFormat(locale, { ...time, ...options, hourCycle }).format(at)
 }

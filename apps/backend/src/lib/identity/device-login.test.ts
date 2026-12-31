@@ -489,6 +489,12 @@ describe('what each token kind may call', () => {
     ['POST', `/teams/${TEAM}/browser-tabs/s1/t1/focus`],
     ['GET', `/teams/${TEAM}/browser-tabs/s1/t1/view`],
     ['POST', '/agent/conversations/s1/browser/hand-back'],
+    ['GET', '/mexerica-chrome/links'],
+    ['POST', '/mexerica-chrome/links'],
+    ['DELETE', '/mexerica-chrome/links/l1'],
+    ['GET', '/mexerica-chrome/links/l1/events'],
+    ['POST', '/mexerica-chrome/links/l1/results/c1'],
+    ['POST', '/mexerica-chrome/links/l1/countdown/c1'],
   ]
 
   test('an agent’s sign-in and screens, browser tabs and hand-back take a person or a personal token', async () => {

@@ -3,18 +3,20 @@ import { db } from '@/lib/db'
 
 import { methodExplanation } from '../bot-packages/required-method'
 
-import { stepRouteView } from './dispatch-view'
+import { ceilingView, stepRouteView } from './dispatch-view'
 import { reviewerView } from './reviewer-view'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
 import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
+import type { CeilingWait } from './dispatch-ceiling'
 import type { MethodWait } from './dispatch-method'
 import type { DeadlineRef } from './deadline-reference'
 import type { Correction } from './dispatch-corrections'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
+import type { RouteChoice } from './routing-choice'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
@@ -58,6 +60,8 @@ export type BergaRoute = {
   model?: string
   effort?: string
   reason: string
+  /** The reason as data; absent on steps routed before it existed. */
+  choice?: RouteChoice
   receiptId?: string
 }
 
@@ -81,6 +85,9 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     methodPin?: MethodPin
     methodWait?: MethodWait
     methodResumeAt?: Date
+    ceilingWait?: CeilingWait
+    /** The person passed the ceiling for this start, or for this one retry. */
+    ceilingOverride?: 'start' | 'retry'
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
@@ -268,6 +275,7 @@ export function requestView(
           ? { reason: step.reason }
           : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
+      ...(model ? {} : ceilingView(step)),
       ...(step.outcome
         ? {
             outcome: {
@@ -283,7 +291,7 @@ export function requestView(
       ...untilView(step, audience),
       ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
-      ...(step.route ? { route: stepRouteView(step.route) } : {}),
+      ...(step.route ? { route: stepRouteView(step.route, model) } : {}),
     })),
   }
 }

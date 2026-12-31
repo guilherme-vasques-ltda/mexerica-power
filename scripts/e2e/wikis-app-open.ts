@@ -39,13 +39,15 @@ export async function openApp(
   account: Account,
 ): Promise<Open> {
   const log = openSync(join(out, `app-${account.name}.log`), 'a')
-  // The signed-in account is also kept in the home folder, for the CLI.
+  // The signed-in account is also kept in the home folder, for the CLI; on Windows, in APPDATA.
   const home = join(account.root, 'home')
   const child = spawn(executable, [`--remote-debugging-port=${String(account.port)}`], {
     env: {
       ...process.env,
       HOME: home,
       USERPROFILE: home,
+      APPDATA: join(home, 'AppData', 'Roaming'),
+      LOCALAPPDATA: join(home, 'AppData', 'Local'),
       NUPHOS_E2E: '1',
       MEXERICA_SMOKE_HOME: account.root,
       MEXERICA_API_URL: server,

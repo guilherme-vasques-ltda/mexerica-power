@@ -6,12 +6,14 @@ import { t } from '../../i18n'
 import { INBOX } from './contract'
 import { filters, history } from './filters'
 import { filterCounts } from './groups'
+import type { Reserved } from './groups'
 
 import type { Feature, Item, List } from './contract'
 
 export function TaskSidebar({
   today,
   zone,
+  reserved,
   search,
   setSearch,
   show,
@@ -25,6 +27,7 @@ export function TaskSidebar({
 }: {
   today: string
   zone: string
+  reserved: Reserved
   search: string
   setSearch: (search: string) => void
   show: string
@@ -36,7 +39,10 @@ export function TaskSidebar({
   setFilter: (key: string) => void
   newList: () => void
 }) {
-  const counts = useMemo(() => filterCounts(items, today, zone), [items, today, zone])
+  const counts = useMemo(
+    () => filterCounts(items, today, zone, reserved),
+    [items, today, zone, reserved],
+  )
   const historyFilters = history().filter(
     ({ key }) => key !== 'archived' || features.has('archive'),
   )

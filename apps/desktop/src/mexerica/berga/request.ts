@@ -231,6 +231,11 @@ const HANDLERS: {
   },
   pause: pauseRequest,
   resume: pauseRequest,
+  startStep: (base, op) => ({
+    method: 'POST',
+    path: `${base}/requests/${segment(op.id)}/start`,
+    body: { index: op.index, receipt: op.receipt },
+  }),
   stop: (base, op) => ({
     method: 'POST',
     path: `${base}/requests/${segment(op.id)}/stop`,
