@@ -1871,6 +1871,32 @@
         "ur": "پہلی بار **مکمل رسائی** آن کرنے پر اب ایک سطر بتاتی ہے کہ AI آپ کے ایجنٹس کے پڑھے ہوئے مواد میں چھپے ہوئے حکم بھی تلاش کر سکتا ہے۔ یہ صرف ایک بار نظر آتی ہے اور **چھپے ہوئے حکم کی جانچ** کھولتی ہے۔",
         "gn": "Emyandy ypykuévo **Ojeikepaite**, peteĩ línea he’i ko’ág̃a peteĩ IA ikatuha avei oheka tembiapoukapy ñemi umi mba’e omoñe’ẽvape nde Agente-kuéra. Ojehecha peteĩ jey añoite ha ogueraha **Tembiapoukapy ñemi jehechajey**-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In **Settings › Privacy**, **Send crash reports** now covers crash reports only, and says what is sent and what is kept.",
+        "pt-BR": "Em **Configurações › Privacidade**, **Enviar relatórios de falha** agora vale só para relatórios de falha e diz o que é enviado e o que fica guardado.",
+        "pt-PT": "Em **Definições › Privacidade**, **Enviar relatórios de falhas** passa a valer só para relatórios de falhas e diz o que é enviado e o que fica guardado.",
+        "es": "En **Configuración › Privacidad**, **Enviar informes de fallos** ahora solo afecta a los informes de fallos, y explica qué se envía y qué se guarda.",
+        "es-AR": "En **Configuración › Privacidad**, **Enviar informes de fallas** ahora solo afecta a los informes de fallas, y explica qué se envía y qué se guarda.",
+        "fr": "Dans **Paramètres › Confidentialité**, **Envoyer les rapports de plantage** ne concerne plus que les rapports de plantage, et indique ce qui est envoyé et ce qui est conservé.",
+        "it": "In **Impostazioni › Privacy**, **Invia segnalazioni di arresto anomalo** ora riguarda solo le segnalazioni di arresto anomalo e indica cosa viene inviato e cosa viene conservato.",
+        "de": "Unter **Einstellungen › Privatsphäre** gilt **Absturzberichte senden** jetzt nur noch für Absturzberichte und erklärt, was gesendet und was gespeichert wird.",
+        "pl": "W **Ustawienia › Prywatność** opcja **Wysyłaj raporty o awariach** dotyczy teraz tylko raportów o awariach i wyjaśnia, co jest wysyłane i co jest przechowywane.",
+        "ru": "В разделе **Настройки › Конфиденциальность** переключатель **Отправлять отчёты о сбоях** теперь относится только к отчётам о сбоях и объясняет, что отправляется и что хранится.",
+        "uk": "У розділі **Налаштування › Конфіденційність** перемикач **Надсилати звіти про збої** тепер стосується лише звітів про збої та пояснює, що надсилається і що зберігається.",
+        "id": "Di **Pengaturan › Privasi**, **Kirim laporan kerusakan** kini hanya berlaku untuk laporan kerusakan, dan menjelaskan apa yang dikirim serta apa yang disimpan.",
+        "ja": "**設定 › プライバシー** の **クラッシュレポートを送信** はクラッシュレポートだけが対象になり、送信される内容と保存される内容を説明します。",
+        "ko": "**설정 › 개인정보 보호**의 **비정상 종료 보고서 보내기**는 이제 비정상 종료 보고서에만 적용되며, 무엇이 전송되고 무엇이 보관되는지 알려 줍니다.",
+        "zh-CN": "在**设置 › 隐私**中，**发送崩溃报告**现在只针对崩溃报告，并说明会发送什么、保留什么。",
+        "zh-TW": "在**設定 › 隱私權**中，**傳送當機報告**現在只用於當機報告，並說明會傳送什麼、保留什麼。",
+        "th": "ใน **การตั้งค่า › ความเป็นส่วนตัว** ตัวเลือก **ส่งรายงานการขัดข้อง** ใช้กับรายงานการขัดข้องเท่านั้น และอธิบายว่าส่งอะไรและเก็บอะไรไว้",
+        "hi": "**सेटिंग्स › गोपनीयता** में **क्रैश रिपोर्ट भेजें** अब सिर्फ़ क्रैश रिपोर्ट के लिए है, और बताता है कि क्या भेजा जाता है और क्या रखा जाता है।",
+        "bn": "**সেটিংস › গোপনীয়তা**-এ **ক্র্যাশ রিপোর্ট পাঠান** এখন শুধু ক্র্যাশ রিপোর্টের জন্য, এবং কী পাঠানো হয় আর কী রাখা হয় তা জানায়।",
+        "ur": "**ترتیبات › رازداری** میں **کریش رپورٹس بھیجیں** اب صرف کریش رپورٹس کے لیے ہے، اور بتاتا ہے کہ کیا بھیجا جاتا ہے اور کیا محفوظ رکھا جاتا ہے۔",
+        "gn": "**Ñemboheko › Privacidad rehegua**-pe, **Emondo marandu jejavy guasu rehegua** ko'ág̃a oñe'ẽ jejavy guasu marandúre añoite, ha he'i mba'épa oñemondo ha mba'épa oñeñongatu."
+      }
     }
   ]
 }
