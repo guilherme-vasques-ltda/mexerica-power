@@ -526,10 +526,11 @@ test('Claude Code gets the gateway and its models in its own settings, not the k
   assert.deepEqual(settings.env, { ANTHROPIC_BASE_URL: gateway.baseUrl })
   assert.deepEqual(settings.availableModels, gateway.models)
   assert.equal(settings.model, 'glm-4.6')
-  assert.equal(
-    (await customProviderLaunch(store, 'claude-code', home))?.env.ANTHROPIC_AUTH_TOKEN,
-    'sk-gw',
-  )
+  // A restricted turn reads no settings: the key never goes without the gateway's address.
+  assert.deepEqual((await customProviderLaunch(store, 'claude-code', home))?.env, {
+    ANTHROPIC_AUTH_TOKEN: 'sk-gw',
+    ANTHROPIC_BASE_URL: gateway.baseUrl,
+  })
 
   // An added agent keeps a directory of its own and never picks the provider up.
   const added = path.join(dir, 'instances', 'i1')
