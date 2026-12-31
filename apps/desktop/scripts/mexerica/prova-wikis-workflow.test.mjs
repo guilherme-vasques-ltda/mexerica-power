@@ -57,7 +57,10 @@ test('the address of the test server never leaves in the open', () => {
     'windows: prova/telas',
   ])
   assert.match(source, /printf '%s' "\$endereco" \| openssl pkeyutl -encrypt/u)
-  assert.doesNotMatch(source, /(?:echo|tee|cat) [^\n]*(?:tunel\.log|\$endereco)[^\n]*GITHUB_STEP_SUMMARY/u)
+  assert.doesNotMatch(
+    source,
+    /(?:echo|tee|cat) [^\n]*(?:tunel\.log|\$endereco)[^\n]*GITHUB_STEP_SUMMARY/u,
+  )
 })
 
 test('no cache is shared with the other workflows', () => {
