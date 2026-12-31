@@ -33,8 +33,15 @@ const NEEDS_PERSON = new Set([
   'forbidden',
 ])
 
-async function flag(record: CheckoutRecord, review: string, ports: SalePorts, now: Date) {
+async function flag(
+  record: CheckoutRecord,
+  review: string,
+  ports: SalePorts,
+  now: Date,
+  saidPaid = false,
+) {
   const sessionUnconfirmedAt = record.sessionUnconfirmedAt ?? now
+  const paymentUnconfirmedAt = record.paymentUnconfirmedAt ?? now
   const result = await cloudCheckouts().updateOne(
     {
       _id: record._id,
@@ -47,6 +54,7 @@ async function flag(record: CheckoutRecord, review: string, ports: SalePorts, no
       $set: {
         review,
         ...(review === 'session_unconfirmed' ? { sessionUnconfirmedAt } : {}),
+        ...(saidPaid ? { paymentUnconfirmedAt } : {}),
       },
     },
   )
@@ -55,7 +63,8 @@ async function flag(record: CheckoutRecord, review: string, ports: SalePorts, no
     result.matchedCount &&
     (NEEDS_PERSON.has(review) ||
       (review === 'session_unconfirmed' &&
-        now.getTime() - sessionUnconfirmedAt.getTime() > SESSION_UNCONFIRMED_DELAY_MS))
+        now.getTime() - sessionUnconfirmedAt.getTime() > SESSION_UNCONFIRMED_DELAY_MS) ||
+      (saidPaid && now.getTime() - paymentUnconfirmedAt.getTime() >= REFUND_AFTER_PAYMENT_MS))
   )
     await notifyOnce(record._id, 'needs_person', ports, `needs_person:${review}`, now)
 
@@ -75,7 +84,11 @@ async function pin(record: CheckoutRecord, found: ProviderCheckout) {
   )
     return null
   await cloudCheckouts().updateOne(
-    { _id: record._id, phase: { $in: ['sent', 'open'] } },
+    {
+      _id: record._id,
+      phase: { $in: ['sent', 'open'] },
+      refundRequestedAt: { $exists: false },
+    },
     {
       $set: { phase: 'open', session, ...(cycle ? { cycle } : {}) },
       $unset: { review: '', sendingUntil: '', sessionUnconfirmedAt: '' },
@@ -122,7 +135,7 @@ async function activate(
       paymentConfirmedThisPass = paidAt
       await cloudCheckouts().updateOne(
         { _id: currentRecord._id, paymentConfirmedAt: { $exists: false } },
-        { $set: { paymentConfirmedAt: paidAt } },
+        { $set: { paymentConfirmedAt: paidAt }, $unset: { paymentUnconfirmedAt: '' } },
       )
     }
     const reading = await load(order)
@@ -149,17 +162,30 @@ async function activate(
     const paymentAt = currentRecord.paymentConfirmedAt ?? paymentConfirmedThisPass
 
     if (!paymentConfirmedThisPass && (found.payment !== 'none' || found.state !== 'open'))
-      return await flag(currentRecord, 'payment_not_confirmed', ports, now)
+      return await flag(
+        currentRecord,
+        'payment_not_confirmed',
+        ports,
+        now,
+        found.payment === 'paid',
+      )
 
     if (
       paymentAt &&
       paymentConfirmedThisPass &&
       !coveredThisPass &&
       now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
-    )
-      return await flag(currentRecord, 'plan_not_granted', ports, now)
+    ) {
+      if (!found.stripe?.subscriptionActive) {
+        const outcome = await requestAndProcessRefund(currentRecord._id, ports, now, false, true)
 
-    if (waiting.length) {
+        if (outcome !== 'unavailable') return
+      }
+
+      return await flag(currentRecord, 'plan_not_granted', ports, now)
+    }
+
+    if (coveredThisPass && waiting.length) {
       const due = waiting.some(
         (unit) =>
           unit.machineUnavailableAt &&

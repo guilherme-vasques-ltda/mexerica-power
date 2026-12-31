@@ -63,6 +63,7 @@ export async function ensureRefundRequest(orderId: string, now: Date) {
   const sale = await cloudCheckouts().findOne({
     _id: orderId,
     refundRequestedAt: { $exists: true },
+    refundedAt: { $exists: false },
   })
 
   if (!sale) return 'unavailable' as const

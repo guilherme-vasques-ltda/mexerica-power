@@ -71,6 +71,8 @@ export type CheckoutRecord = {
   manualReview?: string
   /** First time a sent checkout had no provider session; the operator gets ten minutes of grace. */
   sessionUnconfirmedAt?: Date
+  /** First time the provider said paid and its details did not match this purchase. */
+  paymentUnconfirmedAt?: Date
   /** Set once before asking the provider; every retry uses the same refund key. */
   refundRequestedAt?: Date
   /** Set only after the provider confirms the refund. */
@@ -96,6 +98,8 @@ export type CloudRefundRequest = {
   planVersion?: number
   paidAt: Date
   requestedAt: Date
+  /** The longest unread goes first, so held requests never keep a new one waiting. */
+  checkedAt?: Date
   hold?: 'disputed' | 'refund_incomplete'
 }
 

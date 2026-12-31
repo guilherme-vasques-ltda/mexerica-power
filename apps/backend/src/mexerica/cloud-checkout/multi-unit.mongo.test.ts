@@ -1266,6 +1266,85 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     })
   })
 
+  const waitingPurchase = async (attemptKey: string) => {
+    const machineId = await readyMachine()
+    const purchaseQuote = { ...quote, units: 1 }
+    const team = await fictitiousTeam()
+    const sale = saleSide(team.teamId, purchaseQuote)
+    const { _id: id } = await reserveForCheckout(
+      { ...team, attemptKey, quote: purchaseQuote, expiresAt: at(60) },
+      NOW,
+    )
+
+    await stockMachines().updateOne({ _id: machineId }, { $set: { healthy: false } })
+    await advanceCheckout(id, sale.ports, at(1))
+    sale.pay(id)
+    const paid = sale.sessions.get(id)!
+    const people = () => sale.notices.filter(({ kind }) => kind === 'needs_person')
+
+    return { id, machineId, sale, paid: { ...paid, stripe: paid.stripe! }, people }
+  }
+
+  test('a subscription ended while its computer waits is refunded, never delivered', async () => {
+    const { id, machineId, sale, paid } = await waitingPurchase('ended-synthetic')
+    const ended = { ...paid, stripe: { ...paid.stripe, subscriptionActive: false } }
+
+    await payPurchase(id, sale.ports)
+    sale.sessions.set(id, ended)
+    await report(machineId, at(30))
+    await advancePendingCheckouts(sale.ports, at(30))
+    expect((await stockOrders().findOne({ _id: id }))?.status).toBe('reserved')
+    expect(sale.refundCalls).toHaveLength(0)
+
+    await readyMachine()
+    await report(machineId, at(64))
+    for (const minute of [64, 65, 66]) await advancePendingCheckouts(sale.ports, at(minute))
+    expect(sale.refundCalls).toHaveLength(3)
+    expect((await stockOrders().findOne({ _id: id }))?.status).toBe('reserved')
+
+    sale.sessions.set(id, {
+      ...ended,
+      stripe: { ...ended.stripe, settlement: 'refunded' },
+      autumn: { ...paid.autumn!, granted: false },
+    })
+    await advancePendingCheckouts(sale.ports, at(67))
+    expect(await cloudCheckouts().findOne({ _id: id })).toMatchObject({
+      phase: 'released',
+      review: 'refunded',
+    })
+  })
+
+  test('a refund that ended the subscription first is asked until the money is back', async () => {
+    const { id, sale, paid } = await waitingPurchase('ended-first-synthetic')
+
+    await payPurchase(id, sale.ports)
+    await advancePendingCheckouts(sale.ports, at(64))
+    expect(sale.refundCalls).toHaveLength(1)
+    sale.sessions.set(id, { ...paid, stripe: { ...paid.stripe, subscriptionActive: false } })
+    await advancePendingCheckouts(sale.ports, at(65))
+    await advancePendingCheckouts(sale.ports, at(66))
+    expect(sale.refundCalls).toHaveLength(3)
+  })
+
+  test('a payment that never matches calls a person after an hour, once', async () => {
+    for (const [name, change] of [
+      ['amount', { amountPaidMinor: 1 }],
+      ['late', { paidAt: at(3_000) }],
+      ['review', { settlement: 'pending' as const }],
+    ] as const) {
+      const { id, sale, paid, people } = await waitingPurchase(`mismatch-${name}`)
+
+      sale.sessions.set(id, { ...paid, stripe: { ...paid.stripe, ...change } })
+      await payPurchase(id, sale.ports)
+      await advanceCheckout(id, sale.ports, at(63))
+      expect(people()).toHaveLength(0)
+      await advanceCheckout(id, sale.ports, at(64))
+      await advanceCheckout(id, sale.ports, at(65))
+      expect(people()).toHaveLength(1)
+      expect(sale.refundCalls).toHaveLength(0)
+    }
+  })
+
   test('each reason that needs a person sends its own notice, once', async () => {
     const machineId = await readyMachine()
     const purchaseQuote = { ...quote, units: 1 }

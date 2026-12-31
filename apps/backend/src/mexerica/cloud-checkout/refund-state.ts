@@ -54,6 +54,8 @@ export function saveMinimalRequest(
 export async function recordRefundRequest(
   orderId: string,
   now: Date,
+  /** Nothing can be delivered any more, whatever the machines are doing. */
+  subscriptionEnded = false,
 ): Promise<RefundRequestResult> {
   let result: RefundRequestResult = 'unavailable'
 
@@ -114,10 +116,9 @@ export async function recordRefundRequest(
         return
       }
       if (
-        units.some(
-          (unit) => unit.status !== 'reserved' || unit.linkIssue !== 'machine_unavailable',
-        ) ||
-        (await stockMachines().findOne(eligibleMachines(now), { session, projection: { _id: 1 } }))
+        !subscriptionEnded &&
+        (units.some((unit) => unit.linkIssue !== 'machine_unavailable') ||
+          (await stockMachines().findOne(eligibleMachines(now), { session, projection: { _id: 1 } })))
       )
         return
 
@@ -126,7 +127,7 @@ export async function recordRefundRequest(
           {
             _id: unit._id,
             status: 'reserved',
-            linkIssue: 'machine_unavailable',
+            ...(subscriptionEnded ? {} : { linkIssue: 'machine_unavailable' }),
             refundRequested: { $ne: true },
             deliveryPaused: { $ne: true },
           },

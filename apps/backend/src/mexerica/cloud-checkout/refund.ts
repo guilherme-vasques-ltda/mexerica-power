@@ -1,4 +1,4 @@
-import { settledInvoice } from '../cloud-commerce/reading'
+import { paidInvoice } from '../cloud-commerce/reading'
 
 import { notifyOnce } from './operator-notices'
 import { finishRefund, holdRefundRequest, recordRefundRequest } from './refund-state'
@@ -39,7 +39,7 @@ function canAskForRefund(found: ProviderCheckout | 'absent', orderId: string, no
     found !== 'absent' &&
     found.stripe?.orderId === orderId &&
     found.stripe.settlement === 'paid' &&
-    settledInvoice(found.stripe, now)
+    paidInvoice(found.stripe, now)
   )
 }
 
@@ -69,7 +69,10 @@ export async function processRefundRequest(
   ports: SalePorts,
   now: Date,
 ): Promise<RefundOutcome> {
-  const request = await cloudRefundRequests().findOne({ _id: orderId })
+  const request = await cloudRefundRequests().findOneAndUpdate(
+    { _id: orderId },
+    { $set: { checkedAt: now } },
+  )
 
   if (!request) return 'unavailable'
   const before = await ports.find(orderId)
@@ -105,10 +108,11 @@ export async function requestAndProcessRefund(
   ports: SalePorts,
   now: Date,
   requestedAlready = false,
+  subscriptionEnded = false,
 ): Promise<RefundOutcome> {
   const requested = requestedAlready
     ? await ensureRefundRequest(orderId, now)
-    : await recordRefundRequest(orderId, now)
+    : await recordRefundRequest(orderId, now, subscriptionEnded)
 
   if (requested === 'unavailable') return requested
   if (requested === 'partial_delivery') {
@@ -131,7 +135,7 @@ export async function requestLatePaymentRefund(
     found.payment !== 'paid' ||
     found.stripe?.orderId !== orderId ||
     found.stripe.settlement !== 'paid' ||
-    !settledInvoice(found.stripe, now)
+    !paidInvoice(found.stripe, now)
   )
     return 'unavailable'
 
