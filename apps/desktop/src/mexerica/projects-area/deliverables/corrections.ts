@@ -127,6 +127,12 @@ export function useOpenCorrections(teamId: string, projectId: string) {
   return (enabled && !query.isError && query.data) || NONE
 }
 
+/** Whether the server said the person may not read this, unlike a failure that passes. */
+export const isAccessLost = (error: unknown): boolean =>
+  isDeliverableMissing(error) ||
+  isDeliverableForbidden(error) ||
+  (error instanceof ProjectBridgeError && error.status === 401)
+
 type Report = { id: string; text: string } | { id: string; commentId: string }
 type Decision = { row: Correction; revision: number }
 
@@ -213,14 +219,16 @@ export function useCorrections(teamId: string, projectId: string, deliverableId:
     queryClient,
   )
 
+  // Lost access hides everything; a passing failure keeps what the person was reading.
+  const data = enabled && !isAccessLost(list.error) ? list.data : undefined
+
   return {
     enabled,
     list,
-    missing: isDeliverableMissing(list.error),
-    /** Nothing while a check fails: what it showed may no longer be the person's to see. */
-    items: enabled && !list.isError ? (list.data?.items ?? []) : [],
-    canReport: !list.isError && list.data?.canReport === true,
-    canConfirm: !list.isError && list.data?.canConfirm === true,
+    loaded: data !== undefined,
+    items: data?.items ?? [],
+    canReport: data?.canReport === true,
+    canConfirm: data?.canConfirm === true,
     report,
     suggest,
     confirm,

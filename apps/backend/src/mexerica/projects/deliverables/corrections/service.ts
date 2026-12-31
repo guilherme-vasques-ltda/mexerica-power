@@ -149,7 +149,10 @@ export async function suggestCorrection(
   const row = await getCorrection(target, id)
 
   if (!row) throw missing()
-  if (row.candidate?.revision !== revision) throw changed()
+  if (row.candidate?.revision !== revision)
+    throw row.status === 'open' && row.history.length >= CORRECTION_LIMITS.events
+      ? new AppError(409, 'correction_history_full', 'This correction has too many suggestions')
+      : changed()
 
   return correctionView(row)
 }

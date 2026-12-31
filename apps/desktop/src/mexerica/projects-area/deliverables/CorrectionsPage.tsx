@@ -10,8 +10,9 @@ import { LoadFailed } from '../../../views/settings/shared'
 
 import { CommentComposer } from './CommentComposer'
 import { CorrectionCard } from './CorrectionCard'
+import { isWebLink } from './contract'
 import { CORRECTION_TEXT } from './correctionContract'
-import { useCorrections } from './corrections'
+import { isAccessLost, useCorrections } from './corrections'
 import { DeliverableBody, DeliverableMissing, DeliverableSkeleton } from './DeliverableParts'
 import { DeliverableSubpage } from './DeliverableSubpage'
 import { listVersions, readVersion } from './history'
@@ -34,38 +35,44 @@ export function CorrectionsPage({
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const query = useQuery(
-    { ...deliverableQuery(teamId, userId, projectId, deliverableId), enabled: Boolean(userId) },
+    {
+      ...deliverableQuery(teamId, userId, projectId, deliverableId),
+      enabled: Boolean(userId),
+      refetchInterval: 60_000,
+    },
     queryClient,
   )
   const corrections = useCorrections(teamId, projectId, deliverableId)
-  const item = query.isError ? undefined : query.data
+  const { enabled, loaded, list } = corrections
+  const lost = isAccessLost(query.error) || isAccessLost(list.error)
+  const item = lost ? undefined : query.data
   const page = { teamId, projectId, label: t('Corrections'), wide: true }
+  const failed = (query.isError || list.isError) && (
+    <LoadFailed
+      message={t('Could not load the corrections.')}
+      onRetry={() => {
+        void query.refetch()
+        void list.refetch()
+      }}
+    />
+  )
 
-  if (item && corrections.list.isSuccess)
+  if (enabled && item && loaded)
     return (
       <DeliverableSubpage {...page} item={item}>
+        {failed}
         <Corrections teamId={teamId} item={item} corrections={corrections} />
-      </DeliverableSubpage>
-    )
-  if (query.isLoading || corrections.list.isLoading)
-    return (
-      <DeliverableSubpage {...page}>
-        <DeliverableSkeleton />
       </DeliverableSubpage>
     )
 
   return (
     <DeliverableSubpage {...page}>
-      {corrections.missing ? (
+      {lost ? (
         <DeliverableMissing onBack={() => openDeliverablesPage(teamId, projectId)} />
+      ) : enabled ? (
+        failed || <DeliverableSkeleton />
       ) : (
-        <LoadFailed
-          message={t('Could not load the corrections.')}
-          onRetry={() => {
-            void query.refetch()
-            void corrections.list.refetch()
-          }}
-        />
+        <p className="text-[13px] text-secondary">{t('Not available')}</p>
       )}
     </DeliverableSubpage>
   )
@@ -85,7 +92,8 @@ function Corrections({
   // Kept on the version being read: a save that arrives meanwhile does not move it.
   const [picked, setPicked] = useState(item.revision)
   const version = useVersion(teamId, item, picked)
-  const draftId = useRef(crypto.randomUUID())
+  // The same text sent again after a lost answer keeps its id, so the server keeps one report.
+  const draft = useRef({ id: '', text: '' })
   const { items, canReport, canConfirm, busy, report, suggest, confirm, reopen } = corrections
   const open = items.filter((row) => row.status === 'open')
   const confirmed = items.filter((row) => row.status === 'confirmed')
@@ -118,11 +126,13 @@ function Corrections({
               action={t('Add correction')}
               busy={busy}
               maxLength={CORRECTION_TEXT}
-              onSubmit={(text) =>
-                report.mutateAsync({ id: draftId.current, text }).then(() => {
-                  draftId.current = crypto.randomUUID()
+              onSubmit={(text) => {
+                if (draft.current.text !== text) draft.current = { id: crypto.randomUUID(), text }
+
+                return report.mutateAsync(draft.current).then(() => {
+                  draft.current = { id: '', text: '' }
                 })
-              }
+              }}
             />
           )}
           <section className="space-y-2" aria-label={t('To fix')}>
@@ -168,6 +178,7 @@ function Corrections({
               <h2 className="text-[14px] font-semibold text-main wrap-anywhere">
                 {version.shown.title}
               </h2>
+              {version.shown.link && <VersionLink link={version.shown.link} />}
               <DeliverableBody
                 teamId={teamId}
                 item={{ ...item, ...version.shown, link: version.shown.link ?? null }}
@@ -179,6 +190,20 @@ function Corrections({
     </div>
   )
 }
+
+/** The whole address, so it is read before it is confirmed. */
+const VersionLink = ({ link }: { link: string }) =>
+  isWebLink(link) ? (
+    <button
+      type="button"
+      className="block text-start text-[13px] text-action-primary underline-offset-2 wrap-anywhere hover:underline"
+      onClick={() => void window.api.appOpenExternal(link)}
+    >
+      {link}
+    </button>
+  ) : (
+    <p className="text-[13px] text-secondary wrap-anywhere">{link}</p>
+  )
 
 const Count = ({ value }: { value: number }) => (
   <span className="font-normal tabular-nums text-tertiary">{value}</span>

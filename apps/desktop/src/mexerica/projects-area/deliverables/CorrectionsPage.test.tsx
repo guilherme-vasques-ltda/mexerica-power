@@ -42,7 +42,7 @@ const version = (revision: number) => ({
   title: `Frete v${String(revision)}`,
   folder: '',
   status: 'todo',
-  link: null,
+  link,
   author: by,
   createdAt: at,
   content: `Texto da versão ${String(revision)}`,
@@ -53,6 +53,8 @@ let revision = 3
 let canConfirm = true
 let enabled = 1
 let refused = ''
+let down = 0
+let link: string | null = null
 
 const answer = (op: { kind: string; revision?: number }) => {
   switch (op.kind) {
@@ -86,6 +88,7 @@ Object.assign(dom, {
   api: {
     mexericaProjects: async (_team: string, op: DeliverablesOperation) => {
       ops.push(op)
+      if (down && op.kind === 'corrections') return { ok: false, status: down, message: 'x' }
       if (refused && op.kind === 'confirmCorrection')
         return {
           ok: false,
@@ -158,6 +161,8 @@ afterEach(() => {
   canConfirm = true
   enabled = 1
   refused = ''
+  down = 0
+  link = null
 })
 
 test('confirms the version on screen, even when a newer one was saved meanwhile', async () => {
@@ -212,4 +217,32 @@ test('an older server is never asked for corrections', async () => {
     false,
   )
   assert.doesNotMatch(host.textContent ?? '', /O prazo do Sul/u)
+})
+
+test('a passing failure keeps the text being written and the version being read', async () => {
+  const host = await show()
+
+  await press(host, 'A versão 2 pode ter corrigido isto')
+  const field = host.querySelector('textarea')
+
+  down = 500
+  await act(() => queryClient.refetchQueries())
+  await settle()
+  assert.ok(field)
+  assert.equal(host.querySelector('textarea') === field, true)
+  assert.match(host.textContent ?? '', /Texto da versão 2/u)
+  assert.match(host.textContent ?? '', /Não foi possível carregar as correções/u)
+  down = 404
+  await act(() => queryClient.refetchQueries())
+  await settle()
+  assert.equal(host.querySelector('textarea') === null, true)
+  assert.doesNotMatch(host.textContent ?? '', /O prazo do Sul|Texto da versão/u)
+})
+
+test('a link is shown before it can be confirmed', async () => {
+  link = 'https://loja.example/vitrine'
+  const host = await show()
+
+  assert.ok(button(host, link))
+  assert.ok(button(host, 'Confirmar na versão 3'))
 })

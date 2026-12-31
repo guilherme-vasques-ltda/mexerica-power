@@ -62,13 +62,9 @@ export function CommentCorrection({
   item,
   comment,
 }: Props & { comment: DeliverableComment }) {
-  const { enabled, list, items, canReport, report } = useCorrections(
-    teamId,
-    item.projectId,
-    item.id,
-  )
+  const { loaded, items, canReport, report } = useCorrections(teamId, item.projectId, item.id)
 
-  if (!enabled || !list.isSuccess) return null
+  if (!loaded) return null
   if (items.some((row) => row.commentId === comment.id))
     return (
       <Button
