@@ -93,6 +93,17 @@ test('another pane asks beside it, and closing the window stops them all', async
   assert.equal(signalOf(1).aborted, true)
 })
 
+test('a reloaded window stops the question it can no longer show', async () => {
+  held = true
+  const { event, sender } = windowOf(5)
+  const asked = assert.rejects(quickQuestionChannels['mexerica:askQuickQuestion'](event, request))
+
+  sender.emit('did-navigate')
+  await asked
+  assert.equal(signalOf(0).aborted, true)
+  assert.equal(sender.listenerCount('destroyed'), 0)
+})
+
 test('a window cancels only its own question, one at a time', async () => {
   held = true
   const one = windowOf(3)

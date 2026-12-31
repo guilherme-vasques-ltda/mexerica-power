@@ -25,9 +25,10 @@ export const quickQuestionChannels = {
     const controller = new AbortController()
 
     requests.set(key, controller)
-    const destroyed = () => controller.abort()
+    // Closed or reloaded, the window that asked has nowhere to show the answer.
+    const gone = () => controller.abort()
 
-    event.sender.once('destroyed', destroyed)
+    event.sender.once('destroyed', gone).once('did-navigate', gone)
     try {
       return await callJson<unknown>(
         'POST',
@@ -38,7 +39,7 @@ export const quickQuestionChannels = {
         controller.signal,
       )
     } finally {
-      event.sender.removeListener('destroyed', destroyed)
+      event.sender.removeListener('destroyed', gone).removeListener('did-navigate', gone)
       if (requests.get(key) === controller) requests.delete(key)
     }
   },
