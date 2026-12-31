@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GroupWiki } from '../projects/GroupWiki'
 
 import { Button } from '../../components/ui/button'
@@ -22,9 +22,8 @@ import { CatalogStatus } from './CatalogStatus'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
-import { projectGroupsFilter, projectPlaceOf } from './home/address'
+import { ownsProjectBot, projectGroupsFilter, projectPlaceOf } from './home/address'
 import { ProjectHome } from './home/ProjectHome'
-import { useWorkListMemory } from './home/work-list-memory'
 import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectDecisionSource } from './ProjectDecisionSource'
@@ -86,20 +85,7 @@ function ProjectsArea({
   const userId = useCurrentUser()?.id
   const hasBot = useProjectBotEnabled(teamId)
   const catalog = useProjectCatalog(teamId)
-  const { projects, complete } = catalog
-  const workLists = useWorkListMemory()
-
-  useLayoutEffect(() => {
-    if (complete && hasBot)
-      workLists?.keepVisible(
-        teamId,
-        new Set(
-          projects
-            .filter((project) => project.visibility === 'private' && project.createdBy === userId)
-            .map((project) => project.id),
-        ),
-      )
-  }, [complete, hasBot, projects, teamId, userId, workLists])
+  const { projects } = catalog
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
@@ -202,8 +188,7 @@ function ProjectsArea({
   const group = groupKey ? views.find((view) => (view.id ?? 'loose') === groupKey) : undefined
 
   // Only a private project opens on its Bot, for who made it; every other one keeps the groups page.
-  const ownsBot =
-    hasBot && Boolean(userId) && project.visibility === 'private' && project.createdBy === userId
+  const ownsBot = ownsProjectBot(project, userId, hasBot)
   const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
   const captain = talkTo && (
     <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>
@@ -221,14 +206,13 @@ function ProjectsArea({
           place={place}
           tasks={tasksOf(project.id)}
           tasksSettled={native.settled && external.settled}
-          now={now}
           host={chatHost}
           onNavigate={onFilterChange}
           onOpenConversation={onOpenConversation}
           onOpenExternal={act}
           actions={
             talkTo && (
-              <Button size="sm" variant="ghost" onClick={() => setChat({ draft: '' })}>
+              <Button size="sm" variant="secondary" onClick={() => setChat({ draft: '' })}>
                 {t('Talk to the captain')}
               </Button>
             )

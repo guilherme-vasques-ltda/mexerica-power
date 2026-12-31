@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logError } from '@/lib/observability'
+import { turnWithPlan } from '@/mexerica/turn-plan'
 import { noteUsageRecorded } from '@/mexerica/usage-spike/service'
 
 import { getConversationPreviewAttachment } from './db'
@@ -47,7 +48,7 @@ export type RuntimeTurnUsage = {
  * swallowed; every promise here has its rejection handled.
  */
 export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
-  void withAccountPlan(turn)
+  void turnWithPlan(turn)
     .then(writeRuntimeTurnUsage)
     .then(() => noteUsageRecorded(turn))
     .catch((error: unknown) => {
@@ -57,13 +58,6 @@ export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
         ...(turn.trigger ? { trigger_id: turn.trigger.id } : {}),
       })
     })
-}
-
-async function withAccountPlan(turn: RuntimeTurnUsage): Promise<RuntimeTurnUsage> {
-  if (!turn.runtimeId) return turn
-  const plan = await import('@/mexerica/account-plan')
-
-  return { ...turn, accountPlan: await plan.accountPlan(turn.runtimeId).catch(() => undefined) }
 }
 
 /** The write itself, so a test can await what the turn path must not. */

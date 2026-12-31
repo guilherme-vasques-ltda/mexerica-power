@@ -16,6 +16,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath >/dev/null || git config core.hooksPath .githooks/mexerica || true",
     "dev": "bun scripts/dev.ts",
+    "test:web": "pnpm --dir apps/desktop run web:build && node --experimental-strip-types scripts/e2e/web-test.ts",
     "e2e": "playwright test -c scripts/e2e/playwright.config.ts",
     "e2e:reminder-tasks": "bun scripts/e2e/run-reminder-tasks.ts",
     "e2e:reminders": "bun scripts/e2e/run-reminders.ts",

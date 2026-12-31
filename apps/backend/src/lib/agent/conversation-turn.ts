@@ -42,7 +42,7 @@ import { channelIdOf, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
 import { systemSender } from './message-metadata'
-import { isTeammateNotice } from './pending-message-types'
+import { isTeammateNotice, usageTriesSpent, waitsForUsage } from './pending-message-types'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
@@ -420,10 +420,7 @@ export async function runTurn(
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
         clientResendsRefusal: !publicSearch,
-        // An answer keeps its own wait, with its question (#3055).
-        ...(publicSearch || fresh.some((message) => message.answers)
-          ? {}
-          : { waitsOutUsage: true }),
+        ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
@@ -431,7 +428,7 @@ export async function runTurn(
         if (head.gateConsent) throw error
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
-        const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
+        const limited = waitsForUsage(fresh) && outOfUsageUntilReset(error)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
         const usage = limited && {
@@ -530,7 +527,7 @@ export async function reportUndelivered(
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId
 
-    await keepUndelivered(data, message, reason, error)
+    await keepUndelivered(data, message, reason, error, messages.some(usageTriesSpent))
     // Only an agent's message is answered. The answer is Nuphos's own notice,
     // never an agent's, so it is never reported back: threads cannot ping-pong.
     if (message.source !== 'agent.thread' || !senderId || message.metadata?.botTopicRelay) continue

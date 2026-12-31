@@ -164,11 +164,14 @@ export function TaskLifecycleMenu({
   sessionId,
   lifecycle,
   canArchive,
+  settles = true,
 }: {
   teamId: string
   sessionId: string
   lifecycle: ConversationLifecycle
   canArchive?: boolean
+  /** Off where a button beside the menu already marks the task done. */
+  settles?: boolean
 }) {
   const enabled = useConversationLifecycleEnabled()
   const { current, update, pending } = useLifecycleState(lifecycle, teamId)
@@ -190,13 +193,15 @@ export function TaskLifecycleMenu({
           <MoreHorizontal aria-hidden className="size-4" />
         </MenuTrigger>
         <MenuContent align="end" className="w-max min-w-[190px]">
-          <MenuItem
-            icon={<primary.icon className="h-3.5 w-3.5" />}
-            disabled={pending}
-            onClick={() => void update(sessionId, primary.change)}
-          >
-            {primary.label}
-          </MenuItem>
+          {settles && (
+            <MenuItem
+              icon={<primary.icon className="h-3.5 w-3.5" />}
+              disabled={pending}
+              onClick={() => void update(sessionId, primary.change)}
+            >
+              {primary.label}
+            </MenuItem>
+          )}
           <MenuSubmenu>
             <MenuSubmenuTrigger
               icon={<AlarmClock className="h-3.5 w-3.5" />}

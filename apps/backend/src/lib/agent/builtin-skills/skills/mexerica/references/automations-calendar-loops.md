@@ -106,7 +106,7 @@ In the Desktop editor, choose **How late the private report can start** under **
 
 Uncheck an area to revoke its access immediately. **Manage read access** lists grants in the current team and revokes by area, routine or together. Changes to the instructions, Agent, destination or model require review. Review stale grants when needed. A scheduled run uses the grants that are current when it starts. If it loses one of those grants during execution, the report is discarded. With no current grant, the routine waits. **Resume ordinary runs** confirms the switch back to the usual conversation and removes the routine's read access and private results. **Check before waking** remains a separate decision.
 
-The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, groups, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
+The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, channels, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
 
 ### Require a quote for each order (Desktop)
 
