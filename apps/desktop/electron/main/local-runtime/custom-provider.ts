@@ -46,6 +46,7 @@ export type CustomProvider = StoredCustomProvider | GoogleCloud
 
 const isGoogleCloud = (provider: CustomProvider): provider is GoogleCloud =>
   provider.type === 'google-cloud'
+
 /** The credential store's service the keys are kept under, one item per account and agent. */
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
 
