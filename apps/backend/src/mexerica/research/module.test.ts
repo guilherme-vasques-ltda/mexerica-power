@@ -227,6 +227,31 @@ describe('reading a page', () => {
     })
   })
 
+  test('keeps the PDF page limit to the server: the Bot reads it only in the note', async () => {
+    await pick('firecrawl')
+    await allow('firecrawl')
+    world.state.answer = () =>
+      answered({
+        success: true,
+        data: {
+          markdown: '# Hi',
+          metadata: { url: 'https://a.example/x', contentType: 'application/pdf' },
+        },
+      })
+
+    const read = JSON.parse(
+      (await use('research_read_page', { url: 'https://a.example/x' })).text,
+    ) as Record<string, unknown>
+
+    expect(Object.keys(read).sort((a, b) => a.localeCompare(b))).toEqual([
+      'note',
+      'service',
+      'sources',
+      'text',
+      'truncated',
+    ])
+  })
+
   test.each([
     'http://localhost:3000/',
     'http://10.0.0.8/',

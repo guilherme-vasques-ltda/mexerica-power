@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "electron/mexerica/skyberga/voice-media/**/*.ts",
+    "test-fixtures/quick-question/*.tsx",
     "test-fixtures/bot-packs/*.tsx",
     "test-fixtures/option-images/*.tsx",
     "test-fixtures/option-images/*.ts",

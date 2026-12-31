@@ -33,6 +33,7 @@ import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
 import { chatSummaryChannels } from './chat-summary'
+import { quickQuestionChannels } from './quick-question'
 import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
@@ -112,6 +113,7 @@ export const mexericaAppChannels = {
   ...modelCatalogChannels,
   ...autoCompactionChannels,
   ...chatSummaryChannels,
+  ...quickQuestionChannels,
   ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
