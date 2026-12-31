@@ -190,3 +190,61 @@ test('a file that sets permissions and cannot be read keeps OpenCode from starti
   writeFileSync(join(dir, 'opencode.json'), '{ "model": "a/b" ')
   assert.doesNotThrow(() => agentEnv('opencode', undefined, { HOME: root }))
 })
+
+const partlyRead = { permission: { read: { '*': 'allow', 'secret/*': 'deny' } } }
+
+test('reading a file of secrets still asks beside a rule for other files', (t) => {
+  const config = content(t, { owner: partlyRead })
+
+  for (const file of ['.env', 'a/.env', '.env.local'])
+    assert.equal(decides(config, 'read', file), 'ask')
+  assert.equal(decides(config, 'read', 'a.txt'), 'allow')
+  assert.equal(decides(config, 'read', 'secret/.env'), 'deny')
+})
+
+test('a session that asks about everything goes on asking', (t) => {
+  const env = { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { '*': 'ask' } }) }
+  const config = content(t, { owner: partlyRead, env })
+
+  assert.equal(decides(config, 'read', 'a.txt'), 'ask')
+  assert.equal(decides(config, 'read', 'secret/a'), 'deny')
+})
+
+test("what OpenCode denies its own agents stays denied under the person's rules", (t) => {
+  const open = content(t, { owner: { permission: { '*': 'deny', read: 'allow', task: 'allow' } } })
+  for (const agent of ['explore', 'plan'])
+    assert.equal(decides(open, 'task', 'general', agent), 'deny', agent)
+  assert.equal(decides(open, 'read', 'a.txt', 'explore'), 'allow')
+  assert.equal(decides(open, 'grep', 'x', 'explore'), 'deny')
+
+  const ask = content(t, { owner: { permission: { '*': 'ask', skill: 'allow' } } })
+  assert.equal(decides(ask, 'skill', 'x', 'explore'), 'deny')
+  assert.equal(decides(ask, 'grep', 'x', 'explore'), 'ask')
+  assert.equal(decides(ask, 'todowrite', 'x', 'general'), 'deny')
+  assert.equal(decides(ask, 'question', 'x', 'general'), 'deny')
+  assert.equal(decides(ask, 'plan_exit', 'x', 'build'), 'deny')
+  assert.equal(decides(ask, 'nuphos-tools_channel_post', 'x', 'explore'), 'allow')
+})
+
+test('an OpenCode 2.x list keeps its first denial, and an exception after it', (t) => {
+  const rule = (action, resource, effect) => ({ action, resource, effect })
+  const all = content(t, {
+    owner: { permissions: [rule('*', '*', 'deny'), rule('*', 'src/*', 'allow')] },
+  })
+  assert.equal(decides(all, 'read', 'secret/a'), 'deny')
+  assert.equal(decides(all, 'team_a'), 'deny')
+
+  const read = content(t, {
+    owner: { permissions: [rule('read', '*', 'deny'), rule('read', 'src/*', 'allow')] },
+  })
+  assert.equal(decides(read, 'read', 'a'), 'deny')
+  assert.equal(decides(read, 'read', 'src/a'), 'allow')
+})
+
+test('a tool that takes one word is never given patterns', (t) => {
+  const config = content(t, { owner: { permission: { '*': { '*': 'allow', '*.pem': 'deny' } } } })
+
+  for (const { permission } of [config, ...Object.values(config.agent)])
+    for (const tool of ['webfetch', 'websearch', 'question', 'todowrite', 'doom_loop'])
+      assert.ok(['string', 'undefined'].includes(typeof permission[tool]), tool)
+})
