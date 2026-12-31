@@ -46,6 +46,7 @@ import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silenc
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
+import type { PreviewWatchApi } from '../../shared/mexerica/preview-watch'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
@@ -198,6 +199,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
     ): Promise<{ minutes: number }>
   } & GmailReviewWindowApi &
   ShowOnScreenWindowApi &
+  PreviewWatchApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   BotInitiativeWindowApi &

@@ -10,7 +10,7 @@ import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
-import { heldTab, shownAfter } from './step-tab.ts'
+import { heldTabs, shownAfter } from './step-tab.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
@@ -22,7 +22,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { Shown } from './step-place.ts'
+import type { Tabs } from './step-tab.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { RecordOfWork, ResultRequest } from './step-result.ts'
@@ -45,7 +45,7 @@ type Job = RecordOfWork & {
   finished: Promise<void>
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
-  held?: string
+  tabs?: Tabs
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -67,7 +67,7 @@ export function createStepWork(deps: Deps) {
   )
   const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
-  let shown: { turnId: string; place: Shown; held?: string } | null = null
+  let shown: ReturnType<typeof shownAfter> | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
 
@@ -102,7 +102,7 @@ export function createStepWork(deps: Deps) {
       },
     })
 
-    current.held = previous ? shown?.held : undefined
+    current.tabs = previous ? shown?.tabs : undefined
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
@@ -224,7 +224,7 @@ export function createStepWork(deps: Deps) {
 
         if (sent) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
-        if (sent) current.held = heldTab(step, tab, current.held)
+        if (sent) current.tabs = heldTabs(step, tab, current.tabs)
         // A name is not a draft: nothing of it waits to be sent.
         if (sent && !step.ends && !step.name) {
           place.written(step, outcome.ok, tab)

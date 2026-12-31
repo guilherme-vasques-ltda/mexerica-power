@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { useTheme } from '../../../hooks/useTheme'
 import { t } from '../../../i18n'
+import { useFrameRestarts } from '../../../mexerica/svg-frame/frameRestarts'
 import { readArtifactFrameMessage } from '../artifacts/artifactSandbox'
 
 import { userIsActingOn } from './userIsActingOn'
@@ -45,6 +46,8 @@ export function VisualizeFrame({
   // The document that navigated itself away, so a new one starts clean.
   const [stopped, setStopped] = useState<string | null>(null)
   const loaded = useRef<string | null>(null)
+  const restarts = useFrameRestarts()
+  const drawing = `${String(restarts)}${srcDoc}`
   const lastPrompt = useRef(0)
   const send = useStableCallback((text: string) => onSend?.(text))
   const insert = useStableCallback((text: string) => onInsert?.(text))
@@ -104,6 +107,7 @@ export function VisualizeFrame({
 
   return (
     <iframe
+      key={restarts}
       ref={frame}
       name={VISUALIZE_FRAME_NAME}
       title={title}
@@ -115,9 +119,9 @@ export function VisualizeFrame({
       onLoad={() => {
         // The main process refuses the page's navigations, and the frame then
         // fires load again without leaving its document: the page tried to leave.
-        if (loaded.current === srcDoc) setStopped(srcDoc)
+        if (loaded.current === drawing) setStopped(srcDoc)
         else {
-          loaded.current = srcDoc
+          loaded.current = drawing
           if (resolved !== initialTheme) pushTheme()
         }
       }}

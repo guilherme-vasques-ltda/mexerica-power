@@ -154,6 +154,11 @@ export const PT_PT: Record<MessageKey, string> = {
   showLess: 'Mostrar menos',
   copyCode: 'Copiar',
   codeCopied: 'Copiado',
+  viewCode: 'Código',
+  viewVisualize: 'Visualizar',
+  showMore: 'Mostrar mais',
+  emptyValue: 'Vazio',
+  itemsCount: '{n} itens',
   detectCodeLabel: 'Código nas mensagens',
   detectCodeDesc:
     'Reconhece código e dados nas mensagens e mostra-os com avanço, num bloco de código.',

@@ -77,31 +77,36 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 }
 
 /**
- * The tab the next call goes on from, after a step went out: the one that was typed in. A scroll
- * asks about no tab, so it keeps the one held. After anything else it is the one in front.
+ * The tabs that go from one call to the next. `typed` was typed in and not acted on since. `seen`
+ * is the one last shown, unless a step since may have loaded another page (`moved`). `hold` is the
+ * one to keep when another is in front.
  */
-export function heldTab({ step, direct }: WorkStep, at?: string, held?: string) {
-  if (step?.action === 'type_text') return at
+export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean }
 
-  return direct?.action === 'window_scroll' ? held : undefined
+/** After a step went out. A scroll changes no tab, so it also holds the one seen before it. */
+export function heldTabs({ step, direct }: WorkStep, at?: string, tabs: Tabs = {}): Tabs {
+  if (step?.action === 'type_text') return { typed: at, hold: at }
+  if (direct?.action !== 'window_scroll') return { moved: true }
+
+  return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen }
 }
 
 /**
- * What the steps leave on screen, for the next call to go on from: in the tab typed in and not yet
- * acted on, when another is in front. With none, what is in front is what was shown. After
- * `target_changed` the Agent knows to look again, so the next call goes on from there.
+ * What the steps leave on screen, for the next call to go on from: in the tab held, when another is
+ * in front. With none, what is in front is what was shown. After `target_changed` the Agent knows
+ * to look again, so the next call goes on from there.
  */
 export function shownAfter(
   { window, content, tab }: Sight,
-  { turnId, held, report }: { turnId: string; held?: string; report: Pick<WorkReport, 'steps'> },
+  { turnId, tabs = {}, report }: { turnId: string; tabs?: Tabs; report: Pick<WorkReport, 'steps'> },
   form: string | null,
 ) {
   const told = report.steps.at(-1)?.reason === 'target_changed'
-  const kept = !told && otherTab(held, tab) ? held : tab
-
+  const kept = !told && otherTab(tabs.hold, tab) ? tabs.hold : tab
   const place = { window, content, form, tab: kept, exact: !told }
+  const typed = tabs.typed && kept
 
-  return { turnId, held: held && kept, place }
+  return { turnId, place, tabs: { typed, hold: typed, seen: tabs.moved ? undefined : kept } }
 }
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */

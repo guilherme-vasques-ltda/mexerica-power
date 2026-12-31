@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">ค้นหาโค้ดและข้อมูลในข้อความ แล้วแสดงแบบจัดย่อหน้าในบล็อกโค้ด</string>
     <string name="mexerica_code_show_all">แสดงทั้งหมด</string>
     <string name="mexerica_code_show_less">แสดงน้อยลง</string>
+    <string name="mexerica_code_code">โค้ด</string>
+    <string name="mexerica_code_visualize">มุมมอง</string>
+    <string name="mexerica_code_show_more">แสดงเพิ่มเติม</string>
+    <string name="mexerica_code_empty">ว่างเปล่า</string>
+    <string name="mexerica_code_items">%1$d รายการ</string>
+    <string name="mexerica_code_open">เปิดอยู่</string>
+    <string name="mexerica_code_closed">ปิดอยู่</string>
 </resources>

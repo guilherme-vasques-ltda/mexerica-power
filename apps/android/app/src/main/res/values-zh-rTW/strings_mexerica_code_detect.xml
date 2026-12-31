@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">辨識訊息中的程式碼和資料，並以縮排格式顯示在程式碼區塊中。</string>
     <string name="mexerica_code_show_all">全部顯示</string>
     <string name="mexerica_code_show_less">收合</string>
+    <string name="mexerica_code_code">程式碼</string>
+    <string name="mexerica_code_visualize">視覺化</string>
+    <string name="mexerica_code_show_more">顯示更多</string>
+    <string name="mexerica_code_empty">空白</string>
+    <string name="mexerica_code_items">%1$d 個項目</string>
+    <string name="mexerica_code_open">已展開</string>
+    <string name="mexerica_code_closed">已收合</string>
 </resources>
