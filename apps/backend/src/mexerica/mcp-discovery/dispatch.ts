@@ -31,10 +31,15 @@ type Card = {
   requiresHuman: boolean
 }
 
+export type RetainResult = (
+  result: ToolResult,
+  source: LiveCatalogCall,
+) => { reference?: string; view?: ToolResult }
+
 type Dispatch = {
   live(target: CatalogTarget): Promise<LiveCatalogCall | undefined>
   approve(card: Card, stillCurrent: () => Promise<boolean>): Promise<'allow' | 'reject' | undefined>
-  send(live: LiveCatalogCall, body: string): Promise<ToolResult>
+  send(live: LiveCatalogCall, body: string, retain?: RetainResult): Promise<ToolResult>
 }
 
 function sameTarget(left: CatalogTarget, right: CatalogTarget) {
@@ -75,6 +80,7 @@ export async function dispatchCatalogTool(
   target: CatalogTarget,
   args: Uint8Array,
   deps: Dispatch,
+  retain?: RetainResult,
 ): Promise<ToolResult> {
   const failed = () => toolError('The tool did not run. Its approval or access is not current.')
   const initial = await deps.live(target)
@@ -107,5 +113,5 @@ export async function dispatchCatalogTool(
   if (decision !== 'allow') return failed()
   const current = await currentCall()
 
-  return current ? deps.send(current, prepared.body) : failed()
+  return current ? deps.send(current, prepared.body, retain) : failed()
 }

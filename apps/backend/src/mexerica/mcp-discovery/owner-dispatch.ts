@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
 import { auditLegacyMcpDispatch } from '@/mexerica/connection-policy-store'
+import { outsideOutputBlocks } from '@/mexerica/outside-content'
 import { parseMcpQueryArgs } from '@/mexerica/connector-query-tools'
 import { checkedResult } from '@/mexerica/outside-check/mcp-reply'
+import { MODEL_CHECK_WARNING, warningBlock } from '@/mexerica/outside-check/warning'
 import { readCheck } from '@/mexerica/outside-check/wiring'
 
 import { catalogCards } from './directed-card-http'
@@ -15,8 +17,11 @@ import { catalogPresentationStore } from './presentation-store'
 import { toolRevision } from './registration'
 
 import type { CheckedOwnerCall } from './owner-call-state'
+import type { CachedResult } from './result-cache'
 import type { OwnerBoundTurn } from './runtime-catalog'
+import type { ToolResult } from '@/lib/mcp/protocol'
 
+const unavailable = () => toolError('This saved result is unavailable for this turn.')
 const notRun = () => toolError('The tool did not run.')
 
 export type CatalogProxyRequest = (path: string, init: RequestInit) => Response | Promise<Response>
@@ -34,6 +39,7 @@ export function ownerCatalogDispatch(
   proxy = sessionProxy,
 ): ReturnType<OwnerBoundTurn['dispatch']> {
   const { actorId, sessionId, teamId, turnId } = audience
+  const checker = () => readCheck({ sessionId, userId: actorId })
   let peer: ReturnType<typeof createOrdinaryPeer> | undefined
 
   async function post(serverId: string, headers: Headers, body: string) {
@@ -85,7 +91,37 @@ export function ownerCatalogDispatch(
     )
   }
 
+  async function markRead() {
+    if (!(await request.live())) return false
+    await markCatalogExternalRead(audience, turnId)
+
+    return request.live()
+  }
+
+  async function checkedView(view: ToolResult, keepWarning: boolean) {
+    const marked = { ...view, content: [...outsideOutputBlocks(), ...view.content] }
+    const checked = await checkedResult(marked, checker())
+
+    return checked === marked && keepWarning
+      ? { ...checked, content: [warningBlock(), ...checked.content] }
+      : checked
+  }
+
+  async function allowsResult(source: CachedResult['source']) {
+    const state = await current(source.target, false)
+
+    return state && state.policyRevision === source.policyRevision && (await request.live())
+  }
+
   return {
+    async readResult(source, view, warning) {
+      if (!(await allowsResult(source))) return unavailable()
+      if (view.isError) return view
+      if (!(await markRead().catch(() => false))) return unavailable()
+      const checked = await checkedView(view, warning)
+
+      return (await allowsResult(source)) ? checked : unavailable()
+    },
     live: (target) => current(target, true),
     async approve(card, stillCurrent) {
       const state = await current(card.target, false)
@@ -125,7 +161,7 @@ export function ownerCatalogDispatch(
         request.signal,
       ).result
     },
-    async send(live, body) {
+    async send(live, body, retain) {
       const state = live as CheckedOwnerCall
       const { tool, serverId } = state.target
       const check = () => stillApproved(state)
@@ -144,15 +180,30 @@ export function ownerCatalogDispatch(
           const published = await publishMarkedOrdinaryResult(
             result,
             [...state.protectedValues, ...upstream.protectedValues()],
-            async () => {
-              if (!(await request.live())) return false
-              await markCatalogExternalRead(audience, turnId)
-
-              return request.live()
-            },
+            markRead,
           )
 
-          return await checkedResult(published, readCheck({ sessionId, userId: actorId }))
+          const checked = await checkedResult(published, checker())
+
+          if (!retain || checked.isError) return checked
+          if (!(await allowsResult(state))) return unavailable()
+          const { reference, view } = retain(checked, state)
+          const [first] = checked.content
+          const warning = first?.type === 'text' && first.text === MODEL_CHECK_WARNING
+
+          if (!view) {
+            const text = reference
+              ? `The remote tool completed. Correct the list view using resultRef ${reference} to read this response locally.`
+              : 'The remote tool completed. A local list view is unavailable for this response.'
+            const content = [...checked.content]
+
+            content.splice(warning ? 1 : 0, 0, { type: 'text', text })
+
+            return { ...checked, content }
+          }
+          const projection = await checkedView(view, warning)
+
+          return (await allowsResult(state)) ? projection : unavailable()
         } catch {
           return toolError('The remote MCP request failed.')
         }
