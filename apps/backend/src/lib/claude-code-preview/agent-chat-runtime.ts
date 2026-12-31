@@ -436,6 +436,7 @@ async function promptTurn(
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
+          activeTurn.acceptedAt = Date.now()
           session.activeTurn = activeTurn
           fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)

@@ -9,6 +9,7 @@ import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
+import { QuickQuestionMenuItem } from '../../mexerica/quick-question/QuickQuestionMenuItem'
 import { binding, newBotBinding } from '../../mexerica/engine/newBot'
 import { useBotVps } from '../../mexerica/engine/useBotVps'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
@@ -128,6 +129,7 @@ export function NewChatButton({
             <MenuItem icon={<Users className="size-3.5" />} onClick={() => setGroupOpen(true)}>
               {t('New Group Chat')}
             </MenuItem>
+            <QuickQuestionMenuItem teamId={teamId} />
             {offersGrok && (
               <MenuItem onClick={() => connectExternal()}>{t('Connect external Bot')}</MenuItem>
             )}
