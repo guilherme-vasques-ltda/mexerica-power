@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
+import { hasComputer } from '../computer/here'
 
 import { PROJECT_SECTIONS } from './project-sections'
 import { projectCapabilitiesQuery } from './queries'
@@ -17,7 +18,10 @@ export function useSections(teamId: string): ProjectSection[] {
     queryClient,
   )
 
-  return PROJECT_SECTIONS.filter((section) => !section.needs || check.data?.[section.needs])
+  return PROJECT_SECTIONS.filter(
+    (section) =>
+      (section.id !== 'folders' || hasComputer()) && (!section.needs || check.data?.[section.needs]),
+  )
 }
 
 /** Whether this server keeps a folder per computer, so the page names the default one. */

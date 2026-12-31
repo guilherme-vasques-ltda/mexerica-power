@@ -8,10 +8,13 @@ export const hasComputer = (): boolean =>
 /** Pages and Settings sections that act on this computer. */
 const NEEDS_COMPUTER = new Set([
   'team.browser',
+  'team.deviceApps',
   'team.terminal',
+  'device.connectAi',
   'device.localExec',
   'device.deviceApps',
   'device.skyberga',
+  'preferences.localSetup',
 ])
 
 /** Whether a page or section is offered here. Clusters are read with this computer's own client. */

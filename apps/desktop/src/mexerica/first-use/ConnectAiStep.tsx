@@ -9,6 +9,7 @@ import {
 } from '../../components/agent/panel/newChatChoice'
 import { t } from '../../i18n'
 import { LocalAgentSetupCards } from '../../views/onboarding/setup/LocalAgentsStep'
+import { hasComputer } from '../computer/here'
 import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
 
 import { ComputerRow } from './ComputerRow'
@@ -40,27 +41,31 @@ export function ConnectAiStep({
       <p className="text-[13px] leading-relaxed text-secondary">
         {t('Pick how your Bots will think. You can change it later.')}
       </p>
-      {computer !== 'ready' && <ComputerRow link={computer} />}
-      <section className="space-y-2">
-        <h3 className="text-[12px] font-medium uppercase tracking-wide text-tertiary">
-          {t('Your Claude or ChatGPT subscription')}
-        </h3>
-        <LocalAgentSetupCards teamId={teamId} />
-      </section>
-      <section className="space-y-2">
-        <h3 className="text-[12px] font-medium uppercase tracking-wide text-tertiary">
-          {t('Or another AI')}
-        </h3>
-        <ConnectAiSection
-          teamId={teamId}
-          bare
-          onConnected={(runtimeId) => {
-            const key = newChatChoiceKey(teamId, 'bot')
+      {hasComputer() && computer !== 'ready' && <ComputerRow link={computer} />}
+      {hasComputer() && (
+        <>
+          <section className="space-y-2">
+            <h3 className="text-[12px] font-medium uppercase tracking-wide text-tertiary">
+              {t('Your Claude or ChatGPT subscription')}
+            </h3>
+            <LocalAgentSetupCards teamId={teamId} />
+          </section>
+          <section className="space-y-2">
+            <h3 className="text-[12px] font-medium uppercase tracking-wide text-tertiary">
+              {t('Or another AI')}
+            </h3>
+            <ConnectAiSection
+              teamId={teamId}
+              bare
+              onConnected={(runtimeId) => {
+                const key = newChatChoiceKey(teamId, 'bot')
 
-            saveNewChatChoice(key, chooseAgent(readNewChatChoice(key), runtimeId))
-          }}
-        />
-      </section>
+                saveNewChatChoice(key, chooseAgent(readNewChatChoice(key), runtimeId))
+              }}
+            />
+          </section>
+        </>
+      )}
       {ai && (
         <p className="flex items-center gap-2 text-[13px] text-success" role="status">
           <Check className="size-4" aria-hidden="true" />

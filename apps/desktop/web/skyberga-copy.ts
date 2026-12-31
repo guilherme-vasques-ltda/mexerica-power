@@ -1,5 +1,5 @@
-// Stands in for src/mexerica/skyberga/copy.ts. Berga acts on the computer, so none of its screens
-// show in the browser; its texts in every language stay out of the page.
+// Stands in for src/mexerica/skyberga/copy.ts. Skyberga acts on the computer, so none of its
+// screens show in the browser; its texts in every language stay out of the page.
 import { locale } from '../src/i18n/index.ts'
 import { englishText, fillText } from '../src/i18n/languages.ts'
 
