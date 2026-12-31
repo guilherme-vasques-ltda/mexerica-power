@@ -1041,6 +1041,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In your one-to-one chat with an Agent, it can use your Notes, People and My tasks again when you ask.",
+        "pt-BR": "Na sua conversa só com um Agente, ele volta a usar suas Notas, Pessoas e Minhas tarefas quando você pede.",
+        "pt-PT": "Na sua conversa a sós com um Agente, ele volta a usar as suas Notas, Pessoas e Minhas tarefas quando lhe pede.",
+        "es": "En tu conversación a solas con un Agente, vuelve a usar tus Notas, Personas y Mis tareas cuando se lo pides.",
+        "es-AR": "En tu conversación a solas con un Agente, vuelve a usar tus Notas, Personas y Mis tareas cuando se lo pedís.",
+        "fr": "Dans votre conversation en tête-à-tête avec un Agent, il utilise de nouveau vos Notes, Personnes et Mes tâches quand vous le demandez.",
+        "it": "Nella tua conversazione a tu per tu con un Agente, può di nuovo usare Note, Persone e I miei compiti quando lo chiedi.",
+        "de": "In deiner Einzelunterhaltung mit einem Agenten kann er auf deine Bitte wieder Notizen, Menschen und Meine Aufgaben nutzen.",
+        "pl": "W Twojej rozmowie sam na sam z Agentem może on znów na Twoją prośbę korzystać z sekcji Notatki, Ludzie i Moje zadania.",
+        "ru": "В вашей личной беседе с Агентом он снова может по вашей просьбе использовать разделы «Примечания», «Люди» и «Мои задачи».",
+        "uk": "У вашій особистій розмові з Агентом він знову може на ваше прохання використовувати розділи «Примітки», «Люди» та «Мої завдання».",
+        "id": "Dalam percakapan empat mata Anda dengan Agen, ia dapat kembali memakai Catatan, Orang, dan Tugas saya saat Anda minta.",
+        "ja": "エージェントとの1対1の会話で、頼んだときにメモ、ユーザー、マイタスクを再び使えるようになりました。",
+        "ko": "에이전트와의 일대일 대화에서 요청하면 에이전트가 메모, 사용자, 내 할 일을 다시 사용할 수 있습니다.",
+        "zh-CN": "在你与智能体的一对一对话中，它又可以按你的要求使用笔记、成员和我的任务了。",
+        "zh-TW": "在你與智慧體的一對一對話中，它又可以依你的要求使用筆記、成員和我的任務了。",
+        "th": "ในการสนทนาแบบตัวต่อตัวกับเอเจนต์ เอเจนต์ใช้บันทึก บุคคล และงานของฉันได้อีกครั้งเมื่อคุณขอ",
+        "hi": "किसी एजेंट के साथ आपकी आमने-सामने की बातचीत में, आपके कहने पर वह फिर से टिप्पणियाँ, लोग और मेरे कार्य का उपयोग कर सकता है।",
+        "bn": "কোনো এজেন্টের সঙ্গে আপনার একান্ত কথোপকথনে, আপনি বললে সে আবার নোট, মানুষ ও আমার কাজ ব্যবহার করতে পারে।",
+        "ur": "کسی ایجنٹ کے ساتھ آپ کی دو بدو گفتگو میں، آپ کے کہنے پر وہ پھر سے نوٹس، لوگ اور میرے کام استعمال کر سکتا ہے۔",
+        "gn": "Ne ñemongeta peteĩ Agente ndive añónte, ikatu jey oiporu ne Notas rehegua, Tapichakuéra ha Che rembiaporã rejerure jave."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Each step of the **Helper jobs** tree now shows the model and computer, telling apart what was asked, what the connection set or confirmed and what it did not report.",
@@ -3199,29 +3225,29 @@
       }
     },
     {
-      "kind": "fixed",
+      "kind": "improved",
       "text": {
-        "en": "In your one-to-one chat with an Agent, it can use your Notes, People and My tasks again when you ask.",
-        "pt-BR": "Na sua conversa só com um Agente, ele volta a usar suas Notas, Pessoas e Minhas tarefas quando você pede.",
-        "pt-PT": "Na sua conversa a sós com um Agente, ele volta a usar as suas Notas, Pessoas e Minhas tarefas quando lhe pede.",
-        "es": "En tu conversación a solas con un Agente, vuelve a usar tus Notas, Personas y Mis tareas cuando se lo pides.",
-        "es-AR": "En tu conversación a solas con un Agente, vuelve a usar tus Notas, Personas y Mis tareas cuando se lo pedís.",
-        "fr": "Dans votre conversation en tête-à-tête avec un Agent, il utilise de nouveau vos Notes, Personnes et Mes tâches quand vous le demandez.",
-        "it": "Nella tua conversazione a tu per tu con un Agente, può di nuovo usare Note, Persone e I miei compiti quando lo chiedi.",
-        "de": "In deiner Einzelunterhaltung mit einem Agenten kann er auf deine Bitte wieder Notizen, Menschen und Meine Aufgaben nutzen.",
-        "pl": "W Twojej rozmowie sam na sam z Agentem może on znów na Twoją prośbę korzystać z sekcji Notatki, Ludzie i Moje zadania.",
-        "ru": "В вашей личной беседе с Агентом он снова может по вашей просьбе использовать разделы «Примечания», «Люди» и «Мои задачи».",
-        "uk": "У вашій особистій розмові з Агентом він знову може на ваше прохання використовувати розділи «Примітки», «Люди» та «Мої завдання».",
-        "id": "Dalam percakapan empat mata Anda dengan Agen, ia dapat kembali memakai Catatan, Orang, dan Tugas saya saat Anda minta.",
-        "ja": "エージェントとの1対1の会話で、頼んだときにメモ、ユーザー、マイタスクを再び使えるようになりました。",
-        "ko": "에이전트와의 일대일 대화에서 요청하면 에이전트가 메모, 사용자, 내 할 일을 다시 사용할 수 있습니다.",
-        "zh-CN": "在你与智能体的一对一对话中，它又可以按你的要求使用笔记、成员和我的任务了。",
-        "zh-TW": "在你與智慧體的一對一對話中，它又可以依你的要求使用筆記、成員和我的任務了。",
-        "th": "ในการสนทนาแบบตัวต่อตัวกับเอเจนต์ เอเจนต์ใช้บันทึก บุคคล และงานของฉันได้อีกครั้งเมื่อคุณขอ",
-        "hi": "किसी एजेंट के साथ आपकी आमने-सामने की बातचीत में, आपके कहने पर वह फिर से टिप्पणियाँ, लोग और मेरे कार्य का उपयोग कर सकता है।",
-        "bn": "কোনো এজেন্টের সঙ্গে আপনার একান্ত কথোপকথনে, আপনি বললে সে আবার নোট, মানুষ ও আমার কাজ ব্যবহার করতে পারে।",
-        "ur": "کسی ایجنٹ کے ساتھ آپ کی دو بدو گفتگو میں، آپ کے کہنے پر وہ پھر سے نوٹس، لوگ اور میرے کام استعمال کر سکتا ہے۔",
-        "gn": "Ne ñemongeta peteĩ Agente ndive añónte, ikatu jey oiporu ne Notas rehegua, Tapichakuéra ha Che rembiaporã rejerure jave."
+        "en": "In a conversation with content from your Chrome, OpenCode’s own models, Hermes, Grok Build and DeepSeek Harness now answer without sending searches or page addresses to other companies.",
+        "pt-BR": "Em uma conversa com conteúdo do seu Chrome, os modelos do próprio OpenCode, o Hermes, o Grok Build e o DeepSeek Harness agora respondem sem enviar buscas nem endereços de páginas a outras empresas.",
+        "pt-PT": "Numa conversa com conteúdo do seu Chrome, os modelos do próprio OpenCode, o Hermes, o Grok Build e o DeepSeek Harness respondem agora sem enviar pesquisas nem endereços de páginas a outras empresas.",
+        "es": "En una conversación con contenido de tu Chrome, los modelos del propio OpenCode, Hermes, Grok Build y DeepSeek Harness ahora responden sin enviar búsquedas ni direcciones de páginas a otras empresas.",
+        "es-AR": "En una conversación con contenido de tu Chrome, los modelos del propio OpenCode, Hermes, Grok Build y DeepSeek Harness ahora responden sin enviar búsquedas ni direcciones de páginas a otras empresas.",
+        "fr": "Dans une conversation contenant des éléments de votre Chrome, les modèles propres à OpenCode, Hermes, Grok Build et DeepSeek Harness répondent désormais sans envoyer de recherches ni d’adresses de pages à d’autres entreprises.",
+        "it": "In una conversazione con contenuti del tuo Chrome, i modelli propri di OpenCode, Hermes, Grok Build e DeepSeek Harness ora rispondono senza inviare ricerche né indirizzi di pagine ad altre aziende.",
+        "de": "In einer Unterhaltung mit Inhalten aus deinem Chrome antworten die eigenen Modelle von OpenCode, Hermes, Grok Build und DeepSeek Harness jetzt, ohne Suchanfragen oder Seitenadressen an andere Unternehmen zu senden.",
+        "pl": "W rozmowie z treściami z Twojego Chrome własne modele OpenCode, Hermes, Grok Build i DeepSeek Harness odpowiadają teraz bez wysyłania wyszukiwań ani adresów stron do innych firm.",
+        "ru": "В разговоре с содержимым из вашего Chrome собственные модели OpenCode, Hermes, Grok Build и DeepSeek Harness теперь отвечают, не отправляя поисковые запросы и адреса страниц другим компаниям.",
+        "uk": "У розмові з вмістом із вашого Chrome власні моделі OpenCode, Hermes, Grok Build і DeepSeek Harness тепер відповідають, не надсилаючи пошукові запити й адреси сторінок іншим компаніям.",
+        "id": "Dalam percakapan yang berisi konten dari Chrome Anda, model milik OpenCode sendiri, Hermes, Grok Build, dan DeepSeek Harness kini menjawab tanpa mengirim pencarian atau alamat halaman ke perusahaan lain.",
+        "ja": "あなたの Chrome の内容が含まれる会話で、OpenCode 独自のモデル、Hermes、Grok Build、DeepSeek Harness が、検索内容やページのアドレスを他社に送らずに答えるようになりました。",
+        "ko": "내 Chrome의 내용이 있는 대화에서 OpenCode 자체 모델, Hermes, Grok Build, DeepSeek Harness가 이제 검색 내용이나 페이지 주소를 다른 회사로 보내지 않고 답합니다.",
+        "zh-CN": "在包含你的 Chrome 内容的对话中，OpenCode 自有模型、Hermes、Grok Build 和 DeepSeek Harness 现在回答时不会将搜索内容或网页地址发送给其他公司。",
+        "zh-TW": "在包含你的 Chrome 內容的對話中，OpenCode 自有模型、Hermes、Grok Build 和 DeepSeek Harness 現在回答時不會將搜尋內容或網頁地址傳送給其他公司。",
+        "th": "ในการสนทนาที่มีเนื้อหาจาก Chrome ของคุณ โมเดลของ OpenCode เอง, Hermes, Grok Build และ DeepSeek Harness ตอบได้แล้วโดยไม่ส่งการค้นหาหรือที่อยู่ของหน้าเว็บไปยังบริษัทอื่น",
+        "hi": "आपके Chrome की सामग्री वाली बातचीत में OpenCode के अपने मॉडल, Hermes, Grok Build और DeepSeek Harness अब खोजें या पेजों के पते दूसरी कंपनियों को भेजे बिना जवाब देते हैं।",
+        "bn": "আপনার Chrome-এর বিষয়বস্তু থাকা কথোপকথনে OpenCode-এর নিজস্ব মডেল, Hermes, Grok Build ও DeepSeek Harness এখন অন্য কোম্পানির কাছে অনুসন্ধান বা পৃষ্ঠার ঠিকানা না পাঠিয়েই উত্তর দেয়।",
+        "ur": "آپ کے Chrome کے مواد والی گفتگو میں OpenCode کے اپنے ماڈل، Hermes، Grok Build اور DeepSeek Harness اب تلاشیں یا صفحات کے پتے دوسری کمپنیوں کو بھیجے بغیر جواب دیتے ہیں۔",
+        "gn": "Peteĩ ñomongeta oguerekóva mba'e nde Chrome-gui, OpenCode modelo imba'eteéva, Hermes, Grok Build ha DeepSeek Harness ombohovái ko'ág̃a omondo'ỹre jeheka ni kuatiarogue renda ambue empresa-pe."
       }
     }
   ]
