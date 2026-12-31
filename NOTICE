@@ -698,6 +698,14 @@ Additional inherited files modified so the CLI's command is `mexerica`, with
 - apps/cli/src/shared.rs
 - apps/cli/src/update.rs
 
+Inherited files modified so signing out the other devices disconnects apps, adapted
+from later Nuphos changes:
+
+- apps/backend/src/lib/oauth/connections.ts
+- apps/backend/src/routes/auth-mcp-connections.mongo.test.ts
+- apps/backend/src/routes/auth-sessions.test.ts
+- apps/backend/src/routes/auth-sessions.ts
+
 Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md
