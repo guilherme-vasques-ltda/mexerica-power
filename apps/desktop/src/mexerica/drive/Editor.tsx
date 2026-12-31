@@ -17,6 +17,7 @@ import { useEditor } from './EditorSession'
 import { EditorTitle } from './EditorTitle'
 import { EditorSourceWatch } from './source-watch/EditorSourceWatch'
 import { useDriveMove } from './useDriveEnabled'
+import { useFocusAfterConflict } from './useFocusAfterConflict'
 import { VisualEditor, VisualInserts } from './VisualEditor'
 
 import type { EditorProps } from './contract'
@@ -79,6 +80,8 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
   const [selection, setSelection] = useState('')
   const editor = useRef<HTMLTextAreaElement>(null)
   const reading = useRef<HTMLDivElement>(null)
+
+  useFocusAfterConflict(conflict, editor, reading)
   const excerpt = draft.content.includes(selection) || preview ? selection : ''
   const statement = excerpt.trim()
   const start = head.content.indexOf(statement)
@@ -238,6 +241,7 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
       {mode === 'visual' ? (
         <div
           ref={reading}
+          tabIndex={-1}
           onMouseUp={selectPreview}
           onKeyUp={selectPreview}
           onSelect={({ target }) => {
@@ -259,6 +263,7 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
       ) : preview ? (
         <div
           ref={reading}
+          tabIndex={-1}
           onMouseUp={selectPreview}
           onKeyUp={selectPreview}
           className="selectable min-h-32 flex-1 overflow-auto px-7 py-5"

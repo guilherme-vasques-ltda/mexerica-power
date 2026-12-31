@@ -62,6 +62,8 @@ export type PendingUserMessage = {
   /** Execution principal this instruction is allowed to steer. */
   actorUserId?: string
   metadata?: MessageMetadata
+  /** A task or agent token sent it, whichever sender `metadata` names. */
+  byAgent?: true
   /** Fully rendered for the model by the bridge that received it, so draining
    *  never has to know which channel the message came from. */
   contentHash?: string
@@ -164,7 +166,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 
 /**
  * Mexerica: a notice someone other than the owner left the agent, such as a teammate's answer to its
- * question. It runs as a turn of its own, as that person, never as the owner.
+ * question or the browser they handed back. It runs as a turn of its own, as that person, never as the owner.
  */
 export const isTeammateNotice = (message: PendingUserMessage, ownerUserId: string) =>
   message.source === 'agent.resource' && (message.actorUserId ?? ownerUserId) !== ownerUserId

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { redactPageTag } from './protocol'
 
 export const DEFAULT_X_HANDLES = ['mexericabot'] as const
 export const DEFAULT_X_HANDLES_SETTING = DEFAULT_X_HANDLES.join(', ')
@@ -257,10 +258,8 @@ export function xBotAckRequest(
   return { teamId, sessionId, postUrl: saved, replyText: payload.replyText, locale }
 }
 
-const UNTRUSTED_TAG_RE = /<\/?untrusted_browser_page[^>]*>/gi
-
 function cleanUntrusted(input: string, maxLen: number): string {
-  const s = input.replace(UNTRUSTED_TAG_RE, '[redacted-tag]').replace(/\s+\n/g, '\n').trim()
+  const s = redactPageTag(input).replace(/\s+\n/g, '\n').trim()
 
   return s.length > maxLen ? `${s.slice(0, maxLen)}…` : s
 }

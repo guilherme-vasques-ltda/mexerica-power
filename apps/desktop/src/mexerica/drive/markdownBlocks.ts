@@ -6,6 +6,8 @@ export type Block = Piece & { kind: BlockKind }
 // A backtick fence has no other backtick on its line.
 const FENCE = /^[ \t]*(?:(`{3,})[^`]*$|(~{3,}))/
 const ITEM = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/
+const ITEM_MARKER = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/
+const TASK_BOX = /^\[[ xX]\][ \t]+/
 
 const linesOf = (source: string) => (source ? source.split(/(?<=\n)/) : [])
 const bare = (line: string) => line.replace(/\r?\n$/, '')
@@ -23,13 +25,36 @@ function startsTable(lines: string[], at: number) {
   )
 }
 
-function fenceEnd(lines: string[], at: number, mark: string) {
+const column = (space: string) => space.replaceAll('\t', '    ').length
+
+/** The line after the fence. Inside a list item, a line indented less than its text ends it too. */
+function fenceEnd(lines: string[], at: number, mark: string, indent = 0) {
   const closing = new RegExp(`^[ \\t]*${mark[0] ?? ''}{${String(mark.length)},}[ \\t\\r]*$`)
-  let end = at + 1
 
-  while (end < lines.length && !closing.test(lines[end] ?? '')) end += 1
+  for (let end = at + 1; end < lines.length; end++) {
+    const line = lines[end] ?? ''
 
-  return Math.min(end + 1, lines.length)
+    if (!blank(line) && column(/^[ \t]*/.exec(line)?.[0] ?? '') < indent) {
+      // The blank lines before it are not part of the item either.
+      while (blank(lines[end - 1] ?? '')) end -= 1
+
+      return end
+    }
+    if (closing.test(line)) return end + 1
+  }
+
+  return lines.length
+}
+
+/** The line after a fence opened on an item's own line, or `undefined` when it opens none. */
+function itemFenceEnd(lines: string[], at: number) {
+  const line = lines[at] ?? ''
+  const marker = ITEM_MARKER.exec(line)?.[0]
+
+  if (!marker) return undefined
+  const fence = FENCE.exec(line.slice(marker.length).replace(TASK_BOX, ''))
+
+  return fence ? fenceEnd(lines, at, fence[1] ?? fence[2] ?? '', column(marker)) : undefined
 }
 
 function blockAt(lines: string[], at: number): { kind: BlockKind; end: number } {
@@ -40,7 +65,7 @@ function blockAt(lines: string[], at: number): { kind: BlockKind; end: number } 
   let kind: BlockKind = startsTable(lines, at) ? 'table' : 'other'
 
   if (ITEM.test(first)) kind = 'list'
-  let end = at + 1
+  let end = itemFenceEnd(lines, at) ?? at + 1
 
   while (end < lines.length) {
     const line = lines[end] ?? ''
@@ -48,7 +73,7 @@ function blockAt(lines: string[], at: number): { kind: BlockKind; end: number } 
     if (blank(line) || FENCE.test(line)) break
     if (kind !== 'list' && ITEM.test(line)) break
     if (kind !== 'table' && startsTable(lines, end)) break
-    end += 1
+    end = itemFenceEnd(lines, end) ?? end + 1
   }
 
   return { kind, end }
@@ -87,11 +112,19 @@ export function splitBlocks(source: string): { blocks: Block[]; tail: string } {
 
 /** The items of a list block, each with its continuation lines. */
 export function listItems(text: string): Piece[] {
+  const lines = linesOf(text)
+  const plain = lines.map(bare)
   const items: string[] = []
+  let at = 0
 
-  for (const line of linesOf(text))
-    if (!items.length || ITEM.test(bare(line))) items.push(line)
-    else items[items.length - 1] += line
+  while (at < lines.length) {
+    const end = itemFenceEnd(plain, at) ?? at + 1
+    const piece = lines.slice(at, end).join('')
+
+    if (!items.length || ITEM.test(plain[at] ?? '')) items.push(piece)
+    else items[items.length - 1] += piece
+    at = end
+  }
   let before = ''
 
   return items.map((raw) => {

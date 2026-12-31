@@ -13,6 +13,7 @@ import { PublicLinksButton } from '../public-links/PublicLinksButton'
 
 import { CreateDocument } from './CreateDocument'
 import { TeamPlaceNotice } from './DrivePlace'
+import { DriveShortcuts } from './DriveShortcuts'
 import { DriveToolbar } from './DriveToolbar'
 import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
@@ -199,6 +200,7 @@ export function DriveLibrary(props: Props) {
         </header>
         {teamNotice && <TeamPlaceNotice />}
         <Filters {...props} />
+        {drive && <DriveShortcuts teamId={teamId} location={location} />}
         {drive ? (
           <DriveToolbar
             teamId={teamId}

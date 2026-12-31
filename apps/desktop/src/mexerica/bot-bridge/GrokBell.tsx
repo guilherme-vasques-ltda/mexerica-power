@@ -20,9 +20,16 @@ type Saved = Extract<BellView, { configured: true }>
 export function GrokBell({
   bell,
   ready,
+  noticeTest = true,
   missed,
   ...shared
-}: Shared & { bell: BellView; ready: boolean; missed: boolean }) {
+}: Shared & {
+  bell: BellView
+  ready: boolean
+  /** Offers the test of the notice alone; off where the test question covers it. */
+  noticeTest?: boolean
+  missed: boolean
+}) {
   const [editing, setEditing] = useState(false)
   const saved = bell.configured && !editing ? bell : undefined
   const form = (
@@ -33,7 +40,13 @@ export function GrokBell({
     />
   )
   const controls = saved && (
-    <BellOn bell={saved} missed={missed} onChange={() => setEditing(true)} {...shared} />
+    <BellOn
+      bell={saved}
+      noticeTest={noticeTest}
+      missed={missed}
+      onChange={() => setEditing(true)}
+      {...shared}
+    />
   )
 
   return (
@@ -62,8 +75,8 @@ export function GrokBell({
         open={
           missed ||
           Boolean(saved?.failed) ||
-          saved?.test?.status === 'rejected' ||
-          saved?.test?.status === 'unreachable'
+          (noticeTest &&
+            (saved?.test?.status === 'rejected' || saved?.test?.status === 'unreachable'))
         }
       >
         <summary className="cursor-pointer text-main">
@@ -109,12 +122,13 @@ function SetupMessage() {
 
 function BellOn({
   bell,
+  noticeTest,
   missed,
   teamId,
   id,
   refresh,
   onChange,
-}: Shared & { bell: Saved; missed: boolean; onChange: () => void }) {
+}: Shared & { bell: Saved; noticeTest: boolean; missed: boolean; onChange: () => void }) {
   const [busy, setBusy] = useState<'switch' | 'test'>()
   const running = useRef(false)
   const run = async (op: 'on' | 'off' | 'test') => {
@@ -142,7 +156,7 @@ function BellOn({
   return (
     <>
       <p>{t('Grok routine saved.')}</p>
-      {bell.test && <BellTestStatus test={bell.test} />}
+      {noticeTest && bell.test && <BellTestStatus test={bell.test} />}
       {missed && (
         <p className="text-[12px] text-status-warning" role="status">
           {t('Grok did not come to fetch the last message. See below what to check.')}
@@ -165,15 +179,17 @@ function BellOn({
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={busy !== undefined || !bell.on}
-          onClick={() => void run('test')}
-        >
-          {busy === 'test' ? t('Scheduling…') : t('Test now')}
-        </Button>
+        {noticeTest && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy !== undefined || !bell.on}
+            onClick={() => void run('test')}
+          >
+            {busy === 'test' ? t('Scheduling…') : t('Test now')}
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"
@@ -183,7 +199,7 @@ function BellOn({
         >
           {t('Change routine')}
         </Button>
-        {!bell.on && (
+        {noticeTest && !bell.on && (
           <span className="text-[12px] text-tertiary">{t('Turn on the notice to test.')}</span>
         )}
       </div>

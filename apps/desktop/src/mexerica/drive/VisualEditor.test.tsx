@@ -344,6 +344,15 @@ test('an unsupported table or item is shown, and edited as text', async () => {
   assert.equal(named('Text of block 1').value, '| a |\n| - |\n| 1 | lost |')
 })
 
+test('a code block opened on an item line stays one item, edited as text', async () => {
+  const content = '- ```js\n  one\n\n  two\n  ```\n- after\n\nend'
+
+  await open(content)
+  assert.match(container.textContent, /This item can only be edited as text/)
+  await type(named('Item 2'), 'changed')
+  assert.equal(await source(), content.replace('after', 'changed'))
+})
+
 test('an empty document offers ways to start', async () => {
   await open('')
   await click('Add text')

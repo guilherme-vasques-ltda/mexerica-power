@@ -7,6 +7,7 @@ import { onlyTools, runRestrictedTurn, turnTransportOk } from '../whatsapp/wake-
 import { ROUTINE_CATALOG_TOOL } from './routine-catalog'
 
 import type { PromptTurnArgs } from '@/lib/claude-code-preview/prompt-turn-args'
+import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { PreviewPromptResult } from '@/mexerica/auto-compaction/runtime'
 import type { RestrictedTurn } from '../whatsapp/wake-turn'
 
@@ -25,6 +26,10 @@ export const unsupportedRoutineRuntime = (locale: string) =>
       : 'This routine works with an updated Claude Code runtime on a compatible server.',
   )
 
+/** A person's own computer leaves the provider of its Claude Code out. */
+export const runsPackageRoutines = ({ provider = 'claude-code' }: TeamRuntimeEndpoint) =>
+  provider === 'claude-code'
+
 export async function runPackageRoutinePrompt(
   args: PromptTurnArgs,
   connect?: RestrictedTurn['connect'],
@@ -34,7 +39,7 @@ export async function runPackageRoutinePrompt(
   const header = server?.headers[0]
 
   if (
-    endpoint.provider !== 'claude-code' ||
+    !runsPackageRoutines(endpoint) ||
     args.mcpServers?.length !== 1 ||
     server?.name !== 'nuphos-tools' ||
     server.headers.length !== 1 ||

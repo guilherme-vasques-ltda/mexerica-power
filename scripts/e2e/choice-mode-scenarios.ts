@@ -146,16 +146,24 @@ export const choiceModeScenarios: Scenario[] = [
       // A picked option first, then "Other…": the words, not the option, are the answer.
       const answer = async (scope: Locator, words: [string, string], shot: string) => {
         const sets = scope.locator('fieldset').filter({ visible: true })
+        // The card shows one question at a time: a closed one opens from its heading.
+        const open = async (at: number) => {
+          const heading = sets.nth(at).locator('[data-step-header]')
+
+          if ((await heading.getAttribute('aria-expanded')) === 'false') await heading.click()
+        }
 
         await sets.nth(0).waitFor()
         await waitForDecisionClickHold(page)
         // In a form an option is a radio (a checkbox when multi-select); Other is a button.
         await sets.nth(0).getByRole('radio', { name: 'Delete', exact: true }).click()
         for (const [at, text] of words.entries()) {
+          await open(at)
           await sets.nth(at).getByRole('button', { name: 'Other…' }).click()
           await sets.nth(at).getByRole('textbox').fill(text)
         }
         await page.screenshot({ path: `${artifacts}/${shot}.png` })
+        await open(0)
         must(
           (await sets.nth(0).getByRole('textbox').inputValue()) === words[0],
           'the first answer to stay once the second question is answered in words',
