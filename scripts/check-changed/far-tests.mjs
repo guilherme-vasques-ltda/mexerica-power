@@ -24,10 +24,8 @@ function reach({ imports, code, bare }) {
   return distance
 }
 
-/**
- * The files that reach a changed one. First those that mock a module the changed file imports: that mock
- * lacks whatever name the change started to use, and nothing in the change points at it.
- */
+// The tests that reach a changed file. First those that mock a module it imports: that mock lacks
+// whatever name the change started to use, and nothing in the change points at it.
 export function farTests({ imports, code, bare, mocksIn }) {
   const used = new Set(code.flatMap((file) => imports.get(file) ?? []))
   const files = [...reach({ imports, code, bare }).keys()].filter((file) => file.includes('.test.'))

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { farTests } from './check-changed/far-tests.mjs'
 import { remembering, stepKey } from './check-changed/memo.mjs'
 import { planSteps, reminders } from './check-changed/plan.mjs'
 import { importsOf, relatedTests } from './check-changed/related-tests.mjs'
@@ -96,6 +97,28 @@ test('related tests skip MongoDB suites and use the runner CI uses', () => {
   assert.ok(backend.every(({ test: name }) => !name.endsWith('.mongo.test.ts')))
   assert.equal(desktop[0].command[0], 'node')
   assert.deepEqual(relatedTests('apps/desktop', ['apps/backend/src/config/env.ts']), [])
+})
+
+test('a test that reaches the change through other files is found, a mock of what the change uses first', () => {
+  const imports = new Map([
+    ['src/menu.ts', ['src/api']],
+    ['src/bar.ts', ['src/menu']],
+    ['src/near.test.ts', ['src/bar']],
+    ['src/page.ts', ['src/bar']],
+    ['src/mocks.test.ts', ['src/page', 'src/api']],
+    ['src/other.test.ts', ['src/api']],
+  ])
+  const mocks = { 'src/mocks.test.ts': ['src/api'], 'src/other.test.ts': ['src/api'] }
+
+  assert.deepEqual(
+    farTests({
+      imports,
+      code: ['src/menu.ts'],
+      bare: (file) => file.replace(/\.ts$/u, ''),
+      mocksIn: (file) => mocks[file] ?? [],
+    }),
+    ['src/mocks.test.ts', 'src/near.test.ts'],
+  )
 })
 
 test('a step that passed is not run again until something it reads changes', async () => {
