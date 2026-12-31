@@ -18,7 +18,9 @@ import { withheldDecisions } from '../projects/withheld'
 import { actorFor } from './access'
 import { listFor } from './catalog'
 import { readFor } from './service'
-import { words } from './wiki-search'
+import { projectWikiNote, wikiReadInfo, wikiSearchNote } from './tool-copy'
+import { wikiMatcher } from './wiki-search'
+
 import type { copy } from './tool-copy'
 import type {
   PreviewToolContext,
@@ -105,7 +107,7 @@ export async function taskWikis(
   gate: Gate,
   t: typeof copy.en,
   list: z.ZodType<{ query?: string }>,
-  read: z.ZodType<{ id: string }>,
+  read: z.ZodType<{ id: string; expectedVersion?: number }>,
 ): Promise<PreviewToolModule | null> {
   const initial = await access(ctx, gate)
 
@@ -159,14 +161,16 @@ export async function taskWikis(
           const coverage = { unread: 0 }
           const rows = await listFor(storageContext(), await actor(), true, query, coverage)
 
-          return toolResult({
-            ...(query ? coverage : {}),
-            documents: rows.map(({ id, title, version }) => ({ id, title, version })),
-            ...(query && !rows.length ? { hint: t.none } : {}),
-            note: t.note,
-          })
+          return toolResult(
+            {
+              ...(query ? coverage : {}),
+              documents: rows.map(({ id, title, version }) => ({ id, title, version })),
+              note: wikiSearchNote(t, query, rows.length, coverage.unread, current.lookupLimit),
+            },
+            'compact',
+          )
         }),
-        wiki_read: run(read, async ({ id }) => {
+        wiki_read: run(read, async ({ id, expectedVersion }) => {
           const { title, version, content } = await readFor(
             storageContext(),
             await actor(),
@@ -174,24 +178,30 @@ export async function taskWikis(
             'wiki',
           )
 
-          return toolResult({ document: { id, title, version, content }, note: t.note })
+          return toolResult(
+            {
+              document: { id, title, version, content },
+              ...wikiReadInfo(t, version, expectedVersion),
+            },
+            'compact',
+          )
         }),
         project_wiki_search: run(list, async ({ query }, { room, project }) => {
           const { notes, withheld } = await readNotes(room, project, 'wiki')
-          const terms = [...words(query ?? '')]
-          const entries = notes.filter(({ text }) => {
-            const found = words(text)
+          const matches = query && wikiMatcher(query)
+          const entries = matches ? notes.filter(({ text }) => matches(text)) : notes
+          const note = projectWikiNote(t, query, entries.length)
 
-            return !query || (terms.length > 0 && terms.every((term) => found.has(term)))
-          })
-
-          return toolResult({
-            project: project.name,
-            entries,
-            ...(query && !entries.length ? { hint: t.none } : {}),
-            ...(withheld ? { withheld: withheldDecisions(withheld) } : {}),
-            note: t.note,
-          })
+          return toolResult(
+            {
+              project: project.name,
+              entries,
+              ...(query && !entries.length ? { hint: t.none } : {}),
+              ...(withheld ? { withheld: withheldDecisions(withheld) } : {}),
+              note,
+            },
+            'compact',
+          )
         }),
       }
     },

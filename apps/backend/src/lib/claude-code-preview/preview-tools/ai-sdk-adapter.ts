@@ -143,7 +143,7 @@ export async function presentedByRuntime(
 
     await emit({ type: 'tool-output-available', toolCallId, output, ...presentation })
 
-    return { ...toolResult(output), _meta }
+    return { ...toolResult(output, name === 'memory_get' ? 'compact' : undefined), _meta }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
 

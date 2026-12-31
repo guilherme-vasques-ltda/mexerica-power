@@ -14,6 +14,7 @@ import {
   reviewCorrectionConsultation,
 } from '@/lib/agent/memory-slots/correction-consultations'
 import { AppError } from '@/lib/errors'
+import { validTimeZone } from '@/mexerica/berga/brief-policy'
 
 import { agent } from './router'
 import { resolveVerifiedTeamId } from './team-scope'
@@ -30,6 +31,9 @@ const patch = z
     revision,
     paused: z.boolean().optional(),
     reviewEnabled: z.boolean().optional(),
+    captureEnabled: z.boolean().optional(),
+    dreamingEnabled: z.boolean().optional(),
+    dreamingTimeZone: z.string().min(1).max(64).refine(validTimeZone).optional(),
     ignoreSource: toggle.optional(),
     temporaryTask: toggle.optional(),
   })

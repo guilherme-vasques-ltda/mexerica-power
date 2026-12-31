@@ -3,9 +3,12 @@ import { ObjectId } from 'mongodb'
 
 import { allows, stale } from '@/mexerica/memory-control/settings'
 
+import { confirmedAt } from '../freshness'
+
 import { checks, manageMany } from './checks'
 import { history, manage, missing } from './governance'
 import { asItem, proposalId, propose } from './proposals-review'
+import { dream } from './reviews-dreaming'
 import { defaultReviewDeps, personal, scanWithDeps } from './reviews-scan'
 
 import type { Proposal } from './proposals-review'
@@ -21,7 +24,7 @@ async function allowed(owner: Owner, deps: ReviewDeps, session?: ClientSession) 
 
   if (
     !prefs.paused &&
-    prefs.reviewEnabled &&
+    (prefs.reviewEnabled || prefs.dreamingEnabled) &&
     (await deps.getTeamMembership(owner.userId, owner.teamId))
   )
     return prefs
@@ -48,7 +51,7 @@ async function resolveWithDeps(
     p.revision !== (row.revision ?? 0)
   )
     return
-  const quotes = await deps.verifiedQuotes(owner, prefs, p.refs, session)
+  const quotes = await deps.verifiedQuotes(owner, prefs, p.refs, session, confirmedAt(row))
 
   if (!quotes) return
   const item = propose(row, rows, quotes, deps.now())
@@ -106,7 +109,7 @@ async function prunePendingBatch(
         userId: owner.userId,
         teamId: owner.teamId,
         revision: prefs.revision,
-        reviewEnabled: true,
+        ...(prefs.dreamingEnabled ? { dreamingEnabled: true } : { reviewEnabled: true }),
         paused: false,
       },
       { $inc: { pruneSeq: 1 } },
@@ -228,7 +231,7 @@ async function decideWithDeps(
         teamId: owner.teamId,
         userId: owner.userId,
         revision: account.revision,
-        reviewEnabled: true,
+        ...(account.dreamingEnabled ? { dreamingEnabled: true } : { reviewEnabled: true }),
         paused: false,
       },
       { $set: { nextReview: new Date(deps.now().getTime() + 3600000) }, $inc: { reviewSeq: 1 } },
@@ -263,7 +266,10 @@ export function createReviewControls(overrides: Partial<ReviewDeps> = {}): Memor
     manage,
     manageMany,
     checks,
-    scan: (owner, expected) => scanWithDeps(owner, deps, expected),
+    scan: (owner, expected) =>
+      expected?.dreamClaim
+        ? dream(owner, deps, expected.dreamClaim, expected.revision)
+        : scanWithDeps(owner, deps, expected),
     decide: (owner, _id, revision, action) => decideWithDeps(owner, _id, revision, action, deps),
     async reviews(owner) {
       await scanWithDeps(owner, deps)

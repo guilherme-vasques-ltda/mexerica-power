@@ -16,6 +16,7 @@ import { scrubCompletion, streamGatewayResponse } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
 import { stabilizeGatewayPayload } from './cache-prefix'
 import { prepareChatPayload } from './context-budget'
+import { allowedReads } from './lookup-menu'
 
 import type { GatewayRetryOptions } from './ai-gateway-request'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
@@ -175,10 +176,13 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     payload,
     body: sentBody,
     stats,
-  } = prepareChatPayload(stabilizedPayload, {
-    enabled: settings.l2Prune,
-    hosted,
-  })
+  } = prepareChatPayload(
+    settings.l2Prune && !hosted ? allowedReads(stabilizedPayload) : stabilizedPayload,
+    {
+      enabled: settings.l2Prune,
+      hosted,
+    },
+  )
   const held = await holdChatReservation({
     settings,
     store,

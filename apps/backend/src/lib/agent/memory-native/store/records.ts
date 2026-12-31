@@ -6,10 +6,12 @@ import {
   personalMessageDraft,
 } from '@/mexerica/memory-control/personal-message'
 import { invalidateDerived } from '@/mexerica/memory-control/removal'
-import { allows, lockedPreferences } from '@/mexerica/memory-control/settings'
+import { lockedPreferences } from '@/mexerica/memory-control/settings'
+import { refuseOwnerLockedTarget } from '@/mexerica/memory-control/unattended-guard'
 
 import { buildCjkSearchText } from '../search-text'
 
+import { availableTo } from './availability'
 import { inMemoryPool } from './pool'
 import {
   agentMemories,
@@ -20,6 +22,7 @@ import {
 
 import type { AgentMemoryRecord, AgentMemoryRecordType } from '../types'
 import type { OwnerConfirmation } from '@/mexerica/memory-control/personal-message'
+import type { ClientSession } from 'mongodb'
 
 type Input = {
   /** Authenticated writer, including team writes without an owner. */
@@ -33,7 +36,8 @@ type Input = {
   // ADR-0008 track B: authored index line + retrieval keys (see types.ts).
   title?: string | null
   keywords?: string[]
-  source: 'save_memory'
+  source: 'save_memory' | 'auto_ingest'
+  captureGuard?: (session: ClientSession) => Promise<void>
   conversationId?: string | null
   restrictedToSessionId?: string
   /** A signed-in owner's explicit confirmation of a private app message. */
@@ -61,6 +65,17 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
     return { ok: false, error: 'Restricted memory must belong to its personal Bot conversation' }
   }
   const confirmation = input.ownerConfirmation
+
+  if (
+    input.source === 'auto_ingest' &&
+    (!input.captureGuard ||
+      confirmation ||
+      input.scope !== 'personal' ||
+      !input.teamId ||
+      !input.conversationId ||
+      input.supersedes)
+  )
+    return { ok: false, error: 'Missing capture authorization' }
 
   if (
     confirmation &&
@@ -109,7 +124,7 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
   const target = input.supersedes
     ? await agentMemories().findOne(
         { _id: new ObjectId(input.supersedes), ...pool, ...LIVE_RECORD_FILTER },
-        { projection: { _id: 1, revision: 1, conversationId: 1, validUntil: 1, feedback: 1 } },
+        { projection: { _id: 1, revision: 1 } },
       )
     : null
   const changed: Result = {
@@ -146,13 +161,6 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
         if (draft?.fingerprint !== confirmation.fingerprint)
           return { ok: false, error: 'The source message is unavailable or changed' }
       }
-      if (
-        target &&
-        (target.feedback === 'wrong' ||
-          (target.validUntil && target.validUntil <= new Date()) ||
-          (prefs && !allows(prefs, target.conversationId ?? '')))
-      )
-        return changed
       // Every writer passes the tombstone check: without it, content the user
       // deliberately removed would be silently saved again.
       const match = await agentMemories().findOne(
@@ -163,9 +171,6 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
             _id: 1,
             textHash: 1,
             forgottenAt: 1,
-            conversationId: 1,
-            validUntil: 1,
-            feedback: 1,
             disabledAt: 1,
             disabledBy: 1,
             disabledReason: 1,
@@ -173,15 +178,43 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
         },
       )
 
-      if (
-        match &&
-        (match.forgottenAt ||
-          match.textHash !== textHash ||
-          match.feedback === 'wrong' ||
-          (match.validUntil && match.validUntil <= new Date()) ||
-          (prefs && !allows(prefs, match.conversationId ?? '')))
-      )
-        return { ok: false, error: 'Memory unavailable. Identical content cannot be re-created.' }
+      // A known id or a matching hash cannot grant access. Check both before
+      // returning an existing id, disclosing a removal reason or retiring a fact.
+      if (target || match) {
+        const ids: ObjectId[] = []
+
+        if (target) ids.push(target._id)
+        if (match) ids.push(match._id)
+
+        const visibility = await availableTo(
+          actor,
+          input.teamId,
+          input.conversationId ?? undefined,
+          prefs ?? undefined,
+        )
+        const visible = await agentMemories()
+          .find(
+            { ...pool, _id: { $in: ids }, $and: [visibility] },
+            { session, projection: { _id: 1, origin: 1 } },
+          )
+          .toArray()
+
+        if (target) {
+          const current = visible.find((row) => row._id.equals(target._id))
+
+          if (!current) return changed
+          const locked = refuseOwnerLockedTarget(current)
+
+          if (locked) return locked
+        }
+        if (
+          match &&
+          (match.forgottenAt ||
+            match.textHash !== textHash ||
+            !visible.some((row) => row._id.equals(match._id)))
+        )
+          return { ok: false, error: 'Memory unavailable. Identical content cannot be re-created.' }
+      }
 
       if (match?.disabledAt) {
         // Tombstone: the user removed this content; a later identical save must
@@ -254,6 +287,7 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
         updatedAt: now,
       }
 
+      await input.captureGuard?.(session)
       await agentMemories().insertOne(doc, { session })
 
       return { ok: true, memoryId: doc._id.toHexString(), existing: false }
