@@ -3,6 +3,8 @@ import { beforeEach, expect, test } from 'bun:test'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useDb } from '@/lib/test/doubles/db'
+import { useRuntimeModels } from '@/lib/test/doubles/runtime-models'
+import { introduceOnceChosen } from '@/mexerica/model-config/introduce-once-chosen'
 
 import { greetFromTask, startBotOnboarding } from './bot-onboarding'
 
@@ -10,6 +12,7 @@ let bot: Record<string, unknown>
 let chat: Record<string, unknown>
 let calls: string[]
 let reject = false
+let ownDefault: string | undefined
 
 useAgentDb({ getConversationBySessionId: async (id) => (id === 'bot' ? bot : chat) })
 useConversationTurn({
@@ -20,9 +23,16 @@ useConversationTurn({
     return { status: 'started', run: Promise.resolve() }
   },
 })
+useRuntimeModels({
+  runtimeModelCatalog: async () => ({
+    models: [],
+    controls: { modelId: ownDefault, effort: [], fast: [] },
+  }),
+})
 useDb({
   db: () => ({
     collection: () => ({
+      findOne: async () => chat,
       updateOne: async (
         query: Record<string, unknown>,
         update: { $set: Record<string, unknown> },
@@ -48,6 +58,7 @@ beforeEach(() => {
   chat = { sessionId: 'chat', userId: 'u', teamId: 't', kind: 'channel', agentSessionIds: ['bot'] }
   calls = []
   reject = false
+  ownDefault = 'opencode/big-pickle'
 })
 test('concurrent requests introduce the Bot once, in its own chat', async () => {
   const results = await Promise.all([
@@ -142,5 +153,37 @@ test('a greeting that cannot start leaves the Bot in its chat', async () => {
   bot.botGreeting = 'pending'
   reject = true
   await greetFromTask('u', 't', 'bot', chat as never)
+  expect(calls).toHaveLength(0)
+})
+
+test('a Bot on OpenCode with no model chosen introduces itself once its owner chooses one', async () => {
+  Object.assign(bot, { agentRuntime: 'opencode', runtimeId: 'r' })
+  expect(await startBotOnboarding('u', 't', 'bot', 'chat')).toEqual({ started: false })
+  expect(bot.botOnboarding).toBe('pending')
+  expect(calls).toHaveLength(0)
+
+  bot.initialSessionConfig = { model: 'opencode/big-pickle' }
+  await introduceOnceChosen('bot', 'someone-else')
+  expect(calls).toHaveLength(0)
+  await Promise.all([introduceOnceChosen('bot', 'u'), introduceOnceChosen('bot', 'u')])
+  expect(calls).toHaveLength(1)
+  expect(bot.botOnboarding).toBe('active')
+})
+test('only an unchosen OpenCode default holds the introduction', async () => {
+  for (const [agentRuntime, modelId] of [
+    ['opencode', 'mexerica-ai/mexerica'],
+    ['opencode', undefined],
+    ['claude-code', 'opencode/big-pickle'],
+  ] as const) {
+    Object.assign(bot, { agentRuntime, runtimeId: 'r', botOnboarding: 'pending' })
+    ownDefault = modelId
+    expect(await startBotOnboarding('u', 't', 'bot', 'chat')).toEqual({ started: true })
+  }
+})
+test('choosing a model never reintroduces a Bot already set up', async () => {
+  for (const state of ['active', 'completed', undefined]) {
+    bot.botOnboarding = state
+    await introduceOnceChosen('bot', 'u')
+  }
   expect(calls).toHaveLength(0)
 })

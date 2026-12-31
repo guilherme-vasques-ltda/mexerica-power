@@ -7,6 +7,7 @@ import { conversationSessionConfig } from '@/lib/claude-code-preview/session-con
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
 import { assertModel, limitedOptions } from '@/mexerica/ios-model-limits/guard'
+import { introduceOnceChosen } from '@/mexerica/model-config/introduce-once-chosen'
 import { pickSessionConfig } from '@/mexerica/model-config/late-pick'
 import { savedConfigView } from '@/mexerica/model-config/saved-config'
 
@@ -83,20 +84,20 @@ sessionConfigRoutes.patch('/conversations/:sessionId/model-config', async (c) =>
   // still preparing its context has not entered the runtime; a setting applied
   // then is valid for that next prompt. Redis stream ownership is not execution
   // state and may outlive runtime completion, so it cannot veto this action.
-  return c.json(
-    await limitedOptions(
-      c,
-      await pickSessionConfig(
-        conversation,
-        { configId: body.configId, value: body.value },
-        {
-          actorId: c.get('userId'),
-          via: 'picker',
-          client: requestClient((name) => c.req.header(name)),
-        },
-      ),
-    ),
+  const state = await pickSessionConfig(
+    conversation,
+    { configId: body.configId, value: body.value },
+    {
+      actorId: c.get('userId'),
+      via: 'picker',
+      client: requestClient((name) => c.req.header(name)),
+    },
   )
+
+  // The introduction that waited for a model starts now; the answer does not wait for it.
+  if (body.configId === 'model') void introduceOnceChosen(conversation.sessionId, c.get('userId'))
+
+  return c.json(await limitedOptions(c, state))
 })
 
 sessionConfigRoutes.get('/conversations/:sessionId/settings-history', async (c) => {
