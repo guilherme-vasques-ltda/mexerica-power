@@ -217,15 +217,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(prompted).toHaveLength(2)
     })
 
-    test('MiniMax Code, and an AI on the cloud machine, are refused with no version to wait for', async () => {
+    test('an AI no app makes ask, or on the cloud machine, is refused with no version to wait for', async () => {
       const refusal =
         'Esta conversa tem conteúdo do seu Chrome, e esta IA pode enviar buscas a outras empresas. Use o Claude Code ou o Codex aqui.'
 
-      await on('minimax')
       await markChromeRead(chat)
-      const answer = await send('minimax').catch((error: Error) => error.message)
-
-      expect(answer).toBe(refusal)
+      for (const provider of ['minimax', 'cursor', 'codebuddy'] as const) {
+        await on(provider)
+        expect(await send(provider).catch((error: Error) => error.message)).toBe(refusal)
+      }
       expect(await send('hermes', 'cloud').catch((error: Error) => error.message)).toBe(refusal)
       expect(prompted).toHaveLength(0)
     })
@@ -298,6 +298,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await markChromeRead(chat)
         expect(await asked(ask('https://a.example/2'))).toEqual({ answer: 'no', cards: 0 })
       }
+    })
+
+    test.each([
+      'https://a.example/',
+      'HTTPS://a.example/',
+      'example.com/x',
+      'https://a.example/?q=a b',
+    ])('a page Cursor names as the model wrote it is refused: %s', async (address) => {
+      await on('cursor')
+      await setSessionBypass(chat, owner, true)
+      await markChromeRead(chat)
+      expect(await asked({ title: `Fetch ${address}`, kind: 'fetch' })).toEqual({
+        answer: 'no',
+        cards: 0,
+      })
     })
 
     test('Claude Code keeps its own "Always", and its pages stop with the mark too', async () => {

@@ -22,8 +22,11 @@ export const REFUSED_WEB =
 const OPENCODE_SEARCHES = new Set(['exa', 'parallel'])
 const OPENCODE_OWN = /^opencode(?:-go)?\//u
 
+/** No app makes these ask first. Cursor and CodeBuddy open what a rule in their own settings allows. */
+const NEVER_ASKS = new Set<OpenAbProvider>(['minimax', 'cursor', 'codebuddy'])
+
 /** Each opens a page without asking, on any site or on those of a list of its own; Hermes searches too. */
-const LOOSE = new Set<OpenAbProvider>(['hermes', 'dsh', 'grok', 'minimax'])
+const LOOSE = new Set<OpenAbProvider>(['hermes', 'dsh', 'grok', ...NEVER_ASKS])
 
 /** Whether the AI sends a search or an address out without asking. OpenCode does with its own models. */
 export function bringsSearch(provider: OpenAbProvider | undefined, model?: string): boolean {
@@ -32,9 +35,9 @@ export function bringsSearch(provider: OpenAbProvider | undefined, model?: strin
   return provider === 'opencode' && (!model?.includes('/') || OPENCODE_OWN.test(model))
 }
 
-/** Whether an app that asks first can come: none does for MiniMax Code, nor on the cloud machine. */
+/** Whether an app that asks first can come. None does on the cloud machine. */
 export const canAsk = (provider: OpenAbProvider | undefined, runtimeId: string | undefined) =>
-  provider !== 'minimax' && Boolean(runtimeId && parseLocalRuntimeId(runtimeId))
+  !(provider && NEVER_ASKS.has(provider)) && Boolean(runtimeId && parseLocalRuntimeId(runtimeId))
 
 /** Whether the app that runs the AI asks the server before that search goes out. */
 export async function asksFirst(
@@ -70,12 +73,12 @@ export const searchLoose = async (conversation: Running): Promise<boolean> =>
 
 type ToolCall = OpenAbPermissionRequest['toolCall']
 
-/** The address of a page the AI asks to read. Cursor gives it in the title alone. */
+/** The address of a page the AI asks to read. Cursor gives it in the title alone, as the model wrote it. */
 function pageOf({ title, kind, rawInput }: ToolCall): string | undefined {
   if (kind !== 'fetch') return undefined
   const { url } = (rawInput ?? {}) as { url?: unknown }
 
-  return typeof url === 'string' ? url : /^Fetch (https?:\S+)$/u.exec(title ?? '')?.[1]
+  return typeof url === 'string' ? url : /^Fetch (.+)$/su.exec(title ?? '')?.[1]
 }
 
 /** The AI's own call, by how each one asks. A tool of an MCP server is not one. */
@@ -95,7 +98,7 @@ export function webCallOf(runtime: OpenAbProvider | undefined, call: ToolCall) {
 
 /** What one "Always" lets the AI open: every page in OpenCode, the pages of that site in the others. */
 function opened(runtime: OpenAbProvider | undefined, page: string): string {
-  return runtime === 'opencode' ? '*' : (URL.parse(page)?.host ?? page)
+  return runtime === 'opencode' ? '*' : URL.parse(page)?.host || page
 }
 
 /**
