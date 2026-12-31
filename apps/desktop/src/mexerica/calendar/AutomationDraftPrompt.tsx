@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
+import { useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -21,13 +22,17 @@ const options = (teamId: string) => ({
 export function AutomationDraftPrompt({
   teamId,
   available,
+  destination,
   draft,
 }: {
   teamId: string
   available: boolean
+  /** The title of the chosen conversation, shown beside the schedule to confirm. */
+  destination?: string
   draft: ReturnType<typeof useAutomationCoauthor>
 }) {
   const offer = useQuery(options(teamId), queryClient)
+  const field = useRef<HTMLTextAreaElement>(null)
 
   if (offer.data !== true) return null
   const preview = draft.preview && {
@@ -41,6 +46,7 @@ export function AutomationDraftPrompt({
       <label className="block space-y-1 text-secondary">
         <span>{t('Description')}</span>
         <textarea
+          ref={field}
           className={`${fieldClass} block min-h-16 resize-y py-2`}
           value={draft.goal}
           maxLength={2400}
@@ -48,6 +54,23 @@ export function AutomationDraftPrompt({
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
+        {!draft.goal && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              draft.setGoal(
+                t(
+                  'Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.',
+                ),
+              )
+              field.current?.focus()
+            }}
+          >
+            {t('Use example')}
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -73,6 +96,11 @@ export function AutomationDraftPrompt({
           </p>
           <p>{scheduleSummary(preview)}</p>
           <p>{nextRunLine(preview, preview.timeZone)}</p>
+          {destination && (
+            <p>
+              {t('Conversation')} · {destination}
+            </p>
+          )}
           <Button type="button" size="sm" variant="secondary" onClick={draft.applySchedule}>
             {t('Apply')}
           </Button>
