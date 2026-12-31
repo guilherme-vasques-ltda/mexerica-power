@@ -274,6 +274,168 @@ test('a field cut by a lost connection stays in doubt', async () => {
   assert.deepEqual(mac.sent, [])
 })
 
+const changed = (mac: FakeMac) => {
+  mac.windows.Safari!.controls[0]!.value = 'Zeca'
+}
+
+for (const [name, over] of [
+  ['the first field', 2],
+  ['the last field', 3],
+] as const)
+  test(`a field changed during a pause after ${name} keeps the send back`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    reading(mac)
+    const paused = after(steps, over, () => work.pause())
+    const id = begin()
+
+    await until(paused)
+    changed(mac)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'failed')
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(report?.fieldsBeforePause, true)
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a field changed during a pause in the countdown keeps the send back', async () => {
+  const { begin, ask, work, mac, hold } = await rig(400)
+
+  reading(mac)
+  const id = begin()
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  changed(mac)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a field that cannot be read back after a pause keeps the send back', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+
+  mac.checkDraft = ({ bounds }) => bounds.y !== 40
+  const paused = after(steps, 3, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a pause while the fields are read before the send is waited out', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+
+  reading(mac)
+  const asItIs = mac.checkDraft!
+  let cut = false
+
+  mac.checkDraft = (draft) => {
+    if (cut) return asItIs(draft)
+    cut = true
+    work.pause()
+
+    return false
+  }
+  const paused = after(steps, 3, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  await until(() => cut)
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  const during = await ask(id)
+
+  assert.equal(during?.status, 'paused')
+  assert.equal(during?.fieldsBeforePause, undefined)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.status, 'done')
+  assert.equal(report?.fieldsBeforePause, undefined)
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('a field of an earlier page of a form cannot be read, so a pause keeps the send back', async () => {
+  const { begin, ask, work, mac, steps } = await rig()
+  const window = mac.windows.Safari!
+  const next = { role: 'AXButton', label: 'Next' }
+
+  window.controls.splice(1, 0, {
+    ...next,
+    press: () => {
+      window.controls.splice(0, 2)
+    },
+  })
+  reading(mac)
+  const paused = after(steps, 4, () => work.pause())
+  const id = begin([form[0]!, form[1]!, { action: 'click', ...next }, form[2]!, send])
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const [name, list] of [
+  ['a field typed again', [form[0]!, type('Name', 'Bia'), form[1]!, form[2]!, send]],
+  ['a search box', [form[0]!, type('Search', 'forms'), form[1]!, form[2]!, send]],
+] as const)
+  test(`after a pause, a form with ${name} is sent once`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    mac.windows.Safari!.controls.push({ role: 'AXTextField', label: 'Search' })
+    reading(mac)
+    const paused = after(steps, list.length - 1, () => work.pause())
+    const id = begin([...list])
+
+    await until(paused)
+    if (name === 'a search box') mac.windows.Safari!.controls.at(-1)!.value = 'other'
+    assert.equal(await work.resume(), true)
+
+    assert.equal((await ask(id))?.status, 'done')
+    assert.equal(mac.sent.length, 1)
+  })
+
+test('with no pause, no field is read back before the send', async () => {
+  const { begin, ask, mac } = await rig()
+  let reads = 0
+
+  mac.checkDraft = () => {
+    reads++
+
+    return false
+  }
+  const id = begin()
+
+  assert.equal((await ask(id))?.status, 'done')
+  assert.equal(reads, 0)
+  assert.deepEqual(mac.sent, SENT)
+})
+
+test('where no field can be read back, a form is sent after a pause as before', async () => {
+  const { begin, ask, work, mac, steps } = await rig(5, (made) => {
+    made.readsNoFields = true
+  })
+  const paused = after(steps, 3, () => work.pause())
+  const id = begin()
+
+  await until(paused)
+  assert.equal(await work.resume(), true)
+  assert.equal((await ask(id))?.status, 'done')
+  assert.deepEqual(mac.sent, SENT)
+})
+
 test('where no field can be read back, a cut one is in doubt before Continue', async () => {
   const { begin, ask, work, mac, steps } = await rig(5, (made) => {
     made.readsNoFields = true

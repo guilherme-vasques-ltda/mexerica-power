@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
-import { noteHeld, runThroughPause } from './step-held.ts'
+import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
@@ -47,6 +47,7 @@ type Job = RecordOfWork & {
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
   tabs?: Tabs
+  heldAt?: number
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -188,14 +189,9 @@ export function createStepWork(deps: Deps) {
         }
         if (step.ends && (countedUntil.get(step.ends) ?? 0) <= index) {
           const kind = step.ends
+          const sending = { paused, signal, place: target }
 
-          if (
-            kind === 'send' &&
-            current.grant.mode === 'act' &&
-            target?.draft &&
-            (paused || current.steps[index - 1]?.step?.action !== 'type_text') &&
-            !(await deps.matchesDraft(step, current.grant, signal, target))
-          ) {
+          if (kind === 'send' && (await changedBeforeSend(deps, current, index, sending))) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'
