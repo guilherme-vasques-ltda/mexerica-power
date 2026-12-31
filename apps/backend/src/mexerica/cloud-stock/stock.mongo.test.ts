@@ -255,6 +255,28 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
     ])
   })
 
+  test('a held reservation links after its contract enters the final seven days', async () => {
+    const machineId = await readyMachine()
+    const paidUntil = new Date(NOW.getTime() + 7 * 86_400_000)
+
+    await stockMachines().updateOne(
+      { _id: machineId },
+      { $set: { terms: { costMinor: 1, currency: 'usd', paidUntil } } },
+    )
+    const team = await fictitiousTeam()
+    const made = await order(team)
+    const paidAt = after(86_400)
+
+    await report(machineId, paidAt)
+    expect(
+      await stockMachines().findOne({ ...eligibleMachines(paidAt), _id: machineId }),
+    ).toBeNull()
+    const linked = await linkPaidOrder(made._id, yes, paidAt)
+
+    expect(linked).toMatchObject({ status: 'linked', machineId, generation: 1 })
+    expect(await listTeamBoxes(team.teamId)).toHaveLength(1)
+  })
+
   test('a reading that does not cover the frozen quote keeps the machine held', async () => {
     const machineId = await readyMachine()
     const team = await fictitiousTeam()

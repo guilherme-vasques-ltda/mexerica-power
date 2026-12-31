@@ -164,17 +164,12 @@ export async function confirmIsolation(
     throw changed()
 }
 
-async function holdDestination(
-  input: Relocation,
-  now: Date,
-  session: ClientSession,
-  mayBeSold: boolean,
-) {
+async function holdDestination(input: Relocation, now: Date, session: ClientSession) {
   const { orderId, restoreId, target } = input
   const install = { _id: target.machineId, generation: target.generation }
   const machine = await stockMachines().updateOne(
     {
-      ...(mayBeSold ? eligibleMachines(now) : healthyMachine(now)),
+      ...healthyMachine(now),
       ...install,
       orderId,
       restoreId,
@@ -234,7 +229,7 @@ export async function rotateIdentity(
       )
 
     if (!team.matchedCount) throw changed()
-    await holdDestination(input, now, session, target.machineId !== order.machineId)
+    await holdDestination(input, now, session)
     const oldDevice = {
       userId,
       deviceId: order.deviceId,

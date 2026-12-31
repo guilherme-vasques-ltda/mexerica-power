@@ -30,7 +30,7 @@ import { createCloudAgentRoutes } from '../cloud-agent/routes'
 import { agentMachines } from '../cloud-agent/store'
 import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
 import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
-import { registerMachine, renewGeneration } from '../cloud-stock/machines'
+import { eligibleMachines, registerMachine, renewGeneration } from '../cloud-stock/machines'
 import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -624,6 +624,12 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     const c = await delivered(teamIds[2])
     const agent = await connect(c.userId, c.joined.deviceId)
     const destination = await spare('destination')
+    const destinationPaidUntil = new Date(now().getTime() + 8 * 86_400_000)
+
+    await stockMachines().updateOne(
+      { _id: destination.machineId },
+      { $set: { terms: { costMinor: 1, currency: 'usd', paidUntil: destinationPaidUntil } } },
+    )
     const old = { machineId: c.machineId, generation: c.order.generation }
     const statement = { method: 'powered_off' as const, reference: 'ticket-1' }
     const target = {
@@ -669,6 +675,10 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
       now(),
     )
     expect(await fenceState(c.teamId, old)).toBe('stopped')
+    later(2 * 86_400)
+    expect(
+      await stockMachines().findOne({ ...eligibleMachines(now()), _id: destination.machineId }),
+    ).toBeNull()
     await report(destination.machine)
     await Promise.all([
       rotateIdentity(operator, move, now()),
