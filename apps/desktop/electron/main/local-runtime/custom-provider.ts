@@ -23,8 +23,7 @@ import {
   typedKey,
 } from '../mexerica/compatible-connection.ts'
 import { allowedGoogleCloud } from '../mexerica/antigravity-google-cloud.ts'
-import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
-import { endpointBaseUrl } from '../mexerica/endpoint-base-url.ts'
+import { compatibleBaseUrl, endpointBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
 import { readProviderSettings, writeProviderSettings } from '../mexerica/provider-settings-file.ts'
 
 import { googleCloudEnv } from './custom-provider-antigravity.ts'
