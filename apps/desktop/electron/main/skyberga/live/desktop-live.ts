@@ -142,7 +142,7 @@ export function registerDesktopLive(
       submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
       finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
       signalFor: controller.signalFor.bind(controller),
-      browserClosed: defaultBrowserClosed(core.root),
+      browserClosed: defaultBrowserClosed,
     }),
   })
 
