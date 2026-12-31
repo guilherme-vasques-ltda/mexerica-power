@@ -43,3 +43,28 @@ test('what is downloaded is checked before it runs', () => {
     assert.match(source.slice(from, to), /sha256sum --check --strict/u)
   }
 })
+
+test('the address of the test server never leaves in the open', () => {
+  const uploads = Object.entries(workflow.jobs).flatMap(([job, { steps: own }]) =>
+    own
+      .filter((step) => step.uses?.startsWith('actions/upload-artifact@'))
+      .map((step) => `${job}: ${step.with.path}`),
+  )
+
+  assert.deepEqual(uploads, [
+    'servidor: ${{ runner.temp }}/endereco.bin',
+    'windows: chave/publica.pem',
+    'windows: prova/telas',
+  ])
+  assert.match(source, /printf '%s' "\$endereco" \| openssl pkeyutl -encrypt/u)
+  assert.doesNotMatch(source, /(?:echo|tee|cat) [^\n]*(?:tunel\.log|\$endereco)[^\n]*GITHUB_STEP_SUMMARY/u)
+})
+
+test('no cache is shared with the other workflows', () => {
+  for (const { uses, with: options } of steps) {
+    if (uses?.startsWith('oven-sh/setup-bun@')) assert.equal(options?.['no-cache'], true)
+    if (uses?.startsWith('actions/setup-node@'))
+      assert.equal(options?.['package-manager-cache'], false)
+    assert.doesNotMatch(uses ?? '', /^actions\/cache/u)
+  }
+})
