@@ -6,30 +6,14 @@ import { useId, useState } from 'react'
 
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { t } from '../../i18n'
+import { WorkStatusNote } from '../work-tree/WorkStatusNote'
 
 import { formatElapsedLabel } from './backgroundWorkModel'
 
 import type { BackgroundCommandItem, BackgroundSubTaskItem } from './backgroundWorkModel'
-import type { SubAgentState } from '../../lib/subAgentState'
 
 export const FOCUS_RING =
   'outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus'
-
-function statusBadgeOf(state: SubAgentState) {
-  if (state === 'waiting') {
-    return <span className="shrink-0 text-[12px] text-warning">{t('Waiting for you')}</span>
-  }
-  if (state === 'running') {
-    return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-tertiary">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />
-        {t('Running')}
-      </span>
-    )
-  }
-
-  return <span className="shrink-0 text-[12px] text-tertiary">{t('Done')}</span>
-}
 
 export function SubTaskRow({
   item,
@@ -39,7 +23,6 @@ export function SubTaskRow({
   onOpen?: (sessionId: string) => void
 }) {
   const elapsed = formatElapsedLabel(item.elapsedSeconds)
-  const statusNode = statusBadgeOf(item.state)
 
   const content = (
     <>
@@ -57,7 +40,7 @@ export function SubTaskRow({
       {elapsed && (
         <span className="shrink-0 text-[11px] tabular-nums text-tertiary">{elapsed}</span>
       )}
-      {statusNode}
+      <WorkStatusNote status={item.state} />
       {onOpen && (
         <ArrowUpRight
           aria-hidden="true"
