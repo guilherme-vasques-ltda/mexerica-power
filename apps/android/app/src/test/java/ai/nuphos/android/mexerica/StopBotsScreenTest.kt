@@ -76,14 +76,14 @@ class StopBotsScreenTest {
     @Test fun stoppingAsksFirstThenShowsWhatTheComputerSays() {
         open()
         confirm()
-        compose.onNodeWithText("Parar Bots em Mac da Ana?").assertIsDisplayed()
+        compose.onNodeWithText("Parar Agentes em Mac da Ana?").assertIsDisplayed()
         assertEquals(0, puts.size)
         save("confirmar-claro", dialog = true)
         compose.onNodeWithTag("stop-bots-confirm").performClick()
         waitFor("bots-paused.mac")
         compose.onNodeWithTag("stop-bots.mac").assertDoesNotExist()
         assertEquals(listOf("/teams/$TEAM/computers/mac/computer-access" to """{"paused":true}"""), puts.toList())
-        compose.onNodeWithText("Bots parados neste computador").performScrollTo()
+        compose.onNodeWithText("Agentes parados neste computador").performScrollTo()
         save("parados-claro")
     }
 

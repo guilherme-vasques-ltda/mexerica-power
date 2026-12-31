@@ -17,6 +17,7 @@ import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { recordSessionVisit } from '../../lib/sessionHistory'
+import { ReturnReminderTrigger } from '../../mexerica/return-reminder/ReturnReminderTrigger'
 import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
@@ -239,6 +240,16 @@ export function WorkspaceAgentPane({
               visible={foreground && !ws.mainPageOpen && !workspaceExpanded}
             />
           )}
+          {savedSessionId &&
+            paneInFront &&
+            !selectedSessionReadOnly &&
+            !workspaceExpanded &&
+            !ws.mainPageOpen && (
+              <ReturnReminderTrigger
+                key={JSON.stringify([user.id, teamId, savedSessionId])}
+                scope={{ userId: user.id, teamId, sessionId: savedSessionId }}
+              />
+            )}
           {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && !topicBot && (
             <SessionHeaderMenu
@@ -350,6 +361,11 @@ export function WorkspaceAgentPane({
               userId={user.id}
               summaryOpen={summaryOpen}
               onOpenConversation={handleSessionChange}
+              onOpenAdjustment={
+                paneInFront && !workspaceExpanded && !ws.settingsOpen
+                  ? ws.openConversationWithDraft
+                  : undefined
+              }
             />
           )}
           {savedSessionId && (

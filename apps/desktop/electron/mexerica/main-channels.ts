@@ -5,6 +5,7 @@ import { chatPreviewChannels } from './chat-previews'
 import { computerUseChannels } from './computer-use-channels'
 import { outsideCheckChannels } from './outside-check'
 import { imageChannels } from './images'
+import { videoFrameChannels } from './video-frame'
 import { reservedBotChannels } from './reserved-bots'
 import { specialistChannels } from './specialists'
 import { planStatusChannels } from './plan-status'
@@ -38,4 +39,5 @@ export const mexericaChannels = {
   ...outsideCheckChannels,
   ...imageChannels,
   ...usageDataChannels,
+  ...videoFrameChannels,
 }

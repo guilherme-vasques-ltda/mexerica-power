@@ -263,7 +263,7 @@ const REFUSE_RECONFIGURE =
 
 export function patchClaudeVoiceTurnProfile(source) {
   const newSession = '    async newSession(params) {\n'
-  const query = '        const q = query({\n            prompt: input,\n            options,\n'
+  const query = '        let q, nuphosMcp;\n'
   const reopen = [
     '    async loadSession(params) {\n',
     '    async resumeSession(params) {\n',

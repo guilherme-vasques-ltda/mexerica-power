@@ -6,6 +6,7 @@ import { MongoServerError } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { hasPendingUserMessage } from '@/lib/agent/pending-messages'
+import { AppError } from '@/lib/errors'
 import { db } from '@/lib/db'
 
 export type ReceiptScope = {
@@ -13,6 +14,7 @@ export type ReceiptScope = {
   actorUserId: string
   sessionId: string
   messageId: string
+  contentHash?: string
 }
 
 type Receipt = ReceiptScope & {
@@ -85,6 +87,8 @@ export async function takeDelivery(scope: ReceiptScope, now = new Date()) {
     )
   const current = await chatReceipts().findOne({ _id })
 
+  if (current?.contentHash && scope.contentHash && current.contentHash !== scope.contentHash)
+    throw new AppError(409, 'message_id_conflict', 'This message ID was used for different content')
   if (current?.state === 'accepted') return 'accepted' as const
   if (await messageStored(scope)) {
     await accept()
@@ -95,9 +99,12 @@ export async function takeDelivery(scope: ReceiptScope, now = new Date()) {
 
   if (current) {
     if (now.getTime() - current.at.getTime() < RECEIVING_LEASE_MS) return 'busy' as const
+    // A legacy receipt may have no hash. Only the winner of a new lease for
+    // an undelivered message can bind one, never a retry of an accepted send.
+    const bind = !current.contentHash && scope.contentHash ? { contentHash: scope.contentHash } : {}
     const taken = await chatReceipts().updateOne(
       { _id, state: 'receiving', at: current.at },
-      { $set: { at: now, expiresAt } },
+      { $set: { at: now, expiresAt, ...bind } },
     )
 
     if (taken.modifiedCount !== 1) return 'busy' as const

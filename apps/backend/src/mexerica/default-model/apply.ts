@@ -9,6 +9,7 @@ import { fallbackModelsCapabilities } from '../ai-fallback/routes'
 import { commandGuardCapabilities } from '../command-guard/capability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
+import { iosModelLimitCapabilities } from '../ios-model-limits/guard'
 import { modelCatalogCapabilities } from '../model-catalog/routes'
 import { botInterviewCapabilities } from '../bot-interview/capability'
 import { instructionReviewCapabilities } from '../instruction-audit/capability'
@@ -84,8 +85,11 @@ export const mexericaBotCapabilities = () => ({
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
   ...modelCatalogCapabilities(),
+  ...iosModelLimitCapabilities(),
   ...fallbackModelsCapabilities(),
   ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
+  // An app that only knows 1 keeps chats with defects since fixed, and takes 2 as no offer.
+  ...(config.mexericaKeptChats ? { keptChats: 2 } : {}),
   ...usageSpikeCapabilities(),
   ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),

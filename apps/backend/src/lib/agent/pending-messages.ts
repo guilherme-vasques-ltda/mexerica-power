@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hook */
 // Messages sent while a session turn is running. Redis makes the queue visible
 // to the replica owning the run; the local map serves single-process setups.
+import { AppError } from '@/lib/errors'
 import { randomUUID } from 'node:crypto'
 
 import type { MessageMetadata } from './message-metadata'
@@ -103,7 +104,19 @@ export async function enqueuePendingUserMessage(
   userId: string,
   sessionId: string,
   message: PendingUserMessage,
+  rejectConflict = false,
 ): Promise<boolean> {
+  const conflict = () => {
+    if (rejectConflict)
+      throw new AppError(
+        409,
+        'message_id_conflict',
+        'This message ID was used for different content',
+      )
+
+    return false
+  }
+
   // Mexerica (MEP-1574): a fire a reads check let through is never parked for another consumer.
   if (message.gateConsent) return false
   const key = pendingKey(userId, sessionId)
@@ -115,7 +128,12 @@ export async function enqueuePendingUserMessage(
   if (!config.redis.enabled) {
     const queue = localQueues.get(key) ?? []
 
-    if (wakeUp && queue.some((parked) => wakeUpKey(parked) === wakeUp)) return true
+    const same = wakeUp && queue.find((parked) => wakeUpKey(parked) === wakeUp)
+
+    if (same)
+      return same.contentHash && message.contentHash && same.contentHash !== message.contentHash
+        ? conflict()
+        : true
     const later = queue.findIndex((entry) => queuedAfter(entry, message))
 
     if (later < 0) queue.push(message)
@@ -131,7 +149,7 @@ export async function enqueuePendingUserMessage(
       `
         local op = 'atlas:agentrun-pending-op:' .. ARGV[6]
         if redis.call('SET', op, '1', 'NX', 'EX', ARGV[7]) == false then
-          return redis.call('GET', op) == '1' and 1 or 0
+          return tonumber(redis.call('GET', op)) or 0
         end
         redis.call('SADD', KEYS[2], ARGV[3])
         local later = nil
@@ -144,8 +162,15 @@ export async function enqueuePendingUserMessage(
             and item.metadata.botTopicRelay and 'bot-topic ' .. tostring(item.id)
             or item.heldMessage and 'held ' .. tostring(item.id)
             or item.rehearsal and 'rehearsal ' .. tostring(item.id)
+            or item.routineRecovery and 'routine-recovery ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
-            and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
+            and tostring(item.metadata.resourceUrl) .. ' ' ..
+              (type(item.metadata.groupPauseVersion) == 'string' and item.metadata.groupPauseVersion .. ' ' or '') ..
+              tostring(item.renderedText)) == ARGV[2] then
+            if ARGV[8] ~= '' and type(item.contentHash) == 'string' and item.contentHash ~= ARGV[8] then
+              redis.call('SET', op, '2', 'EX', ARGV[7])
+              return 2
+            end
             return 1
           end
           if not later and ok and type(item) == 'table' then
@@ -170,9 +195,11 @@ export async function enqueuePendingUserMessage(
       message.computerWait ? message.receivedAt : '',
       op,
       ENQUEUE_OP_SECONDS,
+      message.contentHash ?? '',
     ),
   )
 
+  if (stored === 2) return conflict()
   if (stored === 1) return true
   // Redis never answered, so it may have stored it, or still will: the sender is told it was not
   // accepted, and it must not run.

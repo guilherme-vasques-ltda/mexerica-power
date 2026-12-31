@@ -15,7 +15,7 @@ import type { CliTokenKind } from '@/lib/identity/cli-tokens'
 const SESSION_ONLY: [RegExp, RegExp][] = [
   [/^POST$/, /^\/auth\/cli-tokens\/?$/],
   [/./, /^\/auth\/legal-consent(\/|$)/],
-  [/./, /^\/auth\/sessions(\/|$)/],
+  [/./, /^\/auth\/(sessions|mcp-connections)(\/|$)/],
   [/./, /^\/auth\/mfa(\/|$)/],
   [/./, /^\/auth\/device\/approve\/?$/],
   [/^POST$/, /^\/agent\/devices\/join-tokens\/?$/],
@@ -49,7 +49,7 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/./, /^\/personal-credentials(\/|$)/],
   [/^POST$/, /^\/teams\/?$/],
   [/^POST$/, /^\/teams\/discoverable\//],
-  [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/?$/],
+  [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+(\/avatar)?\/?$/],
   [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(agent-runtime|allowed-email-domains)\/?$/],
   // Every write to the team's agents and the user's agent fallback, except a
   // runtime's files, login and sign-in requests. A new write route is denied
@@ -118,6 +118,10 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^POST$/, /^\/teams\/[^/]+\/onprem-clusters\/[^/]+\/rotate-token\/?$/],
   // Typed Vault entries are the person's alone, reads included (MEP-561).
   [/./, /^\/mexerica-vault\/(entries|files|password)(\/|$)/],
+  // Messages waiting to run, and the draft a held one becomes, are changed by their sender in the
+  // app. An agent takes back only its own, with `nuphos_remove_queued`.
+  [/^(POST|PUT|PATCH|DELETE)$/, /^\/agent\/conversations\/[^/]+\/(mexerica-)?queue\//],
+  [/./, /^\/agent\/conversations\/[^/]+\/computer-waits\/[^/]+\/draft\/?$/],
   // Recent session history belongs to the signed-in person, never to bots or runs (MEP-886).
   [/./, /^\/agent\/session-recents(\/|$)/],
 ]

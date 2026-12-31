@@ -31,6 +31,7 @@ import { t } from './i18n'
 import { UsageDataQuestion } from './mexerica/usage-data/UsageDataQuestion'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
+import { UpdatesDialogHost } from './mexerica/desktop-updates/UpdatesDialogHost'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
 import {
@@ -206,6 +207,7 @@ function SignedInApp() {
             </WorkListMemory>
             <TerminalKeyQuestion active={adding === null} />
             <UsageDataQuestion active={adding === null} />
+            <UpdatesDialogHost key={auth.user.id} />
             <PanelErrorBoundary panel="whats-new" variant="silent" resetKey={auth.user.id}>
               <WhatsNewHost userId={auth.user.id} />
             </PanelErrorBoundary>

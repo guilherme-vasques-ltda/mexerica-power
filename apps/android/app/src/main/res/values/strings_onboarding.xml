@@ -131,4 +131,19 @@
     <string name="onboarding_try_prompt_github">GitHub is connected. Please list up to three recent pull requests or issues that need my attention.</string>
     <string name="onboarding_try_prompt_sentry">Sentry is connected. Please list up to three recent unresolved errors.</string>
     <string name="my_workspace">My workspace</string>
+    <string name="onboarding_greeting_box">Welcome! This is your first Box, a Mexerica computer. It comes with free AI trial credit, so you can give me a small job and see what an Agent can do.</string>
+    <string name="onboarding_greeting_trial">This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer.</string>
+    <string name="onboarding_greeting_ask">What would you like to try first?</string>
+    <string name="onboarding_greeting_picked">You picked: %1$s. Tap Connect below and we can try a small job with your trial credit, for example: %2$s.</string>
+    <string name="onboarding_greeting_google">Google tools sign in with your own Google account.</string>
+    <string name="onboarding_task_gmail">sum up your recent mail</string>
+    <string name="onboarding_task_google_drive">find the documents you worked on recently</string>
+    <string name="onboarding_task_google_calendar">see what’s coming up on your calendar</string>
+    <string name="onboarding_task_linear">see what’s on your to-do list</string>
+    <string name="onboarding_task_jira">see which tickets are assigned to you</string>
+    <string name="onboarding_task_asana">see which tasks are on your plate</string>
+    <string name="onboarding_task_trello">sum up what’s on your boards</string>
+    <string name="onboarding_task_plaud">sum up your recent recordings</string>
+    <string name="onboarding_task_github">catch you up on recent pull requests and issues</string>
+    <string name="onboarding_task_sentry">see which errors happened recently</string>
 </resources>

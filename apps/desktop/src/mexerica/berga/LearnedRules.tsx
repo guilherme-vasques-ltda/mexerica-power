@@ -24,9 +24,7 @@ export function LearnedRules({
       <p ref={title} tabIndex={-1} className="font-medium text-primary outline-none">
         {t('What Berga learned')}
       </p>
-      <p className="text-secondary">
-        {t('Two equal answers in a row become a rule. You can undo it here.')}
-      </p>
+      <p className="text-secondary">{t('You can undo each preference here.')}</p>
       {rules.length === 0 ? (
         <p className="mt-1 text-tertiary">{t('Nothing learned yet.')}</p>
       ) : (

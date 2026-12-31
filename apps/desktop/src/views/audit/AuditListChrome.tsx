@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -23,6 +24,18 @@ export function LoadMore({
       >
         {loading ? t('Loading…') : t('Load more')}
       </button>
+    </div>
+  )
+}
+
+export function RetentionNote({ days }: { days: number | undefined }) {
+  if (!days) return null
+
+  return (
+    <div className="flex-shrink-0 border-b border-line-control/60 px-6 py-2 text-[11.5px] leading-4 text-tertiary">
+      {t('Shows what Agents did in the last {n} days. Older records are deleted automatically.', {
+        n: days,
+      })}
     </div>
   )
 }

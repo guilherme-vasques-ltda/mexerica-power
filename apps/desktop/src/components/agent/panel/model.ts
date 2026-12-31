@@ -3,6 +3,7 @@
 import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
+import type { StopAttempt } from '../../../mexerica/chat/stopAnnouncement'
 import type { SessionConfigPick } from '../../../api/session-config-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type {
@@ -119,6 +120,7 @@ export type Tab = {
   streaming: boolean
   connected: boolean
   phase?: AgentPhase | null
+  stopAttempt?: StopAttempt
   streamId: string | null
   // Set when this tab adopted a run another client started (another device of
   // the same user, a trigger, a Slack turn) to follow along. Compared against
@@ -159,6 +161,7 @@ export type Tab = {
   canArchive?: boolean
   /** Mexerica (MEP-1551): the viewer may rewind it, as the server announces. */
   canRewind?: true
+  canStartSelectedProject?: boolean
   /** What was set aside from the messages shown; it changes only together with them. */
   rewinds?: import('../../../../shared/mexerica/rewind').ConversationRewind[]
   berga?: boolean

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { isMigration, migrationSource, validMigration } from '@/mexerica/bot-migration/contract'
 import { packageProblems } from '@/mexerica/bot-packages/manifest-rules'
 
+export const BUNDLE_VERSION = 1
 export const BUNDLE_LIMITS = {
   uploadBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -50,6 +51,7 @@ const schedule = z
     name,
     prompt: instruction.min(1),
     requestedEnabled: z.boolean().default(false),
+    connections: z.array(key).max(16).optional(),
     timeZone,
     schedule: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('cron'), expression: z.string().min(1).max(200) }).strict(),
@@ -163,7 +165,7 @@ const exportedBot = <T extends string>(application: T) =>
 export const botBundleSchema = z
   .object({
     format: z.literal('nuphos-bot-bundle'),
-    version: z.literal(1),
+    version: z.literal(BUNDLE_VERSION),
     source: z.discriminatedUnion('application', [
       migrationSource,
       exportedBot('nuphos-bot'),
@@ -237,9 +239,12 @@ export const botBundleSchema = z
     }
     if (
       value.source.application !== 'mexerica-package' &&
-      value.bots.some((item) => item.commands || item.skills.some((skill) => skill.needs))
+      (value.bots.some((item) => item.commands || item.skills.some((skill) => skill.needs)) ||
+        [...value.bots, ...value.chats].some((item) =>
+          item.schedules.some((routine) => routine.connections),
+        ))
     )
-      context.addIssue({ code: 'custom', message: 'Commands are only supported for packages' })
+      context.addIssue({ code: 'custom', message: 'Package tools are only supported for packages' })
     if (isMigration(value) && !validMigration(value))
       context.addIssue({ code: 'custom', message: 'Invalid external Bot migration' })
     const unique = (keys: string[], label: string) => {

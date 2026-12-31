@@ -41,8 +41,9 @@ emit({
   data: rows,
 });
 `),
-  scalar: `// Emit a single number (e.g. total spend — this is just a panel).
-emit({ kind: 'scalar', title: 'Total spend', value: 17442, unit: 'usd', deltaPct: 14.6 });
+  scalar: `// Omit deltaPct when no comparison is available.
+// Omit betterWhen for a neutral change, or use 'higher' or 'lower'.
+emit({ kind: 'scalar', title: 'Total spend', value: 17442, unit: 'usd', deltaPct: 14.6, betterWhen: 'lower' });
 `,
   table: `emit({
   kind: 'table',

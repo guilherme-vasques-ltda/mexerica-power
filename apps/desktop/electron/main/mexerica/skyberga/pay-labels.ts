@@ -19,6 +19,7 @@ const PAY_LABELS = [
   'reservar agora',
   'reservar ahora',
   'pay',
+  'pay now',
   'buy now',
   'place order',
   'place your order',
@@ -27,6 +28,8 @@ const PAY_LABELS = [
   'confirm payment',
   'subscribe now',
   'pagar',
+  'pagar agora',
+  'pagar ahora',
   'comprar agora',
   'comprar ahora',
   'finalizar compra',
@@ -360,22 +363,30 @@ const words = (value: string) => {
 }
 
 const LABELS = PAY_LABELS.map(words)
+const PHRASES = LABELS.filter((label) => label.trim().includes(' '))
 const JOINED = PAY_JOINED.map(words)
 const WHOLE = new Set(PAY_WHOLE.map(words))
 const AMOUNT = new Set(PAY_AMOUNT.map(words))
 const MONEY = /\p{Sc}\s*\p{N}|\p{N}\s*\p{Sc}/u
 
-/** Whether pressing what has this name pays, buys or transfers. */
-export function paysNow(label: string, link: boolean): boolean {
-  if (!label) return false
+function matches(label: string, link: boolean, labels: readonly string[]): boolean {
   const text = words(label)
   const unpriced = words(label.replace(/r\$|\p{N}/giu, ' '))
 
   return (
-    LABELS.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
+    labels.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
     JOINED.some((entry) => text.includes(entry)) ||
     WHOLE.has(unpriced) ||
     (MONEY.test(label) && AMOUNT.has(unpriced)) ||
     PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
   )
+}
+
+/** Whether pressing what has this name pays, buys or transfers. */
+export function paysNow(label: string, link: boolean): boolean {
+  if (!label) return false
+  if (matches(label, link, LABELS)) return true
+  const spaced = label.replace(/\p{Cf}/gu, (mark) => (mark === '\u00ad' ? '' : ' '))
+
+  return spaced !== label && matches(spaced, link, PHRASES)
 }

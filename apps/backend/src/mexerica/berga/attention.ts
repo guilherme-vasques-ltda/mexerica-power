@@ -3,6 +3,9 @@ import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 
+import { pageOutcomeReminders } from '../pages/outcomes/reminders'
+import { waitingRoutineReconnects } from '../routine-reconnect/decide'
+
 import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
 import { bergaRequests, clip } from './dispatch-store'
 import { waitingWorkflowRuns } from './workflow-attention'
@@ -23,8 +26,10 @@ export type BergaAttentionItem = {
     | 'task_failed'
     | 'step_blocked'
     | 'routine_paused'
+    | 'routine_reconnect'
     | 'autopilot_paused'
     | 'autopilot_review'
+    | 'page_check'
     | 'workflow_waiting'
     | 'workflow_repair'
     | 'workflow_failed'
@@ -34,6 +39,7 @@ export type BergaAttentionItem = {
   /** Automatic checks run and notices opened in the period behind the monthly question. */
   scans?: number
   opened?: number
+  checkDay?: 14 | 28
   detail?: string
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
@@ -42,6 +48,13 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run that waits for a person. */
   runId?: string
+  /** The Agent step feeding this approval has a verified receipt for a withheld result. */
+  resultWithheld?: true
+  triggerId?: string
+  configRevision?: number
+  routineId?: string
+  recoveryId?: string
+  routineReconnect?: 'waiting' | 'ready' | 'check'
   at: string
 }
 
@@ -111,23 +124,34 @@ async function failedReports(scope: BergaScope, since: Date): Promise<BergaAtten
 /** The person's routines that the server paused itself: they stay paused until someone resumes them. */
 async function pausedRoutines(scope: BergaScope): Promise<BergaAttentionItem[]> {
   const triggers = await agentTriggers()
-    .find({ ...scope, enabled: false, executionAuthorizationStatus: 'invalid' })
+    .find({
+      ...scope,
+      enabled: false,
+      $or: [{ autoPausedAt: { $exists: true } }, { executionAuthorizationStatus: 'invalid' }],
+    })
     .sort({ updatedAt: -1 })
     .limit(KEPT)
     .toArray()
 
   return triggers.map((trigger) => {
     const sessionId = trigger.targetSessionId ?? trigger.sourceContext?.sessionId
+    const reason = trigger.autoPauseReason ?? trigger.executionAuthorizationError
 
     return {
       key: `routine:${String(trigger._id)}:${String(trigger.configRevision ?? 0)}`,
       kind: 'routine_paused' as const,
       title: trigger.name,
-      ...(trigger.executionAuthorizationError
-        ? { detail: clip(trigger.executionAuthorizationError, DETAIL) }
-        : {}),
+      ...(reason ? { detail: clip(reason, DETAIL) } : {}),
+      ...(trigger._id && {
+        triggerId: trigger._id.toHexString(),
+        configRevision: trigger.configRevision ?? 0,
+      }),
       ...(sessionId ? { sessionId } : {}),
-      at: (trigger.executionAuthorizationCheckedAt ?? trigger.updatedAt).toISOString(),
+      at: (
+        trigger.autoPausedAt ??
+        trigger.executionAuthorizationCheckedAt ??
+        trigger.updatedAt
+      ).toISOString(),
     }
   })
 }
@@ -179,12 +203,14 @@ export async function listBergaAttention(
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
   const since = new Date(Date.now() - WINDOW_MS)
-  const [steps, reports, routines, autopilot, waiting] = await Promise.all([
+  const [steps, reports, routines, autopilot, waiting, pageChecks, reconnects] = await Promise.all([
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
     autopilotAttention(scope),
     waitingWorkflowRuns(scope, role),
+    pageOutcomeReminders(scope).catch(() => []),
+    waitingRoutineReconnects(scope),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
   const sessionIds = [...new Set(steps.flatMap((item) => item.sessionId ?? []))]
@@ -211,6 +237,8 @@ export async function listBergaAttention(
     ...routines,
     ...autopilot,
     ...waiting,
+    ...pageChecks,
+    ...reconnects,
   ]
     .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))
     .slice(0, KEPT)

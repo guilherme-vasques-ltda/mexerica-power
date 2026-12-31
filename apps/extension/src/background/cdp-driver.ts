@@ -1,5 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { attachDebugger, isAttached } from './debugger-hub'
+import {
+  attachDebugger,
+  debuggerAttachment,
+  detachDebugger,
+  isAttached,
+  onDebuggerDetach,
+  type AttachmentCheck,
+} from './debugger-hub'
+import { captureSurface, untilCaptureEnds, type CaptureSource } from './capture-surface'
 import {
   endGuardScript,
   guardScript,
@@ -88,9 +96,10 @@ function onDialog(tabId: number, params: Record<string, unknown> | undefined): v
   )
 }
 
-async function ensureWatched(tabId: number): Promise<void> {
+async function ensureWatched(tabId: number, check?: AttachmentCheck): Promise<void> {
   if (!isAttached(tabId)) forgetCdpTab(tabId)
-  await attachDebugger(tabId)
+  await attachDebugger(tabId, check)
+  check?.signal.throwIfAborted()
   if (!cdpEventHooked && chrome.debugger?.onEvent) {
     cdpEventHooked = true
     chrome.debugger.onEvent.addListener((source, method, params) => {
@@ -105,30 +114,47 @@ async function ensureWatched(tabId: number): Promise<void> {
   }
   if (watchedTabs.has(tabId)) return
   watchedTabs.add(tabId)
-  await sendCdp(tabId, 'Network.enable', {
-    maxTotalBufferSize: 10_000_000,
-    maxResourceBufferSize: 1_000_000,
-  }).catch(() => watchedTabs.delete(tabId))
-  await sendCdp(tabId, 'Runtime.enable').catch(() => {})
-  await sendCdp(tabId, 'Log.enable').catch(() => {})
-  await sendCdp(tabId, 'Page.enable').catch(() => {})
-  // A tab behind others does not draw, and mouse input there would wait for a frame that never comes.
-  await sendCdp(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {})
+  const configure = async (method: string, params?: Record<string, unknown>) => {
+    check?.signal.throwIfAborted()
+    await sendCdp(tabId, method, params).catch(() => {
+      if (method === 'Network.enable') watchedTabs.delete(tabId)
+    })
+  }
+
+  try {
+    await configure('Network.enable', {
+      maxTotalBufferSize: 10_000_000,
+      maxResourceBufferSize: 1_000_000,
+    })
+    await configure('Runtime.enable')
+    await configure('Log.enable')
+    await configure('Page.enable')
+    // A tab behind others does not draw, and mouse input there would wait for a frame that never comes.
+    await configure('Emulation.setFocusEmulationEnabled', { enabled: true })
+  } catch (error) {
+    watchedTabs.delete(tabId)
+    throw error
+  }
+}
+
+async function topFrame(tabId: number) {
+  const { frameTree } = await sendCdp<{
+    frameTree: { frame: { id: string; loaderId: string; url: string; urlFragment?: string } }
+  }>(tabId, 'Page.getFrameTree')
+
+  return frameTree.frame
 }
 
 async function getIsolatedContext(tabId: number): Promise<number> {
-  const { frameTree } = await sendCdp<{ frameTree: { frame: { id: string; loaderId: string } } }>(
-    tabId,
-    'Page.getFrameTree',
-  )
-  const key = `${frameTree.frame.id}:${frameTree.frame.loaderId}`
+  const frame = await topFrame(tabId)
+  const key = `${frame.id}:${frame.loaderId}`
   const cached = isolatedWorlds.get(tabId)
 
   if (cached?.key === key) return cached.contextId
   const { executionContextId } = await sendCdp<{ executionContextId: number }>(
     tabId,
     'Page.createIsolatedWorld',
-    { frameId: frameTree.frame.id, worldName: 'MexericaIsolated', grantUniveralAccess: false },
+    { frameId: frame.id, worldName: 'MexericaIsolated', grantUniveralAccess: false },
   )
 
   isolatedWorlds.set(tabId, { key, contextId: executionContextId })
@@ -211,21 +237,101 @@ export async function isUnreadPage(tabId: number): Promise<boolean> {
   return evalInIsolated<boolean>(tabId, '!globalThis.__mexericaRefs').catch(() => true)
 }
 
-export async function captureTabScreenshot(tabId: number): Promise<string> {
-  await ensureWatched(tabId)
-  const first = await sendCdp<{ data: string }>(tabId, 'Page.captureScreenshot', {
-    format: 'jpeg',
-    quality: 72,
+export async function captureTabScreenshot(
+  tabId: number,
+  check: AttachmentCheck,
+  deadline: AbortSignal,
+) {
+  const changed = new AbortController()
+  const signal = AbortSignal.any([check.signal, deadline, changed.signal])
+  const failure = () => new Error('This page could not be read.')
+  const off = onDebuggerDetach((id) => {
+    if (id === tabId) changed.abort(failure())
   })
+  let frame: Awaited<ReturnType<typeof topFrame>> | undefined
+  const watch = (source: CaptureSource, method: string, params?: Record<string, unknown>) => {
+    if (source.tabId !== tabId || source.sessionId !== undefined || !frame || !params) return
+    if (
+      (method === 'Page.frameStartedLoading' || method === 'Page.navigatedWithinDocument') &&
+      params.frameId === frame.id
+    )
+      changed.abort(failure())
+  }
 
-  // Keep payload comfortably under the backend's 5 MiB result body limit.
-  if (first.data.length <= 2_600_000) return first.data
-  const smaller = await sendCdp<{ data: string }>(tabId, 'Page.captureScreenshot', {
+  chrome.debugger.onEvent.addListener(watch)
+  try {
+    signal.throwIfAborted()
+    await untilCaptureEnds(ensureWatched(tabId, { ...check, signal }), signal)
+    const tab = await untilCaptureEnds(chrome.tabs.get(tabId), signal)
+
+    if (!tab.url || tab.pendingUrl) throw failure()
+    frame = await untilCaptureEnds(topFrame(tabId), signal)
+    if (`${frame.url}${frame.urlFragment ?? ''}` !== tab.url) throw failure()
+    const expected = frame
+    const attachment = debuggerAttachment(tabId)
+    const confirm = async () => {
+      if (
+        signal.aborted ||
+        !attachment ||
+        debuggerAttachment(tabId) !== attachment ||
+        !(await untilCaptureEnds(check.mayUse(), signal))
+      )
+        return false
+      signal.throwIfAborted()
+      const [next, nextTab] = await untilCaptureEnds(
+        Promise.all([topFrame(tabId), chrome.tabs.get(tabId)]),
+        signal,
+      )
+
+      return (
+        !signal.aborted &&
+        debuggerAttachment(tabId) === attachment &&
+        !nextTab.pendingUrl &&
+        nextTab.url === tab.url &&
+        expected.id === next.id &&
+        expected.loaderId === next.loaderId &&
+        expected.url === next.url &&
+        expected.urlFragment === next.urlFragment
+      )
+    }
+    const capture = (quality: number) => {
+      signal.throwIfAborted()
+
+      return tab.active
+        ? captureActiveTab(tabId, quality, signal)
+        : captureSurface(tabId, quality, signal, deadline)
+    }
+    const first = await capture(72)
+    const data = first.length <= 2_600_000 ? first : await capture(42)
+    if (!data || data.length > 2_600_000 || !(await confirm())) throw failure()
+    signal.throwIfAborted()
+
+    return { data, url: tab.url, title: tab.title, confirm }
+  } finally {
+    off()
+    chrome.debugger.onEvent.removeListener(watch)
+  }
+}
+
+async function captureActiveTab(tabId: number, quality: number, signal: AbortSignal) {
+  const attachment = debuggerAttachment(tabId)
+  let pending = true
+  const command = sendCdp<{ data: string }>(tabId, 'Page.captureScreenshot', {
     format: 'jpeg',
-    quality: 42,
+    quality,
+  }).finally(() => {
+    pending = false
   })
+  try {
+    const { data } = await untilCaptureEnds(command, signal)
 
-  return smaller.data
+    return data
+  } catch (error) {
+    if (pending && attachment && debuggerAttachment(tabId) === attachment) {
+      void detachDebugger(tabId, true).catch(() => {})
+    }
+    throw error
+  }
 }
 
 async function resolveTargetPoint(

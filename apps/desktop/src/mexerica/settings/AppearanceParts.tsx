@@ -5,6 +5,7 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
+import { ModelDetailsPreference } from '../model-catalog/ModelDetailsPreference'
 import { NoticeSilenceRow } from '../notice-silence/NoticeSilenceRow'
 import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
@@ -13,6 +14,9 @@ import { PhrasePreference } from '../phrase-complete/PhrasePreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
+import { ReviewPreference } from '../video-review/ReviewPreference'
+
+import { ConclusionImagePreference } from '../conclusion-image/ConclusionImagePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { BotFixPreference } from './BotFixPreference'
@@ -76,16 +80,19 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <TimeFormatPreference />
+        <ModelDetailsPreference />
         <ContentMinimapPreference />
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
         <WaitingTipsPreference />
+        <ConclusionImagePreference />
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId={teamId} teamName={teamName} />
         <PhrasePreference />
         <BotFixPreference />
         <PromptLinkPreference />
+        <ReviewPreference />
       </div>
       {notices && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>

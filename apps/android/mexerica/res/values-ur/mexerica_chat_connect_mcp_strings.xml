@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">آپ کا اپنا کنیکٹر (MCP)</string>
     <string name="mexerica_chat_connect_mcp_admin_only">ٹیم ایڈمن سیٹنگز میں MCP سرور شامل کرتے ہیں۔</string>
     <string name="mexerica_chat_connect_mcp_add">اپنا کنیکٹر شامل کریں</string>
-    <string name="mexerica_chat_connect_mcp_blocked">اس سرور کو چیٹ سے ایجنٹ کے لیے فعال نہیں کیا جا سکتا۔</string>
+    <string name="mexerica_chat_connect_mcp_blocked">اس سرور کو چیٹ سے ایجنٹوں کے لیے فعال نہیں کیا جا سکتا۔</string>
     <string name="mexerica_chat_connect_mcp_all_actions">اس سرور کے تمام اعمال، بشمول نئے</string>
     <string name="mexerica_chat_connect_mcp_new">نیا MCP سرور</string>
     <string name="mexerica_chat_connect_mcp_name">نام</string>

@@ -2,17 +2,19 @@
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
 import { waitingNotes } from '@/lib/agent/waiting-answers'
+import { canAttachAnswers, privateAnswerConversation } from '@/mexerica/decision-answer-files/scope'
 import { publicExplanation } from '@/mexerica/question-explain/record'
 import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
-import type { ConversationPreviewContext } from '@/lib/agent/db/shared'
+import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 
 export function serializeConversationDoc(
   conversation: Record<string, unknown>,
   answering?: ReadonlySet<string>,
+  viewerId?: string,
 ) {
   const {
     _id,
@@ -51,6 +53,7 @@ export function serializeConversationDoc(
     closedInputRequests,
     approvalCards: _approvalCards, // The viewer serializer publishes only public card fields.
     composerCardReceipts: _composerCardReceipts,
+    pluginReadAt: _pluginReadAt,
     externalBotDirectLink,
     externalBotBridgeFence: _externalBotBridgeFence,
     // Sent as the line each answered card shows, never the answer it holds.
@@ -70,17 +73,24 @@ export function serializeConversationDoc(
     rest.claudeCodePreviewContext = context
   }
   if (externalBotDirectLink) rest.externalBotDirect = true
-  const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
-    ({
-      slackMessages: _slackMessages,
-      slackPublishPending: _slackPublishPending,
-      runStopPoints: _runStopPoints,
-      explain: _explain,
-      revision,
-      ...publicRequest
-      // Mexerica (MEP-1782): always sent, so an app knows this server takes it back with an answer.
-    }) => ({ ...publicRequest, revision: revision ?? 0 }),
-  )
+  const requests = openInputRequests(conversation as ConversationInputRequests)
+
+  rest.openAnswerRequestIds = requests
+    .filter((request) => request.category === 'preference')
+    .map((request) => request.id)
+  const open = requests
+    .filter((request) => !answering?.has(request.id))
+    .map(
+      ({
+        slackMessages: _slackMessages,
+        slackPublishPending: _slackPublishPending,
+        runStopPoints: _runStopPoints,
+        explain: _explain,
+        revision,
+        ...publicRequest
+        // Mexerica (MEP-1782): always sent, so an app knows this server takes it back with an answer.
+      }) => ({ ...publicRequest, revision: revision ?? 0 }),
+    )
 
   // Mexerica (MEP-1740): its presence tells an app this server can explain the question.
   for (const request of open) {
@@ -90,6 +100,14 @@ export function serializeConversationDoc(
     const explain = stored && publicExplanation(stored, conversation.botTopicOf)
 
     if (explain) Object.assign(request, { explain })
+    if (
+      viewerId &&
+      stored &&
+      canAttachAnswers(stored) &&
+      privateAnswerConversation(conversation as AgentConversation, viewerId)
+    ) {
+      Object.assign(request, { answerFiles: true })
+    }
   }
 
   if (open.length > 0) rest.inputRequests = open

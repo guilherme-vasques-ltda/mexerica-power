@@ -82,6 +82,8 @@ internal class OfflineOutbox(private val root: File) {
     fun latest(account: String): Kept? = loaded[account]
 
     @Synchronized fun read(account: String): Kept = loaded.getOrPut(account) {
+        // The atomic writer publishes only state.json. A crash can leave the unpublished copy behind.
+        File(folder(account), "state.next").takeIf { it.isFile }?.delete()
         val saved = state(account).takeIf { it.isFile }
         val kept = saved?.let { file ->
             runCatching { Http.json.decodeFromString<Kept>(file.readText()) }.getOrNull()?.takeIf { it.account == account }

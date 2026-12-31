@@ -4,10 +4,12 @@ import { bodyLimit } from 'hono/body-limit'
 import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { signInWithGoogleCode } from '@/lib/identity'
+import { appleEndsByHand } from '@/mexerica/apple-grants'
 import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
 import { MAX_AVATAR_UPLOAD_BYTES, removeAvatar, uploadAvatar } from '@/lib/identity/avatar-upload'
 import { setPasswordWithEmailCode, signInFromRequest } from '@/lib/identity/password'
@@ -24,6 +26,7 @@ import {
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { emailChange } from '@/mexerica/gestao/email-change'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
 import { ownAvatarReview } from '@/mexerica/publication-review/avatars'
 import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
@@ -31,6 +34,7 @@ import * as authMiddleware from '@/middleware/auth' // per request: see auth.lat
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authLegalConsent } from '@/routes/auth-legal-consent'
 import { authMfa } from '@/routes/auth-mfa'
+import { authMcpConnections } from '@/routes/auth-mcp-connections'
 import { authSessions } from '@/routes/auth-sessions'
 
 import { socialAuth } from './auth-social'
@@ -42,6 +46,8 @@ const requireAuth: typeof authMiddleware.requireAuth = (c, n) => authMiddleware.
 
 export const auth = new Hono<{ Variables: AuthVariables }>()
 auth.route('/social', socialAuth)
+auth.route('/mcp-connections', authMcpConnections)
+auth.route('/email-change', emailChange)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
@@ -56,7 +62,13 @@ auth.get('/me', requireAuth, async (c) => {
 })
 
 auth.get('/account-deletion', requireAuth, async (c) =>
-  c.json(await getDeletionRequest(c.get('userId'))),
+  c.json({
+    ...(await getDeletionRequest(c.get('userId'))),
+    // Only then does the app promise that everything goes.
+    fullErasure: config.mexericaAccountErasure.mode === 'erase',
+    // The app then says how to end Sign in with Apple in the Apple Account settings.
+    appleEndsByHand: await appleEndsByHand(c.get('userId')),
+  }),
 )
 
 auth.post('/account-deletion', requireAuth, async (c) =>
@@ -105,9 +117,7 @@ auth.post('/password/set', async (c) => {
   return c.json(await startSession(c, user))
 })
 
-// Email OTP sign-in/sign-up for teams not on Google Workspace. Errors follow
-// the AppError envelope (unlike /google/sign-in, whose GraphQL-ish shape is
-// what the external web login page expects).
+// Email sign-in uses the AppError envelope. The external Google login expects its own shape.
 auth.post('/email/request-code', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { email?: unknown } | null
   const email = typeof body?.email === 'string' ? body.email : ''

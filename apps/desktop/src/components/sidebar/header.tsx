@@ -1,12 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { LogOut, Settings, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { waitingAccounts } from '../../app/accounts'
 import { signOutLocally } from '../../app/signOutLocally'
 import { t } from '../../i18n'
+import { openUpdates } from '../../mexerica/desktop-updates/open'
+import { UpdateAccountMenuItem } from '../../mexerica/desktop-updates/UpdateAccountMenuItem'
 import { Avatar } from '../Avatar'
 import { SidebarSearchButton } from '../session-search/SidebarSearchButton'
 import { SkeletonReveal } from '../SkeletonReveal'
@@ -131,10 +133,12 @@ export function SidebarUserEntry({
 }) {
   const name = user.name || user.username || user.email
   const [waiting, setWaiting] = useState<AccountSummary[]>([])
+  const trigger = useRef<HTMLButtonElement>(null)
+  const updatesRequested = useRef(false)
 
   async function logOutOfAll() {
     if (!(await api.authMayLeave())) return
-    const undo = signOutLocally()
+    const undo = signOutLocally(true)
 
     try {
       await api.authSignOutAllAccounts()
@@ -148,6 +152,12 @@ export function SidebarUserEntry({
 
   return (
     <Menu
+      onOpenChangeComplete={(open) => {
+        if (open || !updatesRequested.current) return
+        updatesRequested.current = false
+        trigger.current?.focus({ preventScroll: true })
+        openUpdates()
+      }}
       onOpenChange={(open) => {
         if (open)
           api
@@ -157,6 +167,7 @@ export function SidebarUserEntry({
       }}
     >
       <MenuTrigger
+        ref={trigger}
         aria-label={name}
         title={compact ? name : undefined}
         className={clsx(
@@ -200,6 +211,11 @@ export function SidebarUserEntry({
             {t('Settings')}
           </MenuItem>
         )}
+        <UpdateAccountMenuItem
+          onOpen={() => {
+            updatesRequested.current = true
+          }}
+        />
         <MenuItem icon={<LogOut className="h-3.5 w-3.5" />} onClick={() => onLogout()}>
           {t('Log out')}
         </MenuItem>

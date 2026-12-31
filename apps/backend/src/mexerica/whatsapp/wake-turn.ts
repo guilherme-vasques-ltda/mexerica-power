@@ -9,6 +9,7 @@ import { isLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
+import { withContentRule } from '../agent-prompt/content-rule'
 import { restrictedTurnRuntime } from '../berga/autopilot-toolless'
 
 import { WHATSAPP_TOOLS } from './bot-tools'
@@ -168,6 +169,8 @@ export type RestrictedTurn = {
   /** Sent only once the runtime reported the profile; it stops working at `expiresAt`. */
   credential: (runtime: TurnRuntime, expiresAt: number) => Promise<string> | string
   prompt: () => Promise<string>
+  onText?: (delta: string) => void
+  signal?: AbortSignal
   permission: (request: OpenAbPermissionRequest) => Promise<OpenAbPermissionOutcome>
   connect?: (url: string, authKey: string) => Promise<TurnClient>
   holdEveryMs?: number
@@ -211,7 +214,9 @@ export async function runRestrictedTurn(
   }, turn.holdEveryMs ?? TURN_HOLD_EVERY_MS)
 
   timer.unref?.()
+  turn.signal?.addEventListener('abort', stop, { once: true })
   try {
+    if (turn.signal?.aborted) return 'lost'
     if (!(await turn.hold(clock()))) return 'lost'
     const runtime = await turn.runtime()
 
@@ -222,7 +227,8 @@ export async function runRestrictedTurn(
       return await refuse('runtime_outdated')
     const credential = await turn.credential(runtime, started + TURN_MAX_MS)
 
-    ;({ sessionId } = await client.createSession(
+    if (lost) return 'lost'
+    const created = await client.createSession(
       '/workspace',
       [
         {
@@ -234,9 +240,22 @@ export async function runRestrictedTurn(
       ],
       undefined,
       { env: { [turn.env]: '1' } },
-    ))
+    )
+
+    sessionId = created.sessionId
     if (lost) return 'lost'
-    await client.prompt(sessionId, await turn.prompt(), () => {}, undefined, turn.permission)
+    const prompt = withContentRule(await turn.prompt())
+
+    if (lost) return 'lost'
+    await client.prompt(
+      sessionId,
+      prompt,
+      (delta) => {
+        if (!lost) turn.onText?.(delta)
+      },
+      undefined,
+      turn.permission,
+    )
     turn.log?.(`${turn.event}.turn_done`)
     if (!lost) await turn.note?.(null).catch(() => {})
 
@@ -248,6 +267,7 @@ export async function runRestrictedTurn(
     return lost ? 'lost' : 'failed'
   } finally {
     clearInterval(timer)
+    turn.signal?.removeEventListener('abort', stop)
     if (client && sessionId) await client.closeSession(sessionId).catch(() => {})
     client?.close()
   }

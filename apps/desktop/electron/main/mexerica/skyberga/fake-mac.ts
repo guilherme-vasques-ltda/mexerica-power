@@ -17,12 +17,11 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DraftCheck } from './step-draft.ts'
 
-export type FakeControl = {
-  role: string
-  label?: string
+export type FakeControl = AxFacts & {
   /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */
@@ -210,17 +209,20 @@ export async function fakeSession(
       bundleId: window.bundle,
       windowTitle: window.title,
       site: window.site,
-      nodes: window.controls.map(({ role, label, value, inside, row, frame }, index) => ({
-        index,
-        parent_index: inside ?? null,
-        depth: inside === undefined ? 0 : 1,
-        role,
-        // As the driver does: a field with no name of its own gets what was typed in it.
-        label: label ?? value,
-        ...(role.startsWith('AXText') && { title: label }),
-        frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
-        element_token: id + ':' + String(index),
-      })),
+      nodes: window.controls.map(
+        ({ role, label, title, description, value, inside, row, frame }, index) => ({
+          index,
+          parent_index: inside ?? null,
+          depth: inside === undefined ? 0 : 1,
+          role,
+          // As the driver does: a field with no name of its own gets what was typed in it.
+          label: label ?? value,
+          title: title ?? (role.startsWith('AXText') ? label : undefined),
+          description,
+          frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
+          element_token: id + ':' + String(index),
+        }),
+      ),
     }
   }
   const act = async (what: string, effect: () => void) => {

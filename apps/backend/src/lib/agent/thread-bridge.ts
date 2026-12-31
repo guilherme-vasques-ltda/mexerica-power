@@ -103,6 +103,17 @@ function receipt(
   }
 }
 
+function assertThreadCanHandOff(source: AgentConversation) {
+  const active = source.claudeCodePreviewContext
+
+  if (isBerga(source) && active?.activeTurnKey && active.requiredReviewer)
+    throw new AppError(
+      409,
+      'berga_reviewer_handoff',
+      'Use Berga delegation for a review with a required model.',
+    )
+}
+
 export async function createAgentThread(
   actor: ThreadActor,
   prompt: string,
@@ -110,6 +121,8 @@ export async function createAgentThread(
   pick: ThreadModelPick & { runtimeId?: string; requestId?: string } = {},
 ) {
   const source = await authorizeThreadActor(actor)
+
+  assertThreadCanHandOff(source)
   const { threadId, messageId } = await prepareThread(actor, source, prompt, title, pick)
   const started = await startThreadTurn({ ...actor, targetSessionId: threadId, messageId, prompt })
 
@@ -255,6 +268,8 @@ async function assertTargetCanRun(target: AgentConversation): Promise<void> {
 // Start the turn in this process if idle; otherwise queue it and report failures to its sender.
 export async function startThreadTurn(data: ThreadTurn) {
   const { source, target: delivered } = await authorizeThreadDelivery(data)
+
+  assertThreadCanHandOff(source)
   // A thread's turn acts as its owner.
   const target = await fallBackBeforeTurn(delivered, delivered.userId)
 

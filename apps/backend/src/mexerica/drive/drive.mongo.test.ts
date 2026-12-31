@@ -8,7 +8,8 @@ import { Hono } from 'hono'
 import { AbstractCursor, Collection, FindCursor, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { preview } from '../wiki-source'
+import { agentMessages, agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
@@ -20,6 +21,9 @@ import { discordAgentThreads } from '@/lib/discord/store'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 import { whatsappAgents } from '@/lib/whatsapp/store'
 import { requireAuth } from '@/middleware/auth'
+import { checkCorrection, correctionDocumentChecks } from '@/mexerica/research/correction'
+import { correctionAttempts, correctionStore } from '@/mexerica/research/correction-store'
+import { answered, researchDeps } from '@/mexerica/research/test-doubles'
 
 import { storageContext } from '../bot-storage/context'
 import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
@@ -36,9 +40,16 @@ import {
 import { purgeExpiredTrash } from '../bot-storage/trash'
 
 import { DEFAULT_FOLDERS } from './default-folders'
+import { insertLink, publicLinks } from './public-link-store'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
+import { watchDocuments } from './source-watch/documents'
+import { approveWatch, checkWatch, createWatch } from './source-watch/service'
+import { mongoSourceWatches, sourceWatches } from './source-watch/store'
+import { driveToolModule } from './tools'
+import { mongoProjectStore, projects } from '../projects/store'
 import { internalBot, internalChannel } from './turn-audience'
+import { wikiSuggestions } from './wiki-suggestions'
 
 import type {
   DriveAction,
@@ -211,6 +222,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       s3: false,
       // This suite keeps revisions on the server's disk, as a self-hosted server may ask to.
       driveServerDisk: true,
+      wikiSuggestions: true,
     }
     ctx = storageContext()
   })
@@ -219,6 +231,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     config.mexericaBotStorage = original
     const scope = { teamId: { $in: [team, otherTeam] } }
 
+    await wikiSuggestions().deleteMany(scope)
+    await sourceWatches().deleteMany(scope)
+    await correctionAttempts().deleteMany(scope)
+    await publicLinks().deleteMany(scope)
     await documents().deleteMany(scope)
     await agentConversations().deleteMany(scope)
     await storageFiles().deleteMany(scope)
@@ -234,6 +250,194 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  const suggestions = `${base}/drive/wiki-suggestions`
+  const suggest = (draft: { id: string; title: string; text: string }) =>
+    json(call(viewer, suggestions, 'POST', draft))
+  const suggestionDraft = () => ({
+    id: crypto.randomUUID(),
+    title: 'Check the delivery calendar',
+    text: 'Before giving a delivery date, check local holidays.',
+  })
+  const decideTip = (user: string, tip: string, change: unknown) =>
+    call(user, `${suggestions}/${tip}`, 'POST', change)
+  const queue = (user: string, path = suggestions) =>
+    json<{
+      items: { id: string; title: string; text: string; mine: boolean; canReview: boolean }[]
+    }>(call(user, path))
+
+  test('only the author and current Wiki editors see an eligible suggestion', async () => {
+    const draft = suggestionDraft()
+
+    expect(await suggest(draft)).toEqual({ ok: true })
+    expect(await suggest(draft)).toEqual({ ok: true })
+    expect((await queue(viewer)).items).toMatchObject([
+      { id: draft.id, mine: true, canReview: false },
+    ])
+    expect((await queue(editor)).items).toMatchObject([
+      { id: draft.id, mine: false, canReview: true },
+    ])
+    expect((await queue(owner, `/teams/${otherTeam}/drive/wiki-suggestions`)).items).toEqual([])
+    expect(await list(owner, true)).toEqual([])
+    expect(await list(owner)).toEqual([])
+    await rejects(
+      decideTip(viewer, draft.id, { action: 'publish', title: draft.title, text: draft.text }),
+      404,
+      'not_found',
+    )
+    await rejects(
+      call(viewer, suggestions, 'POST', { ...draft, conversationId: 'outside-the-form' }),
+      400,
+      'invalid_request',
+    )
+    await rejects(
+      call(viewer, suggestions, 'POST', {
+        ...suggestionDraft(),
+        text: `password=${crypto.randomUUID()}`,
+      }),
+      422,
+      'wiki_suggestion_secret',
+    )
+    await rejects(call(signNuphosToken(owner, 60), suggestions), 403, 'storage_person_only')
+
+    const membership = { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) }
+
+    await teams().updateOne(membership, { $set: { 'members.$.role': 'VIEWER' } })
+    try {
+      expect((await queue(editor)).items).toEqual([])
+      await rejects(decideTip(editor, draft.id, { action: 'decline' }), 404, 'not_found')
+    } finally {
+      await teams().updateOne(membership, { $set: { 'members.$.role': 'EDITOR' } })
+    }
+
+    const withdrawn = await json<{ ok: boolean }>(
+      decideTip(viewer, draft.id, { action: 'withdraw' }),
+    )
+
+    expect(withdrawn.ok).toBe(true)
+    expect((await queue(owner)).items).toEqual([])
+    expect(await wikiSuggestions().findOne({ _id: draft.id })).not.toHaveProperty('text')
+  })
+
+  test('reviewers publish only the edited text once, and decline without publishing', async () => {
+    const draft = suggestionDraft()
+
+    await suggest(draft)
+
+    const final = {
+      action: 'publish',
+      title: 'Allow for local holidays',
+      text: 'Check local holidays before promising a date',
+    }
+    const decisions = await Promise.all([
+      decideTip(owner, draft.id, final),
+      decideTip(editor, draft.id, final),
+    ])
+
+    expect(decisions.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 409])
+    const published = await list(viewer, true)
+
+    expect(published).toHaveLength(1)
+    const [page] = published
+
+    expect(page).toMatchObject({ title: final.title, version: 1, scope: 'team' })
+    const publicCopy = await json<DriveDoc>(call(viewer, `${docs}/${page!.id}?version=wiki`))
+
+    expect(publicCopy.content).toBe(final.text)
+    expect(JSON.stringify(publicCopy)).not.toContain(draft.id)
+    expect(publicCopy.ownerId).not.toBe(viewer)
+    const receipt = await wikiSuggestions().findOne({ _id: draft.id })
+
+    expect(receipt).toMatchObject({ state: 'published', documentId: page!.id })
+    expect(receipt).not.toHaveProperty('title')
+    expect(receipt).not.toHaveProperty('text')
+    await rejects(decideTip(editor, draft.id, final), 409, 'wiki_suggestion_changed')
+
+    const declined = suggestionDraft()
+
+    await suggest(declined)
+    await json(decideTip(editor, declined.id, { action: 'decline' }))
+    await rejects(decideTip(owner, declined.id, final), 409, 'wiki_suggestion_changed')
+    expect(await list(viewer, true)).toHaveLength(1)
+    expect((await queue(viewer)).items).toEqual([])
+  })
+
+  test('a project job sees only the published edition and rechecks access after reading', async () => {
+    const projectId = crypto.randomUUID()
+    const sessionId = crypto.randomUUID()
+    const turn = {
+      teamId: team,
+      userId: viewer,
+      sessionId,
+      turnKey: 'turn',
+      turnOrigin: 'user' as const,
+      turnHuman: true,
+      locale: 'en',
+    }
+    const flags = { projectNotes: config.projectNotes, wikiReferences: config.wikiReferences }
+    const now = new Date()
+
+    await mongoProjectStore.insert({
+      _id: projectId,
+      name: 'Pilot',
+      teamId: team,
+      createdBy: owner,
+      visibility: 'team',
+      createdAt: now,
+      updatedAt: now,
+      revision: 1,
+      folder: 'pilot',
+      repos: [],
+      instructions: '',
+      memberIds: [],
+    })
+    try {
+      config.projectNotes = true
+      config.wikiReferences = true
+      await conversation(sessionId, {
+        userId: viewer,
+        mexericaProjectId: projectId,
+        metadata: { source: 'app' },
+        claudeCodePreviewContext: {
+          activeTurnKey: 'turn',
+          activeTurnOrigin: 'user',
+          activeTurnHuman: true,
+        },
+      })
+      const { id } = await create(editor, { scope: 'team' })
+
+      await change(editor, id, 1, { action: 'publish' })
+      await change(editor, id, 1, edit('Hidden draft'))
+      const secret = await create(editor, { title: 'Private' })
+      let remaining = Infinity
+      const module = await driveToolModule(turn, {
+        channels: async () => (--remaining >= 0 ? [] : ['channel']),
+      })
+      const tools = module.handlers(turn)
+
+      expect((await tools.wiki_search!({ query: 'Release' })).structuredContent).toMatchObject({
+        documents: [{ id, title: fields.title, version: 1 }],
+      })
+      const read = () => tools.wiki_read!({ id })
+
+      expect((await read()).structuredContent).toEqual({
+        document: { id, title: fields.title, version: 1, content: fields.content },
+        note: expect.any(String),
+      })
+      expect((await tools.wiki_read!({ id: secret.id })).isError).toBe(true)
+      remaining = 1
+      const refused = await read()
+
+      expect(refused.isError).toBe(true)
+      expect(JSON.stringify(refused)).not.toContain(fields.content)
+      remaining = Infinity
+      await change(editor, id, 2, { action: 'unpublish' })
+      expect((await read()).isError).toBe(true)
+    } finally {
+      Object.assign(config, flags)
+      await projects().deleteOne({ _id: projectId })
+    }
   })
 
   test('the first browser catalog read only returns existing personal and team documents', async () => {
@@ -556,6 +760,223 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(call(outsider, `${base}/drive/hosts`), 404, 'not_found')
   })
 
+  test('Wiki search has no twenty-page cutoff and distinguishes empty from partial at 51 pages', async () => {
+    const original = await create(editor, { title: 'Title', content: 'body' })
+
+    await change(editor, original.id, 1, { action: 'publish' })
+    const row = await documents().findOne({ _id: original.id })
+
+    await documents().insertMany(
+      Array.from({ length: 50 }, () => ({
+        ...row!,
+        _id: crypto.randomUUID(),
+        publicationId: crypto.randomUUID(),
+      })),
+    )
+    const run = (q: string) =>
+      json<{ items: DriveEntry[]; unread: number }>(
+        call(viewer, docs + '?wiki=true&coverage=true&q=' + q),
+      )
+    const titles = await run('Title')
+
+    expect(titles.items).toHaveLength(51)
+    expect(titles.unread).toBe(0)
+    const empty = await run('absent')
+
+    expect(empty.items).toHaveLength(0)
+    expect(empty.unread).toBe(1)
+  })
+
+  test('a selection crossing bold, a link or a list matches the message it was read from', async () => {
+    const sessionId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const who = { teamId: team, userId: editor }
+
+    await conversation(sessionId, { generalAccess: 'view' })
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: editor,
+      role: 'assistant',
+      parts: [
+        {
+          type: 'text',
+          text: [
+            'Trocas em até **12 dias corridos**, segundo a [Política](https://example.com/p).',
+            '- Com *comprovante* e taxa de **1,5**%.\n- Use `troca_loja`.',
+            '1. Não, pode pagar **-500**.\n2. Fim.',
+            '| Regra | Prazo |\n| --- | --- |\n| **Troca** | 12 dias |',
+            '```ts\nconst prazo_dias = 12\n```',
+          ].join('\n\n'),
+        },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const select = (text: string) => preview(who, { sessionId, messageId, text })
+
+      for (const text of [
+        'até 12 dias corridos',
+        'dias corridos, segundo a Política.',
+        'Política.\n\nCom comprovante e taxa de 1,5%.\nUse troca_loja.',
+        'Não, pode pagar -500.\nFim.',
+        'Regra\tPrazo\nTroca\t12 dias',
+        'const prazo_dias = 12',
+        'segundo a [Política](https://example.com/p)',
+      ])
+        expect((await select(text)).company).toBeDefined()
+      for (const text of [
+        'até 21 dias corridos',
+        'https://example.com/p extra',
+        'segundo a [Política](https://other.example/p)',
+        'segundo a [](https://other.example/p)Política',
+        'segundo a ![](https://other.example/p.png)Política',
+        'taxa de 15%',
+        'pagar 500',
+        'Não pode pagar',
+      ])
+        await expect(select(text)).rejects.toMatchObject({ status: 404 })
+    } finally {
+      await agentConversations().deleteOne({ sessionId })
+      await agentMessages().deleteMany({ sessionId })
+    }
+  })
+
+  test('selection is tied to the actual message and audience, survives retry and cannot publish after revocation', async () => {
+    const sessionId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const who = { teamId: team, userId: editor }
+    const text = 'a'.repeat(499) + '🍊'
+
+    await conversation(sessionId, { generalAccess: 'view' })
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: editor,
+      role: 'user',
+      parts: [{ type: 'text', text }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const input = { sessionId, messageId, text }
+
+      await expect(preview(who, { ...input, text: 'made up' })).rejects.toMatchObject({
+        status: 404,
+      })
+      const { company, project } = await preview(who, input)
+
+      expect(company).toBeDefined()
+      expect(project).toBeUndefined()
+      const draft = {
+        scope: 'personal' as const,
+        title: 'Keep',
+        content: text,
+        folder: '',
+        template: false,
+        capture: company,
+      }
+
+      const approvedSource = {
+        projectId: crypto.randomUUID(),
+        deliverableId: crypto.randomUUID(),
+        revision: 1,
+        receipt: crypto.randomUUID(),
+      }
+
+      expect((await call(editor, docs, 'POST', { ...draft, approvedSource })).status).toBe(400)
+      expect((await call(editor, docs, 'POST', { ...draft, scope: 'team' })).status).toBe(403)
+      expect(
+        (await call(editor, docs, 'POST', { ...draft, capture: { ...company, expires: 0 } }))
+          .status,
+      ).toBe(404)
+      const first = await create(editor, draft)
+
+      expect(first.content).toBe(text)
+      expect((await create(editor, draft)).id).toBe(first.id)
+      expect(await list(viewer, true)).toEqual([])
+      await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'none' } })
+      expect((await patch(editor, first.id, 1, { action: 'publish' })).status).toBe(404)
+      expect((await call(editor, docs, 'POST', draft)).status).toBe(404)
+      expect((await read(editor, first.id)).content).toBe(text)
+    } finally {
+      await agentMessages().deleteMany({ sessionId })
+    }
+  })
+
+  test('drafts saved by an older server retain the last explicit links, including a removal', async () => {
+    const guide = await create(editor, { title: 'Guide' })
+    const target = await create(editor, { title: 'Policy' })
+    const wiki = guide.id + '?version=wiki'
+
+    await change(editor, target.id, 1, { action: 'publish' })
+    const page = await read(viewer, target.id + '?version=wiki')
+    const refs = [{ id: target.id, revision: page.edition! }]
+
+    await change(editor, guide.id, 1, { action: 'publish' })
+    await change(editor, guide.id, 1, { action: 'edit', ...fields, references: refs })
+    await change(editor, guide.id, 2, edit('Older server'))
+    // The previous server stores revisions with no references field.
+    const omit = () =>
+      documents().updateOne({ _id: guide.id }, { $unset: { 'head.references': '' } })
+
+    await omit()
+    expect((await read(editor, guide.id)).references).toEqual(refs)
+    expect((await read(viewer, wiki)).references).toEqual([])
+    await rejects(call(viewer, docs + '/' + guide.id), 404, 'not_found')
+    await change(editor, guide.id, 3, { action: 'publish' })
+    expect((await read(viewer, wiki)).references).toEqual(refs)
+    await change(editor, guide.id, 3, { action: 'edit', ...fields, references: [] })
+    expect((await read(editor, guide.id)).references).toEqual([])
+    await change(editor, guide.id, 4, edit('After removing links'))
+    await omit()
+    expect((await read(editor, guide.id)).references).toEqual([])
+    expect((await read(viewer, wiki)).references).toEqual(refs)
+    await change(editor, guide.id, 5, { action: 'publish' })
+    expect((await read(viewer, wiki)).references).toEqual([])
+  })
+
+  test('a draft link is private, reviews are fenced, withdrawn targets do not block publication', async () => {
+    const a = await create(editor, { title: 'Rules' })
+    const b = await create(editor, { title: 'Returns' })
+
+    await change(editor, b.id, 1, { action: 'publish' })
+    const page = await read(viewer, b.id + '?version=wiki')
+    const refs = [{ id: b.id, revision: page.edition! }]
+
+    expect(page.edition).not.toEqual((await read(owner, b.id + '?version=wiki')).withdrawKey)
+    await change(editor, a.id, 1, { action: 'publish' })
+    await change(editor, a.id, 1, { action: 'edit', ...fields, references: refs })
+    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual([])
+    await change(editor, a.id, 2, { action: 'publish' })
+    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual(refs)
+    await change(editor, b.id, 1, { action: 'unpublish' })
+    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual([])
+    await change(editor, b.id, 1, { action: 'publish' })
+    const current = await read(viewer, b.id + '?version=wiki')
+
+    expect(current.edition).not.toBe(page.edition)
+    const next = [{ id: b.id, revision: current.edition! }]
+    const reviewed = await change(editor, a.id, 2, { action: 'review', references: next })
+
+    expect(reviewed.version).toBe(2)
+    expect(reviewed.references).toEqual(next)
+    expect((await patch(editor, a.id, 2, { action: 'review', references: refs })).status).toBe(409)
+    await change(editor, b.id, 1, { action: 'unpublish' })
+    await change(editor, a.id, 2, edit('legacy text'))
+    await change(editor, a.id, 3, { action: 'publish' })
+    const coverage = await json<{ items: DriveEntry[]; unread: number }>(
+      call(viewer, docs + '?wiki=true&coverage=true&q=legacy'),
+    )
+
+    expect(coverage.items.map((doc) => doc.id)).toEqual([a.id])
+    expect(coverage.items[0]?.references).toEqual([])
+    expect(coverage.unread).toBe(0)
+  })
+
   test('Wiki exposes only the published snapshot, even to its author, and never indexes private metadata', async () => {
     await conversation(bot.sessionId, { avatar: 'a' })
     const first = await create(editor)
@@ -592,17 +1013,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(call(owner, `${docs}/${key}`), 404, 'not_found')
     await rejects(call(owner, `${docs}/${key}?version=1`), 404, 'not_found')
     await rejects(patch(owner, key, 1, edit('overwrite')), 404, 'not_found')
+    const links = { edition: expect.stringMatching(/^[a-f0-9]{64}$/), references: [] }
+
     for (const person of [editor, viewer, owner]) {
-      expect(await list(person, true)).toEqual([summary])
+      expect(await list(person, true)).toEqual([{ ...summary, ...links }])
       const page = await read(person, wiki)
 
       expect(page).toEqual(
-        person === owner ? { ...snapshot, withdrawKey: expect.any(String) } : snapshot,
+        person === owner
+          ? { ...snapshot, ...links, withdrawKey: expect.any(String) }
+          : { ...snapshot, ...links },
       )
     }
     expect(await readBotDocument(bot, key, true)).toEqual(snapshot)
     expect(await listBotDocuments(bot, true, 'RELEASE cafe')).toEqual([summary])
-    expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=cafe`))).toEqual([summary])
+    expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=cafe`))).toEqual([
+      { ...summary, ...links },
+    ])
     expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=draft`))).toEqual([])
     for (const term of ['Guias', 'redacted', 'secret', 'hidden', 'draft', 'release draft', '!!!'])
       expect(await listBotDocuments(bot, true, term)).toEqual([])
@@ -610,6 +1037,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await read(owner, wiki)).toEqual({
       withdrawKey: expect.any(String),
       ...snapshot,
+      ...links,
       version: 2,
       publishedVersion: 2,
       title: 'Secret',
@@ -1813,6 +2241,134 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
         s3.destroy()
       }
     })
+
+  test('source-watch revision is atomic and keeps the private original', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const before = 'O prazo de troca é de 30 dias.'
+    const after = 'O prazo de troca é de 15 dias.'
+    const doc = await create(editor, { content: before })
+    const url = 'https://shop.example.test/troca'
+    const scope = { teamId: team, userId: editor }
+    const { deps: research, choices, state } = researchDeps()
+    const deps = { research, docs: watchDocuments(ctx), store: mongoSourceWatches }
+
+    await choices.setActive(editor, 'exa')
+    await choices.allowBot(editor, 'exa', bot.sessionId, true)
+    state.answer = () => answered({ results: [{ url, text: before }] })
+    const watch = await createWatch(deps, scope, {
+      botId: bot.sessionId,
+      documentIds: [doc.id],
+      statement: before,
+      service: 'exa',
+      url,
+    })
+
+    state.answer = () => answered({ results: [{ url, text: after }] })
+    const result = await checkWatch(deps, scope, watch.id, watch.revision)
+    const [proposal] = result.proposals
+
+    expect(proposal).toMatchObject({ original: before, replacement: after })
+    const approval = {
+      revision: result.revision,
+      documentId: doc.id,
+      version: proposal!.version,
+      sequence: proposal!.sequence,
+    }
+    const attempts = await Promise.allSettled([
+      approveWatch(deps, scope, watch.id, approval),
+      approveWatch(deps, scope, watch.id, approval),
+    ])
+
+    expect(attempts.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1)
+    expect(await read(editor, doc.id)).toMatchObject({ version: 2, content: after })
+    expect((await read(editor, doc.id)).publishedVersion).toBeUndefined()
+    expect(await read(editor, `${doc.id}?version=1`)).toMatchObject({ version: 1, content: before })
+    state.answer = () => answered({ results: [{ url, text: 'O prazo de troca é de 12 dias.' }] })
+    const latest = await mongoSourceWatches.get(scope, watch.id)
+    const further = await checkWatch(deps, scope, watch.id, latest!.revision)
+    const [pending] = further.proposals
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'personal',
+      ref: editor,
+      payerUserId: editor,
+    })
+
+    duringNextWrite(() =>
+      insertLink(
+        {
+          teamId: team,
+          spaceId: space._id,
+          kind: 'folder',
+          item: doc.folder,
+          createdBy: editor,
+        },
+        true,
+      ),
+    )
+    await expect(
+      approveWatch(deps, scope, watch.id, {
+        revision: further.revision,
+        documentId: doc.id,
+        sequence: pending!.sequence,
+        version: pending!.version,
+      }),
+    ).rejects.toThrow()
+    expect(await read(editor, doc.id)).toMatchObject({ version: 2, content: after })
+    expect(await checkWatch(deps, scope, watch.id, further.revision)).toMatchObject({
+      status: 'blocked',
+    })
+  })
+
+  test('a correction stops before a second reading after a direct or ancestor public link', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const claim = 'O prazo de troca é de 30 dias.'
+    const correction = 'O prazo de troca é de 15 dias.'
+    const sourceUrl = 'https://shop.example.test/trocas'
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'personal',
+      ref: editor,
+      payerUserId: editor,
+    })
+
+    for (const kind of ['document', 'folder'] as const) {
+      const doc = await create(editor, { content: claim, folder: 'Policies/Returns' })
+      const { deps: research, choices, state, calls } = researchDeps()
+      const deps = { research, store: correctionStore(), ...correctionDocumentChecks }
+
+      await choices.setActive(editor, 'exa')
+      await choices.allowBot(editor, 'exa', bot.sessionId, true)
+      state.answer = () => answered({ results: [{ url: sourceUrl, text: correction }] })
+      const input = {
+        attempt: `${state.now.getTime()}-${crypto.randomUUID()}`,
+        document: { id: doc.id, version: doc.version, sequence: doc.sequence! },
+        claim,
+        service: 'exa' as const,
+        sourceUrl,
+      }
+
+      expect(await checkCorrection(deps, bot, input)).toMatchObject({
+        first: { status: 'contradiction', excerpt: correction },
+      })
+      const link = await insertLink({
+        teamId: team,
+        spaceId: space._id,
+        kind,
+        item: kind === 'document' ? doc.id : 'Policies',
+        createdBy: editor,
+      })
+
+      expect((await read(editor, doc.id)).sequence).toBe(doc.sequence)
+      expect(await checkCorrection(deps, bot, { ...input, correction })).toMatchObject({
+        state: 'changed',
+        first: { status: 'unproven' },
+        second: undefined,
+      })
+      expect(calls).toHaveLength(1)
+      await publicLinks().deleteOne({ _id: link._id })
+    }
+  })
 
   test('a corrupt or missing published object never falls back to the draft', async () => {
     const { id: key } = await create(editor, { content: 'one' })

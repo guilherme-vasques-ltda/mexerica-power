@@ -80,8 +80,8 @@ export type ChatStreamCtx = {
   emit: (event: unknown) => void
   noteFirstFrame: () => void
   state: ChatStreamState
-  /** Mexerica (MEP-1866): keeps a message the AI could not take yet, to send it by itself. */
-  keepBusy?: () => Promise<boolean>
+  /** Mexerica (MEP-1866): keeps a message the AI or a stopping server refused, to send it by itself. */
+  keepRefused?: (why: 'busy' | 'draining') => Promise<boolean>
 }
 
 /** Where a turn stood when it failed, for the diagnostics line of its error. */

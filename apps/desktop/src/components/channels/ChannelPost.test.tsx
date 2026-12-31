@@ -23,6 +23,43 @@ const botPost = {
   },
 } as unknown as AgentPersistedMessage
 
+test('a workflow deadline record shows its full notice and step name in the chat', () => {
+  const markup = renderToStaticMarkup(
+    <ChannelMessage
+      message={{
+        ...botPost,
+        id: 'workflow-confirmation-deadline:team:run:confirmation:0',
+        parts: [
+          {
+            type: 'text',
+            text: 'The confirmation deadline passed. Review the run to decide how to continue.\n\nCheck inventory',
+          },
+        ],
+        metadata: {
+          version: 1,
+          sender: { type: 'system', id: 'nuphos:chat', displayName: 'Mexerica' },
+          source: 'agent.resource',
+          sentAt: '2026-11-17T09:00:00Z',
+        },
+      }}
+      at={0}
+      first
+      fresh={false}
+      viewerId="viewer"
+      teamId="t"
+      links={{ channelId: 'c', renderLink: (_, children) => children }}
+      onOpenBot={() => {}}
+    />,
+  )
+
+  assert.match(markup, /data-decision-record=""/)
+  assert.match(
+    markup,
+    />The confirmation deadline passed\. Review the run to decide how to continue\.</,
+  )
+  assert.match(markup, />Check inventory</)
+})
+
 test("a Bot's post is headed by its name alone, never an Agent tag", () => {
   const markup = renderToStaticMarkup(
     <ChannelMessage

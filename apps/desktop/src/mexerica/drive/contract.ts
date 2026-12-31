@@ -1,3 +1,5 @@
+import type { SourceWatchOperation } from './source-watch/contract'
+
 export const DRIVE_BROWSER = 'browse:'
 
 export const DRIVE_LINK = `${DRIVE_BROWSER}link:`
@@ -23,6 +25,7 @@ export function driveBrowserIntent(filter: string): {
 export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
 export type DriveTarget = { scope: DriveScope; ref?: string }
 export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }
+export type WikiLink = { id: string; revision: string }
 export type DriveEntry = DriveTarget & {
   id: string
   title: string
@@ -32,6 +35,9 @@ export type DriveEntry = DriveTarget & {
   ownerId: string
   template: boolean
   publishedVersion?: number
+  needsReview?: boolean
+  edition?: string
+  references?: WikiLink[]
   archived: boolean
   canEdit: boolean
   canManage: boolean
@@ -89,6 +95,7 @@ export type ReviewRecord = {
 }
 export type DriveInput = DriveTarget & {
   approvedSource?: ApprovedSource
+  capture?: import('../projects/note-contract').Capture
   title: string
   content: string
   folder: string
@@ -99,12 +106,14 @@ export type DriveInput = DriveTarget & {
 export type DriveAction =
   | {
       action: 'edit'
+      references?: WikiLink[]
       title: string
       content: string
       folder: string
       template: boolean
       automatic?: boolean
     }
+  | { action: 'review'; expectedSequence: number; references: WikiLink[] }
   | { action: 'comment'; text: string; quote?: string }
   | { action: 'share'; grants: DriveGrant[]; expectedSequence: number }
   | { action: 'publish' | 'unpublish' | 'archive' | 'restore'; expectedSequence: number }
@@ -133,9 +142,16 @@ export type DriveRecovery = { id: string; title: string } & (
 export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
 /** Without `id` and `url`, the person only sees that the item is public. */
 export type PublicLink = LinkedItem & { id?: string; url?: string }
+export type PublicLinkInventoryItem = PublicLink & {
+  name: string
+  folder: string
+  direct: boolean
+  via: string[]
+}
 
 export type ReviewAction =
-  { action: 'invite'; version: number } | { action: 'revoke' | 'accept' | 'decline'; id: string }
+  | { action: 'invite'; version: number }
+  | { action: 'revoke' | 'accept' | 'decline' | 'recover' | 'prepared'; id: string }
 export type DriveRequest = ReviewRecord & {
   id: string
   documentId: string
@@ -145,6 +161,7 @@ export type DriveRequest = ReviewRecord & {
   text: string
   createdAt: string
   unavailable: boolean
+  accepted?: true
 }
 export type DriveReview = ReviewRecord & {
   id: string
@@ -157,9 +174,24 @@ export type ReviewDraft = ReviewRecord & {
   version: number
   text: string
   content: string
+  recoverable?: true
 }
 
+export type WikiSuggestionDraft = { title: string; text: string }
+export type WikiSuggestion = WikiSuggestionDraft & {
+  id: string
+  expiresAt: string
+  mine: boolean
+  canReview: boolean
+}
+export type WikiSuggestionDecision =
+  ({ action: 'publish' } & WikiSuggestionDraft) | { action: 'decline' | 'withdraw' }
+
 export type DriveOperation =
+  | SourceWatchOperation
+  | { kind: 'wikiSuggestions' }
+  | { kind: 'suggestWiki'; draft: WikiSuggestionDraft & { id: string } }
+  | { kind: 'decideWikiSuggestion'; id: string; change: WikiSuggestionDecision }
   | { kind: 'review'; id: string }
   | { kind: 'reviewRequests' }
   | { kind: 'reviewAction'; id: string; change: ReviewAction }
@@ -167,7 +199,7 @@ export type DriveOperation =
   | { kind: 'capabilities' }
   | { kind: 'choices' }
   | { kind: 'hosts' }
-  | { kind: 'list'; wiki: boolean; query?: string }
+  | { kind: 'list'; wiki: boolean; coverage?: boolean; query?: string }
   | { kind: 'search'; wiki: boolean; query: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }
@@ -183,7 +215,7 @@ export type DriveOperation =
   | { kind: 'trashFile' | 'restoreFile'; target: DriveTarget; id: string }
   | { kind: 'createFolder' | 'deleteFolder'; target: DriveTarget; folder: string }
   | { kind: 'renameFolder'; target: DriveTarget; folder: string; to: string }
-  | { kind: 'publicLinks'; target: DriveTarget }
+  | { kind: 'publicLinks'; target: DriveTarget; inventory?: true }
   | { kind: 'createPublicLink'; target: DriveTarget; link: LinkedItem }
   | { kind: 'deletePublicLink'; target: DriveTarget; id: string }
   | { kind: 'browser' }

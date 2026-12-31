@@ -17,7 +17,9 @@ import { readImageAttachment, readOriginalImageAttachment } from '../imageAttach
 import { selectAsciiInputSource } from '../input-source'
 import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
+import { forgetLeftChats, thenForgetLeft } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
+import { forgetSignedOutReminders } from '../mexerica/return-reminder/channels'
 import { raiseWindow } from '../window-raise'
 
 import { mayLeaveAccount } from './account-leave'
@@ -97,24 +99,38 @@ export const appChannels = {
   'atlas:removePasskey': (_e: unknown, id: string, code: string) => atlas.removePasskey(id, code),
   'auth:uploadAvatar': (_e: unknown, image: Uint8Array) => uploadAvatar(image),
   'auth:removeAvatar': () => removeAvatar(),
-  'auth:status': () => auth.status(),
+  'auth:status': () => auth.status().finally(() => void forgetLeftChats()),
   'auth:socialProviders': () => auth.socialProviders(),
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
-  'auth:logout': () => auth.logout().finally(forgetSignedOutMessages),
+  'auth:logout': () =>
+    thenForgetLeft(auth.logout())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
-  'auth:switchAccount': (_e: unknown, key: string) => auth.switchAccount(key),
+  'auth:switchAccount': (_e: unknown, key: string) =>
+    thenForgetLeft(auth.switchAccount(key)).finally(forgetSignedOutReminders),
   'auth:signOutAccount': (_e: unknown, key: string) =>
-    auth.signOutAccount(key).finally(forgetSignedOutMessages),
-  'auth:signOutAllAccounts': () => auth.signOutAllAccounts().finally(forgetSignedOutMessages),
+    thenForgetLeft(auth.signOutAccount(key))
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
+  'auth:signOutAllAccounts': () =>
+    thenForgetLeft(auth.signOutAllAccounts())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
   'auth:mfaVerify': (_e: unknown, mfaToken: string, code: string) => auth.verifyMfa(mfaToken, code),
   'auth:mfaVerifyPasskey': (_e: unknown, mfaToken: string) => auth.verifyMfaWithPasskey(mfaToken),
-  'app:bootState': () => handleBootState(),
+  // The server may have just refused the account saved here.
+  'app:bootState': () =>
+    handleBootState().finally(() => {
+      void forgetLeftChats()
+      void forgetSignedOutReminders()
+    }),
   'diagnostics:set': (_e: unknown, send: unknown) => {
     const next = setSendDiagnostics(send)
 

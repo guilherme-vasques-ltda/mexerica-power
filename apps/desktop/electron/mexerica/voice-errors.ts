@@ -10,6 +10,8 @@ export function voiceErrorCode(answer: unknown) {
 export const INSECURE_SERVER =
   'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
 
+export const VOICE_AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
+
 /** The only answers passed to the window; anything else from the server or a proxy is dropped,
  * since a body that echoed the request would carry the key. */
 export const VOICE_ERRORS: Record<string, string> = {
@@ -30,6 +32,7 @@ export const VOICE_ERRORS: Record<string, string> = {
   bot_voice_invalid: 'Could not change voice settings',
   voice_provider_no_credit: 'The provider account has no credit left',
   voice_speech_limited: 'Too many read-aloud requests; try again later',
+  voice_audio_too_large: VOICE_AUDIO_TOO_LARGE,
   voice_transcription_limited: 'Too many voice-to-text requests; try again later',
   voice_audio_invalid: 'This recording format is not supported',
   recording_too_large: 'The recording is too long to transcribe',
@@ -77,5 +80,10 @@ export const VOICE_ERRORS: Record<string, string> = {
   image_no_space: "There is no room in the Bot's files",
   image_order_changed: 'This request changed; ask the Bot for a new card',
   image_order_expired: 'This card expired: nothing was sent',
+  fal_not_allowed: 'This Agent may not use the fal.ai key',
+  fal_key_missing: 'Save a working fal.ai key first',
+  fal_daily_limit: 'This Agent reached its fal.ai requests for today',
+  fal_batch_changed: 'This batch changed; look at it again',
+  fal_batch_expired: 'This card expired: nothing was sent',
   voice_cost_cap_reached: 'The monthly voice cap you set was reached',
 }

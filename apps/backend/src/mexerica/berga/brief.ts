@@ -4,6 +4,12 @@
 // resource), so a revoked or removed source drops out instead of lingering.
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+import {
+  withAdditionalHiddenSessions,
+  withoutHiddenSessions,
+} from '@/lib/identity/token-team-scope'
+import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 import { accountLanguage } from '@/mexerica/push-copy'
 
 import { clearFollowUps } from '../mail/clear-follow-ups'
@@ -11,22 +17,24 @@ import { clearFollowUps } from '../mail/clear-follow-ups'
 import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
 import { briefWords } from './brief-copy'
 import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
-import { answersFor } from './brief-learning'
+import { finalItems } from './brief-final-items'
 import { answerCard, deliverLater, liveRules, placeCards, undoRule } from './brief-learning-store'
-import { inQuietHours, mayInterrupt, parseBriefUpdate } from './brief-policy'
+import { inQuietHours, parseBriefUpdate } from './brief-policy'
 import { defaultDeps } from './brief-reads'
+import { confirmNoticeReply, replyToNotice } from './brief-reply'
 import { signalDraft } from './brief-signal-card'
 import { briefPreferences, briefSignals, readPreferences, setupBriefIndexes } from './brief-store'
 
 import type { BriefClock } from './brief-copy'
 import type { BriefPreferences, BriefSource, SummaryPace } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
-import type { BergaBrief, BergaBriefItem, BriefDeps, Draft, Listed } from './brief-types'
+import type { BergaBrief, BriefDeps, Draft, Listed } from './brief-types'
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 
 export { briefView } from './brief-copy'
 
 export type BriefOptions = {
+  forAgent?: true
   now?: Date
   deps?: Partial<BriefDeps>
   /** The app's language; without it, the one saved in the account. */
@@ -37,42 +45,20 @@ export type BriefOptions = {
 const wordsFor = async (userId: string, { language, clock }: BriefOptions) =>
   briefWords(language ?? (await accountLanguage(userId)), clock)
 
-/** Keeps links the person may open, applies quiet hours, focus and silence. */
-async function finalItems(
-  drafts: Listed[],
-  scope: BriefScope,
-  preferences: BriefPreferences,
-  deps: BriefDeps,
-  now: Date,
-): Promise<BergaBriefItem[]> {
-  // A card links only a conversation the person still owns in this team.
-  const linked = await deps.ownSessions(scope, [
-    ...new Set(drafts.flatMap((draft) => (draft.sessionId ? [draft.sessionId] : []))),
-  ])
-  const interruptible = mayInterrupt(preferences, now, await deps.silencedUntil(scope.userId))
-
-  return drafts
-    .map(
-      ({ critical, dismissed: _d, answered: _a, ruleKey, subject: _s, sessionId, ...draft }) => ({
-        ...draft,
-        ...(ruleKey ? { answers: answersFor(draft.kind) } : {}),
-        ...(sessionId && linked.has(sessionId) ? { sessionId } : {}),
-        urgent: critical && interruptible,
-        held: critical && !interruptible,
-      }),
-    )
-    .sort(
-      (a, b) =>
-        Number(b.urgent) - Number(a.urgent) ||
-        Number(b.held) - Number(a.held) ||
-        b.at.localeCompare(a.at),
-    )
-}
-
 export async function bergaBrief(
   scope: BriefScope,
   options: BriefOptions = {},
 ): Promise<BergaBrief> {
+  if (options.forAgent) {
+    const { roots, hide } = await reservedViewFor(scope.teamId, '')
+
+    return withAdditionalHiddenSessions([...roots, ...hide], () => readBrief(scope, options))
+  }
+
+  return readBrief(scope, options)
+}
+
+async function readBrief(scope: BriefScope, options: BriefOptions): Promise<BergaBrief> {
   const now = options.now ?? new Date()
   const deps = { ...defaultDeps, ...options.deps }
   const cleanScope = { teamId: scope.teamId, userId: scope.userId }
@@ -83,7 +69,7 @@ export async function bergaBrief(
   const [signals, sources, decisions, tasks, director] = await Promise.all([
     // Past cards are filtered here: the TTL monitor removes them only up to a minute later.
     briefSignals()
-      .find({ ...cleanScope, expiresAt: { $gt: now } })
+      .find({ ...cleanScope, ...withoutHiddenSessions(), expiresAt: { $gt: now } })
       .sort({ receivedAt: -1 })
       .limit(200)
       .toArray(),
@@ -104,7 +90,14 @@ export async function bergaBrief(
   const placed = placeCards(drafts, rules, dailySummary(doc, preferences, now))
   const summary = (day: string, pace?: SummaryPace) =>
     tasks ? digestDraft(day, tasks, now, words, placed.later, pace) : null
-  const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
+  const digest = await digestDay(
+    cleanScope,
+    doc,
+    preferences,
+    Boolean(summary('today')),
+    now,
+    !options.forAgent,
+  )
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
     decisionsDraft(decisions, words),
@@ -186,6 +179,26 @@ export async function updateBergaBrief(
     return ruleCreated ? { ...brief, ruleCreated } : brief
   } else if ('undoRule' in update) {
     await undoRule(cleanScope, update.undoRule, now)
+  } else if ('noticeReply' in update || 'confirmNoticeReply' in update) {
+    if (!config.mexericaBergaNoticeReplies) throw notFound()
+    const response = 'noticeReply' in update ? update.noticeReply : update.confirmNoticeReply
+    const context = {
+      scope: cleanScope,
+      now,
+      readCard: () => cardOf(cleanScope, response.id, options),
+      deps: { ...defaultDeps, ...options.deps },
+    }
+
+    if ('text' in response) {
+      const language = options.language ?? (await accountLanguage(scope.userId))
+      const noticeReply = await replyToNotice(context, response, language)
+
+      return { ...(await bergaBrief(cleanScope, options)), noticeReply }
+    }
+    const ruleCreated = await confirmNoticeReply(context, response)
+    const brief = await bergaBrief(cleanScope, options)
+
+    return ruleCreated ? { ...brief, ruleCreated } : brief
   } else if ('openedId' in update) {
     // Opening the summary is the engagement that resets its cadence; other cards need nothing.
     if (update.openedId.startsWith('digest.'))

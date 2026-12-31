@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
+import { readOnce } from '@/mexerica/request-reads/reads'
 
 import { teamGrant } from './access-audit'
 import { tunnelBus } from './local-runtime/bus'
@@ -122,9 +123,9 @@ export type DeviceAccessDeps = {
 }
 export const deviceAccessDeps: DeviceAccessDeps = {
   getDevice: (owner, id) => getAgentDevice(owner, id),
-  listDevices: (owner) => listAgentDevicesForUser(owner),
-  listBoxes: (team) => listTeamBoxes(team),
-  listGranted: (team) => listDevicesGrantedInTeam(team),
+  listDevices: (owner) => readOnce(`devices:own:${owner}`, () => listAgentDevicesForUser(owner)),
+  listBoxes: (team) => readOnce(`devices:boxes:${team}`, () => listTeamBoxes(team)),
+  listGranted: (team) => readOnce(`devices:granted:${team}`, () => listDevicesGrantedInTeam(team)),
   findGranted: (team, id) => findGrantedDevices(team, id),
   role: async (actorId, teamId) => (await getTeamMembership(actorId, teamId))?.role ?? null,
 }

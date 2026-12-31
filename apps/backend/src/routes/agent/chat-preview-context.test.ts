@@ -4,8 +4,12 @@
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
+import { systemSender } from '@/lib/agent/message-system-sender'
+import { threadReportNoticeId } from '@/lib/agent/thread-report-notice'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useTriggerDb } from '@/lib/test/doubles/trigger-db'
 
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 
@@ -14,6 +18,22 @@ let cleared: string[] = []
 let resolved: string[][] = []
 let writeFails = false
 let clearFails = false
+const scopedTrigger = new ObjectId()
+
+useTriggerDb({
+  agentTriggers: () =>
+    ({
+      findOne: async ({ _id }: { _id: ObjectId }) =>
+        _id.equals(scopedTrigger)
+          ? {
+              packageConnections: ['gmail'],
+              targetSessionId: 'session',
+              teamId: 'team',
+              userId: 'owner',
+            }
+          : null,
+    }) as never,
+})
 
 useAgentDb({
   setConversationPreviewContext: async (_sessionId, _teamId, context) => {
@@ -32,7 +52,8 @@ useAgentDb({
   },
 })
 
-const { persistPreviewTurnContext } = await import('./chat-preview-prepare')
+const { persistPreviewTurnContext, preparePreviewTurn } = await import('./chat-preview-prepare')
+const { createAgentRun } = await import('./run-registry')
 
 const turn = (localToolsEnabled: boolean, humanTurn = false, decisionReplyTo?: string) =>
   ({
@@ -56,6 +77,28 @@ test('a scheduler stamp belongs to its trigger turn only', async () => {
     { activeTurnKey: 'a', activeTurnOrigin: 'trigger', activeScheduledTriggerId: 'schedule' },
     { activeTurnKey: 'b', activeTurnOrigin: 'user' },
   ])
+})
+
+test('a reconnect prompt cannot acquire package connections that appeared after admission', async () => {
+  const args: PreviewChatTurnArgs = {
+    sessionId: 'session',
+    teamId: 'team',
+    userId: 'owner',
+    run: createAgentRun('owner', 'session', 'test-stream'),
+    origin: 'trigger',
+    automationId: scopedTrigger.toHexString(),
+    messages: [],
+    firstMessage: '',
+    locale: 'en',
+    endpoint: { provider: 'claude-code', url: 'https://runtime.example.test', authKey: '' },
+    routineRecovery: { runtimeId: 'test-runtime', accountKey: 'test-account' },
+  }
+
+  await expect(preparePreviewTurn(args, 'test-turn')).rejects.toMatchObject({
+    status: 409,
+    code: 'routine_reconnect_closed',
+  })
+  expect(written).toEqual([])
 })
 
 beforeEach(() => {
@@ -118,6 +161,37 @@ test('an agent-thread or resource turn leaves the decision waiting for the perso
   await persistPreviewTurnContext(turn(true, false), 'req-6')
 
   expect(resolved).toEqual([])
+})
+
+test('only a single internal report notice stamps a child for the active turn', async () => {
+  const base = turn(false)
+  const notice = {
+    role: 'user' as const,
+    id: threadReportNoticeId('child', 'opening-message'),
+    metadata: systemSender('nuphos', 'Nuphos', '/teams/team-1/agent/child'),
+    parts: [],
+  }
+  const args: PreviewChatTurnArgs = {
+    ...base,
+    origin: 'trigger',
+    turnSource: 'agent.resource',
+    run: { ...base.run, streamId: 'stream' },
+    messages: [notice],
+  }
+
+  await persistPreviewTurnContext(args, 'report')
+  await persistPreviewTurnContext(
+    { ...args, messages: [{ ...notice, id: 'generic-event' }] },
+    'event',
+  )
+  await persistPreviewTurnContext({ ...args, run: { ...args.run, channelIds: ['group'] } }, 'group')
+  await persistPreviewTurnContext({ ...args, scheduledTriggerId: 'schedule' }, 'schedule')
+  expect(written.map(({ threadReportRead }) => threadReportRead)).toEqual([
+    { streamId: 'stream', childSessionId: 'child' },
+    undefined,
+    undefined,
+    undefined,
+  ])
 })
 
 test('an explicit reply resolves the question it names when its turn is admitted', async () => {

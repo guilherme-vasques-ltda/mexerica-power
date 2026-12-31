@@ -3,7 +3,7 @@
     <string name="mx_tool_rename_conversation">Konversation umbenennen</string>
     <string name="mx_tool_list_recent_conversations">Liste aktuelle Gespräche auf</string>
     <string name="mx_tool_read_conversation">Gespräch lesen</string>
-    <string name="mx_tool_update_self">Aktualisiere dieses Agenten</string>
+    <string name="mx_tool_update_self">Diesen Agenten aktualisieren</string>
     <string name="mx_tool_create_bot">Agent erstellen</string>
     <string name="mx_tool_transcribe_media">Transkribiere Audio oder Video</string>
     <string name="mx_tool_translate_text">Text übersetzen</string>

@@ -23,6 +23,7 @@ import type {
   GithubSkillCandidate,
   GithubSkillPreview,
   GithubSkillUpdate,
+  GithubSkillUpdateInput,
   SkillScope,
   TeamSkillHistory,
   TeamSkillManifest,
@@ -40,6 +41,7 @@ import type {
 } from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { ReturnReminderApi } from '../../shared/mexerica/return-reminder'
 import type { SocialOption } from '../types/app-misc.ts'
 import type {
   AccountSummary,
@@ -60,6 +62,7 @@ import type {
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
 export type WindowAppApi = MexericaWindowApi &
+  ReturnReminderApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
     authUpdateProfile(input: ProfileUpdate): Promise<UserInfo>
@@ -310,10 +313,11 @@ export type WindowAppApi = MexericaWindowApi &
     teamSkillsGithubUpdates(
       teamId: string,
       scope?: SkillScope,
+      review?: string,
     ): Promise<{ updates: GithubSkillUpdate[] }>
     teamSkillsGithubUpdate(
       teamId: string,
-      input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+      input: GithubSkillUpdateInput,
       scope?: SkillScope,
     ): Promise<{ updated: GithubSkillUpdate[] }>
     teamSkillsGithubPreview(

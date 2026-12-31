@@ -7,6 +7,7 @@ import { chatImages } from '../main/local-runtime/index.ts'
 import { imageScope } from '../main/mexerica/chat-images/input.ts'
 
 import { appWindow } from './app-window.ts'
+import { forgetConversationReminder } from './return-reminder/channels.ts'
 
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -18,6 +19,7 @@ export async function deleteConversationWithImages(sessionId: string, teamId?: s
   const scope = imageScope({ sessionId, teamId })
 
   await deleteConversation(sessionId, teamId, account)
+  forgetConversationReminder(account, sessionId, teamId)
   if (scope && account.userId) chatImages.clear({ ...account, userId: account.userId }, scope)
 }
 

@@ -256,7 +256,8 @@ export function skybergaModules(
               if (
                 !on() ||
                 !ctx.turnKey ||
-                (ctx.turnOrigin && ctx.turnOrigin !== 'user') ||
+                ctx.turnOrigin !== 'user' ||
+                ctx.turnHuman !== true ||
                 (device !== undefined && typeof device !== 'string') ||
                 'grant' in args ||
                 'requestId' in args

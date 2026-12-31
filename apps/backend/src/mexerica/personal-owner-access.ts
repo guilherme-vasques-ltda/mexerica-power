@@ -3,6 +3,7 @@
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
@@ -51,6 +52,19 @@ export async function ownerAccess<C extends OwnerAccessClaims>(
   const access = conversation && (await effectiveCredentialAccess(conversation))
   const ids = access?.personalCredentialIds
   const allowed = !ids || ids.includes(provider)
+
+  if (
+    isMicrosoftProvider(provider) &&
+    (!conversation ||
+      conversation.archivedAt ||
+      conversation.teamId !== claims.tid ||
+      !source ||
+      source.archivedAt ||
+      source.userId !== claims.own ||
+      source.teamId !== claims.tid ||
+      !(await getTeamMembership(claims.own, claims.tid)))
+  )
+    throw new AppError(403, 'forbidden', 'Microsoft requires a conversation in your team')
 
   if (provider === 'gmail' && conversation?.userId === claims.own) {
     const grant = source?.mexericaGmailGrant

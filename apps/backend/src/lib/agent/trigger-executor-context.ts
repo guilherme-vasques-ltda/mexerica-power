@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isEventTemplateField } from '@/mexerica/trigger-event-values'
 
-import type { ConversationTriggerRunKind } from './conversation-trigger-run'
+import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentTrigger } from './trigger-db'
 import type { OutsideSpan } from '@/mexerica/outside-content'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 
 /** `spans`, when given, collects where each value that came from the event landed in the result. */
 export function resolveMessageTemplate(
@@ -81,6 +82,19 @@ export type TriggerFireOptions = {
   rehearsal?: string
   /** Set exclusively by the worker for a BullMQ repeat job belonging to this schedule. */
   cronJob?: true
+  reservedFire?: ReservedFire
+  /** Owner accepted the single recovery option after reconnecting. */
+  routineRecovery?: string
+}
+
+export type TriggerDelivery = Pick<
+  TriggerFireOptions,
+  'fireId' | 'scheduledFor' | 'rehearsal' | 'reservedFire' | 'routineRecovery'
+> & {
+  outside: OutsideSpan[]
+  trigger: ConversationTriggerRun
+  gateConsent?: string
+  heldMessage?: true
 }
 
 /** The message a fire delivers, and where the event's values landed in it. */

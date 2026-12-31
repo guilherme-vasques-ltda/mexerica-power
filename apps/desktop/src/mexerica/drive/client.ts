@@ -19,10 +19,14 @@ import type {
   DriveTarget,
   LinkedItem,
   PublicLink,
+  PublicLinkInventoryItem,
+  WikiSuggestion,
+  WikiSuggestionDecision,
+  WikiSuggestionDraft,
 } from './contract'
 import type { StoredFile } from '../files/contract'
 
-async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
+export async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   const response = await window.api.mexericaDrive(teamId, op)
 
   if (!response.ok) throw Object.assign(new Error(response.message), { status: response.status })
@@ -44,8 +48,10 @@ async function driveFlag(
     | 'driveFolders'
     | 'driveCopy'
     | 'driveApprovedCopies'
+    | 'driveWikiSuggestions'
     | 'driveReviews'
-    | 'drivePublicLinks',
+    | 'drivePublicLinks'
+    | 'driveSourceWatches',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -56,6 +62,10 @@ async function driveFlag(
     if (driveAccessRejected(error)) return false
     throw error
   }
+}
+
+export function driveSourceWatchesEnabled() {
+  return driveFlag('driveSourceWatches')
 }
 
 export function driveEnabled() {
@@ -86,6 +96,7 @@ export function drivePublicLinksEnabled() {
 }
 
 export const driveApprovedCopiesEnabled = () => driveFlag('driveApprovedCopies')
+export const wikiSuggestionsEnabled = () => driveFlag('driveWikiSuggestions')
 export const driveReviewsEnabled = () => driveFlag('driveReviews')
 export const driveReview = async (teamId: string, id: string) =>
   (await request<{ review: DriveReview | null }>(teamId, { kind: 'review', id })).review
@@ -93,6 +104,18 @@ export const reviewRequests = async (teamId: string) =>
   (await request<{ items: DriveRequest[] }>(teamId, { kind: 'reviewRequests' })).items
 export function reviewAction(teamId: string, id: string, change: ReviewAction) {
   return request<ReviewDraft | { ok: true }>(teamId, { kind: 'reviewAction', id, change })
+}
+
+export async function publicLinkInventory(teamId: string, target: DriveTarget) {
+  const value = await request<{ items: PublicLinkInventoryItem[] }>(teamId, {
+    kind: 'publicLinks',
+    target,
+    inventory: true,
+  })
+
+  if (!Array.isArray(value?.items)) throw new Error('Invalid Drive link inventory')
+
+  return value.items
 }
 
 export async function listPublicLinks(teamId: string, target: DriveTarget) {
@@ -115,8 +138,20 @@ export function driveChoices(teamId: string) {
 export async function driveBrowserAvailable(teamId: string) {
   return (await request<{ available?: boolean }>(teamId, { kind: 'browser' }))?.available === true
 }
-export function listDocuments(teamId: string, wiki = false, query = '') {
-  return request<DriveEntry[]>(teamId, { kind: 'list', wiki, ...(wiki && query ? { query } : {}) })
+export function listDocuments(teamId: string, wiki?: boolean, query?: string): Promise<DriveEntry[]>
+export function listDocuments(
+  teamId: string,
+  wiki: boolean,
+  query: string,
+  coverage: true,
+): Promise<DriveEntry[] | { items: DriveEntry[]; unread: number }>
+export function listDocuments(teamId: string, wiki = false, query = '', coverage = false) {
+  return request<DriveEntry[] | { items: DriveEntry[]; unread: number }>(teamId, {
+    kind: 'list',
+    wiki,
+    ...(coverage && wiki ? { coverage: true } : {}),
+    ...(wiki && query ? { query } : {}),
+  })
 }
 export function searchDocuments(teamId: string, wiki: boolean, query: string) {
   return request<DriveFound>(teamId, { kind: 'search', wiki, query })
@@ -124,6 +159,22 @@ export function searchDocuments(teamId: string, wiki: boolean, query: string) {
 export function listBrowserDocuments(teamId: string) {
   return request<DriveEntry[]>(teamId, { kind: 'browserDocuments' })
 }
+// Check the catalog before downloading a published body again. Never fall back to the original.
+export async function readPublication(teamId: string, id: string, previous?: DriveDoc) {
+  if (previous?.id === id && previous.edition) {
+    const pages = await listDocuments(teamId, true)
+    const current = pages.find((page) => page.id === id)
+
+    if (
+      current?.edition === previous.edition &&
+      JSON.stringify(current.references) === JSON.stringify(previous.references)
+    )
+      return previous
+  }
+
+  return readDocument(teamId, id, 'wiki')
+}
+
 export function readRecovery(teamId: string, id: string, wiki: boolean) {
   return request<DriveRecovery>(teamId, { kind: 'access', id, wiki })
 }
@@ -225,4 +276,16 @@ export async function uploadDriveFile(
     contentType: file.type,
     bytes: await file.arrayBuffer(),
   })
+}
+
+export async function listWikiSuggestions(teamId: string) {
+  return (await request<{ items: WikiSuggestion[] }>(teamId, { kind: 'wikiSuggestions' })).items
+}
+
+export function suggestWiki(teamId: string, id: string, draft: WikiSuggestionDraft) {
+  return request(teamId, { kind: 'suggestWiki', draft: { ...draft, id } })
+}
+
+export function decideWikiSuggestion(teamId: string, id: string, change: WikiSuggestionDecision) {
+  return request<{ documentId?: string }>(teamId, { kind: 'decideWikiSuggestion', id, change })
 }

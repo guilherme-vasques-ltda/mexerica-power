@@ -84,6 +84,15 @@ test('a message not sent holds the restart until it is sent or cleared', () => {
   assert.equal(idle(), true)
 })
 
+test('a document left unsaved holds the restart after its page is closed', () => {
+  const key = JSON.stringify(['drive', 'ana', 'team', 'doc', false])
+
+  dom.sessionStorage.setItem(key, JSON.stringify({ draft: { title: 'Hours' }, version: 1 }))
+  assert.equal(idle(), false)
+  dom.sessionStorage.removeItem(key)
+  assert.equal(idle(), true)
+})
+
 test('text typed in any other field, an open dialog, a recording or a save holds the restart', () => {
   const field = dom.document.createElement('textarea')
 

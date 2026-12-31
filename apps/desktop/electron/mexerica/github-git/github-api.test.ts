@@ -5,6 +5,15 @@ import { test } from 'node:test'
 import { createPull, createRepository, findOpenPull } from './github-api.ts'
 import { GithubGitError } from './network.ts'
 
+const sha = 'c'.repeat(40)
+const repo = { full_name: 'acme/app' }
+const target = { branch: 'mep/task', base: 'main', expectedHead: sha }
+const returned = {
+  head: { ref: target.branch, sha, repo },
+  base: { ref: target.base, repo },
+  state: 'open',
+}
+
 test('finds an open pull request with bearer auth and accepts only GitHub URLs', async () => {
   const requests: { url: string; init?: RequestInit }[] = []
   const fetchImpl = async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
@@ -15,7 +24,7 @@ test('finds an open pull request with bearer auth and accepts only GitHub URLs',
         {
           html_url: 'https://github.com/acme/app/pull/7',
           number: 7,
-          head: { ref: 'mep/task' },
+          ...returned,
         },
       ]),
       { status: 200 },
@@ -24,7 +33,7 @@ test('finds an open pull request with bearer auth and accepts only GitHub URLs',
   const pull = await findOpenPull({
     owner: 'acme',
     repo: 'app',
-    branch: 'mep/task',
+    ...target,
     token: 'ghs_secret_network',
     fetchImpl,
   })
@@ -32,7 +41,7 @@ test('finds an open pull request with bearer auth and accepts only GitHub URLs',
   assert.deepEqual(pull, { url: 'https://github.com/acme/app/pull/7', number: 7 })
   assert.equal(
     requests[0].url,
-    'https://api.github.com/repos/acme/app/pulls?head=acme%3Amep%2Ftask&state=open',
+    'https://api.github.com/repos/acme/app/pulls?head=acme%3Amep%2Ftask&base=main&state=open',
   )
   assert.equal(requests[0].init?.method, undefined)
   assert.equal(
@@ -48,17 +57,23 @@ test('finds an open pull request with bearer auth and accepts only GitHub URLs',
 test('creates a pull request and rejects invalid responses without leaking the body', async () => {
   let posted: unknown
   const fetchImpl = async (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (!init?.method) {
+      assert.match(String(_input), /git\/ref\/heads\/mep\/task$/)
+
+      return Response.json({ object: { sha } })
+    }
     posted = JSON.parse(String(init?.body))
     assert.equal(init?.method, 'POST')
 
     return new Response(
-      JSON.stringify({ html_url: 'https://github.com/acme/app/pull/9', number: 9 }),
+      JSON.stringify({ html_url: 'https://github.com/acme/app/pull/9', number: 9, ...returned }),
       { status: 201 },
     )
   }
   const pull = await createPull({
     owner: 'acme',
     repo: 'app',
+    expectedHead: sha,
     title: 'Add feature',
     head: 'mep/task',
     base: 'main',
@@ -80,7 +95,7 @@ test('creates a pull request and rejects invalid responses without leaking the b
       findOpenPull({
         owner: 'acme',
         repo: 'app',
-        branch: 'main',
+        ...target,
         token: 'ghs_secret_network',
         fetchImpl: async () =>
           new Response(`{"message":"bad token ghs_secret_network"}`, { status: 403 }),
@@ -99,7 +114,7 @@ test('creates a pull request and rejects invalid responses without leaking the b
       findOpenPull({
         owner: 'acme',
         repo: 'app',
-        branch: 'main',
+        ...target,
         token: 'ghs_secret_network',
         fetchImpl: async () =>
           new Response(
@@ -113,13 +128,74 @@ test('creates a pull request and rejects invalid responses without leaking the b
   )
 })
 
+test('a pull for another revision, branch, repository or base is never reused or recorded', async () => {
+  for (const changed of [
+    { head: { ...returned.head, sha: 'd'.repeat(40) } },
+    { head: { ...returned.head, ref: 'other' } },
+    { head: { ...returned.head, repo: { full_name: 'other/app' } } },
+    { base: { ...returned.base, ref: 'develop' } },
+    { base: undefined },
+    { state: 'closed' },
+  ]) {
+    const pull = {
+      ...returned,
+      ...changed,
+      number: 1,
+      html_url: 'https://github.com/acme/app/pull/1',
+    }
+    const input = { owner: 'acme', repo: 'app', token: 'fixture', ...target }
+    const rejected = (error: unknown) =>
+      error instanceof GithubGitError && error.kind === 'rejected'
+
+    await assert.rejects(
+      findOpenPull({ ...input, fetchImpl: async () => Response.json([pull]) }),
+      rejected,
+    )
+    await assert.rejects(
+      createPull({
+        ...input,
+        head: target.branch,
+        title: 'Test',
+        body: '',
+        fetchImpl: async (_url, init) =>
+          Response.json(init?.method === 'POST' ? pull : { object: { sha } }),
+      }),
+      rejected,
+    )
+  }
+})
+
+test('a branch advancing before creation stops before the POST', async () => {
+  let posts = 0
+
+  await assert.rejects(
+    createPull({
+      owner: 'acme',
+      repo: 'app',
+      token: 'fixture',
+      head: target.branch,
+      expectedHead: sha,
+      base: target.base,
+      title: 'Test',
+      body: '',
+      fetchImpl: async (_url, init) => {
+        if (init?.method === 'POST') posts++
+
+        return Response.json({ object: { sha: 'e'.repeat(40) } })
+      },
+    }),
+    (error: unknown) => error instanceof GithubGitError && error.kind === 'rejected',
+  )
+  assert.equal(posts, 0)
+})
+
 test('maps network failures and aborts', async () => {
   await assert.rejects(
     () =>
       findOpenPull({
         owner: 'acme',
         repo: 'app',
-        branch: 'main',
+        ...target,
         token: 'ghs_secret_network',
         fetchImpl: async () => {
           throw new TypeError('fetch failed')
@@ -135,7 +211,7 @@ test('maps network failures and aborts', async () => {
       findOpenPull({
         owner: 'acme',
         repo: 'app',
-        branch: 'main',
+        ...target,
         token: 'ghs_secret_network',
         signal: controller.signal,
         fetchImpl: async () => {

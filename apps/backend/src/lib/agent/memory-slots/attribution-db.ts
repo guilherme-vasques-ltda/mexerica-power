@@ -114,6 +114,7 @@ export async function setupMemoryAttributionIndexes(): Promise<void> {
   await attributionEvents().createIndex({ key: 1 }, { unique: true })
   await attributionEvents().createIndex({ provider: 1, teamId: 1, lineage: 1 })
   await attributionEvents().createIndex({ conversationId: 1 })
+  await attributionEvents().createIndex({ provider: 1, teamId: 1, userId: 1, memoryId: 1 })
   // Rollup window scan (2.2).
   await attributionEvents().createIndex({ provider: 1, updatedAt: -1 })
   await attributionTurns().createIndex({ conversationId: 1, turnKey: 1 }, { unique: true })

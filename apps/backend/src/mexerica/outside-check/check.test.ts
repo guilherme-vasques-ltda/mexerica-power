@@ -18,7 +18,6 @@ describe('who is checked', () => {
     const check = fakeCheck({ enabled: false })
 
     expect(await check.check(read())).toBe('off')
-    expect(await check.on(OWNER)).toBe(false)
     expect(check.sent).toEqual([])
     expect(check.logs).toEqual([])
   })

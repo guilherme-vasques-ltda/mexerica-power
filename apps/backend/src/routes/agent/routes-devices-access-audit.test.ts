@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 import { createDeviceAccessAuditRoutes } from '@/routes/agent/routes-devices-access-audit'
 
+import type { DirectoryUser } from '@/lib/agent/directory'
 import type { DeviceAccessAuditEntry } from '@/lib/agent/devices/access-audit'
 import type { AgentDevice, DeviceGrant } from '@/lib/agent/devices/store'
 import type { AuthVariables } from '@/middleware/auth'
@@ -11,6 +12,7 @@ import type { AuthVariables } from '@/middleware/auth'
 let devices: AgentDevice[]
 let queries: unknown[]
 let owner: DeviceAccessAuditEntry['owner']
+let people: Record<string, DirectoryUser>
 
 function buildApp() {
   const app = new Hono<{ Variables: AuthVariables }>()
@@ -32,6 +34,7 @@ function buildApp() {
         // The caller administers team-1 and is no member of any other team.
         role: (_actor, team) => Promise.resolve(team === 'team-1' ? 'ADMINISTRATOR' : null),
       },
+      people: () => Promise.resolve(people),
       listDeviceAccessAudit: (scope, options) => {
         queries.push({ scope, options })
         const entry: DeviceAccessAuditEntry = {
@@ -82,6 +85,7 @@ beforeEach(() => {
   devices = []
   queries = []
   owner = undefined
+  people = { boss: { name: 'Boss', username: 'boss', avatarURL: '' } }
 })
 
 describe('GET /agent/devices/:deviceId/access-audit', () => {
@@ -121,6 +125,22 @@ describe('GET /agent/devices/:deviceId/access-audit', () => {
       ],
       nextCursor: null,
     })
+  })
+
+  test('a change by someone whose account was deleted stays, and says so without a name', async () => {
+    devices = [computer('user-1', 'd1')]
+    const removals: Record<string, DirectoryUser>[] = [
+      { boss: { name: 'Removed person', username: '', avatarURL: '', removed: true } },
+      {},
+    ]
+
+    for (const gone of removals) {
+      people = gone
+      const body = (await (await read('d1')).json()) as { entries: Record<string, unknown>[] }
+
+      expect(body.entries[0]).toMatchObject({ actorUserId: 'boss', actorRemoved: true })
+      expect(JSON.stringify(body)).not.toContain('Removed person')
+    }
   })
 
   test('a computer passed to a new owner says from whom to whom', async () => {

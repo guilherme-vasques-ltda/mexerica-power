@@ -206,13 +206,14 @@ To remove the CLI after stopping its service, remove only
 ### wacli, run by hand
 
 `mexerica wacli install` puts the official
-[wacli](https://github.com/openclaw/wacli) 0.30.2 in `~/.mexerica/wacli` on
+[wacli](https://github.com/openclaw/wacli) 0.31.0 in `~/.mexerica/wacli` on
 Linux or macOS, after checking its pinned checksums; `status` shows the
 installed version and the command that links your phone, and `uninstall` removes
 the program and leaves wacli's session and messages. No sign-in is needed, and
 Mexerica connects no Bot to it. Once your phone is linked, though, a Bot that
 runs on the same computer can read your messages and send in your name. The
-app's Plugins page does the same on a desktop.
+app's Plugins page does the same on a desktop. To update, stop
+`wacli sync --follow`, run `mexerica wacli install` again and start sync again.
 
 ### Your own model provider
 

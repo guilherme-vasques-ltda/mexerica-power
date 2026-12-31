@@ -5,11 +5,13 @@ import { withTransaction } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 
+import { withContentRule } from '../agent-prompt/content-rule'
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { shouldRunScheduledTrigger } from '../scheduled-gate'
 import { fenceRow } from '../team-data/fence'
 
 import { activeAccountFilter, currentPersonalGrants, personalContext } from './personal-context'
+import { privateDelayExpired } from './personal-delay'
 import { MAX_PERSONAL_INPUT, MAX_PERSONAL_OUTPUT, readPersonalData } from './personal-data'
 import { personalRunSealer } from './personal-sealing'
 import {
@@ -33,6 +35,7 @@ const SYSTEM = [
 ].join(' ')
 
 export const privateReadDeps = {
+  now: () => new Date(),
   context: personalContext,
   grants: personalGrants,
   read: readPersonalData,
@@ -40,7 +43,7 @@ export const privateReadDeps = {
   check: shouldRunScheduledTrigger,
 }
 type Deps = typeof privateReadDeps
-export type PrivateFireOutcome = 'read' | 'failed' | 'denied' | 'duplicate'
+export type PrivateFireOutcome = 'read' | 'failed' | 'denied' | 'duplicate' | 'expired'
 
 /** There is no fallback to a normal Bot turn for schedules put into this mode. */
 export async function runPrivatePersonalFire(
@@ -85,11 +88,17 @@ export async function runPrivatePersonalFire(
     snapshot.filter(({ approvedAt }) => approvedAt <= slot),
     initial,
   )
-  const runId = await claimPersonalRun(owner, slot, granted.length ? granted : snapshot, new Date())
+  const runId = await claimPersonalRun(
+    owner,
+    trigger.configRevision ?? 0,
+    slot,
+    granted.length ? granted : snapshot,
+    deps.now(),
+  )
 
   if (!runId) return snapshot.length ? 'duplicate' : 'denied'
 
-  const stop = async (outcome: 'denied' | 'failed') => {
+  const stop = async (outcome: 'denied' | 'failed' | 'expired') => {
     await finishPersonalRun(runId, outcome)
 
     return outcome
@@ -113,6 +122,9 @@ export async function runPrivatePersonalFire(
     const live = initial
 
     if (!live || !granted.length || !(await current(live))) return await stop('denied')
+    const expired = () => privateDelayExpired(trigger.personalReadMaxDelayMinutes, slot, deps.now())
+
+    if (expired()) return await stop('expired')
     const gate = await deps.check(trigger, 'scheduled')
 
     if (!gate.run) return await stop('denied')
@@ -120,6 +132,7 @@ export async function runPrivatePersonalFire(
 
     for (const { scope, creation } of granted) {
       if (!scope || creation === undefined || !(await current(live))) return await stop('denied')
+      if (Object.keys(payload).length === 0 && expired()) return await stop('expired')
       const data = await deps.read(live.dataOwner, scope, creation)
 
       if (!data) return await stop('denied')
@@ -137,20 +150,26 @@ export async function runPrivatePersonalFire(
 
     if (Buffer.byteLength(prompt) > MAX_PERSONAL_INPUT) return await stop('failed')
     if (!(await current(live))) return await stop('denied')
-    const text = await deps.model(owner, SYSTEM, prompt, AbortSignal.timeout(40_000), {
-      routeId: live.routeId,
-      strict: true,
-      maxTokens: MAX_PERSONAL_OUTPUT,
-      // The gateway may retry a transient network failure. Recheck before any network attempt.
-      fetch: Object.assign(
-        async (url: Parameters<typeof fetch>[0], init: Parameters<typeof fetch>[1]) => {
-          if (!(await current(live))) throw new Error('Private automation access changed')
+    const text = await deps.model(
+      owner,
+      withContentRule(SYSTEM),
+      prompt,
+      AbortSignal.timeout(40_000),
+      {
+        routeId: live.routeId,
+        strict: true,
+        maxTokens: MAX_PERSONAL_OUTPUT,
+        // The gateway may retry a transient network failure. Recheck before any network attempt.
+        fetch: Object.assign(
+          async (url: Parameters<typeof fetch>[0], init: Parameters<typeof fetch>[1]) => {
+            if (!(await current(live))) throw new Error('Private automation access changed')
 
-          return fetch(url, init)
-        },
-        { preconnect: fetch.preconnect },
-      ),
-    })
+            return fetch(url, init)
+          },
+          { preconnect: fetch.preconnect },
+        ),
+      },
+    )
 
     if (!(await current(live))) return await stop('denied')
     if (!text || text.length > 16_384) return await stop('failed')

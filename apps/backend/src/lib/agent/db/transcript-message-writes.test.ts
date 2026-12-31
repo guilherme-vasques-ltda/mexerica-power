@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
-
-import { messageWrites } from './transcript-message-writes'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview/preview-transcript'
+
+import { messageWrites, redacted } from './transcript-message-writes'
 
 test('a token streamed across chunks is redacted once the message is assembled', async () => {
   const token = await mintPreviewMcpToken({
@@ -101,4 +102,95 @@ test('a long conversation syncs in linear time', async () => {
   // Rebuilding the tool-result map per message read every stored part again for each message.
   expect(reads1000).toBeGreaterThan(0)
   expect(await readsToSync(2000)).toBe(reads1000)
+})
+
+test('a secret known only by its field name is redacted in a stored tool input', async () => {
+  const secret = 'MadeUpValue0123456789abcdefghijklmnopqrs'
+  const token = 'AnotherMadeUpValue0123456789abcdefghijkl'
+  const writes = await messageWrites(
+    {
+      sessionId: 'conv-1',
+      userId: 'u1',
+      teamId: 't1',
+      firstMessage: '',
+      messages: [
+        {
+          id: 'm1',
+          role: 'assistant',
+          parts: [
+            { type: 'tool-exec', toolCallId: 't1', input: { SecretAccessKey: secret } },
+            {
+              type: 'dynamic-tool',
+              toolCallId: 't2',
+              input: { Credentials: [{ SessionToken: token }] },
+            },
+          ],
+        },
+      ],
+    } as Parameters<typeof messageWrites>[0],
+    { attribution: new Map(), runtimeToolParts: [], storedAt: new Map(), now: new Date(0) },
+  )
+  const stored = JSON.stringify(writes)
+
+  expect(stored).not.toContain(secret)
+  expect(stored).not.toContain(token)
+})
+
+test('the text a message carries about itself is masked as it is stored', async () => {
+  const key = 'ghp_abcdefghijklmnopqrstuvwxyz0123'
+  const metadata = {
+    version: 1,
+    source: 'nuphos',
+    sentAt: '2026-01-01T00:00:00.000Z',
+    sender: { type: 'user', id: 'u1', displayName: `Sender ${key}` },
+    replyTo: { authorName: 'Someone', text: `quoted ${key}` },
+  }
+  const writes = await messageWrites(
+    {
+      sessionId: 'conv-1',
+      userId: 'u1',
+      teamId: 't1',
+      firstMessage: '',
+      messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'ok' }], metadata }],
+    } as Parameters<typeof messageWrites>[0],
+    { attribution: new Map(), runtimeToolParts: [], storedAt: new Map(), now: new Date(0) },
+  )
+
+  expect(writes[0]!.updateOne.update.$set).toMatchObject({
+    metadata: {
+      sender: { id: 'u1', displayName: 'Sender [REDACTED:github-token]' },
+      replyTo: { text: 'quoted [REDACTED:github-token]' },
+    },
+  })
+})
+
+test('a key shape is redacted when only a property name carries it', async () => {
+  const key = 'ghp_abcdefghijklmnopqrstuvwxyz0123'
+  const writes = await messageWrites(
+    {
+      sessionId: 'conv-1',
+      userId: 'u1',
+      teamId: 't1',
+      firstMessage: '',
+      messages: [
+        { id: 'm1', role: 'assistant', parts: [{ type: 'tool-x', input: { [key]: 'ok' } }] },
+      ],
+    } as Parameters<typeof messageWrites>[0],
+    { attribution: new Map(), runtimeToolParts: [], storedAt: new Map(), now: new Date(0) },
+  )
+  const stored = JSON.stringify(writes)
+
+  expect(stored).not.toContain(key)
+  expect(stored).toContain('[REDACTED:github-token]')
+})
+
+test('different property names with the same mask keep both values', async () => {
+  const first = `ghp_${'a1'.repeat(18)}`
+  const second = `ghp_${'b2'.repeat(18)}`
+  const input = { [first]: 'one', [second]: 'two' }
+  const clean = await redacted(input)
+
+  expect(Object.values(clean)).toEqual(['one', 'two'])
+  expect(JSON.stringify(clean)).not.toContain(first)
+  expect(JSON.stringify(clean)).not.toContain(second)
 })

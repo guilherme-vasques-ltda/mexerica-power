@@ -9,7 +9,7 @@ import { compareVersions, freshPackage, packageContents, textHash, updatedPackag
 import type { BotBundleArchive } from '@/lib/agent/bot-import/archive'
 import type { PackageDeps } from './context'
 import type { InstalledPackage, PackageContents } from './model'
-import type { PackageOwner } from './store'
+import type { BotPackageRow, PackageOwner } from './store'
 
 /** The package's contents once every skill passed the same check any installed skill does. */
 export async function checkedPackage(
@@ -32,10 +32,11 @@ export async function installPackage(
   owner: PackageOwner,
   archive: Pick<BotBundleArchive, 'manifest' | 'files'>,
   deps: Pick<PackageDeps, 'store' | 'now'> = livePackageDeps,
+  inserted?: (row: BotPackageRow) => void,
 ): Promise<void> {
   const contents = await checkedPackage(archive)
 
-  if (contents) await deps.store.install(owner, freshPackage(contents), deps.now())
+  if (contents) await deps.store.install(owner, freshPackage(contents), deps.now(), inserted)
 }
 
 export type UpdateSteps = {

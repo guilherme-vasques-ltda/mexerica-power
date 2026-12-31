@@ -20,11 +20,17 @@ export async function resolveDownloads(
   sessionId: string | undefined,
   groupId: string,
   channelId?: string,
+  options?: Parameters<typeof getFileTransfer>[3],
 ): Promise<TransferGroup> {
   if (channelId)
-    return (await resolveChannelAttachment(channelId, teamId, groupId)) as unknown as TransferGroup
+    return (await resolveChannelAttachment(
+      channelId,
+      teamId,
+      groupId,
+      options?.account,
+    )) as unknown as TransferGroup
 
-  return getFileTransfer<TransferGroup>(teamId, sessionId, `/${groupId}/download`)
+  return getFileTransfer<TransferGroup>(teamId, sessionId, `/${groupId}/download`, options)
 }
 
 export async function downloadTo(url: string, destPath: string): Promise<void> {

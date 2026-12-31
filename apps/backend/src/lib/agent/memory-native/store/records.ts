@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import {
+  personalMemoryText,
+  personalMessageDraft,
+} from '@/mexerica/memory-control/personal-message'
 import { invalidateDerived } from '@/mexerica/memory-control/removal'
 import { allows, lockedPreferences } from '@/mexerica/memory-control/settings'
 
@@ -15,6 +19,7 @@ import {
 } from './shared'
 
 import type { AgentMemoryRecord, AgentMemoryRecordType } from '../types'
+import type { OwnerConfirmation } from '@/mexerica/memory-control/personal-message'
 
 type Input = {
   /** Authenticated writer, including team writes without an owner. */
@@ -31,6 +36,8 @@ type Input = {
   source: 'save_memory'
   conversationId?: string | null
   restrictedToSessionId?: string
+  /** A signed-in owner's explicit confirmation of a private app message. */
+  ownerConfirmation?: OwnerConfirmation
   // save_memory only: id of an existing live record in the same pool that
   // this write replaces (ADR-0006 supersede — the no-edit-tool answer).
   // Contract: the store only tombstones; emitting the supersede_correction
@@ -53,6 +60,18 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
   ) {
     return { ok: false, error: 'Restricted memory must belong to its personal Bot conversation' }
   }
+  const confirmation = input.ownerConfirmation
+
+  if (
+    confirmation &&
+    (input.scope !== 'personal' ||
+      !input.teamId ||
+      !input.conversationId ||
+      input.restrictedToSessionId ||
+      input.supersedes ||
+      !(await personalMemoryText(input.text)))
+  )
+    return { ok: false, error: 'Invalid personal memory confirmation' }
   // Title and keywords are persisted, indexed, and later shown to models —
   // the fail-closed gate must scan every stored field, not just the body.
   const secretKinds = await findSecretBearingContent({
@@ -113,6 +132,20 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
         : null
 
       if (owner && !prefs) return { ok: false, error: 'Memory unavailable for this source' }
+      if (confirmation && owner && prefs && input.conversationId) {
+        const draft = await personalMessageDraft(
+          {
+            ...owner,
+            sessionId: input.conversationId,
+            messageId: confirmation.messageId,
+          },
+          session,
+          prefs,
+        )
+
+        if (draft?.fingerprint !== confirmation.fingerprint)
+          return { ok: false, error: 'The source message is unavailable or changed' }
+      }
       if (
         target &&
         (target.feedback === 'wrong' ||
@@ -210,6 +243,7 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
         ...(input.title ? { title: input.title } : {}),
         ...(input.keywords?.length ? { keywords: input.keywords } : {}),
         source: input.source,
+        ...(confirmation ? { origin: 'human' as const } : {}),
         conversationId: input.conversationId ?? null,
         ...(input.restrictedToSessionId
           ? { restrictedToSessionId: input.restrictedToSessionId }

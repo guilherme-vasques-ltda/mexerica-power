@@ -15,11 +15,15 @@ import {
 } from './labels'
 import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
+import { StepReviewer } from './StepReviewer'
+import { StepWait } from './StepWait'
 import { StatusIcon } from './StatusIcon'
+import { useStepAdjustment } from './useStepAdjustment'
 import { requestDisplayStatus } from './tower-model'
 import { DetailHeader } from './TowerDetailHeader'
 import { UntilDetails } from './UntilDetails'
 
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { BergaRequest } from './contract'
 import type { TowerRow } from './tower-model'
 import type { ReactNode } from 'react'
@@ -152,9 +156,20 @@ export function ItemDetail({
 export function RequestDetail({
   request,
   teamId,
+  userId,
   refresh,
+  onOpenAdjustment,
   ...common
-}: Common & { request: BergaRequest; teamId: string; refresh: () => Promise<unknown> }) {
+}: Omit<Common, 'onAskBerga'> & {
+  request: BergaRequest
+  teamId: string
+  userId: string
+  refresh: () => Promise<unknown>
+  onAskBerga?: Common['onAskBerga']
+  onOpenAdjustment?: OpenAdjustmentDraft
+}) {
+  const adjustment = useStepAdjustment(teamId, userId, request, onOpenAdjustment)
+
   return (
     <article aria-labelledby="berga-detail-title" className="flex flex-col gap-6">
       <DetailHeader
@@ -169,10 +184,12 @@ export function RequestDetail({
                 {t('Open origin conversation')}
               </Button>
             )}
-            <Button size="sm" variant="ghost" onClick={common.onAskBerga}>
-              <MessageSquare aria-hidden className="size-3.5" />
-              {t('Ask Berga')}
-            </Button>
+            {common.onAskBerga && (
+              <Button size="sm" variant="ghost" onClick={common.onAskBerga}>
+                <MessageSquare aria-hidden className="size-3.5" />
+                {t('Ask Berga')}
+              </Button>
+            )}
             <RequestActions
               key={`${teamId}:${request.id}:${String(request.pause?.revision)}`}
               teamId={teamId}
@@ -188,6 +205,11 @@ export function RequestDetail({
         <h3 id="berga-detail-steps" className="text-[13px] font-semibold text-primary">
           {t('Steps')}
         </h3>
+        {adjustment.failed && (
+          <Button size="sm" variant="ghost" onClick={adjustment.retry}>
+            {t('Retry')}
+          </Button>
+        )}
         <ol className="mt-3 flex flex-col divide-y divide-line-control/60">
           {request.steps.map((step, index) => {
             const { sessionId } = step
@@ -196,6 +218,8 @@ export function RequestDetail({
             return (
               <li
                 key={`${String(index)}-${step.sessionId ?? step.title}`}
+                data-request-step={step.index}
+                tabIndex={step.index === undefined ? undefined : -1}
                 className="flex gap-3 py-4 first:pt-0 last:pb-0"
               >
                 <StatusIcon
@@ -226,6 +250,7 @@ export function RequestDetail({
                       <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
                     )}
                   </p>
+                  {step.reviewer && <StepReviewer reviewer={step.reviewer} />}
                   {step.routingReason && (
                     <p className="mt-0.5 text-secondary">{step.routingReason}</p>
                   )}
@@ -235,8 +260,20 @@ export function RequestDetail({
                     </p>
                   )}
                   {step.outcome && <OutcomeDetails outcome={step.outcome} />}
+                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
                   {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
                   {step.until && <UntilDetails until={step.until} />}
+                  {adjustment.canOpen(step) && (
+                    <Button
+                      className="mt-2"
+                      variant="secondary"
+                      size="sm"
+                      disabled={adjustment.pending}
+                      onClick={() => adjustment.open(step)}
+                    >
+                      {t('Request adjustment')}
+                    </Button>
+                  )}
                   {step.held && (
                     <p className="mt-1 flex items-start gap-1.5 text-[12px] text-secondary">
                       <CircleAlert

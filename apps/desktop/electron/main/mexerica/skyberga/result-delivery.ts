@@ -10,10 +10,16 @@ import type { ResultRequest } from './step-result.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { WebContents } from 'electron'
 
+export type PanelResultTarget = (
+  binding: Binding,
+  messageId: string,
+) => { sender: WebContents; signal: AbortSignal } | null | undefined
+
 type Host = {
   active: () => Binding | null
   current: (grant: ResultRequest['grant']) => boolean
   controller: { signalFor: (grant: ResultRequest['grant']) => AbortSignal | null }
+  resultTarget?: PanelResultTarget
 }
 export type ShowResult = (
   request: ResultRequest,
@@ -40,20 +46,41 @@ export function resultDelivery(
   access = allowed,
 ) {
   let close: (() => void) | undefined
+  const resultTarget = (binding: Binding, messageId: string) => {
+    const panel = host.resultTarget?.(binding, messageId)
+
+    return panel === undefined ? { sender: source(), signal: undefined } : panel
+  }
 
   const show: ShowResult = (request, steps) => {
     const { grant, messageId } = request
-    const sender = source()
     const binding = host.active()
     const session = host.controller.signalFor(grant)
     const record = steps.result(request)
 
-    if (!sender || sender.isDestroyed() || !binding || !session || record === null) return false
+    if (!binding || !session || record === null) return false
+    const target = resultTarget(binding, messageId)
+
+    if (!target?.sender || target.sender.isDestroyed()) return false
+    const { sender } = target
     const frame = sender.mainFrame
     const stop = new AbortController()
-    const signal = AbortSignal.any([session, stop.signal, ...(record ? [record.signal] : [])])
+    const signal = AbortSignal.any([
+      session,
+      stop.signal,
+      ...(record ? [record.signal] : []),
+      ...(target.signal ? [target.signal] : []),
+    ])
     const place = () => {
-      if (signal.aborted || source() !== sender || host.controller.signalFor(grant) !== session)
+      const next = resultTarget(binding, messageId)
+
+      if (
+        signal.aborted ||
+        !next ||
+        next.sender !== sender ||
+        next.signal !== target.signal ||
+        host.controller.signalFor(grant) !== session
+      )
         return 'ended'
       const owner = frameOf(sender, frame, trusted(sender))
 
@@ -112,8 +139,16 @@ export function resultDelivery(
       const result = latest?.read() ?? { status: 'unknown', lines: [] }
       const { teamId, conversationId } = binding
       const validUntil = Date.now() + RESULT_LEASE_MS
+      const receiptId = target.signal && result.status !== 'unknown' ? latest?.receiptId : undefined
 
-      frame.send(STEP_RESULT_IPC, { teamId, conversationId, messageId, validUntil, ...result })
+      frame.send(STEP_RESULT_IPC, {
+        teamId,
+        conversationId,
+        messageId,
+        validUntil,
+        ...result,
+        ...(receiptId && { receiptId }),
+      })
       visible = true
       timer = setTimeout(
         check,

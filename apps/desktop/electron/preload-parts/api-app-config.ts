@@ -2,6 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import { LEGAL_CONSENT_CHANGED } from '../../shared/mexerica/legal-consent'
+import { OPENING_SHOWN } from '../../shared/mexerica/opening'
 import { WEB_BASE_URL } from '../web-base-url'
 
 import { getBootSendDiagnostics } from './boot-config'
@@ -40,6 +41,7 @@ export const appConfigApi = {
   appRelaunch: () => ipcRenderer.invoke('app:relaunch'),
   authAIConsent: () => ipcRenderer.invoke('auth:aiConsent'),
   authSetAIConsent: (accepted: boolean) => ipcRenderer.invoke('auth:setAIConsent', accepted),
+  mexericaOpeningShown: () => ipcRenderer.send(OPENING_SHOWN),
   mexericaLegalConsentRead: () => ipcRenderer.invoke('mexerica:legalConsentRead'),
   mexericaLegalConsentSave: (input: LegalConsentUpdateInput) =>
     ipcRenderer.invoke('mexerica:legalConsentSave', input),

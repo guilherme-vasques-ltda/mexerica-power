@@ -8,12 +8,14 @@ import {
   upsertConversationShell,
 } from '@/lib/agent/db'
 import { addChannelAgent } from '@/lib/agent/db/channels'
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { storeAvatar } from '@/lib/identity/avatar-upload'
 import { isMigration } from '@/mexerica/bot-migration/contract'
+import { ImportRecovery } from '@/mexerica/bot-migration/recovery'
 import { installMigrationSkills } from '@/mexerica/bot-migration/skills'
 import { installPackage } from '@/mexerica/bot-packages/install'
 import { isPackage } from '@/mexerica/bot-packages/model'
@@ -23,7 +25,6 @@ import { ImportScheduleFailure } from './batch'
 import { importedFileReferences, importBotFiles } from './files'
 import { startFirstTurn } from './first-turn'
 import { shipsRoutinesOff } from './manifest'
-import { installPersonalSkills } from './personal-skills'
 import { triggerKind, waitingRoutineFact, waitsForConnection } from './routine-trigger'
 import { saveTemplateOrigin } from './template-origin'
 
@@ -92,6 +93,9 @@ export async function importedRoutines(
           targetSessionId: item.sessionId,
           messageTemplate,
           enabled: !shipsRoutinesOff(batch.manifest) && enabled && routine.requestedEnabled,
+          ...(isPackage(batch.manifest) && routine.connections
+            ? { packageConnections: routine.connections }
+            : {}),
           dedupeKey: `bot-import:${batch.id}:${item.kind}:${item.key}:${routine.key}`,
         },
         { userId: batch.userId, teamId: batch.teamId, source: 'user', via: 'bot_import' },
@@ -138,9 +142,6 @@ export function importOperations(
   batch: ImportBatch,
   archive: BotBundleArchive,
   save: ImportOperations['save'],
-  /** Whether its importer may give Full Access: a person may, a task or agent token may not. */
-  fullAccess: boolean,
-  madeByOwner = false,
 ): ImportOperations {
   return {
     checkAccess: async (owner) => {
@@ -148,70 +149,62 @@ export function importOperations(
     },
     save,
     bot: async (source, item, enable) => {
-      if (!isOpenAbProvider(batch.agentRuntime)) throw new Error('Unsupported destination')
+      const { agentRuntime } = batch
+
+      if (!isOpenAbProvider(agentRuntime)) throw new Error('Unsupported destination')
       await assertNoSecretInInstructions(source.instructions)
       const existing = await getConversationBySessionId(item.sessionId)
 
       const migration = isMigration(batch.manifest)
       const instructions = importedFileReferences(source.instructions, source.files, item.sessionId)
 
-      if (!existing)
-        await createBot(
-          batch.userId,
-          batch.teamId,
-          fullAccess && !migration,
-          {
-            migration,
-            // Create the Bot with its instructions. A retry preserves edits made since.
-            ...(migration
-              ? {
-                  instructions,
-                  initialModel: batch.selection?.models?.find(({ key }) => key === source.key)
-                    ?.model,
-                }
-              : {}),
-            source: { via: 'bot_import' },
-            madeByOwner,
-            title: source.name,
-            runtimeId: batch.runtimeId,
-            agentRuntime: batch.agentRuntime,
-          },
-          item.sessionId,
-        )
-      else if (
-        existing.userId !== batch.userId ||
-        existing.teamId !== batch.teamId ||
-        (migration && (!existing.migratedBot || !existing.avatar))
-      )
-        throw new Error('Destination ownership changed')
+      const recovery = new ImportRecovery()
 
-      if (!migration)
-        await updateBotSelf(
-          item.sessionId,
-          batch.userId,
-          batch.teamId,
-          { instructions },
-          'bot_import',
+      await recovery.run(async () => {
+        if (!existing)
+          await createBot(
+            batch.userId,
+            batch.teamId,
+            false,
+            {
+              migration,
+              recovery,
+              // Create the Bot with its instructions. A retry preserves edits made since.
+              instructions,
+              credentialAccess: noConversationCredentials(batch.userId),
+              ...(migration
+                ? {
+                    initialModel: batch.selection?.models?.find(({ key }) => key === source.key)
+                      ?.model,
+                  }
+                : {}),
+              source: { via: 'bot_import' },
+              // Imported instructions never inherit access to the owner’s accounts.
+              madeByOwner: false,
+              title: source.name,
+              runtimeId: batch.runtimeId,
+              agentRuntime,
+            },
+            item.sessionId,
+          )
+        else if (
+          existing.userId !== batch.userId ||
+          existing.teamId !== batch.teamId ||
+          (migration && (!existing.migratedBot || !existing.avatar))
         )
+          throw new Error('Destination ownership changed')
+
+        const owner = { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId }
+
+        if (isPackage(batch.manifest))
+          await installPackage(owner, archive, undefined, recovery.pack)
+        else await installMigrationSkills(owner, source, archive, recovery.pack)
+        await importBotFiles(batch, item, source, archive, save)
+      })
       await saveTemplateOrigin(batch, item)
       await saveAvatar(batch, item, source, archive)
-      // Mexerica (MEP-1935): a package's skills and notes stay with this Bot, not with the person.
-      if (isPackage(batch.manifest))
-        await installPackage(
-          { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
-          archive,
-        )
-      else {
-        if (migration)
-          await installMigrationSkills(
-            { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
-            source,
-            archive,
-          )
-        else await installPersonalSkills(batch, item, source, archive)
-        if (source.memories.length) await saveFacts(batch, item, source.memories)
-      }
-      await importBotFiles(batch, item, source, archive, save)
+      if (!isPackage(batch.manifest) && source.memories.length)
+        await saveFacts(batch, item, source.memories)
       const { warnings, created, waiting } = await importedRoutines(batch, item, source, enable)
 
       if (waiting.length)
