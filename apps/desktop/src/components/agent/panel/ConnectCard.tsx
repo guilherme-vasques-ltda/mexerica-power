@@ -16,6 +16,7 @@ import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
 import { ComputerCard } from './ComputerCard'
 import { parseComputerRequest } from './computerCardModel'
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
+import { parseChoiceRequest } from './choiceRequest'
 import {
   CONNECT_SELECTION_KEY,
   answeredBySelection,
@@ -23,7 +24,6 @@ import {
   connectRowStatus,
   decisionRequestId,
   newConnectIds,
-  parseChoiceRequest,
   parseConnectRequest,
   parseSecretRequest,
   withConnectIds,

@@ -1,10 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
+import { Fragment } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { AnswerFilesRow } from '../../../mexerica/decision-answer-files/AnswerFilesRow'
+import { detailOf } from '../../../mexerica/option-images/model'
+import { OptionPicture } from '../../../mexerica/option-images/OptionPicture'
+import { OptionText } from '../../../mexerica/option-images/OptionText'
 import { RestoredDraft } from '../../../mexerica/question-drafts/RestoredDraft'
 import { QuestionSection } from '../../../mexerica/step-questions/QuestionSection'
 import { stepsThrough, useSteps } from '../../../mexerica/step-questions/useSteps'
@@ -20,6 +24,7 @@ import { OPTION_ROW } from './DecisionOptions'
 import { formAnswer, isAnswered, pickOption, replaceAt, toggleOther } from './decisionFormModel'
 import { QuestionChanged } from './QuestionChanged'
 
+import type { OptionDetail } from '../../../mexerica/option-images/model'
 import type { AnswerFiles } from '../../../mexerica/decision-answer-files/useAnswerFiles'
 import type { ReviewAction } from '../../../mexerica/question-drafts/review'
 import type { DecisionFormProps } from './DecisionOptions'
@@ -40,6 +45,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
     states: values,
     setStates,
     review,
+    takes,
   } = props
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
@@ -65,8 +71,9 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   const advance = (from: number, next: QuestionState[]) =>
     steps.advance(from, (index) => !answered(next[index], index))
   // Return in a field sends the card once every question is answered, and does nothing before.
-  const send = (next: QuestionState[]) => {
-    if (disabled || !next.every(answered)) return
+  // It also waits for words still being dictated, save those of the take that sends it (`from`).
+  const send = (next: QuestionState[], from?: string) => {
+    if (disabled || takes.some((slot) => slot !== from) || !next.every(answered)) return
     const plain = next.map((state) => ({ ...state, words: stripPhotoMarkers(state.words) }))
     const answer = upload.withFiles(formAnswer(plain), next, questions)
 
@@ -129,23 +136,35 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
           >
             {forced && <QuestionChanged />}
             <div className="flex flex-col gap-1.5">
-              {q.options.map((option) => (
-                <Pick
-                  key={option}
-                  role={role}
-                  on={state.picked.includes(option)}
-                  disabled={disabled}
-                  onClick={() => {
-                    const picked = pickOption(state, option, q.multiSelect)
+              {q.options.map((option) => {
+                const detail = detailOf(q.optionDetails, option)
+                const pick = (thumbnail?: ReactNode) => (
+                  <Pick
+                    role={role}
+                    on={state.picked.includes(option)}
+                    disabled={disabled}
+                    detail={detail}
+                    thumbnail={thumbnail}
+                    onClick={() => {
+                      const picked = pickOption(state, option, q.multiSelect)
 
-                    update(index, picked, 'option')
-                    if (stepped && picked.picked.length)
-                      advance(index, replaceAt(states, index, picked))
-                  }}
-                >
-                  {option}
-                </Pick>
-              ))}
+                      update(index, picked, 'option')
+                      if (stepped && picked.picked.length)
+                        advance(index, replaceAt(states, index, picked))
+                    }}
+                  >
+                    {option}
+                  </Pick>
+                )
+
+                return detail?.image ? (
+                  <OptionPicture key={option} option={option} image={detail.image}>
+                    {pick}
+                  </OptionPicture>
+                ) : (
+                  <Fragment key={option}>{pick()}</Fragment>
+                )
+              })}
               {/* With nothing to pick, the question is its field alone. */}
               {typeable && !reply && (
                 <Pick
@@ -171,7 +190,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                     const onward = stepped && steps.isOpen(index) && answered(next[index], index)
 
                     if (onward && !next.every(answered)) advance(index, next)
-                    else send(next)
+                    else send(next, slots[index])
                   }}
                   onClose={() => !reply && update(index, toggleOther(state))}
                   action={null}
@@ -194,7 +213,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
           data-step-send=""
           // Sunken with a hairline, in muted text, until it can send.
           className="ml-auto h-8 px-3 disabled:!shadow-[0_0_0_1px_rgb(var(--color-line-control))]"
-          disabled={disabled || left > 0}
+          disabled={disabled || left > 0 || takes.length > 0}
           onClick={() => send(states)}
         >
           {left > 0 ? t('Answer {n} more', { n: left }) : t('Send')}
@@ -210,12 +229,16 @@ function Pick({
   on,
   disabled,
   onClick,
+  detail,
+  thumbnail,
   children,
 }: {
   role?: 'checkbox' | 'radio'
   on: boolean
   disabled: boolean
   onClick: () => void
+  detail?: OptionDetail
+  thumbnail?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -229,8 +252,9 @@ function Pick({
       className={clsx(OPTION_ROW, on && '!bg-state-selected')}
       onClick={onClick}
     >
+      {thumbnail}
       {on && <Check aria-hidden className="size-3.5 shrink-0" />}
-      <span className="min-w-0 flex-1 text-left">{children}</span>
+      <OptionText option={children} detail={detail} />
     </Button>
   )
 }

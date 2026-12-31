@@ -189,7 +189,7 @@ On Desktop, a live near-full disk reading is shown once above the message box. I
 
 ### Credentials for Integrations (Desktop, this computer)
 
-- In the **Credentials for integrations** card, save a key for an outside service: a name, the key, one fixed `https://` address, the allowed methods (such as GET and POST) and the path the key may be used on.
+- In **Settings → Keys and passwords → Show more options**, on the **Credentials for integrations** card, save a key for an outside service: a name, the key, one fixed `https://` address, the allowed methods (such as GET and POST) and the path the key may be used on.
 - The key is not handed to the Agent. To use the service, the Agent asks Mexerica to call that address. Mexerica gives the Agent a small helper, which works without Node installed: it lists the names the Agent may use and makes the call to the saved address, on Mac, Windows and Linux. The key is sent only to the address you saved. If an answer contains the key in any form Mexerica can recognize, the whole answer is refused and nothing is returned. That is the protection in place: an answer that carries the key in a form Mexerica does not recognize is not covered. The saved keys belong to the account and server you are signed in to; after you switch account or server they are not listed or used, and you add them again. The record of calls keeps only the name, the method, the status and the size, never the path asked for or its query.
 - An Agent's access ends when its process ends, or after 12 hours, whichever comes first; the Agent gets a new one when it starts again.
 - Replacing or revoking a key takes effect on the next call, without restarting anything.

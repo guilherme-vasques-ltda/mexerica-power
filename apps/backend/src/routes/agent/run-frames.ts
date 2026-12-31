@@ -8,6 +8,7 @@ import { notifyAgentRunEnded, notifyApprovalRequested } from '@/lib/push/notify-
 import { drainRunsUntilForcePause } from '@/lib/shutdown-budget'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { withoutBotInstructionsFrame } from '@/mexerica/chat-settings/self-change-privacy'
+import { detachRunningTurns } from '@/mexerica/calm-shutdown/detach'
 import {
   wakeConversationForRun,
   wakeConversationLifecycle,
@@ -259,6 +260,7 @@ export async function drainInFlightAgentRuns(forcePauseAtMs: number): Promise<vo
   await drainRunsUntilForcePause<AgentRun>({
     listInFlight: listInFlightAgentRuns,
     forcePauseAtMs,
+    beforeForcePause: detachRunningTurns,
     onWaitStart: (count) => {
       logEvent('info', 'agent.run.shutdown_drain_waiting', {
         in_flight_run_count: count,

@@ -111,7 +111,7 @@ export function createCliAuthRoutes(quota: Quota = redisQuota) {
     await deviceGuessQuota(c.get('userId'), quota)
     const { userCode, ...decision } = c.req.valid('json')
 
-    await decideDeviceLogin(userCode, c.get('user'), decision)
+    await decideDeviceLogin(userCode, c.get('user'), decision, c.get('signedInAt'))
 
     return c.json({ ok: true })
   })
@@ -146,6 +146,7 @@ export function createCliAuthRoutes(quota: Quota = redisQuota) {
       name: input.name,
       ...(input.avatarUrl ? { avatarUrl: input.avatarUrl } : {}),
       createdIp: clientIp(c),
+      signedInAt: c.get('signedInAt'),
     })
 
     return c.json({ token, cliToken: principal }, 201)
