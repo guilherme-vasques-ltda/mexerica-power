@@ -200,6 +200,7 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
+
   type Probe = Parameters<typeof readDisplayMessage>[2] | undefined
 
   const snapshot = longReads(async (_: { target: WindowAddress }, __, probe: Probe, whole) => {
