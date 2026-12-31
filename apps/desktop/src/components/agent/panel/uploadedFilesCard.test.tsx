@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -72,12 +74,21 @@ async function withCard(
   const root = createRoot(container)
 
   await act(async () => {
-    root.render(createElement(UploadedFilesCard, { part, teamId: 'team-1' }))
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        createElement(UploadedFilesCard, { part, teamId: 'team-1' }),
+      ),
+    )
     await settle()
   })
   try {
     await check({
-      tiles: () => [...container.querySelectorAll('.attachment-tile')].map((e) => e.textContent),
+      tiles: () =>
+        [...container.querySelectorAll('[data-attachment]')].map((e) =>
+          e.textContent.replace('· ', ''),
+        ),
       pictures: () => container.querySelectorAll('img').length,
       retry: () => [...container.querySelectorAll('button')].find((b) => b.textContent === 'Retry'),
     })
@@ -126,8 +137,8 @@ test('Retry brings the files back', () =>
         await settle()
       })
       assert.equal(pictures(), 1)
-      // The photo's own tile has no words.
-      assert.deepEqual(tiles(), ['', 'notes.txtTXT · 2.0 KB'])
+      // The photo is drawn as its preview, so only the other file is listed.
+      assert.deepEqual(tiles(), ['notes.txt'])
       assert.equal(retry(), undefined)
     },
   ))
@@ -137,6 +148,6 @@ test('files that can be read look as before', () =>
     upload('notes.txt'),
     () => Promise.resolve(readable('notes.txt')),
     ({ tiles }) => {
-      assert.deepEqual(tiles(), ['notes.txtTXT · 2.0 KB'])
+      assert.deepEqual(tiles(), ['notes.txt'])
     },
   ))

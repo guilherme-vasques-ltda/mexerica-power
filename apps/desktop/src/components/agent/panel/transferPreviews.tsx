@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueries } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'

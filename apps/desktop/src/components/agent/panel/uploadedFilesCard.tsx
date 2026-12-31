@@ -161,6 +161,7 @@ function UploadedFilesList({
           return (
             <span
               key={`${f.fileName}:${String(i)}`}
+              data-attachment=""
               className={clsx(
                 'flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border bg-surface px-3 text-[13px]',
                 failed ? 'border-error/30 text-error' : 'border-line-control text-main',
