@@ -43,8 +43,6 @@ export type WikiPage = {
   depends: string[]
   related: string[]
   sources: WikiSource[]
-  /** Notes, deliverables and Works its title may also tell of: the request that gave it had them. */
-  named?: WikiSource[]
   changedAt: Date
 }
 
@@ -115,8 +113,6 @@ export type WikiDoc = WikiBook & {
   /** The project's name and instructions the book was last checked against. */
   brief?: string
   toWrite?: string[]
-  /** Pages whose title came from something that is gone. */
-  toName?: string[]
   waiting?: WikiWaiting[]
   pending?: WikiPending
   runs?: { day: string; count: number }
@@ -142,6 +138,12 @@ export type WikiVersionDoc = WikiBook & {
   at: Date
 }
 
+/** A page still waiting for its title; what a request does not carry never names a page. */
+export const UNTITLED = '…'
+
+/** Notes, deliverables and Works, which can be forgotten or closed one by one. */
+export const isItem = (source: WikiSource) => source.kind !== 'repo' && source.kind !== 'project'
+
 /** The version that first wrote the book. */
 export const CREATION = 'creation'
 
@@ -153,7 +155,7 @@ export const sourceKey = (source: WikiSource): string => {
 }
 
 export const sourcesOf = (book: WikiBook): WikiSource[] => [
-  ...book.pages.flatMap((page) => [...page.sources, ...(page.named ?? [])]),
+  ...book.pages.flatMap((page) => page.sources),
   ...book.blocks.flatMap((block) => [...block.sources, ...(block.outdated?.sources ?? [])]),
 ]
 
@@ -176,17 +178,6 @@ export function mergeSources(sources: readonly WikiSource[], paths: number): Wik
   }
 
   return [...merged.values()]
-}
-
-/** What the title of a page from `own` may also tell of, when its request carried `all`. */
-export function namedBy(all: readonly WikiSource[], own: readonly WikiSource[]) {
-  const known = new Set(own.map(sourceKey))
-  const named = all.filter(
-    (source) =>
-      source.kind !== 'repo' && source.kind !== 'project' && !known.has(sourceKey(source)),
-  )
-
-  return named.length ? { named: mergeSources(named, 0) } : {}
 }
 
 /** Whether a reader finds the same words by the same writer; a pending suggestion does not count. */

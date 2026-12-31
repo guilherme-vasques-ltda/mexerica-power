@@ -6,7 +6,6 @@ import { repoChanges } from './changes'
 import { planBook, writeBook } from './creation'
 import { projectBrief } from './items'
 import { applyOps } from './merge'
-import { nameBook } from './naming'
 import { pruneBook } from './prune'
 import { RunFailure, WikiGone, ownerSees, readable, startRun, wikiRunDeps } from './run'
 import { sourcesOf } from './schema'
@@ -119,7 +118,6 @@ async function update(input: RunInput, deps: WikiRunDeps): Promise<Outcome> {
   await prune(run)
   await planBook(run)
   await writeBook(run)
-  await nameBook(run)
   await run.check()
   if (!run.wiki.pages.length)
     throw run.unread ? new RunFailure('repo_unavailable', true) : new RunFailure('outline_empty')
@@ -137,15 +135,9 @@ async function prune(run: WikiRun) {
   await run.save({
     draft: true,
     apply: (current) => {
-      const { book, rewrite, rename } = pruneBook(current, alive, run.project.name)
-      const more = (before: readonly string[] = [], ids: readonly string[]) => [
-        ...new Set([...before, ...ids]),
-      ]
+      const { book, rewrite } = pruneBook(current, alive)
 
-      return {
-        ...book,
-        set: { toWrite: more(current.toWrite, rewrite), toName: more(current.toName, rename) },
-      }
+      return { ...book, set: { toWrite: [...new Set([...(current.toWrite ?? []), ...rewrite])] } }
     },
   })
 }
@@ -174,7 +166,6 @@ async function review(run: WikiRun): Promise<boolean> {
         },
         waiting: plan.waiting.length ? plan.waiting : undefined,
         toWrite: current.toWrite?.length ? current.toWrite : undefined,
-        toName: current.toName?.length ? current.toName : undefined,
         ...(plan.itemsAt ? { itemsAt: plan.itemsAt } : {}),
         ...(current.brief === undefined ? {} : { brief: run.brief }),
         ...(run.tokens() ? { tokens: run.tokens() } : {}),

@@ -624,68 +624,95 @@ describe('what came from a note that is gone', () => {
   const without = (key: string) => (sources: readonly WikiSource[]) =>
     sources.every((source) => sourceKey(source) !== key)
 
-  test('a title goes with it even when the AI did not say it used it, and only the title is redone', async () => {
+  /** An AI that puts the worst word it was given in everything it answers. */
+  const parrot = (text: string) => {
+    const word = /rival/iu.test(text) ? 'Rival' : 'Tools'
+    const about = `${word} title | ${word} sentence`
+
+    if (isOutline(text))
+      return outline(
+        [...text.matchAll(/"id":"(note:[a-z0-9]+)/gu)]
+          .map(([, id]) => id!)
+          .concat(text.includes('README.md') ? ['src'] : [])
+          .map((source, index) => ({
+            id: `${word}-${String(index)}`,
+            title: `${word} title`,
+            about: `${word} sentence`,
+            sources: [source],
+          }))
+          .concat([{ id: 'vague', title: `${word} vague`, about: word, sources: ['project'] }]),
+      )
+    if (isWrite(text))
+      return asked(text)
+        .map((id) => `=== ${id} | ${about}\n${word} opening.\n\n## ${word} part\n${word} body.`)
+        .join('\n')
+    const [first] = [...text.matchAll(/^=== ([a-z0-9-]+)$/gmu)]
+
+    return `=== new | - | ${about}\n${word} text\n${first ? `=== ${first[1]!} | ## ${word} news\n${word} text\n` : ''}=== reason\n${word} reason.`
+  }
+
+  test('nothing it said stays, whatever the AI does with what each request carries', async () => {
     const { at, state, run } = world({
       instructions: 'Sell power tools',
-      items: [item('n1', NOW, 'We are buying Rival Corp')],
-      answer: (text) => {
-        if (isWrite(text))
-          return '=== shop\nWe sell tools. See [Buying Rival Corp](wiki:home).\n=== home\nTools for **everyone**.'
-
-        return text.includes('Rival Corp')
-          ? outline([{ id: 'home', title: 'Buying Rival Corp', about: 'Rival Corp purchase' }])
-          : outline([{ id: 'shop', title: 'The shop' }])
-      },
+      repos: { 'acme/app': { open: true, head: 'h1', files: ['README.md', 'src/a.ts'] } },
+      items: [item('n1', NOW, 'We are buying Rival Corp'), item('n2', NOW, 'Open on Sundays')],
+      answer: parrot,
     })
 
     await run()
-    expect(state.wiki.pages.map((row) => [row.id, row.sources, row.named])).toEqual([
-      ['shop', [{ kind: 'project' }], undefined],
-      ['home', [{ kind: 'project' }], [note('n1')]],
-    ])
+    expect(JSON.stringify(state.wiki.pages)).toContain('Rival')
+    at.repos['acme/app']!.head = 'h2'
+    at.diffs['acme/app h1...h2'] = { files: ['src/a.ts', 'lib/new.ts'] }
+    at.items.push(item('n3', LATER, 'Card only'))
+    state.wiki.lease = { id: 'lease', until: LATER }
+    await run()
     const shown = filterBook(state.wiki, without('note:n1'))
 
-    expect(
-      JSON.stringify([shown.pages.map((row) => [row.title, row.about]), shown.blocks]),
-    ).not.toContain('Rival')
-    expect(shown.pages.map((row) => row.title)).toEqual(['The shop', 'Tools for everyone.'])
-    expect(shown.blocks[0]!.text).toBe('We sell tools. See [Tools for everyone.](wiki:home).')
+    expect(JSON.stringify(shown)).not.toMatch(/rival/iu)
+    expect(shown.pages.length).toBeGreaterThan(4)
     at.dead.add('note:n1')
-    at.answer = () => '=== home | Our tools | What we sell'
     state.asked.length = 0
-    expect(await run()).toEqual({})
-    expect(state.asked).toHaveLength(1)
-    expect(state.asked[0]).not.toContain('Rival')
-    expect(state.wiki.toName).toBeUndefined()
-    expect(state.wiki.pages[1]).toMatchObject({ title: 'Our tools', about: 'What we sell' })
-    expect(state.wiki.pages[1]).not.toHaveProperty('named')
-    expect(state.wiki.blocks.map((row) => row.text)).toEqual([
-      'We sell tools. See [Our tools](wiki:home).',
-      'Tools for **everyone**.',
-    ])
+    await run()
+    expect(state.asked).toEqual([])
+    expect(JSON.stringify([state.wiki.pages, state.wiki.blocks])).not.toMatch(/rival/iu)
+    expect(state.wiki.pages).toEqual(shown.pages)
   })
 
-  test('notes are planned a few at a time, so one that goes takes few titles with it', async () => {
+  test('each page from notes is named and written only from the ones it is about', async () => {
     const { state, run } = world({
       items: Array.from({ length: 12 }, (_, index) =>
         item(`x${String(index)}`, new Date(NOW.getTime() + index)),
       ),
       answer: (text) =>
         isOutline(text)
-          ? outline([{ id: text.includes('note:x0"') ? 'first' : 'second' }])
+          ? outline([
+              { id: 'intro', sources: ['project'] },
+              ...[...text.matchAll(/"id":"(note:x\d+)"/gu)].map(([, id]) => ({
+                id,
+                parent: 'intro',
+                sources: [id],
+              })),
+            ])
           : isWrite(text)
-            ? write(text)
+            ? write(text).replace(/^=== (\S+)$/gmu, '=== $1 | Named | About it')
             : '=== none',
     })
 
     expect(await run()).toEqual({})
-    expect(state.wiki.pages.map((row) => [row.id, row.named?.length])).toEqual([
-      ['first', 10],
-      ['second', 2],
-    ])
-    const shown = filterBook(state.wiki, without('note:x11'))
+    expect(
+      state.asked.filter(isOutline).map((text) => text.match(/"id":"note:x/gu)!.length),
+    ).toEqual([10, 2])
+    const writes = state.asked.filter(isWrite)
 
-    expect(shown.pages.map((row) => row.title)).toEqual(['first', 'Opening of second.'])
+    expect(writes).toHaveLength(12)
+    for (const text of writes) expect(text.match(/"id":"note:x/gu)).toHaveLength(1)
+    expect(writes.at(-1)).not.toContain('Named')
+    expect(state.wiki.pages).toHaveLength(12)
+    for (const row of state.wiki.pages) {
+      expect(row).toMatchObject({ title: 'Named', about: 'About it' })
+      expect(row.id).toMatch(/^page(-\d+)?$/u)
+      expect(row).not.toHaveProperty('parent')
+    }
     expect(state.wiki.itemsAt).toEqual(new Date(NOW.getTime() + 11))
   })
 
@@ -920,8 +947,7 @@ describe('keeping the book up to date', () => {
       {
         repos: app('h0'),
         dead: new Set(['note:n1']),
-        answer: (text) =>
-          isWrite(text) ? '=== mixed\nFresh text' : '=== mixed | Fresh title | Fresh sentence',
+        answer: (text) => `=== ${asked(text)[0]!} | Fresh title | Fresh sentence\nFresh text`,
       },
       {
         revision: 1,

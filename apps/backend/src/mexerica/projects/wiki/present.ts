@@ -12,7 +12,7 @@ import type { ProjectActor } from '../service'
 import type { WikiBlock, WikiDoc, WikiOutdated, WikiPage } from './schema'
 import type { WikiVersionHead } from './store'
 
-const pageView = ({ changedAt, named: _named, ...page }: WikiPage) => ({
+const pageView = ({ changedAt, ...page }: WikiPage) => ({
   ...page,
   changedAt: changedAt.toISOString(),
 })

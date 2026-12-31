@@ -5,11 +5,12 @@ import { outlinePrompt, writePrompt } from './ai-prompt'
 import { bookIndex, groupPages } from './book-visibility'
 import { readOutline } from './outline'
 import { RunFailure } from './run'
-import { WIKI_LIMITS, mergeSources, newId, sourceKey } from './schema'
+import { UNTITLED, WIKI_LIMITS, isItem, mergeSources, newId, sourceKey } from './schema'
 import { repoOverview, sourceFiles } from './source-data'
+import { firstWords } from './text'
 
 import type { ProjectRepo } from '../schema'
-import type { BlockDraft } from './ai-parse'
+import type { PageDraft } from './ai-parse'
 import type { WikiItem } from './items'
 import type { WikiRun } from './run'
 import type { WikiBlock, WikiBook, WikiSource } from './schema'
@@ -39,8 +40,8 @@ async function snapshotsOf(run: WikiRun, repos: readonly ProjectRepo[]) {
 /**
  * Plans pages for what the book does not cover yet. Open repositories and the project's own words
  * go together; each closed repository goes alone, so no other page is named after what it holds.
- * Notes, deliverables and Works go a few at a time: when one is gone, only the titles planned with
- * it are given again.
+ * Notes, deliverables and Works go a few at a time, and only place their pages: each is named and
+ * written on its own, from what it cites, so forgetting one of them touches no other page.
  */
 export async function planBook(run: WikiRun) {
   const fresh = run.repos.filter((repo) => !run.wiki.heads[repo.fullName])
@@ -62,10 +63,7 @@ async function planPages(
 ) {
   const { signature = '', repos = [], items = [], brief = false } = about
   const snapshots = await snapshotsOf(run, repos)
-  const room = Math.min(
-    items.length ? WIKI_LIMITS.looseItems : OUTLINE,
-    WIKI_LIMITS.pages - run.wiki.pages.length,
-  )
+  const room = WIKI_LIMITS.pages - run.wiki.pages.length
 
   if (!snapshots.length && !brief) return
   const known = (await run.view(signature)).pages
@@ -75,16 +73,20 @@ async function planPages(
     )),
     ...(brief ? [`## project\n${[run.brief, ...items.map((item) => item.text)].join('\n')}`] : []),
   ].join('\n\n')
-  const pages =
+  const planned =
     room > 0
       ? await readOutline(
           await run.ask(
             outlinePrompt({
-              room,
+              room: Math.min(items.length ? WIKI_LIMITS.looseItems : OUTLINE, room),
               code: snapshots.length > 0,
               project: brief,
+              items: items.length > 0,
               repos: snapshots.map((row) => row.repo),
-              index: bookIndex(known),
+              index: bookIndex(
+                known,
+                items.map((item) => item.source),
+              ),
               data,
             }),
           ),
@@ -100,7 +102,14 @@ async function planPages(
         )
       : []
 
-  if (!pages) throw new RunFailure('ai_failed', true)
+  if (!planned) throw new RunFailure('ai_failed', true)
+  // Without an item of its own a page has nothing to say here; what was inside it moves up.
+  const empty = items.length ? planned.filter((page) => !page.sources.some(isItem)) : []
+  const { pages } = withoutPages(
+    { pages: planned, blocks: [] },
+    new Set(empty.map((page) => page.id)),
+  )
+
   await run.save({
     draft: true,
     apply: (current) => ({
@@ -146,7 +155,7 @@ export async function sourceText(run: WikiRun, sources: readonly WikiSource[]): 
     .join('\n\n')
 }
 
-/** Writes every page still without text, three at a time. */
+/** Writes every page still without text: three at a time, or alone when it comes from an item. */
 export async function writeBook(run: WikiRun) {
   const again = new Set<string>()
 
@@ -154,10 +163,11 @@ export async function writeBook(run: WikiRun) {
     const waiting = new Set(run.wiki.toWrite)
     const todo = (await run.view()).pages.filter((page) => waiting.has(page.id))
     const first = todo.filter((page) => !again.has(page.id))
+    const plain = first.filter((page) => !page.sources.some(isItem))
     // A page the AI skipped is asked for once more on its own, and then leaves the book.
-    const [group] = first.length
-      ? groupPages(first, run.closed, WIKI_LIMITS.createGroup)
-      : groupPages(todo, run.closed, 1)
+    const [group] = plain.length
+      ? groupPages(plain, run.closed, WIKI_LIMITS.createGroup)
+      : groupPages(first.length ? first : todo, run.closed, 1)
 
     if (!group) return
     const sources = group.pages.flatMap((page) => page.sources)
@@ -169,14 +179,14 @@ export async function writeBook(run: WikiRun) {
       ? await parsePageWrites(
           await run.ask(
             writePrompt({
-              index: bookIndex((await run.view(group.signature)).pages),
+              index: bookIndex((await run.view(group.signature)).pages, sources),
               pages: group.pages,
               data,
             }),
           ),
           new Set(group.pages.map((page) => page.id)),
         )
-      : new Map<string, BlockDraft[]>()
+      : new Map<string, PageDraft>()
 
     if (!drafts) throw new RunFailure('ai_failed', true)
     const skipped = group.pages.map((page) => page.id).filter((id) => !drafts.has(id))
@@ -198,13 +208,13 @@ export async function writeBook(run: WikiRun) {
 /** Puts written pages in the book. A person's block stays as it is, where its heading was. */
 function writePages(
   book: WikiBook,
-  drafts: ReadonlyMap<string, BlockDraft[]>,
+  drafts: ReadonlyMap<string, PageDraft>,
   sources: readonly WikiSource[],
 ): WikiBook {
   const taken = new Set([...book.pages, ...book.blocks].map((row) => row.id))
   const written = [...drafts].flatMap(([page, draft]) => {
     const old = book.blocks.filter((block) => block.page === page)
-    const placed = draft.map((part): WikiBlock => {
+    const placed = draft.blocks.map((part): WikiBlock => {
       const same = old.find((block) => block.heading === part.heading)
 
       if (same && same.by !== 'ai') return same
@@ -222,7 +232,14 @@ function writePages(
   })
 
   return {
-    pages: book.pages,
+    pages: book.pages.map((page) => {
+      const draft = drafts.get(page.id)
+
+      if (!draft || page.title !== UNTITLED) return page
+      const title = draft.title ?? firstWords(draft.blocks[0]?.text ?? '', WIKI_LIMITS.pageTitle)
+
+      return { ...page, title, about: draft.about ?? title }
+    }),
     blocks: [...book.blocks.filter((block) => !drafts.has(block.page)), ...written].slice(
       0,
       WIKI_LIMITS.blocks,

@@ -10,10 +10,10 @@ import { deliverables } from '../deliverables/store'
 import { noteTarget } from '../notes'
 
 import { repoAccess } from './github'
-import { WIKI_LIMITS, sourceKey, sourcesOf } from './schema'
+import { sourceKey, sourcesOf } from './schema'
 
 import type { ProjectDoc } from '../schema'
-import type { WikiBlock, WikiBook, WikiPage, WikiSource } from './schema'
+import type { WikiBook, WikiPage, WikiSource } from './schema'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 const TARGET = /\]\([ <]*wiki:([a-z0-9-]+)/giu
@@ -32,29 +32,21 @@ function labelStart(text: string, end: number, from: number): number {
   return -1
 }
 
-/**
- * Links to a page outside `shown` lose label and id, and a line naming a hidden one goes whole. A
- * link to a `renamed` page takes its new name, since the old label is usually the old title.
- */
+/** Links to a page outside `shown` lose label and id; a line naming a hidden one goes whole. */
 export function sanitizeWikiLinks(
   text: string,
   shown: ReadonlySet<string>,
   hidden: ReadonlySet<string> = new Set(),
-  renamed: ReadonlyMap<string, string> = new Map(),
 ): string {
   let safe = ''
   let from = 0
 
   for (const link of text.matchAll(TARGET)) {
-    const id = link[1] ?? ''
-    const name = renamed.get(id)
-
-    if (shown.has(id) && name === undefined) continue
-    const start = labelStart(text, link.index, from)
+    const start = shown.has(link[1] ?? '') ? -1 : labelStart(text, link.index, from)
     const end = text.indexOf(')', link.index + link[0].length)
 
     if (start < 0 || end < 0) continue
-    safe += text.slice(from, start) + (name === undefined ? '…' : `[${name}](wiki:${id})`)
+    safe += `${text.slice(from, start)}…`
     from = end + 1
   }
   safe += text.slice(from)
@@ -66,22 +58,6 @@ export function sanitizeWikiLinks(
       [...line.matchAll(ANY_LINK)].some(([, id]) => hidden.has(id ?? '')) ? '…' : line,
     )
     .join('\n')
-}
-
-/** What to call a page when its title may tell more than it should: its own first words. */
-export function plainName(page: string, blocks: readonly WikiBlock[]): string {
-  const text = blocks.find((block) => block.page === page)?.text ?? ''
-  const words = sanitizeWikiLinks(text, new Set())
-    .split('\n')
-    .find((line) => /^\p{L}/u.test(line))
-    ?.replaceAll(/[[\]*_`]/gu, '')
-    .trim()
-
-  if (!words) return '…'
-
-  return words.length > WIKI_LIMITS.pageTitle
-    ? `${words.slice(0, WIKI_LIMITS.pageTitle - 1).trimEnd()}…`
-    : words
 }
 
 /** The closest ancestor of a page that is in `shown`. */
@@ -104,48 +80,41 @@ export function shownParent(
 }
 
 /** The book with only the pages and blocks `sees` lets through. */
-export function filterBook(
-  book: WikiBook,
-  sees: (sources: readonly WikiSource[]) => boolean,
-): WikiBook {
-  const seen = book.pages.filter((page) => sees(page.sources))
-  const shown = new Set(seen.map((page) => page.id))
+export function filterBook(book: WikiBook, sees: (sources: readonly WikiSource[]) => boolean) {
+  const shown = new Set(book.pages.filter((page) => sees(page.sources)).map((page) => page.id))
   const hidden = new Set(book.pages.map((page) => page.id).filter((id) => !shown.has(id)))
-  const visible = book.blocks.filter((block) => shown.has(block.page) && sees(block.sources))
-  const renamed = new Map(
-    seen
-      .filter((page) => page.named && !sees(page.named))
-      .map((page) => [page.id, plainName(page.id, visible)]),
-  )
-  const clean = (text: string) => sanitizeWikiLinks(text, shown, hidden, renamed)
-  const refs = (ids: readonly string[]) => ids.filter((id) => shown.has(id))
-  const pages = seen.map((row) => {
-    const { parent: _parent, ...page } = row
-    const parent = shownParent(book.pages, row, shown)
-    const name = renamed.get(page.id)
+  const clean = (text: string) => sanitizeWikiLinks(text, shown, hidden)
+  const pages = book.pages
+    .filter((page) => shown.has(page.id))
+    .map((page) => {
+      const { parent: _parent, ...rest } = page
+      const parent = shownParent(book.pages, page, shown)
+      const refs = (ids: readonly string[]) => ids.filter((id) => shown.has(id))
 
-    return {
-      ...page,
-      ...(parent ? { parent } : {}),
-      title: name ?? clean(page.title),
-      about: name ?? clean(page.about),
-      depends: refs(page.depends),
-      related: refs(page.related),
-    }
-  })
-  const blocks = visible.map(({ outdated, ...block }) => ({
-    ...block,
-    ...(block.heading ? { heading: clean(block.heading) } : {}),
-    text: clean(block.text),
-    ...(outdated && sees(outdated.sources)
-      ? {
-          outdated: {
-            ...outdated,
-            ...(outdated.suggestion ? { suggestion: clean(outdated.suggestion) } : {}),
-          },
-        }
-      : {}),
-  }))
+      return {
+        ...rest,
+        ...(parent ? { parent } : {}),
+        title: clean(page.title),
+        about: clean(page.about),
+        depends: refs(page.depends),
+        related: refs(page.related),
+      }
+    })
+  const blocks = book.blocks
+    .filter((block) => shown.has(block.page) && sees(block.sources))
+    .map(({ outdated, ...block }) => ({
+      ...block,
+      ...(block.heading ? { heading: clean(block.heading) } : {}),
+      text: clean(block.text),
+      ...(outdated && sees(outdated.sources)
+        ? {
+            outdated: {
+              ...outdated,
+              ...(outdated.suggestion ? { suggestion: clean(outdated.suggestion) } : {}),
+            },
+          }
+        : {}),
+    }))
 
   return { pages, blocks }
 }

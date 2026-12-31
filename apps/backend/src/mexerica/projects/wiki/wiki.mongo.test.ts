@@ -590,6 +590,11 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     expect(left).toMatchObject({ status: 200, body: { revision: 2, block: { text: 'Text two' } } })
     expect(left.body.block).not.toHaveProperty('outdated')
     expect((await patch('two', { expectedRevision: 2, suggestion: 'accept' })).status).toBe(400)
+    await projectWikis().updateOne(
+      { _id: project._id, 'blocks.id': 'two' },
+      { $set: { 'blocks.$.outdated': { ...outdated, sources: [closed] } } },
+    )
+    expect((await patch('two', { expectedRevision: 2, suggestion: 'accept' })).status).toBe(400)
     expect((await patch('two', { expectedRevision: 1, text: 'Late' })).status).toBe(409)
     expect(await patch('two', { expectedRevision: 2, text: 'Mine' })).toMatchObject({
       body: { revision: 3, block: { text: 'Mine', by: ana } },
