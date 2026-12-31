@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { canPrincipalsUseAllowList, canUseBinding, isPrivateAccess } from '@/lib/byos/access'
 import { AppError } from '@/lib/errors'
 
@@ -10,6 +11,7 @@ type PrincipalVariables = {
   teamRole?: string
   agent?: AgentRef
   conversationAgent?: AgentRef
+  conversationMayUseShared?: boolean
 }
 
 /**
@@ -29,7 +31,9 @@ export function bindingAccessPrincipals(c: Context): string[] {
 /**
  * Whether this request may use a binding. A member acting in the app follows
  * `canUseBinding`; a conversation token never gets the admin exception, so
- * every principal it acts for must be on the list.
+ * every principal it acts for must be on the list. A shared binding also needs
+ * each of them to be an Admin or Editor, as cloud credentials do;
+ * `requireTeamMember` reads their roles, and without that answer it is refused.
  */
 export function canRequestUseBinding(c: Context, access: BindingAccess | undefined): boolean {
   const vars = c.var as unknown as PrincipalVariables
@@ -40,7 +44,12 @@ export function canRequestUseBinding(c: Context, access: BindingAccess | undefin
     return canUseBinding(access, vars.userId, vars.teamRole)
   }
 
-  return canPrincipalsUseAllowList(access?.memberAllowList, bindingAccessPrincipals(c))
+  const principals = bindingAccessPrincipals(c)
+
+  if (principals.length > 1 && !isPrivateAccess(access) && !vars.conversationMayUseShared)
+    return false
+
+  return canPrincipalsUseAllowList(access?.memberAllowList, principals)
 }
 
 /** Refuses the request unless `canRequestUseBinding` allows it. */

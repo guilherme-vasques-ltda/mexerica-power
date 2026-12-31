@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { canMintCredentials } from '@/lib/byos/credential-role'
 import { AppError } from '@/lib/errors'
 import { authenticateToken, getTeamMembership } from '@/lib/identity'
 import { consentVersionHeader, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
@@ -15,6 +16,7 @@ import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
 import { legalConsentSupported, readLegalConsent } from '@/mexerica/legal-consent/store'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { bindingAccessPrincipals } from '@/middleware/auth/binding-access'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
@@ -153,6 +155,10 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
     c.set('teamId', teamIdParam)
     c.set('teamRole', membership.role)
     c.set('team', membership.team)
+    const others = bindingAccessPrincipals(c).filter((id) => id !== userId)
+
+    if (others.length > 0)
+      c.set('conversationMayUseShared', await canMintCredentials(teamIdParam, others))
     await next()
   }
 }
