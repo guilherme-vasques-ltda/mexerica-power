@@ -55,6 +55,7 @@ function Face({ row }: { row: FeedRow }) {
   if (row.requester?.avatarUrl)
     return (
       <img
+        data-public-media=""
         src={row.requester.avatarUrl}
         alt=""
         title={row.requester.name}

@@ -1485,6 +1485,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "In **Broadcast mode**, images and previews in chats, the viewer, deliverables and files now start covered. Choose **Show image** to see one.",
+        "pt-BR": "No **Modo apresentação**, imagens e prévias da conversa, do visualizador, das entregas e dos arquivos agora começam cobertas. Use **Mostrar imagem** para ver uma.",
+        "pt-PT": "No **Modo apresentação**, as imagens e pré-visualizações da conversa, do visualizador, das entregas e dos ficheiros começam agora tapadas. Use **Mostrar imagem** para ver uma.",
+        "es": "En el **Modo transmisión**, las imágenes y vistas previas del chat, el visor, las entregas y los archivos ahora empiezan cubiertas. Usa **Mostrar imagen** para ver una.",
+        "es-AR": "En el **Modo transmisión**, las imágenes y vistas previas del chat, el visor, las entregas y los archivos ahora empiezan cubiertas. Usá **Mostrar imagen** para ver una.",
+        "fr": "En **Mode diffusion**, les images et aperçus des conversations, de la visionneuse, des livrables et des fichiers sont désormais masqués au départ. Choisissez **Afficher l’image** pour en voir une.",
+        "it": "In **Modalità di trasmissione**, immagini e anteprime di chat, visualizzatore, consegne e file ora partono coperte. Scegli **Mostra immagine** per vederne una.",
+        "de": "Im **Broadcast-Modus** sind Bilder und Vorschauen in Chats, Betrachter, Ergebnissen und Dateien jetzt zunächst verdeckt. Mit **Bild anzeigen** siehst du eines.",
+        "pl": "W **Tryb nadawania** obrazy i podglądy na czacie, w przeglądarce, w dostarczonych wynikach i plikach są teraz domyślnie zakryte. Wybierz **Pokaż obraz**, aby zobaczyć jeden.",
+        "ru": "В **Режим трансляции** изображения и предпросмотры в чатах, просмотрщике, результатах и файлах теперь изначально скрыты. Нажмите **Показать изображение**, чтобы увидеть одно из них.",
+        "uk": "У **Режим трансляції** зображення та попередні перегляди в чатах, переглядачі, результатах і файлах тепер спочатку приховані. Натисніть **Показати зображення**, щоб побачити одне з них.",
+        "id": "Dalam **Mode siaran**, gambar dan pratinjau di obrolan, penampil, hasil kerja, dan berkas kini awalnya ditutup. Pilih **Tampilkan gambar** untuk melihat satu.",
+        "ja": "**ブロードキャストモード**では、チャット、ビューア、成果物、ファイルの画像とプレビューが最初は隠れるようになりました。見るには**画像を表示**を選びます。",
+        "ko": "**브로드캐스트 모드**에서는 대화, 뷰어, 결과물, 파일의 이미지와 미리보기가 이제 가려진 상태로 시작합니다. 하나를 보려면 **이미지 표시**를 선택하세요.",
+        "zh-CN": "在**演示模式**下，聊天、查看器、交付内容和文件中的图片与预览现在默认遮住。选择**显示图片**即可查看。",
+        "zh-TW": "在**簡報模式**下，聊天、檢視器、交付內容和檔案中的圖片與預覽現在預設遮住。選擇**顯示圖片**即可查看。",
+        "th": "ใน**โหมดนำเสนอ** รูปภาพและตัวอย่างในแชต โปรแกรมดู ผลงานที่ส่งมอบ และไฟล์ จะถูกปิดไว้ตั้งแต่แรก เลือก**แสดงรูปภาพ**เพื่อดูทีละรูป",
+        "hi": "**प्रसारण मोड** में चैट, व्यूअर, डिलीवर किए गए काम और फ़ाइलों की इमेज और प्रीव्यू अब पहले ढके रहते हैं। किसी एक को देखने के लिए **इमेज दिखाएँ** चुनें।",
+        "bn": "**ব্রডকাস্ট মোড** চ্যাট, ভিউয়ার, সরবরাহ করা কাজ ও ফাইলের ছবি এবং প্রিভিউ এখন শুরুতে ঢাকা থাকে। কোনো একটি দেখতে **ছবি দেখান** বেছে নিন।",
+        "ur": "**براڈکاسٹ موڈ** میں چیٹ، ویوَر، فراہم کردہ کام اور فائلوں کی تصاویر اور پیش منظر اب شروع میں ڈھکے رہتے ہیں۔ کوئی ایک دیکھنے کے لیے **تصویر دکھائیں** چنیں۔",
+        "gn": "**Modo de difusión rehegua**-pe, ta’ãnga ha jehecha mboyve ñemongetápe, visor-pe, tembiapo oñeme’ẽva ha marandurendápe oñeñomi ñepyrũ ko’ág̃a. Eiporavo **Ehechauka ta’ãnga** ehecha hag̃ua peteĩ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
         "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
         "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",

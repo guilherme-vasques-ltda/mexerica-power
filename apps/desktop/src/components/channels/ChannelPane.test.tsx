@@ -1184,3 +1184,32 @@ test('adds only reviewed topic results to the main draft and cancels a pending r
     showComposerStatus = false
   }
 })
+
+test('the whole chat column is a private area while broadcast mode is on', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(ChannelPane, {
+          teamId: 'column-team',
+          channelId: 'column-chat',
+          user: { id: 'me', name: 'Me' } as UserInfo,
+          dockOpen: false,
+          onOpenSession: () => {},
+        }),
+      ),
+    ),
+  )
+  try {
+    assert.ok(container.querySelector('[data-chat-pane][data-private-area]'))
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+})
