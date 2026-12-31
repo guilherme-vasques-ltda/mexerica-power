@@ -49,6 +49,8 @@ export async function capySaveFixture(testUri: string | undefined) {
     removed: false,
     /** The report is on the page before the latest one. */
     paged: false,
+    /** Runs before the conversation is answered; a test steps in between two reads. */
+    onMessages: async () => {},
     url: DOWNLOAD_URL,
     /** What the download host answers; replaced by a test. */
     host: (): Response | Promise<Response> => new Response(TEXT),
@@ -119,6 +121,7 @@ export async function capySaveFixture(testUri: string | undefined) {
       return Response.json({ url: state.url, expiresAt: '2030-01-01T00:00:00Z' })
     }
     if (url.pathname.endsWith('/messages')) {
+      await state.onMessages()
       const latest = state.paged && url.searchParams.get('before') !== 'cursor_page_two'
 
       return Response.json({
@@ -250,6 +253,7 @@ export async function capySaveFixture(testUri: string | undefined) {
       version: 'v1',
       removed: false,
       paged: false,
+      onMessages: async () => {},
       url: DOWNLOAD_URL,
       host: () => new Response(TEXT),
       downloads: [],

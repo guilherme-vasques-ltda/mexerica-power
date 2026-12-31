@@ -766,4 +766,25 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
     expect(await person.files()).toEqual([])
     await nothingKept(person)
   })
+
+  test('a save taken over once its bytes are in publishes nothing and keeps no room', async () => {
+    const person = await fx.person()
+    let taken: Awaited<ReturnType<Person['save']>> | undefined
+
+    fx.state.onMessages = async () => {
+      const [written] = await person.files()
+
+      // The read between the last byte and the file showing.
+      if (written?.state !== 'uploading') return
+      fx.state.onMessages = async () => {}
+      await storageFiles().updateOne({ _id: written._id }, { $set: { updatedAt: new Date(0) } })
+      taken = await person.save()
+    }
+    expect(await refusedWith(person.save())).toEqual([502, 'capy_file_incomplete'])
+    expect(taken!.body.existing).toBe(false)
+    expect((await person.files()).map((file) => [file._id, file.state])).toEqual([
+      [taken!.body.file.id, 'ready'],
+    ])
+    expect(await person.usage()).toEqual({ bytes: TEXT.byteLength, reserved: 0 })
+  })
 })
