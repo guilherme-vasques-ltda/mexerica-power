@@ -17,6 +17,8 @@ import { useServerProject } from '../../projects/queries'
 
 import { ApprovedPackage } from './ApprovedPackage'
 import { isDeliverableMissing } from './client'
+import { OpenCorrections } from './CorrectionParts'
+import { useOpenCorrections } from './corrections'
 import { CreateDeliverable } from './CreateDeliverable'
 import { DeliverablesSkeleton } from './DeliverablesSkeleton'
 import { DeliverablesZipBar } from './DeliverablesZipBar'
@@ -52,6 +54,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState<DeliverableOrder>('folder')
+  const [onlyToFix, setOnlyToFix] = useState(false)
+  const toFix = useOpenCorrections(teamId, projectId)
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [busy, setBusy] = useState<'selected' | 'all' | null>(null)
@@ -74,7 +78,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
       )
     : all
   const searching = Boolean(search.trim())
-  const visible = searching ? searchDeliverables(listed, search) : listed
+  const found = searching ? searchDeliverables(listed, search) : listed
+  const visible = onlyToFix ? found.filter((item) => toFix.has(item.id)) : found
   const filterActive = Boolean(kind || status)
   const selectedVisible = visible.filter((item) => selected.has(item.id))
   const zipName = `${project?.name ?? t('Deliverables')}.zip`
@@ -189,6 +194,9 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
               onStatus={setStatus}
               order={order}
               onOrder={setOrder}
+              toFix={listed.filter((item) => toFix.has(item.id)).length}
+              onlyToFix={onlyToFix}
+              onOnlyToFix={setOnlyToFix}
             />
             {list.isSuccess && listed.length > 0 && (
               <ApprovedPackage
@@ -256,6 +264,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
                 setKind('')
                 setStatus('')
                 setSearch('')
+                setOnlyToFix(false)
               }}
             >
               {t('Clear filters')}
@@ -274,7 +283,12 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           selected={selected}
           onSelect={selectMany}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
-          actionFor={(item) => <DeliverableSummaryAction teamId={teamId} item={item} />}
+          actionFor={(item) => (
+            <>
+              <OpenCorrections teamId={teamId} item={item} open={toFix.get(item.id)} />
+              <DeliverableSummaryAction teamId={teamId} item={item} />
+            </>
+          )}
         />
       )}
     </ProjectPageFrame>

@@ -142,3 +142,12 @@ test('the key of a step follows the commit the branch left main at, and deleted 
   assert.notEqual(stepKey(step, 'a', {}), stepKey(step, 'b', {}))
   assert.notEqual(stepKey(step, 'a', { 'x.ts': '1' }), stepKey(step, 'a', { 'x.ts': null }))
 })
+
+test('a backend change hears about a switched-off feature 14 days before its day to decide', () => {
+  const read = () => JSON.stringify({ flags: { A_FLAG: { decideBy: '2027-01-31' } } })
+  const files = ['apps/backend/src/config.ts']
+
+  assert.deepEqual(reminders(files, read, Date.parse('2027-01-16')), [])
+  assert.match(reminders(files, read, Date.parse('2027-01-17'))[0], /A_FLAG \(2027-01-31\)/u)
+  assert.deepEqual(reminders(['docs/releases.md'], read, Date.parse('2027-01-17')), [])
+})

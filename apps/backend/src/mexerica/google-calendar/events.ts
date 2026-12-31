@@ -175,7 +175,7 @@ export async function eventsFor(
 
             return {
               truncated: page.truncated,
-              events: page.items.map((event) => eventView(event, connection, calendar)),
+              events: page.items.map((event) => eventView(event, connection, calendar, actor)),
             }
           }),
         )

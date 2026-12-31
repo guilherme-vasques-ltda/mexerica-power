@@ -751,6 +751,7 @@ final class AuthSession {
         }
         Analytics.shared.track("logout")
         resetIdentity()
+        TransferFiles.clearLoose()
         addingAccount = false
         returnAccountID = nil
         clearLegacyToken()
