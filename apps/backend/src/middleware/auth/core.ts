@@ -16,7 +16,7 @@ import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
 import { legalConsentSupported, readLegalConsent } from '@/mexerica/legal-consent/store'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
-import { bindingAccessPrincipals } from '@/middleware/auth/binding-access'
+import { bindingAccessPrincipals, SHARED_CONNECTION_REASON } from '@/middleware/auth/binding-access'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
@@ -160,6 +160,8 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
     if (others.length > 0)
       c.set('conversationMayUseShared', await canMintCredentials(teamIdParam, others))
     await next()
+    if (c.get('sharedConnectionRefused') && c.error instanceof AppError && c.error.status === 403)
+      c.res = c.json({ error: { code: c.error.code, message: SHARED_CONNECTION_REASON } }, 403)
   }
 }
 

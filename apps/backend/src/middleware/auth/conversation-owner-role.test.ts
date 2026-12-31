@@ -65,7 +65,7 @@ const { requireTeamMember } = await import('./core')
 const { resendScoped } = await import('@/routes/agent-sessions/resend-sentry')
 
 /** Asks for a connector's credentials the way a conversation does. */
-async function ask(sender: string, owner: string, binding: ObjectId) {
+async function answer(sender: string, owner: string, binding: ObjectId) {
   const app = new Hono()
 
   app.onError(errorHandler)
@@ -78,9 +78,12 @@ async function ask(sender: string, owner: string, binding: ObjectId) {
   })
   app.use('/teams/:teamId/*', requireTeamMember() as never)
   app.route('/teams/:teamId/resend-integrations/:integrationId', resendScoped as never)
-  const response = await app.request(
-    `/teams/${TEAM_ID}/resend-integrations/${binding.toHexString()}/credentials`,
-  )
+
+  return app.request(`/teams/${TEAM_ID}/resend-integrations/${binding.toHexString()}/credentials`)
+}
+
+async function ask(sender: string, owner: string, binding: ObjectId) {
+  const response = await answer(sender, owner, binding)
   const body = (await response.json()) as { error?: { code: string } }
 
   return response.status === 200 ? 200 : body.error?.code
@@ -113,6 +116,18 @@ describe('a shared connector in a conversation', () => {
     expect(await ask(SENDER, OWNER, SHARED)).toBe(REFUSED)
     roles.set(OWNER, 'EDITOR')
     expect(await ask(SENDER, OWNER, SHARED)).toBe(200)
+  })
+
+  test('a refusal for the owner’s role says why and what to do', async () => {
+    const said = async (binding: ObjectId) =>
+      ((await (await answer(SENDER, OWNER, binding)).json()) as { error: { message: string } })
+        .error.message
+
+    roles.set(OWNER, 'VIEWER')
+    expect(await said(SHARED)).toContain('its owner is a Viewer or is no longer in the team')
+    expect(await said(SHARED)).toContain('in a conversation of their own')
+    // Another member's own connection is refused for another reason.
+    expect(await said(PERSONAL)).not.toContain('Viewer')
   })
 })
 

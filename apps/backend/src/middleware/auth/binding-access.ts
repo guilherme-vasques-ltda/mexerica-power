@@ -46,11 +46,21 @@ export function canRequestUseBinding(c: Context, access: BindingAccess | undefin
 
   const principals = bindingAccessPrincipals(c)
 
-  if (principals.length > 1 && !isPrivateAccess(access) && !vars.conversationMayUseShared)
+  if (principals.length > 1 && !isPrivateAccess(access) && !vars.conversationMayUseShared) {
+    c.set('sharedConnectionRefused', true)
+
     return false
+  }
 
   return canPrincipalsUseAllowList(access?.memberAllowList, principals)
 }
+
+/** What the Agent reads, so it can tell the person why and what to do. */
+export const SHARED_CONNECTION_REASON =
+  'Connections shared with the team are off in this conversation, because its owner is a Viewer ' +
+  'or is no longer in the team. Tell the person, and what they can do: ask an Editor or ' +
+  'Administrator of the team to continue in a conversation of their own, or ask an Administrator ' +
+  'to give the owner one of those roles.'
 
 /** Refuses the request unless `canRequestUseBinding` allows it. */
 export function requireBindingMemberAccess<E extends Env>(

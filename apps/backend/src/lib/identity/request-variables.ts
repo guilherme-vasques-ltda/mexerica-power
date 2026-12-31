@@ -36,4 +36,6 @@ export type TeamAuthVariables = AuthVariables & {
   team: NuphosTeam
   /** Set for a conversation that acts for someone besides the caller: whether each of them is an Admin or Editor now. */
   conversationMayUseShared?: boolean
+  /** Set when a shared connection was refused for that reason, which the answer then says. */
+  sharedConnectionRefused?: true
 }
