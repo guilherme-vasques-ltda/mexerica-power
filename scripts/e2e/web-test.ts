@@ -1,7 +1,6 @@
 // The web client end to end, on the stack of the suite (real backend, invented accounts, a scripted
 // agent on a computer of its own): sign in, read a conversation, send, watch the answer arrive,
-// approve, reload and sign out, at a computer's width and a phone's.
-//   bun run test:web        (builds the page first; CHROME_PATH picks the browser)
+// approve, reload and sign out, at a computer's width and a phone's. `bun run test:web` builds first.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
@@ -122,10 +121,7 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await page.waitForTimeout(1000)
   await photo('3-approval')
   await approve.click()
-  const sent = page
-    .getByText('A lista com 14 itens foi enviada')
-    .filter({ visible: true })
-    .first()
+  const sent = page.getByText('A lista com 14 itens foi enviada').filter({ visible: true }).first()
 
   await sent.waitFor()
   await page.reload()
