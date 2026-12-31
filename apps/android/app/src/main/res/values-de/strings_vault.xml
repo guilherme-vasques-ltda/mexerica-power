@@ -19,7 +19,6 @@
     <string name="vault_remove">Entfernen</string>
     <string name="vault_remove_title">%1$s aus deinem Tresor entfernen?</string>
     <string name="vault_remove_body">Es erhält keine neuen Einträge mehr.</string>
-    <string name="vault_items">Artikel</string>
     <string name="vault_empty">Dein Tresor ist leer.</string>
     <string name="vault_shared_with">Geteilt mit %1$s</string>
     <string name="vault_add">Eintrag hinzufügen</string>

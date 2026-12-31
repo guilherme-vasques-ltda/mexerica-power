@@ -21,7 +21,9 @@ packages/<id>/
   card.json          Como a tela mostra: autor, categoria, rosto, resumo, exemplos
   skills/<nome>/     As skills, em SKILL.md e arquivos de texto
   files.json         Gerado das skills por pack.ts; não edite
-catalog.ts           Os pacotes oferecidos
+descriptions.json    As descrições das skills, geradas por pack.ts; não edite
+catalog.ts           Os pacotes oferecidos, sem os arquivos das skills
+bundle.ts            O ZIP do pacote, carregado só ao instalar ou salvar
 ```
 
 ## Criar ou mudar um pacote

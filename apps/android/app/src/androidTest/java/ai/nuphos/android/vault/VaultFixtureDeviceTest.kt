@@ -173,18 +173,22 @@ class VaultFixtureDeviceTest {
         open()
         await(str(R.string.vault_set_up))
         click(str(R.string.vault_set_up))
-        await(str(R.string.vault_this_device, Build.MODEL.take(60) + " (Android)"))
         await(str(R.string.vault_empty))
     }
 
     private fun addItem(name: String, value: String) {
-        click(str(R.string.vault_add))
+        click(str(R.string.mexerica_vault_add))
         fill(name, value)
         click(str(R.string.vault_save))
         await(name)
     }
 
-    private fun show(name: String) { click(str(R.string.vault_show)); await(str(R.string.vault_copy)) }
+    private fun openSecurity() {
+        click(str(R.string.mexerica_vault_security))
+        await(str(R.string.vault_this_device, Build.MODEL.take(60) + " (Android)"))
+    }
+
+    private fun show(name: String) { click(name); click(str(R.string.vault_show)); await(str(R.string.vault_copy)) }
 
     @Test fun noLockScreenRefusesSetUp() {
         assumeFalse("needs a device without a screen lock", secure)
@@ -224,7 +228,7 @@ class VaultFixtureDeviceTest {
         addItem("personal", "v")
         assertEquals(setOf("d-tablet", devices.first().id), items.getValue("personal").keys.map { it.first }.toSet())
         computerKey = false
-        click(str(R.string.vault_add))
+        click(str(R.string.mexerica_vault_add))
         fill("blocked", "v")
         click(str(R.string.vault_save))
         await(str(R.string.vault_backend_old))
@@ -273,7 +277,8 @@ class VaultFixtureDeviceTest {
         compose.waitUntil(10_000) { items.getValue("edited").ciphertext != before }
         assertEquals(listOf(devices.single().id), items.getValue("edited").keys.map { it.first })
         await(str(R.string.vault_show))
-        show("edited")
+        click(str(R.string.vault_show))
+        await(str(R.string.vault_copy))
         compose.onNodeWithText("v2").assertExists()
     }
 
@@ -291,7 +296,7 @@ class VaultFixtureDeviceTest {
 
     @Test fun removeDeletesThePhoneAndOffersSetUpAgain() {
         assumeTrue(secure)
-        setUp()
+        setUp(); openSecurity()
         click(str(R.string.vault_remove))
         click(str(R.string.vault_remove), last = true)
         await(str(R.string.vault_set_up))
@@ -303,7 +308,7 @@ class VaultFixtureDeviceTest {
         assumeTrue(secure)
         setUp(); addItem("kept", "v")
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias())
-        click(str(R.string.vault_show))
+        click("kept"); click(str(R.string.vault_show))
         await(str(R.string.vault_key_lost))
         click(str(R.string.vault_remove), last = true)
         await(str(R.string.vault_set_up))
