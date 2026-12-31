@@ -1353,7 +1353,10 @@ final class ChatSession {
     private func adoptTranscript(from detail: AgentConversationDetail, observedAt: TimeInterval) {
         serverTail = ServerTail(detail)
         // Mexerica: what this device kept is only words, so the server's messages replace it whole.
-        if fromDevice { rewound = true }
+        if fromDevice {
+            rewound = true
+            if detail.messages.isEmpty { messages = []; baseIndex = 0 }
+        }
         fromDevice = false
         followRewinds(detail)
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
