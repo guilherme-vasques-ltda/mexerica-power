@@ -334,6 +334,24 @@ export const MessageResponse = memo(
     )
     const basePlugins = useMessagePlugins(children, visualize, !disableDiagrams)
     const plugins = useMemo(() => withBlocks(basePlugins, visualize), [basePlugins, visualize])
+    // A Markdown block seen as text keeps the limits of the message it is in.
+    const Nested = useMemo(
+      () =>
+        function NestedMarkdown({ children: text }: { children: string }) {
+          return (
+            <MessageResponse
+              disableRawHtml={disableRawHtml}
+              disableDiagrams={disableDiagrams}
+              teamId={teamId}
+              onLinkClick={onLinkClick}
+              renderLink={renderLink}
+            >
+              {text}
+            </MessageResponse>
+          )
+        },
+      [disableRawHtml, disableDiagrams, teamId, onLinkClick, renderLink],
+    )
     const mermaid = useMermaidOptions()
     const translations = useMemo(
       () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),
@@ -355,7 +373,7 @@ export const MessageResponse = memo(
           className,
         )}
       >
-        <MarkdownContext.Provider value={BlockFallback}>
+        <MarkdownContext.Provider value={Nested}>
           <LongFencesContext.Provider value={lifted?.bodies ?? NO_BODIES}>
             <Streamdown
               mode={streaming ? 'streaming' : 'static'}

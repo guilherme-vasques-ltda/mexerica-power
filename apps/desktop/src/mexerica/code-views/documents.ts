@@ -91,7 +91,9 @@ export async function parseYaml(source: string): Promise<DataNode | null> {
   }
 
   try {
-    const documents = [...parseAllDocuments(source, { schema: 'failsafe', uniqueKeys: false })]
+    // A drawn message for each error would freeze the window when there are thousands.
+    const options = { schema: 'failsafe', uniqueKeys: false, prettyErrors: false } as const
+    const documents = [...parseAllDocuments(source, options)]
 
     if (documents.some(({ errors }) => errors.length > 0)) return null
     const items = documents.map(({ contents }) => read(contents as YamlNode | null, 0))

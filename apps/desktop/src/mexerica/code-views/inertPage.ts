@@ -16,14 +16,20 @@ const parseInert: HtmlParser = (html) => new DOMParser().parseFromString(html, '
 const CENTERED =
   '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;padding:12px;box-sizing:border-box}body>svg{max-width:100%;max-height:100%}</style>'
 
+const DECLARATION = /\s+|<\?xml[^>]*>|<!--[^]*?-->|<!doctype[^>[]*>/iy
+
 /** The SVG when it is all the source has, past its opening declarations. */
 export function drawingIn(source: string): string | undefined {
   const at = source.search(/<svg\b/i)
 
   if (at < 0) return
-  const before = source.slice(0, at).replace(/<\?xml[^>]*>|<!--[^]*?-->|<!doctype[^>[]*>/gi, '')
+  const before = source.slice(0, at)
 
-  return before.trim() ? undefined : source.slice(at)
+  // One after the other: looking for each one's end from everywhere would freeze the window.
+  DECLARATION.lastIndex = 0
+  while (DECLARATION.lastIndex < at) if (!DECLARATION.test(before)) return
+
+  return source.slice(at)
 }
 
 const NOTICE_STYLE =

@@ -4,6 +4,8 @@ import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { ComponentProps, ReactNode } from 'react'
+
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
@@ -24,23 +26,38 @@ const { FILE_PREVIEW_SANDBOX } = await import('../../components/agent/artifacts/
 const { setActivityFindQuery } = await import('../activity-detail/find')
 const { useCodeFences } = await import('../code-detect/preference')
 const { liftLongFences } = await import('./longFences')
-const { inertPage } = await import('./inertPage')
+const { drawingIn, inertPage } = await import('./inertPage')
+const { parseYaml } = await import('./documents')
 
 let unmount = () => {}
 const settle = () => new Promise((resolve) => setTimeout(resolve, 80))
 
-function Message({ text, streaming }: { text: string; streaming: boolean }) {
-  return createElement(MessageResponse, { streaming, children: useCodeFences()(text, streaming) })
+type Limits = Pick<ComponentProps<typeof MessageResponse>, 'disableRawHtml' | 'renderLink'>
+
+function Message({
+  text,
+  streaming,
+  limits,
+}: {
+  text: string
+  streaming: boolean
+  limits?: Limits
+}) {
+  return createElement(MessageResponse, {
+    ...limits,
+    streaming,
+    children: useCodeFences()(text, streaming),
+  })
 }
 
-async function show(text: string, streaming = false) {
+async function show(text: string, streaming = false, limits?: Limits) {
   const container = document.createElement('div')
 
   document.body.append(container)
   const root = createRoot(container)
 
   await act(async () => {
-    root.render(createElement(Message, { text, streaming }))
+    root.render(createElement(Message, { text, streaming, limits }))
     await settle()
   })
   unmount = () => {
@@ -56,8 +73,8 @@ const option = (container: HTMLElement, name: string) =>
     (item) => item.textContent === name,
   )
 
-async function preview(text: string) {
-  const container = await show(text)
+async function preview(text: string, limits?: Limits) {
+  const container = await show(text, false, limits)
   const button = option(container, 'Visualize')
 
   assert.ok(button, text)
@@ -172,6 +189,27 @@ test('a picture from outside gives its place to a notice, and one in the page st
   assert.doesNotMatch(page, /x\.test/)
   assert.equal(page.match(/aviso &lt;b&gt;/g)?.length, 2)
   assert.ok(page.includes(inside))
+})
+
+test('a hostile block is told from its code without a pause', async () => {
+  const began = process.hrtime.bigint()
+
+  assert.equal(drawingIn('<!-- a -->\n<!DOCTYPE svg>\n<svg></svg>'), '<svg></svg>')
+  for (const opening of ['<!--', '<?xml', '<!doctype'])
+    assert.equal(drawingIn(`${opening.repeat(30_000)}<svg></svg>`), undefined)
+  for (const mark of [',', '&a ']) assert.equal(await parseYaml(`[${mark.repeat(90_000)}`), null)
+  assert.ok(process.hrtime.bigint() - began < 3_000_000_000n)
+})
+
+test('a Markdown block keeps the limits of the message it is in', async () => {
+  const container = await preview('```markdown\n<b>a</b> [b](tel:1)\n```', {
+    disableRawHtml: true,
+    renderLink: (href: string, children: ReactNode) =>
+      href.startsWith('https:') ? null : createElement('i', null, children),
+  })
+
+  assert.ok(container.querySelector('i'))
+  assert.equal(container.querySelector('b, a'), null)
 })
 
 test('only what helps has the switch', async () => {
