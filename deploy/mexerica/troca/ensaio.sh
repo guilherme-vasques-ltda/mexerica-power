@@ -77,3 +77,8 @@ $T estado
 podman exec "$N-net" touch /tmp/fim; wait $P
 echo "pedidos: $(cat "$D/pedidos")"
 ! grep -qE "[45][0-9][0-9] |Error|Timeout|Refused|Disconnected" "$D/pedidos" && echo "PASSA nenhum pedido recusado"
+sed 's/"prontaSegundos":10/"prontaSegundos":0/' "$D/troca.json" > "$D/sem-tempo.json"
+if TROCA_CONFIG="$D/sem-tempo.json" $T direto; then echo "FALHA direto sem ficar pronta"; exit 1; fi
+sleep 2; confere v1 "proxy volta quando a direta nao fica pronta"
+D0=$(date +%s); $T direto; confere v1 "caminho direto, $(($(date +%s) - D0)) s"
+[ -z "$(podman ps -q --filter "name=^$N-proxy$")" ] && echo "PASSA proxy parado"
