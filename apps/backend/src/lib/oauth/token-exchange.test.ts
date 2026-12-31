@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -247,6 +248,13 @@ test('a repeated single-valued field keeps its last value', async () => {
   })
 
   expect(status).toBe(200)
+})
+
+test('limits one subject token without Redis', async () => {
+  const fields = { subject_token: await subject(), resource: 'credential:aws/role-1' }
+
+  for (let i = 0; i < 60; i++) expect((await exchange(fields)).status).toBe(200)
+  expect((await exchange(fields)).status).toBe(429)
 })
 
 test('refuses credentials a limited token could not use', async () => {

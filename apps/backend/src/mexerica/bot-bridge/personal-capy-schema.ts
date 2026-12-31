@@ -14,7 +14,24 @@ export const thread = z.object({
   status,
   archived: z.boolean(),
 })
+// Who has to act. A shape this server does not know is dropped, never a failed read.
+const attention = {
+  needsYou: z.boolean().optional().catch(undefined),
+  crewNeedsYou: z.number().int().nonnegative().optional().catch(undefined),
+  ask: z
+    .object({
+      kind: z
+        .enum(['conversation', 'environment', 'mcp', 'credits', 'desktop', 'feedback', 'terminal'])
+        .optional()
+        .catch(undefined),
+      text: z.string().nullish().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+}
+
 export const captain = thread.extend({
+  ...attention,
   name: z.string(),
   description: z.string().nullish(),
   // Only the face is read; a shape this server does not know leaves the Capy mark.
@@ -37,6 +54,7 @@ export const captainPage = z.object({
   cursor: capyCursor.nullable(),
 })
 export const crewThread = thread.extend({
+  ...attention,
   title: z.string().nullable(),
   captain: z.object({ jamId: capyId }).optional(),
 })
@@ -54,4 +72,14 @@ export const message = z.object({
   source: z.string(),
   sender: z.unknown().optional(),
   text: z.string(),
+  // The sender's own key for a send; a shape we do not issue is dropped, never a failed read.
+  clientKey: z
+    .string()
+    .regex(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu)
+    .optional()
+    .catch(undefined),
+  // Read only when the app asks for files, and each entry on its own.
+  attachments: z.unknown().optional(),
+  references: z.unknown().optional(),
+  createdAt: z.unknown().optional(),
 })

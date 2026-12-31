@@ -1,0 +1,21 @@
+import type {
+  InboxContext,
+  InboxMark,
+  InboxReturn,
+  InboxSource,
+  PersonalInbox,
+} from '../../../shared/mexerica/personal-inbox'
+
+/** The personal Inbox calls on the window API; the sign-in itself stays in main. */
+export type PersonalInboxWindowApi = {
+  mexericaPersonalInboxList(teamId: string): Promise<PersonalInbox | null>
+  mexericaPersonalInboxStart(teamId: string, source: InboxSource): Promise<void>
+  mexericaPersonalInboxDisconnect(teamId: string, accountId: string): Promise<{ revoked: boolean }>
+  mexericaPersonalInboxMark(teamId: string, mark: InboxMark): Promise<void>
+  mexericaPersonalInboxContext(
+    teamId: string,
+    accountId: string,
+    key: string,
+  ): Promise<InboxContext>
+  onPersonalInboxDeepLink(cb: (payload: InboxReturn) => void): () => void
+}

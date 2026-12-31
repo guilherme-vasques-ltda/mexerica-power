@@ -1,0 +1,94 @@
+// The contract of the personal Inbox: what the app reads and what each source has to provide.
+export const INBOX_SOURCES = ['slack', 'asana'] as const
+
+export type InboxSource = (typeof INBOX_SOURCES)[number]
+export type InboxCoverage = 'complete' | 'partial' | 'unavailable'
+/** Why a read is not complete. `changed`: the account changed while it was being read. */
+export type InboxReason = 'rate_limited' | 'unreachable' | 'limit' | 'access' | 'changed'
+export type InboxDue = { date: string } | { at: string }
+
+export type InboxFetch = (url: string, init: RequestInit) => Promise<Response>
+export type InboxDeps = { fetch?: InboxFetch; now?: () => number }
+
+export type InboxGrant = {
+  accessToken: string
+  refreshToken: string | null
+  expiresAt: number | null
+  scopes: string[]
+}
+
+export type InboxIdentity = {
+  externalUserId: string
+  /** Empty when one authorization covers every workspace of the person. */
+  workspaceId: string
+  /** What tells this account apart from the person's others. */
+  name: string
+  person: string
+  workspace: string
+}
+
+export type InboxAccess = {
+  accountId: string
+  externalUserId: string
+  workspaceId: string
+  scopes: string[]
+  accessToken: string
+  /** Changes when the authorization does: what was kept in memory under another one is void. */
+  generation: number
+}
+
+export type InboxSourceItem = {
+  /** Stable for one task or thread within the account: ids only, never content. */
+  ref: string
+  reasons: string[]
+  title: string
+  place: string
+  person?: string
+  at: string
+  /** Grows with new activity. */
+  version: number
+  due?: InboxDue
+  url: string
+}
+
+export type InboxListing = {
+  items: InboxSourceItem[]
+  coverage: InboxCoverage
+  reason?: InboxReason
+  retryAt?: string
+}
+
+export type InboxContext = {
+  entries: { id: string; person?: string; text: string; at: string }[]
+  partial: boolean
+}
+
+/** `auth`: the source no longer takes the token. `access`: the person cannot see this any more. */
+export class InboxError extends Error {
+  constructor(
+    readonly kind: 'auth' | 'access' | 'rate_limited' | 'failed',
+    readonly retryAt?: number,
+  ) {
+    super(`Inbox source failed (${kind})`)
+    this.name = 'InboxError'
+  }
+}
+
+/** One source. It fails with `InboxError`, and no message of its own carries outside content. */
+export type InboxProvider = {
+  source: InboxSource
+  available(): boolean
+  canReply(): boolean
+  authorizeUrl(args: { redirectUri: string; state: string; codeChallenge: string }): string
+  exchange(
+    args: { code: string; redirectUri: string; verifier: string },
+    deps: InboxDeps,
+  ): Promise<{ grant: InboxGrant; identity: InboxIdentity }>
+  refresh?(grant: InboxGrant, deps: InboxDeps): Promise<InboxGrant>
+  /** Whether the source confirmed that the authorization ended. */
+  revoke(grant: InboxGrant, deps: InboxDeps): Promise<boolean>
+  list(account: InboxAccess, deps: InboxDeps): Promise<InboxListing>
+  context(account: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext>
+  /** Drops what the source keeps about an account that is being removed. */
+  forget?(accountId: string): Promise<void>
+}

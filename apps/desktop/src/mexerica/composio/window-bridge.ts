@@ -4,6 +4,7 @@ import type { CalendlyWindowApi } from '../calendly/window-api'
 import type { LinearWindowApi } from '../linear/window-api'
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 import type { OttoWindowApi } from '../otto/window-api'
+import type { PersonalInboxWindowApi } from '../personal-inbox/window-api'
 import type { TodoistWindowApi } from '../todoist/window-api'
 import type {
   BotAccessChoice,
@@ -75,4 +76,5 @@ export type CatalogWindowApi = {
   BoxAccountsWindowApi &
   CalendlyWindowApi &
   TodoistWindowApi &
+  PersonalInboxWindowApi &
   LinearWindowApi

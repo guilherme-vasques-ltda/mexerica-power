@@ -35,7 +35,7 @@ export function SidebarTeamPages({
   partial?: boolean
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
-  /** The archived list, opened from the Settings menu over the bottom of the pages. */
+  /** The archived list, opened from a page over the bottom of the pages. */
   archive?: SidebarArchive
   lifecycle?: SidebarLifecycle
   sidebarVisible: boolean
@@ -52,6 +52,7 @@ export function SidebarTeamPages({
       listProps={listProps}
       onScroll={onScroll}
       lifecycle={lifecycle}
+      onOpenArchive={archive?.available ? archive.show : undefined}
     />
   )
 

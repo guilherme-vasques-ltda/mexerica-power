@@ -1,17 +1,21 @@
 import Foundation
 
-/// How long the lists wait before they are read again. While the server says what changes, a quiet
-/// account is read only now and then; a change is read at once, and closely for a while after it.
+/// How long the lists, and what an open chat shows beside its posts, wait before they are read
+/// again. While the server says what changes, a quiet account is read only now and then; a change
+/// is read at once, and closely for a while after it.
 /// Without that stream, or while something runs, the lists are read as often as ever.
 @MainActor
 final class ListChanges {
     static let quick: Duration = .seconds(3)
     static let slow: Duration = .seconds(10)
+    /// For what an agent is doing: read 12 s ago or more, it shows as reconnecting.
+    static let runtime: Duration = .seconds(8)
     static let warm: Duration = .seconds(15)
 
     private(set) var connected = false
     private var changedAt = ContinuousClock.now
-    private var rest: Task<Void, Never>?
+    /// Several reads may wait at once.
+    private var rests: [UUID: Task<Void, Never>] = [:]
     private var following: (key: String, task: Task<Void, Never>)?
 
     deinit { following?.task.cancel() }
@@ -40,10 +44,11 @@ final class ListChanges {
     /// Something may have changed, here or while the app was away.
     func touch() {
         changedAt = .now
-        rest?.cancel()
+        for rest in rests.values { rest.cancel() }
     }
 
-    private func heard(_ change: ChannelSession.TeamChange) {
+    /// Also called by a chat, which follows the stream itself.
+    func heard(_ change: ChannelSession.TeamChange) {
         switch change {
         case .up: connected = true
         case .down: connected = false
@@ -52,28 +57,13 @@ final class ListChanges {
         touch()
     }
 
-    func pause(busy: () -> Bool) async {
-        try? await Task.sleep(for: Self.quick)
+    func pause(quick: Duration = ListChanges.quick, slow: Duration = ListChanges.slow, busy: () -> Bool) async {
+        try? await Task.sleep(for: quick)
         guard !Task.isCancelled, connected, !busy(), ContinuousClock.now - changedAt >= Self.warm else { return }
-        let rest = Task { _ = try? await Task.sleep(for: Self.slow - Self.quick) }
-        self.rest = rest
+        let rest = Task { _ = try? await Task.sleep(for: slow - quick) }
+        let id = UUID()
+        rests[id] = rest
         await withTaskCancellationHandler { await rest.value } onCancel: { rest.cancel() }
-        self.rest = nil
-    }
-}
-
-extension AgentStore {
-    /// Something here moves on without the server announcing each step.
-    var listsBusy: Bool {
-        if jobStatusUnavailable || phase != .loaded { return true }
-        // The poll also waits for a computer still on its way.
-        if RuntimeInstance.defaultPick(runtimes) == nil,
-           !agentDevicesLoaded || agentDevices.contains(where: { ["creating", "connecting", "running"].contains($0.box?.state) }) { return true }
-        let team = selectedTeam?.id ?? ""
-        return [conversations, bots, channels].joined().contains { row in
-            let observation = observations.value(team: row.teamId ?? team, session: row.sessionId)
-            return observation?.executing == true || observation?.backgroundRunning == true
-                || (observation == nil && row.activeRun != nil)
-        }
+        rests[id] = nil
     }
 }

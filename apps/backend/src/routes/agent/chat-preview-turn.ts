@@ -33,7 +33,7 @@ import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
-import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
+import { chromeConnected } from '@/mexerica/chrome-extension/links'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -69,6 +69,7 @@ import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admissi
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
+import { watchTurnExecution } from '@/mexerica/work-executor/turn'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import { finishAnsweredTurn } from './chat-preview-empty-reply'
@@ -79,6 +80,8 @@ import {
   HANDED_OFF,
   handedOff,
   lostToReattach,
+  lostToRevocation,
+  stopWhenRevoked,
 } from './chat-preview-handoff'
 import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
@@ -138,6 +141,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const executionId = run.executionId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
+  const execution = watchTurnExecution(
+    {
+      sessionId,
+      teamId,
+      userId,
+      runtimeId: args.endpoint.runtimeId,
+      startedAt: new Date(startedAt),
+      // A compaction is housekeeping, not the work's turn.
+      skip: compact || Boolean(args.onManualCompaction),
+      key: executionId,
+    },
+    args.onTurnUsage,
+  )
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
   const calls = callsById(args.endpoint.provider, toolLog.states)
@@ -226,6 +242,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
     prepared.clearActiveTurn(options)
 
+  if (isCompactCommandText(prepared.text)) execution.skip()
+
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
 
@@ -288,7 +306,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         { teamId, userId, turnKey: executionId },
         Boolean(args.resume) ||
           prepared.carried.length > 0 ||
-          hasActiveExtensionLink(userId, teamId) ||
+          (await chromeConnected(userId, teamId)) ||
           turnInputMessages(args.messages).some(({ parts }) =>
             parts.some(({ type }) => type !== 'text' && type !== 'data-sticker'),
           ),
@@ -442,7 +460,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
           return
         }
-        if (!consumeTurnUsage(update, args.onTurnUsage)) return
+        if (!consumeTurnUsage(update, execution.usage)) return
         steer.observe(update)
         if (update.kind === 'steering') {
           spokenTo = true
@@ -534,13 +552,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ],
       steered,
     })
-  const prompt = promptOnce().catch(async (error): ReturnType<typeof promptOnce> => {
+  const sent = promptOnce().then((result) =>
+    stopWhenRevoked(result, state.current().abortController, sessionId, executionId),
+  )
+  const prompt = sent.catch(async (error): ReturnType<typeof promptOnce> => {
     const current = state.current()
 
     if (
       state.handedOff() ||
       !args.endpoint.local ||
-      !(await stoppedRuntimeConnection(error, current))
+      !(
+        (await stoppedRuntimeConnection(error, current)) ||
+        (await lostToRevocation(error, sessionId, executionId))
+      )
     )
       throw error
     current.abortController.abort()
@@ -561,7 +585,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       prompt.catch(() => {})
       void journal.end()
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
+      if (!wait || receipt.accepted) {
+        await execution.handOff()
+        await persistHandedOff(restartedToolText(args.locale))
+      }
       await clearActiveTurn({ preserveHandoff: true })
 
       return
@@ -584,6 +611,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       )
     if (!isolated && lostToReattach(err, state.signal)) {
       lost.abort(new RunHandoff('connection lost'))
+      if (!wait || receipt.accepted) await execution.handOff()
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -609,7 +637,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    // A send that will be sent again, or that no computer took, never ran.
+    if (!resent && (!wait || receipt.accepted)) {
+      await persistInterrupted(err)
+      execution.end(state.signal.aborted ? 'interrupted' : 'failed')
+    }
 
     state.unbind()
     await clearActiveTurn()
@@ -627,13 +659,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     try {
       if (wait) {
         await receipt.accepted
-        if (receipt.accepted) await persistInterrupted(state.signal.reason)
+        if (receipt.accepted) {
+          execution.end('interrupted')
+          await persistInterrupted(state.signal.reason)
+        }
       } else if (
         prepared.publicSearchRevision ||
         !(await prompt).unsent ||
         !(await handOff.requeue(prepared.carried, steered, true))
-      )
+      ) {
+        execution.end('interrupted')
         await persistInterrupted(state.signal.reason)
+      }
     } finally {
       await clearActiveTurn()
     }
@@ -646,6 +683,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   await receipt.accepted
   const completed = await prompt
   const cancelled = completed.stopReason === 'cancelled'
+
+  if (!completed.unsent)
+    execution.end(completed.stopReason === 'end_turn' ? 'normal' : 'interrupted')
 
   if (compact && cancelled) {
     await clearActiveTurn()

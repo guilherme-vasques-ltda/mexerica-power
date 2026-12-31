@@ -4,7 +4,8 @@
 import { AppError } from '@/lib/errors'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { eligibleMachines } from '../cloud-stock/machines'
+import { healthyMachine } from '../cloud-stock/machines'
+import { purchaseIdOf } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { closeStockTunnel } from './sessions'
@@ -31,19 +32,23 @@ async function current(command: RenewalCommand, now: Date) {
     status: 'linked',
     relocation: { $exists: false },
   })
-  const sale = await cloudCheckouts().findOne({
-    _id: orderId,
-    teamId,
-    machineId,
-    generation,
-    phase: 'linked',
-  })
+  const sale = order
+    ? await cloudCheckouts().findOne({
+        _id: purchaseIdOf(order),
+        teamId,
+        phase: 'linked',
+      })
+    : null
   const renewal = sale?.renewal
 
   if (
     !order ||
     !renewal?.pending.some(
-      (action) => action.id === id && action.kind === kind && action.revision === revision,
+      (action) =>
+        action.id === id &&
+        action.kind === kind &&
+        action.revision === revision &&
+        (action.orderId ?? sale?._id) === orderId,
     )
   )
     throw superseded()
@@ -58,7 +63,7 @@ async function current(command: RenewalCommand, now: Date) {
   const paid = ['active', 'ending'].includes(renewal.status) && now < renewal.cycle.periodEnd
 
   if (!paid || renewal.review) throw superseded()
-  if (!(await stockMachines().findOne({ ...eligibleMachines(now), ...machine })))
+  if (!(await stockMachines().findOne({ ...healthyMachine(now), ...machine })))
     throw new AppError(409, 'machine_unavailable', 'The computer is not ready')
 
   return order

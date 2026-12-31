@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef } from 'react'
 
 import { t } from '../../i18n'
 import { boxAccountsName } from '../box-accounts/copy'
+import { inboxTitle } from '../personal-inbox/card-copy'
 import { ConnectorHeaderContext } from '../../views/cloud/connector-header'
 
 import type { CatalogGridState } from './use-catalog-grid'
@@ -45,6 +46,9 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   }
   if (grid.todoist.open) {
     return { key: 'todoist', title: 'Todoist', back: () => grid.todoist.setOpen(false) }
+  }
+  if (grid.inbox.open) {
+    return { key: 'personal-inbox', title: inboxTitle(), back: () => grid.inbox.setOpen(false) }
   }
   if (grid.boxAccounts.open) {
     return {

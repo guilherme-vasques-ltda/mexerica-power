@@ -69,6 +69,7 @@ export function TeamBarIcon({ src, name }: { src?: string | null; name: string }
   if (src && src !== failedSrc) {
     return (
       <img
+        data-public-media=""
         src={src}
         alt={name}
         referrerPolicy="no-referrer"

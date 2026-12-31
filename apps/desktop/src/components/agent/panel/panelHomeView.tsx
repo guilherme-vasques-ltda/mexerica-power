@@ -14,6 +14,7 @@ import {
   useTaskWorkspacePreparing,
 } from '../../../lib/taskProjects'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { ContinueSessions } from '../../../mexerica/continue-sessions/ContinueSessions'
 import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
 import { WorktreeSelector } from '../../../mexerica/project-workspaces/WorktreeSelector.tsx'
 import { ProjectRulePreview } from '../../../mexerica/projects-area/home/RequestRules'
@@ -193,6 +194,15 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
               projectId={intent.projectId}
             />
           ) : undefined
+        }
+        continueSessions={
+          teamId && (
+            <ContinueSessions
+              teamId={teamId}
+              shown={c.homeShown}
+              onOpen={(id, title) => void c.openConversation(id, title)}
+            />
+          )
         }
         onSend={homeSend}
         outbox={homeDelivery}

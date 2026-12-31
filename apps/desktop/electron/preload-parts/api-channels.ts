@@ -62,6 +62,8 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:resolveEntityRefs', teamId, refs),
   agentSetBotPublic: (sessionId: string, teamId: string, isPublic: boolean) =>
     ipcRenderer.invoke('agent:setBotPublic', sessionId, teamId, isPublic),
+  agentSetTeammatesMcp: (sessionId: string, teamId: string, allowed: boolean) =>
+    ipcRenderer.invoke('agent:setTeammatesMcp', sessionId, teamId, allowed),
   agentListBotGuestChats: (botId: string, teamId: string) =>
     ipcRenderer.invoke('agent:listBotGuestChats', botId, teamId),
   agentReadBotGuestChat: (botId: string, chatId: string, teamId: string) =>

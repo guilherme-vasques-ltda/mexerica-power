@@ -151,8 +151,20 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
+    // Mexerica: a cloud computer has no app to relay Mexerica AI, so its OpenCode starts its own.
+    ...(launch.ownsMachine && launch.provider === 'opencode' ? { MEXERICA_AI_RELAY: '1' } : {}),
+    // Mexerica: the shim reads the person's own OpenCode rules there, only to deny or ask.
+    ...(launch.provider === 'opencode' ? ownerOpenCodeConfig(launch.env) : {}),
     ...shellGuardEnv(launch),
   }
+}
+
+/** Where OpenCode keeps this computer's own global configuration, on every system. */
+function ownerOpenCodeConfig(env: NodeJS.ProcessEnv): Record<string, string> {
+  const home = envValue(env, 'HOME') ?? envValue(env, 'USERPROFILE')
+  const config = envValue(env, 'XDG_CONFIG_HOME') ?? (home && path.join(home, '.config'))
+
+  return config ? { MEXERICA_OPENCODE_OWNER_CONFIG: path.join(config, 'opencode') } : {}
 }
 
 export function sessionHomesRoot(agentHome: string): string {

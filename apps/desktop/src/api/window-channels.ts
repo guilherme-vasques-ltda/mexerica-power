@@ -86,6 +86,11 @@ export type WindowChannelsApi = {
     teamId: string,
     isPublic: boolean,
   ): Promise<{ public: boolean }>
+  agentSetTeammatesMcp(
+    sessionId: string,
+    teamId: string,
+    allowed: boolean,
+  ): Promise<{ teammatesMcp: boolean }>
   agentListBotGuestChats(botId: string, teamId: string): Promise<{ chats: BotGuestChat[] }>
   agentReadBotGuestChat(
     botId: string,

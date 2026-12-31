@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -6,6 +7,7 @@ import { queueWebhookEvents } from '@/lib/webhooks/store'
 
 import { getConversationBySessionId } from './db'
 import { agentConversations } from './db/shared'
+import { redacted } from './db/transcript-message-writes'
 import { enqueueTaskReport } from './thread-queue'
 
 // No 'working': each report wakes the parent for a turn, and "still working" gives it nothing to do.
@@ -95,31 +97,49 @@ async function recordSessionReport(
   return { report_id: report.reportId, status: report.status, delivery: 'recorded' }
 }
 
-export async function reportTask(
-  userId: string,
-  teamId: string,
-  sessionId: string,
-  report: Pick<TaskReport, 'reportId' | 'status' | 'summary' | 'data'>,
-) {
+/**
+ * The session a report comes from and the chat it goes to, both read from the database: null when
+ * either is not an active conversation of this person in the team. `parent` is null without one.
+ */
+export async function reportingSession(userId: string, sessionId: string, teamId?: string) {
   const child = await getConversationBySessionId(sessionId)
   const parent = child?.parentSessionId
     ? await getConversationBySessionId(child.parentSessionId)
     : null
+  const team = teamId ?? child?.teamId
 
   if (
     !child ||
+    !team ||
     (child.parentSessionId && !parent) ||
     child.userId !== userId ||
     (parent && parent.userId !== userId) ||
-    child.teamId !== teamId ||
-    (parent && parent.teamId !== teamId) ||
+    child.teamId !== team ||
+    (parent && parent.teamId !== team) ||
     child.kind === 'channel' ||
     parent?.kind === 'channel' ||
     child.archivedAt ||
     parent?.archivedAt ||
-    !(await getTeamMembership(userId, teamId))
+    !(await getTeamMembership(userId, team))
   )
-    throw new Error('Report only from an active session owned by you in this team.')
+    return null
+
+  return { child, parent }
+}
+
+export async function reportTask(
+  userId: string,
+  teamId: string,
+  sessionId: string,
+  sent: Pick<TaskReport, 'reportId' | 'status' | 'summary' | 'data'>,
+) {
+  // Keys are hidden before anything is stored: every later reader takes the stored copy.
+  const { reportId, status, ...text } = sent
+  const report = { reportId, status, ...(await redacted(text)) }
+  const origin = await reportingSession(userId, sessionId, teamId)
+
+  if (!origin) throw new Error('Report only from an active session owned by you in this team.')
+  const { parent } = origin
 
   const id = taskReportKey(userId, teamId, sessionId, report.reportId)
 

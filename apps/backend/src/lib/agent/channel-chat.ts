@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the quiet fire of an automation adds a few lines */
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
@@ -19,6 +20,7 @@ import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { owedTo, oweWakes, settleOwed } from '@/mexerica/owed-wakes/store'
 import { ownerWentFirst } from '@/mexerica/model-config/owner-went-first'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
@@ -35,7 +37,7 @@ import { agentMessages, getConversationBySessionId } from './db'
 import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
 import { channelNotice } from './db/channel-notes'
 import { chatName, isChannel } from './db/channels'
-import { clearReplyFailed } from './db/participants'
+import { clearReplyFailed, clearSpent } from './db/participants'
 import { bumpConversationActivity } from './db/read-state'
 import { agentConversations } from './db/shared'
 import { notePost } from './mentions'
@@ -87,6 +89,20 @@ export async function postChannelMessage(
 
   await passChrome(channel.sessionId, sourcesOf([post]))
   const persist = () => persistChannelPost({ ...channel, teamId }, post)
+  // Mexerica (MEP-2656): written before the post, so a server that dies before the wake leaves it owed.
+  const owed =
+    !duplicate && !authorSessionId && !post.publicSearch && config.mexericaOwedWakes.enabled
+
+  if (owed)
+    await oweWakes({
+      teamId,
+      channelId: channel.sessionId,
+      postId: post.id,
+      ...(post.signedIn ? { signedIn: true } : {}),
+      ...(post.newsOnly || post.deferWake ? { waits: true } : {}),
+    }).catch((error: unknown) => {
+      logError('mexerica.owed_wakes.failed', error, { channel_id: channel.sessionId })
+    })
   const topicReply =
     !post.publicSearch &&
     !authorSessionId &&
@@ -107,6 +123,7 @@ export async function postChannelMessage(
   if (authorSessionId) {
     // It replied: its couldn't-reply record no longer says how it is.
     await clearReplyFailed(channel.sessionId, authorSessionId)
+    await clearSpent(authorSessionId)
     await agentConversations().updateOne(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
@@ -117,6 +134,7 @@ export async function postChannelMessage(
     (post.metadata.botMentions || !(await reactedInChannel({ ...channel, teamId }, post)))
   )
     told = (await wakeChannelAgents({ ...channel, teamId }, undefined, post)) || told
+  else if (owed) await settleOwed(channel.sessionId, post.id).catch(() => undefined)
   // No Bot took it, so nobody else will tell of it.
   if (!told) await tell()
 
@@ -166,6 +184,8 @@ export async function wakeChannelAgents(
     post,
   )
 
+  if (post?.id && config.mexericaOwedWakes.enabled)
+    await owedTo(channel.sessionId, post.id, recipients).catch(() => undefined)
   if (recipients.length === 0) return false
   // A fire that may end quietly waits for a turn of its own, never steered into a running one.
   const waits = authorSessionId !== undefined || post?.newsOnly === true || post?.deferWake === true

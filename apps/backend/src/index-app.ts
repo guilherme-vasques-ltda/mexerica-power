@@ -26,6 +26,7 @@ import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calen
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
 import { APPROVED_CARD } from '@/mexerica/instruction-versions/source'
+import { hearChromeStops } from '@/mexerica/chrome-extension/hold'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -37,6 +38,7 @@ import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { todoistRoutes } from '@/mexerica/todoist/routes'
+import { personalInboxRoutes } from '@/mexerica/personal-inbox/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -49,6 +51,7 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
+import { startOwedWakesSweep, stopOwedWakesSweep } from '@/mexerica/owed-wakes/sweep'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
@@ -97,6 +100,7 @@ import { createImageRoutes } from '@/mexerica/images/routes'
 import { createFalRelayRoutes } from '@/mexerica/images/relay-routes'
 import { falRelayDeps, imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
 import { createReplySuggestionRoutes } from '@/mexerica/next-prompt/replies/routes'
+import { createQuickQuestionRoutes } from '@/mexerica/quick-question/routes'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -231,6 +235,7 @@ app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
 app.route('/mexerica/todoist', todoistRoutes.callback)
+app.route('/mexerica/personal-inbox', personalInboxRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
@@ -269,6 +274,7 @@ app.route('/mexerica-specialists', createSpecialistRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
 app.route('/mexerica-chat-summary', createChatSummaryRoutes(requireAuth))
+app.route('/mexerica-quick-question', createQuickQuestionRoutes(requireAuth))
 app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())
@@ -373,8 +379,10 @@ let stopModelCatalogRefresh: (() => void) | undefined
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   stopBellSweep = retryBridgeStartup(() => startBridgeSweeps(config.botBridge))
+  void hearChromeStops()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
+  await startOwedWakesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()
@@ -409,6 +417,7 @@ export async function startMexericaJobs(): Promise<void> {
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
+  stopOwedWakesSweep()
   stopBellSweep?.()
   stopLoopSweeper()
   stopFollowUpSweeper()

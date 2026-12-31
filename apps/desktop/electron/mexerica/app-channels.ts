@@ -5,6 +5,7 @@ import { showOnScreenChannels } from '../main/mexerica/show-on-screen/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { agentExchangeChannels } from './agent-exchanges'
 import { agentCredentialChannels } from './agent-credentials/channels'
 import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
@@ -32,6 +33,7 @@ import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
 import { chatSummaryChannels } from './chat-summary'
+import { quickQuestionChannels } from './quick-question'
 import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
@@ -111,9 +113,11 @@ export const mexericaAppChannels = {
   ...modelCatalogChannels,
   ...autoCompactionChannels,
   ...chatSummaryChannels,
+  ...quickQuestionChannels,
   ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
+  ...agentExchangeChannels,
   ...teamNoticeChannels,
   ...instructionReviewChannels,
   ...botInterviewChannels,
@@ -236,6 +240,9 @@ export const mexericaAppChannels = {
     readConnectionPolicies(teamId, botId),
   'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>
     writeConnectionPolicy(teamId, change),
+  'mexerica:flushStorage': (event: IpcMainInvokeEvent) => {
+    if (appWindow(event)) event.sender.session.flushStorageData()
+  },
   'app:openScreenRecordingSettings': () =>
     process.platform === 'darwin'
       ? shell.openExternal(

@@ -1,11 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Bold, Bot, Code, Folder, Italic, List } from 'lucide-react'
+import { Bold, Bot, Code, Italic, List } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
@@ -15,58 +14,20 @@ import { DocumentMove } from './DocumentMove'
 import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
+import { EditorTitle } from './EditorTitle'
+import { EditorSourceWatch } from './source-watch/EditorSourceWatch'
 import { useDriveMove } from './useDriveEnabled'
 import { useFocusAfterConflict } from './useFocusAfterConflict'
-import { EditorSourceWatch } from './source-watch/EditorSourceWatch'
+import { VisualEditor, VisualInserts } from './VisualEditor'
 
 import type { EditorProps } from './contract'
-import type { Session } from './EditorSession'
+import type { VisualHandle } from './VisualEditor'
 
 export function Editor(props: EditorProps) {
   const user = useCurrentUser()
   const key = JSON.stringify(['drive', user?.id, props.teamId, props.doc.id, props.wiki])
 
   return <DocumentEditor key={key} {...props} storageKey={user && !props.wiki ? key : undefined} />
-}
-
-function Title({ session, wiki }: { session: Session; wiki: boolean }) {
-  const { draft, edit, editable, locked } = session
-
-  return (
-    <div className="space-y-1 px-5 pt-4 pb-2">
-      {editable ? (
-        <>
-          <InputGroup className="flex items-center rounded-md px-2 py-1">
-            <InputGroupInput
-              className="text-xl font-semibold text-main"
-              value={draft.title}
-              readOnly={locked}
-              aria-label={t('Document title')}
-              placeholder={t('Document title')}
-              maxLength={160}
-              onChange={(event) => edit({ title: event.target.value })}
-            />
-          </InputGroup>
-          <InputGroup className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-secondary">
-            <Folder className="size-3.5" />
-            <InputGroupInput
-              aria-label={t('Folder')}
-              placeholder={t('Folder (optional)')}
-              value={draft.folder}
-              readOnly={locked}
-              maxLength={256}
-              onChange={(event) => edit({ folder: event.target.value })}
-            />
-          </InputGroup>
-        </>
-      ) : (
-        <h1 className="selectable px-2 text-xl font-semibold break-words text-main">
-          {draft.title}
-        </h1>
-      )}
-      {!wiki && draft.template && <p className="px-2 text-xs text-secondary">{t('Template')}</p>}
-    </div>
-  )
 }
 
 function Ask({
@@ -109,7 +70,13 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
   const moves = useDriveMove() && !props.wiki
   const { editable, draft, edit, locked, conflict, dirty, pending, head } = session
   const { id, ownerId, scope, sequence, version, publishedVersion, grants } = head
-  const [preview, setPreview] = useState(!editable)
+  const [chosen, setMode] = useState<'markdown' | 'visual' | 'preview'>(
+    editable ? 'markdown' : 'preview',
+  )
+  // A document that stops being editable has no fields to show.
+  const mode = chosen === 'visual' && !editable ? 'preview' : chosen
+  const preview = mode !== 'markdown'
+  const visual = useRef<VisualHandle>(null)
   const [selection, setSelection] = useState('')
   const editor = useRef<HTMLTextAreaElement>(null)
   const reading = useRef<HTMLDivElement>(null)
@@ -136,7 +103,9 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
     publishedVersion === undefined &&
     grants.length === 0
 
-  function selectPreview() {
+  function selectPreview(event: { target: EventTarget }) {
+    // A field keeps its own selection, read when it changes.
+    if ((event.target as Element).matches?.('textarea, input')) return
     const range = window.getSelection()
 
     setSelection(
@@ -192,22 +161,31 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
       <EditorActions {...props} session={session} selection={excerpt} moves={moves} />
       <DocumentMove session={session} canMove={moves} />
       {conflict && <Conflict session={session} />}
-      <Title session={session} wiki={props.wiki} />
+      <EditorTitle session={session} wiki={props.wiki} />
       <div className="flex flex-wrap items-center gap-1 border-b border-line-control px-5 py-2">
-        {[t('Markdown'), t('Preview')].map((label, index) => (
+        {(
+          [
+            ['markdown', t('Markdown')],
+            ...(editable ? [['visual', t('Visual')] as const] : []),
+            ['preview', t('Preview')],
+          ] as const
+        ).map(([value, label]) => (
           <Button
-            key={label}
+            key={value}
             size="xs"
-            variant={preview === Boolean(index) ? 'secondary' : 'ghost'}
-            aria-pressed={preview === Boolean(index)}
+            variant={mode === value ? 'secondary' : 'ghost'}
+            aria-pressed={mode === value}
             onClick={() => {
               setSelection('')
-              setPreview(Boolean(index))
+              setMode(value)
             }}
           >
             {label}
           </Button>
         ))}
+        {mode === 'visual' && (
+          <VisualInserts locked={locked} onInsert={(kind) => visual.current?.insert(kind)} />
+        )}
         {editable && !preview && (
           <>
             <IconButton
@@ -256,11 +234,33 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
           wiki={props.wiki}
           agents={props.choices.bots}
           area={() => editor.current}
-          showText={() => setPreview(false)}
+          showText={() => setMode('markdown')}
         />
         <Ask choices={props.choices} selection={excerpt} onAsk={props.onAsk} />
       </div>
-      {preview ? (
+      {mode === 'visual' ? (
+        <div
+          ref={reading}
+          tabIndex={-1}
+          onMouseUp={selectPreview}
+          onKeyUp={selectPreview}
+          onSelect={({ target }) => {
+            const area = target as HTMLTextAreaElement
+
+            if (typeof area.value === 'string')
+              setSelection(area.value.slice(area.selectionStart ?? 0, area.selectionEnd ?? 0))
+          }}
+          className="min-h-32 min-w-0 flex-1 overflow-y-auto px-7 py-5"
+        >
+          <VisualEditor
+            ref={visual}
+            content={draft.content}
+            locked={locked}
+            teamId={props.teamId}
+            onEdit={(content) => edit({ content })}
+          />
+        </div>
+      ) : preview ? (
         <div
           ref={reading}
           tabIndex={-1}

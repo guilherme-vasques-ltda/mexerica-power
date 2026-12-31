@@ -41,7 +41,7 @@
     <string name="profile_retry">重试</string>
     <string name="profile_devices_sign_out_all">退出所有其他设备</string>
     <string name="profile_devices_sign_out_all_confirm">要退出所有其他设备吗？</string>
-    <string name="profile_devices_sign_out_all_body">除此设备外，所有设备都需要重新登录。</string>
+    <string name="profile_devices_sign_out_all_body">除此设备外，所有设备都需要重新登录。已连接的应用也会断开，包括此设备上的应用。你可以重新连接。</string>
     <string name="profile_devices_sign_out_device_body">该设备需要重新登录。</string>
     <string name="profile_devices_this_device">此设备</string>
     <string name="profile_devices_last_active_unknown">上次活动：未知</string>
@@ -83,7 +83,6 @@
     <string name="profile_withdraw_confirm">撤回</string>
     <string name="profile_group_accounts">账号</string>
     <string name="profile_group_app_icon">应用图标</string>
-    <string name="profile_group_privacy">隐私</string>
     <string name="profile_withdraw_action">撤回 AI 共享同意</string>
     <string name="profile_ai_sharing_off">AI 数据共享已关闭。关闭“账号”即可阅读说明。</string>
     <string name="profile_edit_image_unreadable">无法读取这张图片。</string>

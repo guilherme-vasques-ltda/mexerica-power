@@ -42,7 +42,7 @@
     <string name="profile_retry">Повторить попытку</string>
     <string name="profile_devices_sign_out_all">Выйдите из всех других устройств</string>
     <string name="profile_devices_sign_out_all_confirm">Выйти на всех других устройствах?</string>
-    <string name="profile_devices_sign_out_all_body">На всех устройствах, кроме этого, потребуется выполнить вход еще раз.</string>
+    <string name="profile_devices_sign_out_all_body">На всех устройствах, кроме этого, потребуется выполнить вход еще раз. Подключённые приложения тоже будут отключены, в том числе на этом устройстве. Их можно подключить снова.</string>
     <string name="profile_devices_sign_out_device_body">На этом устройстве потребуется повторно войти в систему.</string>
     <string name="profile_devices_this_device">Это устройство</string>
     <string name="profile_devices_last_active_unknown">Последняя активность: неизвестно</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Отозвать</string>
     <string name="profile_group_accounts">Аккаунты</string>
     <string name="profile_group_app_icon">Значок приложения</string>
-    <string name="profile_group_privacy">Конфиденциальность</string>
     <string name="profile_withdraw_action">Отозвать согласие на ИИ</string>
     <string name="profile_ai_sharing_off">Обмен данными с ИИ выключен. Закройте Аккаунт, чтобы прочесть уведомление.</string>
     <string name="profile_edit_image_unreadable">Не удалось прочитать это изображение.</string>

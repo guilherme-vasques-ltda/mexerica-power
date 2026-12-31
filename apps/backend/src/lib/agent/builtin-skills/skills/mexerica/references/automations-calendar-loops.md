@@ -19,6 +19,19 @@ Open the calendar sidebar with the filter button to see the mini calendar and al
 
 In **Month** on Desktop, a day shows four or more upcoming times of the same automation in one row, for example **Stock · 8 times**. The accessible label identifies the Agent responsible for the automation when available. Select that row to open **Day** with each time and the same filters. Select an individual event to open its details. Past runs, failures, paused automations and other sources keep individual entries. The date announces the total after filters, and **+N more** counts occurrences in rows the month cell has no room to show.
 
+### Know whether a calendar is up to date (Desktop)
+
+In the calendar sidebar, each connected Google account and calendar link has a second line:
+
+- **Updated 2 min ago:** read in full. Hover to see the date and time in your time zone.
+- **Incomplete:** only part of it was read, for example because one of its calendars did not answer.
+- **Not updated · last read 20 min ago:** the latest read failed. The events from the last good read of the same days stay on the grid.
+- **Could not read:** there is no earlier read of these days to show.
+- **Connect again:** sign in to that account again in the Calendars settings. Its events are removed from the screen.
+- **Reading…:** the days on screen are still being read.
+
+An answer received more than ten minutes ago counts as not updated until a new one arrives. While the list of your calendars or the calendars on screen are still being read, a plain line above **Month**, **Week** or **Day** says so and that empty times may not be free. When a calendar you have not filtered out could not be fully read, the line names it, shows a warning sign and offers **Try again**. If the list of your calendars cannot be loaded, the line says **Could not load your calendars**, also with **Try again**. A calendar link can be up to five minutes old, and the time shown is when it was actually read. With an older server the states appear without times. Events are kept only while the app is open. Agents do not receive these read times.
+
 ### See the next seven days (Desktop)
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
@@ -331,6 +344,7 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
 - The integration sends the order reference, run, step and attempt shown for that run. The first attempt and first round are zero in the delivery contract. Resuming the wait starts a new round. An old notice about order 482 stays with the old round and leaves the new deadline alone. A notice that cannot identify its attempt requires review. Pausing, skipping or cancelling still counts after an external notice arrives.
 - The history shows when a notice arrived and when it was used. A notice can arrive before the step starts if it names the run and the exact upcoming attempt. It must still be valid when the wait starts. The Agent stays at rest during the wait. A separate human approval still needs a person.
 - If the deadline passes, the workflow pauses. The creator receives one notice for that attempt in the private workflow conversation. If the workflow uses an Agent, the notice goes to the creator's private chat with it, not its **Work** tab. If there is no private chat with the Agent, or the workflow conversation is shared or archived, the notice goes to the creator's private Berga conversation. It waits if the creator has never opened Berga. If they lose access to the project, no notice is sent. Resuming, skipping, or cancelling closes the attempt and discards an undelivered notice. The notice contains the step name. Open the run to see the history and choose what happens next. The notice needs an updated server, not an app update.
+- **Follow it in the conversation (Desktop):** while a run waits, the workflow creator sees a card above the message field of the workflow conversation and, when the workflow uses an Agent, of their private chat with it. A group or shared chat never shows it. The card shows the step, the workflow, the webhook name, the request reference, the deadline and the state: waiting, received, used, deadline passed, paused or under review. Several waits show the closest deadline first. The arrow on the card collapses it to one line with the step, state, deadline and link; that choice is remembered for the run on that computer, and the card opens again if the deadline passes or it goes under review. When creating the workflow, **What you need to do** adds a short instruction to the card. When starting a run, **Link to act on** adds an https address without a login in it, and the card shows its domain. Only the creator may set or see the instruction and the link; an Agent may pass the link only when the creator asked in that turn and wrote that whole address themselves in that conversation or their private chat with it. Opening the link confirms nothing and the card has no button to confirm: only the signed notice does. **Used** names the next step only after it starts, and the card leaves a day later. Pause, skip and cancel stay in **Workflows**, which the card opens. The card leaves if the creator loses access, the conversation is archived or leaves the project, or the workflow is turned off. A human approval keeps its own buttons. It needs an updated server and Desktop.
 - Use **Resume** to begin a new wait, **Skip this step** after pausing to continue by decision, or **Cancel run** to end it. If a source changes or loses access, confirm its configuration before trying again. An accepted notice never starts a second continuation on retry. For an effect with an uncertain result in a later step, check what happened before repeating it.
 
 - **Create once and reuse (Desktop):** In the project’s **Workflows** list, search by name or choose **New draft**. Add Agent or approval steps and use the arrows to order them. **Review changes** shows the sequence and a place to try an example without running anything. Saving leaves the workflow off. Review it, turn it on and choose **Start run**. Type the period or customer as input so the same sequence can run later with another value.
@@ -370,6 +384,18 @@ On Desktop, select a Google event to see its time, whether it repeats, the calen
 - **Edit** and **Delete** appear only on events Google lets you change.
 
 The account and guests also work with an older server. Joining the meeting and the **Busy** explanation need an updated server. This card is on Desktop only.
+
+### Change an event without waiting (Desktop)
+
+Saving a change to an existing Google event closes the dialog at once. The event moves to the new time with **Saving…** until Google answers. Creating and deleting work as before.
+
+- **Not saved:** Google refused. The event is back at Google's time.
+- **Not confirmed:** no answer came and reading the calendar did not show the change. Both the time on Google and the requested time stay on the calendar, so neither looks free. The app never sends the change again by itself.
+- **Changed elsewhere:** someone changed the event meanwhile. Google's version holds.
+
+**Changed elsewhere** and **Not confirmed** also show a notice. If the event was deleted or moved to another day on Google, the app says so and stops showing your change.
+
+Open the event to see everything you asked for, then choose **Try again** or **Discard**. **Try again** reads the calendar before sending anything, keeps guests that others added, and asks before Google notifies guests. A new description replaces the one on Google only when you choose **Try again**. **Edit** and **Delete** wait while a change is being saved or checked. These signs last while the app stays open.
 
 ## Use a time range in a new Google Calendar event
 

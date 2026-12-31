@@ -52,6 +52,31 @@ test('Claude Code runs from a config dir of Nuphos’s own, with the platform cr
   assert.match(openabConfigToml(launch), /^CLAUDE_CONFIG_DIR = "\/data\/users\/u1\/claude-home"$/mu)
 })
 
+test('only OpenCode on a cloud computer relays Mexerica AI by itself', () => {
+  const relays = (over: Partial<LocalRuntimeLaunch>) =>
+    'MEXERICA_AI_RELAY' in agentEnv({ ...launch, ...over })
+
+  assert.equal(relays({ provider: 'opencode', ownsMachine: true }), true)
+  assert.equal(relays({ provider: 'opencode' }), false)
+  assert.equal(relays({ ownsMachine: true }), false)
+})
+
+test('only OpenCode is told where the person keeps their own OpenCode configuration', () => {
+  const folder = (over: Partial<LocalRuntimeLaunch>) =>
+    agentEnv({ ...launch, ...over }).MEXERICA_OPENCODE_OWNER_CONFIG
+
+  assert.equal(folder({}), undefined)
+  assert.equal(folder({ provider: 'opencode' }), path.join('/Users/me', '.config', 'opencode'))
+  assert.equal(
+    folder({ provider: 'opencode', env: { USERPROFILE: '/Users/win' } }),
+    path.join('/Users/win', '.config', 'opencode'),
+  )
+  assert.equal(
+    folder({ provider: 'opencode', env: { ...launch.env, XDG_CONFIG_HOME: '/xdg' } }),
+    path.join('/xdg', 'opencode'),
+  )
+})
+
 test('the agent is told where the backend proxy is kept, never given it as its own', () => {
   const file = '/data/backend-proxy'
   const env = agentEnv({ ...launch, env: { ...launch.env, NUPHOS_BACKEND_PROXY_FILE: file } })

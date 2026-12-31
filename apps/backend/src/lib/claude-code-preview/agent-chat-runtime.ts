@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
-import { getConversationPreviewAttachment } from '@/lib/agent/db'
+import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
@@ -35,7 +35,7 @@ import {
 import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
-import { agentHostAway } from './openab-acp-connect'
+import { agentHostAway, OpenAbConnectError } from './openab-acp-connect'
 import { pendingTurnDefaults } from './own-session-config'
 import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
@@ -94,17 +94,27 @@ export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
   const pass = { opened: false, sent: false }
   const unreceived = (error: unknown) =>
     !pass.sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError
+  // Losing the computer fails the preparation in whatever way comes first: that is a stop.
+  const lostAccess = async () =>
+    !pass.sent && (await isTurnRevoked(args.conversationId, args.turnKey).catch(() => false))
   const again = async (error: unknown) => {
     // Its computer went to another server meanwhile: nothing reached the agent, so it starts over.
     const away = unreceived(error) || (!pass.sent && agentHostAway(error))
 
-    if (away && !cancels(args.signal) && (await cameBack(args.endpoint.local)))
+    if (
+      away &&
+      !cancels(args.signal) &&
+      !(await lostAccess()) &&
+      (await cameBack(args.endpoint.local))
+    )
       return promptTurn(args, pass, pass.opened)
     throw error
   }
   const turn = promptTurn(args, pass)
     .catch(again)
-    .catch((error: unknown) => {
+    .catch(async (error: unknown): Promise<PreviewPromptResult> => {
+      if (!cancels(args.signal) && (await lostAccess()))
+        return { stopReason: 'cancelled', unsent: true }
       if (unreceived(error))
         throw new AppError(
           409,
@@ -367,6 +377,7 @@ async function promptTurn(
       readChrome &&
       (await confirmChromeModel(client, session.openabSessionId, {
         provider: args.endpoint.provider,
+        runtimeId: args.endpoint.runtimeId,
         picked: nextContext.runtime.defaults?.model,
         locale: args.locale,
         restore: () => ({
@@ -393,7 +404,11 @@ async function promptTurn(
 
     try {
       prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
-      if (activeTurn.cancelled || (args.beforePrompt && !(await args.beforePrompt())))
+      if (
+        activeTurn.cancelled ||
+        (await isTurnRevoked(args.conversationId, args.turnKey)) ||
+        (args.beforePrompt && !(await args.beforePrompt()))
+      )
         return { stopReason: 'cancelled', unsent: true }
       pass.sent = true
       ready = true
@@ -421,6 +436,7 @@ async function promptTurn(
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
+          activeTurn.acceptedAt = Date.now()
           session.activeTurn = activeTurn
           fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
@@ -439,6 +455,8 @@ async function promptTurn(
       )
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
+        // The connection had closed already, so the client sent nothing.
+        if (error instanceof OpenAbConnectError) pass.sent = false
         throw await promptFailure(error, session, nextContext.runtime.defaults, putBack)
       })
       .finally(async () => {

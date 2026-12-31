@@ -8,7 +8,7 @@ import { noteUsageRecorded } from '@/mexerica/usage-spike/service'
 import { getConversationPreviewAttachment } from './db'
 import { isNativeModelCall, modelCallProvider, readModelCalls } from './model-call-usage'
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
-import { refreshConversationTokenUsageSummary } from './token-usage-summary'
+import { addToConversationTokenUsageSummary } from './token-usage-summary'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
 import type {
@@ -87,7 +87,10 @@ export async function writeRuntimeTurnUsage(turn: RuntimeTurnUsage): Promise<voi
       })),
       { ordered: false },
     )
-    await refreshConversationTokenUsageSummary(turn.sessionId, turn.userId, turn.teamId)
+    await addToConversationTokenUsageSummary(
+      turn,
+      rows.map((row) => row.recordId),
+    )
 
     return
   }
@@ -108,7 +111,10 @@ export async function writeRuntimeTurnUsage(turn: RuntimeTurnUsage): Promise<voi
   // Runtimes that report nothing record nothing; nothing is estimated.
   if (rows.length === 0) return
   await agentTokenUsage().insertMany(rows)
-  await refreshConversationTokenUsageSummary(turn.sessionId, turn.userId, turn.teamId)
+  await addToConversationTokenUsageSummary(
+    turn,
+    rows.map((row) => row.recordId),
+  )
 }
 
 async function turnModelId(sessionId: string, teamId: string): Promise<string> {

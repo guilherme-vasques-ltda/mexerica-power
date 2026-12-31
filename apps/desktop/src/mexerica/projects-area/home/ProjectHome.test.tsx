@@ -81,12 +81,22 @@ Object.assign(dom, {
 let mounts = 0
 
 mock.module('../../../components/agent/AgentPanel', () => ({
-  AgentPanel: ({ sessionId }: { sessionId: string }) => {
+  AgentPanel: ({
+    sessionId,
+    focusComposerOnOpen = true,
+  }: {
+    sessionId: string
+    focusComposerOnOpen?: boolean
+  }) => {
     const [mounted] = useState(() => ++mounts)
 
     useEffect(() => undefined, [])
 
-    return createElement('div', { 'data-chat': sessionId, 'data-mount': mounted }, 'chat')
+    return createElement(
+      'div',
+      { 'data-chat': sessionId, 'data-mount': mounted, 'data-focus': focusComposerOnOpen },
+      'chat',
+    )
   },
 }))
 mock.module('../../../components/ui/select', () => ({ AppSelect: () => null }))
@@ -126,6 +136,8 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 const { ProjectsPage } = await import('../ProjectsPage')
+const { claimUnsavedText, keepUnsavedText, readUnsavedText } =
+  await import('../../unsaved-text/kept')
 const { WorkListMemory, createWorkListMemory } = await import('./work-list-memory')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 
@@ -226,7 +238,7 @@ test('a project opens on its own Bot’s chat, named with its project', async ()
     await view.click('Bosque')
     assert.deepEqual(view.chats(), [`bot-of-${Q}`])
     assert.match(view.text(), /Agent of the project Bosque/)
-    assert.match(view.text(), /No repository linked/)
+    assert.doesNotMatch(view.text(), /repository|no code/i)
     // Coming back asks for nothing new: the same Bot is there.
     await view.go(P)
     assert.deepEqual(view.chats(), [`bot-of-${P}`])
@@ -358,6 +370,27 @@ test('what was typed in a rule waits after leaving the project, until it is canc
   } finally {
     await back.close()
     projects = before
+  }
+})
+
+test('what was typed in a rule is still there after the app closes, until it is cancelled', async () => {
+  const field = '.project-home-side textarea'
+  const key = JSON.stringify(['rule', 'ana', 'team', P, RULE])
+  const typed = (view: Awaited<ReturnType<typeof open>>) =>
+    view.container.querySelector<HTMLTextAreaElement>(field)?.value
+
+  claimUnsavedText('ana')
+  keepUnsavedText(key, { text: 'Run every test first.', expiry: null })
+  const view = await open(`${P}/context/rules/${RULE}`)
+
+  try {
+    assert.equal(typed(view), 'Run every test first.')
+    await view.write(field, 'Run the tests twice.')
+    assert.deepEqual((readUnsavedText(key) as { text: string }).text, 'Run the tests twice.')
+    await view.click('Cancel', '.project-home-side')
+    assert.equal(readUnsavedText(key), undefined)
+  } finally {
+    await view.close()
   }
 })
 
@@ -612,5 +645,42 @@ test('scroll input cancels a pending restoration in the project list without tak
     assert.equal(dom.document.activeElement, search)
   } finally {
     await h.close()
+  }
+})
+
+test('a project with no repository says nothing about code, in its chat or its context', async () => {
+  const kept = projects
+
+  projects = [project(Q, { repos: [] })]
+  const view = await open(Q)
+
+  try {
+    assert.equal(view.container.querySelector('[data-chat]')?.getAttribute('data-focus'), 'true')
+    assert.doesNotMatch(view.text(), /repositor|no code/i)
+    assert.equal(view.container.querySelector('.lucide-folder-git-2'), null)
+    assert.equal(view.container.querySelectorAll('.lucide-folder').length, 2)
+    await view.click('Context')
+    assert.doesNotMatch(view.text(), /repositor|no code/i)
+  } finally {
+    await view.close()
+    projects = kept
+  }
+})
+
+test('a project whose repositories are all turned off still says so', async () => {
+  const kept = projects
+
+  projects = [
+    project(P, { repos: [{ fullName: 'acme/site', branch: 'main', useWithBots: false }] }),
+  ]
+  const view = await open(P)
+
+  try {
+    assert.match(view.text(), /Every linked repository is turned off for Agents/)
+    assert.doesNotMatch(view.text(), /No repository linked/)
+    assert.equal(view.container.querySelectorAll('.lucide-folder-git-2').length, 2)
+  } finally {
+    await view.close()
+    projects = kept
   }
 })
