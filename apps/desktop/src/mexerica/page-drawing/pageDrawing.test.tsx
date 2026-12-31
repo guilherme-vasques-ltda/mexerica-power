@@ -568,6 +568,7 @@ const html = new TextEncoder().encode('<b>A</b>')
 let shows: number | null = null
 let access = true
 let staged: number[] = []
+let finishing: Promise<void> | null = null
 
 async function privatePreview() {
   const version = { version: 1, fileId: 'f1', sha256: await sha256(html.buffer), canComment: true }
@@ -575,6 +576,7 @@ async function privatePreview() {
   access = true
   shows = null
   staged = []
+  finishing = null
   Object.defineProperty(window, 'api', {
     configurable: true,
     value: {
@@ -590,7 +592,9 @@ async function privatePreview() {
 
         return { id, files: [id + '.html', ...list.map((_, i) => `${id}-${String(i)}.png`)] }
       },
-      mexericaFinishPage: async () => {},
+      mexericaFinishPage: async () => {
+        await finishing
+      },
     },
   })
   const url = await previewLink(
@@ -617,6 +621,22 @@ test('without a review one drawing is appended to the private draft of that vers
   assert.match(added.text, /Drive v1 · f1\nDrawing over the visible area[^\n]*\nMove this up/)
   assert.deepEqual(added.filePaths, ['report.html', 'report-0.png'])
   assert.equal(overlay(), null)
+})
+
+test('the chat that opens with the drawing in it does not report a discarded drawing', async () => {
+  const render = await privatePreview()
+  const finish = deferred<void>()
+
+  finishing = finish.promise
+  await drawAndNote()
+  await click('Add to chat')
+  assert.ok(channelSeed('chat'))
+  await render({ active: false })
+  assert.deepEqual(toasts, [])
+  assert.equal(overlay(), null)
+  finish.resolve()
+  await tick()
+  assert.deepEqual(toasts, [])
 })
 
 test('drawings join the open review with its numbering, limit and removal', async () => {
@@ -671,6 +691,29 @@ test('losing access discards the drawing', async () => {
   })
   await tick()
   assert.deepEqual([overlay(), channelSeed('chat')], [null, null])
+})
+
+test('the note keeps the focus while it is sent, and a refusal can still be escaped', async () => {
+  await privatePreview()
+  await drawAndNote()
+  const note = overlay()!.querySelector('textarea')!
+  const escape = () =>
+    act(async () => {
+      note.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+  const answer = deferred<object>()
+
+  Object.assign(window.api, { mexericaPages: () => answer.promise })
+  await click('Add to chat')
+  // A disabled field drops the focus to the page, out of reach of the keyboard.
+  assert.deepEqual([note.disabled, note.readOnly], [false, true])
+  await escape()
+  assert.ok(overlay())
+  answer.resolve({ page: { shows: 9 } })
+  await tick()
+  assert.equal(channelSeed('chat'), null)
+  await escape()
+  assert.equal(overlay(), null)
 })
 
 test('a version published during the drawing stops the send', async () => {

@@ -82,7 +82,7 @@ export function usePageComments(
   }
   const valid = () => showing.current === scope && active.current && view.current?.getURL() === url
 
-  const transfer = async (rows: PageMark[], current: () => boolean) => {
+  const transfer = async (rows: PageMark[], current: () => boolean, delivered?: () => void) => {
     if (!ref || !userId || !options || !current()) return false
     const bytes = await readPreviewFile(ref)
     const screenshots = rows.map((row) => row.image)
@@ -91,12 +91,14 @@ export function usePageComments(
       ref,
       ref.title,
       bytes,
-      (chatId) =>
+      (chatId) => {
+        delivered?.()
         openInApp(
           pageLocationForNavigation(
             emptyNavigation({ kind: 'team', teamId }, 'team.agent', { agentSessionId: chatId }),
           ).href,
-        ),
+        )
+      },
       userId,
       {
         text: rows
@@ -130,7 +132,7 @@ export function usePageComments(
     view,
     onComment,
     ref
-      ? async (picked, note, image, current) => {
+      ? async (picked, note, image, current, delivered) => {
           if (!userId || !valid() || !current()) return false
           const row = { picked, note, image }
 
@@ -141,7 +143,7 @@ export function usePageComments(
 
             return false
           }
-          if (!notes) return transfer(next, () => valid() && current())
+          if (!notes) return transfer(next, () => valid() && current(), delivered)
           setNotes(next)
 
           return true

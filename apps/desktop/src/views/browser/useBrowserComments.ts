@@ -31,6 +31,8 @@ export function useBrowserComments(
     note: string,
     screenshot: ArrayBuffer,
     current: () => boolean,
+    /** Ends the mark before the chat it went to opens over this tab. */
+    delivered: () => void,
   ) => Promise<boolean>,
 ) {
   const [active, setActive] = useState(false)
@@ -204,7 +206,7 @@ export function useBrowserComments(
       try {
         if (!draft.drawing && (await view.executeJavaScript(STILL_PICKED_SCRIPT)) !== true)
           throw new Error('Missing target')
-        if ((await onPage(draft, note, screenshot.current, valid)) && valid()) stop()
+        if ((await onPage(draft, note, screenshot.current, valid, stop)) && valid()) stop()
       } catch (error) {
         if (valid())
           toast.apiError(t('Could not get the page from the Bot’s Drive'), error, {
