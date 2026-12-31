@@ -151,12 +151,15 @@ export async function nuphosAsk(
   // A prompt sent while this session is already running is handed to the turn
   // in flight instead of being refused: the agent sees it at its next step and
   // decides whether to ignore it, finish first, or change course.
-  const own = buildPendingUserMessage({
-    renderedText,
-    source: 'mcp',
-    actorUserId: ctx.userId,
-    metadata: attribution,
-  })
+  const own = {
+    ...buildPendingUserMessage({
+      renderedText,
+      source: 'mcp',
+      actorUserId: ctx.userId,
+      metadata: attribution,
+    }),
+    ...(isAgentMcpCaller(ctx) ? { byAgent: true as const } : {}),
+  }
   const claim = await claimAgentRunOrEnqueue({ userId: ownerUserId, sessionId, message: own })
 
   if (claim.mode === 'dropped') {
