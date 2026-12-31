@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">पासवर्ड</string>
+    <string name="mexerica_vault_keys">पहुँच कुंजियाँ</string>
+    <string name="mexerica_vault_documents">दस्तावेज़</string>
+    <string name="mexerica_vault_personal">निजी जानकारी</string>
+    <string name="mexerica_vault_notes">टिप्पणियाँ</string>
+    <string name="mexerica_vault_passwords_hint">किसी वेबसाइट, ऐप या डिवाइस के लिए</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub और दूसरी सेवाएँ</string>
+    <string name="mexerica_vault_documents_hint">PDF या फ़ोटो, समाप्ति तारीख के साथ</string>
+    <string name="mexerica_vault_personal_hint">नाम, पता और फ़ोन</string>
+    <string name="mexerica_vault_notes_hint">कोई भी निजी टेक्स्ट</string>
+    <string name="mexerica_vault_all">सब</string>
+    <string name="mexerica_vault_add">जोड़ें</string>
+    <string name="mexerica_vault_search">तिजोरी में खोजें</string>
+    <string name="mexerica_vault_choose">आप क्या सहेजना चाहते हैं?</string>
+    <string name="mexerica_vault_app_or_device">ऐप या डिवाइस</string>
+    <string name="mexerica_vault_for_agents">आपके एजेंट के लिए</string>
+    <string name="mexerica_vault_for_programs">प्रोग्राम और टर्मिनल के लिए</string>
+    <string name="mexerica_vault_used_by_programs">प्रोग्राम इस्तेमाल करते हैं</string>
+    <string name="mexerica_vault_security">डिवाइस और सुरक्षा</string>
+    <string name="mexerica_vault_security_waiting">यहाँ आपकी ज़रूरत है।</string>
+    <string name="mexerica_vault_security_hint">कौन से डिवाइस आपकी तिजोरी खोलते हैं, और उसका पासवर्ड।</string>
+</resources>

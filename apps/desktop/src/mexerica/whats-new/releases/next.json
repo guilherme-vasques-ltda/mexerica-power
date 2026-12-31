@@ -287,6 +287,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In a topic with an Agent, an open question can now be answered on its own card, which used to say it was no longer open.",
+        "pt-BR": "Num assunto com um Agente, a pergunta aberta agora pode ser respondida no próprio cartão, que antes dizia que ela não estava mais aberta.",
+        "pt-PT": "Num assunto com um Agente, a pergunta em aberto pode agora ser respondida no próprio cartão, que antes dizia que já não estava aberta.",
+        "es": "En un tema con un Agente, la pregunta abierta ahora se puede responder en su propia tarjeta, que antes decía que ya no estaba abierta.",
+        "es-AR": "En un tema con un Agente, la pregunta abierta ahora se puede responder en su propia tarjeta, que antes decía que ya no estaba abierta.",
+        "fr": "Dans un sujet avec un Agent, une question ouverte peut désormais recevoir sa réponse sur sa propre carte, qui indiquait auparavant qu’elle n’était plus ouverte.",
+        "it": "In un argomento con un Agente, ora si può rispondere a una domanda aperta dalla sua scheda, che prima diceva che non era più aperta.",
+        "de": "In einem Thema mit einem Agenten lässt sich eine offene Frage jetzt direkt auf ihrer Karte beantworten; vorher stand dort, sie sei nicht mehr offen.",
+        "pl": "W temacie z Agentem na otwarte pytanie można teraz odpowiedzieć na jego karcie, która wcześniej informowała, że pytanie nie jest już otwarte.",
+        "ru": "В теме с Агентом на открытый вопрос теперь можно ответить в его карточке: раньше там было написано, что вопрос уже закрыт.",
+        "uk": "У темі з Агентом на відкрите запитання тепер можна відповісти в його картці: раніше там було написано, що запитання вже закрите.",
+        "id": "Dalam topik bersama Agen, pertanyaan yang masih terbuka kini bisa dijawab langsung di kartunya, yang sebelumnya menyatakan pertanyaan itu sudah ditutup.",
+        "ja": "エージェントとのトピックで、未回答の質問にそのカードから回答できるようになりました。以前は、質問がすでに終了していると表示されていました。",
+        "ko": "에이전트와의 주제에서 열려 있는 질문에 이제 해당 카드에서 바로 답할 수 있습니다. 이전에는 질문이 더 이상 열려 있지 않다고 표시되었습니다.",
+        "zh-CN": "在与智能体的话题中，现在可以直接在卡片上回答待回答的问题；以前卡片会显示该问题已关闭。",
+        "zh-TW": "在與智慧體的主題中，現在可以直接在卡片上回答待回答的問題；以前卡片會顯示該問題已關閉。",
+        "th": "ในหัวข้อกับเอเจนต์ ตอนนี้ตอบคำถามที่ยังเปิดอยู่ได้จากการ์ดของคำถามนั้น ซึ่งก่อนหน้านี้แจ้งว่าคำถามปิดไปแล้ว",
+        "hi": "एजेंट के साथ किसी विषय में, खुले सवाल का जवाब अब उसी के कार्ड पर दिया जा सकता है। पहले कार्ड कहता था कि सवाल अब खुला नहीं है।",
+        "bn": "এজেন্টের সঙ্গে কোনো বিষয়ে খোলা প্রশ্নের উত্তর এখন তার কার্ডেই দেওয়া যায়। আগে কার্ডে লেখা থাকত যে প্রশ্নটি আর খোলা নেই।",
+        "ur": "ایجنٹ کے ساتھ کسی موضوع میں کھلے سوال کا جواب اب اسی کے کارڈ پر دیا جا سکتا ہے۔ پہلے کارڈ کہتا تھا کہ سوال اب کھلا نہیں ہے۔",
+        "gn": "Peteĩ tema Agente ndive, porandu ojepe’áva ikatúma eñembohovái itarhéta voi. Yma pe tarhéta he’i ndojepe’avéimaha."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Skyberga shows progress on long requests below the bar.",
@@ -778,32 +804,6 @@
         "bn": "Desktop-এ ভেতরের কোনো গ্রুপের একজন এজেন্টকে প্রশ্ন করার সময় ঠিক করুন। এজেন্ট ও সময় বেছে নিন। পাঠানোর আগে বাতিল করতে পারবেন।",
         "ur": "Desktop پر اندرونی گروپ کے کسی ایک ایجنٹ کے لیے سوال کا وقت طے کریں۔ ایجنٹ اور وقت چنیں۔ سوال بھیجنے سے پہلے اسے منسوخ کر سکتے ہیں۔",
         "gn": "Desktop-pe emohenda aravo peteĩ porandúpe peteĩ Agente aty hyepypeguápe. Eiporavo Agente ha aravo, ha ikatu eheja rei osẽ mboyve."
-      }
-    },
-    {
-      "kind": "new",
-      "text": {
-        "en": "Compare an Agent’s answers before and after new instructions: pick 3 to 5 approved cases, choose the better answer without knowing which is new, and see the result at the end. For now, only on Desktop.",
-        "pt-BR": "Compare as respostas de um Agente antes e depois de novas instruções: escolha de 3 a 5 casos aprovados, selecione a melhor resposta sem saber qual é a nova e veja o resultado no fim. Por ora, só no Desktop.",
-        "pt-PT": "Compare as respostas de um Agente antes e depois de novas instruções: escolha 3 a 5 casos aprovados, selecione a melhor resposta sem saber qual é a nova e veja o resultado no fim. Para já, só no Desktop.",
-        "es": "Compara las respuestas de un Agente antes y después de nuevas instrucciones: elige de 3 a 5 casos aprobados, selecciona la mejor respuesta sin saber cuál es la nueva y mira el resultado al final. Por ahora, solo en Desktop.",
-        "es-AR": "Compará las respuestas de un Agente antes y después de nuevas instrucciones: elegí de 3 a 5 casos aprobados, seleccioná la mejor respuesta sin saber cuál es la nueva y mirá el resultado al final. Por ahora, solo en Desktop.",
-        "fr": "Comparez les réponses d’un Agent avant et après de nouvelles instructions : choisissez 3 à 5 cas approuvés, sélectionnez la meilleure réponse sans savoir laquelle est nouvelle et découvrez le résultat à la fin. Pour l’instant, uniquement sur Desktop.",
-        "it": "Confronta le risposte di un Agente prima e dopo nuove istruzioni: scegli da 3 a 5 casi approvati, seleziona la risposta migliore senza sapere quale sia nuova e guarda il risultato alla fine. Per ora, solo su Desktop.",
-        "de": "Vergleiche die Antworten eines Agenten vor und nach neuen Anweisungen: Wähle 3 bis 5 freigegebene Fälle, wähle die bessere Antwort, ohne zu wissen, welche neu ist, und sieh dir das Ergebnis am Ende an. Vorerst nur auf dem Desktop.",
-        "pl": "Porównaj odpowiedzi Agenta przed i po nowych instrukcjach: wybierz 3 do 5 zatwierdzonych spraw, wskaż lepszą odpowiedź, nie wiedząc, która jest nowa, i zobacz wynik na końcu. Na razie tylko na Desktopie.",
-        "ru": "Сравнивайте ответы Агента до и после новых инструкций: выберите от 3 до 5 одобренных кейсов, укажите лучший ответ, не зная, какой новый, и посмотрите результат в конце. Пока только в Desktop.",
-        "uk": "Порівнюйте відповіді Агента до і після нових інструкцій: виберіть від 3 до 5 схвалених кейсів, укажіть кращу відповідь, не знаючи, яка нова, і перегляньте результат наприкінці. Поки лише в Desktop.",
-        "id": "Bandingkan jawaban Agen sebelum dan sesudah instruksi baru: pilih 3 sampai 5 kasus yang disetujui, pilih jawaban terbaik tanpa tahu mana yang baru, dan lihat hasilnya di akhir. Untuk saat ini, hanya di Desktop.",
-        "ja": "新しい指示の前後でエージェントの回答を比較できます。承認済みのケースを 3〜5 件選び、どちらが新しいか分からないまま良い回答を選ぶと、最後に結果が表示されます。今のところ Desktop のみです。",
-        "ko": "새 지침 전후의 에이전트 답변을 비교하세요. 승인한 사례 3~5개를 고르고, 어느 쪽이 새로운지 모른 채 더 나은 답을 선택하면 마지막에 결과가 나옵니다. 현재 Desktop에서만 제공됩니다.",
-        "zh-CN": "对比智能体在新指令前后的回答：选择 3 到 5 个已通过的案例，在不知道哪份是新的情况下选出更好的回答，最后查看结果。目前仅在 Desktop 上提供。",
-        "zh-TW": "比較智慧體在新指示前後的回覆：選擇 3 到 5 個已通過的案例，在不知道哪份是新的情況下選出更好的回覆，最後查看結果。目前僅在 Desktop 上提供。",
-        "th": "เปรียบเทียบคำตอบของเอเจนต์ก่อนและหลังคำสั่งใหม่: เลือก 3 ถึง 5 เคสที่อนุมัติแล้ว เลือกคำตอบที่ดีกว่าโดยไม่รู้ว่าอันไหนใหม่ แล้วดูผลลัพธ์ตอนจบ ตอนนี้มีเฉพาะบน Desktop",
-        "hi": "नए निर्देशों से पहले और बाद में एजेंट के जवाबों की तुलना करें: 3 से 5 पास किए केस चुनें, बिना जाने कि कौन नया है बेहतर जवाब चुनें और अंत में नतीजा देखें। अभी केवल Desktop पर।",
-        "bn": "নতুন নির্দেশনার আগে ও পরে এজেন্টের উত্তর তুলনা করুন: ৩ থেকে ৫টা পাস করা কেস বাছুন, কোনটা নতুন না জেনে ভালো উত্তর বাছুন এবং শেষে ফলাফল দেখুন। আপাতত শুধু Desktop-এ।",
-        "ur": "نئی ہدایات سے پہلے اور بعد میں ایجنٹ کے جوابات کا موازنہ کریں: 3 سے 5 منظور شدہ کیس منتخب کریں، یہ جانے بغیر کہ کون سا نیا ہے بہتر جواب چنیں، اور آخر میں نتیجہ دیکھیں۔ فی الحال صرف Desktop پر۔",
-        "gn": "Mbojoja Agente rembohovái ñe'ẽmondo pyahu mboyve ha upe rire: eiporavo 3 guive 5 peve káso oñemoneĩva, eiporavo pe mbohovái porãve reikuaa'ỹre mávapa pe pyahu, ha ehecha resultado ipahápe. Ko'ág̃a g̃uarã Desktop-pe añónte."
       }
     },
     {
@@ -1558,6 +1558,32 @@
         "bn": "**ক্যালেন্ডার** থেকে অটোমেশন তৈরির সময় **উদাহরণ ব্যবহার করুন** খালি বিবরণে একটি সম্পাদনাযোগ্য অনুরোধ বসিয়ে দেয়। কিছুই নির্ধারিত বা পাঠানো হয় না।",
         "ur": "**کیلنڈر** سے آٹومیشن بناتے وقت **مثال استعمال کریں** خالی تفصیل میں ایک قابلِ ترمیم درخواست بھر دیتا ہے۔ کچھ بھی شیڈول یا بھیجا نہیں جاتا۔",
         "gn": "Embosako jave peteĩ automatización **Calendario** guive, **Eipuru techapyrã** omyenyhẽ pe ñemombe’u nandíva peteĩ mba’ejerure emoambue kuaávape. Ndaipóri mba’eve oñeprograma térã oñemondóva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Compare an Agent’s answers before and after new instructions: pick 3 to 5 approved cases, choose the better answer without knowing which is new, and see the result at the end. For now, only on Desktop.",
+        "pt-BR": "Compare as respostas de um Agente antes e depois de novas instruções: escolha de 3 a 5 casos aprovados, selecione a melhor resposta sem saber qual é a nova e veja o resultado no fim. Por ora, só no Desktop.",
+        "pt-PT": "Compare as respostas de um Agente antes e depois de novas instruções: escolha 3 a 5 casos aprovados, selecione a melhor resposta sem saber qual é a nova e veja o resultado no fim. Para já, só no Desktop.",
+        "es": "Compara las respuestas de un Agente antes y después de nuevas instrucciones: elige de 3 a 5 casos aprobados, selecciona la mejor respuesta sin saber cuál es la nueva y mira el resultado al final. Por ahora, solo en Desktop.",
+        "es-AR": "Compará las respuestas de un Agente antes y después de nuevas instrucciones: elegí de 3 a 5 casos aprobados, seleccioná la mejor respuesta sin saber cuál es la nueva y mirá el resultado al final. Por ahora, solo en Desktop.",
+        "fr": "Comparez les réponses d’un Agent avant et après de nouvelles instructions : choisissez 3 à 5 cas approuvés, sélectionnez la meilleure réponse sans savoir laquelle est nouvelle et découvrez le résultat à la fin. Pour l’instant, uniquement sur Desktop.",
+        "it": "Confronta le risposte di un Agente prima e dopo nuove istruzioni: scegli da 3 a 5 casi approvati, seleziona la risposta migliore senza sapere quale sia nuova e guarda il risultato alla fine. Per ora, solo su Desktop.",
+        "de": "Vergleiche die Antworten eines Agenten vor und nach neuen Anweisungen: Wähle 3 bis 5 freigegebene Fälle, wähle die bessere Antwort, ohne zu wissen, welche neu ist, und sieh dir das Ergebnis am Ende an. Vorerst nur auf dem Desktop.",
+        "pl": "Porównaj odpowiedzi Agenta przed i po nowych instrukcjach: wybierz 3 do 5 zatwierdzonych spraw, wskaż lepszą odpowiedź, nie wiedząc, która jest nowa, i zobacz wynik na końcu. Na razie tylko na Desktopie.",
+        "ru": "Сравнивайте ответы Агента до и после новых инструкций: выберите от 3 до 5 одобренных кейсов, укажите лучший ответ, не зная, какой новый, и посмотрите результат в конце. Пока только в Desktop.",
+        "uk": "Порівнюйте відповіді Агента до і після нових інструкцій: виберіть від 3 до 5 схвалених кейсів, укажіть кращу відповідь, не знаючи, яка нова, і перегляньте результат наприкінці. Поки лише в Desktop.",
+        "id": "Bandingkan jawaban Agen sebelum dan sesudah instruksi baru: pilih 3 sampai 5 kasus yang disetujui, pilih jawaban terbaik tanpa tahu mana yang baru, dan lihat hasilnya di akhir. Untuk saat ini, hanya di Desktop.",
+        "ja": "新しい指示の前後でエージェントの回答を比較できます。承認済みのケースを 3〜5 件選び、どちらが新しいか分からないまま良い回答を選ぶと、最後に結果が表示されます。今のところ Desktop のみです。",
+        "ko": "새 지침 전후의 에이전트 답변을 비교하세요. 승인한 사례 3~5개를 고르고, 어느 쪽이 새로운지 모른 채 더 나은 답을 선택하면 마지막에 결과가 나옵니다. 현재 Desktop에서만 제공됩니다.",
+        "zh-CN": "对比智能体在新指令前后的回答：选择 3 到 5 个已通过的案例，在不知道哪份是新的情况下选出更好的回答，最后查看结果。目前仅在 Desktop 上提供。",
+        "zh-TW": "比較智慧體在新指示前後的回覆：選擇 3 到 5 個已通過的案例，在不知道哪份是新的情況下選出更好的回覆，最後查看結果。目前僅在 Desktop 上提供。",
+        "th": "เปรียบเทียบคำตอบของเอเจนต์ก่อนและหลังคำสั่งใหม่: เลือก 3 ถึง 5 เคสที่อนุมัติแล้ว เลือกคำตอบที่ดีกว่าโดยไม่รู้ว่าอันไหนใหม่ แล้วดูผลลัพธ์ตอนจบ ตอนนี้มีเฉพาะบน Desktop",
+        "hi": "नए निर्देशों से पहले और बाद में एजेंट के जवाबों की तुलना करें: 3 से 5 पास किए केस चुनें, बिना जाने कि कौन नया है बेहतर जवाब चुनें और अंत में नतीजा देखें। अभी केवल Desktop पर।",
+        "bn": "নতুন নির্দেশনার আগে ও পরে এজেন্টের উত্তর তুলনা করুন: ৩ থেকে ৫টা পাস করা কেস বাছুন, কোনটা নতুন না জেনে ভালো উত্তর বাছুন এবং শেষে ফলাফল দেখুন। আপাতত শুধু Desktop-এ।",
+        "ur": "نئی ہدایات سے پہلے اور بعد میں ایجنٹ کے جوابات کا موازنہ کریں: 3 سے 5 منظور شدہ کیس منتخب کریں، یہ جانے بغیر کہ کون سا نیا ہے بہتر جواب چنیں، اور آخر میں نتیجہ دیکھیں۔ فی الحال صرف Desktop پر۔",
+        "gn": "Mbojoja Agente rembohovái ñe'ẽmondo pyahu mboyve ha upe rire: eiporavo 3 guive 5 peve káso oñemoneĩva, eiporavo pe mbohovái porãve reikuaa'ỹre mávapa pe pyahu, ha ehecha resultado ipahápe. Ko'ág̃a g̃uarã Desktop-pe añónte."
       }
     },
     {
@@ -3274,6 +3300,32 @@
         "bn": "Mac-এ Skyberga এখন ব্যাকগ্রাউন্ডে Finder-এর ফাইল বেছে নিতে পারে, আর ডেস্কটপে ফাইল থাকলেও Finder দেখতে পায়।",
         "ur": "Mac پر Skyberga اب پس منظر میں Finder کی فائل چن سکتا ہے، اور ڈیسک ٹاپ پر فائلیں ہونے پر بھی Finder کو دیکھ پاتا ہے۔",
         "gn": "Mac-pe, Skyberga ikatu ko’ág̃a oiporavo peteĩ archivo Finder-pe tapykuépe, ha ndohejavéima ohecha Finder oĩramo archivo mesa ári."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga can now choose and open a file in TextEdit’s Open window, and no longer stops after picking a folder from a menu.",
+        "pt-BR": "No Mac, a Skyberga agora consegue escolher e abrir um arquivo na janela Abrir do Editor de Texto, e não para mais depois de escolher uma pasta em um menu.",
+        "pt-PT": "No Mac, a Skyberga já consegue escolher e abrir um ficheiro na janela Abrir do Editor de Texto, e já não para depois de escolher uma pasta num menu.",
+        "es": "En el Mac, Skyberga ahora puede elegir y abrir un archivo en la ventana Abrir de TextEdit, y ya no se detiene después de elegir una carpeta en un menú.",
+        "es-AR": "En la Mac, Skyberga ahora puede elegir y abrir un archivo en la ventana Abrir de TextEdit, y ya no se detiene después de elegir una carpeta en un menú.",
+        "fr": "Sur Mac, Skyberga peut désormais choisir et ouvrir un fichier dans la fenêtre Ouvrir de TextEdit, et ne s’arrête plus après le choix d’un dossier dans un menu.",
+        "it": "Sul Mac, Skyberga ora può scegliere e aprire un file nella finestra Apri di TextEdit e non si ferma più dopo aver scelto una cartella da un menu.",
+        "de": "Auf dem Mac kann Skyberga jetzt im Öffnen-Fenster von TextEdit eine Datei auswählen und öffnen und hält nicht mehr an, nachdem ein Ordner aus einem Menü gewählt wurde.",
+        "pl": "Na Macu Skyberga może teraz wybrać i otworzyć plik w oknie Otwórz programu TextEdit i nie zatrzymuje się już po wybraniu folderu z menu.",
+        "ru": "На Mac Skyberga теперь может выбрать и открыть файл в окне «Открыть» программы TextEdit и больше не останавливается после выбора папки в меню.",
+        "uk": "На Mac Skyberga тепер може вибрати й відкрити файл у вікні «Відкрити» програми TextEdit і більше не зупиняється після вибору папки в меню.",
+        "id": "Di Mac, Skyberga kini dapat memilih dan membuka file di jendela Buka TextEdit, dan tidak lagi berhenti setelah memilih folder dari menu.",
+        "ja": "Mac で、Skyberga がテキストエディットの「開く」ウインドウでファイルを選んで開けるようになりました。メニューでフォルダを選んだあとに止まることもなくなりました。",
+        "ko": "Mac에서 이제 Skyberga가 텍스트 편집기의 열기 창에서 파일을 선택해 열 수 있고, 메뉴에서 폴더를 고른 뒤 멈추지 않습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 现在可以在“文本编辑”的打开窗口中选择并打开文件，从菜单中选择文件夹后也不会再停下。",
+        "zh-TW": "在 Mac 上，Skyberga 現在可以在「文字編輯」的打開視窗中選擇並打開檔案，從選單選擇檔案夾後也不會再停下。",
+        "th": "บน Mac ตอนนี้ Skyberga เลือกและเปิดไฟล์ในหน้าต่างเปิดของ TextEdit ได้แล้ว และไม่หยุดหลังจากเลือกโฟลเดอร์จากเมนูอีก",
+        "hi": "Mac पर Skyberga अब TextEdit की खोलने वाली विंडो में फ़ाइल चुनकर खोल सकता है, और मेनू से फ़ोल्डर चुनने के बाद रुकता नहीं है।",
+        "bn": "Mac-এ Skyberga এখন TextEdit-এর খোলার উইন্ডোতে ফাইল বেছে খুলতে পারে, আর মেনু থেকে ফোল্ডার বাছার পর থেমে যায় না।",
+        "ur": "Mac پر Skyberga اب TextEdit کی کھولنے والی ونڈو میں فائل چن کر کھول سکتا ہے، اور مینو سے فولڈر چننے کے بعد نہیں رکتا۔",
+        "gn": "Mac-pe, Skyberga ikatu ko’ág̃a oiporavo ha oipe’a peteĩ archivo TextEdit ventana Abrir-pe, ha ndopytavéima oiporavo rire peteĩ carpeta menú-pe."
       }
     },
     {
