@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
+import { pollChat } from '../../../mexerica/chat-relist/chatPace.ts'
 
 import type { Message, Tab } from './model.ts'
 
@@ -44,7 +45,7 @@ const holdsQueued = (tab: FollowedTab) =>
  * change, and two later ones while a turn is expected.
  */
 export function scheduleReads(
-  sessionId: string,
+  { teamId, sessionId, running }: { teamId: string; sessionId: string; running: () => boolean },
   read: () => Promise<void>,
   readTab: () => FollowedTab | undefined,
 ) {
@@ -91,10 +92,17 @@ export function scheduleReads(
   const opened = idleTab()
 
   void (opened && holdsQueued(opened) ? readAndFollow() : read())
-  const poll = window.setInterval(() => void read(), WAKEUP_POLL_MS)
+  const stopPoll = pollChat({ teamId, sessionId }, () => void read(), WAKEUP_POLL_MS, {
+    // Only a chat at rest hears of all that its read would show.
+    busy: () => {
+      const tab = idleTab()
+
+      return !tab || holdsQueued(tab) || running()
+    },
+  })
 
   return () => {
-    window.clearInterval(poll)
+    stopPoll()
     window.clearTimeout(timer)
     stopChanges()
   }
