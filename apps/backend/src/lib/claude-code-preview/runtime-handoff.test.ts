@@ -15,6 +15,8 @@ import { replicaId } from '@/lib/redis'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
+import { appendAgentRunPhase, drainInFlightAgentRuns } from '@/routes/agent/run-frames'
+import { createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
@@ -837,14 +839,19 @@ test('shutdown lets go of a starting turn only once its Agent has the message', 
 
   detach = () => Promise.resolve(order.push('detached') && {})
   hold('starting', Promise.resolve({ ...snapshot, state: 'active' }))
-  const run = { currentPhase: 'connecting-model', sessionId: 'starting' }
-  const leaving = detachRunningTurns(() => [run])
+  const run = createAgentRun('owner', 'starting', 'stream-starting')
+
+  registerAgentRun(run)
+  appendAgentRunPhase(run, 'connecting-model')
+  const leaving = drainInFlightAgentRuns(0)
 
   await Bun.sleep(80)
   order.push('message received')
   sessionsByConversation.get('team:starting')!.activeTurn = { cancelled: false }
+  expect(run.done).toBe(false)
   await leaving
 
+  expect(run.done).toBe(true)
   expect(order).toEqual(['message received', 'detached'])
 })
 

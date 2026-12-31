@@ -5,7 +5,7 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 /** A computer that does not answer is left as before: it learns of the exit when the line closes. */
 const DETACH_TIMEOUT_MS = 1_500
-/** Fits in the drain deadline, which leaves at least this much after the pause point. */
+/** With a 30 s grace this and the detach take 5.5 s after the pause: the safety margin covers it. */
 const START_WAIT_MS = 4_000
 const START_POLL_MS = 50
 const detached = new WeakSet<TeamSession>()
