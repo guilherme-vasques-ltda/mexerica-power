@@ -54,6 +54,7 @@ import { INSTRUCTION_VERSIONS_TEAM_DATA } from './instruction-versions-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { CONNECTOR_USAGE_TEAM_DATA } from './connector-usage-data'
 import { TODOIST_TEAM_DATA } from './todoist-data'
+import { PERSONAL_INBOX_TEAM_DATA } from './personal-inbox-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MAIL_TEAM_DATA } from './mail-data'
@@ -160,6 +161,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
   ...TODOIST_TEAM_DATA,
+  ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
   BOT_INTERVIEW_TEAM_DATA,
   INSTRUCTION_VERSIONS_TEAM_DATA,
