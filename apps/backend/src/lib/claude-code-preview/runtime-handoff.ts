@@ -59,6 +59,8 @@ async function sessionsToHandOff(): Promise<TeamSession[]> {
     [...sessionsByConversation.values()].map(async (session) => {
       if (session.activeTurn && !session.activeTurn.cancelled) return session
       if (session.autonomousTranscriptOpen) return session
+      // Adopted from another replica and not over yet: it may work for long without any output.
+      if (session.handoffAdoptionId) return session
       const state = await Promise.race([
         session.client
           .getSessionExecutionState(session.openabSessionId)

@@ -15,6 +15,7 @@ export const VOICE_PROVIDER_INFO: Record<VoiceKeyProvider, { name: string; keysU
   meta: { name: 'Muse (Meta)', keysUrl: 'https://dev.meta.ai/help/api-keys/create-api-key' },
   openrouter: { name: 'OpenRouter', keysUrl: 'https://openrouter.ai/keys' },
   vercel: { name: 'Vercel AI Gateway', keysUrl: 'https://vercel.com/ai-gateway' },
+  qwen: { name: 'Qwen (Alibaba Cloud)', keysUrl: 'https://home.qwencloud.com/api-keys' },
 }
 
 /** A dictation provider's name; Deepgram's key lives with transcription, not with voice. */
