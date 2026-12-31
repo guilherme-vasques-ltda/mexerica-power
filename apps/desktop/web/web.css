@@ -44,8 +44,27 @@
     font-size: 15px;
     font-weight: 600;
   }
+  /* The standing notice about automatic approval waits on the list, off the conversation. */
+  body[data-web-view='chat'] [data-toast-kind='approval-default'] {
+    display: none;
+  }
+  body[data-web-view='list'] .z-toast:has([data-toast-kind='approval-default']) {
+    /* Above the list's bottom tabs, clear of its filters. */
+    inset-block: auto 96px !important;
+  }
   .z-toast {
     inset-block: 62px auto !important;
+  }
+  /* The top bar keeps the team and Berga; the back button takes the team's place in a chat. */
+  [data-mexerica-top-bar] .titlebar-lead-pad {
+    max-width: calc(50% - 28px);
+    overflow: hidden;
+  }
+  [data-mexerica-top-bar] .titlebar-lead-pad > :not(:first-child) {
+    display: none;
+  }
+  body[data-web-view='chat'] [data-mexerica-top-bar] .titlebar-lead-pad {
+    visibility: hidden;
   }
   [contenteditable='true'],
   textarea,
