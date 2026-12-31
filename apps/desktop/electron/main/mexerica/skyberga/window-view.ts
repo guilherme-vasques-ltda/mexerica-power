@@ -35,8 +35,8 @@ export type Sight = {
   saveSheet?: true
   /** A long page of which this reading has only the start. */
   longer?: true
-  /** On such a page of Safari, its content without the browser's own buttons. */
-  withoutButtons?: string
+  /** On such a page of Safari, its content with the browser's own buttons unnamed. */
+  unnamedButtons?: string
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
@@ -206,15 +206,17 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
-/** A page still loading renames a button of Safari: what is left without any outside the page. */
-function withoutBrowserButtons(snapshot: AxSnapshot) {
+/** A page still loading renames a button of Safari. Those outside the page stay, without names. */
+function unnameBrowserButtons(snapshot: AxSnapshot) {
   const area = new Set<number>()
-  const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
-    const inside = role === 'AXWebArea' || (parent_index !== null && area.has(parent_index))
+  const nodes = snapshot.nodes.map((node) => {
+    const inside = node.role === 'AXWebArea' || area.has(node.parent_index ?? -1)
 
-    if (inside) area.add(index)
+    if (inside) area.add(node.index)
 
-    return inside || role !== 'AXButton'
+    return inside || node.role !== 'AXButton'
+      ? node
+      : { ...node, label: '', title: '', description: '' }
   })
 
   return area.size ? contentOf({ ...snapshot, nodes }) : undefined
@@ -256,7 +258,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
-    ...(snapshot.cut === 'start' && safari && { withoutButtons: withoutBrowserButtons(snapshot) }),
+    ...(snapshot.cut === 'start' && safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),

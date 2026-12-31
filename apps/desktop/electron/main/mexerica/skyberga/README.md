@@ -142,8 +142,9 @@ If that refresh arrives while waiting for the first field after a refusal withou
 form and its surroundings must still match and two new readings of the whole window must agree.
 This does not apply after a pause, on a send, or if the site changes a field or its submit button.
 A long page shown to the Bot was never read to its end, so no such form of it is kept. Until the
-first text typed on it, only a button of Safari itself, outside the page, may differ; the window is
-then read whole, with its three readings made once more if such a button changes meanwhile.
+first text typed on it, only the name of a button of Safari itself, outside the page, may differ;
+the window is then read whole, with its three readings made once more if such a name changes
+meanwhile. A button that appears or goes still stops it.
 If the Bot names a field that isn't on the unchanged form it just saw, a fresh complete reading can
 return `not_found` without a loading wait. It never substitutes a different field.
 Each dispatch still matches the whole fresh reading. A missing view after a completed step is read

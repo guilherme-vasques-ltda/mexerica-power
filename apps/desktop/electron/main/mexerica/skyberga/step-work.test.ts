@@ -2627,6 +2627,33 @@ for (const [other, tab] of [
       assert.deepEqual(mac.sent, [])
     })
 
+// A notice of the browser brings buttons of its own: that is more than a renamed one.
+for (const when of ['before the first step', 'while it is read whole'])
+  test('buttons that appear beside a long page ' + when + ' get nothing typed', async () => {
+    const { all, mac, window } = await longBrowsed()
+    let appeared = false
+    const notice = () => {
+      if (appeared) return
+      appeared = true
+      const buttons = ['Sign out', 'Stay'].map((label) => ({ role: 'AXButton', label }))
+
+      window.controls.splice(-1, 0, ...buttons)
+      window.short! += buttons.length
+    }
+
+    if (when === 'before the first step') notice()
+    else
+      mac.reading = (whole) => {
+        if (whole) notice()
+      }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(textIn(window), [undefined, undefined])
+    assert.deepEqual(mac.sent, [])
+  })
+
 test('a page of a hundred links is filled and sent as before', async () => {
   const { all, mac } = await longBrowsed(100)
 

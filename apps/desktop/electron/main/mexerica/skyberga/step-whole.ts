@@ -11,7 +11,8 @@ import type { WorkStep } from './work-step.ts'
  * shown. The whole reading takes over from it only in the same window, at the same tab and address
  * since nothing was typed meanwhile, with a short read after it that still says what `short` said.
  * A browser that numbers no tabs is left with the short read, as is anything that is not a page.
- * With `again`, when only Safari's own buttons changed meanwhile, all three readings are made once more.
+ * With `again`, when only names of Safari's own buttons changed meanwhile, all three readings are
+ * made once more.
  */
 async function readOn(
   short: Sight,
@@ -34,12 +35,12 @@ async function readOn(
   )
     return 'changed'
   if (after.content !== short.content) {
-    if (!again || !short.withoutButtons || after.withoutButtons !== short.withoutButtons)
+    if (!again || !short.unnamedButtons || after.unnamedButtons !== short.unnamedButtons)
       return 'changed'
     const next = await read()
 
     if (!next) return 'unreadable'
-    if (next.withoutButtons !== short.withoutButtons || next.tab !== short.tab) return 'changed'
+    if (next.unnamedButtons !== short.unnamedButtons || next.tab !== short.tab) return 'changed'
     if (!sameSurface(next.window, short.window)) return 'changed'
 
     return readOn(next, read, readWhole)
