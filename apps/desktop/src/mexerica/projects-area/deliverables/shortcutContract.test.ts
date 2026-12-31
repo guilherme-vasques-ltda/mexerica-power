@@ -58,9 +58,6 @@ test('only what the Mexerica tool saved becomes a card, with ids alone', () => {
   assert.deepEqual(readDeliverableCard({ ...part, toolName }), { projectId, deliverableId })
   assert.equal(readDeliverableCard({ ...part, toolName, input: { action: 'read' } }), null)
   assert.equal(readDeliverableCard({ ...part, toolName, state: 'output-error' }), null)
-  assert.equal(
-    readDeliverableCard({ ...part, toolName: 'mcp__other__project_deliverables' }),
-    null,
-  )
+  assert.equal(readDeliverableCard({ ...part, toolName: 'mcp__other__project_deliverables' }), null)
   assert.equal(readDeliverableCard({ ...part, toolName, output: 'Not allowed' }), null)
 })

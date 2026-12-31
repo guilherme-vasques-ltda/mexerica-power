@@ -24,7 +24,7 @@ import {
   items,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
-import { CARD_PART, driveAnswer, shortcutAnswer } from './entregaveis-drive'
+import { driveAnswer, shortcutAnswer } from './entregaveis-drive'
 import { historyAnswer } from './entregaveis-history'
 
 const now = '2026-12-19T18:30:00.000Z'
@@ -205,11 +205,7 @@ const { DeliverablesPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablesPage')
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
-const { DriveView } = await import('../../src/mexerica/drive/DriveView')
-const { DeliverableCard } =
-  await import('../../src/mexerica/projects-area/deliverables/DeliverableCard')
-const { readDeliverableCard } =
-  await import('../../src/mexerica/projects-area/deliverables/deliverableCard')
+const { CardScreen, DriveScreen } = await import('./entregaveis-screens')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 const { DeliverableHistoryPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverableHistory')
@@ -269,19 +265,9 @@ export function Demo() {
         ) : subpage === 'trash' ? (
           <DeliverableTrashPage teamId={TEAM} projectId={PROJECT_ID} />
         ) : screen === 'drive' ? (
-          <DriveView
-            teamId={TEAM}
-            userId="demo"
-            page="team.drive"
-            documentId=""
-            rail
-            onNavigate={() => undefined}
-            onOpenConversation={() => undefined}
-          />
+          <DriveScreen />
         ) : screen === 'card' ? (
-          <div className="p-6">
-            <DeliverableCard teamId={TEAM} {...readDeliverableCard(CARD_PART)!} />
-          </div>
+          <CardScreen />
         ) : screen === 'task' ? (
           <ProjectsPage
             teamId={TEAM}

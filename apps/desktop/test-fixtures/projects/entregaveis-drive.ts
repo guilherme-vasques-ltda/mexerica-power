@@ -22,21 +22,18 @@ const copy = {
   canPublish: false,
 }
 
+const answers: Partial<Record<DriveOperation['kind'], unknown>> = {
+  capabilities: { botStorageDocuments: true, driveApprovedCopies: true },
+  browser: { available: true },
+  choices: { bots: [], users: [], groups: [] },
+  list: [copy],
+  files: { canWrite: true, folders: ['Documentos', 'Entregas'], files: [] },
+}
+
 export async function driveAnswer(_team: string, op: DriveOperation) {
-  switch (op.kind) {
-    case 'capabilities':
-      return { ok: true, value: { botStorageDocuments: true, driveApprovedCopies: true } }
-    case 'browser':
-      return { ok: true, value: { available: true } }
-    case 'choices':
-      return { ok: true, value: { bots: [], users: [], groups: [] } }
-    case 'list':
-      return { ok: true, value: [copy] }
-    case 'files':
-      return { ok: true, value: { canWrite: true, folders: ['Documentos', 'Entregas'], files: [] } }
-    default:
-      return { ok: false, status: 404, message: 'Not found' }
-  }
+  return op.kind in answers
+    ? { ok: true, value: answers[op.kind] }
+    : { ok: false, status: 404, message: 'Not found' }
 }
 
 export function shortcutAnswer(op: DeliverablesOperation) {
