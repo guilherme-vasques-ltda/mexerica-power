@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { Arch } from 'electron-builder'
+
 import { addWindowsRuntime, runtimeIn } from './mexerica/windows-runtime.mjs'
 
 function scratch(t) {
@@ -41,7 +43,7 @@ test('the newest release runtime for the arch goes beside what loads it', (t) =>
   ].map((place) => path.join(resources, place))
 
   for (const place of places) mkdirSync(place, { recursive: true })
-  addWindowsRuntime(resources, 'x64', [path.join(dir, 'empty'), vs])
+  addWindowsRuntime(resources, Arch.x64, [path.join(dir, 'empty'), vs])
 
   for (const place of places)
     assert.equal(
@@ -52,5 +54,5 @@ test('the newest release runtime for the arch goes beside what loads it', (t) =>
 })
 
 test('a build without the runtime stops instead of shipping an app that cannot open its Agents', (t) => {
-  assert.throws(() => addWindowsRuntime(scratch(t), 'x64', [scratch(t)]), /was not found/u)
+  assert.throws(() => addWindowsRuntime(scratch(t), Arch.x64, [scratch(t)]), /was not found/u)
 })

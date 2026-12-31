@@ -72,11 +72,10 @@ export default {
 
     checkDesktopEngine(resources, electronPlatformName)
     if (electronPlatformName === 'win32') {
-      const { Arch } = await import('electron-builder')
       const { addWindowsRuntime } =
         await import('../apps/desktop/local-runtime/mexerica/windows-runtime.mjs')
 
-      addWindowsRuntime(resources, Arch[arch])
+      addWindowsRuntime(resources, arch)
     }
     if (electronPlatformName === 'darwin') {
       for (const file of engineResource.filter)
