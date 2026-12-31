@@ -338,6 +338,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Following a confirmation in its 
     expect((await followed(run))?.status).toBe('needs_review')
   })
 
+  test('shows the wait in the owner’s private chat with the Agent, never in a shared one', async () => {
+    const chat = `${sessionId}-chat`
+    const room = { sessionId: chat }
+    const run = await runFor('482', { confirmationLink: LINK })
+
+    await sweepWorkflows(at(1000))
+    await agentConversations().updateOne({ sessionId }, { $set: { avatar: '07-ada' } })
+    await agentConversations().insertOne({
+      sessionId: chat,
+      teamId,
+      userId: owner,
+      kind: 'channel',
+      agentSessionIds: [sessionId],
+      generalAccess: 'none',
+      title: '',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: at(0),
+      lastActiveAt: at(0),
+    })
+    try {
+      const shown = await follow(owner, chat)
+
+      expect(shown.map((row) => row.runId)).toEqual([run._id.toHexString()])
+      expect(shown[0]!.link).toBe(LINK)
+      expect(await follow(other, chat)).toEqual([])
+
+      for (const shared of [
+        { group: true as const },
+        { participantIds: [other] },
+        { public: true },
+        { generalAccess: 'view' as const },
+        { agentSessionIds: [sessionId, 'another-agent'] },
+      ]) {
+        const before = (await agentConversations().findOne(room))!
+
+        await agentConversations().updateOne(room, { $set: shared })
+        expect(await follow(owner, chat)).toEqual([])
+        await agentConversations().replaceOne(room, before)
+      }
+    } finally {
+      await agentConversations().updateOne({ sessionId }, { $unset: { avatar: '' } })
+      await agentConversations().deleteOne(room)
+    }
+  })
+
   test('the card goes away with access, the link to the project or the switch', async () => {
     const run = await runFor('482', { confirmationLink: LINK })
     const room = { sessionId }

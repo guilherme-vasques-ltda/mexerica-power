@@ -11,6 +11,8 @@ import { presentLiveRun } from '../present'
 import { authorizedRunRoom } from '../step-bot'
 import { workflowRuns, workflows } from '../store'
 
+import { ownerPrivateBotChat } from './bot-chat'
+
 import type { ConfirmationStage } from '../policy'
 import type { WorkflowRun } from '../store'
 
@@ -64,18 +66,32 @@ async function followedRun(run: WorkflowRun, userId: string, now: Date) {
   }
 }
 
-export async function followedConfirmations({ teamId, userId, sessionId }: Who, now: Date) {
+/** The workflow's conversation behind the one on screen: itself, or the Agent of a private chat. */
+async function workflowRoom({ teamId, userId, sessionId }: Who) {
+  const room = await agentConversations().findOne({ sessionId, teamId, userId })
+
+  if (room?.kind !== 'channel') return room
+  const botId = room.agentSessionIds?.[0]
+  const bot = botId
+    ? await agentConversations().findOne({ sessionId: botId, teamId, userId })
+    : null
+  const chat = bot && (await ownerPrivateBotChat({ ...bot, teamId }))
+
+  return chat?.sessionId === sessionId ? bot : null
+}
+
+export async function followedConfirmations(who: Who, now: Date) {
+  const { teamId, userId } = who
   const none = { waits: [], upcoming: false }
 
   if (!config.mexericaWorkflowConfirmations) return none
-  const room = await agentConversations().findOne(
-    { sessionId, teamId, userId },
-    { projection: { mexericaProjectId: 1 } },
-  )
+  const room = await workflowRoom(who)
   const projectId = room?.mexericaProjectId
 
-  if (!projectId || !(await authorizedRunRoom(projectId, { teamId, userId, sessionId })))
-    return none
+  if (!room || !projectId) return none
+  const { sessionId } = room
+
+  if (!(await authorizedRunRoom(projectId, { teamId, userId, sessionId }))) return none
   const runs = await workflowRuns()
     .find({
       teamId,

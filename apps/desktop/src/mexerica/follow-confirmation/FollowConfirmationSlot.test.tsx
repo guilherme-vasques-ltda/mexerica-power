@@ -81,6 +81,8 @@ afterEach(async () => {
   queryClient.clear()
   asked.length = 0
   dom.document.body.innerHTML = ''
+  dom.localStorage.clear()
+  dom.localStorage.setItem('nuphos.locale', 'pt-BR')
 })
 
 test('a waiting confirmation shows what to do, where it came from and the link’s domain', async () => {
@@ -113,7 +115,7 @@ test('without a link the card still tells what is awaited, and never offers to c
   assert.ok(shown.textContent?.includes('Assinatura'))
   assert.equal(shown.querySelector('a'), null)
   assert.deepEqual(
-    [...shown.querySelectorAll('button')].map((button) => button.textContent),
+    [...shown.querySelectorAll('button:not([aria-expanded])')].map((button) => button.textContent),
     ['Abrir fluxos de trabalho'],
   )
 })
@@ -139,6 +141,50 @@ test('several waits show the first and keep the others behind one control', asyn
   assert.ok(!shown.textContent?.includes('Segunda'))
   assert.equal(shown.querySelectorAll('a').length, 1)
 })
+
+const toggle = (scope: ParentNode) => scope.querySelector<HTMLElement>('[aria-expanded]')!
+const press = (target: HTMLElement) => act(async () => target.click())
+const reread = async (value: ProjectResponse) => {
+  answer = value
+  await act(async () => {
+    await queryClient.refetchQueries()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+}
+
+test('collapsed it keeps the step, state, deadline and link, remembered for that run', async () => {
+  const shown = await show(answered(wait))
+
+  assert.equal(toggle(shown).getAttribute('aria-expanded'), 'true')
+  await press(toggle(shown))
+  const text = shown.textContent ?? ''
+
+  assert.equal(toggle(shown).getAttribute('aria-expanded'), 'false')
+  for (const part of ['Assinatura', 'Aguardando confirmação', 'Prazo', 'sign.example.com'])
+    assert.ok(text.includes(part), part)
+  assert.ok(!text.includes('Assine o pedido'))
+  assert.ok(!text.includes('Portal de assinatura'))
+  await act(async () => root?.unmount())
+  queryClient.clear()
+  assert.equal(toggle(await show(answered(wait))).getAttribute('aria-expanded'), 'false')
+})
+
+test.each(['expired', 'needs_review'])(
+  'turning %s opens a collapsed card again',
+  async (status) => {
+    const shown = await show(answered({ ...wait, runId: 'c'.repeat(24) }))
+
+    await press(toggle(shown))
+    await reread(answered({ ...wait, runId: 'c'.repeat(24), status }))
+    assert.equal(toggle(shown).getAttribute('aria-expanded'), 'true')
+    // Closed again by hand it stays closed, and the next time it lapses it opens once more.
+    await press(toggle(shown))
+    assert.equal(toggle(shown).getAttribute('aria-expanded'), 'false')
+    await reread(answered({ ...wait, runId: 'c'.repeat(24) }))
+    await reread(answered({ ...wait, runId: 'c'.repeat(24), status }))
+    assert.equal(toggle(shown).getAttribute('aria-expanded'), 'true')
+  },
+)
 
 test.each([
   ['an older server', { ok: false, status: 404, message: 'Not found' }],
