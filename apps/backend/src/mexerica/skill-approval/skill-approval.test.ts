@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { byCodeUnit } from '@/lib/agent/sort-order'
@@ -730,12 +730,6 @@ describe('the changes an Agent proposed in a conversation', () => {
   })
 
   test('the gate records the conversation only when an Agent proposes', async () => {
-    const real = { ...(await import('@/lib/agent/skill-store/skills-s3')) }
-
-    await mock.module('@/lib/agent/skill-store/skills-s3', () => ({
-      ...real,
-      getSkillsStore: () => ({ deleteObject: async () => {} }),
-    }))
     store.policies.set(TEAM, 'require_approval')
     const change = { writes: [], removeKeys: new Set<string>() }
     const before = { 'skills/notes/SKILL.md': 'e1' }
@@ -751,6 +745,5 @@ describe('the changes an Agent proposed in a conversation', () => {
       conversationId: 'chat-1',
     })
     expect(store.skills.get(`${SCOPE}|notes`)?.conversationId).toBeUndefined()
-    await mock.module('@/lib/agent/skill-store/skills-s3', () => real)
   })
 })
