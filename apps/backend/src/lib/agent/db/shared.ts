@@ -129,6 +129,10 @@ export type AgentConversation = ConversationTaskState & {
   resourceLinkRevision?: number
   linkedResources?: SessionResource[]
   titleManuallySet?: boolean
+  /** Mexerica: the title an agent chose. One that differs may be the person's own first words. */
+  titleNamed?: string
+  /** Mexerica: the Bot this Task left, or lost when it was deleted; its limits still hold. */
+  heldFromBot?: string
   title: string
   /** Bot avatar picked by the owner or a manager, e.g. `05-rembrandt`. Absent = derived from sessionId. */
   avatar?: string
@@ -139,6 +143,8 @@ export type AgentConversation = ConversationTaskState & {
   public?: boolean
   /** Mexerica: teammates writing in this Agent's shared jobs may use its team MCP servers. */
   teammatesMcp?: boolean
+  /** Mexerica: a short line the owner wrote about what this Agent does, shown to people only. */
+  mexericaBotRole?: string
   /** Mexerica (MEP-1954): known to be owner-made in the app and eligible for shared defaults. */
   madeByOwner?: true
   /** Mexerica (MEP-2250): only new migrations. Each account must be granted individually. */

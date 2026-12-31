@@ -6,6 +6,7 @@ import { isTeamId } from '../lib/teamId.ts'
 import { renamedTeamNavKey } from '../lib/teamOverviewNav.ts'
 import { cleanUrl } from '../mexerica/browser-profiles/library.ts'
 import { saveBrowserAudio } from '../mexerica/browser-audio/store.ts'
+import { offeredHere } from '../mexerica/computer/here.ts'
 import { settingsSectionForPage } from '../views/settings/settingsNav.ts'
 
 import { readAccountStorage, writeAccountStorage } from './accountStorage.ts'
@@ -234,12 +235,14 @@ export function restorePersistedTab(persisted: PersistedWorkspaceTab): Workspace
     .map(withRenamedPage)
     .map(withKnownConnectorDetail)
     .map(withoutConnectorsPage)
-  const navHistory = entries.filter(hasDesktopTarget)
+  const available = (snapshot: NavigationSnapshot) =>
+    offeredHere(snapshot.active) && hasDesktopTarget(snapshot)
+  const navHistory = entries.filter(available)
   const current = Math.min(Math.max(0, persisted.navHistoryIndex ?? 0), entries.length - 1)
 
-  // A tab whose current page was a targetless desktop goes with it.
-  if (navHistory.length === 0 || !hasDesktopTarget(entries[current])) return null
-  const index = entries.slice(0, current).filter(hasDesktopTarget).length
+  // A tab whose current page was a targetless desktop or a page hidden here goes with it.
+  if (navHistory.length === 0 || !available(entries[current])) return null
+  const index = entries.slice(0, current).filter(available).length
   const snapshot = navHistory[index]
   const teamId = snapshot?.scope?.teamId
 

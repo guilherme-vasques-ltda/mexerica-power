@@ -45,6 +45,8 @@ import {
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
+import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
+import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
 import {
   dshPagePatch,
   grokPageHook,
@@ -196,6 +198,8 @@ export const PROVIDERS = {
     serialPrompts: true,
     // A refused turn never ends on its own: see opencode-session.mjs.
     refusal: true,
+    // Mexerica: a session waits for its MCP servers to connect (mexerica/silent-mcp.mjs).
+    probeMcp: true,
   },
   hermes: {
     name: 'Hermes Agent',
@@ -520,6 +524,8 @@ export function runShim({
   readOpenCodeRefusal = openCodeRefusal,
   // How long a prompt waits for its session's MCP servers (spec.mcpReady).
   mcpReadyMs = 20_000,
+  // How long an MCP server has to answer before a session opens without it (spec.probeMcp).
+  mcpSilentMs = 30_000,
   // Where a turn the agent has gone quiet in is described, and after how long (#4521).
   log = (line) => process.stderr.write(`acp-shim: ${line}\n`),
   stallLogMs = 300_000,
@@ -604,6 +610,18 @@ export function runShim({
   }
   let initialize
   let agent
+  // Mexerica: what OpenCode 1.x's subagents ask and do (mexerica/opencode-subagents.mjs).
+  const subagents = openCodeSubagents({
+    write,
+    log,
+    isOpen: (sessionId) => sessionDirectories.has(sessionId),
+    isWorking: (sessionId) => prompting(sessionId),
+    active: (sessionId, report) => {
+      heard.set(sessionId, Date.now())
+      const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
+      if (call) write(toolUpdate(sessionId, call[0], 'in_progress'))
+    },
+  })
   const compatibleBridge =
     provider === 'opencode' ? runtimeEnv.MEXERICA_COMPATIBLE_BRIDGE : undefined
   const initializeCache =
@@ -641,6 +659,7 @@ export function runShim({
     piConfirmed.clear()
     piSettingModel.clear()
     previous?.kill('SIGTERM')
+    subagents.stop()
     let endpoint
     const originalEnv = env
     const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
@@ -777,7 +796,8 @@ export function runShim({
       if (agent === child) fromAgent(message)
     }
     // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
-    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
+    const callFirst = openCodeCallFirst(relay)
+    const deliver = provider === 'opencode' ? (message) => callFirst(subagentTitle(message)) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -913,6 +933,7 @@ export function runShim({
     if (message.method === undefined && prompts.has(message.id)) {
       const promptSession = prompts.get(message.id)
       prompts.delete(message.id)
+      subagents.ended(promptSession)
       const turn = turns.get(promptSession)
       turns.delete(promptSession)
       const replyId = turn?.clientId ?? message.id
@@ -1006,7 +1027,11 @@ export function runShim({
       }
     const status = message.params?.update?.status
     if (kind === 'tool_call')
-      tools.set(toolCallId, { kind: message.params.update.kind, started: Date.now() })
+      tools.set(toolCallId, {
+        kind: message.params.update.kind,
+        started: Date.now(),
+        session: sessionId,
+      })
     if ((status === 'completed' || status === 'failed') && tools.has(toolCallId)) {
       const tool = tools.get(toolCallId)
       tools.delete(toolCallId)
@@ -1187,7 +1212,7 @@ export function runShim({
       await validateCompatible(cwd)
     }
     let meta = openMeta
-    const text = [
+    let text = [
       typeof context?.systemPrompt === 'string' ? context.systemPrompt : '',
       spec.teamSkillsNote && teamSkills?.length ? teamSkillsNote(teamSkills) : '',
     ]
@@ -1209,6 +1234,11 @@ export function runShim({
           message: `The Mexerica tools could not start: ${problem}. If this computer reaches the internet through a proxy or a TLS-inspecting gateway, give the runtime HTTPS_PROXY or NODE_EXTRA_CA_CERTS.`,
         },
       })
+    const silent = spec.probeMcp ? await silentMcpServers(params.mcpServers, mcpSilentMs) : []
+    if (silent.length) {
+      params.mcpServers = params.mcpServers.filter((server) => !silent.includes(server))
+      text = [text, silentMcpNotice(silent)].filter(Boolean).join('\n\n')
+    }
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (provider === 'pi' && params.sessionId) {
       piConfirmed.delete(params.sessionId)
@@ -1257,6 +1287,7 @@ export function runShim({
   const handle = async (message) => {
     trace('client', message)
     if (restarting) await restarting
+    if (subagents.answered(message)) return
     if (message.method === 'initialize') {
       // OpenAB offers to run terminals itself, in the gateway's environment rather
       // than this session's. The agent runs its own commands, as Claude and Codex do.
@@ -1408,6 +1439,7 @@ export function runShim({
     // Not waited for: a stop must not wait behind it. The agent reads its skills from disk.
     void globalThis.nuphosRefreshSkills?.()
     if (spec.refusal) watchRefusal(message.id, sessionId)
+    subagents.follow(agentEndpoint, sessionDirectories.get(sessionId), sessionId)
     write(sessionState(sessionId, 'active'))
     // Mexerica (MEP-1981): a compaction goes alone, or the agent reads its command as text.
     const { prompt } = message.params

@@ -166,6 +166,7 @@ createRoot(root).render(
             <ProjectPage
               teamId="demo"
               projectId={params.has('novo') ? undefined : String(projects[2]?.id)}
+              onNavigate={() => undefined}
             />
           ) : (
             <ProjectManagement teamId="demo" />
