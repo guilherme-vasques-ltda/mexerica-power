@@ -21,7 +21,7 @@ export function eligible(instance: LocalRuntimeInstance, userId: string) {
 }
 
 /** An empty advertised list explicitly hides all chat models, including the default. */
-function names(instance: LocalRuntimeInstance, decisions = false) {
+export function names(instance: LocalRuntimeInstance, decisions = false) {
   const engine = instance.local.engine
 
   if (decisions) return new Set(engine?.decisionModels)
