@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
-import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -282,7 +281,6 @@ export function createComposioActionRoutes(
     const result = diagnostic
       ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
       : boundedCatalogMailResult(done)
-    if (bot.claims) await markGoogleRead(bot.claims.sid, done.action.slug)
     const warning = bot.claims ? await serviceWarning(result, bot.claims, done.action.slug) : {}
 
     return c.json({

@@ -215,8 +215,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeReadAt?: Date
   /** When it first read the person's Gmail, Drive or Calendar (chrome-extension/web-lock.ts). */
   mexericaGoogleReadAt?: Date
-  /** Its person lets OpenCode open pages without asking (chrome-extension/web-lock.ts). */
-  mexericaOpensPages?: true
+  /** The sites its person lets the AI open without asking, or `*` for all (chrome-extension/web-lock.ts). */
+  mexericaOpensPages?: string[]
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date

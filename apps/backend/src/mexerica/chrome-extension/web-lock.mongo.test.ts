@@ -6,22 +6,24 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
+import { bridgeDeps } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
+import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 
 import { chromeStepRefusal, markChromeRead, mayReadChrome } from './model-lock'
 import { startRuntime } from './model-lock.fixture'
-import { answerWebCall, keepPagesAnswer, REFUSED_WEB } from './web-lock'
+import { REFUSED_FREE_SEARCH, REFUSED_WEB, markGoogleRead, webRefusal } from './web-lock'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
@@ -57,7 +59,7 @@ const appAsks = (webSearchAsks?: string[]) =>
     seenAt: Date.now(),
     status: { agents: {}, webSearchAsks } as unknown as LocalRuntimeStatus,
   })
-const send = (provider: OpenAbProvider) =>
+const send = (provider: OpenAbProvider, runtimeId: string = runtimeOf(provider)) =>
   runClaudeCodePreviewPrompt({
     teamId: team,
     conversationId: chat,
@@ -65,7 +67,7 @@ const send = (provider: OpenAbProvider) =>
     locale: 'pt-BR',
     message: '',
     text: 'my page',
-    endpoint: { ...endpoint, provider, runtimeId: runtimeOf(provider) },
+    endpoint: { ...endpoint, provider, runtimeId },
     signal: new AbortController().signal,
     onTextDelta: () => {},
   })
@@ -76,10 +78,10 @@ const OPTIONS = [
   { optionId: 'no', name: 'Reject', kind: 'reject_once' },
 ]
 
-/** What the AI is told, and whether the person saw a card. The person picks `picks`. */
+/** What the AI is told, asked as in a chat, and whether the person saw a card. They pick `picks`. */
 async function asked(toolCall: Record<string, unknown>, picks = 'once') {
   let cards = 0
-  const { outcome } = await handleOpenAbPermissionRequest(
+  const { outcome } = await permissionAfterPluginRead(
     {
       userId: owner,
       conversationId: chat,
@@ -92,22 +94,22 @@ async function asked(toolCall: Record<string, unknown>, picks = 'once') {
       handleTool: () => {},
     },
     {
-      answerWebCall,
-      keepPagesAnswer,
-      getSessionBypass: async () => false,
-      hasPendingMessages: async () => false,
-      registerWait: async (wait) => {
-        cards++
+      // The chat's own, with the person in place of the runtime that holds the card.
+      bridge: {
+        ...bridgeDeps,
+        registerWait: async (wait) => {
+          cards++
 
-        return { ...wait, waitId: 'wait', createdAt: 1 }
-      },
-      awaitDecision: async () =>
-        ({
+          return { ...wait, waitId: 'wait', createdAt: 1 }
+        },
+        awaitDecision: async () => ({
           timedOut: false,
           decision: {
-            payload: { kind: 'agent-permission', decision: 'approved', selectedOptionId: picks },
+            payload: { decision: 'approved', selectedOptionId: picks },
+            resolvedAt: 2,
           },
-        }) as never,
+        }),
+      },
     },
   )
 
@@ -179,6 +181,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           lastActiveAt: now,
         })) as never[],
       )
+      await setSessionBypass(chat, owner, false)
     })
     afterAll(async () => {
       Object.assign(config.mexericaResearch, { enabled: research })
@@ -195,6 +198,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test.each([
       ['opencode', OPENCODE_OWN],
       ['hermes', 'anthropic/claude-opus-5-6'],
+      ['dsh', 'anthropic/claude-opus-5-6'],
+      ['grok', 'grok-4.7'],
     ] as const)('%s answers only where the app asks before its search', async (provider, model) => {
       state.model = model
       await on(provider, model)
@@ -210,6 +215,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await appAsks([provider])
       await send(provider)
       expect(prompted).toHaveLength(2)
+    })
+
+    test('MiniMax Code, and an AI on the cloud machine, are refused with no version to wait for', async () => {
+      const refusal =
+        'Esta conversa tem conteúdo do seu Chrome, e esta IA pode enviar buscas a outras empresas. Use o Claude Code ou o Codex aqui.'
+
+      await on('minimax')
+      await markChromeRead(chat)
+      const answer = await send('minimax').catch((error: Error) => error.message)
+
+      expect(answer).toBe(refusal)
+      expect(await send('hermes', 'cloud').catch((error: Error) => error.message)).toBe(refusal)
+      expect(prompted).toHaveLength(0)
     })
 
     test('OpenCode with a model of another provider brings no search, and answers', async () => {
@@ -232,11 +250,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('the search and the helpers of OpenCode run as before, and stop with the mark', async () => {
       await on('opencode', OPENCODE_OWN)
-      for (const call of [SEARCH, HELPER])
+      for (const call of [SEARCH, HELPER]) {
         expect(await asked(call)).toEqual({ answer: 'once', cards: 0 })
+      }
       await markChromeRead(chat)
-      for (const call of [SEARCH, HELPER])
+      for (const call of [SEARCH, HELPER]) {
         expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
+      // Full Access does not lift it.
+      await setSessionBypass(chat, owner, true)
+      for (const call of [SEARCH, HELPER, page('https://a.example/')]) {
+        expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
       // With no search to give a helper, it may start.
       await on('opencode', 'anthropic/claude-opus-5-6')
       expect(await asked(HELPER)).toEqual({ answer: 'once', cards: 0 })
@@ -253,7 +278,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await asked(page('https://b.example/'))).toEqual({ answer: 'no', cards: 0 })
     })
 
-    test('the other AIs keep their own "Always", and their pages stop with the mark too', async () => {
+    test('"Always" for a site holds until the mark in the AIs that keep one of their own', async () => {
+      // Cursor gives the address in the title alone.
+      for (const [provider, ask] of [
+        ['grok', page],
+        ['cursor', (url: string) => ({ title: `Fetch ${url}`, kind: 'fetch' })],
+      ] as const) {
+        await agentConversations().updateOne(
+          { sessionId: chat },
+          { $unset: { mexericaOpensPages: '', mexericaChromeReadAt: '' } },
+        )
+        await on(provider)
+        expect(await asked(ask('https://a.example/1'), 'always')).toEqual({
+          answer: 'once',
+          cards: 1,
+        })
+        expect(await asked(ask('https://a.example/2'))).toEqual({ answer: 'once', cards: 0 })
+        expect(await asked(ask('https://b.example/'))).toEqual({ answer: 'once', cards: 1 })
+        await markChromeRead(chat)
+        expect(await asked(ask('https://a.example/2'))).toEqual({ answer: 'no', cards: 0 })
+      }
+    })
+
+    test('Claude Code keeps its own "Always", and its pages stop with the mark too', async () => {
       await on('claude-code')
       expect(await asked(page('https://a.example/'), 'always')).toEqual({
         answer: 'always',
@@ -286,6 +333,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await call()).not.toContain(REFUSED_WEB)
       await markChromeRead(chat)
       expect(await call()).toContain(REFUSED_WEB)
+    })
+
+    test('content from Google keeps off only the free searches the AIs bring', async () => {
+      await markGoogleRead(chat, 'notion')
+      expect(await webRefusal(chat, true)).toBeNull()
+      await markGoogleRead(chat, 'gmail')
+      expect(await webRefusal(chat, true)).toBe(REFUSED_FREE_SEARCH)
+      expect(await webRefusal(chat)).toBeNull()
+
+      await on('opencode', OPENCODE_OWN)
+      for (const call of [SEARCH, HELPER]) {
+        expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
+      expect(await asked(page('https://a.example/'))).toEqual({ answer: 'once', cards: 1 })
+      // No AI is refused for it, also where the app is from before it asked.
+      for (const provider of ['opencode', 'hermes', 'grok', 'minimax'] as const) {
+        state.model = 'anthropic/claude-opus-5-6'
+        await on(provider)
+        await send(provider)
+      }
+      expect(prompted).toHaveLength(4)
     })
 
     test('the hook of Claude Code stops a page, whatever the site, only with the mark', async () => {

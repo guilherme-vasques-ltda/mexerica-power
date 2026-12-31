@@ -3,6 +3,7 @@
 import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { allowOnce } from '@/lib/claude-code-preview/unattended-permission'
 import { toolError } from '@/lib/mcp/protocol'
 
@@ -25,12 +26,19 @@ export const REFUSED_FREE_SEARCH =
 const OPENCODE_SEARCHES = new Set(['exa', 'parallel'])
 const OPENCODE_OWN = /^opencode(?:-go)?\//u
 
-/** Whether the AI brings a search of another company. OpenCode offers its own only with its own models. */
+/** Each opens a page without asking, on any site or on those of a list of its own; Hermes searches too. */
+const LOOSE = new Set<OpenAbProvider>(['hermes', 'dsh', 'grok', 'minimax'])
+
+/** Whether the AI sends a search or an address out without asking. OpenCode does with its own models. */
 export function bringsSearch(provider: OpenAbProvider | undefined, model?: string): boolean {
-  if (provider === 'hermes') return true
+  if (provider && LOOSE.has(provider)) return true
 
   return provider === 'opencode' && (!model?.includes('/') || OPENCODE_OWN.test(model))
 }
+
+/** Whether an app that asks first can come: none does for MiniMax Code, nor on the cloud machine. */
+export const canAsk = (provider: OpenAbProvider | undefined, runtimeId: string | undefined) =>
+  provider !== 'minimax' && Boolean(runtimeId && parseLocalRuntimeId(runtimeId))
 
 /** Whether the app that runs the AI asks the server before that search goes out. */
 export async function asksFirst(
@@ -66,12 +74,20 @@ export const searchLoose = async (conversation: Running): Promise<boolean> =>
 
 type ToolCall = OpenAbPermissionRequest['toolCall']
 
+/** The address of a page the AI asks to read. Cursor gives it in the title alone. */
+function pageOf({ title, kind, rawInput }: ToolCall): string | undefined {
+  if (kind !== 'fetch') return undefined
+  const { url } = (rawInput ?? {}) as { url?: unknown }
+
+  return typeof url === 'string' ? url : /^Fetch (https?:\S+)$/u.exec(title ?? '')?.[1]
+}
+
 /** The AI's own call, by how each one asks. A tool of an MCP server is not one. */
 export function webCallOf(runtime: OpenAbProvider | undefined, call: ToolCall) {
-  const { title, kind } = call as { title?: string; kind?: string }
+  const { title, kind } = call
   const input = (call.rawInput ?? {}) as Record<string, unknown>
 
-  if (kind === 'fetch' && typeof input.url === 'string') return 'page'
+  if (pageOf(call)) return 'page'
   if (runtime !== 'opencode') return null
   if (OPENCODE_SEARCHES.has(String(input.provider)) && title === input.query) return 'search'
 
@@ -81,7 +97,10 @@ export function webCallOf(runtime: OpenAbProvider | undefined, call: ToolCall) {
     : null
 }
 
-const opensPages = ({ agentRuntime }: Running) => agentRuntime === 'opencode'
+/** What one "Always" lets the AI open: every page in OpenCode, the pages of that site in the others. */
+function opened(runtime: OpenAbProvider | undefined, page: string): string {
+  return runtime === 'opencode' ? '*' : (URL.parse(page)?.host ?? page)
+}
 
 /** The text the person reads for each. */
 type WebRefusal = 'chrome_web_refused' | 'google_web_refused'
@@ -94,9 +113,10 @@ export async function answerWebCall(
   sessionId: string,
   call: ToolCall,
 ): Promise<'allow' | WebRefusal | null> {
-  const input = call.rawInput as { url?: unknown; provider?: unknown; subagent_type?: unknown }
+  const input = call.rawInput as { provider?: unknown; subagent_type?: unknown } | undefined
+  const page = pageOf(call)
 
-  if (!input?.url && !input?.provider && !input?.subagent_type) return null
+  if (!page && !input?.provider && !input?.subagent_type) return null
   const conversation = await agentConversations().findOne({ sessionId })
   const web = conversation && webCallOf(conversation.agentRuntime, call)
 
@@ -107,13 +127,13 @@ export async function answerWebCall(
   if (conversation.mexericaChromeReadAt && refused) return 'chrome_web_refused'
   if (conversation.mexericaGoogleReadAt && refused && web !== 'page') return 'google_web_refused'
 
-  return web !== 'page' || (opensPages(conversation) && conversation.mexericaOpensPages)
+  return !page || conversation.mexericaOpensPages?.includes(opened(conversation.agentRuntime, page))
     ? 'allow'
     : null
 }
 
 /**
- * "Always" for the pages of OpenCode is kept here and told to it as "once": it would open them without
+ * "Always" for a page is kept here and told to the AI as "once": it would open the next ones without
  * asking after the conversation got the mark. Claude Code keeps its own, and asks by its hook.
  */
 export async function keepPagesAnswer(
@@ -123,12 +143,16 @@ export async function keepPagesAnswer(
   selected: OpenAbPermissionOption,
 ): Promise<OpenAbPermissionOption> {
   const once = allowOnce(options)
+  const page = pageOf(call)
 
-  if (selected.kind !== 'allow_always' || call.kind !== 'fetch' || !once) return selected
+  if (selected.kind !== 'allow_always' || !page || !once) return selected
   const conversation = await agentConversations().findOne({ sessionId })
 
-  if (!conversation || !opensPages(conversation)) return selected
-  await agentConversations().updateOne({ sessionId }, { $set: { mexericaOpensPages: true } })
+  if (!conversation || runtimeProvider(conversation.agentRuntime) === 'claude-code') return selected
+  await agentConversations().updateOne(
+    { sessionId },
+    { $addToSet: { mexericaOpensPages: opened(conversation.agentRuntime, page) } },
+  )
 
   return once
 }
