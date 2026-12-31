@@ -36,3 +36,7 @@ export async function presenceOf(
 
   return presence
 }
+
+/** Whether a computer whose connection just closed is on a server again, waiting for one on its way. */
+export const cameBack = async (computer?: { userId: string; deviceId: string }) =>
+  Boolean(computer && (await presenceOf(computer.userId, computer.deviceId, true))?.status)

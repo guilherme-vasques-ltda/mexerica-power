@@ -17,6 +17,7 @@ import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { markResumedTurn } from '@/mexerica/act-alone/outside'
 import * as admission from '@/mexerica/handoff-admission'
 import * as fence from '@/mexerica/handoff-turn-fence'
+import { detachSessions } from '@/mexerica/calm-shutdown/detach'
 import { sessionsToHandOff } from '@/mexerica/calm-shutdown/still-carried'
 
 import { sessionsByConversation } from './agent-chat-registry'
@@ -35,6 +36,7 @@ import {
   runtimeHandoffField as field,
   sessionHandoff,
 } from './runtime-handoff-store'
+import { endAutonomousTranscriptAfterLoss } from './session-reattach'
 
 import type { RuntimeHandoff } from './runtime-handoff-store'
 import type { TeamPreviewClient } from './team-openab-runtime'
@@ -55,6 +57,8 @@ const OFFLINE_RETRY_DELAY_MS = 10_000
  */
 export async function publishRuntimeHandoffs(): Promise<number> {
   const sessions = await sessionsToHandOff()
+
+  await detachSessions(sessions)
   const at = Date.now()
   const handoffs = sessions.map((session) => ({ ...sessionHandoff(session), at }))
   const clients = new Set<TeamPreviewClient>()
@@ -64,6 +68,8 @@ export async function publishRuntimeHandoffs(): Promise<number> {
     clients.add(session.client)
   }
   for (const client of clients) client.close()
+  // What a turn without a prompt here has said so far is only in memory: saved before it moves.
+  await Promise.all(sessions.map(endAutonomousTranscriptAfterLoss))
 
   if (handoffs.length === 0) return 0
   await fence.releasePublishedHandoffAdoptions(sessions, agentDb.releaseConversationHandoffAdoption)

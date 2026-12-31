@@ -16,9 +16,10 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
+import { wholeToType } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
+import { editsDraft, goesOut, moves, needsPlace, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -33,20 +34,18 @@ type Deps = {
   steps: readonly WorkStep[]
   turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
-  shown: Shown | null
+  shown: Parameters<typeof placeFrom>[0] | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
   pending: Map<string, PendingDraft>
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
+  readWhole?: (window: StepWindow | null) => void
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
   wait: () => Promise<boolean>
 }
-
-/** Anything but typing may bring up another window of the same app, or change what this one shows. */
-const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export function createStepPlace({
   steps,
@@ -57,6 +56,7 @@ export function createStepPlace({
   here,
   returnTo,
   look,
+  readWhole,
   appears,
   wait,
 }: Deps) {
@@ -146,13 +146,8 @@ export function createStepPlace({
       )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
-        const before = steps[index - 1]
-        const own =
-          !paused &&
-          unsettled &&
-          !!before &&
-          moves(before) &&
-          followed(front, place.window, { feeds: feeds(index), form: !!recipient?.form })
+        const how = { form: !!recipient?.form, feeds: feeds(index) }
+        const own = !paused && unsettled && followed(steps[index - 1], front, place.window, how)
 
         if (
           !own &&
@@ -230,6 +225,11 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
+      const whole = await wholeToType(sight, step, read, readWhole, !shown?.wrote)
+
+      if (typeof whole === 'string') return whole
+      if (whole !== sight) firstForm &&= safariForm(whole)
+      sight = whole
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }

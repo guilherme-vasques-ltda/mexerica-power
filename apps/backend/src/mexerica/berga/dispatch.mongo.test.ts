@@ -33,6 +33,7 @@ import {
   setupBergaDispatch,
   stopBerga,
 } from './dispatch'
+import { recheckCeilings, startOverCeiling } from './dispatch-ceiling'
 import { claimStep } from './dispatch-claims'
 import { recheckMethod, requiredMethodRead } from './dispatch-method'
 import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
@@ -41,6 +42,7 @@ import { bergaRequests, LIMITS } from './dispatch-store'
 import { proposals } from './proposal-store'
 import { confirmReviewerExecution } from './reviewer-evidence'
 import { routePolicies } from './routing-policy'
+import { refuse } from './routing-text'
 import { answerBergaProposal, proposeBerga } from './proposals'
 import { registerBerga } from './routes'
 
@@ -226,6 +228,89 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         return Promise.resolve()
       },
     })
+  })
+
+  test('a ceiling holds a step without failing it, and only the person starts it over the ceiling', async () => {
+    const overs: boolean[] = []
+
+    bergaDispatchDeps.pickRoute = (_scope, _bot, _step, opts) => {
+      overs.push(opts.overCeiling === true)
+
+      return opts.overCeiling
+        ? Promise.resolve({ reason: 'Over the ceiling' })
+        : Promise.reject(refuse('spend_unmeasured', 'One run reported no cost.'))
+    }
+    const request = await dispatchBerga(actor, 'ceiling', steps)
+
+    expect(request.status).toBe('running')
+    expect(request.steps[0]).toMatchObject({
+      status: 'waiting',
+      reason: 'One run reported no cost.',
+    })
+    // Berga reads why, never the receipt that would let it start the step.
+    expect(JSON.stringify(request)).not.toContain('receipt')
+    await recoverBergaDispatch()
+    expect(started).toHaveLength(0)
+    expect(overs).toEqual([false])
+    const [view] = await listBergaRequests(scope)
+    const receipt = view!.steps[0]!.ceiling!.receipt
+    const start = { requestId: request.id, index: 0, receipt }
+
+    expect(view!.steps[0]!.ceiling).toEqual({ kind: 'unmeasured', receipt })
+    await expect(startOverCeiling({ teamId: TEAM, userId: OTHER }, start)).rejects.toMatchObject({
+      status: 404,
+    })
+    await expect(
+      startOverCeiling(scope, { ...start, receipt: randomUUID() }),
+    ).rejects.toMatchObject({ status: 409 })
+    const clicks = await Promise.allSettled([
+      startOverCeiling(scope, start),
+      startOverCeiling(scope, start),
+    ])
+
+    expect(clicks.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+    expect(started.map(({ botId }) => botId)).toEqual([INBOX])
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'running' })
+    // The next step is a new automatic start: the person's choice does not cover it.
+    await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'done', 'Checked.'))
+    const next = (await requestOf()).steps[1]!
+
+    expect(next.status).toBe('waiting')
+    expect(started).toHaveLength(1)
+    expect(turns.map(({ messageId }) => messageId)).toEqual([
+      `berga-ceiling-${next.ceilingWait!.receipt}`,
+    ])
+  })
+
+  test('a new rule measures the held steps again, and time ends one that never started as skipped', async () => {
+    let room = false
+
+    bergaDispatchDeps.pickRoute = () =>
+      room
+        ? Promise.resolve({ reason: 'Inside the ceiling' })
+        : Promise.reject(refuse('spend_ceiling', 'The ceiling was reached.'))
+    const request = await dispatchBerga(actor, 'ceiling-rule', steps.slice(0, 1))
+
+    await recheckCeilings(scope, INBOX)
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'waiting' })
+    expect(started).toHaveLength(0)
+    room = true
+    await recheckCeilings(scope, AGENDA)
+    expect(started).toHaveLength(0)
+    await recheckCeilings(scope, INBOX)
+    expect(started).toHaveLength(1)
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'running' })
+    await stopBerga(scope, request.id)
+    room = false
+    await dispatchBerga(actor, 'ceiling-late', steps.slice(0, 1))
+    await bergaRequests().updateOne(
+      { turnKey: 'ceiling-late' },
+      { $set: { deadlineAt: new Date(Date.now() - 1) } },
+    )
+    await recoverBergaDispatch()
+    expect((await bergaRequests().findOne({ turnKey: 'ceiling-late' }))?.steps[0]?.status).toBe(
+      'skipped',
+    )
   })
 
   test('an unavailable required connection holds one step across recovery and concurrent rechecks', async () => {
