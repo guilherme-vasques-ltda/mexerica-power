@@ -2289,6 +2289,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "A code block now has **Code** and **Visualize** when seeing it helps: data in groups and tables, a drawn page or image, and formatted text. A table pasted as CSV or from a spreadsheet is recognized too.",
+        "pt-BR": "Um campo de código agora tem **Código** e **Visualizar** quando isso ajuda: dados em grupos e tabelas, página ou desenho montado e texto formatado. Uma tabela colada em CSV ou de uma planilha também é reconhecida.",
+        "pt-PT": "Um campo de código tem agora **Código** e **Visualizar** quando isso ajuda: dados em grupos e tabelas, página ou desenho montado e texto formatado. Uma tabela colada em CSV ou de uma folha de cálculo também é reconhecida.",
+        "es": "Un bloque de código ahora tiene **Código** y **Visualizar** cuando ayuda: datos en grupos y tablas, la página o el dibujo ya montado y el texto con formato. También reconoce una tabla pegada en CSV o desde una hoja de cálculo.",
+        "es-AR": "Un bloque de código ahora tiene **Código** y **Visualizar** cuando ayuda: datos en grupos y tablas, la página o el dibujo ya armado y el texto con formato. También reconoce una tabla pegada en CSV o desde una planilla.",
+        "fr": "Un bloc de code propose maintenant **Code** et **Visualiser** quand c’est utile : données en groupes et en tableaux, page ou dessin affiché, texte mis en forme. Un tableau collé en CSV ou depuis un tableur est aussi reconnu.",
+        "it": "Un blocco di codice ora ha **Codice** e **Visualizza** quando serve: dati in gruppi e tabelle, pagina o disegno già composto e testo formattato. Viene riconosciuta anche una tabella incollata in CSV o da un foglio di calcolo.",
+        "de": "Ein Codeblock hat jetzt **Code** und **Ansicht**, wenn es hilft: Daten in Gruppen und Tabellen, die fertige Seite oder Zeichnung und formatierter Text. Auch eine als CSV oder aus einer Tabellenkalkulation eingefügte Tabelle wird erkannt.",
+        "pl": "Blok kodu ma teraz **Kod** i **Podgląd**, gdy to pomaga: dane w grupach i tabelach, gotowa strona lub rysunek oraz sformatowany tekst. Rozpoznawana jest też tabela wklejona jako CSV lub z arkusza.",
+        "ru": "В блоке кода теперь есть **Код** и **Просмотр**, когда это полезно: данные в группах и таблицах, готовая страница или рисунок и оформленный текст. Таблица, вставленная в CSV или из электронной таблицы, тоже распознаётся.",
+        "uk": "У блоці коду тепер є **Код** і **Перегляд**, коли це корисно: дані в групах і таблицях, готова сторінка чи малюнок та оформлений текст. Таблицю, вставлену в CSV або з електронної таблиці, теж розпізнано.",
+        "id": "Blok kode kini punya **Kode** dan **Tampilan** saat berguna: data dalam grup dan tabel, halaman atau gambar yang sudah jadi, serta teks berformat. Tabel yang ditempel sebagai CSV atau dari spreadsheet juga dikenali.",
+        "ja": "役立つ場合、コードブロックに **コード** と **表示** が付きました。データはグループや表で、ページや図は描かれた形で、テキストは書式付きで見られます。CSV や表計算から貼り付けた表も認識します。",
+        "ko": "도움이 될 때 코드 블록에 **코드**와 **보기**가 생깁니다. 데이터는 그룹과 표로, 페이지나 그림은 그려진 모습으로, 텍스트는 서식이 적용된 모습으로 볼 수 있습니다. CSV나 스프레드시트에서 붙여넣은 표도 인식합니다.",
+        "zh-CN": "在有帮助时，代码块现在提供 **代码** 和 **可视化**：数据以分组和表格显示，页面或图形直接呈现，文本带格式。以 CSV 或从电子表格粘贴的表格也能识别。",
+        "zh-TW": "在有幫助時，程式碼區塊現在提供 **程式碼** 和 **視覺化**：資料以群組和表格顯示，頁面或圖形直接呈現，文字帶格式。以 CSV 或從試算表貼上的表格也能辨識。",
+        "th": "เมื่อมีประโยชน์ บล็อกโค้ดจะมี **โค้ด** และ **มุมมอง**: ข้อมูลเป็นกลุ่มและตาราง หน้าเว็บหรือภาพที่วาดแล้ว และข้อความที่จัดรูปแบบ ตารางที่วางเป็น CSV หรือจากสเปรดชีตก็รู้จักด้วย",
+        "hi": "जहाँ मदद मिले, कोड ब्लॉक में अब **कोड** और **दृश्य रूप** हैं: समूहों और तालिकाओं में डेटा, बना हुआ पेज या चित्र और फ़ॉर्मैट किया हुआ टेक्स्ट। CSV या स्प्रेडशीट से चिपकाई गई तालिका भी पहचानी जाती है।",
+        "bn": "কাজে লাগলে কোড ব্লকে এখন **কোড** ও **দৃশ্যরূপ** আছে: দল ও টেবিলে ডেটা, তৈরি পাতা বা ছবি এবং সাজানো লেখা। CSV বা স্প্রেডশিট থেকে পেস্ট করা টেবিলও চেনা যায়।",
+        "ur": "جہاں فائدہ ہو، کوڈ بلاک میں اب **کوڈ** اور **دیکھیں** ہیں: گروپوں اور جدولوں میں ڈیٹا، بنا ہوا صفحہ یا تصویر اور فارمیٹ شدہ متن۔ CSV یا اسپریڈشیٹ سے چسپاں کیا گیا جدول بھی پہچانا جاتا ہے۔",
+        "gn": "Peteĩ código renda oguereko koʼág̃a **Código** ha **Hecha** oipytyvõ jave: dato aty ha tabla-pe, página térã taʼanga ojejapopyréva ha moñeʼẽrã iformato reheve. Ojehechakuaa avei tabla ojeĩva CSV-pe térã planilla-gui."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "The Control tower now says why each step runs on that AI and how much of its plan was used. A step held by a spend limit shows as not started, and you can change the limit or start it anyway.",
