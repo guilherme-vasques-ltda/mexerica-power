@@ -719,6 +719,12 @@ collector and a Box installs only the configured Mexerica CLI installer:
 - apps/backend/src/lib/claude-code-preview/box-update.test.ts
 - apps/backend/src/lib/agent/devices/box-update-sweep.ts
 
+Inherited files modified so a runtime's state keeps a bounded size, adapted from
+later Nuphos changes:
+
+- apps/backend/src/lib/claude-code-preview/runtime-execution-snapshot.ts
+- apps/backend/src/lib/claude-code-preview/runtime-snapshot-limit.ts
+
 Additional inherited files modified to keep AWS by OIDC role and Tailscale by
 OIDC trust credential off until their setup names this server's issuer:
 
@@ -1889,12 +1895,6 @@ Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 - apps/backend/src/lib/personal-credentials/github.ts
 - apps/backend/src/routes/agent-sessions/plaud.test.ts
 - apps/backend/src/routes/agent-sessions/plaud.ts
-
-Inherited files modified so a runtime's state keeps a bounded size, adapted from
-later Nuphos changes:
-
-- apps/backend/src/lib/claude-code-preview/runtime-execution-snapshot.ts
-- apps/backend/src/lib/claude-code-preview/runtime-snapshot-limit.ts
 
 Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.86.0).
 The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
