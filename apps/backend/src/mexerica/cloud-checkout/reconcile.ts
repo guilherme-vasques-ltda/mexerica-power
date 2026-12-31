@@ -9,67 +9,18 @@ import { covers } from '../cloud-stock/commerce'
 import { linkPaidPurchase, ordersInPurchase } from '../cloud-stock/orders'
 import { AppError } from '@/lib/errors'
 
+import { flag } from './flag'
 import { notifyOnce } from './operator-notices'
 import { requestAndProcessRefund, requestLatePaymentRefund } from './refund'
 import { replaceUnavailableUnits } from './replace'
 import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
 import { cloudCheckouts } from './store'
-import {
-  MACHINE_REPLACEMENT_DELAY_MS,
-  REFUND_AFTER_PAYMENT_MS,
-  SESSION_UNCONFIRMED_DELAY_MS,
-} from './timing'
+import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { ReadCommerce } from '../cloud-stock/commerce'
 import type { ProviderCheckout, SalePorts } from './ports'
 import type { CheckoutRecord } from './store'
-
-const NEEDS_PERSON = new Set([
-  'provider_mismatch',
-  'paid_after_release',
-  'partial_delivery',
-  'plan_not_granted',
-  'forbidden',
-])
-
-async function flag(
-  record: CheckoutRecord,
-  review: string,
-  ports: SalePorts,
-  now: Date,
-  saidPaid = false,
-) {
-  const sessionUnconfirmedAt = record.sessionUnconfirmedAt ?? now
-  const paymentUnconfirmedAt = record.paymentUnconfirmedAt ?? now
-  const result = await cloudCheckouts().updateOne(
-    {
-      _id: record._id,
-      phase: record.phase,
-      refundRequestedAt: { $exists: false },
-      refundedAt: { $exists: false },
-      manualReview: { $exists: false },
-    },
-    {
-      $set: {
-        review,
-        ...(review === 'session_unconfirmed' ? { sessionUnconfirmedAt } : {}),
-        ...(saidPaid ? { paymentUnconfirmedAt } : {}),
-      },
-    },
-  )
-
-  if (
-    result.matchedCount &&
-    (NEEDS_PERSON.has(review) ||
-      (review === 'session_unconfirmed' &&
-        now.getTime() - sessionUnconfirmedAt.getTime() > SESSION_UNCONFIRMED_DELAY_MS) ||
-      (saidPaid && now.getTime() - paymentUnconfirmedAt.getTime() >= REFUND_AFTER_PAYMENT_MS))
-  )
-    await notifyOnce(record._id, 'needs_person', ports, `needs_person:${review}`, now)
-
-  return result
-}
 
 /** Keeps the first session and cycle confirmed; a different one later is never adopted. */
 async function pin(record: CheckoutRecord, found: ProviderCheckout) {

@@ -118,7 +118,10 @@ export async function recordRefundRequest(
       if (
         !subscriptionEnded &&
         (units.some((unit) => unit.linkIssue !== 'machine_unavailable') ||
-          (await stockMachines().findOne(eligibleMachines(now), { session, projection: { _id: 1 } })))
+          (await stockMachines().findOne(eligibleMachines(now), {
+            session,
+            projection: { _id: 1 },
+          })))
       )
         return
 
