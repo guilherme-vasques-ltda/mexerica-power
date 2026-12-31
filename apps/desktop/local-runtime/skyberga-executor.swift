@@ -894,6 +894,17 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
     return onlyElement(in: window, request, field: field)
 }
 
+/// Whether a control is in the windows that open and save a file.
+private func inFilePanel(_ control: AXUIElement) -> Bool {
+    var current: AXUIElement? = control
+    for _ in 0..<16 {
+        guard let item = current else { return false }
+        if drawnBySystem(item) { return true }
+        current = element(attr(item, kAXParentAttribute))
+    }
+    return false
+}
+
 /// The parts of a file in the lists of Finder. Its sidebar is made of the same ones, without a file.
 private let fileParts = ["AXImage", "AXTextField", "AXStaticText", "AXGroup", "AXCell", "AXRow"]
 
@@ -910,8 +921,9 @@ private func holdsFile(_ item: AXUIElement) -> Bool {
 /// Chooses a file of Finder in the list that holds it. Finder ignores a click sent to it in the
 /// background, but its lists take the choice itself: the row, or one of the parts of an icon. The
 /// list may answer with an error and do it anyway, so only what it shows as chosen afterwards
-/// counts. Nil when no list takes the choice, and nothing was asked.
-private func chooseInFinder(_ control: AXUIElement, permitted: () -> Bool) -> Bool? {
+/// counts. The windows that open a file have the same lists, where only a file has its name in a
+/// field. Nil when no list takes the choice, and nothing was asked.
+private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> Bool) -> Bool? {
     var parts = [control]
     for _ in 0..<6 {
         guard let last = parts.last, let list = element(attr(last, kAXParentAttribute)) else { return nil }
@@ -924,7 +936,7 @@ private func chooseInFinder(_ control: AXUIElement, permitted: () -> Bool) -> Bo
             continue
         }
         let choices = parts.filter { fileParts.contains(attr($0, kAXRoleAttribute) as? String ?? "") }
-        guard let whole = choices.last, holdsFile(whole) else { return nil }
+        guard let whole = choices.last, inPanel || holdsFile(whole) else { return nil }
         func chosen() -> Bool {
             guard let now = attr(list, name) as? [AXUIElement], now.count == 1 else { return false }
             return choices.contains { CFEqual($0, now[0]) }
@@ -1035,10 +1047,11 @@ private func perform(_ request: Request) -> Evidence {
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
-        // In a list of Finder the name is a field that takes no focus, also in front.
-        if request.mode == "background" || role == "AXTextField", fileParts.contains(role),
-           NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder",
-           let chosen = chooseInFinder(hit, permitted: permitsWrite) {
+        // In a list of files the name is a field that takes no focus, also in front.
+        let inFinder = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder"
+        let inPanel = !inFinder && role == "AXTextField" && inFilePanel(hit)
+        if request.mode == "background" || role == "AXTextField", fileParts.contains(role), inFinder || inPanel,
+           let chosen = chooseFile(hit, inPanel: inPanel, permitted: permitsWrite) {
             return Evidence(verified: chosen, via: "ax-press",
                             observedSummary: chosen ? "selection_changed" : "unconfirmed")
         }
