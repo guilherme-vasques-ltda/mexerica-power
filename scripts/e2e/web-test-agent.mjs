@@ -1,4 +1,4 @@
-// What the scripted agent of web-proof.ts says: written a word at a time, as a model does, about an
+// What the scripted agent of web-test.ts says: written a word at a time, as a model does, about an
 // invented bakery.
 const REPLY = `Olhei os pedidos de hoje da padaria. O resumo:
 

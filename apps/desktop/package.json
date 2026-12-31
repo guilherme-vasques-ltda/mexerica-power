@@ -16,6 +16,7 @@
     "release": "vite build && electron-builder --publish always",
     "local-runtime:prepare": "node local-runtime/prepare.mjs",
     "postinstall": "node scripts/prepare-terminal.mjs",
+    "web:build": "vite build -c vite.web.config.mjs",
     "test:ui": "node scripts/test-ui.mjs",
     "chrome-extension:check": "tsc -p chrome-extension/tsconfig.json --noEmit",
     "chrome-extension:build": "node scripts/build-chrome-extension.mjs"

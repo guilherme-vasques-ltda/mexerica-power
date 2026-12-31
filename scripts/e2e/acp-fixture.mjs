@@ -45,7 +45,7 @@ import { refuse } from './fixture-turn-refusals.mjs'
 import { CLAUDE_TURN_QUOTA, CLAUDE_TURN_USAGE } from './fixture-usage.mjs'
 import { visualize } from './fixture-visualize.mjs'
 import { requestTurn } from './skyberga-requests/agent.mjs'
-import { answerBakery, bakery } from './web-proof-agent.mjs'
+import { answerBakery, bakery } from './web-test-agent.mjs'
 
 const send = (message) =>
   process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
