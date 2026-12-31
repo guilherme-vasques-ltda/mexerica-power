@@ -214,7 +214,25 @@ export async function startDropRelay(target: string) {
         )
         upstream.write(head.subarray(end + 4))
         client.pipe(upstream)
-        upstream.pipe(client)
+        // The server may keep the connection open all the same: the client is told not to use it again.
+        let reply = Buffer.alloc(0)
+        const onReply = (bytes: Buffer) => {
+          reply = Buffer.concat([reply, bytes])
+          const done = reply.indexOf('\r\n\r\n')
+
+          if (done < 0) return
+          upstream.off('data', onReply)
+          const said = reply.subarray(0, done).toString('latin1')
+
+          client.write(
+            `${said.replace(/\r\n(?:connection|keep-alive):[^\r]*/gi, '')}\r\nConnection: close\r\n\r\n`,
+            'latin1',
+          )
+          client.write(reply.subarray(done + 4))
+          upstream.pipe(client)
+        }
+
+        upstream.on('data', onReply)
 
         return
       }
