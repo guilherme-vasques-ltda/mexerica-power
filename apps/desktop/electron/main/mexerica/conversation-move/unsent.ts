@@ -55,10 +55,12 @@ async function childRepositories(folder: string) {
   const roots: string[] = []
 
   for (const entry of await readdir(folder, { withFileTypes: true })) {
-    if (roots.length === MAX_REPOSITORIES) break
     const child = join(folder, entry.name)
 
-    if (entry.isDirectory() && (await gitMarker(child))) roots.push(child)
+    if (!entry.isDirectory() || !(await gitMarker(child))) continue
+    // A partial count would call the rest sent.
+    if (roots.length === MAX_REPOSITORIES) throw new Error('Too many repositories')
+    roots.push(child)
   }
 
   return roots

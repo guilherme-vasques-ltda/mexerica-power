@@ -100,6 +100,18 @@ test('a folder outside Git adds up the repositories directly inside it', () =>
     assert.deepEqual(await unsent(folder), counts(1, 1))
   }))
 
+test('more repositories than it counts is no answer, never a partial one', () =>
+  inTemp(async (dir) => {
+    for (let index = 0; index <= 20; index++) {
+      const repo = path.join(dir, `repo-${String(index)}`)
+
+      mkdirSync(repo)
+      git(repo, 'init')
+    }
+
+    assert.deepEqual(await unsent(dir), { error: 'unsent_failed' })
+  }))
+
 test('refuses a bad path and reports a folder it cannot read', async () => {
   for (const bad of ['relative/dir', 42, '/a\0b'])
     assert.deepEqual(JSON.parse(await unsentChangesReply(bad)), { error: 'invalid_path' })
