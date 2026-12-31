@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getAgentDevice } from '@/lib/agent/devices/store'
+import { usageTriesSpent } from '@/lib/agent/pending-message-types'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -8,7 +9,7 @@ import { CodexTurnFailedError, withoutFailureNotice } from './codex-turn-failure
 import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
 import {
-  claudeNotice,
+  providerNotice,
   runtimeUsageExhaustedMessage,
   turnFailureCause,
   usageNoticeResets,
@@ -16,6 +17,7 @@ import {
 
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { AgentDevice } from '@/lib/agent/devices/store'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 /**
  * The runtime will not take this message now: admission saw it busy, or another
@@ -27,16 +29,15 @@ export const refusal = (label: string) => new AppError(409, 'runtime_not_accepti
 export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
 
-/** Out of usage that the allowance resetting ends. */
-export const outOfUsageUntilReset = (error: unknown): boolean =>
-  Boolean(runtimeUsageExhaustedMessage(error)) && usageNoticeResets(claudeNotice(error) ?? '')
-
 /**
- * The provider's own words behind an adapter's refusal: Codex reports them as a failed
- * turn, every other agent as the notice after `Internal error: `.
+ * Out of usage that the allowance resetting ends. Codex streams its spend limit in the middle of a
+ * turn: one that had answered or run a tool by then is recorded, as sending it again would run its
+ * tools a second time.
  */
-const providerNotice = (error: unknown) =>
-  error instanceof CodexTurnFailedError ? error.notice : claudeNotice(error)
+export const outOfUsageUntilReset = (error: unknown): boolean =>
+  Boolean(runtimeUsageExhaustedMessage(error)) &&
+  usageNoticeResets(providerNotice(error) ?? '') &&
+  !(error instanceof CodexTurnFailedError && turnProduced(error))
 
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
@@ -96,7 +97,7 @@ export const resentAfter = (
   turn: {
     clientResendsRefusal?: boolean
     waitsOutUsage?: boolean
-    queued?: unknown
+    queued?: PendingUserMessage
     direct?: boolean
   },
   made?: TurnOutput,
@@ -106,7 +107,8 @@ export const resentAfter = (
   return (
     ((turn.clientResendsRefusal || Boolean(turn.queued)) && isRuntimeRefusal(error)) ||
     ((turn.waitsOutUsage || (Boolean(turn.queued) && !turn.direct)) &&
-      outOfUsageUntilReset(error)) ||
+      outOfUsageUntilReset(error) &&
+      !usageTriesSpent(turn.queued)) ||
     (Boolean(turn.clientResendsRefusal) &&
       (agentHostAway(error) || turnFailureCause(error) === 'offline' || providerRateLimited(error)))
   )

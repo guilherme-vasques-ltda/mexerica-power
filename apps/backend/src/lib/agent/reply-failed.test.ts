@@ -101,13 +101,13 @@ describe('a Bot refused for an allowance no reset gives back', () => {
       -32603,
     )
 
-  async function failedIn(bot: string, error: Error) {
+  async function failedIn(bot: string, error: Error, gaveUp = false) {
     await seed(bot)
     await agentConversations().updateOne(
       { sessionId: `${bot}-channel` },
       { $set: { kind: 'channel', agentSessionIds: [bot] } },
     )
-    await noteReplyFailed(`${bot}-channel`, bot, error, () => {})
+    await noteReplyFailed(`${bot}-channel`, bot, error, () => {}, gaveUp)
   }
   const hold = (bot: string) => usageHolds([{ userId: 'owner', sessionId: bot }])
 
@@ -116,6 +116,11 @@ describe('a Bot refused for an allowance no reset gives back', () => {
     expect(await hold('bot-spent')).toEqual([{}])
     await clearSpent('bot-spent')
     expect(await hold('bot-spent')).toEqual([undefined])
+  })
+
+  test('reads as out of usage once the queue gives up on a limit that would reset', async () => {
+    await failedIn('bot-gave-up', refused('daily'), true)
+    expect(await hold('bot-gave-up')).toEqual([{}])
   })
 
   test('is left to its queue when the limit resets', async () => {
