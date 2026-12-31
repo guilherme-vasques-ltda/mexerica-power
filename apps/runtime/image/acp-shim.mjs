@@ -571,6 +571,53 @@ export function runShim({
   const promptStart = new Map()
   // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
   const awaitingModel = new Set()
+  // The chosen model of each session resumed on another one because it was not offered. Until
+  // the agent takes a model, by a pick or once it lists this one, it stays the reported choice,
+  // so the agent's default is never recorded over it.
+  const heldModels = new Map()
+  const isModel = (option) => option?.category === 'model' || option?.id === 'model'
+  // What the session reports for what the agent says. Give it only the agent's own options.
+  const heldView = (sessionId, configOptions) => {
+    const held = heldModels.get(sessionId)
+    const model = configOptions?.find(isModel)
+    if (!held || !model) return configOptions
+    if (model.currentValue === held.value) {
+      heldModels.delete(sessionId)
+      return configOptions
+    }
+    held.configId = model.id
+    // An empty list says nothing: the agent may still be loading it.
+    held.listed ||= !!model.options?.length
+    const missing = model.options?.some((choice) => choice.value === held.value)
+      ? []
+      : [{ value: held.value, name: held.value }]
+    return configOptions.map((option) =>
+      option === model
+        ? { ...option, currentValue: held.value, options: [...(option.options ?? []), ...missing] }
+        : option,
+    )
+  }
+  const withHeldModel = (sessionId, result) =>
+    result?.configOptions && heldModels.has(sessionId)
+      ? { ...result, configOptions: heldView(sessionId, result.configOptions) }
+      : result
+  // A pick the agent takes replaces the held choice. A refused one leaves it held.
+  const releaseModel = (sessionId, configId, result) => {
+    if (configId === (result?.configOptions?.find(isModel)?.id ?? 'model'))
+      heldModels.delete(sessionId)
+  }
+  const holdModel = (sessionId, params, result) => {
+    heldModels.delete(sessionId)
+    const chosen = params._meta?.['ai.nuphos/runtimeDefaults']?.model
+    const model = result?.configOptions?.find(isModel)
+    // Pi may have saved a model without its provider's name.
+    const isChosen = (value) =>
+      value === chosen ||
+      (provider === 'pi' && !chosen.includes('/') && String(value).endsWith(`/${chosen}`))
+    if (!chosen || !model || isChosen(model.currentValue)) return
+    if (!model.options?.some((choice) => isChosen(choice.value)))
+      heldModels.set(sessionId, { value: chosen })
+  }
   // session/prompt ids in flight, by session, and the sessions running a turn the
   // agent started on its own.
   const prompts = new Map()
@@ -913,6 +960,11 @@ export function runShim({
       message = {
         ...message,
         params: { ...message.params, update: withoutModel(message.params.update) },
+      }
+    if (kind === 'config_option_update' && heldModels.has(sessionId))
+      message = {
+        ...message,
+        params: { ...message.params, update: withHeldModel(sessionId, message.params.update) },
       }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
@@ -1327,14 +1379,16 @@ export function runShim({
         if (needsModelChoice(params, result)) awaitingModel.add(sessionId)
         else awaitingModel.delete(sessionId)
       }
+      if (message.method !== 'session/new' && !awaitingModel.has(sessionId))
+        holdModel(sessionId, params, result)
       return {
         ...reply,
         result:
           provider === 'pi'
-            ? piReportedConfiguration(result, piConfirmed.get(sessionId))
+            ? withHeldModel(sessionId, piReportedConfiguration(result, piConfirmed.get(sessionId)))
             : context && awaitingModel.has(sessionId)
               ? withoutModel(result)
-              : result,
+              : withHeldModel(sessionId, result),
       }
     })
     send({ ...message, params })
@@ -1452,7 +1506,8 @@ export function runShim({
     ) {
       try {
         const result = await setSessionConfigOption(message.params)
-        return write({ jsonrpc: '2.0', id: message.id, result })
+        releaseModel(sessionId, message.params.configId, result)
+        return write({ jsonrpc: '2.0', id: message.id, result: withHeldModel(sessionId, result) })
       } catch (error) {
         return write({
           jsonrpc: '2.0',
@@ -1466,6 +1521,12 @@ export function runShim({
         ...reply,
         ...(reply.result ? { result: withoutModel(reply.result) } : {}),
       }))
+    else if (message.method === 'session/set_config_option' && heldModels.has(sessionId))
+      transforms.set(message.id, async (reply) => {
+        if (reply.error) return reply
+        releaseModel(sessionId, message.params.configId, reply.result)
+        return { ...reply, result: withHeldModel(sessionId, reply.result) }
+      })
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({
@@ -1483,7 +1544,7 @@ export function runShim({
     const blocks = failed && promptBlocks(message)
     if (failed?.blocks.every((block) => blocks.includes(block)))
       await forgetPrompt(sessionId, failed)
-    sendPrompt(message)
+    await sendPrompt(message)
   }
   const promptBlocks = (message) => message.params.prompt.map((block) => JSON.stringify(block))
   const forgetPrompt = async (sessionId, { since, cancelled, text, used }) => {
@@ -1497,8 +1558,40 @@ export function runShim({
     if (used === undefined) contextUsed.delete(sessionId)
     else contextUsed.set(sessionId, used)
   }
-  const sendPrompt = (message) => {
+  // The agent may offer the chosen model by now. Its answer ends the hold only if the session
+  // really is on that model.
+  const retryHeldModel = async (sessionId) => {
+    const held = heldModels.get(sessionId)
+    if (!held?.listed) return
+    const params = { sessionId, configId: held.configId, value: held.value }
+    const result = await setSessionConfigOption(params).catch(() => undefined)
+    const configOptions = heldView(sessionId, result?.configOptions)
+    // Back on the chosen model: its other settings are no longer the default model's.
+    if (!heldModels.has(sessionId))
+      write({
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: { sessionId, update: { sessionUpdate: 'config_option_update', configOptions } },
+      })
+  }
+  const sendPrompt = async (message) => {
     const sessionId = message.params.sessionId
+    await retryHeldModel(sessionId)
+    const held = heldModels.get(sessionId)
+    if (held?.listed) {
+      write(sessionState(sessionId, 'idle'))
+      write({
+        jsonrpc: '2.0',
+        id: message.id,
+        error: {
+          code: -32603,
+          message: `Internal error: ${NO_MODEL_CHOSEN} ${held.value} is no longer available here, so the message was not sent.`,
+        },
+      })
+      // A refused prompt never finishes, so it sends the one queued behind it itself.
+      const next = queued.get(sessionId)?.shift()
+      return next && sendPrompt(next)
+    }
     failedPrompts.delete(sessionId)
     prompts.set(message.id, sessionId)
     if (spec.promptSteering)
