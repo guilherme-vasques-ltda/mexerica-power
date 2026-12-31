@@ -25,7 +25,9 @@ describe.skipIf(!REDIS_URL)('the session in Redis', () => {
       port: 0,
       fetch(request) {
         if (!apiUp) return new Response('down', { status: 503 })
-        ended.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get('authorization')!}`)
+        ended.push(
+          `${request.method} ${new URL(request.url).pathname} ${request.headers.get('authorization')!}`,
+        )
 
         return new Response(null, { status: 204 })
       },

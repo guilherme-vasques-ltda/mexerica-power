@@ -1,0 +1,197 @@
+// The API routes the page may ask its server for, read from the code the page is built from.
+//   node web/routes.mjs            writes the list the server enforces
+//   node web/routes.mjs --report   also says what could not be read
+// web/routes.test.ts fails when the list and the code part.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import ts from 'typescript'
+
+import { fileOf, methodOf, namesOf, ownNames, routeOf, texts } from './routes-read.mjs'
+
+const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const backend = resolve(desktop, '../backend/src')
+export const LIST = join(backend, 'mexerica/web-server/routes.json')
+const ENTRIES = ['web/entry.ts', 'web/channels-more.ts', 'src/main.tsx', 'electron/preload.ts']
+
+/** Every file the page's build reaches, with the stand-ins the build puts in. */
+export function sources(swaps) {
+  const seen = new Map()
+  const queue = ENTRIES.map((entry) => join(desktop, entry))
+
+  while (queue.length) {
+    const file = queue.pop()
+
+    if (seen.has(file)) continue
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(file, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+    )
+
+    seen.set(file, source)
+    const visit = (node) => {
+      let id = null
+
+      if (
+        (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) ||
+        (ts.isExportDeclaration(node) && !node.isTypeOnly)
+      )
+        id = node.moduleSpecifier
+      else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+        id = node.arguments[0]
+      if (id && ts.isStringLiteralLike(id)) {
+        const next = fileOf(file, id.text)
+
+        if (next) queue.push(swaps.get(next.replace(/\.tsx?$/u, '')) ?? next)
+      }
+      ts.forEachChild(node, visit)
+    }
+
+    visit(source)
+  }
+
+  return seen
+}
+
+/** The functions that send a request; another call counts only when it names its method. */
+const SENDS =
+  /(?:^|\.)(?:call(?:Json|Text|Multipart|Api)?|fetch(?:WithRetry)?|\w*[Rr]equest|read|write|send)$/u
+const READS = /(?:^|\.)(?:fetch|read|callText)$/u
+
+/** Every route text in the page's code, with the method when the call says it. */
+export function asked(files) {
+  const found = []
+  const namesIn = namesOf(files)
+
+  for (const [file, source] of files) {
+    const names = namesIn(file)
+    const visit = (node) => {
+      if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+        const callee = node.expression.getText()
+        const said = methodOf(node, names)
+        const methods = said.length || !READS.test(callee) ? said : ['GET']
+
+        if (!said.length && !SENDS.test(callee)) return ts.forEachChild(node, visit)
+        for (const arg of node.arguments ?? [])
+          for (const text of texts(arg, names)) {
+            const route = routeOf(text)
+
+            if (!route) continue
+            const line = source.getLineAndCharacterOfPosition(arg.pos).line + 1
+
+            found.push({ route, methods, at: `${file.slice(desktop.length + 1)}:${String(line)}` })
+          }
+      }
+      ts.forEachChild(node, visit)
+    }
+
+    visit(source)
+  }
+
+  return found
+}
+
+const split = (path) => path.split('/')
+
+/** `:` in the code only stands where the API also takes a value, never for a route's own words. */
+const fits = (route, pattern) => {
+  const a = split(route)
+  const b = split(pattern)
+
+  return (
+    a.length === b.length && a.every((part, i) => (b[i].startsWith(':') ? true : part === b[i]))
+  )
+}
+
+const under = (family) => (pattern) => {
+  const a = split(family)
+  const b = split(pattern)
+
+  return (
+    b.length >= a.length &&
+    a.every((part, i) => (part === ':' ? b[i].startsWith(':') : part === b[i]))
+  )
+}
+
+/** The families whose own word no string in the code has any more. */
+export function stale(files, families) {
+  const written = []
+
+  for (const source of files.values()) {
+    const visit = (node) => {
+      if (
+        ts.isStringLiteralLike(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddleOrTemplateTail(node)
+      )
+        written.push(node.text)
+      ts.forEachChild(node, visit)
+    }
+
+    visit(source)
+  }
+  const all = written.join('\n')
+
+  return families.filter((family) => !all.includes(split(family).at(-1)))
+}
+
+export function generate({ files, declared, refused, families, added }) {
+  const list = new Set()
+  const unmatched = []
+  const patterns = declared.map((key) => key.split(' '))
+
+  for (const { route, methods, at } of asked(files)) {
+    const hits = patterns.filter(([, pattern]) => fits(route, pattern))
+    // A call that does not say its method is read as any the API has for the path.
+    const chosen = methods.length ? hits.filter(([method]) => methods.includes(method)) : hits
+
+    if (!chosen.length) unmatched.push(`${methods.join('|') || '?'} ${route}  ${at}`)
+    for (const [method, pattern] of chosen) list.add(`${method} ${pattern}`)
+  }
+  for (const [method, pattern] of patterns)
+    if (families.some((family) => under(family)(pattern))) list.add(`${method} ${pattern}`)
+  for (const key of added) list.add(key)
+  const closed = {}
+
+  for (const key of [...list].sort()) {
+    if (added.includes(key)) continue
+    const why = Object.keys(refused).find((reason) => refused[reason].some((r) => r.test(key)))
+
+    if (!why) continue
+    list.delete(key)
+    ;(closed[why] ??= []).push(key)
+  }
+
+  return {
+    list: { passed: [...list].sort(), refused: closed },
+    unmatched: [...new Set(unmatched)].sort(),
+  }
+}
+
+export async function current() {
+  const rules = await import('./routes-rules.mjs')
+  const declared = Object.keys(
+    JSON.parse(readFileSync(join(backend, 'routes/route-access.json'), 'utf8')),
+  )
+  const files = sources(
+    new Map(rules.SWAPS.map(([from, to]) => [join(desktop, from), join(desktop, 'web', to)])),
+  )
+  const { REFUSED: refused, FAMILIES: families, ADDED: added } = rules
+
+  return {
+    ...generate({ files, declared, refused, families, added }),
+    stale: stale(files, families),
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const { list, unmatched, stale: gone } = await current()
+  if (gone.length) console.log(`families no longer named in the code: ${gone.join(', ')}`)
+
+  writeFileSync(LIST, `${JSON.stringify(list, null, 2)}\n`)
+  console.log(`${String(list.passed.length)} routes`)
+  if (process.argv.includes('--report')) console.log(unmatched.join('\n'))
+}

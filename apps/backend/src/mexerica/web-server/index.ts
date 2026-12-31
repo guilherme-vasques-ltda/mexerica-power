@@ -11,6 +11,7 @@ if (!bool('MEXERICA_WEB', false)) {
   process.exit(1)
 }
 const config = webServerConfig()
-const server = Bun.serve({ port: config.port, fetch: createWebApp(config) })
+const app = createWebApp(config)
+const server = Bun.serve({ port: config.port, fetch: (request, self) => app.fetch(request, self) })
 
 console.log(`Mexerica web: port ${String(server.port)}`)

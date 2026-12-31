@@ -79,12 +79,7 @@ export function createStore(url: string, secret: string) {
 
       return Object.entries(all).map(([field, value]) => ({
         field,
-        ...unseal<{ token: string; since: number }>(
-          secret,
-          secret,
-          `${PENDING}:${field}`,
-          value,
-        ),
+        ...unseal<{ token: string; since: number }>(secret, secret, `${PENDING}:${field}`, value),
       }))
     },
     async release(field: string) {
