@@ -7,6 +7,10 @@ const own = 'mexerica/saved-answers/'
 
 /** Who may reach into this folder, and for what. Nothing that approves, pays, sends or grants. */
 const ENTRIES: Record<string, string[]> = {
+  // What a post shows of the answers its turn already used.
+  'lib/agent/channel-chat.ts': ['mark'],
+  'lib/agent/message-metadata.ts': ['mark'],
+  'lib/claude-code-preview/preview-tools/channels.ts': ['posted'],
   'lib/claude-code-preview/preview-tools/decisions.ts': ['consult'],
   'lib/claude-code-preview/preview-tools/index.ts': ['tool'],
   'mexerica/projects/cleanup.ts': ['store'],

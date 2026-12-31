@@ -55,7 +55,7 @@ export async function keepableQuestion(person: Person, requestId: string) {
   })
 
   if (!found) return { canKeep: false }
-  const { conversation, family, key } = found
+  const { conversation, family, key, question, body, answer } = found
   const allowed = await Promise.all(
     family.map((one) => memoryAllowed(person.userId, person.teamId, one.sessionId)),
   )
@@ -81,5 +81,10 @@ export async function keepableQuestion(person: Person, requestId: string) {
     team: await placeState(person, key, { scope: 'team' }, async () => ({})),
   }
 
-  return { canKeep: Object.values(places).some((place) => place.canWrite), places }
+  return {
+    canKeep: Object.values(places).some((place) => place.canWrite),
+    // The words keeping would store, so the app shows those and not its own reading of the card.
+    said: { question, ...(body ? { body } : {}), answer },
+    places,
+  }
 }

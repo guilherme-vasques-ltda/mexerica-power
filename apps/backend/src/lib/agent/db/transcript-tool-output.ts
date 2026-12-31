@@ -22,6 +22,8 @@ const STORED_OUTPUT_TOOLS = new Set([
   'send_message_to_thread',
   // Mexerica: opens the analysis of the Mac it names.
   'berga_disk_space',
+  // Mexerica: says which kept answer was used, with who kept it and where it applies.
+  'use_saved_answer',
 ])
 
 export function toolNameOf(part: Record<string, unknown>): string | null {
