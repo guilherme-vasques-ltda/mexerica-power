@@ -90,6 +90,25 @@ test('a connector call that edits keeps its own approval policy', () => {
   ).toBe(false)
 })
 
+test('a plan that waits refuses before Full Access or an allowed search can answer', async () => {
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request,
+      emit: () => undefined,
+      handleTool: () => undefined,
+    },
+    {
+      refusePlan: async () => true,
+      answerWebCall: async () => 'allow',
+      getSessionBypass: async () => true,
+    } as unknown as BridgeDeps,
+  )
+
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+})
+
 test('a waiting message supersedes a file edit before its card is shown', async () => {
   const frames: unknown[] = []
   const outcome = await handleOpenAbPermissionRequest(
