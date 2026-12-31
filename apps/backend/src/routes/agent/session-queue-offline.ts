@@ -3,9 +3,10 @@
 import { stampConversationRuntimeInstance } from '@/lib/agent/db'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
 import { AppError } from '@/lib/errors'
-import { offerComputerWait } from '@/mexerica/computer-wait/admission'
+import { offerComputerWait, openShell } from '@/mexerica/computer-wait/admission'
 
-import { admitQueueableChat } from './session-queue-turn'
+import { freshSend } from './session-queue-resend'
+import { admitQueueableChat, messageText } from './session-queue-turn'
 
 import type { QueueableChat } from './session-queue-turn'
 
@@ -27,21 +28,37 @@ function offlinePlacement(error: unknown): { runtimeId: string; runtimeLabel?: s
  * once; null once it is queued. Anything else is rethrown. A Box is resumed and
  * waited for; any other computer is given the time its tunnel takes to redial,
  * after which the queue tells the sender (queued-turn.ts). Only the placement
- * resolution authorized is woken and kept for the queue.
+ * resolution authorized is woken and kept for the queue. A first message to a Box opens
+ * its conversation, for the queue to start it there.
  */
 export async function queueForOfflineComputer(
   error: unknown,
-  args: Omit<QueueableChat, 'snapshot' | 'runtimeOffline'>,
+  args: Omit<QueueableChat, 'snapshot' | 'runtimeOffline'> & { teamId?: string },
 ): Promise<null> {
   const placement = offlinePlacement(error)
-  const conversation = args.conversation
+
+  if (!placement) throw error
+  const first = args.teamId && freshSend(args) ? args.clientView.at(-1) : undefined
+  const waking = Boolean(args.conversation ?? first) && (await wakeOfflineBox(placement.runtimeId))
 
   // Mexerica (MEP-796): a capable client is asked first, before anything is queued; a first
   // message can then open its conversation by waiting (computer-wait/admission.ts).
-  if (placement && placement.runtimeId === args.body.runtimeId)
+  // A Box is on its way back, so there is nothing to ask.
+  if (!waking && placement.runtimeId === args.body.runtimeId)
     offerComputerWait(args, 'computer_offline', placement.runtimeLabel)
-  if (!placement || !conversation) throw error
-  await wakeOfflineBox(placement.runtimeId)
+  const conversation =
+    args.conversation ??
+    (waking && args.teamId && first
+      ? await openShell(
+          args,
+          args.teamId,
+          placement.runtimeId,
+          placement.runtimeLabel,
+          messageText(first),
+        )
+      : null)
+
+  if (!conversation) throw error
   // The queue starts the turn from the conversation's placement: keep the one chosen here.
   if (!conversation.runtimeId)
     await stampConversationRuntimeInstance(
@@ -49,7 +66,12 @@ export async function queueForOfflineComputer(
       placement.runtimeId,
       placement.runtimeLabel,
     )
-  const queued = await admitQueueableChat({ ...args, snapshot: undefined, runtimeOffline: true })
+  const queued = await admitQueueableChat({
+    ...args,
+    conversation,
+    snapshot: undefined,
+    runtimeOffline: true,
+  })
 
   if (queued?.mode === 'queued') return null
   throw error

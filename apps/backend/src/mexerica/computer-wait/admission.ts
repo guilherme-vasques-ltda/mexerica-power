@@ -121,13 +121,13 @@ async function authorizedPlacement(args: WaitRequest, teamId: string, runtimeId:
 }
 
 /** A first message's conversation: an empty shell on the chosen computer, nothing to run. */
-async function openShell(
-  args: WaitRequest,
+export async function openShell(
+  args: Pick<WaitRequest, 'body' | 'userId' | 'context'>,
   teamId: string,
   runtimeId: string,
   runtimeLabel: string | undefined,
   text: string,
-  session: ClientSession,
+  session?: ClientSession,
 ): Promise<AgentConversation> {
   const provider = parseLocalRuntimeId(runtimeId)!.provider as AgentConversation['agentRuntime']
 
@@ -147,7 +147,10 @@ async function openShell(
     },
     session,
   )
-  const shell = await agentConversations().findOne({ sessionId: args.body.id }, { session })
+  const shell = await agentConversations().findOne(
+    { sessionId: args.body.id },
+    session && { session },
+  )
 
   if (shell?.userId !== args.userId || shell.teamId !== teamId || shell.runtimeId !== runtimeId)
     throw computerWaitNotEligible()
