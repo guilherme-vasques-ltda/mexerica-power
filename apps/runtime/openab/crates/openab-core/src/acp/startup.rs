@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::acp::connection::AcpConnection;
 use crate::acp::pool::SessionStartError;
 use rand::RngExt;
