@@ -19,6 +19,7 @@ const at = (file) => path.join(here, file)
 const swaps = new Map(
   [
     ['electron/auth/config', 'auth-config.ts'],
+    ['electron/fileTransfer/fetch-stored', 'fetch-stored.ts'],
     ['electron/api-endpoint', 'api-endpoint.ts'],
     ['electron/main/account-leave', 'account-leave.ts'],
     ['electron/mexerica/app-channels', 'app-channels.ts'],

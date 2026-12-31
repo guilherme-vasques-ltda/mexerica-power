@@ -4,6 +4,7 @@
 export const SWAPS = [
   ['electron/auth/config', 'auth-config.ts'],
   ['electron/api-endpoint', 'api-endpoint.ts'],
+  ['electron/fileTransfer/fetch-stored', 'fetch-stored.ts'],
   ['electron/main/account-leave', 'account-leave.ts'],
   ['electron/mexerica/app-channels', 'app-channels.ts'],
 ]
@@ -99,4 +100,10 @@ export const REFUSED = {
 }
 
 /** Passed on though no call was read: the signed in person asks for them by another road. */
-export const ADDED = ['GET /auth/social/login']
+export const ADDED = [
+  'GET /auth/social/login',
+  // Where a file of a transfer or of a chat is: the reader cannot follow how these are put together.
+  'GET /agent-sessions/:sessionId/teams/:teamId/file-transfers/:groupId/download',
+  'GET /teams/:teamId/file-transfers/:groupId/download',
+  'GET /agent/channels/:channelId/attachments/:groupId',
+]

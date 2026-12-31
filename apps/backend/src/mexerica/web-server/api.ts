@@ -9,6 +9,7 @@ import { DATA_HEADERS, refusal } from './headers'
 import { SESSION_COOKIE } from './sessions'
 import { createSignIn, SIGN_INS } from './sign-in'
 import { createSocial } from './social'
+import { createStoredFile, STORED_FILE_PATH } from './stored-file'
 
 import type { Sessions } from './sessions'
 import type { Store } from './store'
@@ -28,6 +29,7 @@ export function createApi({ config, sessions, store }: ApiDeps) {
   const entry = createEntry(store, sessions)
   const signIn = createSignIn(config, entry)
   const social = createSocial({ config, store, entry })
+  const storedFile = createStoredFile(config)
 
   /** Whether the API itself no longer takes the token, told apart from a refusal of one route. */
   async function refused(token: string) {
@@ -51,6 +53,13 @@ export function createApi({ config, sessions, store }: ApiDeps) {
     const path = apiPath(url.pathname)
     const id = readCookie(request, SESSION_COOKIE)
 
+    if (url.pathname === STORED_FILE_PATH && request.method === 'GET') {
+      const held = id ? await sessions.use(id) : null
+
+      return held
+        ? storedFile(request, url, visitor, held)
+        : refusal(401, 'unauthorized', 'Sign in to continue')
+    }
     if (path !== null && request.method === 'POST' && Object.hasOwn(SIGN_INS, path))
       return signIn(request, path, visitor)
     if (path === '/auth/sessions/current' && request.method === 'DELETE') {

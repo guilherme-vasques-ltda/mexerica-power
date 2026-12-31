@@ -2,6 +2,7 @@
 // load too and refuse when called; the ones left out have nothing a browser could do.
 import { ipcMain } from 'electron'
 
+import { downloadChannels } from './downloads.ts'
 import { loadChannelsWhenNeeded, NotInBrowser } from './electron.ts'
 
 import { accountsChannels } from '../electron/main/channels-accounts'
@@ -35,6 +36,7 @@ const webChannels = {
     return new Promise(() => {})
   },
   'auth:cancelLogin': () => undefined,
+  ...downloadChannels,
   ...windowSurfaceChannels,
   'window:take-page': () => null,
   // No page of the computer's own browser to show.
