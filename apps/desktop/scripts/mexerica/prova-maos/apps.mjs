@@ -99,6 +99,8 @@ export const pasta = async (n = 0) => {
   rmSync(PASTA, { recursive: true, force: true })
   mkdirSync(PASTA + '/Destino', { recursive: true })
   for (const f of ['ação.txt', 'zebra.txt']) writeFileSync(PASTA + '/' + f, f)
+  // Finder adds this icon to every window it describes.
+  writeFileSync(process.env.HOME + '/Desktop/solto.txt', 'solto')
   for (let i = 0; i < n; i++) writeFileSync(PASTA + '/m' + String(i).padStart(2, '0') + '.txt', '')
   olho('fecha', FINDER)
   await wait(400)
