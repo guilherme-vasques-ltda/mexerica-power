@@ -105,7 +105,10 @@ export async function issueFor({ task, ready, language, now, fetch }: Wanted) {
 
     return { issueId: carried, wait: 0 }
   }
-  if (!link.sync.createIssue || row.createdAt <= consentAt || automated(ready)) return none(60_000)
+  const older =
+    row.createdAt <= consentAt || (link.createSince && row.createdAt <= link.createSince)
+
+  if (!link.sync.createIssue || older || automated(ready)) return none(60_000)
   const waiting = titledByMessage(row) || !row.title.trim()
 
   if (waiting && now.getTime() - row.createdAt.getTime() < TITLE_WAIT_MS) return none(60_000)

@@ -159,11 +159,19 @@ export async function saveLink(
   await agree(generation)
 }
 
+const creates = (sync: IssueSync) => sync.enabled && sync.createIssue
+
 export async function saveSync(place: LinkPlace, sync: IssueSync, expectedRevision: number) {
-  const saved = await projectIssueLinks().updateOne(
-    { ...place, revision: expectedRevision },
-    { $set: { sync, updatedAt: new Date() }, $inc: { revision: 1 } },
-  )
+  const at = { ...place, revision: expectedRevision }
+  const before = await projectIssueLinks().findOne(at)
+
+  if (!before) throw changed()
+  const now = new Date()
+  const switchedOn = creates(sync) && !creates(before.sync)
+  const saved = await projectIssueLinks().updateOne(at, {
+    $set: { sync, updatedAt: now, ...(switchedOn ? { createSince: now } : {}) },
+    $inc: { revision: 1 },
+  })
 
   if (saved.matchedCount === 0) throw changed()
 }

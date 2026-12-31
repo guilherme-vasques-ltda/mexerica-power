@@ -214,6 +214,20 @@ describe('nothing is written', () => {
     expect(stale.status).toBe(409)
   })
 
+  test('for Tasks started while creation was off, once it is switched on again', async () => {
+    const { base, project } = await h.linked({ kind: 'team', id: h.linear().red })
+    const call = h.as({ userId: ana })
+    const patch = (createIssue: boolean, expectedRevision: number) =>
+      call('PATCH', `${base}/link`, { sync: { enabled: true, createIssue }, expectedRevision })
+
+    await patch(false, 1)
+    await s.addTask(project._id, ana, { createdAt: new Date() })
+    await Bun.sleep(5)
+    await patch(true, 2)
+    await s.sweep()
+    expect(s.writes()).toEqual([])
+  })
+
   test('for Tasks started before the consent', async () => {
     await started({ createdAt: new Date('2026-01-01T00:00:00Z') })
 
