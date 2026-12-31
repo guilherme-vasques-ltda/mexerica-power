@@ -43,7 +43,6 @@
     <string name="mexerica_look_language">언어</string>
     <string name="mexerica_look_voice">음성 및 마이크</string>
     <string name="mexerica_look_search_settings">설정 검색</string>
-    <string name="mexerica_look_search_items">항목 검색</string>
     <string name="mexerica_look_count_waiting">%1$d개 대기 중</string>
     <string name="mexerica_look_move_up">위로 이동</string>
     <string name="mexerica_look_move_down">아래로 이동</string>

@@ -31,6 +31,7 @@ import {
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { botTopicRelayTools } from '@/mexerica/bot-topics/relay-tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
+import { savedAnswerToolModule } from '@/mexerica/saved-answers/tool'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
@@ -45,7 +46,7 @@ import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { tregToolModule } from '@/mexerica/official-mcp/treg/tools'
 import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
-import { lockWebTools } from '@/mexerica/chrome-extension/web-lock'
+import { holdsGoogle, lockWebTools } from '@/mexerica/chrome-extension/web-lock'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
@@ -282,9 +283,12 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) =>
     config.mexericaResearch.enabled
       ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
-      : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+      : import('@/mexerica/websearch/tools').then((m) =>
+          m.webSearchToolModule(ctx, { holdsGoogle }),
+        ),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.falToolModule(ctx)),
+  () => Promise.resolve(savedAnswerToolModule()),
 ]
 
 /**
@@ -323,6 +327,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
+            savedAnswerToolModule(),
             followUpToolModule(),
             await newsOnlyToolModule(ctx),
             await personalAreasToolModule(ctx),

@@ -5,6 +5,9 @@
 // configuration (a region, a base URL, the chosen model), and every other entry links to the
 // session's, so other programs keep their settings. The login stays shared (XDG_DATA_HOME/opencode).
 //
+// Its permission rules are not lost either: they are written into what each session starts with
+// (mexerica/opencode-shell.mjs), where they can restrict and never allow more.
+//
 // OpenCode also reads ~/.opencode as configuration, and a session can write there: it does not
 // start while that folder holds configuration, tools or plugins. Its bin/, where OpenCode's own
 // installer puts the CLI, is left alone.
@@ -133,6 +136,72 @@ export function openCodeProviderSettings(dir) {
     : settings
 }
 
+// OpenCode 1.x's older way to write a rule: `tools: { write: false }`.
+const EDIT_TOOLS = ['write', 'edit', 'patch', 'multiedit']
+const EFFECTS = ['allow', 'ask', 'deny']
+// A value OpenCode would refuse denies: what the person meant by it is not known.
+const effect = (value) => (EFFECTS.includes(value) ? value : 'deny')
+
+/** The rules of one configuration level, in OpenCode's order: [tool pattern, rule] pairs. */
+function levelRules({ tools, permission, permissions }) {
+  const map = {}
+  for (const [name, on] of Object.entries(isObject(tools) ? tools : {}))
+    map[EDIT_TOOLS.includes(name) ? 'edit' : name] = on === false ? 'deny' : 'allow'
+  const own = isObject(permission) ? permission : permission ? { '*': permission } : {}
+  // A key keeps the place it first had.
+  for (const [key, value] of Object.entries(own))
+    map[key] = isObject(value)
+      ? Object.fromEntries(Object.entries(value).map(([name, rule]) => [name, effect(rule)]))
+      : effect(value)
+  // OpenCode 2.x writes a list instead.
+  const list = (Array.isArray(permissions) ? permissions : [])
+    .filter((rule) => typeof rule?.action === 'string')
+    .map((rule) => [rule.action, { [rule.resource ?? '*']: effect(rule.effect) }])
+  return [...Object.entries(map), ...list]
+}
+
+const RULE_KEYS = ['tools', 'permission', 'permissions', 'agent', 'agents']
+
+/**
+ * The permission rules of OpenCode's global configuration in `dirs`, a later folder read after an
+ * earlier one: `rules` for every agent and `agents` by name. A file that sets rules and cannot be
+ * read throws: a denial in it would be lost.
+ */
+export function openCodeGlobalRules(dirs) {
+  const rules = []
+  const agents = {}
+  for (const dir of dirs) {
+    let config = {}
+    for (const name of CONFIG_FILES) {
+      let text
+      try {
+        text = readFileSync(join(dir, name), 'utf8')
+      } catch (error) {
+        if (['ENOENT', 'ENOTDIR'].includes(error.code)) continue
+        throw new Error(`Could not read OpenCode's configuration file ${name}: ${error.code}.`)
+      }
+      const file = parseJsonc(text)
+      if (!isObject(file)) {
+        if (!/"?(?:permissions?|tools)"?\s*:/u.test(text)) continue
+        throw new Error(
+          `OpenCode's configuration file ${name} sets permissions but is not valid. Correct it and try again.`,
+        )
+      }
+      const listed = [...(config.permissions ?? []), ...(file.permissions ?? [])]
+      config = merge(
+        config,
+        Object.fromEntries(RULE_KEYS.filter((key) => key in file).map((key) => [key, file[key]])),
+      )
+      if (listed.length) config.permissions = listed
+    }
+    rules.push(...levelRules(config))
+    for (const group of [config.agent, config.agents])
+      for (const [name, agent] of Object.entries(isObject(group) ? group : {}))
+        if (isObject(agent)) (agents[name] ??= []).push(...levelRules(agent))
+  }
+  return { rules, agents }
+}
+
 /** Throws when ~/.opencode holds OpenCode configuration, tools or plugins. */
 export function assertNoHomeOpenCodeConfig(home) {
   const dir = join(home, '.opencode')
@@ -201,7 +270,7 @@ function skipPluginInstall(dir) {
   )
 }
 
-const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
+export const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
 
 /**
  * The env OpenCode starts with, under a private configuration home, and how to remove it. The

@@ -21,9 +21,19 @@ export const finalAction = union(sending, saving, literal('submit', 'delete'))
 const line = refine(
   record({
     action: union(finalAction, literal('open', 'type', 'click', 'key', 'scroll')),
-    outcome: literal('changed', 'sent', 'saved', 'uncertain', 'skipped', 'cancelled', 'noNotice'),
+    outcome: literal(
+      'changed',
+      'sent',
+      'saved',
+      'answered',
+      'uncertain',
+      'skipped',
+      'cancelled',
+      'noNotice',
+    ),
   }),
   ({ action, outcome }) =>
+    (outcome !== 'answered' || action === 'submit') &&
     (outcome !== 'sent' || sending(action)) &&
     (outcome !== 'saved' || saving(action)) &&
     (outcome !== 'changed' || !finalAction(action)),
