@@ -4527,7 +4527,7 @@
   "Every action|history": "تمام کارروائیاں",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "ہر منسلک فراہم کنندہ جواب دینے میں ناکام رہا۔ اوپر کی خرابی کی چپس چیک کریں، یا دوبارہ کوشش کریں۔",
   "Every day": "ہر روز",
-  "Every device except this one will need to sign in again.": "اس کے علاوہ ہر ڈیوائس کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "اس کے علاوہ ہر ڈیوائس کو دوبارہ سائن ان کرنے کی ضرورت ہوگی۔ منسلک ایپس بھی منقطع ہو جائیں گی، اس ڈیوائس پر بھی۔ آپ انہیں دوبارہ منسلک کر سکتے ہیں۔",
   "Every device loses it. This cannot be undone.": "ہر آلہ اسے کھو دیتا ہے۔ اسے کالعدم نہیں کیا جا سکتا۔",
   "Every executor": "ہر عمل کرنے والا",
   "Every hour": "ہر گھنٹے",

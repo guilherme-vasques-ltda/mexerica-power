@@ -4527,7 +4527,7 @@
   "Every action|history": "すべての操作",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "接続済みのすべてのプロバイダから応答がありませんでした。上のエラー表示を確認するか、再試行してください。",
   "Every day": "毎日",
-  "Every device except this one will need to sign in again.": "このデバイス以外のすべてのデバイスで再度サインインが必要になります。",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "このデバイス以外のすべてのデバイスで再度サインインが必要になります。接続済みのアプリも、このデバイスを含めて接続が解除されます。もう一度接続できます。",
   "Every device loses it. This cannot be undone.": "すべてのデバイスから失われます。元に戻せません。",
   "Every executor": "すべての実行者",
   "Every hour": "毎時",

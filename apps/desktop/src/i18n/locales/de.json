@@ -4527,7 +4527,7 @@
   "Every action|history": "Alle Aktionen",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Alle angeschlossenen Anbieter reagierten nicht. Überprüfe die Fehlerchips oben oder versuche es erneut.",
   "Every day": "Jeden Tag",
-  "Every device except this one will need to sign in again.": "Jedes Gerät außer diesem muss sich erneut anmelden.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "Jedes Gerät außer diesem muss sich erneut anmelden. Verbundene Apps werden ebenfalls getrennt, auch auf diesem Gerät. Sie können sie erneut verbinden.",
   "Every device loses it. This cannot be undone.": "Jedes Gerät verliert es. Dies kann nicht rückgängig gemacht werden.",
   "Every executor": "Jeder Testamentsvollstrecker",
   "Every hour": "Jede Stunde",

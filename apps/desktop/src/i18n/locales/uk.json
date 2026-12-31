@@ -4527,7 +4527,7 @@
   "Every action|history": "Усі дії",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Кожен підключений постачальник не відповів. Перевірте чіпи помилок вище або повторіть спробу.",
   "Every day": "Кожен день",
-  "Every device except this one will need to sign in again.": "На кожному пристрої, окрім цього, потрібно буде повторно ввійти.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "На кожному пристрої, окрім цього, потрібно буде повторно ввійти. Підключені застосунки теж буде від’єднано, зокрема на цьому пристрої. Їх можна підключити знову.",
   "Every device loses it. This cannot be undone.": "Кожен пристрій втрачає його. Це неможливо скасувати.",
   "Every executor": "Кожен виконавець",
   "Every hour": "Щогодини",

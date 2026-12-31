@@ -4527,7 +4527,7 @@
   "Every action|history": "Semua tindakan",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Semua penyedia yang terhubung gagal merespons. Periksa chip error di atas, atau coba lagi.",
   "Every day": "Setiap hari",
-  "Every device except this one will need to sign in again.": "Semua perangkat kecuali perangkat ini harus masuk lagi.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "Semua perangkat kecuali perangkat ini harus masuk lagi. Aplikasi terhubung juga diputus, termasuk di perangkat ini. Anda dapat menghubungkannya lagi.",
   "Every device loses it. This cannot be undone.": "Semua perangkat akan kehilangannya. Tindakan ini tidak dapat dibatalkan.",
   "Every executor": "Semua pelaksana",
   "Every hour": "Setiap jam",

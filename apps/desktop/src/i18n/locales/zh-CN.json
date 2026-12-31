@@ -4527,7 +4527,7 @@
   "Every action|history": "所有操作",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "所有已连接的提供方都未响应。请查看上方的错误标签，或重试。",
   "Every day": "每天",
-  "Every device except this one will need to sign in again.": "除此设备外，所有设备都需要重新登录。",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "除此设备外，所有设备都需要重新登录。已连接的应用也会断开，包括此设备上的应用。你可以重新连接。",
   "Every device loses it. This cannot be undone.": "所有设备都会失去它，此操作无法撤销。",
   "Every executor": "所有执行者",
   "Every hour": "每小时",

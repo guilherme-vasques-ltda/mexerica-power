@@ -2547,6 +2547,32 @@
         "ur": "Mac پر Safari میں، بہت زیادہ لنکس والے صفحات پر Skyberga اب فارم بیچ میں رکے بغیر مکمل کرتی ہے۔ اگر صفحہ اس کے لیے بہت بڑا ہو تو وہ آپ سے فارم مکمل کرنے کو کہہ سکتی ہے۔",
         "gn": "Mac-pe, Safari-pe, Skyberga ko’ág̃a omohu’ã formulario umi página heta enlace orekóvape, opyta rãngue mbytépe. Pe página tuichaiterei ramo, ikatu ojerure ndéve remohu’ã hag̃ua pe formulario."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**Sign out all other devices** now also disconnects connected apps, including on the device you are using. The confirmation says so.",
+        "pt-BR": "**Sair de todos os outros dispositivos** agora também desconecta os apps conectados, inclusive no dispositivo em uso. A confirmação avisa disso.",
+        "pt-PT": "**Sair de todos os outros dispositivos** agora também desliga as apps ligadas, incluindo no dispositivo em uso. A confirmação avisa disso.",
+        "es": "**Cerrar sesión en los demás dispositivos** ahora también desconecta las apps conectadas, incluso en el dispositivo que usas. La confirmación lo avisa.",
+        "es-AR": "**Cerrar sesión en los demás dispositivos** ahora también desconecta las apps conectadas, incluso en el dispositivo que usás. La confirmación lo avisa.",
+        "fr": "**Déconnecter tous les autres appareils** déconnecte désormais aussi les apps connectées, y compris sur l’appareil que vous utilisez. La confirmation le précise.",
+        "it": "**Esci da tutti gli altri dispositivi** ora scollega anche le app collegate, compreso il dispositivo in uso. La conferma lo indica.",
+        "de": "**Melde alle anderen Geräte ab** trennt jetzt auch verbundene Apps, auch auf dem Gerät, das Sie gerade verwenden. Die Bestätigung weist darauf hin.",
+        "pl": "**Wyloguj się ze wszystkich pozostałych urządzeń** teraz odłącza też połączone aplikacje, również na używanym urządzeniu. Potwierdzenie o tym informuje.",
+        "ru": "**Выйдите из всех других устройств** теперь отключает и подключённые приложения, в том числе на текущем устройстве. Об этом сказано в подтверждении.",
+        "uk": "**Вийдіть із усіх інших пристроїв** тепер від’єднує й підключені застосунки, зокрема на поточному пристрої. Про це сказано в підтвердженні.",
+        "id": "**Keluarkan semua perangkat lain** kini juga memutus aplikasi terhubung, termasuk di perangkat yang sedang Anda pakai. Konfirmasinya memberi tahu hal ini.",
+        "ja": "**他のすべてのデバイスからサインアウト**を実行すると、使用中のデバイスを含め、接続済みのアプリの接続も解除されるようになりました。確認画面でもお知らせします。",
+        "ko": "**다른 모든 기기에서 로그아웃**을 선택하면 이제 사용 중인 기기를 포함해 연결된 앱도 연결이 해제됩니다. 확인 창에서 이를 알려 줍니다.",
+        "zh-CN": "**退出所有其他设备** 现在也会断开已连接的应用，包括你正在使用的设备上的应用。确认窗口会说明这一点。",
+        "zh-TW": "**登出所有其他裝置** 現在也會中斷已連接的 App，包括你正在使用的裝置上的 App。確認視窗會說明這一點。",
+        "th": "**ออกจากระบบอุปกรณ์อื่นทั้งหมด** ตอนนี้จะตัดการเชื่อมต่อแอปที่เชื่อมต่อด้วย รวมถึงในอุปกรณ์ที่คุณใช้อยู่ หน้ายืนยันจะแจ้งเรื่องนี้",
+        "hi": "**अन्य सभी डिवाइस से साइन आउट करें** अब कनेक्ट किए गए ऐप भी डिस्कनेक्ट करता है, इस्तेमाल हो रहे डिवाइस पर भी। पुष्टि में यह बताया जाता है।",
+        "bn": "**অন্য সব ডিভাইস সাইন আউট করুন** এখন সংযুক্ত অ্যাপগুলোও বিচ্ছিন্ন করে, আপনার ব্যবহার করা ডিভাইসেও। নিশ্চিতকরণে তা জানানো হয়।",
+        "ur": "**دیگر تمام آلات سے سائن آؤٹ کریں** اب منسلک ایپس کو بھی منقطع کرتا ہے، آپ کے زیر استعمال ڈیوائس پر بھی۔ تصدیق میں یہ بتایا جاتا ہے۔",
+        "gn": "**Esẽ opaite ambue tembipuru’ígui** ko’ág̃a oipe’a avei app ojoajúva, tembipuru reipurúvape avei. Ñemoneĩ omombe’u upéva."
+      }
     }
   ]
 }
