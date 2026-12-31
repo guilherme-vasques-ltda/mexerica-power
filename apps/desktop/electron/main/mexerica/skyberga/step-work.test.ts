@@ -6,7 +6,7 @@ import { fakeMac, fakeSession } from './fake-mac.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { stepsLeft } from './step-left.ts'
 import { textFingerprint } from './step-draft.ts'
-import { keepTabs } from './step-tab.ts'
+import { keepTabs } from './step-tab-kept.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -2537,6 +2537,27 @@ test('a twin tab brought in front while paused is not sent from, by a helper tha
   assert.deepEqual(mac.sent, [])
 })
 
+test('a new message that cuts no work leaves the helper that numbers tabs', async () => {
+  const { steps, hold, controller, mac } = await rig(() => {}, 400)
+  const holds: boolean[] = []
+  const kept = keepTabs(steps, controller, (on) => void holds.push(on), 'darwin')
+  const asked = (id: string, list: object[], at: number) =>
+    steps.start(controller.grant()!, 'turn', id, readWorkSteps(list)!, at)
+
+  asked('over', [site], 10)
+  assert.equal((await steps.wait('over', 20_000))?.status, 'done')
+  kept.drop({ at: 20 })
+  assert.equal(holds.at(-1), true)
+  asked('running', form.slice(1), 30)
+  await until(() => hold.current() !== null)
+  kept.drop({ at: 25 })
+  assert.equal(holds.at(-1), true)
+  kept.drop({ at: 40 })
+  assert.equal(holds.at(-1), false)
+  assert.equal((await steps.wait('running', 20_000))?.status, 'stopped')
+  assert.deepEqual(mac.sent, [])
+})
+
 const scroll = { action: 'window_scroll', direction: 'down' }
 
 test('an address that changes by itself between calls does not stop them', async () => {
@@ -3152,6 +3173,65 @@ test('a new request of the person does not send a form filled before it', async 
 
   assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
   assert.deepEqual(mac.sent, [])
+})
+
+const pauseAndGoOn = async ({ work }: Split) => {
+  work.pause()
+  await work.resume()
+}
+
+for (const [which, before, after] of [
+  ['both fields were', [form[1]!, form[2]!], []],
+  ['the first field was', [form[1]!], [form[2]!]],
+] as const)
+  test('a button refused alone says ' + which + ' typed before a pause', async () => {
+    const session = await splitForm()
+
+    for (const step of before) await session.all([step])
+    await pauseAndGoOn(session)
+    for (const step of after) await session.all([step])
+    const report = await session.all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.equal(report.fieldsBeforePause, true)
+    assert.deepEqual(session.mac.sent, [])
+  })
+
+test('a form button alone is refused where no field can be read back', async () => {
+  const { all, mac } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  mac.readsNoFields = true
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a button refused for a changed field says nothing of a pause', async () => {
+  const { all, window } = await splitForm()
+
+  for (const step of form.slice(1, -1)) await all([step])
+  window.controls[0]!.value = 'other'
+  const report = await all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, undefined)
+})
+
+test('a field typed before a pause keeps the button back though more were typed after', async () => {
+  const session = await splitForm()
+
+  session.window.controls.push({ role: 'AXTextField', label: 'City' })
+  await session.all([form[1]!])
+  await pauseAndGoOn(session)
+  await session.all([form[2]!])
+  await session.all([type('City', 'Recife')])
+  const report = await session.all([sendForm])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.equal(report.fieldsBeforePause, true)
+  assert.deepEqual(session.mac.sent, [])
 })
 
 for (const [label, calls] of [

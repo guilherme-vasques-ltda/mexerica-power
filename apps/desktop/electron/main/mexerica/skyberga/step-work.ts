@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
+import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { createNameSteps } from './step-name.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
@@ -13,7 +14,7 @@ import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
 import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
-import { workLookup } from './step-lookup.ts'
+import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import { editsDraft, opens, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
@@ -32,7 +33,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 export type { StepReport, WorkReport } from './step-left.ts'
 
 type Deps = ReturnType<typeof createStepHands> & {
-  work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
+  work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused' | 'pausedByPerson'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
@@ -46,6 +47,7 @@ type Job = RecordOfWork & {
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
   tabs?: Tabs
+  heldAt?: number
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -125,7 +127,6 @@ export function createStepWork(deps: Deps) {
         current.steps[index] = step
         current.report.marks = startingReport(current.id, current.steps).marks
       }
-      const lost = place.lost(index)
       const fail = (reason: StepReport['reason']): Ending => {
         report('failed', reason)
 
@@ -143,6 +144,7 @@ export function createStepWork(deps: Deps) {
 
         if (!go) return 'stopped'
         if (go.lookAgain) countedUntil.clear()
+        if (go.lookAgain && !go.dropped) current.heldAt = current.report.steps.length
         current.grant = go.grant
         if (
           step.selector?.role === 'AXSecureTextField' ||
@@ -150,7 +152,7 @@ export function createStepWork(deps: Deps) {
         )
           return fail('locked')
         const paused = go.lookAgain && !step.keepsGoing
-        const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
+        const still = await place.check(index, paused, retrying, go.dropped)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -173,7 +175,7 @@ export function createStepWork(deps: Deps) {
           return fail('screen_unavailable')
         }
         const run = (action: WorkStep) =>
-          deps.run(action, current.grant, current.turnId, signal, target)
+          runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
         if (still === 'up' || still === 'down') {
           if (scrolled || paused || current.grant.mode !== 'act') return fail('target_changed')
@@ -188,14 +190,9 @@ export function createStepWork(deps: Deps) {
         }
         if (step.ends && (countedUntil.get(step.ends) ?? 0) <= index) {
           const kind = step.ends
+          const sending = { paused, signal, place: target }
 
-          if (
-            kind === 'send' &&
-            current.grant.mode === 'act' &&
-            target?.draft &&
-            (paused || current.steps[index - 1]?.step?.action !== 'type_text') &&
-            !(await deps.matchesDraft(step, current.grant, signal, target))
-          ) {
+          if (kind === 'send' && (await changedBeforeSend(deps, current, index, sending))) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'
@@ -348,8 +345,8 @@ export function createStepWork(deps: Deps) {
     )
     for (const listener of listeners) listener(reported(current))
   }
-  deps.sessions.subscribe(() => {
-    if (job?.report.status === 'running') tell(job)
+  deps.sessions.subscribe((snapshot) => {
+    if (job?.report.status === 'running') tell(noteHeld(job, snapshot))
   })
 
   return {
@@ -438,10 +435,8 @@ export function createStepWork(deps: Deps) {
     drop({ at, turnId }: { at?: number; turnId?: string } = {}) {
       if (turnId !== undefined) dropped.turns = new Set([...dropped.turns, turnId].slice(-20))
       else dropped.at = Math.max(dropped.at, at ?? -1)
-      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at)) {
-        if (turnId !== undefined || at === undefined) job.lookupClosed = true
-        job.abort.abort()
-      }
+
+      return cutWork(job, { at, turnId })
     },
     ...workLookup(() => job, reported),
   }

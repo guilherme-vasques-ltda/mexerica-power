@@ -37,6 +37,8 @@ import type {
 
 type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string; another?: true }
 type Deps = ReadBackDeps & {
+  /** Whether this computer's helper can read a field back. */
+  readsBack: boolean
   written?: ReturnType<typeof fileMark>
   knownWindow?: (target: WindowAddress) => StepWindow | null
   /** The control that takes the next key, as the fixed lock reads it. */
@@ -189,6 +191,7 @@ export function createStepHands(deps: Deps) {
   }
 
   return {
+    readsBack: deps.readsBack,
     matchesDraft: readBack.matchesDraft,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (

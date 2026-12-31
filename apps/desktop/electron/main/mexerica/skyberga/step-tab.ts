@@ -6,11 +6,9 @@ import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
 
 import type { Drafts } from './recipient.ts'
-import type { SkybergaSessionController } from './session-controller.ts'
 import type { StepBinding } from './step-draft.ts'
 import type { WorkReport } from './step-left.ts'
 import type { Shown } from './step-place.ts'
-import type { SkybergaStepWork } from './step-work.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -84,9 +82,16 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 
 /**
  * What the app itself typed in one tab, with nothing but scrolling and looking since. `window` is
- * that tab's, as read after it, and `generation` ends with a pause.
+ * that tab's, as read after it, and `generation` ends with a pause. `paused`: a field of this tab
+ * was typed before one, and is read back no more.
  */
-export type Wrote = { tab: string; generation: number; fields: WorkStep[]; window?: StepWindow }
+export type Wrote = {
+  tab: string
+  generation: number
+  fields: WorkStep[]
+  window?: StepWindow
+  paused?: boolean
+}
 
 /**
  * The tabs that go from one call to the next. `typed` was typed in and not acted on since. `seen`
@@ -102,17 +107,29 @@ const sameTab = (a?: string, b?: string) =>
 const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
 
+/** A send that names someone or is called a message: any other may be the button of a form. */
+export const isMessage = (send?: WorkStep) => !!send?.recipient || send?.mark?.what === 'message'
+
 /**
  * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
- * of what was typed to send it again as a form.
+ * of what was typed to send it again as a form. A form held back for a pause says so.
  */
 export function refusedSend(
-  { tabs, steps }: { tabs?: Tabs; steps: readonly WorkStep[] },
+  job: {
+    tabs?: Tabs
+    steps: readonly WorkStep[]
+    grant: { generation: number }
+    report: WorkReport
+  },
   index: number,
 ) {
-  const send = steps.slice(index).find(({ ends }) => ends === 'send')
+  const send = job.steps.slice(index).find(({ ends }) => ends === 'send')
+  const wrote = job.tabs?.wrote
 
-  if (send?.recipient || send?.mark?.what === 'message') delete tabs?.wrote
+  if (isMessage(send)) delete job.tabs?.wrote
+  else if (send?.mark?.what === 'form' && wrote)
+    if (wrote.paused || wrote.generation !== job.grant.generation)
+      job.report.fieldsBeforePause = true
 
   return 'recipient_unknown' as const
 }
@@ -129,10 +146,12 @@ const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
-  const same = wrote?.generation === generation && sameTab(wrote.tab, tab) ? wrote : undefined
+  const here = sameTab(wrote?.tab, tab) ? wrote : undefined
+  const same = here?.generation === generation ? here : undefined
   const others = same?.fields.filter((one) => !sameField(one, field)) ?? []
+  const paused = !!here && (!same || !!same.paused)
 
-  return { ...same, tab, generation, fields: [...others, field] }
+  return { ...same, tab, generation, fields: [...others, field], paused }
 }
 
 /** After a step went out. A scroll changes no tab, so it also holds the one seen before it. */
@@ -184,6 +203,7 @@ export async function filled(
 
   if (
     !wrote?.window ||
+    wrote.paused ||
     !sight.page ||
     !sight.window.site ||
     wrote.window.site !== sight.window.site ||
@@ -229,45 +249,4 @@ export function shownAfter(
   const place = { window, content, form, tab: kept, exact: !told, wrote, reread: false }
 
   return { turnId, place, tabs: { typed, hold: typed, seen, wrote } }
-}
-
-/** The next request of a turn may come this much later and still be told it is in the same tab. */
-export const TAB_KEPT_MS = 120_000
-
-/**
- * `steps`, with the helper that numbers tabs kept alive from one request to the next and through a
- * pause: until the person stops them, the end of the session, or two minutes with nothing new.
- */
-export function keepTabs<T extends Pick<SkybergaStepWork, 'subscribe' | 'drop'>>(
-  steps: T,
-  sessions: Pick<SkybergaSessionController, 'subscribe'>,
-  hold: (on: boolean, by: 'steps') => void,
-  platform = process.platform,
-): T {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const keep = (on: boolean) => {
-    // Only the Mac helper numbers tabs.
-    if (platform !== 'darwin') return
-    clearTimeout(timer)
-    hold(on, 'steps')
-    if (!on) return
-    timer = setTimeout(() => hold(false, 'steps'), TAB_KEPT_MS)
-    timer.unref?.()
-  }
-
-  steps.subscribe(({ status }) => {
-    // A pause neither lets the helper go nor gives it more time: the two minutes go on.
-    if (status !== 'paused') keep(status !== 'stopped')
-  })
-  sessions.subscribe(({ state }) => {
-    if (state === 'stopped') keep(false)
-  })
-
-  return {
-    ...steps,
-    drop(stop: Parameters<T['drop']>[0]) {
-      keep(false)
-      steps.drop(stop)
-    },
-  }
 }

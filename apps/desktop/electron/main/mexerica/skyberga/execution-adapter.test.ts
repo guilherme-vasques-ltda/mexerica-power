@@ -8,10 +8,26 @@ import { frameChanged, FRAME_GRID } from './capture-adapter.ts'
 import {
   checkNativeDraft,
   prepareNativeExecution,
+  readsFields,
   spareExecutor,
   verifyNativeAction,
 } from './execution-adapter.ts'
 import { textFingerprint } from './step-draft.ts'
+
+test('a computer is said to read fields back only when its helper takes the check', () => {
+  const runtime = new URL('../../../../local-runtime/', import.meta.url)
+
+  for (const [source, helper] of [
+    ['skyberga-executor.swift', 'skyberga-executor'],
+    ['mexerica/skyberga-windows.cs', 'skyberga-windows.exe'],
+    ['mexerica/skyberga-x11.py', 'skyberga-x11.py'],
+  ])
+    assert.equal(
+      readsFields('/app/' + helper),
+      readFileSync(new URL(source!, runtime), 'utf8').includes('--check-draft'),
+      helper,
+    )
+})
 
 test('the read-only draft check sends only the binding through the private pipe and fails closed', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'draft-'))

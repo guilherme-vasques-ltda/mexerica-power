@@ -52,6 +52,7 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
 
     return draft.text === hash(field.value ?? '') && draft.title === hash(chat.title)
   }
+  mac.readsNoFields = change === 'no reading'
   const { controller, steps, work, hold } = await fakeSession(mac, { holdMs })
   const countdown = new Promise<Hold>((resolve) => {
     hold.subscribe((value) => {
@@ -121,7 +122,7 @@ test('Continue returns through the running app, proves the draft, counts again a
   assert.equal(mac.windows.Notes!.controls[0]!.value, text)
 })
 
-for (const change of ['recipient', 'content', 'closed', 'stop', 'draft']) {
+for (const change of ['recipient', 'content', 'closed', 'stop', 'draft', 'no reading']) {
   test(`no pending send after ${change} while the person looks at another app`, async () => {
     const { report, mac, notices, verified, returns } = await paused(change)
 

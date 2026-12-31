@@ -26,6 +26,10 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
+  /** The person or a safety check paused this work and it went on. */
+  resumed?: true
+  /** A form button was held back: fields it would send were typed before a pause. */
+  fieldsBeforePause?: true
 }
 
 const appOf = ({ direct }: WorkStep) =>
