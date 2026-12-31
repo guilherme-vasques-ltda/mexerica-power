@@ -43,7 +43,6 @@
     <string name="mexerica_look_language">Язык</string>
     <string name="mexerica_look_voice">Голос и микрофон</string>
     <string name="mexerica_look_search_settings">Поиск в настройках</string>
-    <string name="mexerica_look_search_items">Поиск элементов</string>
     <string name="mexerica_look_count_waiting">%1$d ожидание</string>
     <string name="mexerica_look_move_up">Переместить вверх</string>
     <string name="mexerica_look_move_down">Переместить вниз</string>

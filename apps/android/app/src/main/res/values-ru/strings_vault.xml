@@ -19,7 +19,6 @@
     <string name="vault_remove">Удалить</string>
     <string name="vault_remove_title">Удалить %1$s из хранилища?</string>
     <string name="vault_remove_body">Оно перестанет получать новые элементы.</string>
-    <string name="vault_items">Предметы</string>
     <string name="vault_empty">Ваше хранилище пусто.</string>
     <string name="vault_shared_with">Совместно с %1$s</string>
     <string name="vault_add">Добавить элемент</string>

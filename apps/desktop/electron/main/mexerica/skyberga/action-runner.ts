@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 380] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 390] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -14,6 +14,7 @@ import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
+import { createMovesAlone } from './moves-alone.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
 import { otherTab, tabOf } from './step-tab.ts'
@@ -115,7 +116,8 @@ type Options = {
 export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
   /** The window as it was read to choose the control, to compare with after the step. */
-  const traces = new WeakMap<ActionIntent, string>()
+  const traces = new WeakMap<ActionIntent, AxSnapshot>()
+  const alone = createMovesAlone()
   const preparedIn = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
   // The controller clones the accepted intent before issuing the ticket.
@@ -156,7 +158,8 @@ export function createActionRunner(options: Options) {
 
     if (!isActionIntent(updated) || !isFreshGeometry(ax.geometryExpiresAt, now())) return null
     handles.set(updated, ax)
-    traces.set(updated, windowTrace(state))
+    traces.set(updated, state)
+    alone.idle(state)
     const description = describeAction(updated, options.describeSensitiveAction)
     const redactedSummary = description ? redactAxLabel(description) || undefined : undefined
 
@@ -268,14 +271,25 @@ export function createActionRunner(options: Options) {
       if (!before || intent.browser || (intent.action !== 'click' && intent.action !== 'scroll'))
         return null
 
-      return watchFor(async () => {
+      const trace = windowTrace(before)
+      let last: AxSnapshot | null = null
+
+      const seen = await watchFor(async () => {
         const front = intent.grant.mode === 'act' ? options.front?.() : null
 
         if (front && front.windowId !== intent.target.windowId) return 'window_changed' as const
         const state = await snapshot(intent, signal).catch(() => null)
 
-        return state && windowTrace(state) !== before ? ('content_changed' as const) : null
+        last = state ?? last
+
+        return state && windowTrace(state) !== trace && !alone.only(before, state)
+          ? ('content_changed' as const)
+          : null
       }, signal)
+
+      if (last) alone.idle(last)
+
+      return seen
     },
     async prepareDispatch(observed: Observation, signal: AbortSignal) {
       const { intent, elementToken, geometryExpiresAt } = observed
@@ -351,6 +365,7 @@ export function createActionRunner(options: Options) {
           // A final local binding check is also done by the controller before consuming the ticket.
           if (sent || !ready(intent, signal) || !canWrite()) return 'not_dispatched'
           sent = true
+          alone.acted()
           try {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
