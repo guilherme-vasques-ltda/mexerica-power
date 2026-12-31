@@ -49,9 +49,9 @@ export function CapyAttempts({
   const attempts = useSyncExternalStore(subscribeCapyConnection, () => readAttempts(id))
   const newest = newestAttempt(id)
   const delivery = newest && deliveryOf(newest, items)
-  // For the message still in the box, the alert under it already says it could not be confirmed.
+  // An unconfirmed send is announced where it is shown: under the box, or by its row.
   const said =
-    delivery && (delivery !== 'unknown' || newest.fromRow)
+    delivery && delivery !== 'unknown'
       ? deliveryText(delivery, queued !== undefined && newest.receipt === queued)
       : ''
   const open = attempts.filter(
@@ -76,7 +76,7 @@ export function CapyAttempts({
           className="flex items-center gap-2 text-[12px] text-secondary"
         >
           <bdi className="min-w-0 flex-1 truncate text-main">{attempt.text}</bdi>
-          <span>{deliveryText('unknown', false)}</span>
+          <span role={attempt.fromRow ? 'alert' : undefined}>{deliveryText('unknown', false)}</span>
           <Button
             type="button"
             size="xs"

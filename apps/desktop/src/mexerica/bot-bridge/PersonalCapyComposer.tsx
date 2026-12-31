@@ -109,6 +109,10 @@ export function CapyComposer({
         <div className="mt-1 flex items-center justify-end">
           <IconButton
             type="submit"
+            // A row dismissed above moves the box: the second click of a double click must not send.
+            onClick={(event) => {
+              if (event.detail > 1) event.preventDefault()
+            }}
             label={send}
             icon={uncertain ? <RotateCcw aria-hidden /> : <ArrowUp aria-hidden strokeWidth={2.4} />}
             disabled={!draft.text.trim() || draft.pending}

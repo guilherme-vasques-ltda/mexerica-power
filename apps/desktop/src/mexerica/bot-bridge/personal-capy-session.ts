@@ -39,7 +39,7 @@ export type Attempt = {
   receipt?: string
   seen?: 'in_conversation' | 'later_reply'
   slow?: boolean
-  /** Retried from the list, where only the status line can say that it failed. */
+  /** Retried from the list, so its row announces a failure. */
   fromRow?: boolean
 }
 export type Delivery = 'sending' | 'received' | 'in_conversation' | 'later_reply' | 'unknown'

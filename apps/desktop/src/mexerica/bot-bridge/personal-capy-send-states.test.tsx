@@ -212,6 +212,8 @@ async function conversation(
 
 const statusLine = () =>
   dom.document.querySelector('[role="status"][tabindex="-1"]') as unknown as HTMLElement
+const rowAlert = () =>
+  dom.document.querySelector('[data-capy-attempt] [role="alert"]')?.textContent ?? ''
 const unconfirmed = /Could not confirm what happened to this message\./
 const inConversation = /Your message is in the conversation\./
 const later = /There is a later message in the conversation\./
@@ -450,7 +452,7 @@ test('an older server: dismissing rows sends nothing, stops the fast reads and k
   })
 })
 
-test('the status line follows the newest send only, and says so once when a row retry fails', async () => {
+test('the status line follows the newest send only, and a failed row retry is announced', async () => {
   await conversation('team-newest', async ({ capy, type, send, click, refresh, text }) => {
     await type('First question')
     await send()
@@ -474,8 +476,63 @@ test('the status line follows the newest send only, and says so once when a row 
       release()
     })
     await refresh()
-    assert.match(statusLine().textContent, unconfirmed)
+    assert.equal(statusLine().textContent, '')
+    assert.match(rowAlert(), unconfirmed)
     assert.doesNotMatch(text(), inConversation)
+  })
+})
+
+test('the second click of a double click on Dismiss does not send the draft', async () => {
+  await conversation('team-double', async ({ capy, type, send, click, wait, box }) => {
+    capy.loseAnswer = true
+    capy.late = true
+    await type('First question')
+    await send()
+    await type('Unfinished draft')
+    await click('', 'Dismiss')
+    const button = dom.document.querySelector('form button[type="submit"]')!
+    const press = async (detail: number) => {
+      await act(async () => {
+        button.dispatchEvent(
+          new dom.MouseEvent('click', { bubbles: true, cancelable: true, detail }),
+        )
+      })
+      await wait()
+    }
+
+    // The message box has moved up, so the second click lands on Send.
+    await press(2)
+    assert.equal(capy.sends.length, 1)
+    assert.equal(box(), 'Unfinished draft')
+    await press(0)
+    assert.equal(capy.sends.length, 2)
+  })
+})
+
+test('a row retry that fails after a newer send is announced by its row', async () => {
+  await conversation('team-row-alert', async ({ capy, type, send, click, wait }) => {
+    capy.loseAnswer = true
+    capy.late = true
+    await type('First question')
+    await send()
+    await type('Second thought')
+    assert.equal(rowAlert(), '', 'moving to the list announces nothing')
+    let release = () => {}
+
+    capy.wait = new Promise((resolve) => {
+      release = resolve
+    })
+    await click('Try again')
+    capy.wait = undefined
+    capy.loseAnswer = false
+    await send()
+    capy.fails = new Error('Network timeout')
+    await act(async () => {
+      release()
+    })
+    await wait()
+    assert.match(rowAlert(), unconfirmed)
+    assert.doesNotMatch(statusLine().textContent, unconfirmed)
   })
 })
 
