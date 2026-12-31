@@ -5,10 +5,12 @@ import { acknowledgeGap, setFollow } from '../follow'
 import { setMark } from '../marks'
 
 import { handleSlackDelivery } from './events'
-import { MAX_FAILURES, MAX_PAGES, recoveryTick, sweepAccount } from './recovery'
+import { MAX_FAILURES, MAX_PAGES, recoveryTick } from './recovery'
 import { addGap, beat, slackRecovery } from './recovery-store'
+import { slackPace } from './pace'
 import { ana, slackSuite, who } from './slack-suite.fixture'
 import { slackThreads } from './store'
+import { slackSweeps } from './sweep-store'
 import { versionOf } from './text'
 
 import type { InboxFetch, InboxGap } from '../types'
@@ -163,7 +165,7 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
     expect(await slackThreads().countDocuments()).toBe(1)
   })
 
-  test('429 by origin: Retry-After is kept in the database and holds only that method', async () => {
+  test('429 by origin: Retry-After is kept for the workspace and holds only that method', async () => {
     const { accountId, first } = await known()
 
     await setFollow(owner, { accountId, key: `${accountId}:C1:${first.ts}`, following: true })
@@ -173,12 +175,12 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
     suite.slack.failing.set('conversations.history', '429')
     suite.clock += 15_000
     await tick()
-    const row = await slackRecovery().findOne({ accountId })
+    const row = await slackPace().findOne({ _id: 'T1:conversations.history' })
 
-    expect(row!.nextHistoryAt!.getTime()).toBeGreaterThanOrEqual(suite.clock + MINUTE)
+    expect(row!.waitUntil!.getTime()).toBeGreaterThanOrEqual(suite.clock + 30_000)
     expect(calls('conversations.replies')).toBe(1)
     suite.slack.failing.clear()
-    suite.clock += 30_000
+    suite.clock += 15_000
     await tick()
     expect(calls('conversations.history')).toBe(1)
     await run(2)
@@ -187,13 +189,13 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
   })
 
   test('429 by origin: a long wait in the database outlives a restart', async () => {
-    const { accountId } = await known()
-
+    await known()
     silence(10 * MINUTE)
     lost('<@UANA> later')
-    await slackRecovery().updateOne(
-      { accountId },
-      { $set: { nextHistoryAt: new Date(suite.clock + 10 * MINUTE) } },
+    await slackPace().updateOne(
+      { _id: 'T1:conversations.history' },
+      { $set: { waitUntil: new Date(suite.clock + 10 * MINUTE), expiresAt: new Date(2e12) } },
+      { upsert: true },
     )
     await run(9)
     expect(calls('conversations.history')).toBe(0)
@@ -260,10 +262,7 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
     expect((await slackThreads().findOne())!.version).not.toBe(
       versionOf(suite.slack.history.get('C1')!.at(-1)!.ts),
     )
-    expect((await slackRecovery().findOne({ accountId }))!.plan!.targets[0]).toMatchObject({
-      done: false,
-      pages: 0,
-    })
+    expect(await slackSweeps().findOne({ need: accountId })).toMatchObject({ pages: 0 })
     await run(3)
     expect((await items(owner))[0]!.title).toBe('@uana later')
   })
@@ -275,9 +274,9 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
     lost('<@UANA> later')
     await Promise.all([beat(suite.clock), beat(suite.clock)])
     expect((await slackRecovery().findOne({ accountId }))!.gaps).toHaveLength(1)
-    await Promise.all([sweepAccount(accountId, deps()), sweepAccount(accountId, deps())])
+    suite.clock += 15_000
+    await Promise.all([tick(), tick()])
     expect(calls('conversations.history')).toBe(1)
-    expect((await slackRecovery().findOne({ accountId }))!.lease).toBeUndefined()
   })
 
   test('window beyond the limit: a day back at most, and the interval says part was not read', async () => {

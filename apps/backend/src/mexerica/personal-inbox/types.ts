@@ -8,7 +8,12 @@ export type InboxReason = 'rate_limited' | 'unreachable' | 'limit' | 'access' | 
 export type InboxDue = { date: string } | { at: string }
 
 export type InboxFetch = (url: string, init: RequestInit) => Promise<Response>
-export type InboxDeps = { fetch?: InboxFetch; now?: () => number }
+export type InboxDeps = {
+  fetch?: InboxFetch
+  now?: () => number
+  /** Nobody is waiting on a screen for this call. */
+  background?: true
+}
 
 export type InboxGrant = {
   accessToken: string

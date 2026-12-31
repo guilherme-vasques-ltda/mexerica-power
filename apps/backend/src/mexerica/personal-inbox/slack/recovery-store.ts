@@ -7,6 +7,9 @@ import { db } from '@/lib/db'
 
 import { inboxAccounts } from '../store'
 
+import { memory } from './memory'
+import { slackSweeps } from './sweep-store'
+
 import type { Owner } from '../store'
 import type { Collection } from 'mongodb'
 
@@ -21,25 +24,12 @@ export const NOTICE_MS = 24 * 60 * 60_000
 
 export type Interval = { from: Date; to: Date }
 
-/** One channel's history, or one followed thread when it has a `threadTs`. */
-export type SweepTarget = {
-  channelId: string
-  threadTs: string
-  /** What is left to read, as Slack timestamps. */
-  oldest: string
-  latest: string
-  pages: number
-  done: boolean
-  failures?: number
-}
-
 export type SweepPlan = Interval & {
   /** The whole interval the person is told about. */
   noticeFrom: Date
   noticeTo: Date
   /** Part of it could not be read: older than the window, or past the page cap. */
   truncated: boolean
-  targets: SweepTarget[]
   finishedAt?: Date
 }
 
@@ -51,13 +41,9 @@ export type RecoveryRow = Owner & {
   /** Intervals not planned yet. */
   gaps: Interval[]
   plan?: SweepPlan
-  /** When each method may be asked again, kept so a restart does not forget a Retry-After. */
-  nextHistoryAt?: Date
-  nextRepliesAt?: Date
-  lease?: { id: string; until: Date }
-  /** When the account last had its turn: the longest waiting goes first. */
-  sweptAt?: Date
-  /** When the token was last asked about, for an account with nothing else to ask. */
+  /** The last time a call with its token worked: the token held at least until then. */
+  provenAt?: Date
+  /** When the token was last asked about. */
   checkedAt?: Date
 }
 
@@ -94,6 +80,7 @@ async function watch(accounts: Watched[]) {
     userId,
     membership,
     aliveAt: createdAt,
+    provenAt: createdAt,
     broken: false,
     gaps: [],
   }))
@@ -120,6 +107,11 @@ export async function beat(now: number, accountId?: string): Promise<void> {
   const at = new Date(now)
   const silent = { $gt: [{ $subtract: [at, '$aliveAt'] }, SILENCE_MS] }
 
+  // A token that ended did so at some point after it last worked, not when that was found out.
+  const since = {
+    $cond: ['$broken', { $min: [{ $ifNull: ['$provenAt', '$aliveAt'] }, '$aliveAt'] }, '$aliveAt'],
+  }
+
   await watch(accounts)
   await slackRecovery().updateMany(
     { accountId: { $in: idsOf(false) }, broken: false },
@@ -132,7 +124,7 @@ export async function beat(now: number, accountId?: string): Promise<void> {
         gaps: {
           $cond: [
             { $or: ['$broken', silent] },
-            { $concatArrays: ['$gaps', [{ from: '$aliveAt', to: at }]] },
+            { $concatArrays: ['$gaps', [{ from: since, to: at }]] },
             '$gaps',
           ],
         },
@@ -152,17 +144,34 @@ export async function beat(now: number, accountId?: string): Promise<void> {
   )
 }
 
-/** Marks the recovery finished once nothing is left to read. */
-export const noteFinished = (held: Record<string, string>, now: number) =>
-  slackRecovery().updateOne(
+/** Marks finished the recoveries nothing is left to read for. */
+export async function noteFinished(now: number) {
+  const waiting = await slackSweeps().distinct('need')
+
+  await slackRecovery().updateMany(
     {
-      ...held,
+      accountId: { $nin: waiting },
+      gaps: { $size: 0 },
       plan: { $exists: true },
       'plan.finishedAt': { $exists: false },
-      'plan.targets': { $not: { $elemMatch: { done: false } } },
     },
     { $set: { 'plan.finishedAt': new Date(now) } },
   )
+}
+
+/** Proofs are written at most this often for an account. */
+const PROOF_MS = 60_000
+const proven = memory<true>(PROOF_MS, 10_000)
+
+export async function noteProof(accountId: string, now: number) {
+  if (proven.get(accountId, now)) return
+  proven.set(accountId, true, now)
+  // Not while a loss is still to be turned into an interval: it starts at the last proof before.
+  await slackRecovery().updateOne(
+    { accountId, broken: false },
+    { $max: { provenAt: new Date(now) } },
+  )
+}
 
 export const markBroken = (accountIds: string[]) =>
   slackRecovery().updateMany({ accountId: { $in: accountIds } }, { $set: { broken: true } })
@@ -181,7 +190,7 @@ export function noticeOf(row: RecoveryRow | null): GapNotice | undefined {
   return {
     from: new Date(Math.min(...starts.map(Number))).toISOString(),
     to: new Date(Math.max(...ends.map(Number))).toISOString(),
-    recovering: gaps.length > 0 || plan?.targets.some((target) => !target.done) === true,
+    recovering: gaps.length > 0 || (plan !== undefined && plan.finishedAt === undefined),
     truncated: plan?.truncated === true,
   }
 }
@@ -194,7 +203,7 @@ export async function acknowledgeGap(accountId: string, until: Date): Promise<vo
       accountId,
       gaps: { $size: 0 },
       'plan.noticeTo': { $lte: until },
-      'plan.targets': { $not: { $elemMatch: { done: false } } },
+      'plan.finishedAt': { $exists: true },
     },
     { $unset: { plan: '' } },
   )

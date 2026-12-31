@@ -15,9 +15,11 @@ import { createPersonalInboxRoutes } from '../routes'
 import { inboxAccounts, inboxMarks, inboxPending, ready } from '../store'
 
 import { fakeSlack, signed } from './fake-slack.fixture'
+import { paceReady, slackPace } from './pace'
 import { slackInboxProvider } from './provider'
 import { recoveryReady, slackRecovery } from './recovery-store'
 import { slackReady, slackThreads } from './store'
+import { slackSweeps, sweepsReady } from './sweep-store'
 
 import type { Owner } from '../store'
 
@@ -63,7 +65,7 @@ export function slackSuite(environment: Record<string, string | undefined>) {
         encryptionKeyId: 'k1',
       }
       config.agent.publicBackendUrl = 'https://api.example.test'
-      await Promise.all([ready(), slackReady(), recoveryReady()])
+      await Promise.all([ready(), slackReady(), recoveryReady(), sweepsReady(), paceReady()])
     },
 
     async close() {
@@ -84,6 +86,8 @@ export function slackSuite(environment: Record<string, string | undefined>) {
         inboxMarks(),
         slackThreads(),
         slackRecovery(),
+        slackSweeps(),
+        slackPace(),
       ])
         await each.deleteMany({} as never)
       unregister()

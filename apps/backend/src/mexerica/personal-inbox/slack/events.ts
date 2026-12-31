@@ -200,9 +200,10 @@ async function dropped(envelope: SlackEnvelope, now: number): Promise<void> {
   const minute = envelope.minute_rate_limited
   const from = typeof minute === 'number' ? minute * 1000 : now - 60_000
 
+  // Slack may drop more until that minute is over: read only after it, with some slack.
   await addGap(await concerned(envelope), {
     from: new Date(from),
-    to: new Date(Math.max(now, from + 60_000)),
+    to: new Date(Math.max(now, from + 90_000)),
   })
 }
 

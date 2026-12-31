@@ -10,6 +10,7 @@ import { forgetLookups, personOf } from './lookups'
 import { followFromLink } from './follow-link'
 import { listThreads, threadOf } from './read'
 import { acknowledgeGap, slackRecovery } from './recovery-store'
+import { unwant } from './sweep-store'
 import { followThread, slackReady, slackThreads } from './store'
 
 import type { InboxDeps, InboxGrant, InboxProvider } from '../types'
@@ -133,6 +134,7 @@ export const slackInboxProvider: InboxProvider = {
   async forget(accountId) {
     await slackThreads().deleteMany({ accountId })
     await slackRecovery().deleteMany({ accountId })
+    await unwant([accountId])
     forgetExcerpts(accountId)
     forgetLookups(accountId)
     forgetContexts(accountId)

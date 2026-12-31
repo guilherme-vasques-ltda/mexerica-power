@@ -73,7 +73,9 @@ async function confirmHeld(account: InboxAccess, deps: InboxDeps, failures: Inbo
   for (const row of held) {
     try {
       const channel = await channelOf(account, row.channelId, deps)
-      const seen = (from: string) => sharedWith(channel, account.workspaceId, from)
+      const seen = (from: string) =>
+        channel.visible &&
+        (from === account.workspaceId || sharedWith(channel, account.workspaceId, from))
 
       await settleHeld(account.accountId, row, seen, deps.now?.() ?? Date.now())
     } catch (error) {
@@ -89,7 +91,8 @@ async function confirmHeld(account: InboxAccess, deps: InboxDeps, failures: Inbo
 async function newestRows(accountId: string, dismissed: InboxDismissed) {
   const rows: SlackThreadRow[] = []
   const all = slackThreads()
-    .find({ accountId, version: { $gt: 0 } })
+    // A row with no reason to be there is not listed.
+    .find({ accountId, version: { $gt: 0 }, $or: [{ mentioned: true }, { following: true }] })
     .sort({ version: -1 })
 
   for await (const row of all) {

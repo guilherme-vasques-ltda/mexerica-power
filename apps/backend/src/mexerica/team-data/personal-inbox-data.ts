@@ -2,6 +2,7 @@
 // that stay at their source, so nothing is exported. Deleting a team or an account removes them.
 import { eraseWhere } from '../personal-inbox/accounts'
 import { slackRecovery } from '../personal-inbox/slack/recovery-store'
+import { unwant } from '../personal-inbox/slack/sweep-store'
 import { slackThreads } from '../personal-inbox/slack/store'
 
 import type { TeamDataEntry } from './types'
@@ -56,11 +57,29 @@ export const PERSONAL_INBOX_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     eraseTeam: async (teamId: string) => {
       await eraseWhere({ teamId })
+      await unwant(await slackRecovery().distinct('accountId', { teamId }))
       await slackRecovery().deleteMany({ teamId })
     },
     eraseAccount: async (userId: string) => {
       await eraseWhere({ userId })
+      await unwant(await slackRecovery().distinct('accountId', { userId }))
       await slackRecovery().deleteMany({ userId })
     },
+  },
+  {
+    collection: 'mexerica_inbox_slack_sweeps',
+    holds:
+      'What a Slack workspace still has to read back: channel and thread ids, times and which accounts wait for it',
+    why: 'It depends on a connection that is not exported',
+    exported: false,
+    eraseTeam: (teamId: string) => eraseWhere({ teamId }),
+    eraseAccount: (userId: string) => eraseWhere({ userId }),
+  },
+  {
+    collection: 'mexerica_inbox_slack_pace',
+    holds: 'When each Slack workspace may next be asked: workspace ids and times',
+    why: 'It only keeps within the limits Slack sets',
+    expiresWithin: '1 day',
+    exported: false,
   },
 ]
