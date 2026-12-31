@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useMemo } from 'react'
 import { t } from '../../i18n'
+import { useFrameRestarts } from '../svg-frame/frameRestarts'
 import { gameHtml } from './player'
 import type { Game } from './project'
 import type { GameMedia } from './media'
@@ -64,6 +65,7 @@ export function Player({
 
   return (
     <iframe
+      key={useFrameRestarts()}
       ref={frame}
       sandbox="allow-scripts"
       title={test === undefined ? game.title : t('Game test')}
