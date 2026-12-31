@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 
 import { withTaskHolds } from './task-holds'
+import { callForConsultations } from './consultation-queue'
 import { liveOrigin } from './dispatch-deliver'
 import { advance } from './dispatch-run'
 import { parkPaused, reserveResume } from './dispatch-slots'
@@ -128,7 +129,10 @@ export async function resumePausedBerga(
     return snapshot(doc)
   const result = await reserveResume(doc, doc.pausedAt, expectedRevision)
 
-  if (result === true) await advance(doc._id)
+  if (result === true) {
+    await callForConsultations(doc)
+    await advance(doc._id)
+  }
   const current = await readBergaPause(scope, requestId)
 
   if (result === 'full' && current.revision === expectedRevision && current.state === 'paused')

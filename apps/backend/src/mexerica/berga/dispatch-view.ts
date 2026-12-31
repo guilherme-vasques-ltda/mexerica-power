@@ -22,6 +22,7 @@ export type BergaStepOutcomeView = {
 export type BergaConsultationView = {
   id: string
   to: string
+  conversation: { id: string; title: string; kind: 'direct' | 'room' }
   text: string
   answerBy: string
   approvedAt?: string
@@ -65,12 +66,13 @@ export function consultationView(consultation: StoredConsultation | undefined): 
   consultation?: BergaConsultationView
 } {
   if (!consultation || !config.mexericaBergaConsultation) return {}
-  const { id, to, text, answerBy, approvedAt, answer } = consultation
+  const { id, to, channel, title, kind, text, answerBy, approvedAt, answer } = consultation
 
   return {
     consultation: {
       id,
       to,
+      conversation: { id: channel, title, kind },
       text,
       answerBy: answerBy.toISOString(),
       ...(approvedAt ? { approvedAt: approvedAt.toISOString() } : {}),

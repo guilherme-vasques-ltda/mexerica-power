@@ -18,6 +18,9 @@ export type StoredConsultation = {
   /** The authorization the person saw; a new one needs a new approval. */
   epoch: string
   to: string
+  /** The conversation where the excerpt will be read, as the person saw it. */
+  title: string
+  kind: 'direct' | 'room'
   text: string
   answerBy: Date
   approvedAt?: Date

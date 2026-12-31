@@ -24,12 +24,12 @@ O ensaio mantém os dados em memória, avança o relógio do teste e roda sem Mo
 
 O servidor tem um piloto desta consulta, desligado por padrão (`MEXERICA_BERGA_CONSULTATION=false`) e ainda sem tela. Ele usa a ponte e o banco de verdade, com o Grok, o Muse e o Dots.
 
-1. `POST /teams/:teamId/berga/requests/:id/consultation` guarda a prévia de uma etapa: o trecho, o destino e o prazo, de até sete dias. Nada sai ainda. Uma prévia nova substitui a anterior.
+1. `POST /teams/:teamId/berga/requests/:id/consultation` guarda a prévia de uma etapa: o trecho, o destino, a conversa em que ele vai aparecer e o prazo, de até sete dias. Nada sai ainda. Uma prévia nova substitui a anterior.
 2. `POST /teams/:teamId/berga/requests/:id/consultation/approve` aprova aquela prévia pelo identificador. Só a pessoa conectada aprova, nunca um Agente. Aprovar de novo encontra a mesma pergunta. Se a autorização da conversa mudou, é preciso uma prévia nova.
 3. A pergunta espera na conversa autorizada até o prazo aprovado, que vale também para a resposta.
 4. A resposta é gravada na conversa e na etapa de origem na mesma transação, uma única vez. Se a etapa já terminou, fica marcada como tardia.
 
-A consulta não inicia execução paga, não muda o estado da etapa e não entrega o texto do Agente externo ao Berga: a pessoa lê e decide. Pedido pausado segura a retirada. Pedido ou etapa interrompidos, origem arquivada, conexão pausada ou revogada e o piloto desligado recusam a retirada e a resposta. Arquivos e propostas de memória continuam só no ensaio em memória.
+A consulta não inicia execução paga, não muda o estado da etapa e não entrega o texto do Agente externo ao Berga: a pessoa lê e decide. Pedido pausado segura a retirada e o aviso ao Grok, que volta quando o pedido continua. Parar o pedido cancela a pergunta. Se ela venceu ou foi cancelada sem resposta, a etapa pode fazer outra, com nova aprovação. Pedido ou etapa interrompidos, origem arquivada, conexão pausada ou revogada e o piloto desligado recusam a retirada e a resposta. Arquivos e propostas de memória continuam só no ensaio em memória.
 
 ```sh
 cd apps/backend

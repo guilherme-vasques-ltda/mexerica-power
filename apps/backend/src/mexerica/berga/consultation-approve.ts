@@ -1,12 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 
 import { linkProvider, supportsDelivery } from '../bot-bridge/providers'
 import { channelGuard, source } from '../bot-bridge/store'
 import { ask } from '../bot-bridge/turns'
 import { originAllows } from './consultation'
+import { stillOut } from './consultation-queue'
 import { stepField } from './dispatch-deps'
 import { bergaRequests, isSettled, requestView } from './dispatch-store'
 
@@ -54,7 +56,9 @@ async function recipient(
 
   if (wait <= 0 || wait > LONGEST_WAIT_MS) throw refused()
 
-  return { to: link.name, epoch: grant.epoch }
+  const title = (await getConversationBySessionId(channel))?.title ?? ''
+
+  return { to: link.name, title, kind: grant.kind, epoch: grant.epoch }
 }
 
 const view = async (doc: BergaRequestDoc) =>
@@ -66,9 +70,11 @@ export async function previewConsultation(
   requestId: string,
   { index, linkId, channel, text, answerBy }: ConsultationDraft,
 ) {
-  const { doc, open } = await openStep(scope, requestId, index)
+  const { doc, step, open } = await openStep(scope, requestId, index)
+  const before = step.consultation
 
   if (!open) throw refused()
+  if (before?.answer || (before?.approvedAt && (await stillOut(scope, before)))) throw changed()
   const target = await recipient(scope, doc, { linkId, channel, answerBy })
   const consultation: StoredConsultation = {
     id: randomUUID(),
@@ -83,7 +89,9 @@ export async function previewConsultation(
       _id: doc._id,
       ...scope,
       status: 'running',
-      [stepField(index, 'consultation.approvedAt')]: { $exists: false },
+      [stepField(index, 'consultation.id')]: before?.id ?? { $exists: false },
+      [stepField(index, 'consultation.approvedAt')]: before?.approvedAt ?? { $exists: false },
+      [stepField(index, 'consultation.answer')]: { $exists: false },
     },
     { $set: { [stepField(index, 'consultation')]: consultation } },
   )

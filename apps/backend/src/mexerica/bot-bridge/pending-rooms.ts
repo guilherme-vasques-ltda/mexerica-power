@@ -1,7 +1,7 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
-import { allowedOut } from './consultation'
+import { allowedOut } from './held-questions'
 import { channelGuard, source } from './store'
 import { canFetch } from './turn-deadline'
 

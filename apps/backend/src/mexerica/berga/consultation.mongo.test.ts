@@ -2,16 +2,20 @@
 // The consultation pilot over the real bridge and a disposable MongoDB. Made-up data only.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import * as outbound from '@/lib/net/safe-outbound'
 
 import { bridgeFixture } from '../bot-bridge/bridge-test-support'
+import { bellSealer, ringDueBells } from '../bot-bridge/bell'
 import { bridgeLinks } from '../bot-bridge/store'
 import { approveConsultation, previewConsultation } from './consultation-approve'
+import { stopBerga } from './dispatch'
 import { bergaDispatchDeps } from './dispatch-deps'
+import { resumePausedBerga } from './dispatch-pause'
 import { bergaRequests, requestView } from './dispatch-store'
 import { BERGA_SOURCE } from './marker'
 import { createBergaRoutes } from './routes'
@@ -133,7 +137,11 @@ describe.skipIf(!testUri)('a Berga step asks one external Agent', () => {
     const { id } = await request(2)
     const shown = await preview(id, dots, 1)
 
-    expect(shown).toMatchObject({ to: 'Dots', text: TEXT })
+    expect(shown).toMatchObject({
+      to: 'Dots',
+      text: TEXT,
+      conversation: { id: dots.channel, title: 'dots', kind: 'direct' },
+    })
     expect(await fetched()).toEqual([])
     const approved = await approve(id, shown.id, 1)
 
@@ -208,10 +216,12 @@ describe.skipIf(!testUri)('a Berga step asks one external Agent', () => {
     await bergaRequests().updateOne({ _id: id }, { $unset: { pausedAt: '' } })
     await approve(id, fresh.id)
     expect(await refusal(preview(id))).toBe('berga_consultation_changed')
-    expect(await refusal(previewConsultation(scope(), id, draft(dots, 0, -1)))).toBe(
+    const other = (await request()).id
+
+    expect(await refusal(previewConsultation(scope(), other, draft(dots, 0, -1)))).toBe(
       'berga_consultation_refused',
     )
-    expect(await refusal(previewConsultation(scope(), id, draft(dots, 0, 8 * 24 * HOUR)))).toBe(
+    expect(await refusal(previewConsultation(scope(), other, draft(dots, 0, 8 * 24 * HOUR)))).toBe(
       'berga_consultation_refused',
     )
     const [question] = await fetched()
@@ -293,6 +303,78 @@ describe.skipIf(!testUri)('a Berga step asks one external Agent', () => {
     )
     expect(await dots.client.reply(question, ANSWER)).toBe('rejected')
     expect((await stepOf(id)).consultation!.answer).toBeUndefined()
+    // Nothing can come back any more, so the step may ask again.
+    const again = await preview(id)
+
+    await approve(id, again.id)
+    const [fresh] = await fetched()
+
+    expect(await dots.client.reply(question, ANSWER)).toBe('rejected')
+    expect(await dots.client.reply(fresh!.request_id, ANSWER)).toBe('applied')
+    expect(await refusal(preview(id))).toBe('berga_consultation_changed')
+  })
+
+  test('stopping the request takes its question out of the queue', async () => {
+    const { id, question } = await pickedUp()
+
+    await stopBerga(scope(), id)
+    const link = await bridgeLinks().findOne({ _id: dots.id })
+
+    expect(link!.turns.find((turn) => turn.id === question)!.state).toBe('canceled')
+    expect(await dots.client.reply(question, ANSWER)).toBe('rejected')
+  })
+
+  test('a paused request does not ring Grok, and going on rings it', async () => {
+    process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '11'.repeat(32)
+    const rung: string[] = []
+    const post = spyOn(outbound, 'pinnedFetch').mockImplementation((url) => {
+      rung.push(url)
+
+      return Promise.resolve(new Response(null, { status: 200 }))
+    })
+    const pausedAt = new Date()
+    const sweep = () => ringDueBells([], undefined, [scope()])
+    const { id } = await request()
+    const { sessionId, botId } = await stepOf(id)
+
+    // The step's own job is under way, so going on has nothing to start.
+    await agentConversations().insertOne({
+      ...scope(),
+      sessionId,
+      parentSessionId: botId,
+      title: 'Revisar',
+      firstMessage: '',
+      createdAt: pausedAt,
+      lastActiveAt: pausedAt,
+      messageCount: 1,
+    })
+
+    try {
+      await bridgeLinks().updateOne(
+        { _id: grok.id },
+        {
+          $set: {
+            turns: [],
+            bell: { url: 'https://grok.com/r/fixture', key: bellSealer.seal('k'.repeat(24)) },
+          },
+        },
+      )
+      await approve(id, (await preview(id, grok)).id)
+      await bergaRequests().updateOne({ _id: id }, { $set: { pausedAt, pauseRevision: 1 } })
+      await sweep()
+      const { bell } = (await bridgeLinks().findOne({ _id: grok.id }))!
+
+      expect(rung).toEqual([])
+      expect(bell!.dueAt).toBeUndefined()
+      expect(bell!.missedAt).toBeUndefined()
+      await resumePausedBerga(scope(), id, 1)
+      await sweep()
+      expect(rung).toEqual(['https://grok.com/r/fixture'])
+      expect((await fetched(grok)).map(({ text }) => text)).toEqual([TEXT])
+    } finally {
+      post.mockRestore()
+      await bridgeLinks().updateOne({ _id: grok.id }, { $unset: { bell: '' }, $set: { turns: [] } })
+    }
   })
 
   test('revoking the connection ends the question', async () => {
