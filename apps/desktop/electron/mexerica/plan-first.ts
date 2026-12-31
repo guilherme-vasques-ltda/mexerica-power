@@ -32,7 +32,9 @@ export async function decidePlanFirst(
 
     return 'done'
   } catch (error) {
-    return error instanceof AtlasHttpError && error.status === 409 ? 'changed' : 'failed'
+    return error instanceof AtlasHttpError && error.code === 'plan_first_changed'
+      ? 'changed'
+      : 'failed'
   }
 }
 

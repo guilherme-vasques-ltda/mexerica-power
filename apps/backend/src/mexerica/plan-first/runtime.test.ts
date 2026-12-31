@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { classifyPreviewInterruption } from '@/lib/claude-code-preview/preview-transcript'
+
 import { PLAN_FIRST_ENV, PLAN_FIRST_MARK, assertPlanLockArmed, planFirstEnv } from './runtime'
 
 const plan = { stage: 'planning', version: 1 } as const
@@ -21,6 +23,12 @@ describe('a request that waits for its plan starts only with the lock on', () =>
     await expect(assertPlanLockArmed(plan, provider, env, initialize)).rejects.toMatchObject({
       code: 'plan_first_unavailable',
     })
+  })
+
+  test('and the conversation says why it did not start', async () => {
+    const error = await assertPlanLockArmed(plan, 'codex', {}, current).catch((e: unknown) => e)
+
+    expect(classifyPreviewInterruption(error, false).message).toContain('Update Mexerica on it')
   })
 
   test('any other request is not asked for it', async () => {

@@ -60,13 +60,14 @@ export function PlanFirstSlot(props: Props) {
       </p>
     )
   if (!plan || plan.stage === 'approved') return null
-  if (streaming || plan.stage === 'planning')
+  if (streaming)
     return (
       <p role="status" className="mx-3 mb-2 text-xs text-secondary">
         {t('Only reading. Nothing changes until you approve the plan.')}
       </p>
     )
-  if (plan.stage === 'abandoned')
+  // Still planning with no reply running: it failed or was stopped before a plan was written.
+  if (plan.stage !== 'waiting')
     return (
       <p role="status" className="mx-3 mb-2 text-xs text-secondary">
         {t('Nothing was changed. Write a message to ask for another plan.')}

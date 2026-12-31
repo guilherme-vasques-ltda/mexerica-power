@@ -2,6 +2,7 @@ import { useEffect, useId } from 'react'
 
 import { offersPlanFirst } from '../../../shared/mexerica/plan-first'
 import { Checkbox } from '../../components/ui/checkbox'
+import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
 import { pickPlanFirst, usePlanFirstPicked } from './pick'
@@ -27,7 +28,7 @@ export function PlanFirstOption({
   }, [picked, ready])
   if (!offered) return null
 
-  return (
+  const option = (
     <span className="flex min-w-0 items-center gap-1.5 text-xs text-secondary">
       <Checkbox
         id={id}
@@ -42,10 +43,12 @@ export function PlanFirstOption({
         {t('See the plan first')}
       </label>
       {!ready && (
-        <span id={`${id}why`} className="text-tertiary">
+        <span id={`${id}why`} className="sr-only">
           {planRefusal('no-project')}
         </span>
       )}
     </span>
   )
+
+  return ready ? option : <Tooltip content={planRefusal('no-project')}>{option}</Tooltip>
 }

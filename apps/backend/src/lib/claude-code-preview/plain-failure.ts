@@ -110,8 +110,9 @@ export function plainTurnFailure(error: unknown): string | undefined {
   if (error instanceof AppError && error.code === CHAT_MODEL_INCOMPATIBLE_CODE)
     return CHAT_MODEL_INCOMPATIBLE_MESSAGE
 
-  // attachmentFailure's message already names the file and what to change.
-  return error instanceof AppError && error.code === 'attachment_failed'
+  // These messages already say what to change.
+  return error instanceof AppError &&
+    (error.code === 'attachment_failed' || error.code === 'plan_first_unavailable')
     ? error.message
     : runtimeProductStateMessage(error)
 }
