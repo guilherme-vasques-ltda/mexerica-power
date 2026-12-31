@@ -31,6 +31,12 @@ export function deliveryText(
   }
 }
 
+export function checkInText(at: string | null, now: number) {
+  return at
+    ? t('Last check-in in this conversation: {time}', { time: ago(at, now, locale) })
+    : t('No check-in in this conversation yet')
+}
+
 /**
  * The line under the composer for Grok. A saved routine is not proof that a notice went out or
  * that a reply will come, so it only says where the reply lands; the state above carries the
@@ -40,7 +46,7 @@ export function grokHint(bot: Pick<BridgeLink, 'bell'>, state?: BridgeState) {
   if (state?.kind === 'missed')
     return t('Grok did not answer the notice. Ask there: “check my messages on Mexerica”.')
   if (bot.bell?.configured && bot.bell.on)
-    return t('The answer comes back to this chat. Each message waits up to 30 minutes for Grok.')
+    return t('Messages are available for Grok to fetch for up to 30 minutes.')
 
   return t('Grok reads it when you ask there: tell Grok “check my messages on Mexerica”')
 }

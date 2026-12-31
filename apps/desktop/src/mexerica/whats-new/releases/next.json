@@ -183,6 +183,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "See whether an external Agent picked up your request and whether its reply was saved.",
+        "pt-BR": "Veja se o Agente externo retirou seu pedido e se a resposta foi salva.",
+        "pt-PT": "Veja se o Agente externo recolheu o seu pedido e se a resposta foi guardada.",
+        "es": "Consulta si el Agente externo recogió tu solicitud y si se guardó su respuesta.",
+        "es-AR": "Consultá si el Agente externo tomó tu pedido y si se guardó su respuesta.",
+        "fr": "Vérifiez si l’Agent externe a récupéré votre demande et si sa réponse a été enregistrée.",
+        "it": "Controlla se l’Agente esterno ha ritirato la richiesta e se la risposta è stata salvata.",
+        "de": "Sieh nach, ob der externe Agent deine Anfrage abgeholt hat und ob die Antwort gespeichert wurde.",
+        "pl": "Sprawdź, czy zewnętrzny Agent pobrał Twoje zgłoszenie i czy zapisano jego odpowiedź.",
+        "ru": "Проверьте, забрал ли внешний агент ваш запрос и сохранился ли его ответ.",
+        "uk": "Перевірте, чи отримав зовнішній агент ваш запит і чи збережено його відповідь.",
+        "id": "Lihat apakah Agen eksternal sudah mengambil permintaan Anda dan apakah jawabannya tersimpan.",
+        "ja": "外部エージェントが依頼を受け取ったか、回答が保存されたかを確認できます。",
+        "ko": "외부 에이전트가 요청을 가져갔는지, 응답이 저장되었는지 확인할 수 있습니다.",
+        "zh-CN": "查看外部智能体是否取走了你的请求，以及回复是否已保存。",
+        "zh-TW": "查看外部智慧體是否取走了你的請求，以及回覆是否已儲存。",
+        "th": "ดูว่าเอเจนต์ภายนอกรับคำขอของคุณแล้วหรือยัง และคำตอบถูกบันทึกหรือไม่",
+        "hi": "देखें कि बाहरी एजेंट ने आपका अनुरोध लिया है या नहीं और उसका जवाब सहेजा गया है या नहीं।",
+        "bn": "বাইরের এজেন্ট আপনার অনুরোধ নিয়েছে কি না এবং তার উত্তর সেভ হয়েছে কি না দেখুন।",
+        "ur": "دیکھیں کہ بیرونی ایجنٹ نے آپ کی درخواست لی ہے اور اس کا جواب محفوظ ہوا ہے یا نہیں۔",
+        "gn": "Ehecha pe Agente okapegua oguerahápa ne jerure ha oñeñongatúpa imbohovái."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "Long approvals in the Inbox keep the choices and the warning in view when there is room.",
@@ -1116,6 +1142,32 @@
         "bn": "**প্লাগইন** পৃষ্ঠায় **wacli** আপডেট করুন: অন্যদের শিডিউল করা বার্তা এখন দেখা যায় এবং Windows-এ আপনার ডেটা আরও সুরক্ষিত থাকে। wacli সিঙ্ক চালু থাকলে আপডেটের আগে বন্ধ করুন এবং পরে আবার চালু করুন।",
         "ur": "**پلگ انز** کے صفحے پر **wacli** کو اپ ڈیٹ کریں: دوسروں کے شیڈول کیے ہوئے پیغامات اب نظر آتے ہیں اور Windows پر آپ کا ڈیٹا زیادہ محفوظ ہے۔ اگر wacli کی مطابقت پذیری چل رہی ہو تو اپ ڈیٹ سے پہلے اسے روکیں اور بعد میں دوبارہ شروع کریں۔",
         "gn": "Embohekopyahu **wacli** rogue **Umi plugin rehegua**-pe: ko’ág̃a ojekuaa umi marandu ambue tapicha omboherakuã va’erã, ha ne mba’ekuaarã oñeñangareko porãve Windows-pe. wacli sincronización oikóramo, embopyta embohekopyahu mboyve ha emoñepyrũ jey upe rire."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When someone changes or deletes a project note you are editing, your text stays and you choose what to save. Deleting an **Only me** note now asks first.",
+        "pt-BR": "Quando alguém muda ou exclui uma nota do projeto que você está editando, seu texto fica e você escolhe o que salvar. Apagar uma nota **Só eu** agora pede confirmação.",
+        "pt-PT": "Quando alguém altera ou elimina uma nota do projeto que está a editar, o seu texto fica e escolhe o que guardar. Apagar uma nota **Só eu** agora pede confirmação.",
+        "es": "Cuando alguien cambia o elimina una nota del proyecto que estás editando, tu texto se conserva y eliges qué guardar. Eliminar una nota **Solo yo** ahora pide confirmación.",
+        "es-AR": "Cuando alguien cambia o elimina una nota del proyecto que estás editando, tu texto se conserva y elegís qué guardar. Eliminar una nota **Solo yo** ahora pide confirmación.",
+        "fr": "Quand quelqu’un modifie ou supprime une note de projet que vous modifiez, votre texte reste et vous choisissez quoi enregistrer. Supprimer une note **Moi uniquement** demande maintenant une confirmation.",
+        "it": "Quando qualcuno cambia o elimina una nota del progetto che stai modificando, il tuo testo resta e scegli cosa salvare. Eliminare una nota **Solo io** ora chiede conferma.",
+        "de": "Wenn jemand eine Projektnotiz ändert oder löscht, die du gerade bearbeitest, bleibt dein Text erhalten und du wählst, was gespeichert wird. Vor dem Löschen einer Notiz **Nur ich** wird jetzt nachgefragt.",
+        "pl": "Gdy ktoś zmieni lub usunie notatkę projektu, którą edytujesz, Twój tekst zostaje, a Ty wybierasz, co zapisać. Usunięcie notatki **Tylko ja** wymaga teraz potwierdzenia.",
+        "ru": "Если кто-то изменит или удалит заметку проекта, которую вы редактируете, ваш текст останется, и вы выберете, что сохранить. Удаление заметки **Только я** теперь требует подтверждения.",
+        "uk": "Якщо хтось змінить або видалить нотатку проєкту, яку ви редагуєте, ваш текст залишиться, і ви виберете, що зберегти. Видалення нотатки **Тільки я** тепер потребує підтвердження.",
+        "id": "Jika seseorang mengubah atau menghapus catatan proyek yang sedang Anda edit, teks Anda tetap ada dan Anda memilih apa yang disimpan. Menghapus catatan **Hanya saya** kini meminta konfirmasi.",
+        "ja": "編集中のプロジェクトのメモをほかの人が変更または削除しても、入力した文章は残り、何を保存するか選べます。**自分のみ**のメモを削除する前に、確認が表示されるようになりました。",
+        "ko": "편집 중인 프로젝트 메모를 다른 사람이 변경하거나 삭제해도 작성한 내용이 남고, 무엇을 저장할지 고를 수 있습니다. **나만** 메모를 삭제할 때는 이제 먼저 확인합니다.",
+        "zh-CN": "当他人更改或删除您正在编辑的项目笔记时，您的文字会保留，并由您选择保存哪些内容。删除**仅自己**笔记前，现在会先请您确认。",
+        "zh-TW": "當他人變更或刪除您正在編輯的專案筆記時，您的文字會保留，並由您選擇要儲存的內容。刪除**僅限自己**筆記前，現在會先請您確認。",
+        "th": "เมื่อมีคนเปลี่ยนหรือลบบันทึกของโปรเจกต์ที่คุณกำลังแก้ไข ข้อความของคุณจะยังอยู่และคุณเลือกได้ว่าจะบันทึกอะไร การลบบันทึก **เฉพาะฉัน** จะถามยืนยันก่อน",
+        "hi": "जब कोई प्रोजेक्ट का वह नोट बदलता या हटाता है जिसे आप संपादित कर रहे हैं, तो आपका लिखा बना रहता है और आप चुनते हैं कि क्या सहेजना है। **केवल मैं** नोट हटाने से पहले अब पुष्टि मांगी जाती है।",
+        "bn": "আপনি প্রকল্পের যে নোট সম্পাদনা করছেন, কেউ তা বদলালে বা মুছলেও আপনার লেখা থেকে যায় এবং কী সংরক্ষণ করবেন তা আপনি বেছে নেন। **শুধু আমি** নোট মোছার আগে এখন নিশ্চিত করতে বলা হয়।",
+        "ur": "جب کوئی پروجیکٹ کا وہ نوٹ بدلتا یا حذف کرتا ہے جس میں آپ ترمیم کر رہے ہیں تو آپ کا لکھا باقی رہتا ہے اور آپ چنتے ہیں کہ کیا محفوظ کرنا ہے۔ **صرف میں** نوٹ حذف کرنے سے پہلے اب تصدیق مانگی جاتی ہے۔",
+        "gn": "Oĩrõ omoambue térã ombogue peteĩ nota tembiaporãgua remoambuéva reína, ne moñe’ẽrã opyta ha reiporavo mba’épa reñongatu. Rembogue mboyve peteĩ nota **Che añoite**, ko’ág̃a oporandu raẽ."
       }
     }
   ]

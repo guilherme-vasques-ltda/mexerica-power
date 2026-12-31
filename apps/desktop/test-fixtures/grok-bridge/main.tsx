@@ -1,7 +1,7 @@
 // The Grok connection of a chat, with made-up data, for screenshots:
 // vite --config vite.grok-bridge-preview.config.mjs; ?theme=dark, ?lang=en,
 // ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired,
-// and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
+// and the routine that wakes Grok: bell-form (step 6 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
 // Capy and Devin: capy-key | capy-refused | capy-pick | devin-key (the dialog), capy-page | capy-failed
 // (the page) | capy-chat | capy-stopped-chat (the chat) | capy-stopped (the page); Muse: muse-setup | muse-seen (the page) | muse-chat |
 // muse-link (by link); Dots: dots-setup | dots-seen | dots-new (asks for a new address) | dots-chat |
@@ -58,6 +58,7 @@ const link: BridgeLink = {
 }
 
 const agent = /^(capy|devin)-/u.test(state)
+const recentCheckIn = minutesAgo(6)
 const museLink: BridgeLink = {
   ...link,
   name: 'Muse',
@@ -66,9 +67,18 @@ const museLink: BridgeLink = {
   providerId: 'muse',
   wake: 'poll',
   bell: undefined,
-  seenAt: state === 'muse-setup' ? null : minutesAgo(6),
-  conversations: [{ channel, kind: 'direct' as const, waiting: state === 'muse-chat' }],
+  seenAt: state === 'muse-setup' ? null : recentCheckIn,
+  conversations: [
+    {
+      channel,
+      kind: 'direct',
+      waiting: state === 'muse-chat',
+      lastCheckInAt: state === 'muse-seen' ? recentCheckIn : undefined,
+    },
+  ],
 }
+// Leave a full day of default check-in times after the last visit, even overnight.
+const dotsCheckIn = state === 'dots-missed' ? minutesAgo(25 * 60) : recentCheckIn
 const dotsLink: BridgeLink = {
   ...museLink,
   id: '1a2b3c4d-1111-4111-8111-111111111111',
@@ -76,8 +86,15 @@ const dotsLink: BridgeLink = {
   account: 'Dots',
   provider: 'Dots',
   providerId: 'dots',
-  seenAt: state === 'dots-setup' ? null : minutesAgo(state === 'dots-missed' ? 130 : 6),
-  conversations: [{ channel, kind: 'direct' as const, waiting: state === 'dots-chat' }],
+  seenAt: state === 'dots-setup' ? null : dotsCheckIn,
+  conversations: [
+    {
+      channel,
+      kind: 'direct',
+      waiting: state === 'dots-chat',
+      lastCheckInAt: state === 'dots-seen' || state === 'dots-missed' ? dotsCheckIn : undefined,
+    },
+  ],
 }
 const agentLink: BridgeLink = {
   ...link,
@@ -146,7 +163,7 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { keepFreshCredential } = await import('../../src/mexerica/bot-bridge/freshCredential')
 
 if (['setup', 'muse-setup', 'muse-link', 'dots-setup'].includes(state))
-  keepFreshCredential(channel, 'x'.repeat(43))
+  keepFreshCredential(channel, state === 'dots-setup' ? dotsLink.id : link.id, 'x'.repeat(43))
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
