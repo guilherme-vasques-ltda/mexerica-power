@@ -11,7 +11,7 @@ import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
-import { afterStep, NO_DRAFTS } from './recipient.ts'
+import { afterSend, afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -253,7 +253,7 @@ export function createStepWork(deps: Deps) {
           (await place.sentItem(attempted.textAt(target)))
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
-          if (sentItem) drafts = afterStep(drafts, step)
+          if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
           report('done', undefined, { sentItem, savedOnDesktop })
           if (opens(step)) textInDoubt = false
           await place.settle(index)

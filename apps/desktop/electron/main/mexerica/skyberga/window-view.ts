@@ -34,6 +34,8 @@ export type Sight = {
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
+  /** A field of the browser itself, outside the page. */
+  own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
   /** The tabs of a browser: the same form may be open in another one, about someone else. */
@@ -159,14 +161,22 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
     return !FOLLOWS_TYPING.test(role) || !inside(parent_index)
   })
 
+  const called = ({ role: wanted, redactedLabel }: NonNullable<WorkStep['selector']>) =>
+    snapshot.nodes.filter(
+      ({ role, title, label, description }) =>
+        role === wanted && [title, label, description].includes(redactedLabel),
+    )
+
   return {
+    own({ selector }: WorkStep) {
+      const matches = selector?.redactedLabel ? called(selector) : []
+
+      return matches.length > 0 && matches.every(({ index }) => !area.has(index))
+    },
     scrollTo({ selector, step, ends }: WorkStep) {
       if (!snapshot.site || !selector?.redactedLabel || !snapshot.frontmost) return
       if (step?.action !== 'type_text' && !(step?.action === 'click' && ends === 'send')) return
-      const matches = snapshot.nodes.filter(
-        ({ role, title, label, description }) =>
-          role === selector.role && [title, label, description].includes(selector.redactedLabel),
-      )
+      const matches = called(selector)
       const [target] = matches
 
       if (

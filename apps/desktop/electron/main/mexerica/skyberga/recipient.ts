@@ -8,14 +8,28 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { WorkStep } from './work-step.ts'
 
 const anyOf = (...words: string[]) => new RegExp(words.join('|'), 'iu')
+const TO =
+  'to|para|pour|à|a|an|aan|till|til|do|kime|кому|宛先|收件人|收件者|받는 ?사람|ถึง|kepada|đến|إلى|بنام|প্রতি|प्रति'
+/** A field whose whole name is who it is for. "Recipient name", in an order, is not one. */
+const ADDRESSEE = anyOf(
+  `^(?:${TO}|to recipients|recipients?|destinat(?:[áa]ri[oa]s?|aires?|ari)|empfänger|` +
+    'odbiorc[ay]|получател[ьи]|одержувачі?|alıcı(?:lar)?|penerima|người nhận|ผู้รับ)[\\s:：]*$',
+)
 /** Where a message is addressed, in the languages of the app. A search box is not one. */
 const ADDRESS = anyOf(
-  '^(?:to|para|pour|à|a|an|aan|till|til|do|kime|кому|宛先|收件人|收件者|받는 ?사람|ถึง|kepada|đến|إلى|بنام|প্রতি|प्रति)[\\s:：]*$',
+  `^(?:${TO})[\\s:：]*$`,
   'recipient|destinat|empfänger|odbiorc|получател|одержувач|alıcı|penerima|người nhận|ผู้รับ',
 )
 const SEARCH = anyOf(
   '\\bsearch\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
+)
+/** A search word on its own, so that "Bezoekadres" and "Website URL" are fields of a form. */
+const SEARCH_WORD = anyOf(
+  '(?<![\\p{L}\\p{M}])(?:search|busca|buscar|pesquisa|pesquisar|procurar|recherche|rechercher|suche|' +
+    'suchen|durchsuchen|cerca|ricerca|zoek|zoeken|szukaj|wyszukaj|поиск|пошук|ara|cari|tìm|' +
+    'खोज|খুঁজুন|অনুসন্ধান|تلاش|بحث|ابحث)(?![\\p{L}\\p{M}])',
+  '検索|搜索|搜尋|검색|ค้นหา',
 )
 /** A field of its own for the text of a message. */
 const MESSAGE = /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u
@@ -41,6 +55,17 @@ export const isDraft = ({ step, selector }: WorkStep) =>
   selector?.role !== 'AXSearchField' &&
   (selector?.role === 'AXTextArea' || !SEARCH.test(selector?.redactedLabel ?? ''))
 
+/** Whether a field is one of the browser itself, such as its address bar, and not of the page. */
+type Own = (step: WorkStep) => boolean
+
+/** A field a form is counted by: of the page, and not a search box. */
+export const isField = (step: WorkStep, own?: Own) =>
+  step.step?.action === 'type_text' &&
+  step.selector?.role !== 'AXSearchField' &&
+  (step.selector?.role === 'AXTextArea' ||
+    !SEARCH_WORD.test(plain(step.selector?.redactedLabel ?? ''))) &&
+  !own?.(step)
+
 type Places = ReadonlySet<string | null>
 /**
  * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
@@ -59,10 +84,10 @@ const PAGE = 'url:'
 const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 
-const isAddress = ({ selector }: WorkStep) =>
-  selector?.role !== 'AXTextArea' && ADDRESS.test(selector?.redactedLabel ?? '')
+const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
+  selector?.role !== 'AXTextArea' && names.test(plain(selector?.redactedLabel ?? ''))
 
-const isBody = ({ selector }: WorkStep) =>
+export const isBody = ({ selector }: WorkStep) =>
   selector?.role === 'AXTextArea' || MESSAGE.test(plain(selector?.redactedLabel ?? ''))
 
 /** `drafts` with nothing left in the places of `gone`. */
@@ -85,13 +110,20 @@ export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
     return {
       at,
       waiting: new Set([...waiting, at]),
-      addressed: isAddress(step) ? new Set([...addressed, at]) : addressed,
+      addressed: isAddress(step, ADDRESSEE) ? new Set([...addressed, at]) : addressed,
       written: isBody(step) ? new Set([...written, at]) : written,
     }
   if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return drafts
 
   return without(drafts, at, null)
 }
+
+/** A send that went out leaves no message being written. Only one seen sent takes its text along. */
+export const afterSend = (drafts: Drafts, step: WorkStep, seen: boolean): Drafts => ({
+  ...(seen ? afterStep(drafts, step) : drafts),
+  addressed: new Set(),
+  written: new Set(),
+})
 
 /** One written before any app was named may be in any of them. */
 const here = (places: Places, at: string | null) =>
@@ -140,12 +172,14 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
  * What the Bot calls a form is one when it fills in several fields, a search box not being one. A
  * text alone may be a message. With nothing typed, only a click: a key presses what has the focus.
  */
-function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean) {
+function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean, own?: Own) {
   const before = steps.slice(0, end)
   const since = before.slice(before.findLastIndex((step) => step.ends || opensPlace(step)) + 1)
   const typed = since.filter(({ step }) => step?.action === 'type_text')
   const fields = new Set(
-    typed.filter(isDraft).map(({ selector }) => plain(selector?.redactedLabel ?? '')),
+    typed
+      .filter((step) => isField(step, own))
+      .map(({ selector }) => plain(selector?.redactedLabel ?? '')),
   )
 
   return fields.size > 1 || (typed.length === 0 && !draft && steps[end]?.direct?.action !== 'keys')
@@ -171,6 +205,7 @@ export function recipientOf(
   steps: readonly WorkStep[],
   index: number,
   drafts: Drafts,
+  own?: Own,
 ): { name: string | null; form: boolean; pair?: string } | null {
   const next = sending(steps, index)
 
@@ -179,7 +214,7 @@ export function recipientOf(
   const then = steps.slice(0, next.end).reduce(afterStep, drafts)
   const draft = hasDraft(then)
   const calledForm = mark?.what === 'form' && !hasMessage(then)
-  const form = calledForm && fillsForm(steps, next.end, draft)
+  const form = calledForm && fillsForm(steps, next.end, draft, own)
   const field = steps[next.end - 1]
 
   if (
