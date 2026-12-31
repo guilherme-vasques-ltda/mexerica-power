@@ -16,12 +16,18 @@ import type { WikiAnswer, WikiBlock } from '../../../../shared/mexerica/project-
 import type { BlockEdit } from './WikiBlockView'
 
 export type WikiEditState = {
+  block: WikiBlock
   draft: string
   original: string
   baseRevision: number
   error?: string
   refreshing?: boolean
 }
+
+type Edits = Record<string, WikiEditState>
+
+/** What is being typed, kept in this window's memory after the Wiki is left. */
+const kept = new Map<string, Edits>()
 
 type SaveInput = { blockId: string; expectedRevision: number; text: string }
 
@@ -39,7 +45,18 @@ export function useWikiEditing({
   projectId: string
   revision: number
 }) {
-  const [edits, setEdits] = useState<Record<string, WikiEditState>>({})
+  const place = JSON.stringify([teamId, userId, projectId])
+  const [edits, showEdits] = useState<Edits>(() => kept.get(place) ?? {})
+  const setEdits = useCallback(
+    (change: (current: Edits) => Edits) => {
+      const next = change(kept.get(place) ?? {})
+
+      if (Object.keys(next).length > 0) kept.set(place, next)
+      else kept.delete(place)
+      showEdits(next)
+    },
+    [place],
+  )
   const [savingId, setSavingId] = useState<string>()
   const patch = useMutation(
     {
@@ -148,6 +165,7 @@ export function useWikiEditing({
           : {
               ...current,
               [block.id]: {
+                block,
                 draft: proseOf(block.text),
                 original: block.text,
                 baseRevision: revision,
@@ -155,7 +173,7 @@ export function useWikiEditing({
             },
       )
     },
-    [revision],
+    [revision, setEdits],
   )
   const changeEdit = useCallback((blockId: string, draft: string) => {
     setEdits((current) => {
@@ -165,7 +183,7 @@ export function useWikiEditing({
 
       return { ...current, [blockId]: { ...edit, draft } }
     })
-  }, [])
+  }, [setEdits])
   const cancelEdit = useCallback((blockId: string) => {
     setEdits((current) => {
       if (!(blockId in current)) return current
@@ -175,7 +193,7 @@ export function useWikiEditing({
 
       return next
     })
-  }, [])
+  }, [setEdits])
   const saveEdit = useCallback(
     (blockId: string) => {
       const edit = edits[blockId]
@@ -209,5 +227,16 @@ export function useWikiEditing({
     [cancelEdit, changeEdit, edits, saveEdit, savingId],
   )
 
-  return { edits, editFor, startEdit, changeEdit, cancelEdit, saveEdit }
+  /** The parts to show: one that left the Wiki while someone was editing it stays until they decide. */
+  const withEdits = useCallback(
+    (blocks: WikiBlock[]) => {
+      const known = new Set(blocks.map((block) => block.id))
+      const lost = Object.values(edits).filter(({ block }) => !known.has(block.id))
+
+      return lost.length > 0 ? [...blocks, ...lost.map(({ block }) => block)] : blocks
+    },
+    [edits],
+  )
+
+  return { editFor, startEdit, withEdits }
 }

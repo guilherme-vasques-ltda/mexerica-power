@@ -1,5 +1,6 @@
 // Where a project's Wiki book lives under the Projects area:
-// /teams/<team>/projects/<project>/book, .../book/<page-id>, .../book/_map, .../_changes, .../_notes.
+// /teams/<team>/projects/<project>/book, .../book/<page-id>, .../book/<page-id>/<part-id>,
+// .../book/_map, .../_changes, .../_notes.
 import { openInApp } from '../../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 
@@ -9,21 +10,22 @@ const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,79}$/u
 export type WikiView = 'home' | 'map' | 'changes' | 'notes'
 
 export type WikiPlace =
-  { projectId: string; view: WikiView } | { projectId: string; view: 'page'; pageId: string }
+  | { projectId: string; view: WikiView }
+  | { projectId: string; view: 'page'; pageId: string; partId?: string }
 
 const RESERVED: Record<string, WikiView> = { _map: 'map', _changes: 'changes', _notes: 'notes' }
 
 /** The book place an address under Projects names, or null when it names something else. */
 export function wikiPlaceOf(filter: string | undefined): WikiPlace | null {
   const parts = (filter ?? '').split('/')
-  const [projectId, book, detail] = parts
+  const [projectId, book, detail, part] = parts
 
-  if (book !== 'book' || parts.length > 3 || !projectId || !PROJECT_ID.test(projectId)) return null
+  if (book !== 'book' || parts.length > 4 || !projectId || !PROJECT_ID.test(projectId)) return null
   if (!detail) return { projectId, view: 'home' }
-  if (detail in RESERVED) return { projectId, view: RESERVED[detail] }
-  if (detail.startsWith('_') || !PAGE_ID.test(detail)) return null
+  if (detail in RESERVED) return part ? null : { projectId, view: RESERVED[detail] }
+  if (!PAGE_ID.test(detail) || (part && !PAGE_ID.test(part))) return null
 
-  return { projectId, view: 'page', pageId: detail }
+  return { projectId, view: 'page', pageId: detail, ...(part ? { partId: part } : {}) }
 }
 
 export function wikiFilter(projectId: string, place: string): string {
@@ -53,8 +55,15 @@ export function openWikiPlace(teamId: string, projectId: string, place: string) 
 }
 
 /** The app address of one Wiki page, for links in the text and copies. */
-export function wikiPageHref(teamId: string, projectId: string, pageId: string): string {
-  return `/teams/${encodeURIComponent(teamId)}/projects/${encodeURIComponent(projectId)}/book/${encodeURIComponent(pageId)}`
+export function wikiPageHref(
+  teamId: string,
+  projectId: string,
+  pageId: string,
+  partId?: string,
+): string {
+  const page = `/teams/${encodeURIComponent(teamId)}/projects/${encodeURIComponent(projectId)}/book/${encodeURIComponent(pageId)}`
+
+  return partId ? `${page}/${encodeURIComponent(partId)}` : page
 }
 
 /** The page id a Wiki link points at, when the link is one of this project's pages. */

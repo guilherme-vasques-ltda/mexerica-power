@@ -1,7 +1,7 @@
 // How a Wiki part's text becomes what the reader sees and what the editor saves.
 import { isWikiTarget, mapLinks } from './links.ts'
 
-import type { WikiPage } from '../../../../shared/mexerica/project-wiki.ts'
+import type { WikiBlock, WikiPage } from '../../../../shared/mexerica/project-wiki.ts'
 
 /** Replaces each `[label](wiki:id)` with the page's app address; unknown pages become plain label. */
 export function rewriteWikiLinks(
@@ -39,6 +39,17 @@ export function proseOf(markdown: string): string {
     .trim()
 }
 
+/** How the book opens: the first lines of its first page, without marks or links. */
+export function openingOf(pages: readonly WikiPage[], blocks: readonly WikiBlock[]): string {
+  const first = pages.find((page) => !page.parent)
+  const block = blocks.find((row) => row.page === first?.id && !row.heading)
+
+  return block ? (plainOf(block.text).split('\n\n')[0] ?? '') : ''
+}
+
+const plainOf = (markdown: string) =>
+  mapLinks(proseOf(textOnlyImages(markdown)), (label) => label).replaceAll('`', '')
+
 /** The saved Markdown: the typed text with its old Wiki links and its diagrams and tables back. */
 export function restoreMarkdown(typed: string, original: string): string {
   let markdown = typed.trim()
@@ -52,7 +63,7 @@ export function restoreMarkdown(typed: string, original: string): string {
   })
   for (const [label, id] of links)
     if (!markdown.includes(`](wiki:${id})`))
-      markdown = markdown.replace(label, `[${label}](wiki:${id})`)
+      markdown = markdown.replace(label, () => `[${label}](wiki:${id})`)
   const kept = original.match(/```[\s\S]*?```|(?:^\|.*\n?)+/gm) ?? []
 
   return markdown + kept.map((part) => `\n\n${part}`).join('')

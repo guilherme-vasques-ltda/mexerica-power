@@ -1,11 +1,13 @@
 // The Wiki screen's data, address moves, copies and writing controls, in one hook.
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
+import { usePersonalCredentialsQuery } from '../../../lib/query/account'
 import { queryClient } from '../../../lib/query/client'
-import { runtimeInstancesQuery } from '../../../lib/query/runtime'
+import { useWorkspaceRowLink } from '../../../lib/workspaceRowLink'
+import { agentDisplayName } from '../../../views/settings/agentPresentation'
 import { projectNotesQuery, useProjectNotesEnabled } from '../../projects/queries'
 
 import { openWikiPlace, wikiPageHref } from './address'
@@ -13,6 +15,7 @@ import { refreshWiki, saveWikiSettings } from './client'
 import { useWikiData, wikiKeys } from './queries'
 import { useWikiEditing } from './useWikiEditing'
 import { useWikiSuggestions } from './useWikiSuggestions'
+import { useWikiWriters } from './writers'
 
 import type { WikiBlock } from '../../../../shared/mexerica/project-wiki.ts'
 import type { WikiPlace } from './address'
@@ -42,10 +45,13 @@ export function useWikiScreen({
     },
     queryClient,
   )
-  const waiting = Boolean(wiki?.pending && wiki.waiting === 'computer')
-  const runtimes = useQuery({ ...runtimeInstancesQuery(teamId), enabled: waiting }, queryClient)
-  const runtime = runtimes.data?.find((item) => item.id === wiki?.auto.runtimeId)
-  const waitingComputer = runtime?.local?.deviceLabel
+  const writers = useWikiWriters(teamId, userId)
+  const writer = writers.find(({ id }) => id === wiki?.auto.runtimeId) ?? writers[0]
+  const waitingComputer = wiki?.auto.mine ? writer?.local?.deviceLabel : undefined
+  const { copyLink } = useWorkspaceRowLink()
+  const accounts = usePersonalCredentialsQuery(Boolean(wiki?.closedRepos.length)).data?.filter(
+    ({ provider }) => provider === 'github',
+  ).length
   const lastPageId = place.view === 'page' ? place.pageId : storedLastPage
   const editing = useWikiEditing({
     teamId,
@@ -66,9 +72,19 @@ export function useWikiScreen({
   const editFor = wiki?.canEdit ? editing.editFor : undefined
   const startEdit = wiki?.canEdit ? editing.startEdit : undefined
 
+  useEffect(() => {
+    // Linking GitHub may open parts that were closed to this person.
+    if (accounts)
+      void queryClient.invalidateQueries({ queryKey: wikiKeys.all(teamId, userId, projectId) })
+  }, [accounts, teamId, userId, projectId])
+
   const refresh = useMutation(
     {
-      mutationFn: () => refreshWiki(teamId, projectId),
+      mutationFn: async () => {
+        // The first writing turns the Wiki on with the person's own AI, whose plan it uses.
+        if (wiki?.auto.on || !writer) await refreshWiki(teamId, projectId)
+        else await saveWikiSettings(teamId, projectId, { on: true, runtimeId: writer.id })
+      },
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: wikiKeys.doc(teamId, userId, projectId) })
       },
@@ -121,28 +137,18 @@ export function useWikiScreen({
     },
     [go],
   )
-  const origin =
-    window.location?.origin && window.location.origin !== 'null' ? window.location.origin : ''
-  const copy = (url: string) => {
-    void navigator.clipboard?.writeText(url).catch(() => {})
-    toast.success(t('Address copied.'))
-  }
-  const copyPage = useCallback(
-    (pageId: string) => copy(`${origin}${wikiPageHref(teamId, projectId, pageId)}`),
-    [origin, teamId, projectId],
-  )
-  const copyPart = useCallback(
-    (block: WikiBlock) =>
-      copy(`${origin}${wikiPageHref(teamId, projectId, block.page)}#${block.id}`),
-    [origin, teamId, projectId],
-  )
+  const copyPage = (pageId: string) => copyLink(wikiPageHref(teamId, projectId, pageId))
+  const copyPart = (block: WikiBlock) =>
+    copyLink(wikiPageHref(teamId, projectId, block.page, block.id))
 
   return {
     docQuery,
     versionsQuery,
     wiki,
     versions,
-    noteCount: notes.data?.length ?? 0,
+    blocks: editing.withEdits(wiki?.blocks ?? []),
+    notes: notes.data ?? [],
+    writerName: writer && agentDisplayName(writer),
     waitingComputer,
     refresh,
     stop,

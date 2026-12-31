@@ -27,8 +27,9 @@ export const wikiKeys = {
 const retryWiki = (failures: number, error: unknown) =>
   !(error instanceof ProjectBridgeError && error.status > 0) && retryRead(failures, error)
 
+/** Being written now, or about to be for the first time; waiting work can take hours. */
 const active = (page: WikiAnswer | undefined) =>
-  Boolean(page && (page.state === 'running' || page.pending))
+  page?.state === 'running' || Boolean(page?.pending && !page.waiting && page.revision === 0)
 
 export const wikiQuery = (teamId: string, userId: string, projectId: string) =>
   queryOptions({

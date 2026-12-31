@@ -1367,6 +1367,7 @@ test('a book address keeps the page id and the reserved views in the filter', ()
   for (const [path, filter] of [
     [`/teams/${T}/projects/${P}/book`, `${P}/book`],
     [`/teams/${T}/projects/${P}/book/pagina-sem-sublinhado`, `${P}/book/pagina-sem-sublinhado`],
+    [`/teams/${T}/projects/${P}/book/pagina/parte`, `${P}/book/pagina/parte`],
     [`/teams/${T}/projects/${P}/book/_map`, `${P}/book/_map`],
     [`/teams/${T}/projects/${P}/book/_changes`, `${P}/book/_changes`],
     [`/teams/${T}/projects/${P}/book/_notes`, `${P}/book/_notes`],
