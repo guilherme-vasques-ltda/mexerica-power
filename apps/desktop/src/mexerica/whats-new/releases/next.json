@@ -365,6 +365,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, when an Agent asks several single-choice questions, you now see them one at a time. Picking an option opens the next one, and nothing is sent until you choose **Send**.",
+        "pt-BR": "No Desktop, quando um Agente faz várias perguntas de uma escolha só, elas agora aparecem uma por vez. Escolher uma opção abre a próxima, e nada é enviado até você tocar em **Enviar**.",
+        "pt-PT": "No Desktop, quando um Agente faz várias perguntas de uma só escolha, elas aparecem agora uma de cada vez. Escolher uma opção abre a seguinte, e nada é enviado até escolher **Enviar**.",
+        "es": "En Desktop, cuando un Agente hace varias preguntas de una sola opción, ahora aparecen de una en una. Al elegir una opción se abre la siguiente, y nada se envía hasta que eliges **Enviar**.",
+        "es-AR": "En Desktop, cuando un Agente hace varias preguntas de una sola opción, ahora aparecen de una en una. Al elegir una opción se abre la siguiente, y nada se envía hasta que elegís **Enviar**.",
+        "fr": "Sur Desktop, quand un Agent pose plusieurs questions à choix unique, elles apparaissent désormais une par une. Choisir une option ouvre la suivante, et rien n’est envoyé tant que vous n’avez pas choisi **Envoyer**.",
+        "it": "Su Desktop, quando un Agente fa più domande a scelta singola, ora compaiono una alla volta. Scegliendo un’opzione si apre la successiva, e nulla viene inviato finché non scegli **Invia**.",
+        "de": "Auf dem Desktop erscheinen mehrere Fragen eines Agent mit Einfachauswahl jetzt nacheinander. Eine Auswahl öffnet die nächste Frage, und gesendet wird erst mit **Senden**.",
+        "pl": "Na komputerze kilka pytań Agenta z jednym wyborem pojawia się teraz po kolei. Wybranie opcji otwiera następne pytanie, a nic nie jest wysyłane, dopóki nie wybierzesz **Wyślij**.",
+        "ru": "На компьютере несколько вопросов Агента с одним вариантом ответа теперь показываются по одному. Выбор варианта открывает следующий вопрос, и ничего не отправляется, пока вы не нажмёте **Отправить**.",
+        "uk": "На комп’ютері кілька запитань Агента з одним вибором тепер показуються по одному. Вибір варіанта відкриває наступне запитання, і нічого не надсилається, доки ви не натиснете **Надіслати**.",
+        "id": "Di Desktop, saat Agen mengajukan beberapa pertanyaan pilihan tunggal, kini pertanyaan muncul satu per satu. Memilih opsi membuka pertanyaan berikutnya, dan tidak ada yang dikirim sampai Anda memilih **Kirim**.",
+        "ja": "Desktopでは、エージェントが単一選択の質問を複数したとき、1問ずつ表示されるようになりました。選ぶと次の質問が開き、**送信** を選ぶまで何も送られません。",
+        "ko": "Desktop에서 에이전트가 하나만 고르는 질문을 여러 개 하면 이제 한 번에 하나씩 표시됩니다. 선택하면 다음 질문이 열리고, **보내기**를 누르기 전에는 아무것도 전송되지 않습니다.",
+        "zh-CN": "在桌面端，当智能体提出多个单选问题时，现在会一次显示一个。选择后会打开下一个问题，点击**发送**之前不会发送任何内容。",
+        "zh-TW": "在桌面版，當智慧體提出多個單選問題時，現在會一次顯示一個。選擇後會開啟下一個問題，按下**傳送**之前不會送出任何內容。",
+        "th": "บน Desktop เมื่อเอเจนต์ถามหลายคำถามแบบเลือกได้ข้อเดียว ตอนนี้จะแสดงทีละคำถาม การเลือกจะเปิดคำถามถัดไป และจะไม่มีอะไรถูกส่งจนกว่าคุณจะกด **ส่ง**",
+        "hi": "डेस्कटॉप पर, जब एजेंट एक विकल्प वाले कई सवाल पूछता है, तो अब वे एक-एक करके दिखते हैं। विकल्प चुनने पर अगला सवाल खुलता है, और **भेजें** चुनने तक कुछ नहीं भेजा जाता।",
+        "bn": "ডেস্কটপে এজেন্ট একটি করে বেছে নেওয়ার একাধিক প্রশ্ন করলে সেগুলো এখন একটি একটি করে দেখা যায়। বিকল্প বেছে নিলে পরের প্রশ্ন খোলে, আর **পাঠান** না বেছে নেওয়া পর্যন্ত কিছুই পাঠানো হয় না।",
+        "ur": "ڈیسک ٹاپ پر، جب ایجنٹ ایک انتخاب والے کئی سوال پوچھے تو اب وہ ایک ایک کر کے دکھائی دیتے ہیں۔ آپشن چننے پر اگلا سوال کھلتا ہے، اور **بھیجیں** چننے تک کچھ نہیں بھیجا جاتا۔",
+        "gn": "Desktop-pe, peteĩ Agente ojapóramo heta porandu ojeporavo hag̃ua peteĩ añónte, ko’ág̃a ojehechauka peteĩteĩ. Reiporavóvo ojepe’a upe oúva, ha mba’eve noñemondói reiporavo peve **Omondo**."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On the connection page for Grok, Muse or Dots, **Test a question and its reply** lets you send a sample question and see the reply arrive.",
@@ -934,6 +960,32 @@
         "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
         "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
         "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, an option in an Agent’s question can show a picture and what happens if you pick it. You can enlarge the picture without choosing, and the answer only goes when you choose **Send**.",
+        "pt-BR": "No Desktop, uma opção na pergunta do Agente pode mostrar uma imagem e o que acontece se você a escolher. Você pode ampliar a imagem sem escolher, e a resposta só sai em **Enviar**.",
+        "pt-PT": "No Desktop, uma opção na pergunta do Agente pode mostrar uma imagem e o que acontece se a escolher. Pode ampliar a imagem sem escolher, e a resposta só é enviada em **Enviar**.",
+        "es": "En Desktop, una opción en la pregunta del Agente puede mostrar una imagen y lo que pasa si la eliges. Puedes ampliar la imagen sin elegir, y la respuesta solo se envía con **Enviar**.",
+        "es-AR": "En Desktop, una opción en la pregunta del Agente puede mostrar una imagen y lo que pasa si la elegís. Podés ampliar la imagen sin elegir, y la respuesta solo se envía con **Enviar**.",
+        "fr": "Sur Desktop, une option d’une question de l’Agent peut montrer une image et ce qui se passe si vous la choisissez. Vous pouvez agrandir l’image sans choisir, et la réponse ne part qu’avec **Envoyer**.",
+        "it": "Su Desktop, un’opzione nella domanda dell’Agente può mostrare un’immagine e cosa succede se la scegli. Puoi ingrandire l’immagine senza scegliere, e la risposta parte solo con **Invia**.",
+        "de": "Auf dem Desktop kann eine Option in der Frage eines Agent ein Bild zeigen und was passiert, wenn du sie wählst. Du kannst das Bild vergrößern, ohne zu wählen, und die Antwort geht erst mit **Senden** raus.",
+        "pl": "Na komputerze opcja w pytaniu Agenta może pokazywać obraz i to, co się stanie po jej wybraniu. Obraz można powiększyć bez wybierania, a odpowiedź wychodzi dopiero po **Wyślij**.",
+        "ru": "На компьютере вариант ответа в вопросе Агента может показывать изображение и то, что произойдёт, если его выбрать. Изображение можно увеличить, не выбирая вариант, а ответ уходит только по кнопке **Отправить**.",
+        "uk": "На комп’ютері варіант у запитанні Агента може показувати зображення й те, що станеться, якщо його вибрати. Зображення можна збільшити, не вибираючи варіант, а відповідь надсилається лише кнопкою **Надіслати**.",
+        "id": "Di Desktop, opsi dalam pertanyaan Agen dapat menampilkan gambar dan apa yang terjadi jika Anda memilihnya. Anda bisa memperbesar gambar tanpa memilih, dan jawaban baru terkirim lewat **Kirim**.",
+        "ja": "Desktopでは、エージェントの質問の選択肢に、画像と選んだ場合にどうなるかが表示されることがあります。選ばずに画像を拡大でき、回答は **送信** を選んだときだけ送られます。",
+        "ko": "Desktop에서 에이전트 질문의 선택지에 이미지와 그 선택의 결과가 표시될 수 있습니다. 선택하지 않고도 이미지를 확대할 수 있으며, 답은 **보내기**를 눌러야 전송됩니다.",
+        "zh-CN": "在桌面端，智能体问题中的选项可以显示图片以及选择它会发生什么。你可以放大图片而不做选择，只有点击**发送**才会提交回答。",
+        "zh-TW": "在桌面版，智慧體問題中的選項可以顯示圖片以及選擇它會發生什麼事。你可以放大圖片而不做選擇，只有按下**傳送**才會送出回答。",
+        "th": "บน Desktop ตัวเลือกในคำถามของเอเจนต์อาจแสดงรูปภาพและสิ่งที่จะเกิดขึ้นหากคุณเลือก คุณขยายรูปได้โดยไม่ต้องเลือก และคำตอบจะถูกส่งเมื่อกด **ส่ง** เท่านั้น",
+        "hi": "डेस्कटॉप पर, एजेंट के सवाल का कोई विकल्प एक तस्वीर और उसे चुनने पर क्या होगा, दिखा सकता है। आप बिना चुने तस्वीर बड़ी कर सकते हैं, और जवाब **भेजें** पर ही जाता है।",
+        "bn": "ডেস্কটপে এজেন্টের প্রশ্নের কোনো বিকল্পে একটি ছবি এবং সেটি বেছে নিলে কী হবে তা দেখা যেতে পারে। না বেছেই ছবি বড় করে দেখা যায়, আর উত্তর যায় কেবল **পাঠান** দিলে।",
+        "ur": "ڈیسک ٹاپ پر، ایجنٹ کے سوال کا کوئی آپشن ایک تصویر اور اسے چننے پر کیا ہوگا، دکھا سکتا ہے۔ آپ چنے بغیر تصویر بڑی کر سکتے ہیں، اور جواب صرف **بھیجیں** پر جاتا ہے۔",
+        "gn": "Desktop-pe, Agente porandu opción ikatu ohechauka peteĩ ta’ãnga ha mba’épa oikóta reiporavóramo. Ikatu embotuicha ta’ãnga reiporavo’ỹre, ha mbohovái osẽ **Omondo** rupive añoite."
       }
     },
     {
@@ -1613,6 +1665,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, while a workflow you created waits for an external service to confirm, the conversation shows what you need to do, the link if there is one, and the deadline. Opening the link does not confirm: the service does.",
+        "pt-BR": "No Desktop, enquanto um fluxo criado por você espera a confirmação de um serviço externo, a conversa mostra o que falta fazer, o link, se houver, e o prazo. Abrir o link não confirma: quem confirma é o serviço.",
+        "pt-PT": "No Desktop, enquanto um fluxo criado por si espera a confirmação de um serviço externo, a conversa mostra o que falta fazer, a ligação, se houver, e o prazo. Abrir a ligação não confirma: quem confirma é o serviço.",
+        "es": "En Desktop, mientras un flujo de trabajo que creaste espera la confirmación de un servicio externo, la conversación muestra lo que falta hacer, el enlace, si lo hay, y el plazo. Abrir el enlace no confirma: confirma el servicio.",
+        "es-AR": "En Desktop, mientras un flujo de trabajo que creaste espera la confirmación de un servicio externo, la conversación muestra lo que falta hacer, el enlace, si lo hay, y el plazo. Abrir el enlace no confirma: confirma el servicio.",
+        "fr": "Sur Desktop, tant qu’un workflow que vous avez créé attend la confirmation d’un service externe, la conversation montre ce qu’il reste à faire, le lien s’il y en a un, et l’échéance. Ouvrir le lien ne confirme rien : c’est le service qui confirme.",
+        "it": "Su Desktop, mentre un flusso di lavoro creato da te aspetta la conferma di un servizio esterno, la conversazione mostra cosa resta da fare, il link, se c’è, e la scadenza. Aprire il link non conferma: a confermare è il servizio.",
+        "de": "Solange ein von dir erstellter Arbeitsablauf auf die Bestätigung eines externen Dienstes wartet, zeigt das Gespräch auf dem Desktop, was noch zu tun ist, den Link, falls vorhanden, und die Frist. Das Öffnen des Links bestätigt nichts: Das macht der Dienst.",
+        "pl": "Na komputerze, gdy utworzony przez ciebie przepływ pracy czeka na potwierdzenie zewnętrznej usługi, rozmowa pokazuje, co trzeba zrobić, link, jeśli jest, i termin. Otwarcie linku niczego nie potwierdza: robi to usługa.",
+        "ru": "На компьютере, пока созданный вами рабочий процесс ждёт подтверждения от внешнего сервиса, в разговоре видно, что нужно сделать, ссылку, если она есть, и срок. Открытие ссылки ничего не подтверждает: подтверждает сервис.",
+        "uk": "На комп’ютері, поки створений вами робочий процес чекає на підтвердження від зовнішнього сервісу, розмова показує, що треба зробити, посилання, якщо воно є, і термін. Відкриття посилання нічого не підтверджує: підтверджує сервіс.",
+        "id": "Di Desktop, selagi alur kerja yang Anda buat menunggu konfirmasi dari layanan eksternal, percakapan menampilkan yang masih perlu dilakukan, tautan jika ada, dan tenggatnya. Membuka tautan tidak mengonfirmasi: layananlah yang mengonfirmasi.",
+        "ja": "Desktopでは、自分で作成したワークフローが外部サービスの確認を待つ間、やるべきこと、リンク（ある場合）、期限が会話に表示されます。リンクを開いても確認にはならず、確認するのはサービスです。",
+        "ko": "Desktop에서 직접 만든 워크플로가 외부 서비스의 확인을 기다리는 동안, 대화에 해야 할 일, 링크(있는 경우), 기한이 표시됩니다. 링크를 열어도 확인되지 않으며, 확인은 서비스가 합니다.",
+        "zh-CN": "在桌面端，当你创建的工作流等待外部服务确认时，对话中会显示还需要做什么、链接（如有）和截止时间。打开链接不代表确认，确认由该服务完成。",
+        "zh-TW": "在桌面版，當你建立的工作流程等待外部服務確認時，對話中會顯示還需要做什麼、連結（如有）和期限。開啟連結不代表確認，確認由該服務完成。",
+        "th": "บน Desktop ขณะที่เวิร์กโฟลว์ที่คุณสร้างรอการยืนยันจากบริการภายนอก การสนทนาจะแสดงสิ่งที่ต้องทำ ลิงก์ (ถ้ามี) และกำหนดเวลา การเปิดลิงก์ไม่ใช่การยืนยัน บริการเป็นผู้ยืนยัน",
+        "hi": "डेस्कटॉप पर, जब आपका बनाया कार्यप्रवाह किसी बाहरी सेवा की पुष्टि का इंतज़ार करता है, तो बातचीत में दिखता है कि क्या करना बाकी है, लिंक (अगर हो) और समय-सीमा। लिंक खोलने से पुष्टि नहीं होती: पुष्टि सेवा करती है।",
+        "bn": "ডেস্কটপে আপনার তৈরি কোনো কর্মপ্রবাহ বাইরের পরিষেবার নিশ্চিতকরণের অপেক্ষায় থাকলে, কথোপকথনে দেখা যায় কী করা বাকি, লিংক (থাকলে) এবং শেষ সময়। লিংক খুললে নিশ্চিত হয় না: নিশ্চিত করে পরিষেবাটি।",
+        "ur": "ڈیسک ٹاپ پر، جب آپ کا بنایا ہوا ورک فلو کسی بیرونی سروس کی تصدیق کا منتظر ہو تو گفتگو میں دکھائی دیتا ہے کہ کیا کرنا باقی ہے، لنک (اگر ہو) اور آخری وقت۔ لنک کھولنے سے تصدیق نہیں ہوتی: تصدیق سروس کرتی ہے۔",
+        "gn": "Desktop-pe, peteĩ tembiapo rape nde rejapova’ekue oha’arõ aja peteĩ servicio okapegua ñemoneĩ, ñemongeta ohechauka mba’épa ejapo va’erã, joaju, oĩramo, ha ára paha. Embojuruja joaju nomoneĩri: servicio omoneĩ."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "A project rule you have not saved waits for you when you leave the project and come back.",
@@ -2182,6 +2260,32 @@
         "bn": "Mac-এ Skyberga এখন ফর্ম পূরণ ও পাঠানোর আগে যাচাই করে যে সে ব্রাউজারের কোন ট্যাবে আছে।",
         "ur": "Mac پر Skyberga اب فارم بھرنے اور بھیجنے سے پہلے دیکھتی ہے کہ وہ براؤزر کے کس ٹیب میں ہے۔",
         "gn": "Mac-pe, Skyberga ohesa’ỹijo ko’ág̃a mba’e navegador pestaña-pe oĩ omyenyhẽ ha omondo mboyve formulario."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In **Today**, **This week** now shows how your plan changed and why. The first week can appear as partial history.",
+        "pt-BR": "Em **Hoje**, **Esta semana** agora mostra como o seu plano mudou e por quê. A primeira semana pode aparecer como histórico parcial.",
+        "pt-PT": "Em **Hoje**, **Esta semana** mostra agora como o seu plano mudou e porquê. A primeira semana pode aparecer como histórico parcial.",
+        "es": "En **Hoy**, **Esta semana** ahora muestra cómo cambió tu plan y por qué. La primera semana puede aparecer como historial parcial.",
+        "es-AR": "En **Hoy**, **Esta semana** ahora muestra cómo cambió tu plan y por qué. La primera semana puede aparecer como historial parcial.",
+        "fr": "Dans **Aujourd’hui**, **Cette semaine** montre désormais comment votre programme a changé et pourquoi. La première semaine peut apparaître comme un historique partiel.",
+        "it": "In **Oggi**, **Questa settimana** ora mostra come è cambiato il tuo piano e perché. La prima settimana può comparire come cronologia parziale.",
+        "de": "Unter **Heute** zeigt **Diese Woche** jetzt, wie sich dein Plan geändert hat und warum. Die erste Woche kann als Teilverlauf erscheinen.",
+        "pl": "W widoku **Dzisiaj** sekcja **Ten tydzień** pokazuje teraz, jak i dlaczego zmienił się twój plan. Pierwszy tydzień może mieć częściową historię.",
+        "ru": "В разделе **Сегодня** блок **Эта неделя** теперь показывает, как и почему изменился ваш план. Первая неделя может отображаться с неполной историей.",
+        "uk": "У розділі **Сьогодні** блок **Цей тиждень** тепер показує, як і чому змінився ваш план. Перший тиждень може відображатися з неповною історією.",
+        "id": "Di **Hari ini**, **Minggu ini** kini menunjukkan bagaimana rencana Anda berubah dan alasannya. Minggu pertama bisa muncul sebagai riwayat sebagian.",
+        "ja": "**今日**の **今週** で、予定がどう変わったか、その理由がわかるようになりました。最初の週は一部の履歴として表示されることがあります。",
+        "ko": "**오늘**의 **이번 주**에서 계획이 어떻게, 왜 바뀌었는지 볼 수 있습니다. 첫 주는 일부 기록으로 표시될 수 있습니다.",
+        "zh-CN": "在**今天**中，**本周**现在会显示你的计划如何变化以及原因。第一周可能显示为部分记录。",
+        "zh-TW": "在**今天**中，**本週**現在會顯示你的計畫如何變動以及原因。第一週可能顯示為部分紀錄。",
+        "th": "ใน **วันนี้** ส่วน **สัปดาห์นี้** จะแสดงว่าแผนของคุณเปลี่ยนไปอย่างไรและเพราะอะไร สัปดาห์แรกอาจแสดงเป็นประวัติบางส่วน",
+        "hi": "**आज** में, **इस सप्ताह** अब दिखाता है कि आपकी योजना कैसे और क्यों बदली। पहला सप्ताह आंशिक इतिहास के रूप में दिख सकता है।",
+        "bn": "**আজ**-এ, **এই সপ্তাহ** এখন দেখায় আপনার পরিকল্পনা কীভাবে ও কেন বদলেছে। প্রথম সপ্তাহটি আংশিক ইতিহাস হিসেবে দেখা যেতে পারে।",
+        "ur": "**آج** میں، **اس ہفتے** اب دکھاتا ہے کہ آپ کا منصوبہ کیسے اور کیوں بدلا۔ پہلا ہفتہ جزوی تاریخچے کے طور پر دکھائی دے سکتا ہے۔",
+        "gn": "**Ko árape**-pe, **Ko arapokõindy** ko’ág̃a ohechauka mba’éichapa ha mba’érepa iñambue ne plan. Arapokõindy peteĩha ikatu osẽ tembiasakue pehẽngue ramo."
       }
     },
     {
