@@ -15,7 +15,10 @@ export const reportOf = (value: unknown) =>
 /** For work that was paused and did not finish: what is known of each step, and how to go on. */
 function afterPause({ resumed, status, steps, total }: Record<string, unknown>) {
   if (resumed !== true || (status !== 'failed' && status !== 'uncertain')) return
-  const over = steps as { status?: unknown }[]
+  // Refused as already handled: an earlier list of this request may have done it.
+  const over = (steps as { status?: unknown; reason?: unknown }[]).map((step) =>
+    step?.reason === 'already_handled' ? { status: 'uncertain' } : step,
+  )
   const listed = (indexes: number[]) => indexes.join(', ') || 'none'
   const having = (wanted: string[]) =>
     over.flatMap((step, index) => (wanted.includes(String(step?.status)) ? [index] : []))

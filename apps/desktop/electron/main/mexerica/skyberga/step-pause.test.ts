@@ -55,10 +55,12 @@ async function rig(holdMs = 5) {
   mac.readMs = 20
   const session = await fakeSession(mac, { holdMs, bar: true })
   const { controller, owner, steps, work } = session
+  let allowed = true
   const request = desktopRequest({
     runtime: { controller },
     binding: () => ({ ...owner, teamId }),
-    current: () => controller.snapshot(owner)?.state !== 'paused_human',
+    current: () => allowed && controller.snapshot(owner)?.state !== 'paused_human',
+    usable: () => allowed,
     steps,
     returned: (ms: number) => work.returned(ms),
     cloudConsent: () => false,
@@ -76,7 +78,11 @@ async function rig(holdMs = 5) {
     (await request({ owner, teamId, op: 'steps-wait', work: id, turnId: turn })) as
       (WorkReport & { resumed?: true }) | null
 
-  return { ...session, mac, begin, ask }
+  const off = () => {
+    allowed = false
+  }
+
+  return { ...session, mac, begin, ask, off }
 }
 
 /** Runs `then` once, the moment the step of this number is told as over. */
@@ -291,4 +297,35 @@ test('a field cut while being typed is on the bar as not confirmed', async () =>
 
   assert.equal(job?.half, true)
   assert.equal(isBarUpdate({ ...frame, job }), true)
+})
+
+for (const [name, waiting] of [
+  ['before the wait', false],
+  ['while the wait is open', true],
+] as const)
+  test(`Skyberga turned off ${name} of a pause answers nothing`, async () => {
+    const { begin, ask, work, hold, off } = await rig(400)
+    const id = begin()
+
+    await until(() => hold.current() !== null)
+    work.pause()
+    if (!waiting) off()
+    const answer = ask(id)
+
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    off()
+    assert.equal(await answer, null)
+  })
+
+test('after Continue the rest runs and sends even when nobody asks again', async () => {
+  const { begin, work, mac, hold } = await rig(400)
+
+  begin()
+  await until(() => hold.current() !== null)
+  work.pause()
+  await new Promise((resolve) => setTimeout(resolve, 60_000))
+  assert.deepEqual(mac.sent, [])
+  assert.equal(await work.resume(), true)
+  await until(() => mac.sent.length > 0)
+  assert.deepEqual(mac.sent, SENT)
 })

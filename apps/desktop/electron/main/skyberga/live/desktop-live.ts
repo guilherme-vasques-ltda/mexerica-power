@@ -62,7 +62,7 @@ export function registerDesktopLive(
   const device = {
     runtime,
     binding: core.active,
-    current: core.current,
+    ...{ current: core.current, usable: core.usable },
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),

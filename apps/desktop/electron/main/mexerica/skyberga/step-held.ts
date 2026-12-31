@@ -9,6 +9,9 @@ import type { WorkReport } from './step-left.ts'
 
 type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'subscribe'>
 type Snapshot = NonNullable<ReturnType<Sessions['snapshot']>>
+type Check = (grant: SkybergaGrant) => boolean
+/** `usable`: whether Skyberga may answer at all, paused or not. */
+export type Checks = { current: Check; usable?: Check }
 
 export const isHeld = (controller: Sessions, grant: SkybergaGrant) =>
   controller.snapshot(grant)?.state === 'paused_human'
@@ -21,7 +24,7 @@ export async function afterHeld(
   controller: Sessions,
   sessionId: string,
   until: number,
-  current: (grant: SkybergaGrant) => boolean,
+  { current, usable = current }: Checks,
 ): Promise<boolean | 'paused'> {
   const same = () => {
     const grant = controller.grant()
@@ -51,7 +54,10 @@ export async function afterHeld(
 
   if (!grant) return false
 
-  return isHeld(controller, grant) ? 'paused' : current(grant)
+  if (!isHeld(controller, grant)) return current(grant)
+
+  // Turned off while it was paused: nothing is told about it.
+  return usable(grant) && 'paused'
 }
 
 /** While paused only what already happened is told: no screen, and nothing to go on with. */
