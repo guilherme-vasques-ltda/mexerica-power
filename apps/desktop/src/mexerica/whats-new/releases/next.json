@@ -1563,6 +1563,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
+        "pt-BR": "Na barra lateral de **Conversas**, cada projeto agora mostra o que aguarda você e abre para mostrar até quatro Trabalhos aguardando, em execução ou com falha.",
+        "pt-PT": "Na barra lateral de **Conversas**, cada projeto mostra agora o que aguarda por si e abre para mostrar até quatro Trabalhos à espera, em execução ou com falha.",
+        "es": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "es-AR": "En la barra lateral de **Conversaciones**, cada proyecto ahora muestra lo que te necesita y se abre para mostrar hasta cuatro trabajos en espera, en curso o con error.",
+        "fr": "Dans la barre latérale **Conversations**, chaque projet affiche désormais ce qui vous attend et s’ouvre pour montrer jusqu’à quatre travaux en attente, en cours ou en échec.",
+        "it": "Nella barra laterale **Conversazioni**, ogni progetto ora mostra cosa ti aspetta e si apre per mostrare fino a quattro lavori in attesa, in corso o non riusciti.",
+        "de": "In der Seitenleiste **Unterhaltungen** zeigt jedes Projekt jetzt, was dich erwartet, und lässt sich öffnen, um bis zu vier wartende, laufende oder fehlgeschlagene Aufträge zu zeigen.",
+        "pl": "Na pasku bocznym **Rozmowy** każdy projekt pokazuje teraz, co czeka na Ciebie, i rozwija się, by pokazać do czterech zleceń oczekujących, w toku lub nieudanych.",
+        "ru": "На боковой панели **Разговоры** каждый проект теперь показывает, что ждёт вас, и раскрывается, чтобы показать до четырёх задач в ожидании, выполнении или с ошибкой.",
+        "uk": "На бічній панелі **Розмови** кожен проєкт тепер показує, що чекає на вас, і розгортається, щоб показати до чотирьох справ в очікуванні, виконанні або з помилкою.",
+        "id": "Di bilah sisi **Percakapan**, setiap proyek kini menunjukkan apa yang menunggu Anda dan dapat dibuka untuk menampilkan hingga empat pekerjaan yang menunggu, berjalan, atau gagal.",
+        "ja": "**会話**のサイドバーで、各プロジェクトが対応待ちの内容を示し、開くと待機中・実行中・失敗したジョブを最大 4 件表示します。",
+        "ko": "**대화** 사이드바에서 각 프로젝트가 내 응답을 기다리는 항목을 표시하며, 펼치면 대기 중·실행 중·실패한 작업을 최대 4개까지 보여 줍니다.",
+        "zh-CN": "在**对话**侧边栏中，每个项目现在会显示需要你处理的内容，展开后可查看最多四个等待中、运行中或失败的任务。",
+        "zh-TW": "在**對話**側邊欄中，每個專案現在會顯示需要你處理的內容，展開後可查看最多四個等待中、執行中或失敗的工作。",
+        "th": "ในแถบด้านข้าง **บทสนทนา** แต่ละโปรเจกต์ตอนนี้แสดงสิ่งที่รอคุณ และเปิดดูงานที่กำลังรอ กำลังทำงาน หรือล้มเหลวได้สูงสุดสี่รายการ",
+        "hi": "**बातचीत** साइडबार में, हर प्रोजेक्ट अब दिखाता है कि आपको क्या चाहिए, और खुलकर प्रतीक्षा में, चल रहे या विफल हुए अधिकतम चार काम दिखाता है।",
+        "bn": "**কথোপকথন** সাইডবারে, প্রতিটি প্রজেক্ট এখন দেখায় আপনার কী দরকার, এবং খুললে অপেক্ষমাণ, চলমান বা ব্যর্থ সর্বোচ্চ চারটি কাজ দেখায়।",
+        "ur": "**گفتگو** سائیڈبار میں، ہر پروجیکٹ اب دکھاتا ہے کہ آپ کو کیا درکار ہے، اور کھل کر انتظار میں، زیر عمل یا ناکام ہونے والے زیادہ سے زیادہ چار کام دکھاتا ہے۔",
+        "gn": "**Ñemongeta** barrarupápe, peteĩteĩ proyecto ohechauka ko’ág̃a mba’épa oikotevẽ ndéve, ha ojepe’ávo ohechauka irundy tembiapokue peve oha’arõva, oikóva térã ndoikóiva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "When creating an automation from the **Calendar**, **Use example** fills an empty description with a request you can edit. Nothing is scheduled or sent.",
         "pt-BR": "Ao criar uma automação pelo **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que você pode editar. Nada é agendado nem enviado.",
         "pt-PT": "Ao criar uma automação no **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que pode editar. Nada é agendado nem enviado.",
