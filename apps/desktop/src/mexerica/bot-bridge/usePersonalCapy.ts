@@ -11,7 +11,7 @@ import {
   subscribeCapyConnection,
 } from './personal-capy-session'
 
-import type { Catalog, Scope } from './personal-capy-queries'
+import type { Catalog, ReadOp, Scope } from './personal-capy-queries'
 
 /** The person's own Capy connection in this team, when the server offers it. */
 export function usePersonalCapyScope(teamId: string, active: boolean) {
@@ -32,7 +32,7 @@ export function usePersonalCapyScope(teamId: string, active: boolean) {
 export function useChosenCaptains(scope: Scope, revision: string) {
   const session = `${scope.teamId}:${scope.userId}:${scope.epoch}:${revision}`
   const ids = useSyncExternalStore(subscribeCapyConnection, () => selectedCaptains(session))
-  const op = { kind: 'capy-captains', pinned: [...ids], revision } as const
+  const op: ReadOp = { kind: 'capy-captains', pinned: [...ids], revision }
   const pins = useCapy<Catalog>(scope, op, ids.length > 0)
   const health = useCapyHealth(scope, op)
 

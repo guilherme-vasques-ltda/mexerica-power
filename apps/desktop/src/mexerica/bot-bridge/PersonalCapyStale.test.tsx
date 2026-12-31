@@ -106,9 +106,7 @@ async function mount(element: Parameters<ReturnType<typeof createRoot>['render']
 
 const mark = (row: { querySelector: (s: string) => unknown } | undefined) => {
   const found = row?.querySelector('[role="img"]') as
-    | { getAttribute: (name: string) => string | null; innerHTML: string }
-    | null
-    | undefined
+    { getAttribute: (name: string) => string | null; innerHTML: string } | null | undefined
 
   return found && { label: found.getAttribute('aria-label'), shape: found.innerHTML, found }
 }

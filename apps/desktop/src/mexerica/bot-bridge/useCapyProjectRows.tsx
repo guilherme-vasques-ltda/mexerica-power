@@ -30,9 +30,7 @@ export function useCapyProjectRows(
           label: captain.name || 'Capy',
           enabled: false,
           project: true,
-          node: (
-            <CapyCrew scope={scope} captain={captain} revision={revision} health={health} />
-          ),
+          node: <CapyCrew scope={scope} captain={captain} revision={revision} health={health} />,
         })
         rows.set(captain.mexericaProject, list)
       }
@@ -44,7 +42,15 @@ export function useCapyProjectRows(
 
     return [{ id: 'capy', label: 'Capy', icon, rows }]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scope is rebuilt on every render
-  }, [captains, health, revision, scope?.teamId, scope?.userId, scope?.epoch, scope?.connectionVersion])
+  }, [
+    captains,
+    health,
+    revision,
+    scope?.teamId,
+    scope?.userId,
+    scope?.epoch,
+    scope?.connectionVersion,
+  ])
 
   return useCallback(
     (items: Item[]) =>

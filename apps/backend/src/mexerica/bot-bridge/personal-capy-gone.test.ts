@@ -108,7 +108,7 @@ test('the list and a project link never say the Captain is gone, a Captain link 
           ...(await connection()),
           links: [],
           visible: new Set(['11111111-1111-4111-8111-111111111111']),
-          save: async () => {},
+          save: async () => true,
         }),
         provider(),
       ),

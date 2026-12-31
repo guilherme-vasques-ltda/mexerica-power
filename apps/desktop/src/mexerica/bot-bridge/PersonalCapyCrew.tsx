@@ -157,12 +157,7 @@ function CrewList({ scope, target }: CrewProps) {
   )
 }
 
-function Task({
-  scope,
-  target,
-  front,
-  health,
-}: CrewProps & { front: Front; health: CapyHealth }) {
+function Task({ scope, target, front, health }: CrewProps & { front: Front; health: CapyHealth }) {
   // The crew list does not count subagents, and reading them ahead would cost a query per row.
   const [expandable, setExpandable] = useState<boolean>()
 
