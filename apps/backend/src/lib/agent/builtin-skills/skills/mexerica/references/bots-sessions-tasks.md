@@ -381,7 +381,7 @@ A person can let one of their Agents write to them first. It is **off** for ever
 
 ## Agent resource use (Desktop)
 
-Open your profile (your initials at the bottom of the sidebar) and choose **Agent resource use**, above **Stats**, to see the processor and memory in use by active jobs that Mexerica runs directly on this computer. Search by job or Agent name, and select a column to put the highest use first. Processor use needs two readings. Select up to 50 jobs at a time.
+Open your profile (your initials at the bottom of the sidebar) and choose **Usage → Agent resource use** to see the processor and memory in use by active jobs that Mexerica runs directly on this computer. Search by job or Agent name, and select a column to put the highest use first. Processor use needs two readings. Select up to 50 jobs at a time.
 
 - **Stop jobs** cancels the selected work normally. The conversations are still there so you can continue later.
 - **End jobs** closes the selected work after you confirm. Unfinished work may be lost, but this does not delete conversations.
@@ -660,7 +660,7 @@ Select some text inside one message (in a Job or Agent conversation, or in a tea
 
 ## Maps in Chat
 
-Agents can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team and plan → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
+Agents can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → People → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
 
 ## Text to Send and Status List Cards
 
@@ -678,7 +678,7 @@ When a picture explains an idea better than words (a UI change, a new screen, a 
 - **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it. One that would need a picture or file from another address shows as its code.
 - **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Agent's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
 
-A team administrator can change this in **Settings → Team and plan → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent an Agent from answering a request for one. On an older server the switch does not appear.
+A team administrator can change this in **Settings → People → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent an Agent from answering a request for one. On an older server the switch does not appear.
 
 ## Archived, Concluded for now and Snoozed
 
