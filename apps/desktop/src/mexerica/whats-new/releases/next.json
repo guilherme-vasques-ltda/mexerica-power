@@ -3,6 +3,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "In the **Control tower**, each request shows how many steps are in progress and how many are waiting.",
+        "pt-BR": "Na **Torre de controle**, cada pedido mostra quantas etapas estão em andamento e quantas estão aguardando.",
+        "pt-PT": "Na **Torre de controlo**, cada pedido mostra quantas etapas estão em andamento e quantas estão a aguardar.",
+        "es": "En la **Torre de control**, cada pedido muestra cuántos pasos están en curso y cuántos están en espera.",
+        "es-AR": "En la **Torre de control**, cada pedido muestra cuántos pasos están en curso y cuántos están en espera.",
+        "fr": "Dans la **Tour de contrôle**, chaque demande indique combien d’étapes sont en cours et combien sont en attente.",
+        "de": "Im **Kontrollturm** zeigt jede Anfrage, wie viele Schritte in Bearbeitung sind und wie viele warten.",
+        "it": "Nella **Torre di controllo**, ogni richiesta mostra quanti passi sono in corso e quanti sono in attesa.",
+        "ru": "В разделе **Диспетчерская вышка** каждый запрос показывает, сколько шагов выполняется и сколько ожидает.",
+        "uk": "У розділі **Диспетчерська вежа** кожен запит показує, скільки кроків виконується і скільки очікує.",
+        "pl": "W **Wieży kontrolnej** każde zlecenie pokazuje, ile kroków jest w toku, a ile czeka.",
+        "id": "Di **Menara kendali**, setiap permintaan menampilkan jumlah langkah yang sedang berjalan dan yang menunggu.",
+        "ja": "**管制塔**では、依頼ごとに進行中のステップ数と待機中のステップ数を確認できます。",
+        "ko": "**관제탑**에서 요청마다 진행 중인 단계와 대기 중인 단계의 수를 확인할 수 있습니다.",
+        "zh-CN": "在**控制塔**中，每个请求都会显示有多少步骤正在进行、多少步骤在等待。",
+        "zh-TW": "在**控制塔**中，每個要求都會顯示有多少步驟正在進行、多少步驟在等待。",
+        "th": "ใน**หอควบคุม** แต่ละคำขอจะแสดงจำนวนขั้นตอนที่กำลังดำเนินการและจำนวนที่กำลังรอ",
+        "hi": "**नियंत्रण टावर** में हर अनुरोध दिखाता है कि कितने चरण प्रगति पर हैं और कितने प्रतीक्षा में हैं।",
+        "bn": "**কন্ট্রোল টাওয়ার**-এ প্রতিটি অনুরোধে দেখা যায় কতটি ধাপ চলছে আর কতটি অপেক্ষায় আছে।",
+        "ur": "**کنٹرول ٹاور** میں ہر درخواست دکھاتی ہے کہ کتنے مراحل زیر عمل ہیں اور کتنے منتظر ہیں۔",
+        "gn": "**Torre de control rehegua**-pe, peteĩteĩ mba’ejerure ohechauka mboy jepyso oñemotenonde ha mboy oha’arõ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Open **Check for updates** from your profile menu to see your version and update progress.",
         "pt-BR": "Abra **Buscar atualizações** pelo menu da sua foto para ver a versão e o andamento da atualização.",
         "pt-PT": "Abra **Pesquisar atualizações** no menu do seu perfil para ver a versão e o progresso da atualização.",
