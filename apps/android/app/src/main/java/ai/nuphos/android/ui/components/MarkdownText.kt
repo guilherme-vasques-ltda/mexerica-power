@@ -347,14 +347,14 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
     val capCenter = with(LocalDensity.current) { (body.fontSize.value * CAP_HEIGHT / 2).sp.toDp() }
     val components = markdownComponents(
         codeFence = gapped { model -> MarkdownCodeFence(model.content, model.node, model.typography.code) { code, language, style ->
-            if (language == ai.nuphos.android.mexerica.chatui.UiBlock.FENCE) {
-                ai.nuphos.android.mexerica.chatui.UiFence(code) { NuphosCodeBlock(code, language, style, codeShade, textColor) }
+            if (language == ai.nuphos.android.mexerica.chatui.UiBlock.FENCE && !ai.nuphos.android.mexerica.codedetect.LocalInsideCodeView.current) {
+                ai.nuphos.android.mexerica.chatui.UiFence(code) { NuphosCodeBlock(code, language, style, textColor) }
             } else if (language?.startsWith(ai.nuphos.android.mexerica.codedetect.DETECTED) == true) {
                 ai.nuphos.android.mexerica.codedetect.DetectedCodeBlock(code.removeSuffix("\n"), language.removePrefix(ai.nuphos.android.mexerica.codedetect.DETECTED))
-            } else NuphosCodeBlock(code, language, style, codeShade, textColor)
+            } else NuphosCodeBlock(code, language, style, textColor)
         } },
         codeBlock = gapped { model -> MarkdownCodeBlock(model.content, model.node, model.typography.code) { code, language, style ->
-            NuphosCodeBlock(code, language, style, codeShade, textColor)
+            NuphosCodeBlock(code, language, style, textColor)
         } },
         heading1 = gapped(CurrentComponentsBridge.heading1),
         heading2 = gapped(CurrentComponentsBridge.heading2),
@@ -553,13 +553,13 @@ private fun codeShade(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f)
 
 @Composable
-private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle, codeShade: Color, textColor: Color) {
-    if (ai.nuphos.android.mexerica.MexericaVisualize.runs(language, code) && !LocalMarkdownStreaming.current) {
+private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle, textColor: Color) {
+    if (ai.nuphos.android.mexerica.MexericaVisualize.runs(language, code) && !LocalMarkdownStreaming.current && !ai.nuphos.android.mexerica.codedetect.LocalInsideCodeView.current) {
         DisableSelection {
-            VisualizeBlock(code) { CodeBlockBody(code, language, style, codeShade, textColor) }
+            VisualizeBlock(code) { CodeBlockBody(code, language, style, textColor) }
         }
     } else {
-        CodeBlockBody(code, language, style, codeShade, textColor)
+        CodeBlockBody(code, language, style, textColor)
     }
 }
 
@@ -570,8 +570,8 @@ private fun NuphosCodeBlock(code: String, language: String?, style: TextStyle, c
  * 1.5s checkmark confirmation.
  */
 @Composable
-private fun CodeBlockBody(code: String, language: String?, style: TextStyle, codeShade: Color, textColor: Color) {
-    CodeBlockFrame(code, language, codeShade) {
+private fun CodeBlockBody(code: String, language: String?, style: TextStyle, textColor: Color) {
+    ai.nuphos.android.mexerica.codedetect.SwitchingCodeBlock(code, language) {
         val codeText: @Composable () -> Unit = {
             Text(
                 text = code.trimEnd('\n'),
@@ -583,13 +583,21 @@ private fun CodeBlockBody(code: String, language: String?, style: TextStyle, cod
                     .padding(12.dp),
             )
         }
-        if (LocalInSelectionContainer.current) codeText() else SelectionContainer { codeText() }
+        OutsideSelection(codeText)
     }
 }
 
-/** The block around [content]: its shade, and the bar with the language and the button that copies [code]. */
+/** Selectable text, unless what is around it already is. */
 @Composable
-internal fun CodeBlockFrame(code: String, language: String?, codeShade: Color = codeShade(), content: @Composable () -> Unit) {
+internal fun OutsideSelection(content: @Composable () -> Unit) {
+    if (LocalInSelectionContainer.current) content()
+    else SelectionContainer { CompositionLocalProvider(LocalInSelectionContainer provides true, content = content) }
+}
+
+/** The block around [content]: its shade, and the bar with the language, a [switch] and the button that copies [code]. */
+@Composable
+internal fun CodeBlockFrame(code: String, language: String?, switch: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    val codeShade = codeShade()
     val context = LocalContext.current
     val copyLabel = stringResource(R.string.markdown_copy_code)
     val copiedState = stringResource(R.string.markdown_code_copied)
@@ -624,6 +632,7 @@ internal fun CodeBlockFrame(code: String, language: String?, codeShade: Color = 
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    switch()
                     IconButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
