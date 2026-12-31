@@ -16,6 +16,7 @@ import {
   enqueuePendingUserMessage,
   hasPendingUserMessages,
 } from './pending-messages'
+import { listPendingUserMessages } from './pending-queue'
 import { startQueuedTurn } from './queued-turn'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
 
@@ -271,4 +272,21 @@ test('a fire that never got a place is said once in the conversation and does no
   ])
   await startQueuedTurn('owner', 'target')
   expect(notes).toHaveLength(1)
+})
+
+test('a run past its wait fails alone; a newer one behind it keeps waiting', async () => {
+  wake = async () => {
+    throw new AppError(402, 'box_vcpu_limit', 'In use.', { slotTaken: true })
+  }
+  const newer = fire()
+
+  await enqueuePendingUserMessage('owner', 'target', {
+    ...fire(),
+    receivedAt: new Date(Date.now() - SLOT_WAIT_MS - 1_000).toISOString(),
+  })
+  await enqueuePendingUserMessage('owner', 'target', newer)
+
+  await startQueuedTurn('owner', 'target')
+  expect(notes).toHaveLength(1)
+  expect((await listPendingUserMessages('owner', 'target')).map(({ id }) => id)).toEqual([newer.id])
 })

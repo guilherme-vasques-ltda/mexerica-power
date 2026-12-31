@@ -4,6 +4,7 @@ import { stampConversationRuntimeInstance } from '@/lib/agent/db'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
 import { AppError } from '@/lib/errors'
 import { offerComputerWait, openShell } from '@/mexerica/computer-wait/admission'
+import { placeNewTask } from '@/mexerica/projects/conversation'
 
 import { freshSend } from './session-queue-resend'
 import { admitQueueableChat, messageText } from './session-queue-turn'
@@ -59,6 +60,13 @@ export async function queueForOfflineComputer(
       : null)
 
   if (!conversation) throw error
+  if (!args.conversation && args.teamId)
+    await placeNewTask(args.body, {
+      sessionId: args.body.id,
+      teamId: args.teamId,
+      userId: conversation.userId,
+      actor: args.userId,
+    })
   // The queue starts the turn from the conversation's placement: keep the one chosen here.
   if (!conversation.runtimeId)
     await stampConversationRuntimeInstance(

@@ -19,16 +19,12 @@ export const SLOT_WAIT_MS = 15 * 60_000
 const planRefused = (error: unknown): error is AppError =>
   error instanceof AppError && error.code === 'box_vcpu_limit'
 
-/** Whether what is next in the queue waits for another computer to pause instead of failing now. */
-export const waitsForSlot = (error: unknown, head: readonly PendingUserMessage[]) =>
+/** Whether a queued message waits for another computer to pause instead of failing now. */
+export const mayWaitForSlot = (error: unknown, message: PendingUserMessage) =>
   planRefused(error) &&
   (error.details as { slotTaken?: boolean } | undefined)?.slotTaken === true &&
-  head.length > 0 &&
-  head.every(
-    (message) =>
-      (triggerIdOf(message) !== undefined || isLateApprovalNotice(message)) &&
-      Date.now() - Date.parse(message.receivedAt) < SLOT_WAIT_MS,
-  )
+  (triggerIdOf(message) !== undefined || isLateApprovalNotice(message)) &&
+  Date.now() - Date.parse(message.receivedAt) < SLOT_WAIT_MS
 
 /** Says in the conversation which scheduled runs did not happen. They have already left the queue. */
 export async function noteRefusedFires(
