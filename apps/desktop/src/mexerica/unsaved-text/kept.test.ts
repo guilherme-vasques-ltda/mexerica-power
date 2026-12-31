@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test } from 'node:test'
+import { beforeEach, mock, test } from 'node:test'
 
 import { Window } from 'happy-dom'
 
@@ -10,7 +10,9 @@ Object.assign(globalThis, { window: dom, localStorage: dom.localStorage })
 const { claimUnsavedText, clearUnsavedText, dropUnsavedText, keepUnsavedText, readUnsavedText } =
   await import('./kept.ts')
 
+mock.timers.enable({ apis: ['setTimeout'] })
 beforeEach(() => {
+  mock.timers.runAll()
   dom.localStorage.clear()
   claimUnsavedText('ana')
 })
@@ -84,4 +86,30 @@ test('with no room for newer text, the older one does not come back', () => {
     Object.assign(globalThis, { localStorage: storage })
   }
   assert.equal(readUnsavedText('doc'), undefined)
+})
+
+test('what changed goes to disk within a second, and signing out does not wait', () => {
+  let writes = 0
+
+  Object.assign(dom, {
+    api: {
+      mexericaFlushStorage: () => {
+        writes++
+
+        return Promise.resolve()
+      },
+    },
+  })
+  keepUnsavedText('doc', 'a')
+  keepUnsavedText('doc', 'ab')
+  assert.equal(writes, 0)
+  mock.timers.tick(1000)
+  assert.equal(writes, 1)
+  dropUnsavedText('doc')
+  dropUnsavedText('doc')
+  mock.timers.tick(1000)
+  assert.equal(writes, 2)
+  clearUnsavedText()()
+  assert.equal(writes, 4)
+  Reflect.deleteProperty(dom, 'api')
 })

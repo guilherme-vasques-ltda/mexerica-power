@@ -60,6 +60,8 @@ export type ResearchAnswer = {
   query?: string
   text?: string
   truncated?: boolean
+  /** The most PDF pages the service read; a longer file is cut without `truncated` saying so. */
+  pdfLimit?: number
   next?: { url: string; continuation: string }
   note: string
 }
