@@ -4495,6 +4495,7 @@
   "Every 2 hours": "每 2 小时",
   "Every 30 min": "每 30 分钟",
   "Every Bot starts without external access until you allow it": "每个智能体默认没有任何外部权限，直到你手动允许",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "每周一 9:00，在此对话中汇总我逾期的订单。不要向团队发送任何内容。",
   "Every action|history": "所有操作",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "所有已连接的提供方都未响应。请查看上方的错误标签，或重试。",
   "Every day": "每天",

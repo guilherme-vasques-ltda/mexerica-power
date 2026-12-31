@@ -4495,6 +4495,7 @@
   "Every 2 hours": "Каждые 2 часа",
   "Every 30 min": "Каждые 30 минут",
   "Every Bot starts without external access until you allow it": "Каждый Агент начинает без внешнего доступа, пока вы его не разрешите",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "Каждый понедельник в 9:00 кратко перечисляй мои просроченные заказы в этом разговоре. Ничего не отправляй команде.",
   "Every action|history": "Все действия",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Все подключенные провайдеры не ответили. Проверьте микросхемы ошибок выше или повторите попытку.",
   "Every day": "Каждый день",

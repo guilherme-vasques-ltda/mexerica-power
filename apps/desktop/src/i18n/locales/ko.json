@@ -4495,6 +4495,7 @@
   "Every 2 hours": "2시간마다",
   "Every 30 min": "30분마다",
   "Every Bot starts without external access until you allow it": "모든 에이전트는 허용하기 전까지 외부 접근 없이 시작",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "매주 월요일 9:00에 지연된 내 주문을 이 대화에서 요약해 주세요. 팀에는 아무것도 보내지 마세요.",
   "Every action|history": "모든 작업",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "연결된 모든 제공업체가 응답하지 않았습니다. 위의 오류 칩을 확인하거나 다시 시도하세요.",
   "Every day": "매일",

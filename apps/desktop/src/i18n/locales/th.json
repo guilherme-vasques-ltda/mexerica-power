@@ -4495,6 +4495,7 @@
   "Every 2 hours": "ทุก 2 ชั่วโมง",
   "Every 30 min": "ทุก 30 นาที",
   "Every Bot starts without external access until you allow it": "เอเจนต์ทุกตัวเริ่มต้นโดยไม่มีสิทธิ์เข้าถึงภายนอกจนกว่าคุณจะอนุญาต",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "ทุกวันจันทร์เวลา 9:00 น. ให้สรุปคำสั่งซื้อที่ล่าช้าของฉันในการสนทนานี้ อย่าส่งอะไรถึงทีม",
   "Every action|history": "การดำเนินการทั้งหมด",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "ผู้ให้บริการที่เชื่อมต่อทั้งหมดไม่ตอบสนอง ตรวจสอบป้ายข้อผิดพลาดด้านบน หรือลองอีกครั้ง",
   "Every day": "ทุกวัน",

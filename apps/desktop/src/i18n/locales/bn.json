@@ -4495,6 +4495,7 @@
   "Every 2 hours": "প্রতি 2 ঘন্টা",
   "Every 30 min": "প্রতি 30 মিনিটে",
   "Every Bot starts without external access until you allow it": "আপনি অনুমতি না দেওয়া পর্যন্ত প্রতিটি এজেন্ট বাহ্যিক অ্যাক্সেস ছাড়াই শুরু হয়",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "প্রতি সোমবার 9:00 টায়, আমার বিলম্বিত অর্ডারগুলোর সারাংশ এই কথোপকথনে দিন। দলকে কিছু পাঠাবেন না।",
   "Every action|history": "সব কাজ",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "প্রতিটি সংযুক্ত প্রদানকারী প্রতিক্রিয়া জানাতে ব্যর্থ হয়েছে৷ উপরের ত্রুটি চিপ চেক করুন, অথবা আবার চেষ্টা করুন.",
   "Every day": "প্রতিদিন",

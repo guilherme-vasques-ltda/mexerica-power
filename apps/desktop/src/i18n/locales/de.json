@@ -4495,6 +4495,7 @@
   "Every 2 hours": "Alle 2 Stunden",
   "Every 30 min": "Alle 30 Min",
   "Every Bot starts without external access until you allow it": "Jeder Agent startet ohne externen Zugriff, bis du ihn zulässt",
+  "Every Monday at 9:00, summarize my overdue orders in this conversation. Do not send anything to the team.": "Fasse jeden Montag um 9:00 Uhr meine überfälligen Bestellungen in diesem Gespräch zusammen. Sende nichts an das Team.",
   "Every action|history": "Alle Aktionen",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Alle angeschlossenen Anbieter reagierten nicht. Überprüfe die Fehlerchips oben oder versuche es erneut.",
   "Every day": "Jeden Tag",
