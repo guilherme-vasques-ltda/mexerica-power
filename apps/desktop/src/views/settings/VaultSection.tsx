@@ -10,12 +10,12 @@ import { queryKeys } from '../../lib/query/keys'
 import { vaultStatusQuery } from '../../lib/query/vault'
 import { PRODUCT_SITE_URL } from '../../mexerica/product-urls.ts'
 import { VaultEntries } from '../../mexerica/vault-entries/VaultEntries'
+import { VaultSecurity } from '../../mexerica/vault-entries/VaultSecurity'
 import { VaultPasswordCard, VaultPasswordJoin } from '../../mexerica/vault-password/VaultPassword'
 import { VaultRestart, VaultRestartNotice } from '../../mexerica/vault-restart/VaultRestart'
 
 import { SectionHeader } from './shared'
 import { VaultDevices, vaultCard } from './VaultDevices'
-import { VaultItems } from './VaultItems'
 
 import type { VaultDevice } from '../../types/vault'
 
@@ -25,24 +25,40 @@ export function VaultSection({ userId }: { userId: string }) {
   const devices = status.data?.devices ?? []
   const mine = devices.find((d) => d.id === status.data?.thisDeviceId)
 
+  const safety = (
+    <div className={`${vaultCard} mb-6`}>
+      <p className="text-[13px] text-main">{t('How does Nuphos keep your secrets safe?')}</p>
+      <p className="mt-1 text-[12.5px] text-tertiary">
+        {t(
+          'Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.',
+        )}{' '}
+        <button
+          type="button"
+          className={INLINE_LINK}
+          onClick={() => void api.appOpenExternal(PRODUCT_SITE_URL)}
+        >
+          {t('Learn more')}
+        </button>
+      </p>
+    </div>
+  )
+
+  if (mine?.state === 'enrolled')
+    return (
+      <div>
+        <VaultEntries userId={userId} thisDeviceId={mine.id} devices={devices} />
+        <VaultSecurity userId={userId} thisDeviceId={mine.id} devices={devices}>
+          <VaultPasswordCard userId={userId} />
+          <VaultDevices userId={userId} devices={devices} mine={mine} />
+          {safety}
+        </VaultSecurity>
+      </div>
+    )
+
   return (
     <div>
       <SectionHeader title={t('Vault')} description={t('Secrets encrypted on your own devices.')} />
-      <div className={`${vaultCard} mb-6`}>
-        <p className="text-[13px] text-main">{t('How does Nuphos keep your secrets safe?')}</p>
-        <p className="mt-1 text-[12.5px] text-tertiary">
-          {t(
-            'Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.',
-          )}{' '}
-          <button
-            type="button"
-            className={INLINE_LINK}
-            onClick={() => void api.appOpenExternal(PRODUCT_SITE_URL)}
-          >
-            {t('Learn more')}
-          </button>
-        </p>
-      </div>
+      {safety}
       {status.isPending && <p className="text-[12.5px] text-tertiary">{t('Loading…')}</p>}
       {status.isError && (
         <p className="text-[12.5px] text-tertiary">
@@ -53,16 +69,9 @@ export function VaultSection({ userId }: { userId: string }) {
         </p>
       )}
       {status.isSuccess && <ThisComputer userId={userId} mine={mine} first={!devices.length} />}
-      {mine?.state === 'enrolled' && <VaultPasswordCard userId={userId} />}
-      {status.isSuccess && mine?.state !== 'enrolled' && <VaultRestartNotice userId={userId} />}
-      {status.isSuccess && mine?.state !== 'enrolled' && <VaultRestart userId={userId} />}
+      {status.isSuccess && <VaultRestartNotice userId={userId} />}
+      {status.isSuccess && <VaultRestart userId={userId} />}
       {devices.length > 0 && <VaultDevices userId={userId} devices={devices} mine={mine} />}
-      {mine?.state === 'enrolled' && (
-        <VaultEntries userId={userId} deviceIds={devices.map((d) => d.id)} />
-      )}
-      {mine?.state === 'enrolled' && (
-        <VaultItems userId={userId} thisDeviceId={mine.id} devices={devices} />
-      )}
     </div>
   )
 }
@@ -84,7 +93,6 @@ function ThisComputer({
     onError: (err) => toast.apiError(t('Could not add this computer to your vault'), err),
   })
 
-  if (mine?.state === 'enrolled') return null
   if (mine) return <VaultPasswordJoin userId={userId} fingerprint={mine.fingerprint} />
 
   return (

@@ -19,7 +19,6 @@
     <string name="vault_remove">हटाओ</string>
     <string name="vault_remove_title">अपनी तिजोरी से %1$s निकालें?</string>
     <string name="vault_remove_body">इसे नए आइटम नहीं मिलेंगे।</string>
-    <string name="vault_items">आइटम</string>
     <string name="vault_empty">आपकी तिजोरी खाली है.</string>
     <string name="vault_shared_with">%1$s के साथ साझा किया गया</string>
     <string name="vault_add">आइटम जोड़ें</string>
