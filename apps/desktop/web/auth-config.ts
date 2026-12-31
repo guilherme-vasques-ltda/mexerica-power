@@ -1,6 +1,6 @@
 // Stands in for electron/auth/config.ts: who is signed in is asked of the page's own server,
 // which holds the token.
-import { useAccount } from './api-endpoint.ts'
+import { setAccountSession } from './api-endpoint.ts'
 import { API_ORIGIN, NO_TOKEN } from './api-origin.ts'
 
 import type { AccountSummary } from '../electron/auth/accounts.ts'
@@ -28,8 +28,8 @@ export function writeConfig(config: Config): Promise<void> {
   const previous = user
 
   user = config.token ? (config.userInfo ?? null) : null
-  if (previous?.id !== user?.id) window.dispatchEvent(new Event('mexerica:account-changed'))
-  useAccount(API_ORIGIN, user ? NO_TOKEN : null, user?.id ?? null)
+  if (previous?.id !== user?.id) dispatchEvent(new Event('mexerica:account-changed'))
+  setAccountSession(API_ORIGIN, user ? NO_TOKEN : null, user?.id ?? null)
 
   return Promise.resolve()
 }

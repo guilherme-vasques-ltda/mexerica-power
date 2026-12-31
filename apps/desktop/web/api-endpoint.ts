@@ -12,5 +12,5 @@ export const isNuphosCloud = () => true
 export const deviceRegistrationAllowed = () => false
 export const setApiUrl = () => API_ORIGIN
 export const saveBackend = () => undefined
-export const useAccount = (api: string, token: string | null, userId: string | null) =>
+export const setAccountSession = (api: string, token: string | null, userId: string | null) =>
   authSession.use(api, token, userId)
