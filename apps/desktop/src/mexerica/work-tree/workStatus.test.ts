@@ -190,6 +190,16 @@ test('a turn record older than the report changes nothing', () => {
   assert.equal(workStatusOf({ ...done, ...lastTurn('interrupted', earlier) }, ended), 'done')
 })
 
+test('a job with no report still says it failed once the runtime state is gone', () => {
+  const failed = lastTurn('failed', '2026-12-31T00:05:00Z')
+
+  assert.equal(workStatusOf(failed, undefined), 'failed')
+  assert.equal(workStatusOf(failed, idle), 'failed')
+  assert.equal(workStatusOf(failed, { state: 'disconnected' }), 'failed')
+  assert.equal(workStatusOf(failed, ended), 'done')
+  assert.equal(workStatusOf(lastTurn('normal', '2026-12-31T00:05:00Z'), idle), 'unconfirmed')
+})
+
 test('without the field from the server the rule stays as it was', () => {
   assert.equal(workStatusOf(done, undefined), 'done')
   assert.equal(workStatusOf(done, { ...idle, state: 'interrupted' }), 'unconfirmed')
