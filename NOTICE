@@ -800,6 +800,8 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/linear/scripts/issue-create.sh
 - apps/backend/src/lib/agent/builtin-skills/skills/nuphos-api/references/gui-routes.md
+- apps/backend/src/lib/agent/resource-delivery.test.ts
+- apps/backend/src/lib/agent/resource-webhook.ts
 - apps/backend/src/lib/byos/plaud.test.ts
 - apps/backend/src/lib/byos/plaud.ts
 - apps/backend/src/lib/byos/posthog-oauth.ts
@@ -813,6 +815,7 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-native.test.ts
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.ts
+- docs/session-resources.md
 
 Inherited files modified to show a Bot the Composio catalog connections enabled
 for it, in its opening text and in one skill:
