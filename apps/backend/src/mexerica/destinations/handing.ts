@@ -1,21 +1,36 @@
-// What a call does with an address, by the name of its tool: send, share, pay or go on with a reply.
+// What a call does with an address, by the name of its tool and its fields: send, share, pay, keep
+// forwarding, or go on with a reply.
+import { walk } from './addresses'
+
 const READS = /^(?:get|list|search|find|fetch|read|query|lookup|check|validate|delete|remove)$/u
-const SENDS = new Set(
-  'event permission permissions member members attendee attendees guest guests draft message email mail filter rule collaborator collaborators access envelope invoice meeting wire payment payout'.split(
-    ' ',
-  ),
+const listed = (text: string) => new Set(text.split(' '))
+const SENDS = listed(
+  'event permission permissions member members attendee attendees guest guests draft message email mail filter rule collaborator collaborators access envelope meeting',
 )
 /** Verbs that hand something over, wherever they are in the name. */
-const HANDS = new Set(
-  'send sends share shares sharing invite invites forward forwards forwarding reply compose pay transfer post grant'.split(
-    ' ',
-  ),
+const HANDS = listed(
+  'send sends share shares sharing invite invites forward forwards forwarding reply compose pay transfer post grant',
 )
-const PAYS_OR_SHARES = new Set(
-  'share shares sharing permission permissions access grant member members collaborator collaborators user pay payment payout transfer wire invoice forward forwards forwarding filter filters rule rules'.split(
-    ' ',
-  ),
+const SHARES = listed(
+  'share shares sharing permission permissions member members access grant collaborator collaborators user',
 )
+/** Money that leaves whoever calls. */
+const PAYS = listed(
+  'pay payout payouts transfer transfers wire remit remittance disburse disbursement withdraw withdrawal',
+)
+/** Money that leaves or comes in: only the fields say which. */
+const PAYS_OR_CHARGES = listed('payment payments charge charges pix')
+/** Always a request to be paid. */
+const BILLS = listed('invoice invoices boleto cobranca')
+
+const PAYER =
+  /^(?:payer|payor|pagador|debtor|devedor|customer|client|cliente|buyer|comprador|bill|receiptemail)/u
+/** Who a bill is addressed to. */
+const BILLED = /^(?:to$|sendto|(?:primary)?recipient)/u
+const PAYEE =
+  /^(?:payee|payto|beneficiary|favorecido|creditor|credor|receiver|recebedor|destin|iban|account|chave|pixkey)/u
+/** What a filter looks for, not where it forwards. */
+const LOOKED_FOR = /^(?:criteria|conditions?|exceptions?)/u
 
 const words = (tool: string) =>
   tool
@@ -23,50 +38,101 @@ const words = (tool: string) =>
     .toLowerCase()
     .split(/[^a-z\d]+/u)
     .filter(Boolean)
+const any = (parts: string[], names: Set<string>) => parts.some((word) => names.has(word))
+const under = (path: string[], names: RegExp) =>
+  path.some((key) => names.test(key.toLowerCase().replace(/[^a-z\d]/gu, '')))
+
+function hasField(args: unknown, names: RegExp): boolean {
+  let found = false
+
+  walk(args, (_text, _key, _near, path) => {
+    found ||= under(path, names)
+  })
+
+  return found
+}
+
+/** An invoice, or a link or a request for someone else to pay. */
+const bills = (parts: string[]) =>
+  !any(parts, PAYS) &&
+  (any(parts, PAYS_OR_CHARGES)
+    ? parts.some((word) => /^(?:link|request)s?$/u.test(word))
+    : any(parts, BILLS))
+
+/** A filter or a rule, which goes on by itself with every message to come. */
+const keepsGoing = (parts: string[]) =>
+  parts.some((word) => /^(?:filter|rule)s?$/u.test(word)) ||
+  parts.includes('forwarding') ||
+  (parts.includes('auto') && parts.includes('forward'))
 
 /** Whether a tool puts something in someone else's hands, by its name. */
 export function sendsOut(tool: string): boolean {
   const parts = words(tool)
+  const read = parts.slice(0, 3).findIndex((word) => READS.test(word))
 
-  const reads = parts.slice(0, 3).some((w) => READS.test(w))
-
-  if (reads)
-    return (
-      parts.slice(parts.findIndex((w) => READS.test(w))).includes('and') &&
-      parts.some((w) => HANDS.has(w))
-    )
+  if (read !== -1)
+    return parts.slice(read).some((w) => w === 'and' || w === 'then') && any(parts, HANDS)
 
   // `create_user` and a profile change are records; `add_user` lets someone in.
   return (
-    parts.some((word) => SENDS.has(word) || HANDS.has(word)) ||
+    [SENDS, HANDS, PAYS, PAYS_OR_CHARGES, BILLS].some((names) => any(parts, names)) ||
+    keepsGoing(parts) ||
     (parts.includes('add') && parts.includes('user'))
   )
 }
 
-/** Whether it pays, shares or keeps forwarding: a sender's name or a thread never frees these. */
-export const paysOrShares = (tool: string) => words(tool).some((word) => PAYS_OR_SHARES.has(word))
+/** Which fields of a call say where it goes: never who pays a charge, nor what a filter looks for. */
+export function goesOut(tool: string): (path: string[]) => boolean {
+  const parts = words(tool)
 
-export type Handing = 'send' | 'share' | 'pay'
+  if (keepsGoing(parts)) return (path) => !under(path, LOOKED_FOR)
+  if (any(parts, HANDS) || any(parts, PAYS)) return () => true
+  const bill = bills(parts)
+
+  if (!bill && !any(parts, PAYS_OR_CHARGES)) return () => true
+  const toBePaid = bill || parts.some((word) => /^charges?$/u.test(word))
+
+  return (path) =>
+    !under(path, PAYER) &&
+    !(bill && under(path, BILLED)) &&
+    !(toBePaid && /^email(?:_?address)?$/iu.test(path.at(-1) ?? ''))
+}
+
+export type Handing = 'send' | 'share' | 'pay' | 'forward'
 
 /** What the card says a call does. */
-export function handingOf(tool: string): Handing {
+export function handingOf(tool: string, args?: unknown): Handing {
   const parts = words(tool)
 
   if (parts.includes('ownership')) return 'share'
-  if (parts.some((word) => /^(?:pay|payment|payout|transfer|wire)$/u.test(word))) return 'pay'
-
-  return parts.some((word) =>
-    /^(?:shar(?:e|es|ing)|permissions?|members?|access|grant|collaborators?|user)$/u.test(word),
+  if (
+    keepsGoing(parts) &&
+    (parts.some((word) => /^(?:gmail|outlook|e?mails?|messages?|forward(?:ing)?)$/u.test(word)) ||
+      hasField(args, /forward|redirect|copyto|^b?cc/u))
   )
-    ? 'share'
-    : 'send'
+    return 'forward'
+  if (any(parts, PAYS) || (bills(parts) ? hasField(args, PAYEE) : any(parts, PAYS_OR_CHARGES)))
+    return 'pay'
+
+  return any(parts, SHARES) ? 'share' : 'send'
+}
+
+/** Whether it pays, shares or forwards: a sender's name or a thread never frees these. */
+export function paysOrShares(tool: string, args?: unknown): boolean {
+  const parts = words(tool)
+
+  return (
+    handingOf(tool, args) !== 'send' ||
+    keepsGoing(parts) ||
+    parts.some((word) => /^forwards?$/u.test(word))
+  )
 }
 
 /** A reply, or a change to an event its guests are already in. */
 export function continues(tool: string, args: Record<string, unknown>): boolean {
   const parts = words(tool)
 
-  if (paysOrShares(tool)) return false
+  if (paysOrShares(tool, args)) return false
 
   return (
     parts.includes('reply') ||
