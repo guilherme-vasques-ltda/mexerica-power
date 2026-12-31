@@ -152,6 +152,7 @@ export function CalendarTimeGrid({
                 top={grid.tops.get(row.key) ?? 0}
                 bot={botName(row)}
                 single={single}
+                compact={partial && !single}
                 openOccurrence={openOccurrence}
               />
             ))}

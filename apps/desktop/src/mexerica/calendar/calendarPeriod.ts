@@ -25,10 +25,10 @@ export const GUTTER_WIDTH = 56
 /** From this width, hour labels aside, the week always shows its seven days. */
 const FULL_WEEK_WIDTH = 720 - GUTTER_WIDTH
 /**
- * A column this wide still shows the time and the start of a title, and more of it than the seven
- * columns at 720px do. Any wider than 110px and six days would never fit below 720px.
+ * The narrowest column of a partial week that shows about six letters of a title beside its time.
+ * Six of them no longer fit below 720px.
  */
-const DAY_WIDTH = 104
+const DAY_WIDTH = 112
 
 /** The days of the week to lay out in `width`: a run of three or more around `day`, or `day` alone. */
 export function visibleDays(width: number, week: Date[], day: Date): Date[] {

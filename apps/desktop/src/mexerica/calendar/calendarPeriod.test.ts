@@ -106,25 +106,26 @@ test('upcoming starts at local midnight and crosses calendar boundaries without 
   }
 })
 
-test('the week shows as many days as fit, three to seven, around the chosen day', () => {
+test('the week shows as many days as fit, three to five or all seven, around the chosen day', () => {
   const week = calendarDays('week', new Date(2026, 11, 30))
   const shown = (width: number, day: number) =>
     visibleDays(width, week, week[day]).map((date) => week.findIndex((d) => +d === +date))
 
   assert.deepEqual(shown(664, 3), [0, 1, 2, 3, 4, 5, 6])
-  assert.deepEqual(shown(663, 3), [1, 2, 3, 4, 5, 6])
-  assert.deepEqual(shown(624, 3), [1, 2, 3, 4, 5, 6])
-  assert.deepEqual(shown(623, 3), [1, 2, 3, 4, 5])
-  assert.deepEqual(shown(416, 3), [2, 3, 4, 5])
-  assert.deepEqual(shown(312, 3), [2, 3, 4])
-  assert.deepEqual(shown(311, 3), [3])
+  assert.deepEqual(shown(663, 3), [1, 2, 3, 4, 5])
+  assert.deepEqual(shown(560, 3), [1, 2, 3, 4, 5])
+  assert.deepEqual(shown(559, 3), [2, 3, 4, 5])
+  assert.deepEqual(shown(448, 3), [2, 3, 4, 5])
+  assert.deepEqual(shown(447, 3), [2, 3, 4])
+  assert.deepEqual(shown(336, 3), [2, 3, 4])
+  assert.deepEqual(shown(335, 3), [3])
   assert.deepEqual(shown(0, 5), [5])
 })
 
 test('a partial week stays inside its ends and keeps the chosen day', () => {
   const week = calendarDays('week', new Date(2026, 11, 30))
 
-  for (let width = 312; width < 664; width += 26) {
+  for (let width = 336; width < 664; width += 28) {
     for (const day of week) {
       const days = visibleDays(width, week, day)
 
@@ -136,6 +137,6 @@ test('a partial week stays inside its ends and keeps the chosen day', () => {
   }
   const otherTime = new Date(2026, 11, 30, 15, 45)
 
-  assert.deepEqual(visibleDays(312, week, otherTime), week.slice(2, 5))
+  assert.deepEqual(visibleDays(336, week, otherTime), week.slice(2, 5))
   assert.deepEqual(visibleDays(100, week.slice(0, 1), otherTime), week.slice(0, 1))
 })

@@ -82,7 +82,7 @@ async function render(width: number, day = week[3], days = week) {
         day={day}
         now={now}
         events={events}
-        icon={() => null}
+        icon={() => <i data-icon />}
         botName={() => 'Shop assistant'}
         selectDay={() => {}}
         openDay={(date) => {
@@ -109,10 +109,10 @@ const headers = () => all('button[aria-label$="Open day view"]')
 
 test('a partial week keeps the seven-day selector and heads only the visible columns', async () => {
   for (const [width, count] of [
-    [368, 3],
-    [472, 4],
-    [576, 5],
-    [680, 6],
+    [392, 3],
+    [504, 4],
+    [616, 5],
+    [719, 5],
   ]) {
     await render(width)
     assert.equal(columns(), count, `${String(width)}px`)
@@ -129,7 +129,7 @@ test('seven days from 720px up and one day when fewer than three fit', async () 
   assert.equal(columns(), 7)
   assert.equal(selector().length, 0)
   assert.equal(headers().length, 0)
-  await render(367)
+  await render(391)
   assert.equal(columns(), 1)
   assert.equal(slotColumns(), 1)
   assert.equal(selector().length, 7)
@@ -139,9 +139,9 @@ test('seven days from 720px up and one day when fewer than three fit', async () 
 test('the window follows the chosen day to the ends of the week', async () => {
   const labels = () => all('[role="list"]').map((list) => list.getAttribute('aria-label')!)
 
-  await render(368, week[0])
+  await render(392, week[0])
   assert.match(labels()[0], /27/)
-  await render(368, week[6])
+  await render(392, week[6])
   assert.match(labels()[2], /2\b/)
 })
 
@@ -152,10 +152,30 @@ test('resizing keeps the scroll position and the hours in place', async () => {
   const wide = hours()
 
   scroller.scrollTop = 123
-  for (const width of [368, 300, 680, 900]) {
+  for (const width of [392, 300, 616, 900]) {
     await render(width)
     assert.equal(scroller.scrollTop, 123, `${String(width)}px`)
     assert.deepEqual(hours(), wide)
   }
   assert.match(scroller.className, /scrollbar-gutter:stable/)
+})
+
+test('a partial week drops the source square so titles get its room', async () => {
+  const blocks = () => all('[role="listitem"] > button')
+
+  for (const [width, icons] of [
+    [391, 1],
+    [392, 0],
+    [719, 0],
+    [720, 7],
+  ]) {
+    await render(width)
+    assert.equal(all('[data-icon]').length, icons, `${String(width)}px`)
+    for (const block of blocks()) {
+      assert.ok(block.getAttribute('aria-label')!.includes('Stock'))
+      assert.equal(block.getAttribute('title'), block.getAttribute('aria-label'))
+      assert.ok(block.querySelector('span.absolute'), 'the source colour bar stays')
+      assert.ok(block.querySelector('time'))
+    }
+  }
 })
