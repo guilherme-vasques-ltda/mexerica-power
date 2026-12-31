@@ -501,6 +501,27 @@ for (const action of ['Join both edits', 'Save my version', 'Discard draft'])
     assert.equal(focused(), body())
   })
 
+test('a conflict ended by an update leaves the focus where the person put it', async () => {
+  await open()
+  await type('mine')
+  await render(theirs({ content: 'other' }))
+  const title = container.querySelector<HTMLInputElement>('[aria-label="Document title"]')!
+
+  title.focus()
+  await render(theirs({ content: 'mine' }, 3))
+  assert.equal(shows('Check latest version'), false)
+  assert.ok(focused() === title)
+})
+
+test('after joining in Visual the focus is on the document', async () => {
+  saves()
+  await mergeable()
+  await click('Visual')
+  button('Join both edits').focus()
+  await click('Join both edits')
+  assert.ok(focused() === container.querySelector('[data-block]')!.parentElement!.parentElement)
+})
+
 test('after joining from the preview the focus is on the preview', async () => {
   saves()
   await mergeable()

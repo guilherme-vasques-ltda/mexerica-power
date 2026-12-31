@@ -25,7 +25,14 @@ function startsTable(lines: string[], at: number) {
   )
 }
 
-const column = (space: string) => space.replaceAll('\t', '    ').length
+// A tab goes to the next multiple of 4.
+function column(text: string) {
+  let width = 0
+
+  for (const char of text) width += char === '\t' ? 4 - (width % 4) : 1
+
+  return width
+}
 
 /** The line after the fence. Inside a list item, a line indented less than its text ends it too. */
 function fenceEnd(lines: string[], at: number, mark: string, indent = 0) {

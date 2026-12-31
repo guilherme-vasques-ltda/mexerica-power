@@ -106,6 +106,12 @@ export const sealers = {
     keyId: () => config.byos.linode.encryptionKeyId,
     recovery: 'Re-bind the Linode account.',
   }),
+  machineAddress: createSealer({
+    subject: 'machine address',
+    keyEnvs: [LINODE, CLOUDFLARE],
+    keyId: () => config.byos.linode.encryptionKeyId,
+    recovery: 'Re-enroll the machine to capture its address again.',
+  }),
   notion: createSealer({
     subject: 'Notion credentials',
     keyEnvs: byok('NOTION_BYOK_ENCRYPTION_KEY'),

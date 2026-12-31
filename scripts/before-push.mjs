@@ -6,6 +6,7 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { install, notInstalled } from './before-push/install.mjs'
 import {
   commitToCheck,
   HEAVY_FREE_BYTES,
@@ -114,6 +115,12 @@ async function main() {
   }
   process.once('exit', giveBack)
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1))
+  const missing = notInstalled(steps, ROOT)
+
+  if (missing.length > 0) {
+    say(`installing packages in ${missing.join(', ')}, without their scripts.`)
+    install(missing, ROOT)
+  }
   const { failed, unchecked } = await runSteps(steps, base)
 
   if (unchecked.length > 0) say(`not checked here, CI will: ${unchecked.join(', ')}.`)

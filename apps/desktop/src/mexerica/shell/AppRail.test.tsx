@@ -27,9 +27,37 @@ mock.module('../../components/useReadyUpdate', () => ({
 }))
 
 const { AppRail } = await import('./AppRail')
+const { ThemeContext } = await import('../../hooks/useTheme')
 const { createRoot } = await import('react-dom/client')
 
 const user = { id: 'u1', name: 'Example Person', email: 'person@example.com' } as const
+
+const themes: string[] = []
+const theme = {
+  preference: 'system',
+  resolved: 'light',
+  setPreference: (next: string) => themes.push(next),
+} as const
+
+/** The rows of the open menus, by role. */
+const rows = (role = 'menuitem') =>
+  [...dom.document.querySelectorAll(`[role="${role}"]`)] as unknown as HTMLElement[]
+const row = (name: string, role?: string) =>
+  rows(role).find((item) => item.textContent?.trim().startsWith(name))
+
+/** Opens the profile menu and, with `submenu`, the list behind that row. */
+async function openProfile(view: Awaited<ReturnType<typeof render>>, submenu?: string) {
+  Object.defineProperty(dom, 'api', {
+    configurable: true,
+    value: { authListAccounts: () => Promise.resolve([]) },
+  })
+  await act(() => view.button('Example Person')?.click())
+  if (!submenu) return
+  await act(async () => {
+    row(submenu)?.click()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
+}
 
 async function render(props: AppRailProps) {
   const container = dom.document.createElement('div')
@@ -37,7 +65,11 @@ async function render(props: AppRailProps) {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() => root.render(createElement(AppRail, props)))
+  await act(() =>
+    root.render(
+      createElement(ThemeContext.Provider, { value: theme }, createElement(AppRail, props)),
+    ),
+  )
 
   return {
     container,
@@ -189,63 +221,91 @@ test('People and Notes appear only when each is offered, and open their own page
   }
 })
 
-test('the profile menu opens Stats, between the accounts and Settings', async () => {
-  const opened: string[] = []
+test('Usage in the profile menu holds the plan, Stats and Agent resource use', async () => {
+  const calls: string[] = []
   const view = await render({
-    ...team([]),
+    ...team(calls),
     stats: {
       teamId: 't',
       active: 'team.agent',
       agentSessionId: null,
-      onSelect: (key) => opened.push(key),
+      onSelect: (key) => calls.push(key),
     },
+    resourceMonitor: { active: false, onOpen: () => calls.push('resources') },
   })
-  const api = { authListAccounts: () => Promise.resolve([]) }
 
-  Object.defineProperty(dom, 'api', { configurable: true, value: api })
   try {
-    await act(() => view.button('Example Person')?.click())
-    const items = [...dom.document.querySelectorAll('[role="menuitem"]')]
-    const names = items.map((item) => item.textContent?.trim())
-    const stats = items.find((item) => item.textContent?.trim() === 'Stats') as
-      HTMLElement | undefined
+    assert.equal(view.button('Agent resource use'), undefined)
+    await openProfile(view, 'Usage')
+    const names = rows().map((item) => item.textContent?.trim())
+    const at = names.indexOf('Plan and usage')
 
-    assert.ok(stats, 'a Stats item')
-    const at = (name: string) => names.findIndex((text) => text?.startsWith(name))
-
-    assert.ok(at('Add account') >= 0 && at('Add account') < at('Stats'), names.join(' | '))
-    assert.ok(at('Stats') < at('Settings'), names.join(' | '))
-    await act(() => stats.click())
-    assert.deepEqual(opened, ['team.home'])
+    assert.deepEqual(names.slice(at, at + 3), ['Plan and usage', 'Stats', 'Agent resource use'])
+    await act(() => row('Stats')?.click())
+    assert.deepEqual(calls, ['team.home'])
   } finally {
     await view.unmount()
   }
 })
 
-test('Bot resource use is in the profile menu above Stats, not on the rail', async () => {
-  const calls: string[] = []
-  const view = await render({
-    ...team(calls),
-    resourceMonitor: { active: false, onOpen: () => calls.push('resources') },
-  })
+test('the profile menu changes the theme and keeps help one step away', async () => {
+  const view = await render(team([]))
 
-  Object.defineProperty(dom, 'api', {
-    configurable: true,
-    value: { authListAccounts: () => Promise.resolve([]) },
-  })
   try {
-    assert.equal(view.button('Agent resource use'), undefined)
-    await act(() => view.button('Example Person')?.click())
-    const items = [...dom.document.querySelectorAll('[role="menuitem"]')]
-    const names = items.map((item) => item.textContent?.trim())
-    const at = names.indexOf('Agent resource use')
-
-    assert.ok(at >= 0, names.join(' | '))
-    assert.equal(names[at + 1], 'Stats')
-    await act(() => (items[at] as unknown as HTMLElement).click())
-    assert.deepEqual(calls, ['resources'])
+    await openProfile(view)
+    assert.deepEqual(
+      rows('menuitemradio').map((item) => [item.textContent, item.getAttribute('aria-checked')]),
+      [
+        ['Light', 'false'],
+        ['Dark', 'false'],
+        ['System', 'true'],
+      ],
+    )
+    await act(() => row('Dark', 'menuitemradio')?.click())
+    assert.deepEqual(themes, ['dark'])
+    await act(async () => {
+      row('Help')?.click()
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    for (const name of ['Help and support', "What's new", 'Check for updates'])
+      assert.ok(row(name), name)
+    assert.ok(row('Add account'), 'with one account, adding another is right there')
   } finally {
     await view.unmount()
+  }
+})
+
+test('the profile menu switches teams, and says nothing of teams to someone in one', async () => {
+  const picked: string[] = []
+  const option = (label: string, selected = false) => ({
+    key: label,
+    label,
+    selected,
+    onPick: () => picked.push(label),
+  })
+  const one = await render({
+    ...team([]),
+    teams: { label: 'First', options: [option('First', true)] },
+  })
+
+  try {
+    await openProfile(one)
+    assert.equal(row('First'), undefined)
+  } finally {
+    await one.unmount()
+  }
+  const two = await render({
+    ...team([]),
+    teams: { label: 'First', options: [option('First', true), option('Second')] },
+  })
+
+  try {
+    await openProfile(two)
+    assert.equal(row('First')?.textContent, 'FirstYou are here')
+    await act(() => row('Second')?.click())
+    assert.deepEqual(picked, ['Second'])
+  } finally {
+    await two.unmount()
   }
 })
 
