@@ -22,6 +22,14 @@ When a change affects iOS screens or the UI tests themselves, run it on the pull
 gh workflow run ios-ui.yml --ref <branch>
 ```
 
+## iOS 18
+
+The app supports iOS 18, and the release's Xcode has no Simulator for it. `.github/workflows/mexerica-ios18.yml` builds the app in Release on one Mac and opens it on iOS 18 on another, with the 1 MB main-thread stack of a real iPhone. It runs when the app changes on `main`; dispatch it on the release branch before sending a version:
+
+```bash
+gh workflow run mexerica-ios18.yml --ref <branch>
+```
+
 ## Before and after evidence for a UI test
 
 To show that a new UI test fails without a fix and passes with it, check out both
