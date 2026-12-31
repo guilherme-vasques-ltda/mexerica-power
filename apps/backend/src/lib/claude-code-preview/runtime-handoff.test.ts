@@ -847,7 +847,10 @@ test('shutdown lets go of a starting turn only once its Agent has the message', 
 
   await Bun.sleep(80)
   order.push('message received')
-  sessionsByConversation.get('team:starting')!.activeTurn = { cancelled: false }
+  sessionsByConversation.get('team:starting')!.activeTurn = {
+    cancelled: false,
+    acceptedAt: Date.now() - 950,
+  }
   expect(run.done).toBe(false)
   await leaving
 

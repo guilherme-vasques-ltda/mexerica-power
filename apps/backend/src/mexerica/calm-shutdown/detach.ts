@@ -27,13 +27,19 @@ export async function detachSessions(sessions: TeamSession[]): Promise<void> {
   )
 }
 
+/** A computer from before this fix drops an accepted turn whose server leaves before it starts. */
+const SETTLE_MS = 1_000
+
 type StartingRun = { currentPhase?: string; sessionId: string }
 
 /** A turn still on its way to its Agent; one let go of now would ask its approval of nobody. */
 const starting = ({ currentPhase, sessionId }: StartingRun) =>
   currentPhase !== undefined &&
   ![...sessionsByConversation.values()].some(
-    (session) => session.conversationId === sessionId && session.activeTurn,
+    ({ activeTurn, conversationId }) =>
+      conversationId === sessionId &&
+      activeTurn &&
+      Date.now() - (activeTurn.acceptedAt ?? 0) >= SETTLE_MS,
   )
 
 export async function detachRunningTurns(
