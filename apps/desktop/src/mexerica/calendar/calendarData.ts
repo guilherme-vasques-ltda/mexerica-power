@@ -72,7 +72,8 @@ export function eventName(row: CalendarEvent): string {
   if (isAutomationEvent(row)) return row.trigger.name
   if (isLoopEvent(row)) return row.loop.reason
   if (isReminderEvent(row)) return row.reminder.text
-  if (isGoogleEvent(row)) return row.google.title
+  if (isGoogleEvent(row))
+    return row.google.title || (row.google.busyOnly ? t('Busy|calendar') : t('Untitled'))
   if (isOttoEvent(row)) return ottoTitle(row.otto)
 
   return row.task.title

@@ -1,10 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { appLink } from '@/mexerica/app-link'
-import { isChromeExtensionRedirectUri } from '@/mexerica/chrome-extension/protocol'
-
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById } from '@/lib/identity'
+import { getNuphosUserForSignIn } from '@/lib/identity'
+import { isAllowedRedirectUri } from '@/lib/native-auth-redirect'
 import { generateOpaqueToken, hashToken, safeEqualStr, verifyPkceS256 } from '@/lib/oauth/tokens'
 
 import type { NuphosUser } from '@/lib/identity'
@@ -53,6 +51,8 @@ export type NativeAuthSession = {
   userId?: string
   /** hashToken(deliveryCode) — the code itself is never stored. */
   deliveryCodeHash?: string
+  /** When the sign-in behind `userId` was checked. */
+  signedInAt?: Date
   purpose?: 'social-link'
   createdAt: Date
   expiresAt: Date
@@ -78,40 +78,7 @@ export type NativeDeliveryTarget = {
   clientState?: string
 }
 
-/**
- * RFC 8252 §7.3: a native app receives the redirect on a loopback interface
- * with a port chosen at runtime, so the port cannot be pinned. Everything else
- * is pinned as tightly as possible — including rejecting a pre-seeded query or
- * fragment, since we append our own parameters to this URL later and a caller
- * that could pre-set them could shadow ours.
- */
-export function isLoopbackRedirectUri(raw: string): boolean {
-  let url: URL
-
-  try {
-    url = new URL(raw)
-  } catch {
-    return false
-  }
-
-  if (url.protocol !== 'http:') return false
-  // RFC 8252 prefers the IP literals; `localhost` is accepted because it is
-  // what the shipped desktop app already binds and resolves to the same place.
-  if (url.hostname !== '127.0.0.1' && url.hostname !== '[::1]' && url.hostname !== 'localhost')
-    return false
-  if (url.pathname !== '/callback') return false
-  if (url.search !== '' || url.hash !== '') return false
-
-  const port = Number(url.port)
-
-  return Number.isInteger(port) && port >= 1024 && port <= 65535
-}
-
 const CLIENT_STATE_RE = /^[A-Za-z0-9_-]{1,128}$/
-const isAllowedRedirectUri = (uri: string): boolean =>
-  isLoopbackRedirectUri(uri) ||
-  isChromeExtensionRedirectUri(uri) ||
-  uri === appLink('google-callback')
 
 /** Unauthenticated by necessity — see the module comment for why that is safe. */
 export async function registerNativeSession(input: {
@@ -223,6 +190,7 @@ export async function findNativeDeliveryTarget(
 export async function completeNativeSession(
   handle: string,
   userId: string,
+  signedInAt = new Date(),
   purpose?: NativeAuthSession['purpose'],
 ): Promise<{ deliveryCode: string } | null> {
   const deliveryCode = generateOpaqueToken()
@@ -232,6 +200,7 @@ export async function completeNativeSession(
       $set: {
         status: 'ready',
         userId,
+        signedInAt,
         deliveryCodeHash: hashToken(deliveryCode),
         ...(purpose ? { purpose } : {}),
       },
@@ -257,7 +226,7 @@ export async function redeemNativeSession(
   codeVerifier: unknown,
   deliveryCode: unknown,
   purpose?: NativeAuthSession['purpose'],
-): Promise<NuphosUser> {
+): Promise<{ user: NuphosUser; signedInAt: Date }> {
   const invalid = new AppError(400, 'invalid_handle', 'This sign-in request is no longer valid')
 
   if (typeof handle !== 'string' || handle === '') throw invalid
@@ -290,9 +259,11 @@ export async function redeemNativeSession(
 
   if (!consumed) throw invalid
 
-  const user = await getNuphosUserById(consumed.userId!)
+  // A handoff stored without the time is dated by its registration.
+  const signedInAt = consumed.signedInAt ?? consumed.createdAt
+  const user = await getNuphosUserForSignIn(consumed.userId!, signedInAt)
 
   if (!user) throw invalid
 
-  return user
+  return { user, signedInAt }
 }
