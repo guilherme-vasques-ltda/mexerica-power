@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { MAX_PAGE_MARKS, pageImagesFit } from '../../../shared/mexerica/review-images'
+import { isConversationUnavailable } from '../../api/errors'
 import { openInApp } from '../../app/workspace/openInApp'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -149,7 +150,9 @@ export function usePageComments(
   )
 
   const { reset, discardDrawing } = comments
-  const lost = !!ref && (query.isError || options === null)
+  // A read that only failed to arrive is not a refusal: the send reads again anyway.
+  const lost =
+    !!ref && (options === null || (query.isError && isConversationUnavailable(query.error)))
 
   useEffect(() => {
     if (lost) discardDrawing()
@@ -215,6 +218,7 @@ export function usePageComments(
               notes={notes}
               change={setNotes}
               disabled={comments.active || sending}
+              keep={sending || comments.saving}
               pick={comments.toggle}
               ready={() => void ready()}
             />

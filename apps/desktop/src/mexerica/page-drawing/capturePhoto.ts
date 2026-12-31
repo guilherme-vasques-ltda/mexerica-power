@@ -12,8 +12,9 @@ export type Photo = {
   area: DrawingArea
 }
 
-// Leaves room for the strokes under the 5 MB a private review accepts.
-const PHOTO_BYTES = 4 * 1024 * 1024
+// Five drawings share the 5 MB of a private review, and the drawn image comes out about a
+// third larger than the capture.
+const PHOTO_BYTES = 700 * 1024
 const SCROLL_WAIT = 1000
 
 /** A page that hangs or lies only costs the scroll position. */
@@ -33,8 +34,10 @@ export async function capturePhoto(view: WebviewTag): Promise<Photo> {
   const zoom = view.getZoomFactor()
   let picture = await view.capturePage()
 
-  if (picture.isEmpty() || view.getZoomFactor() !== zoom) throw new Error('Empty capture')
-  const { width, height } = picture.getSize()
+  // The size on screen: on a dense display the capture has more pixels than that.
+  const { clientWidth: width, clientHeight: height } = view
+
+  if (picture.isEmpty() || !width || view.getZoomFactor() !== zoom) throw new Error('Empty capture')
   let png = picture.toPNG()
 
   while (png.byteLength > PHOTO_BYTES) {

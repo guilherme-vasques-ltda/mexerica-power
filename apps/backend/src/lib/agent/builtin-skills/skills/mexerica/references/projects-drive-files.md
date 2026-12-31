@@ -237,7 +237,7 @@ Choose **Draw on the page**, next to **Comment on the page** in the built-in bro
 
 - In a private preview, the drawing is one more numbered mark of an open **Review · Comments**, with the same five-mark and 5 MB limits, editing and removal. Without a review it goes alone, with **Add to chat**, and the chosen version file goes with it.
 - In the regular browser, **Comment** adds the note and the drawing to the message draft. Nothing is sent, and what was already in the draft stays.
-- **Cancel** or Esc discards the drawing without asking, as in the image editor. Changing page, tab, conversation, version, team or account, or losing access, discards it too. Zoom and window size only scale the photo and the strokes together.
+- **Cancel** or Esc discards the drawing without asking, as in the image editor. Loading another page or address, changing tab, conversation, version, team or account, or losing access, discards it too; in the regular browser a frame reloading inside the page does not. If a mark is refused for passing 5 MB, remove an earlier one with the drawing still open and add it again. Zoom and window size only scale the photo and the strokes together.
 - With presentation mode on, the photo and its thumbnail start covered. Choose **Show image** to draw: the page under it was already on screen.
 - Drawing needs a pointer. From the keyboard or a screen reader, use **Comment on the page** to pick an element and type the change.
 

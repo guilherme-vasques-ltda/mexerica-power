@@ -43,8 +43,10 @@ export function useBrowserComments(
   const [saving, setSaving] = useState(false)
   const count = useRef(0)
   const penning = useRef(false)
+  const drawnAt = useRef('')
+  const sendingElement = useRef(false)
   const [drawing, setDrawing] = useState(false)
-  const [photo, setPhoto] = useState<Photo | null>(null)
+  const [photo, setPhoto] = useState<(Photo & { session: number }) | null>(null)
 
   const clear = useCallback(() => {
     session.current += 1
@@ -66,6 +68,27 @@ export function useBrowserComments(
     if (penning.current) reset()
   }, [reset])
 
+  /** A page load in a browser that keeps drawings through subframe loads. */
+  const resetPick = useCallback(() => {
+    if (!penning.current) clear()
+  }, [clear])
+
+  /** The main document moved to another address, as far as the drawing is concerned. */
+  const moved = useCallback(
+    (url: string) => {
+      if (url !== drawnAt.current) discardDrawing()
+    },
+    [discardDrawing],
+  )
+
+  /** The person left: nothing captured or still being sent may follow them. */
+  const leave = useCallback(() => {
+    if (penning.current) return reset()
+    if (!sendingElement.current) return
+    void viewRef.current?.executeJavaScript(EXIT_COMMENT_MODE_SCRIPT).catch(() => {})
+    clear()
+  }, [viewRef, reset, clear])
+
   const stop = () => {
     if (!penning.current)
       void viewRef.current?.executeJavaScript(EXIT_COMMENT_MODE_SCRIPT).catch(() => {})
@@ -79,12 +102,13 @@ export function useBrowserComments(
     const current = ++session.current
 
     penning.current = true
+    drawnAt.current = view.getURL()
     setActive(true)
     setDrawing(true)
     try {
       const captured = await capturePhoto(view)
 
-      if (current === session.current) setPhoto(captured)
+      if (current === session.current) setPhoto({ ...captured, session: current })
     } catch (error) {
       if (current !== session.current) return
       toast.apiError(t('Preview failed'), error, { fallback: t('Try again.') })
@@ -93,7 +117,8 @@ export function useBrowserComments(
   }
 
   const drawn = (image: ArrayBuffer) => {
-    if (!photo || !penning.current) return
+    // An image generated for an earlier photo never enters this one.
+    if (photo?.session !== session.current) return
     const { area } = photo
 
     screenshot.current = image
@@ -195,7 +220,11 @@ export function useBrowserComments(
     if (draft.drawing) return saveDrawing(view.getURL(), draft, note, current)
     if (screenshot.current) return
     const n = ++count.current
+
+    sendingElement.current = true
     const filePaths = await captureElement(view, draft, n)
+
+    sendingElement.current = false
 
     if (current !== session.current) return
     onComment(formatComment(n, view.getURL(), draft, note), filePaths)
@@ -235,7 +264,10 @@ export function useBrowserComments(
     cancel,
     save,
     reset,
+    resetPick,
     discardDrawing,
+    moved,
+    leave,
   }
 }
 

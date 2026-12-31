@@ -43,6 +43,8 @@ type Page = {
   scripts: string[]
 }
 let page: Page
+// The view is 800×600 on screen; a dense screen only changes the pixels of the capture.
+const shown = { width: 800, height: 600 }
 let views: HTMLElement[] = []
 
 function freshPage(url = 'https://example.com/a') {
@@ -59,6 +61,10 @@ mock.module('../browser-audio/webview', () => ({
   createBrowserWebview: () => {
     const view = document.createElement('div')
 
+    Object.defineProperties(view, {
+      clientWidth: { get: () => shown.width },
+      clientHeight: { get: () => shown.height },
+    })
     Object.assign(view, {
       getURL: () => page.url,
       getZoomFactor: () => page.zoom,
@@ -81,6 +87,17 @@ mock.module('../browser-audio/webview', () => ({
     return { view, detachAudio: () => {} }
   },
 }))
+const blobs = new Map<string, number>()
+const createObjectURL = URL.createObjectURL.bind(URL)
+
+URL.createObjectURL = (blob: Blob) => {
+  const url = createObjectURL(blob)
+
+  blobs.set(url, blob.size)
+
+  return url
+}
+
 mock.module('../../components/ui/toast', () => ({
   toast: {
     apiError: (title: string) => toasts.push(title),
@@ -116,10 +133,17 @@ mock.module('../../app/workspace/watchedDockTabs', () => ({
   registerBrowserView: () => () => {},
 }))
 let flattened = 16
+let flattening: Promise<void> | null = null
 
 mock.module('../image-annotation/flattenAnnotation', () => ({
   AnnotationSizeLimitError: class extends Error {},
-  flattenAnnotatedImage: async () => new File([new Uint8Array(flattened)], 'page.png'),
+  flattenAnnotatedImage: async () => {
+    const size = flattened
+
+    await flattening
+
+    return new File([new Uint8Array(size)], 'page.png')
+  },
 }))
 let savePictures = async (names: string[]) => names.map((name) => 'drafts/' + name)
 
@@ -151,7 +175,13 @@ const { channelSeed, consumeChannelSeed, seedChannelComposer } =
 const { queryClient } = await import('../../lib/query/client')
 const { setBroadcastMode } = await import('../broadcast-mode/broadcastStore')
 
-type Props = { team?: string; active?: boolean; conversation?: string; url?: string }
+type Props = {
+  team?: string
+  active?: boolean
+  conversation?: string
+  url?: string
+  zoom?: number
+}
 
 let done: (() => Promise<void>) | undefined
 
@@ -166,6 +196,7 @@ afterEach(async () => {
   views = []
   user = 'owner'
   flattened = 16
+  flattening = null
   savePictures = async (names) => names.map((name) => 'drafts/' + name)
 })
 
@@ -216,6 +247,7 @@ async function mount(props: Props = {}) {
             pollTick: 0,
             isActive: now.active!,
             conversationId: now.conversation,
+            browserZoom: now.zoom,
           }}
         >
           <BrowserView
@@ -350,8 +382,14 @@ test('a picture that cannot be saved keeps the drawing for another try', async (
 })
 
 const changes: [string, (render: Awaited<ReturnType<typeof mount>>) => Promise<void>][] = [
-  ['the page starts loading', () => emit('did-start-loading')],
-  ['the page navigates inside itself', () => emit('did-navigate-in-page', { isMainFrame: true })],
+  [
+    'the page loads another document',
+    () => emit('did-start-navigation', { isMainFrame: true, isInPlace: false }),
+  ],
+  [
+    'the page changes its address',
+    () => emit('did-navigate-in-page', { isMainFrame: true, url: 'https://example.com/a?t=1' }),
+  ],
   ['the person leaves the tab', (render) => render({ active: false })],
   ['the conversation changes', (render) => render({ conversation: 'c2' })],
   ['the team changes', (render) => render({ team: 'other' })],
@@ -453,30 +491,35 @@ test('a heavy capture is scaled down before the drawing starts', async () => {
   const widths: number[] = []
 
   page.capture = async () => {
-    const heavy = picture(9 * 1024 * 1024)
-    const resize = heavy.resize as (next: { width: number }) => Record<string, unknown>
+    const record = (shot: Record<string, unknown>): Record<string, unknown> => {
+      const resize = shot.resize as (next: { width: number }) => Record<string, unknown>
 
-    heavy.resize = (next: { width: number }) => {
-      widths.push(next.width)
+      shot.resize = (next: { width: number }) => {
+        widths.push(next.width)
 
-      return resize(next)
+        return record(resize(next))
+      }
+
+      return shot
     }
 
-    return heavy
+    return record(picture(9 * 1024 * 1024))
   }
   await open()
-  assert.deepEqual(widths, [600])
+  assert.deepEqual(widths, [600, 450, 337, 252])
 })
 
 test('zoom changed with the drawing open keeps the strokes on the same photo', async () => {
-  await mount()
+  const render = await mount()
+
   page.zoom = 2
   await open()
   await stroke()
   const svg = overlay()!.querySelector('svg[role="img"]')!
 
   page.zoom = 0.5
-  await tick()
+  await render({ zoom: 0.5 })
+  assert.equal(overlay()!.querySelector('svg[role="img"]'), svg)
   assert.equal(strokes(), 1)
   assert.equal(svg.getAttribute('viewBox'), '0 0 800 600')
   await click('Done')
@@ -592,6 +635,12 @@ test('drawings past 5 MB in all are refused and stay open', async () => {
   assert.deepEqual(toasts, ['Too big to keep (over 5 MB).'])
   assert.ok(overlay())
   assert.match(document.body.textContent!, /Comments · 1\/5/)
+
+  await click('Remove · Comment 1')
+  assert.ok(overlay())
+  await click('Add comment')
+  assert.equal(overlay(), null)
+  assert.equal(document.querySelector('textarea[aria-label="Comment 1"]')!.textContent, 'two')
 })
 
 test('losing access discards the drawing', async () => {
@@ -612,4 +661,149 @@ test('a version published during the drawing stops the send', async () => {
   shows = 2
   await click('Add to chat')
   assert.equal(channelSeed('chat'), null)
+})
+
+test('an image generated late never enters the drawing opened after it', async () => {
+  await mount()
+  await open()
+  await stroke()
+  const late = deferred<void>()
+
+  flattening = late.promise
+  flattened = 99
+  await click('Done')
+  await emit('did-start-navigation', { isMainFrame: true, isInPlace: false })
+  page.url = 'https://example.com/b'
+  await open()
+  await act(async () => late.resolve())
+  await tick()
+  assert.equal(overlay()!.querySelector('textarea'), null)
+  assert.ok(overlay()!.querySelector('svg[role="img"]'))
+})
+
+test('the note step shows the finished drawing, and the page stays out of reach', async () => {
+  await mount()
+  const inert = () => views.at(-1)!.closest('[inert]') !== null
+
+  assert.equal(inert(), false)
+  await open()
+  assert.equal(inert(), true)
+  const frame = overlay()!.querySelector('img')!.parentElement!
+
+  assert.ok(frame.classList.contains('max-w-full'))
+  assert.equal(frame.style.width, '800px')
+  await stroke()
+  await click('Done')
+  assert.equal(blobs.get(overlay()!.querySelector('img')!.src), 16)
+  await click('Cancel')
+  assert.equal(inert(), false)
+})
+
+test('a picture the person showed stays shown after Done', async () => {
+  await mount()
+  setBroadcastMode(true)
+  await open()
+  await click('Show image')
+  await stroke()
+  await click('Done')
+  assert.equal(overlay()!.querySelector('img')!.closest('[inert]'), null)
+})
+
+test('a dense screen keeps the size people see, and every pixel of the photo', async () => {
+  await mount()
+  page.capture = async () => picture(8, 1600)
+  page.zoom = 2
+  await drawAndNote('x')
+  await click('Comment')
+  assert.match(comments[0]![0], /\(400×300, /)
+
+  await open()
+  assert.equal(overlay()!.querySelector('img')!.parentElement!.style.width, '800px')
+})
+
+test('a reloading frame or the same address set again keeps the drawing', async () => {
+  await mount()
+  await open()
+  await stroke()
+  await emit('did-start-loading')
+  await emit('did-start-navigation', { isMainFrame: false, isInPlace: false })
+  await emit('did-start-navigation', { isMainFrame: true, isInPlace: true })
+  await emit('did-navigate-in-page', { isMainFrame: true, url: page.url })
+  await emit('did-stop-loading')
+  assert.equal(strokes(), 1)
+  assert.deepEqual(toasts, [])
+  await emit('did-start-navigation')
+  assert.equal(overlay(), null)
+})
+
+async function commentOnElement() {
+  page.script = async () => ({
+    selector: '#save',
+    text: 'Save',
+    rect: { x: 1, y: 2, width: 30, height: 10 },
+  })
+  await click('Comment on the page')
+  const note = document.querySelector('textarea')!
+
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')!.set!.call(
+      note,
+      'x',
+    )
+    note.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+}
+
+for (const [name, change] of changes.filter(([name]) => /tab|conversation|team/.test(name))) {
+  test(`${name} while an element comment is being sent`, async () => {
+    const render = await mount()
+    const sent = deferred<string[]>()
+
+    await commentOnElement()
+    savePictures = () => sent.promise
+    await click('Comment')
+    await change(render)
+    await act(async () => sent.resolve(['drafts/late.png']))
+    await tick()
+    assert.deepEqual(comments, [])
+  })
+}
+
+const fails = (message: string) => {
+  window.api.mexericaBotStorage = async () => {
+    throw new Error(message)
+  }
+
+  return act(async () => {
+    await queryClient.invalidateQueries()
+  })
+}
+
+test('a network failure keeps the private drawing and the send still checks access', async () => {
+  await privatePreview()
+  await drawAndNote()
+  await fails('fetch failed')
+  await tick()
+  assert.ok(overlay())
+  await click('Add to chat')
+  assert.deepEqual(drain(), [])
+})
+
+test('an explicit refusal discards the private drawing', async () => {
+  await privatePreview()
+  await open()
+  await stroke()
+  const refusal = { code: 'forbidden', message: 'No access' }
+
+  await fails(`__ATLAS_API_ERROR__${JSON.stringify(refusal)}`)
+  await tick()
+  assert.equal(overlay(), null)
+})
+
+test('the private preview still discards when anything loads', async () => {
+  await privatePreview()
+  await open()
+  await stroke()
+  await emit('did-start-loading')
+  assert.equal(overlay(), null)
 })

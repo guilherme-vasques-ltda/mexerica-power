@@ -71,10 +71,10 @@ export function BrowserView({
   const [ready, setReady] = useState(false)
   const [guestId, setGuestId] = useState<number | null>(null)
   const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
-  const { reset: resetComments, discardDrawing } = comments
+  const { reset: resetComments, resetPick, discardDrawing, moved, leave } = comments
 
-  // A drawing never follows the person to another tab, conversation, team or account.
-  useEffect(() => discardDrawing, [isActive, conversationId, teamId, userId, discardDrawing])
+  // A drawing or a comment being sent never follows to another tab, conversation, team or account.
+  useEffect(() => leave, [isActive, conversationId, teamId, userId, leave])
 
   useEffect(() => {
     const host = hostRef.current
@@ -112,8 +112,8 @@ export function BrowserView({
     }
     const onInPage = (event: Electron.DidNavigateInPageEvent) => {
       if (!event.isMainFrame) return
-      discardDrawing()
       if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
+      else moved(event.url)
       sync()
       void preview.navigatedInPage(activeRef.current)
     }
@@ -127,10 +127,15 @@ export function BrowserView({
       sync()
     }
     const onStart = () => {
-      resetComments()
+      if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
+      else resetPick()
       preview.invalidate()
       setLoading(true)
       setError(null)
+    }
+    // An event that does not say which document moved counts as the main one.
+    const onNavigation = (event: { isMainFrame?: boolean; isInPlace?: boolean }) => {
+      if (event.isMainFrame !== false && !event.isInPlace) discardDrawing()
     }
     const onStop = () => {
       setLoading(false)
@@ -148,6 +153,7 @@ export function BrowserView({
     view.addEventListener('did-navigate', onDocument)
     view.addEventListener('did-navigate-in-page', onInPage)
     view.addEventListener('did-start-loading', onStart)
+    view.addEventListener('did-start-navigation', onNavigation)
     view.addEventListener('did-stop-loading', onStop)
     view.addEventListener('did-fail-load', onFail)
     view.addEventListener('page-title-updated', onTitle)
@@ -164,13 +170,14 @@ export function BrowserView({
       view.removeEventListener('did-navigate', onDocument)
       view.removeEventListener('did-navigate-in-page', onInPage)
       view.removeEventListener('did-start-loading', onStart)
+      view.removeEventListener('did-start-navigation', onNavigation)
       view.removeEventListener('did-stop-loading', onStop)
       view.removeEventListener('did-fail-load', onFail)
       view.removeEventListener('page-title-updated', onTitle)
       view.remove()
       viewRef.current = null
     }
-  }, [initialUrl, resetComments, discardDrawing, tabId, teamId, userId, profile])
+  }, [initialUrl, resetComments, resetPick, discardDrawing, moved, tabId, teamId, userId, profile])
 
   useEffect(() => {
     if (isActive && ready && !loading && !error) void previewRef.current?.capture()
