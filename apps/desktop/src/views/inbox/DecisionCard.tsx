@@ -3,10 +3,9 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
-import {
-  answeredBySelection,
-  parseChoiceRequest,
-} from '../../components/agent/panel/connectCardModel'
+import { parseChoiceRequest } from '../../components/agent/panel/choiceRequest'
+import { answeredBySelection } from '../../components/agent/panel/connectCardModel'
+import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
 import { CredentialSelectorButton } from '../../components/agent/panel/CredentialSelectorButton'
 import {
   clickOptions,
@@ -170,32 +169,34 @@ export function DecisionCard({
                 onAnswer={onAnswer}
               />
             )}
-            <Pocket className="mt-3">
-              <DecisionOptions
-                key={request.id}
-                questions={page.questions}
-                disabled={false}
-                typeable={typed}
-                revision={request.revision}
-                files={
-                  request.answerFiles && request.revision !== undefined
-                    ? { teamId, sessionId, requestId: request.id, revision: request.revision }
-                    : undefined
-                }
-                unsent={unsentPlace(teamId, sessionId, questions[0])}
-                keyTitle={digitKeysLive ? digitKey : undefined}
-                keyAria={digitKeysLive ? digitKey : undefined}
-                onSubmit={onAnswer}
-                onTyping={(open) => {
-                  setOther(open)
-                  if (open) setDismissing(false)
-                }}
-                closesWords={dismissing}
-                voiceTeamId={teamId}
-              >
-                {asides}
-              </DecisionOptions>
-            </Pocket>
+            <CardConversationContext.Provider value={{ teamId, sessionId }}>
+              <Pocket className="mt-3">
+                <DecisionOptions
+                  key={request.id}
+                  questions={page.questions}
+                  disabled={false}
+                  typeable={typed}
+                  revision={request.revision}
+                  files={
+                    request.answerFiles && request.revision !== undefined
+                      ? { teamId, sessionId, requestId: request.id, revision: request.revision }
+                      : undefined
+                  }
+                  unsent={unsentPlace(teamId, sessionId, questions[0])}
+                  keyTitle={digitKeysLive ? digitKey : undefined}
+                  keyAria={digitKeysLive ? digitKey : undefined}
+                  onSubmit={onAnswer}
+                  onTyping={(open) => {
+                    setOther(open)
+                    if (open) setDismissing(false)
+                  }}
+                  closesWords={dismissing}
+                  voiceTeamId={teamId}
+                >
+                  {asides}
+                </DecisionOptions>
+              </Pocket>
+            </CardConversationContext.Provider>
             {failure && <AnswerFailure message={failure} />}
           </>
         ) : (

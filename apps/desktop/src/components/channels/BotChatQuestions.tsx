@@ -11,7 +11,7 @@ import { unsentPlace } from '../../views/inbox/unsentAnswers'
 import { answerQuestion, useAnswerFailure } from '../../views/inbox/useInbox'
 import { DecisionToolPart } from '../agent/panel/ConnectCard'
 import { CardConversationContext, ConnectCardContext } from '../agent/panel/connectCardContext'
-import { parseChoiceRequest } from '../agent/panel/connectCardModel'
+import { parseChoiceRequest } from '../agent/panel/choiceRequest'
 
 import { botChatQuestion } from './botChatQuestion'
 

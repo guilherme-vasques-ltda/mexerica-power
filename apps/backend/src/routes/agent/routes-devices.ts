@@ -32,6 +32,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { forgetDeviceShares } from '@/lib/agent/devices/local-share-revoke'
 import { isDevicePresent } from '@/lib/agent/devices/presence'
+import { stopDeviceTurns } from '@/lib/agent/devices/revoked-turns'
 import {
   deleteAgentDevice,
   getAgentDevice,
@@ -146,7 +147,12 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   isOnline: isDevicePresent,
   computerPaused: async (userId, deviceId) =>
     (await runtimePresenceStore().get(userId, deviceId))?.status?.computerPaused,
-  deleteDevice: deleteAgentDevice,
+  // Its turns first: once removed, the computer lets no one in to stop them.
+  deleteDevice: async (userId, deviceId) => {
+    await stopDeviceTurns(userId, deviceId)
+
+    return deleteAgentDevice(userId, deviceId)
+  },
   forgetDeviceShares,
   forgetOwnSignIn,
   renameDevice: renameAgentDevice,
@@ -190,6 +196,7 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
     const join = await deps.issueJoinToken(c.get('userId'), {
       ...(label ? { label } : {}),
       expiresInSec,
+      signedInAt: c.get('signedInAt'),
     })
 
     return c.json(joinTokenResponse(join, deps.publicUrl(), deps.cliInstallUrl?.()), 201)

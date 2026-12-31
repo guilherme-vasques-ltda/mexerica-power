@@ -4,7 +4,14 @@ import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { skipAutomaticRecall } from '../memory-guidance'
 
 import { sensitiveText } from './evidence'
-import { memoryModelOptions, selectMemoryModel } from './model-config'
+import {
+  memoryConnections,
+  memoryModelOptions,
+  memoryRouteAllowed,
+  selectHelper,
+} from './model-config'
+import { askOwnConnection } from './own-connection'
+import { searchMayLeave } from './query-source'
 import { allows, preferences } from './settings'
 
 import type { Owner } from './settings'
@@ -88,32 +95,49 @@ function claim(key: string) {
   return true
 }
 
+const live = {
+  catalog: memoryModelOptions,
+  connections: memoryConnections,
+  saved: preferences,
+  mayLeave: searchMayLeave,
+  complete: completeViaMexericaAi,
+  askOwn: askOwnConnection,
+}
+
 export async function memoryQueryFallback(
   owner: Owner,
   conversationId: string,
   turnKey: string,
   query: string,
   allowed: () => Promise<boolean>,
-  deps = { catalog: memoryModelOptions, saved: preferences, complete: completeViaMexericaAi },
+  deps: typeof live = live,
 ) {
   if (!canNarrow(query)) return
-  const catalog = await deps.catalog(owner.userId)
-
-  if (!catalog.length) return
   const prefs = await deps.saved(owner)
-  const selection = selectMemoryModel(prefs.memoryModel, catalog)
 
-  if (!selection || !allows(prefs, conversationId) || (await redactSecrets(query)).matches.length)
-    return
+  if (prefs.memoryModel === null || !allows(prefs, conversationId)) return
+  if ((await redactSecrets(query)).matches.length) return
+  if (!(await deps.mayLeave(owner, conversationId, query))) return
+  const [catalog, connections] = await Promise.all([
+    deps.catalog(owner.userId),
+    deps.connections(owner),
+  ])
+  const helper = selectHelper(prefs.memoryModel, catalog, connections)
+
+  if (!helper) return
   if (!(await allowed()) || !claim(JSON.stringify([owner, conversationId, turnKey]))) return
-  const text = await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
-    routeId: selection.id,
-    effort: selection.effort,
-    // Reasoning counts here too: with less, Muse on Low often ends before it answers.
-    maxTokens: 2048,
-    zeroRetention: true,
-    retry: { delaysMs: [] },
-  })
+  const text =
+    'own' in helper
+      ? await deps.askOwn(owner, conversationId, helper.own, system, query, allowed)
+      : await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
+          routeId: helper.route.id,
+          effort: helper.effort,
+          allowed: memoryRouteAllowed(helper.route.recommended),
+          // Reasoning counts here too: with less, Muse on Low often ends before it answers.
+          maxTokens: 2048,
+          zeroRetention: true,
+          retry: { delaysMs: [] },
+        })
 
   return narrowedPhrase(query, text)
 }

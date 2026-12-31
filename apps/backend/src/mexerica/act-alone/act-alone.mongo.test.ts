@@ -21,6 +21,7 @@ import { botAvatar } from '../chat-settings/catalog-bot'
 import { markSuspectTurn, suspectTurns } from '../outside-check/suspect-turn'
 import { personalAreasToolModule } from '../personal-areas-tools'
 import { opId, services } from '../personal-areas-tools/run-shared'
+import { createPersonalTasksService, mongoPersonalTasks } from '../personal-tasks/store'
 
 import { changeFaceAlone } from './bot-face'
 import { ALONE_KINDS } from './kinds'
@@ -301,6 +302,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect((await undo(action)).status).toBe(200)
     expect({ ...(await readTask(before.id)), rev: before.rev }).toEqual(before)
     expect((await undo(action)).status).toBe(200)
+  })
+
+  test('the week of the plan records what a Bot changes and what its undo puts back', async () => {
+    const id = randomUUID()
+    const day = new Date().toISOString().slice(0, 10)
+    const rows = async () => {
+      const reader = createPersonalTasksService(mongoPersonalTasks, 'synthetic-key')
+      const week = await reader.week(asOwner, { zone: 'UTC', weekStart: 0 })
+
+      return [...week.entries, ...week.exits]
+        .filter(({ taskId }) => taskId === id)
+        .map(({ cause }) => cause)
+    }
+
+    await services().tasks.apply(asOwner, {
+      id,
+      opId: opId(),
+      kind: 'item.create',
+      fields: { title: 'Sintética', listId: 'inbox', priority: 'none', due: { date: day } },
+    })
+    const { edited } = await call(turn(BOT), 'personal_task_update', { id, date: '2199-01-01' })
+
+    expect(await rows()).toEqual(['create', 'edit'])
+    expect((await undo((edited!.acted as { id: string }).id)).status).toBe(200)
+    expect(await rows()).toEqual(['create', 'restore', 'edit'])
   })
 
   test('a task the person changed, finished or removed after the Bot is left as they left it', async () => {

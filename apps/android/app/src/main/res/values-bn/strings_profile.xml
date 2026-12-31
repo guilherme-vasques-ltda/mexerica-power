@@ -42,7 +42,7 @@
     <string name="profile_retry">আবার চেষ্টা করুন</string>
     <string name="profile_devices_sign_out_all">অন্য সব ডিভাইস সাইন আউট করুন</string>
     <string name="profile_devices_sign_out_all_confirm">অন্য সব ডিভাইস থেকে সাইন আউট করবেন?</string>
-    <string name="profile_devices_sign_out_all_body">এটি ছাড়া প্রতিটি ডিভাইস আবার সাইন ইন করতে হবে।</string>
+    <string name="profile_devices_sign_out_all_body">এটি ছাড়া প্রতিটি ডিভাইস আবার সাইন ইন করতে হবে। সংযুক্ত অ্যাপগুলোও বিচ্ছিন্ন হবে, এই ডিভাইসেও। আপনি সেগুলো আবার সংযুক্ত করতে পারবেন।</string>
     <string name="profile_devices_sign_out_device_body">সেই ডিভাইসটিকে আবার সাইন ইন করতে হবে।</string>
     <string name="profile_devices_this_device">এই ডিভাইস</string>
     <string name="profile_devices_last_active_unknown">শেষ সক্রিয়: অজানা</string>

@@ -36,6 +36,8 @@ export type GoogleCalendarEvent = {
   recurring: boolean
   canEdit: boolean
   htmlLink: string | null
+  meetingLink?: string
+  busyOnly?: true
 }
 
 export type GoogleCalendarSource = {
@@ -43,7 +45,20 @@ export type GoogleCalendarSource = {
   id: string
   name: string
   status: 'complete' | 'partial' | 'unavailable'
+  /** When the read started; absent when unavailable and on a server from before it. */
+  readAt?: string
+  /** Why nothing of the source was read, whatever its status. */
+  reason?: GoogleCalendarReadFailure
 }
+
+const READ_FAILURES = ['reconnect', 'rate_limited', 'failed'] as const
+
+export type GoogleCalendarReadFailure = (typeof READ_FAILURES)[number]
+
+const readingOf = (row: Record<string, unknown>) => ({
+  ...(text(row.readAt) && Number.isFinite(Date.parse(row.readAt)) ? { readAt: row.readAt } : {}),
+  ...(oneOf(row.reason, READ_FAILURES) ? { reason: row.reason } : {}),
+})
 
 export type GoogleCalendarEvents = {
   events: GoogleCalendarEvent[]
@@ -103,6 +118,22 @@ function parseAttendees(value: unknown): GoogleCalendarAttendee[] | null {
   })
 }
 
+/** An https address without a user or password in it, or null. */
+export function httpsAddress(value: unknown): URL | null {
+  const url = typeof value === 'string' ? URL.parse(value) : null
+
+  return url?.protocol === 'https:' && !url.username && !url.password ? url : null
+}
+
+/** The event's page on Google, the only place "Open in Google Calendar" may lead. */
+export function googleEventPage(value: unknown): string | null {
+  const url = httpsAddress(value)
+
+  return url && (url.hostname === 'google.com' || url.hostname.endsWith('.google.com'))
+    ? url.href
+    : null
+}
+
 const EVENT_TEXT = ['id', 'calendarName', 'title', 'start', 'end'] as const
 const EVENT_REFS = ['accountId', 'feedId', 'calendarId'] as const
 const EVENT_NULLABLE = ['location', 'htmlLink'] as const
@@ -115,6 +146,15 @@ function eventShape(row: Record<string, unknown>): boolean {
     oneOf(row.source, ['google', 'feed'] as const) &&
     typeof row.allDay === 'boolean'
   )
+}
+
+function meetingFields(row: Record<string, unknown>) {
+  const meetingLink = httpsAddress(row.meetingLink)?.href
+
+  return {
+    ...(meetingLink ? { meetingLink } : {}),
+    ...(row.busyOnly === true ? { busyOnly: true as const } : {}),
+  }
 }
 
 export function parseGoogleCalendarEvent(value: unknown): GoogleCalendarEvent | null {
@@ -141,6 +181,7 @@ export function parseGoogleCalendarEvent(value: unknown): GoogleCalendarEvent | 
     recurring: row.recurring === true,
     canEdit: row.canEdit === true && source === 'google',
     htmlLink: (row.htmlLink as string | null | undefined) ?? null,
+    ...meetingFields(row),
   }
 }
 
@@ -160,7 +201,7 @@ export function parseGoogleCalendarEvents(value: unknown): GoogleCalendarEvents 
         text(row.id) &&
         text(row.name) &&
         oneOf(row.status, ['complete', 'partial', 'unavailable'] as const)
-        ? [{ kind: row.kind, id: row.id, name: row.name, status: row.status }]
+        ? [{ kind: row.kind, id: row.id, name: row.name, status: row.status, ...readingOf(row) }]
         : []
     }),
   }

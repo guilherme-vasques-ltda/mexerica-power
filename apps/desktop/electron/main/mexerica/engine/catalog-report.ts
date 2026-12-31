@@ -34,10 +34,21 @@ export function advertisedProfiles(state?: LocalEngine) {
       version: 1,
       build: state.build,
       profiles: state.profiles.map(
-        ({ instanceId, label, kind, model, sourceInstanceId, ready, models, decisionModels }) => ({
+        ({
+          instanceId,
+          label,
+          card,
+          kind,
+          model,
+          sourceInstanceId,
+          ready,
+          models,
+          decisionModels,
+        }) => ({
           instanceId,
           botTopicRelay: topicRelayVersion,
           label,
+          ...(kind === 'card' && card !== 'other' && { company: card }),
           kind,
           model,
           sourceInstanceId,

@@ -396,9 +396,11 @@ import Foundation
         let session = AuthSession()
         let reply = await launch(session)
         let clears = TransferFiles.clears
+        let looseClears = TransferFiles.looseClears
         session.signOut()
         precondition(LaunchCache.user == nil)
         precondition(TransferFiles.clears == clears + 1, "sign-out drops downloaded attachments")
+        precondition(TransferFiles.looseClears == looseClears + 1, "sign-out drops picked files and played videos")
         await reply(.failure(NuphosAPI.Failure.unauthorized))
         precondition(session.state == .signedOut(error: nil))
     }
