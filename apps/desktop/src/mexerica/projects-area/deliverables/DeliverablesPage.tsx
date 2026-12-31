@@ -4,7 +4,6 @@ import { useState } from 'react'
 
 import { EmptyState } from '../../../components/EmptyState'
 import { Button } from '../../../components/ui/button'
-import { AppSelect } from '../../../components/ui/select'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
@@ -18,12 +17,14 @@ import { useServerProject } from '../../projects/queries'
 import { ApprovedPackage } from './ApprovedPackage'
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
+import { DeliverablesSkeleton } from './DeliverablesSkeleton'
 import { DeliverablesZipBar } from './DeliverablesZipBar'
 import { DeliverableTrashButton } from './DeliverableTrash'
 import { DeliverableTree } from './DeliverableTree'
 import { DeliverableSummaryAction } from './DeliverySummary'
 import { downloadDeliverablesZip } from './downloadZip'
-import { kindOptions, statusOptions } from './labels'
+import { ListControls } from './ListControls'
+import { searchDeliverables } from './listView'
 import {
   clearGroupDeliverablesFilter,
   groupDeliverablesFilter,
@@ -37,6 +38,7 @@ import type {
   DeliverableStatus,
   DeliverableSummary,
 } from './contract'
+import type { DeliverableOrder } from './listView'
 
 /** A project's deliverables page: folders, type and status filters, and a way to add one. */
 export function DeliverablesPage({ teamId, projectId }: { teamId: string; projectId: string }) {
@@ -47,6 +49,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
   const members = useTeamMembers(teamId)
   const [kind, setKind] = useState('')
   const [status, setStatus] = useState('')
+  const [search, setSearch] = useState('')
+  const [order, setOrder] = useState<DeliverableOrder>('folder')
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [busy, setBusy] = useState<'selected' | 'all' | null>(null)
@@ -63,11 +67,13 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
     queryClient,
   )
   const all = list.data ?? []
-  const visible = groupFilter
+  const listed = groupFilter
     ? all.filter(
         (item) => item.source.sessionId && groupFilter.sessionIds.includes(item.source.sessionId),
       )
     : all
+  const searching = Boolean(search.trim())
+  const visible = searching ? searchDeliverables(listed, search) : listed
   const filterActive = Boolean(kind || status)
   const selectedVisible = visible.filter((item) => selected.has(item.id))
   const zipName = `${project?.name ?? t('Deliverables')}.zip`
@@ -173,28 +179,22 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
         !isEmptyFirstUse &&
         (list.isLoading || all.length > 0 || filterActive || groupFilter) && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <AppSelect
-              size="sm"
-              className="w-[170px]"
-              value={kind}
-              ariaLabel={t('Type')}
-              options={[{ value: '', label: t('All types') }, ...kindOptions()]}
-              onValueChange={setKind}
+            <ListControls
+              search={search}
+              onSearch={setSearch}
+              kind={kind}
+              onKind={setKind}
+              status={status}
+              onStatus={setStatus}
+              order={order}
+              onOrder={setOrder}
             />
-            <AppSelect
-              size="sm"
-              className="w-[170px]"
-              value={status}
-              ariaLabel={t('Status|deliverable')}
-              options={[{ value: '', label: t('All statuses|deliverable') }, ...statusOptions()]}
-              onValueChange={setStatus}
-            />
-            {list.isSuccess && visible.length > 0 && (
+            {list.isSuccess && listed.length > 0 && (
               <ApprovedPackage
                 key={JSON.stringify([teamId, userId, projectId])}
                 teamId={teamId}
                 projectId={projectId}
-                items={visible}
+                items={listed}
                 zipName={zipName}
               />
             )}
@@ -241,7 +241,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
       {list.isSuccess &&
         !isEmptyFirstUse &&
         visible.length === 0 &&
-        (groupFilter ? (
+        (groupFilter && listed.length === 0 ? (
           <p role="status" className="text-[13px] text-secondary">
             {t('No deliverables from this group.')}
           </p>
@@ -254,15 +254,22 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
               onClick={() => {
                 setKind('')
                 setStatus('')
+                setSearch('')
               }}
             >
               {t('Clear filters')}
             </Button>
           </p>
         ))}
+      <p role="status" className="sr-only">
+        {list.isSuccess && searching && visible.length > 0
+          ? t('{n} results', { n: String(visible.length) })
+          : ''}
+      </p>
       {list.isSuccess && visible.length > 0 && (
         <DeliverableTree
           items={visible}
+          order={order}
           currentUserId={userId}
           members={members}
           selected={selected}
@@ -272,29 +279,5 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
         />
       )}
     </ProjectPageFrame>
-  )
-}
-
-function DeliverablesSkeleton() {
-  return (
-    <div role="status" className="animate-pulse space-y-6 motion-reduce:animate-none">
-      <span className="sr-only">{t('Loading…')}</span>
-      {[0, 1].map((section) => (
-        <div key={section} className="space-y-2">
-          <div className="h-3.5 w-28 rounded bg-surface-muted" />
-          <div className="overflow-hidden rounded-xl border border-line-control">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex items-center gap-3 px-4 py-3">
-                <div className="size-4 rounded bg-surface-muted" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3.5 w-2/5 rounded bg-surface-muted" />
-                  <div className="h-3 w-1/4 rounded bg-surface-muted" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
   )
 }

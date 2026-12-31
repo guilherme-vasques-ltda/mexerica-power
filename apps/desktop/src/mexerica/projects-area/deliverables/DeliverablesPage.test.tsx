@@ -371,6 +371,106 @@ test('lists the deliverables in folders and filters by type and status', async (
   }
 })
 
+const titles = (view: { container: Element }) =>
+  [...view.container.querySelectorAll('li .text-main')].map((entry) => entry.textContent)
+const searchField = 'input[aria-label="Pesquisar título ou pasta"]'
+
+test('searches title and folder over the loaded list, with the filters, and clears', async () => {
+  items = seed()
+  const view = await mount()
+
+  try {
+    await settle(() => titles(view).length === 6, 'the list')
+    const reads = ops.length
+
+    await type(view, searchField, 'ESPECIFICACAO')
+    assert.deepEqual(titles(view), ['Especificação da API'])
+    await type(view, searchField, 'revisoes')
+    assert.equal(titles(view).length, 3)
+    assert.match(view.container.textContent ?? '', /3 resultados/)
+    assert.equal(ops.length, reads)
+
+    await choose(view, 'Tipo', 'task')
+    await settle(() => titles(view).length === 1, 'the search with the type filter')
+    assert.deepEqual(titles(view), ['Checklist de lançamento'])
+    await type(view, searchField, 'vitrine')
+    assert.ok(view.container.textContent?.includes('Nenhum entregável com esse filtro.'))
+    await act(async () => button(view, 'Limpar filtros').click())
+    await settle(() => titles(view).length === 6, 'the cleared list')
+    assert.equal(view.container.querySelector<HTMLInputElement>(searchField)?.value, '')
+  } finally {
+    await view.close()
+  }
+})
+
+test('the last change comes first when chosen, and clearing the search keeps that order', async () => {
+  items = seed().map((entry, index) => ({
+    ...entry,
+    title: index < 2 ? 'Tabela de frete' : entry.title,
+    updatedAt: `2026-12-${index < 2 ? '30' : String(10 + index)}T10:00:00.000Z`,
+  }))
+  const view = await mount()
+  const newest = [
+    'Tabela de frete',
+    'Tabela de frete',
+    'Checklist de lançamento',
+    'Guia do que mudou',
+    'Revisão de dezembro',
+    'Página de vendas',
+  ]
+
+  try {
+    await settle(() => titles(view).length === 6, 'the list')
+    assert.equal(view.container.querySelectorAll('section').length, 2)
+    await choose(view, 'Ordenar', 'recent')
+    assert.deepEqual(titles(view), newest)
+    assert.equal(view.container.querySelectorAll('section').length, 0)
+    assert.match(view.container.querySelector('li')?.textContent ?? '', /documentos/)
+
+    await type(view, searchField, 'guia')
+    assert.deepEqual(titles(view), ['Guia do que mudou'])
+    const clear = view.container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Limpar pesquisa"]',
+    )
+
+    await act(async () => clear?.click())
+    assert.deepEqual(titles(view), newest)
+    assert.equal(dom.document.activeElement?.getAttribute('type'), 'search')
+
+    items = items.map((entry) =>
+      entry.title === 'Página de vendas'
+        ? { ...entry, updatedAt: '2026-12-31T10:00:00.000Z' }
+        : entry,
+    )
+    await act(async () => queryClient.invalidateQueries())
+    await settle(() => titles(view)[0] === 'Página de vendas', 'the change made elsewhere')
+  } finally {
+    await view.close()
+  }
+})
+
+test('a selection the search hides stays out of the download', async () => {
+  items = seed()
+  const view = await mount()
+
+  try {
+    await settle(() => titles(view).length === 6, 'the list')
+    const box = view.container.querySelector<HTMLElement>(
+      '[aria-label="Selecionar Plano da vitrine"]',
+    )
+
+    await act(async () => box?.click())
+    assert.equal(button(view, 'Baixar selecionados (.zip)').disabled, false)
+    await type(view, searchField, 'API')
+    assert.equal(button(view, 'Baixar selecionados (.zip)').disabled, true)
+    assert.doesNotMatch(view.container.textContent ?? '', /selecionado\b/)
+    await type(view, searchField, '')
+    assert.equal(button(view, 'Baixar selecionados (.zip)').disabled, false)
+  } finally {
+    await view.close()
+  }
+})
+
 test('an empty project invites the first deliverable and creates it', async () => {
   const view = await mount()
 
