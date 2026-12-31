@@ -37,7 +37,7 @@ mock.module('../../notification-target/access', () => ({
 const { createRoot } = await import('react-dom/client')
 const { createWorkspaceState, teamScopeOf } =
   await import('../../../app/workspace/store/workspaceState')
-const { LiveCallAwayFromConversation } = await import('./LiveCallAway')
+const { LiveCallAway } = await import('./LiveCallAway')
 const { liveCalls } = await import('./store')
 
 test('the name on the bar goes back to the conversation and leaves the call as it was', async () => {
@@ -56,7 +56,7 @@ test('the name on the bar goes back to the conversation and leaves the call as i
   liveCalls.setMuted(true)
   act(() =>
     root.render(
-      createElement(LiveCallAwayFromConversation, {
+      createElement(LiveCallAway, {
         pane: () => store as never,
         focusSession: (sessionId: string) => {
           focused.push(sessionId)

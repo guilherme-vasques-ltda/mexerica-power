@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { isMac } from '../../lib/platform'
 import { WindowWithTopBar } from '../../mexerica/shell/TopBar'
-import { LiveCallAwayFromConversation } from '../../mexerica/voice/live-call/LiveCallAway'
+import { LiveCallAway } from '../../mexerica/voice/live-call/LiveCallAway'
 import { liveCalls } from '../../mexerica/voice/live-call/store'
 import { readLocalStorage, writeLocalStorage } from '../localStorage'
 
@@ -211,7 +211,7 @@ export function WorkspaceSplits({
         <SidebarSlotHost slot={sidebar} />
       </div>
       <div className="workspace-desk relative min-w-0 flex-1">
-        <LiveCallAwayFromConversation
+        <LiveCallAway
           pane={() => stores.get(activeId)}
           focusSession={focusSession}
         />

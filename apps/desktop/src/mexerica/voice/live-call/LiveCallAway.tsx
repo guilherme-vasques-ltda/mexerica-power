@@ -14,7 +14,7 @@ import { liveCalls, useLiveCallState } from './store'
 import type { WorkspaceStore } from '../../../app/workspace/store/workspaceStore'
 
 /** Keep the original destination and the microphone controls visible during navigation. */
-export function LiveCallAwayFromConversation({
+export function LiveCallAway({
   pane,
   focusSession,
 }: {
