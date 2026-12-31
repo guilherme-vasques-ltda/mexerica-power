@@ -894,30 +894,50 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
     return onlyElement(in: window, request, field: field)
 }
 
+/// The parts of a file in the lists of Finder. Its sidebar is made of the same ones, without a file.
+private let fileParts = ["AXImage", "AXTextField", "AXStaticText", "AXGroup", "AXCell", "AXRow"]
+
+private func holdsFile(_ item: AXUIElement) -> Bool {
+    var pending = [item]
+    for _ in 0..<24 {
+        guard let part = pending.popLast() else { return false }
+        if attr(part, kAXURLAttribute) != nil { return true }
+        pending.append(contentsOf: attr(part, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    }
+    return false
+}
+
 /// Chooses a file of Finder in the list that holds it. Finder ignores a click sent to it in the
-/// background, but its lists take the choice itself. The list may answer with an error and do it
-/// anyway, so only what it shows as chosen afterwards counts. Nil when no list takes a choice.
+/// background, but its lists take the choice itself: the row, or one of the parts of an icon. The
+/// list may answer with an error and do it anyway, so only what it shows as chosen afterwards
+/// counts. Nil when no list takes the choice, and nothing was asked.
 private func chooseInFinder(_ control: AXUIElement, permitted: () -> Bool) -> Bool? {
-    var item = control
+    var parts = [control]
     for _ in 0..<6 {
-        guard let list = element(attr(item, kAXParentAttribute)) else { return nil }
-        for name in [kAXSelectedChildrenAttribute, kAXSelectedRowsAttribute] {
+        guard let last = parts.last, let list = element(attr(last, kAXParentAttribute)) else { return nil }
+        let names = [kAXSelectedRowsAttribute, kAXSelectedChildrenAttribute].filter { name in
             var writable = DarwinBoolean(false)
-            guard AXUIElementIsAttributeSettable(list, name as CFString, &writable) == .success,
-                  writable.boolValue else { continue }
-            func chosen() -> Bool {
-                guard let now = attr(list, name) as? [AXUIElement], now.count == 1 else { return false }
-                return CFEqual(now[0], item)
-            }
-            guard permitted() else { return nil }
-            _ = AXUIElementSetAttributeValue(list, name as CFString, [item] as CFArray)
-            for _ in 0..<8 {
+            return AXUIElementIsAttributeSettable(list, name as CFString, &writable) == .success && writable.boolValue
+        }
+        guard let name = names.first else {
+            parts.append(list)
+            continue
+        }
+        let choices = parts.filter { fileParts.contains(attr($0, kAXRoleAttribute) as? String ?? "") }
+        guard let whole = choices.last, holdsFile(whole) else { return nil }
+        func chosen() -> Bool {
+            guard let now = attr(list, name) as? [AXUIElement], now.count == 1 else { return false }
+            return choices.contains { CFEqual($0, now[0]) }
+        }
+        for (index, choice) in choices.reversed().enumerated() {
+            guard permitted() else { return index == 0 ? nil : false }
+            _ = AXUIElementSetAttributeValue(list, name as CFString, [choice] as CFArray)
+            for _ in 0..<6 {
                 if chosen() { return true }
                 Thread.sleep(forTimeInterval: 0.025)
             }
-            return false
         }
-        item = list
+        return false
     }
     return nil
 }
@@ -1015,7 +1035,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
-        if request.mode == "background", ["AXImage", "AXTextField"].contains(role),
+        if request.mode == "background", fileParts.contains(role),
            NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder",
            let chosen = chooseInFinder(hit, permitted: permitsWrite) {
             return Evidence(verified: chosen, via: "ax-press",
