@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import { methodExplanation } from '../bot-packages/required-method'
 
+import { retryBrief } from './dispatch-brief'
 import { deliverMethodWait, liveOrigin } from './dispatch-deliver'
 import { bergaDispatchDeps, eligibleBot, scopeOf, stepField, stopTask } from './dispatch-deps'
 import { activeDispatch, bergaRequests, LIMITS, requestView } from './dispatch-store'
@@ -38,6 +40,17 @@ export function checkStepMethod(
         step.methodPin,
       )
     : Promise.resolve({})
+}
+
+/** A resumed step is a new message. A restart can lose `startedAt` after the Task got the request. */
+export async function launchMessage(step: StoredStep, messageId: string, brief: string) {
+  if (!step.methodResumeAt) return { messageId, prompt: brief }
+  const asked = step.startedAt || (await getConversationBySessionId(step.sessionId))?.messageCount
+
+  return {
+    messageId: `${messageId}-method-${step.methodResumeAt.getTime()}`,
+    prompt: asked ? retryBrief(step, true) : brief,
+  }
 }
 
 export function prepareMethodChecks(

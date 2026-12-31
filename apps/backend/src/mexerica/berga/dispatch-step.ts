@@ -17,7 +17,7 @@ import {
   stopTask,
 } from './dispatch-deps'
 import { hasStopped } from './dispatch-idle'
-import { checkStepMethod, holdMethod } from './dispatch-method'
+import { checkStepMethod, holdMethod, launchMessage } from './dispatch-method'
 import { ingestReport } from './dispatch-report'
 import { activeDispatch, bergaRequests, dependenciesOf } from './dispatch-store'
 import { assertLaunchReviewer } from './reviewer-dispatch'
@@ -125,16 +125,10 @@ async function launchStep(
     return false
   }
   if (step.projectDeadline) await activeDeadline(doc, step)
-  // A restart can lose `startedAt` after the Task already received the request.
-  const asked = step.methodResumeAt && (step.startedAt || (await taskStarted(step)))
-
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
-    messageId: step.methodResumeAt
-      ? `${messageId}-method-${step.methodResumeAt.getTime()}`
-      : messageId,
-    prompt: asked ? retryBrief(pinned, true) : brief,
+    ...(await launchMessage(pinned, messageId, brief)),
     ...marks,
   })
 
