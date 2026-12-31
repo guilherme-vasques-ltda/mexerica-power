@@ -840,6 +840,8 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.test.ts
 - apps/backend/src/routes/cli-auth.ts
+- apps/desktop/electron/backend-socket.test.ts
+- apps/desktop/electron/backend-socket.ts
 - docs/session-resources.md
 - apps/desktop/electron/project-memory/sources.ts
 - apps/backend/src/routes/mcp/control.test.ts
