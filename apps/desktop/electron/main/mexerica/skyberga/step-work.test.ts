@@ -3181,3 +3181,177 @@ for (const what of ['message', 'form'])
     assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
     assert.deepEqual(mac.sent, [])
   })
+
+const press = (extra = {}) => click('Send', { what: 'form', ...extra })
+const enter = (extra = {}) => ({
+  action: 'keys',
+  keys: 'return',
+  ends: 'send',
+  what: 'form',
+  ...extra,
+})
+const say = type('Message', 'See you at 8')
+const mail = [
+  type('To', 'bruno'),
+  type('Subject', 'Tonight'),
+  { action: 'type', role: 'AXTextArea', label: 'Body', text: 'See you at 8' },
+]
+
+/** A page with these fields and a Send button, where Return presses whatever has the focus. */
+async function pageWith(...fields: [role: string, label: string][]) {
+  const session = await splitForm()
+  const { mac, window } = session
+
+  window.controls = [
+    ...fields.map(([role, label]) => ({ role, label })),
+    { role: 'AXButton', label: 'Send', press: () => void mac.sent.push('sent') },
+  ]
+  window.key = () => {
+    mac.sent.push('pressed')
+    for (const control of window.controls) delete control.value
+  }
+  await session.all([])
+
+  return session
+}
+
+const chatPage = () => pageWith(['AXTextField', 'Search'], ['AXTextField', 'Message'])
+const mailPage = () =>
+  pageWith(['AXTextField', 'To'], ['AXTextField', 'Subject'], ['AXTextArea', 'Body'])
+const written = [
+  ['a chat after a search', chatPage, [type('Search', 'Ana'), say]],
+  ['a mail', mailPage, mail],
+] as const
+
+for (const [where, page, fields] of written)
+  for (const [way, send] of [
+    ['the button', press],
+    ['Return', enter],
+  ] as const)
+    for (const [when, before] of [
+      ['at once', []],
+      ['after a refusal that named someone', [[send({ to: 'Ana' })]]],
+      ['after a refusal as a message', [[send({ what: 'message' })]]],
+      ['after a plain refusal', [[send({ what: undefined })]]],
+      ['typed again after a refusal', [[send({ to: 'Ana' })], ...fields.map((field) => [field])]],
+    ] as const)
+      test(`${where} is not sent as a form by ${way} ${when}`, async () => {
+        const { all, mac, counts } = await page()
+
+        for (const step of fields) await all([step])
+        for (const steps of before) await all([...steps])
+        await all([send()])
+
+        assert.deepEqual(mac.sent, [])
+        assert.equal(counts.size, 0)
+      })
+
+for (const [where, page, fields] of written)
+  for (const [way, send] of [
+    ['the button', press],
+    ['Return', enter],
+  ] as const)
+    test(`${where} written in one call is not sent as a form by ${way}`, async () => {
+      const { all, mac, counts } = await page()
+
+      await all([...fields, send()])
+      await all([...fields, send()])
+
+      assert.deepEqual(mac.sent, [])
+      assert.equal(counts.size, 0)
+    })
+
+test('a mail is not sent as a form after a click between its address and the rest', async () => {
+  const { all, mac, window, counts } = await mailPage()
+
+  window.controls.push({ role: 'AXButton', label: 'Bruno Lima' })
+  for (const steps of [[mail[0]!], [click('Bruno Lima')], [mail[1]!], [mail[2]!], [press()]])
+    await all([...steps])
+
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+const trip = () => pageWith(['AXTextField', 'From'], ['AXTextField', 'To'])
+const route = [type('From', 'Sao Paulo'), type('To', 'Recife')]
+
+for (const [way, calls] of [
+  ['in one call', [[...route, press()]]],
+  ['one field per call', [[route[0]!], [route[1]!], [press()]]],
+] as const)
+  test('a search form of places is still sent ' + way, async () => {
+    const { all, mac, counts } = await trip()
+
+    for (const steps of calls) await all([...steps])
+
+    assert.deepEqual(mac.sent, ['sent'])
+    assert.equal(counts.size, 1)
+  })
+
+test('Return after a search still searches, though it is called a form', async () => {
+  const { all, mac, counts } = await chatPage()
+
+  const report = await all([type('Search', 'lab'), enter()])
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['pressed'])
+  assert.equal(counts.size, 0)
+})
+
+test('Return right after typing the last field sends a split form once, after the count', async () => {
+  const { all, mac, counts } = await pageWith(['AXTextField', 'Name'], ['AXTextField', 'Email'])
+
+  await all([form[1]!])
+  const report = await all([form[2]!, enter()])
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['pressed'])
+  assert.equal(counts.size, 1)
+})
+
+test('Return alone does not press whatever has the focus after a split form', async () => {
+  const { all, mac, counts } = await pageWith(['AXTextField', 'Name'], ['AXTextField', 'Email'])
+
+  await all([form[1]!])
+  await all([form[2]!])
+  for (let time = 0; time < 2; time++) {
+    const report = await all([enter()])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  }
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
+
+for (const [way, again] of [
+  ['its button', [[form[2]!], [sendForm]]],
+  ['a field and its button', [[type('Email', 'ana at home'), sendForm]]],
+  ['a field and Return', [[type('Email', 'ana at home'), enter()]]],
+  ['the button alone', [[sendForm]]],
+] as const)
+  test('after the person cancels, ' + way + ' does not open another count', async () => {
+    const { all, mac, window, hold, counts } = await splitForm()
+
+    window.key = () => void mac.sent.push('pressed')
+    const stop = hold.subscribe((value) => {
+      if (value) hold.cancel(value.id)
+    })
+
+    for (const step of [form[1]!, form[2]!]) await all([step])
+    assert.equal((await all([sendForm]))?.status, 'cancelled')
+    stop()
+    for (const steps of again) await all([...steps])
+
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 1)
+  })
+
+test('Return alone does not press whatever has the focus on a page nothing was typed in', async () => {
+  const { all, mac, counts } = await pageWith(['AXTextField', 'Name'])
+
+  const report = await all([enter()])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(counts.size, 0)
+})
