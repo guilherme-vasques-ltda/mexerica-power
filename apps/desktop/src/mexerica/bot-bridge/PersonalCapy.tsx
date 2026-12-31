@@ -7,6 +7,7 @@ import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { captainNeedsYou } from './personal-capy-needs-you'
 import { useCapy } from './personal-capy-queries'
 import {
   openCaptain,
@@ -17,6 +18,7 @@ import {
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
 import { CapyHeading } from './PersonalCapyHeading'
+import { NeedsYouMark } from './PersonalCapyNeedsYou'
 import { CaptainPicker } from './PersonalCapyPicker'
 import { CapyProjectLinks } from './PersonalCapyProjects'
 import { CapyAvatar, QueryState } from './PersonalCapyStates'
@@ -192,6 +194,7 @@ function ConnectedCapy({
         <ul className="space-y-0.5">
           {visible.map((captain) => {
             const selected = Boolean(current) && captain.id === opened
+            const needs = captainNeedsYou(captain)
 
             return (
               <li key={captain.id} data-capy-item="" data-sidebar-row="">
@@ -214,6 +217,7 @@ function ConnectedCapy({
                   <span dir="auto" className="min-w-0 flex-1 truncate">
                     {captain.name || 'Capy'}
                   </span>
+                  {needs && <NeedsYouMark label={needs} />}
                 </button>
               </li>
             )

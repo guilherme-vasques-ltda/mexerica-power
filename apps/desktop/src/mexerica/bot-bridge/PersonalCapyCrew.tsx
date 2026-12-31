@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
+import { captainNeedsYou } from './personal-capy-needs-you'
 import { statusText, useCapy, useCapyPages } from './personal-capy-queries'
+import { NeedsYouMark } from './PersonalCapyNeedsYou'
 import { CapyAvatar, PageActions, QueryState } from './PersonalCapyStates'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
@@ -38,7 +40,8 @@ function StatusMark({ status }: { status: Status }) {
 
 const rowClass = 'flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-1 text-start'
 // The whole title and the state in words, for a pointer or the keyboard; the row only clips it.
-const hint = (title: string, status: Status) => `${title} · ${statusText(status)}`
+const hint = (title: string, status: Status, needs?: string) =>
+  [title, statusText(status), needs].filter(Boolean).join(' · ')
 
 /**
  * One line that opens what is under it. `expandable` is unknown until the children were read;
@@ -48,11 +51,14 @@ function Disclosure({
   title,
   status,
   lead,
+  needs,
   expandable,
   children,
 }: {
   title: string
   status: Status
+  /** Takes the place of the state mark when the person has to act. */
+  needs?: string
   lead?: ReactNode
   expandable?: boolean
   children: ReactNode
@@ -62,7 +68,7 @@ function Disclosure({
   return (
     <div>
       <Tooltip
-        content={<bdi className="wrap-anywhere">{hint(title, status)}</bdi>}
+        content={<bdi className="wrap-anywhere">{hint(title, status, needs)}</bdi>}
         trigger={
           <button
             type="button"
@@ -89,7 +95,7 @@ function Disclosure({
         </span>
         {lead}
         <bdi className="min-w-0 flex-1 truncate">{title}</bdi>
-        <StatusMark status={status} />
+        {needs ? <NeedsYouMark label={needs} /> : <StatusMark status={status} />}
       </Tooltip>
       {open && <div className="ms-2.5 border-s border-line-control ps-2">{children}</div>}
     </div>
@@ -109,6 +115,7 @@ export function CapyCrew({
     <Disclosure
       title={captain.name || 'Capy'}
       status={captain.status}
+      needs={captainNeedsYou(captain)}
       lead={<CapyAvatar face={captain.face} />}
       expandable
     >
@@ -153,6 +160,7 @@ function Task({ scope, target, front }: CrewProps & { front: Front }) {
     <Disclosure
       title={front.title || t('Untitled task')}
       status={front.status}
+      needs={front.needsYou ? t('Needs you') : undefined}
       expandable={expandable}
     >
       <Subagents scope={scope} target={target} thread={front.id} found={setExpandable} />

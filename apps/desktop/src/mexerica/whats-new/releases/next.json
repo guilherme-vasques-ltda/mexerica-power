@@ -1145,6 +1145,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "**Capy Captains** now show when you are the one they are waiting for, why, and which of their jobs need you.",
+        "pt-BR": "Os **Capitães do Capy** agora mostram quando é você que eles esperam, o motivo e quais trabalhos deles precisam de você.",
+        "pt-PT": "Os **Capitães do Capy** mostram agora quando é por si que esperam, o motivo e quais dos trabalhos deles precisam de si.",
+        "es": "Los **Capitanes de Capy** ahora muestran cuándo te esperan a ti, por qué y cuáles de sus trabajos te necesitan.",
+        "es-AR": "Los **Capitanes de Capy** ahora muestran cuándo te esperan a vos, por qué y cuáles de sus trabajos te necesitan.",
+        "fr": "Les **Capitaines Capy** indiquent désormais quand c’est vous qu’ils attendent, pourquoi et lesquels de leurs travaux ont besoin de vous.",
+        "it": "I **Capitani di Capy** ora mostrano quando aspettano proprio te, perché e quali dei loro lavori hanno bisogno di te.",
+        "de": "**Capy-Captains** zeigen jetzt, wann sie auf dich warten, warum, und welche ihrer Aufträge dich brauchen.",
+        "pl": "**Kapitanowie Capy** pokazują teraz, kiedy czekają właśnie na Ciebie, dlaczego i które z ich zleceń Cię wymagają.",
+        "ru": "**Капитаны Capy** теперь показывают, когда они ждут именно вас, почему и какие их работы требуют вашего участия.",
+        "uk": "**Капітани Capy** тепер показують, коли вони чекають саме на вас, чому та які їхні доручення потребують вашої участі.",
+        "id": "**Kapten Capy** kini menunjukkan saat mereka menunggu Anda, alasannya, dan pekerjaan mereka yang memerlukan Anda.",
+        "ja": "**Capy キャプテン**は、あなたの対応を待っているとき、その理由と、対応が必要なジョブを表示するようになりました。",
+        "ko": "이제 **Capy 캡틴**이 내 응답을 기다릴 때와 그 이유, 확인이 필요한 작업을 보여 줍니다.",
+        "zh-CN": "**Capy 队长**现在会显示何时在等您、原因是什么，以及哪些工作需要您处理。",
+        "zh-TW": "**Capy 隊長**現在會顯示何時在等您、原因是什麼，以及哪些工作需要您處理。",
+        "th": "**กัปตัน Capy** จะแสดงให้เห็นแล้วว่ากำลังรอคุณอยู่เมื่อใด เพราะอะไร และงานใดต้องการคุณ",
+        "hi": "**Capy कैप्टन** अब दिखाते हैं कि वे कब आपकी प्रतीक्षा कर रहे हैं, क्यों, और उनके किन कार्यों को आपकी ज़रूरत है।",
+        "bn": "**Capy ক্যাপ্টেন** এখন দেখায় কখন তারা আপনার অপেক্ষায় আছে, কেন, এবং তাদের কোন কাজে আপনাকে প্রয়োজন।",
+        "ur": "**Capy کیپٹن** اب دکھاتے ہیں کہ وہ کب آپ کے منتظر ہیں، کیوں، اور ان کے کن کاموں کو آپ کی ضرورت ہے۔",
+        "gn": "**Capy Captain**-kuéra ohechauka ko’ág̃a araka’épa nde’aha’arõ, mba’érepa ha mba’e hembiapópa oikotevẽ nderehe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "When creating an automation from the **Calendar**, **Use example** fills an empty description with a request you can edit. Nothing is scheduled or sent.",

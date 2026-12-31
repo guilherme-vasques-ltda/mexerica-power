@@ -105,7 +105,8 @@ async function capyRead(
   send: typeof sendCapy,
   reauthorize: () => Promise<void>,
 ) {
-  const { secret, filterText, display, opaque, show, live, readCaptain } = capyView(key, get)
+  const view = capyView(key, get)
+  const { secret, filterText, display, opaque, show, live, readCaptain } = view
 
   if (op.kind === 'capy-captains') {
     const query = new URLSearchParams({ limit: '100' })
@@ -228,6 +229,7 @@ async function capyRead(
         id: opaque(front.id),
         title: display(front.title ?? '', 100),
         status: front.status,
+        ...view.attention(front),
       })),
     }
   }

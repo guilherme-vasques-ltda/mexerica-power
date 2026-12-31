@@ -2,6 +2,7 @@ import { PanelRight } from 'lucide-react'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { crewOf, waitingOn } from './attention'
 import { isLinkOp, linkAnswer, projectsBridge } from './links'
 
 import type { BridgeOp } from '../../shared/mexerica/bot-bridge'
@@ -88,6 +89,7 @@ Object.assign(window, {
         throw new Error('__ATLAS_API_ERROR__{"message":"No access","code":"agent_unauthorized"}')
       const items = (user === first ? names.slice(0, 3) : names.slice(3)).map((entry) => ({
         ...entry,
+        ...waitingOn(state, entry.id),
         projectId: 'fictional-project',
       }))
 
@@ -156,14 +158,7 @@ Object.assign(window, {
 
         return { id, deduped: Boolean(previous) }
       }
-      if (op.kind === 'capy-crew')
-        return {
-          items: [
-            { id: 'front1', title: 'Catálogo de verão', status: 'working' },
-            { id: 'front2', title: 'Separação de pedidos', status: 'waiting' },
-          ],
-          more: false,
-        }
+      if (op.kind === 'capy-crew') return { items: crewOf(state), more: false }
       if (op.kind === 'capy-subagents')
         return {
           items:

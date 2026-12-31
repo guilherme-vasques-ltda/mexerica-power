@@ -10,6 +10,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import { statusText, useCapy } from './personal-capy-queries'
+import { CapyAttention } from './PersonalCapyAttention'
 import { CapyComposer } from './PersonalCapyComposer'
 import { CapyAvatar, ConversationSkeleton, QueryState } from './PersonalCapyStates'
 
@@ -27,6 +28,7 @@ export function CapyHistory({
   revision: string
 }) {
   const [page, setPage] = useState<Page>({})
+  const view = useRef<HTMLDivElement>(null)
   const target = { captain: captain.id, projectId: captain.projectId, revision }
   const history = useCapy<History>(scope, { kind: 'capy-history', ...target, ...page })
   const data = history.isSuccess ? history.data : null
@@ -38,7 +40,7 @@ export function CapyHistory({
   const name = data?.captain.name || captain.name || 'Capy'
 
   return (
-    <div data-ph-mask="" className="flex min-h-0 min-w-0 flex-1 flex-col text-[13px]">
+    <div ref={view} data-ph-mask="" className="flex min-h-0 min-w-0 flex-1 flex-col text-[13px]">
       {/* Full width, so the panel button that floats at the pane's corner never covers Refresh. */}
       <div className="sheet-titlebar-row flex shrink-0 items-center gap-2 pl-3 pr-[var(--dock-toggle-pad)]">
         <div className="titlebar-drag flex min-w-0 flex-1 items-center gap-2 self-stretch overflow-hidden">
@@ -59,6 +61,12 @@ export function CapyHistory({
           onClick={() => void history.refetch()}
         />
       </div>
+      <CapyAttention
+        scope={scope}
+        target={target}
+        captain={data?.captain}
+        reply={() => view.current?.querySelector('textarea')?.focus()}
+      />
       <HeaderEdge className="flex min-h-0 flex-1 flex-col">
         {data ? (
           <Transcript data={data} name={name} page={page} move={setPage} />

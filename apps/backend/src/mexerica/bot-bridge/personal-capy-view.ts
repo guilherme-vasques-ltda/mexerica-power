@@ -24,6 +24,19 @@ export function capyView(key: string, get: typeof readCapy) {
 
     return value
   }
+  const attention = ({
+    needsYou,
+    crewNeedsYou,
+    ask,
+  }: Pick<z.infer<typeof captain>, 'needsYou' | 'crewNeedsYou' | 'ask'>) => {
+    const text = display(ask?.text ?? '', 200)
+
+    return {
+      ...(needsYou !== undefined && { needsYou }),
+      ...(crewNeedsYou !== undefined && { crewNeedsYou }),
+      ...(ask && { ask: { kind: ask.kind, ...(text && { text }) } }),
+    }
+  }
   const show = (raw: z.infer<typeof captain>) => ({
     id: opaque(raw.id),
     name: display(raw.name, 80),
@@ -31,6 +44,7 @@ export function capyView(key: string, get: typeof readCapy) {
     status: raw.status,
     projectId: raw.projectId === null ? null : opaque(raw.projectId),
     ...captainFace(raw.avatar),
+    ...attention(raw),
   })
   const live = (raw: z.infer<typeof thread>) => !raw.archived && raw.status !== 'archived'
   /** One Captain the key still reaches; a missing or archived one is nothing. */
@@ -47,5 +61,5 @@ export function capyView(key: string, get: typeof readCapy) {
     }
   }
 
-  return { secret, filterText, display, opaque, show, live, readCaptain }
+  return { secret, filterText, display, opaque, show, live, readCaptain, attention }
 }
