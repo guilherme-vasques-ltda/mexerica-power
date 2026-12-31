@@ -107,6 +107,19 @@ describe('asked against reported', () => {
     expect(compareModels('claude-opus-5-latest', ['claude-opus-5-5'])).toBe('unknown')
   })
 
+  test('a version written with a dot is the same name', () => {
+    expect(compareModels('claude-opus-5.5', ['claude-opus-5-5'])).toBe('same')
+    expect(compareModels('claude-opus-5-5', ['claude-opus-5.5'])).toBe('same')
+  })
+
+  test('a revision suffix or a Bedrock name cannot be told apart', () => {
+    expect(compareModels('gemini-4-pro', ['gemini-4-pro-002'])).toBe('unknown')
+    expect(compareModels('claude-opus-5-5', ['anthropic.claude-opus-5-5-v1:0'])).toBe('unknown')
+    expect(compareModels('us.anthropic.claude-opus-5-5-20261001-v1:0', ['claude-opus-5-5'])).toBe(
+      'unknown',
+    )
+  })
+
   test('says it cannot compare instead of guessing a difference', () => {
     expect(compareModels('opus', ['claude-opus-5-5'])).toBe('unknown')
     expect(compareModels('auto', ['vendor-large-2'])).toBe('unknown')

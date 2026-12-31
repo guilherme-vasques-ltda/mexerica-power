@@ -127,3 +127,29 @@ test('only an agent that is gone or a reattach that gave up loses the turn', asy
   expect(await lossOf(() => Promise.resolve(true), true)).toBe(1)
   expect(await lossOf(() => Promise.reject(new Error('gave up')))).toBe(1)
 })
+
+test('a session that comes back idle with no outcome says nothing about the turn', async () => {
+  await handOn('connection')
+  const { session, deliver } = takeOver()
+
+  loseHandedTurn(session)
+  await Bun.sleep(5)
+  deliver(idle(null))
+  await Bun.sleep(5)
+
+  expect(agent.written.map(({ ended }) => ended)).toEqual(['interrupted'])
+  expect(agent.handed).toBeDefined()
+})
+
+test('a background completion with no outcome does not settle the turn', async () => {
+  await handOn('connection')
+  const { deliver } = takeOver()
+
+  deliver({ kind: 'complete', origin: { kind: 'async-task' } })
+  await Bun.sleep(5)
+  expect(agent.written).toEqual([])
+  deliver(idle({ error: { message: 'gone' } }))
+  await Bun.sleep(5)
+
+  expect(agent.written.map(({ ended }) => ended)).toEqual(['failed'])
+})

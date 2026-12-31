@@ -12,15 +12,22 @@ function plain(model: string) {
 
 const DATE = /-(\d{8}|\d{4}-\d{2}-\d{2})$/
 
-// The model alone: without the provider, `-latest` and the release date.
+// Bedrock spells a model its own way, such as `us.anthropic.claude-…-v1:0`.
+const BEDROCK =
+  /(?:(?:^|[./])(?:anthropic|amazon|meta|mistral|cohere|ai21|deepseek)\.)|(?:-v\d+:\d+$)/
+
+// The model alone: without the provider, `-latest`, the release date and the revision.
 function parts(model: string) {
   const full = plain(model)
-  const bare = full.slice(full.lastIndexOf('/') + 1)
+  const bare = full.slice(full.lastIndexOf('/') + 1).replace(/(\d)\.(?=\d)/g, '$1-')
   const undated = bare.replace(/-latest$/, '')
+  const unrevised = undated.replace(/-\d{3}$/, '')
 
   return {
-    name: undated.replace(DATE, ''),
-    date: DATE.exec(undated)?.[1]?.replaceAll('-', ''),
+    full,
+    name: unrevised.replace(DATE, ''),
+    date: DATE.exec(unrevised)?.[1]?.replaceAll('-', ''),
+    revision: undated.slice(unrevised.length),
     latest: undated !== bare,
   }
 }
@@ -36,9 +43,16 @@ export function compareModels(
   if (resolved === 'unknown') return 'unknown'
   const wanted = parts(resolved)
   const names = reported.map(parts)
-  const namesakes = names.filter(({ name }) => name === wanted.name)
 
-  if (namesakes.some(({ date }) => !date || !wanted.date || date === wanted.date)) return 'same'
+  if (names.some(({ full }) => full === wanted.full)) return 'same'
+  if ([wanted, ...names].some(({ full }) => BEDROCK.test(full))) return 'unknown'
+  const namesakes = names.filter(({ name }) => name === wanted.name)
+  const sameRelease = namesakes.some(
+    ({ date, revision }) =>
+      revision === wanted.revision && (!date || !wanted.date || date === wanted.date),
+  )
+
+  if (sameRelease) return 'same'
   // Another release of it, a name that moves, or still an alias.
   if (namesakes.length || wanted.latest || names.some(({ latest }) => latest)) return 'unknown'
 

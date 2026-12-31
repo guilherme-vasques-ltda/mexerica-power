@@ -15,6 +15,14 @@ type Session = {
 }
 
 const writes = new WeakMap<Session, Promise<void>>()
+const keys = new WeakMap<Session, string>()
+
+// The session lets go of its turn key on any completion, even one that says nothing of the turn.
+function keyOf(session: Session): string | undefined {
+  if (session.turnKey) keys.set(session, session.turnKey)
+
+  return keys.get(session)
+}
 
 // One at a time per session, so the end never overtakes the models reported before it.
 function inOrder(session: Session, write: () => Promise<void>): Promise<void> {
@@ -35,7 +43,7 @@ const filterOf = ({ conversationId, teamId }: Session, key: string) => ({
 
 /** What a session that carries a handed-over turn reports: its models, and how it ended. */
 export function followHandedTurn(session: Session, update: OpenAbSessionUpdate): void {
-  const key = session.turnKey
+  const key = keyOf(session)
 
   if (!key || session.activeTurn) return
   if (update.kind === 'agent' && update.update.kind === 'turn-usage') {
@@ -60,7 +68,7 @@ export function followHandedTurn(session: Session, update: OpenAbSessionUpdate):
 
 /** The session could not get back to its turn: cut short, unless a later run sees it end. */
 export function loseHandedTurn(session: Session): void {
-  const key = session.turnKey
+  const key = keyOf(session)
 
   if (key) void inOrder(session, () => endHandedTurn(session, key, 'interrupted', true))
 }
@@ -110,7 +118,9 @@ function endingOf(update: OpenAbSessionUpdate): TurnEnding | undefined {
   if (update.kind === 'complete') {
     const outcome = update.runtimeSnapshot?.lastOutcome
 
-    if ((outcome as { error?: unknown } | null | undefined)?.error) return 'failed'
+    // No outcome means nobody knows yet how the turn ended.
+    if (!outcome) return undefined
+    if ((outcome as { error?: unknown }).error) return 'failed'
     const reason = stopReasonOf(outcome)
 
     return !reason || reason === 'end_turn' ? 'normal' : 'interrupted'
