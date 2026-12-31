@@ -12,6 +12,7 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 const hashes = new Map<string, Map<string, string>>()
 const keys = new Set<string>()
 let unreadable = false
+let holder = replicaId
 const hash = (key: string) => {
   const found = hashes.get(key) ?? new Map<string, string>()
 
@@ -24,6 +25,7 @@ useRedis({
   redisEnabled: () => true,
   withRedis: (op) =>
     op({
+      get: () => Promise.resolve(holder),
       set: (key: string) => Promise.resolve(keys.add(key) && 'OK'),
       exists: (key: string) => Promise.resolve(unreadable ? null : Number(keys.has(key))),
       hgetall: (key: string) => Promise.resolve(Object.fromEntries(hash(key))),
@@ -112,6 +114,21 @@ test('a server started again under the same name offers what its earlier process
   await recordCarriedTurns()
   await offerTurnsOfDeadServers()
   expect(offered()).toEqual(['team:chat'])
+})
+
+test('a running turn cut from its prompt is carried by the server that took the session last', async () => {
+  carry()
+  Object.assign(sessionsByConversation.get('team:chat')!, {
+    openabSessionId: 'sess',
+    runtimeThreadStatus: 'active',
+  })
+  holder = 'other'
+  await recordCarriedTurns()
+  expect(hash(CARRIED).size).toBe(0)
+
+  holder = replicaId
+  await recordCarriedTurns()
+  expect(hash(CARRIED).size).toBe(1)
 })
 
 test('a turn that ended leaves no record, and one another server took keeps theirs', async () => {

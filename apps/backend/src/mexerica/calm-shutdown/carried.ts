@@ -1,15 +1,18 @@
-// A turn taken from another server has no prompt here, so no run lease says who carries it. This
-// record does: when its server dies, another one takes the turn instead of losing its answer (MEP-2656).
+// A turn taken from another server, or cut from its prompt when its computer moved, has no run
+// lease that says who carries it. This record does: when its server dies, another one takes the
+// turn instead of losing its answer (MEP-2656).
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import {
   advertiseRuntimeHandoffs,
   runtimeHandoffField,
   sessionHandoff,
 } from '@/lib/claude-code-preview/runtime-handoff-store'
+import { tookSessionLast } from '@/lib/claude-code-preview/session-holder'
 import { logError, logEvent } from '@/lib/observability'
 import { replicaId, withRedis } from '@/lib/redis'
 
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
+import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 const CARRIED_KEY = 'mexerica:agent:carried-turns'
 const ALIVE_MS = 15_000
@@ -33,11 +36,20 @@ const erase = (field: string, value: string) =>
     ),
   )
 
+/** A turn running here without its prompt: adopted, or cut from it when its computer moved. */
+async function carries(session: TeamSession): Promise<boolean> {
+  if (session.handoffAdoptionId) return true
+  if (session.activeTurn || session.runtimeThreadStatus !== 'active') return false
+
+  // Its last report may be old: another server can have taken the session since.
+  return await tookSessionLast(session)
+}
+
 export async function recordCarriedTurns(): Promise<void> {
   const now = new Map<string, string>()
 
   for (const session of sessionsByConversation.values()) {
-    if (!session.handoffAdoptionId) continue
+    if (!(await carries(session))) continue
     const handoff = sessionHandoff(session)
 
     now.set(
