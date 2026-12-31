@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Revoca</string>
     <string name="profile_group_accounts">Account</string>
     <string name="profile_group_app_icon">Icona dell\'app</string>
-    <string name="profile_group_privacy">Privacy</string>
     <string name="profile_withdraw_action">Revoca consenso condivisione IA</string>
     <string name="profile_ai_sharing_off">Condivisione dati IA disattivata. Chiudi Account per leggere l’avviso.</string>
     <string name="profile_edit_image_unreadable">Impossibile leggere questa immagine.</string>

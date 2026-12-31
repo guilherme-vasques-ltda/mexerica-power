@@ -1,6 +1,7 @@
 import { webSearchToolModule } from '@/mexerica/websearch/tools'
 
 import { routineCatalogTools } from './routine-catalog'
+import { routineSearchEngine, routineWebTools } from './routine-search'
 import { botPackageToolModule } from './tools'
 
 import type {
@@ -37,7 +38,7 @@ export async function packageRoutineTools(ctx: PreviewToolContext): Promise<Prev
 
   return [
     selectTools(await botPackageToolModule(ctx), ['read_bot_package']),
-    selectTools(webSearchToolModule(ctx), ['web_search', 'web_fetch']),
+    selectTools(webSearchToolModule(ctx, { engine: routineSearchEngine(ctx) }), routineWebTools()),
     ...(ctx.routineCatalog ? [routineCatalogTools(ctx.routineCatalog)] : []),
   ]
 }

@@ -1,4 +1,4 @@
-import { whatsappOriginView } from './types'
+import { capyOriginView, whatsappOriginView } from './types'
 
 import type { StorageFile } from './types'
 
@@ -14,6 +14,7 @@ export function publicFile(file: StorageFile) {
     ...(file.sha256 ? { sha256: file.sha256 } : {}),
     origin: file.origin.kind,
     ...(file.origin.kind === 'whatsapp' ? { whatsapp: whatsappOriginView(file.origin) } : {}),
+    ...(file.origin.kind === 'capy' ? { capy: capyOriginView(file.origin) } : {}),
     createdAt: file.createdAt.toISOString(),
     updatedAt: file.updatedAt.toISOString(),
     ...(file.trashedAt ? { trashedAt: file.trashedAt.toISOString() } : {}),

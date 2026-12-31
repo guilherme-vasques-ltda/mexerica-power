@@ -232,7 +232,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
           id === tabs.picked ||
           tabs.servicesIn(id, 'all').length > 0 ||
           mintlify.inCategory(id) ||
-          [official, agendas, otto, todoist, boxAccounts].some(
+          [official, agendas, otto, todoist, state.inbox, boxAccounts].some(
             (card) => card.inCategory(id).length > 0,
           )
 

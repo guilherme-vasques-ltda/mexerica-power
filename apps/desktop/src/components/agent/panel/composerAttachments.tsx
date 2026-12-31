@@ -13,6 +13,8 @@ import { isImageAttachmentPath } from './attachments'
 import { ImageLightbox } from './ImageLightbox'
 import { ImageAttachmentThumb } from './messageInline'
 import { fileNameFromPath } from './textUtils'
+import { PrivateMediaPosition } from '../../../mexerica/broadcast-mode/mediaLabel'
+import { useBroadcastModeEnabled } from '../../../mexerica/broadcast-mode/broadcastStore'
 
 import type { useComposerPaste } from './useComposerPaste'
 
@@ -81,6 +83,7 @@ export function AttachmentChips({
   pastes: Pastes
 }) {
   const [preview, setPreview] = useState<string | null>(null)
+  const broadcasting = useBroadcastModeEnabled()
   const previewable = filePaths.filter(
     (p) => isImageAttachmentPath(p) && !deferredPreviewPaths.includes(p) && imageThumbs[p],
   )
@@ -93,6 +96,7 @@ export function AttachmentChips({
     // (the thumbnail's image is draggable on its own) hands its path to
     // whichever chat it is dropped on.
     <div
+      data-private-area=""
       className="mb-2 flex flex-wrap items-center gap-2"
       onDragStart={(e) => {
         const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-attachment-path]')
@@ -110,13 +114,17 @@ export function AttachmentChips({
         if (isImage && !deferred) {
           return (
             <div key={filePath} data-attachment-path={filePath} className="contents">
-              <ImageAttachmentThumb
-                url={imageThumbs[filePath]}
-                fileName={fileNameFromPath(filePath)}
-                badge={`#${String(images.indexOf(filePath) + 1)}`}
-                onRemove={removeAttachment}
-                onOpen={() => setPreview(filePath)}
-              />
+              <PrivateMediaPosition
+                value={images.length > 1 ? images.indexOf(filePath) + 1 : undefined}
+              >
+                <ImageAttachmentThumb
+                  url={imageThumbs[filePath]}
+                  fileName={fileNameFromPath(filePath)}
+                  badge={`#${String(images.indexOf(filePath) + 1)}`}
+                  onRemove={removeAttachment}
+                  onOpen={() => setPreview(filePath)}
+                />
+              </PrivateMediaPosition>
             </div>
           )
         }
@@ -128,7 +136,13 @@ export function AttachmentChips({
           <>
             <span
               className="truncate text-[12.5px] leading-tight text-main"
-              title={isFolder ? t('{path} (folder)', { path: filePath }) : filePath}
+              title={
+                isFolder
+                  ? t('{path} (folder)', { path: filePath })
+                  : broadcasting && isImage
+                    ? undefined
+                    : filePath
+              }
             >
               {name}
             </span>

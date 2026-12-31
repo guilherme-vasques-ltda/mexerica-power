@@ -52,14 +52,16 @@ test('the viewer leaving calls off the event in flight and sends none of the res
 
   writeFileSync(driver, FAKE_DRIVER, { mode: 0o755 })
   const input = new WindowsInput(driver)
-  const told = () => readFileSync(`${driver}.log`, 'utf8').trim().split('\n')
+  const told = () =>
+    existsSync(`${driver}.log`) ? readFileSync(`${driver}.log`, 'utf8').trim().split('\n') : []
 
   try {
     // Return goes first and the driver is busy with it; tab is still waiting its turn.
     input.key(true, 0xff0d)
     input.key(true, 0xff09)
     // Not a fixed wait: a driver slow to start would be stopped before it heard anything.
-    for (let i = 0; i < 500 && !existsSync(`${driver}.log`); i++) await wait(10)
+    // The file exists a moment before its line is in it.
+    for (let i = 0; i < 500 && !told().includes('press_key'); i++) await wait(10)
     input.close()
     // A direct driver is reaped on interruption, even if it ignores a graceful shutdown.
     const pid = Number(readFileSync(driver + '.pid', 'utf8'))

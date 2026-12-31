@@ -5,11 +5,19 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { PersonalInbox } from '../../../shared/mexerica/personal-inbox'
 import type { InboxQuestion } from '../../views/inbox/inboxItems'
 import type { ReactNode } from 'react'
 
 // The open questions the listing has; each step sets them.
 let questions: InboxQuestion[] = []
+// The person's own sources, as read; null is a server without them.
+let personal: { data: PersonalInbox | null | undefined; isError: boolean } = {
+  data: null,
+  isError: false,
+}
+
+mock.module('../../mexerica/personal-inbox/queries', () => ({ usePersonalInbox: () => personal }))
 
 mock.module('../../views/inbox/useInboxQuestions', () => ({
   useInboxQuestions: (_team: string, _key?: unknown, snoozed = false) => (snoozed ? [] : questions),
@@ -155,6 +163,29 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
     assert.equal(dismissAll(), null, 'and no "Dismiss all"')
     assert.equal(selection.inboxSearch('team'), '', 'and nothing left hidden in it')
     assert.match(container.textContent ?? '', /You're all caught up/)
+
+    const inbox = (read: boolean[], coverage: 'complete' | 'partial' = 'complete') => ({
+      data: {
+        sources: [{ source: 'asana', available: true, canReply: false }],
+        accounts: [{ id: 'a1', source: 'asana', status: 'active', coverage }],
+        items: read.map((seen, at) => ({ key: `a1:${String(at)}`, read: seen })),
+      } as PersonalInbox,
+      isError: false,
+    })
+    const cases: [typeof personal, string][] = [
+      [inbox([false, false, true]), 'Asana (2)'],
+      [inbox([true]), 'Asana'],
+      [inbox([], 'partial'), 'Asana'],
+      [{ ...inbox([]), isError: true }, 'Asana'],
+      [{ data: undefined, isError: true }, 'Personal Inbox'],
+      [inbox([]), "You're all caught up"],
+    ]
+
+    for (const [read, shown] of cases) {
+      personal = read
+      await render()
+      assert.equal(container.querySelector('nav p')?.textContent, shown)
+    }
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()

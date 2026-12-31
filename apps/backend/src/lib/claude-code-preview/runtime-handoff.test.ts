@@ -15,6 +15,8 @@ import { replicaId } from '@/lib/redis'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
+import { appendAgentRunPhase, drainInFlightAgentRuns } from '@/routes/agent/run-frames'
+import { createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
@@ -761,6 +763,24 @@ test('shutdown hands on an adopted turn that has shown no output yet', async () 
   })
 })
 
+test('shutdown leaves alone an adopted turn another server took while this one was frozen', async () => {
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('taken'), 'another-replica')
+  for (const id of ['mine', 'taken']) {
+    hold(id, Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+    Object.assign(sessionsByConversation.get(`team:${id}`)!, {
+      turnKey: 'turn',
+      handoffAdoptionId: `adoption-${id}`,
+      autonomousTranscriptOpen: true,
+    })
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
+})
+
 test('shutdown hands on a silent turn reattached here, not one another replica took', async () => {
   // The prompt's connection moved with its computer: the turn it started is still running and
   // reports to whoever reattached the session last.
@@ -812,6 +832,38 @@ test('shutdown hands on a turn that ended after its computer began keeping the a
 
   expect(await publishRuntimeHandoffs()).toBe(1)
   expect(published()).toEqual(['team:ended'])
+})
+
+test('shutdown lets go of a starting turn only once its Agent has the message', async () => {
+  const order: string[] = []
+
+  detach = () => Promise.resolve(order.push('detached') && {})
+  hold('starting', Promise.resolve({ ...snapshot, state: 'active' }))
+  const run = createAgentRun('owner', 'starting', 'stream-starting')
+
+  registerAgentRun(run)
+  appendAgentRunPhase(run, 'connecting-model')
+  const leaving = drainInFlightAgentRuns(0)
+
+  await Bun.sleep(80)
+  order.push('message received')
+  sessionsByConversation.get('team:starting')!.activeTurn = {
+    cancelled: false,
+    acceptedAt: Date.now() - 950,
+  }
+  expect(run.done).toBe(false)
+  await leaving
+
+  expect(run.done).toBe(true)
+  expect(order).toEqual(['message received', 'detached'])
+})
+
+test('shutdown does not wait forever for a turn that never reaches its Agent', async () => {
+  const run = { currentPhase: 'connecting-model', sessionId: 'stuck' }
+  const at = Date.now()
+
+  await detachRunningTurns(() => [run], 100)
+  expect(Date.now() - at).toBeLessThan(1_000)
 })
 
 test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {

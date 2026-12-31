@@ -22,7 +22,13 @@ test('only the designated owner with a signed session sees the reports-only pane
   expect((await me('other')).status).toBe(403)
   expect((await moderation('list', 'other')).status).toBe(403)
   expect(await (await me(OWNER_TOKEN)).json()).toMatchObject({
-    capabilities: ['self.read', 'moderation.read', 'moderation.decide'],
+    capabilities: [
+      'self.read',
+      'moderation.read',
+      'moderation.decide',
+      'stock.read',
+      'stock.write',
+    ],
   })
   expect(
     (

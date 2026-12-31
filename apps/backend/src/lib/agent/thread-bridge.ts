@@ -13,6 +13,7 @@ import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
 import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
+import { notAppliedNotice } from '@/mexerica/work-executor/request'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
@@ -123,10 +124,20 @@ export async function createAgentThread(
   const source = await authorizeThreadActor(actor)
 
   assertThreadCanHandOff(source)
-  const { threadId, messageId } = await prepareThread(actor, source, prompt, title, pick)
+  const { threadId, messageId, notApplied } = await prepareThread(
+    actor,
+    source,
+    prompt,
+    title,
+    pick,
+  )
   const started = await startThreadTurn({ ...actor, targetSessionId: threadId, messageId, prompt })
 
-  return { ...receipt(actor, messageId, started), sourceThreadId: actor.sessionId }
+  return {
+    ...receipt(actor, messageId, started),
+    ...notAppliedNotice(notApplied),
+    sourceThreadId: actor.sessionId,
+  }
 }
 
 export async function sendAgentThreadMessage(
