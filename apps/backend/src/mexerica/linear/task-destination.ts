@@ -57,10 +57,14 @@ function taskBot(
 export async function botMay(bot: AgentConversation, grants: ViewGrants, verb: LinearVerb) {
   const verbs = grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots
 
-  if (!verbs.includes(verb)) return false
+  return verbs.includes(verb) && ownLinearSelected(bot)
+}
 
+/** Whether a conversation's connections include the person's own Linear. */
+export async function ownLinearSelected(conversation: AgentConversation) {
   try {
-    const { teamIdentity, personalCredentialIds } = (await effectiveCredentialAccess(bot)) ?? {}
+    const { teamIdentity, personalCredentialIds } =
+      (await effectiveCredentialAccess(conversation)) ?? {}
 
     return (
       (teamIdentity === undefined ||

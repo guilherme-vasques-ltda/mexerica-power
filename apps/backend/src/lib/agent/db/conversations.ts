@@ -117,6 +117,7 @@ export async function upsertConversationShell(
   }
 
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
+  else if (data.titleNamed) setOnInsert.titleNamed = data.title
   const fields = {
     lastActiveAt: now,
     ...(data.teamId ? { teamId: data.teamId } : {}),

@@ -105,7 +105,7 @@ export async function renameUnderCard(
   if (args.onlyIfUnnamed)
     return target &&
       isUnnamedTask(target) &&
-      (await deps.write({ ...notBot, titleManuallySet: { $ne: true } }, { title }))
+      (await deps.write({ ...notBot, titleManuallySet: { $ne: true } }, { title, titleNamed: title }))
       ? { session_id: sessionId, title }
       : { session_id: sessionId, kept: 'It already has a name someone chose.' }
   const next = title.trim()

@@ -74,6 +74,7 @@ export function syncHarness(h: ReturnType<typeof issueHarness>) {
       teamId: team,
       mexericaProjectId: projectId,
       title: 'Fix the checkout',
+      titleNamed: 'Fix the checkout',
       firstMessage: 'private words of the conversation',
       messageCount: 1,
       createdAt: now,

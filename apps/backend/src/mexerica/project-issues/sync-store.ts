@@ -2,12 +2,16 @@
 // the issue it follows and the facts already sent. Ids only, never issue content.
 import { db } from '@/lib/db'
 
+import { currentEntry, notMember, stillMember } from '../official-mcp/membership'
+
 export type IssueConsent = {
   teamId: string
   projectId: string
   userId: string
   /** The link generation this answer is about. */
   generation: string
+  /** The person's entry in the team; leaving ends the answer. */
+  membership: number
   allowed: boolean
   at: Date
 }
@@ -77,11 +81,11 @@ export type Person = { teamId: string; projectId: string; userId: string }
 export const findConsent = ({ teamId, projectId, userId }: Person) =>
   issueConsents().findOne({ teamId, projectId, userId })
 
-/** The answer that counts: one given for the link as it is now. */
+/** The answer that counts: given for the link as it is now, in the person's current stay in the team. */
 export async function consentFor(person: Person, generation: string) {
   const found = await findConsent(person)
 
-  return found?.generation === generation ? found : null
+  return found?.generation === generation && (await stillMember(found)) ? found : null
 }
 
 /** Saying the same thing again keeps when it was first said. */
@@ -91,10 +95,12 @@ export async function saveConsent(person: Person, generation: string, allowed: b
 
   if (current?.allowed === allowed) return
   const { teamId, projectId, userId } = person
+  const membership = await currentEntry(teamId, userId)
 
+  if (membership === null) throw notMember()
   await issueConsents().updateOne(
     { teamId, projectId, userId },
-    { $set: { generation, allowed, at: new Date() } },
+    { $set: { generation, membership, allowed, at: new Date() } },
     { upsert: true },
   )
 }

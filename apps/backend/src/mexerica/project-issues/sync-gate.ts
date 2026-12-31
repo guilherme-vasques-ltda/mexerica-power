@@ -1,10 +1,11 @@
 // What must still be true right before anything is written to Linear, checked in order, live.
+import { agentConversations } from '@/lib/agent/db'
 import { credentialSource } from '@/lib/agent/db/credential-source'
 import { AppError } from '@/lib/errors'
 
 import { linearEnabled } from '../linear/availability'
 import { grantsForAccount } from '../linear/connections'
-import { botMay, currentTaskOwner } from '../linear/task-destination'
+import { botMay, currentTaskOwner, ownLinearSelected } from '../linear/task-destination'
 import { canSeeProject } from '../projects/access'
 import { mongoProjectStore } from '../projects/store'
 
@@ -80,11 +81,17 @@ export async function checkTask(task: WithId<TaskLink>): Promise<Ready> {
 async function checkBot(owner: Owner, row: AgentConversation, account: string, verb: LinearVerb) {
   const { sessionId, userId, teamId, parentSessionId } = row
   const source = await credentialSource({ sessionId, userId, teamId, parentSessionId })
-  const bot = source as AgentConversation | null
+  const above = source.sessionId === sessionId ? row : (source as AgentConversation)
+  const denied = () => new SyncStop('pending', 'linear_bot_not_allowed')
 
-  if (!bot?.avatar) return
-  if (!(await botMay(bot, await grantsForAccount(owner, account), verb)))
-    throw new SyncStop('pending', 'linear_bot_not_allowed')
+  if (!(await ownLinearSelected(above))) throw denied()
+  // Out of its Bot, a Task gains nothing: what the Bot may do still decides, and a deleted one, nothing.
+  const botId = above.avatar ? above.sessionId : above.heldFromBot
+
+  if (!botId) return
+  const bot = await agentConversations().findOne({ sessionId: botId, userId, teamId })
+
+  if (!bot || !(await botMay(bot, await grantsForAccount(owner, account), verb))) throw denied()
 }
 
 /** The owner's own account: never the team workspace, never someone else's. */

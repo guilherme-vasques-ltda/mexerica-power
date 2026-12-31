@@ -2,7 +2,6 @@
 // an outside chat or a Berga.
 import { agentConversations } from '@/lib/agent/db'
 import { loadLinks } from '@/lib/agent/db/resource-links'
-import { fallbackTitle } from '@/lib/agent/title-fallback'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
 import { NOT_SKYBERGA_CHAT } from '@/mexerica/skyberga/chat-marker'
 
@@ -37,9 +36,9 @@ export const issueOfRow = (row: AgentConversation, orgId: string) =>
     (each) => each.provider === 'linear' && each.integrationId === orgId,
   )?.resourceId ?? null
 
-/** Until renamed, a title is the start of the first message: conversation text. */
-export const titledByMessage = (row: AgentConversation) =>
-  !row.titleManuallySet && row.title === fallbackTitle(row.firstMessage)
+/** A title someone chose. Any other may be the person's own words; so may one kept after they were removed. */
+export const chosenTitle = (row: AgentConversation) =>
+  row.titleManuallySet || (row.titleNamed === row.title && row.firstMessage) ? row.title.trim() : ''
 
 /** Once one of them merged, those closed without merging no longer count. */
 export const countedPulls = (pulls: SessionResource[]) =>
