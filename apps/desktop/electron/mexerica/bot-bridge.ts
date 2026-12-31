@@ -32,7 +32,14 @@ export const botBridgeChannels = {
         scope.userId !== account.userId)
     )
       throw new Error('Capy account changed')
-    const response = await callJson('POST', path, body, 30_000, account)
+    const response = await callJson(
+      'POST',
+      path,
+      body,
+      // Saving a file waits for the server to fetch it.
+      body.kind === 'capy-save-file' ? 150_000 : 30_000,
+      account,
+    )
 
     if (personal && appWindow(event) !== window) throw new Error('Capy window changed')
 

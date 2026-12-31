@@ -59,6 +59,14 @@ Um [disparo agendado](../../apps/backend/src/lib/agent/trigger-pending.ts) prese
 
 A busca de memória começa no idioma da pessoa. Preserva termos técnicos e permite equivalentes conhecidos na mesma consulta. [Flexões em português](../../apps/backend/src/mexerica/portuguese-terms.ts) usam um vocabulário limitado e uma regra para o plural em `-ções`. Não há análise morfológica geral. A consulta é textual. Não há modelo extra por busca. A MEP-412 não cria memória global de clientes, não transforma uma pasta em permissão de projeto e não promove páginas ou conversas a Skills automaticamente.
 
+## Arquivos entregues por um Capitão do Capy
+
+A ponte anuncia `capyFiles: 1` quando oferece a conexão pessoal com o Capy, o armazenamento dos Bots está ligado e compartilhado e `MEXERICA_CAPY_FILES` não é `false`. `capy-history` com `files: true` devolve, nas mensagens do Capitão, `files: [{ id, name, size, type, version? }]` e `at`, inclusive mensagens sem texto. Sem o campo, a resposta não muda. Caminhos, hashes e endereços do Capy não saem do servidor.
+
+[`capy-save-file`](../../apps/backend/src/mexerica/bot-bridge/personal-capy-save.ts) confere sessão, participação e conexão, o Capitão e a mensagem lida de novo no Capy, compara o que a pessoa confirmou e só então pede o endereço de download. O arquivo é buscado por https, sem credencial e sem redirecionamento, em até 90 segundos, e gravado em fluxo no espaço pessoal. Antes de ficar pronto, tudo é conferido outra vez; se algo mudou, o envio é descartado e a cota reservada volta. Uma chave no `origin` do arquivo, com índice único por espaço, mantém uma só cópia por entrega, mesmo com pedidos simultâneos.
+
+Erros: `capy_file_changed`, `capy_file_unavailable`, `capy_folder_unavailable`, `capy_file_incomplete`, `storage_file_too_large`, `storage_quota_exceeded` e `storage_provider_unavailable`.
+
 ## Verificação
 
 Use dados sintéticos e MongoDB descartável com réplica. Em `apps/backend`, configure `MONGODB_DB` com um nome exclusivo iniciado por `nuphos_test_` e `MONGODB_URI` e `TEST_MONGODB_URI` com a mesma réplica. Para testar a migração de disco para S3, configure `TEST_BOT_STORAGE_S3_ENDPOINT`, `TEST_BOT_STORAGE_S3_ACCESS_KEY_ID` e `TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY` para um MinIO de teste. Rode cada conjunto isolado para impedir que simulações de módulos afetem outras suítes.
@@ -66,6 +74,7 @@ Use dados sintéticos e MongoDB descartável com réplica. Em `apps/backend`, co
 ```sh
 bun test src/mexerica/drive/drive.mongo.test.ts
 bun test src/mexerica/drive/move.mongo.test.ts
+bun test src/mexerica/bot-bridge/personal-capy-save.mongo.test.ts
 bun test src/mexerica/bot-storage/move-documents.mongo.test.ts
 bun test src/mexerica/drive/retention.test.ts
 bun test src/lib/agent/trigger-pending.test.ts

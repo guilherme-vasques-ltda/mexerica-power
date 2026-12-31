@@ -111,6 +111,26 @@ export const operation = z.discriminatedUnion('kind', [
       ...capyTarget,
       after: capyEvent.optional(),
       before: capyEvent.optional(),
+      files: z.literal(true).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('capy-save-file'),
+      ...capyTarget,
+      after: capyEvent.optional(),
+      before: capyEvent.optional(),
+      message: capyId,
+      file: capyId,
+      folder: z.string().max(1024),
+      // What the person saw and agreed to save.
+      expected: z
+        .object({
+          name: z.string().max(255),
+          size: z.number().int().min(0),
+          version: z.string().max(100).optional(),
+        })
+        .strict(),
     })
     .strict(),
   z.object({ kind: z.literal('capy-tree'), revision: capyRevision.optional() }).strict(),

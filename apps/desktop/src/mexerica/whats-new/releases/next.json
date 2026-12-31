@@ -1249,6 +1249,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In a conversation with a Capy Captain, you can now save a file it delivered to your Drive, and see there where it came from.",
+        "pt-BR": "Na conversa com um Capitão do Capy, agora dá para salvar no seu Drive um arquivo que ele entregou e ver lá de onde veio.",
+        "pt-PT": "Na conversa com um Capitão do Capy, já pode guardar no seu Drive um ficheiro que ele entregou e ver aí de onde veio.",
+        "es": "En la conversación con un Capitán de Capy ya puedes guardar en tu Drive un archivo que te ha entregado y ver allí de dónde viene.",
+        "es-AR": "En la conversación con un Capitán de Capy ya podés guardar en tu Drive un archivo que te entregó y ver ahí de dónde viene.",
+        "fr": "Dans la conversation avec un Capitaine Capy, vous pouvez désormais enregistrer dans votre Drive un fichier qu’il a livré et y voir d’où il vient.",
+        "it": "Nella conversazione con un Capitano di Capy ora puoi salvare nel tuo Drive un file che ha consegnato e vedere lì da dove viene.",
+        "de": "Im Gespräch mit einem Capy-Kapitän kannst du jetzt eine gelieferte Datei in deinem Drive speichern und dort sehen, woher sie stammt.",
+        "pl": "W rozmowie z Kapitanem Capy możesz teraz zapisać dostarczony plik na swoim Dysku i zobaczyć tam, skąd pochodzi.",
+        "ru": "В разговоре с капитаном Capy теперь можно сохранить присланный им файл в свой Drive и увидеть там, откуда он.",
+        "uk": "У розмові з капітаном Capy тепер можна зберегти надісланий ним файл у свій Drive і побачити там, звідки він.",
+        "id": "Dalam percakapan dengan Kapten Capy, kini Anda bisa menyimpan file yang dikirimnya ke Drive Anda, dan melihat di sana asalnya.",
+        "ja": "Capy のキャプテンとの会話で、届けられたファイルを自分の Drive に保存し、そこで出どころを確認できるようになりました。",
+        "ko": "Capy 캡틴과의 대화에서 전달받은 파일을 내 Drive에 저장하고, 거기에서 출처를 확인할 수 있습니다.",
+        "zh-CN": "在与 Capy 队长的对话中，现在可以把他交付的文件保存到你的 Drive，并在那里查看它的来源。",
+        "zh-TW": "在與 Capy 隊長的對話中，現在可以把他交付的檔案儲存到你的 Drive，並在那裡查看它的來源。",
+        "th": "ในการสนทนากับกัปตัน Capy ตอนนี้คุณบันทึกไฟล์ที่กัปตันส่งให้ลง Drive ของคุณได้ และดูได้ว่าไฟล์มาจากไหน",
+        "hi": "Capy कैप्टन के साथ बातचीत में अब आप उसकी दी हुई फ़ाइल अपने Drive में सेव कर सकते हैं और वहाँ देख सकते हैं कि वह कहाँ से आई।",
+        "bn": "Capy ক্যাপ্টেনের সঙ্গে কথোপকথনে তার দেওয়া ফাইল এখন আপনার Drive-এ সংরক্ষণ করতে পারবেন এবং সেখানে দেখতে পারবেন সেটি কোথা থেকে এসেছে।",
+        "ur": "Capy کیپٹن کے ساتھ گفتگو میں اب آپ اس کی دی ہوئی فائل اپنے Drive میں محفوظ کر سکتے ہیں اور وہاں دیکھ سکتے ہیں کہ وہ کہاں سے آئی۔",
+        "gn": "Capy Capitán ndive ñemongetápe ikatúma eñongatu nde Drive-pe marandurenda ome’ẽva ndéve ha ehecha upépe moõguipa ou."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",

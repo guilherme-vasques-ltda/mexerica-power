@@ -21,7 +21,7 @@ type Operation = Extract<
 >
 type ReadOp = Exclude<
   Operation,
-  { kind: 'capy-send' | 'capy-link' | 'agent-connect' | 'agent-disconnect' }
+  { kind: 'capy-send' | 'capy-link' | 'capy-save-file' | 'agent-connect' | 'agent-disconnect' }
 >
 export type Status = 'working' | 'waiting' | 'idle' | 'failed' | 'archived' | 'done'
 export type Front = { id: string; title: string; status: Status }
@@ -34,6 +34,8 @@ export type Captain = {
   /** Absent for a preset face and on an older server: draw the Capy mark. */
   face?: { emoji: string; background?: string }
 }
+export type CapyFile = { id: string; name: string; size: number; type: string; version?: string }
+export type CapyFilePage = { before?: string; after?: string }
 export type Catalog =
   | { connected: false }
   | {
@@ -54,7 +56,14 @@ export type CapyTree =
 export type CapySources = { projects: { id: string; name: string }[]; captains: Captain[] }
 export type History = {
   captain: Captain
-  items: { id: string; source: 'user' | 'assistant'; text: string }[]
+  items: {
+    id: string
+    source: 'user' | 'assistant'
+    text: string
+    /** Only where the server offers files, and only with a message that delivered some. */
+    files?: CapyFile[]
+    at?: string
+  }[]
   cursor: string | null
   beforeCursor: string | null
 }
