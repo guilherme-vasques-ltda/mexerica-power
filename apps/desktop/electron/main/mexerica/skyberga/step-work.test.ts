@@ -3708,6 +3708,23 @@ test('typing where the address is not known keeps the button back after any site
   assert.deepEqual(mac.sent, [])
 })
 
+for (const [when, typedIn, opened] of [
+  ['another address', 'https://www.lab.test', site.url],
+  ['another site', 'https://lab.test', elsewhere.url],
+] as const)
+  test(when + ' that leads to the site typed in keeps its button back', async () => {
+    const { all, mac, window, counts } = await splitForm()
+
+    window.site = typedIn
+    for (const steps of [[form[1]!], [form[2]!], [{ action: 'open_url', url: opened }]])
+      await all([...steps])
+    const report = await all([sendForm])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 0)
+  })
+
 test('an address that leads to another one is still the site typed in', async () => {
   const { all, mac, window } = await splitForm()
 
