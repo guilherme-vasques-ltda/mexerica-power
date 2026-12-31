@@ -23,7 +23,10 @@ function named(text: string, agents: ChannelAgent[]) {
   let rest = text.toLowerCase()
 
   for (const agent of [...agents].sort((a, b) => b.title.length - a.title.length)) {
-    const name = agent.title.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const name = agent.title
+      .trim()
+      .toLowerCase()
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_.+-])@${name}(?!${WORD})`, 'gu')
 
     if (!name || !pattern.test(rest)) continue
@@ -35,10 +38,7 @@ function named(text: string, agents: ChannelAgent[]) {
 }
 
 /** Who will answer a message, by the rule the server sends it with. */
-export function whoAnswers(
-  all: ChannelAgent[],
-  { chips, text, repliedTo }: Addressing,
-): Answering {
+export function whoAnswers(all: ChannelAgent[], { chips, text, repliedTo }: Addressing): Answering {
   const here = all.filter((agent) => !agent.inactiveGuest)
 
   if (here.length === 0) return { kind: 'people', agents: [] }

@@ -57,12 +57,18 @@ export function FindChannel({
             className="text-[13px] text-main placeholder:text-tertiary"
           />
           {found.isFetching && (
-            <Loader2 aria-hidden className="size-3.5 animate-spin text-tertiary motion-reduce:animate-none" />
+            <Loader2
+              aria-hidden
+              className="size-3.5 animate-spin text-tertiary motion-reduce:animate-none"
+            />
           )}
         </InputGroup>
         <div className="-mx-2 h-[320px] overflow-y-auto scrollbar-thin">
           {found.isError ? (
-            <div role="alert" className="flex items-center justify-between gap-2 px-2 py-1.5 text-[13px] text-secondary">
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 px-2 py-1.5 text-[13px] text-secondary"
+            >
               {t('Could not load the channels.')}
               <Button variant="secondary" size="sm" onClick={() => void found.refetch()}>
                 {t('Try again')}
@@ -97,7 +103,10 @@ export function FindChannel({
                       {inside(channel)}
                     </span>
                   </span>
-                  <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary rtl:-scale-x-100" />
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 shrink-0 text-tertiary rtl:-scale-x-100"
+                  />
                 </button>
               </li>
             ))}

@@ -13,12 +13,15 @@ export function MemberRow({
   detail,
   dim,
   menu,
+  onClosed,
 }: {
   person: Pickable
   name: ReactNode
   detail?: ReactNode
   dim?: boolean
   menu?: ReactNode
+  /** After the menu gave the focus back, for a choice that moves it elsewhere. */
+  onClosed?: () => void
 }) {
   const face = (
     <>
@@ -44,7 +47,7 @@ export function MemberRow({
   if (!menu) return <div className={className}>{face}</div>
 
   return (
-    <Menu>
+    <Menu onOpenChangeComplete={(open) => !open && onClosed?.()}>
       <MenuTrigger
         className={clsx(
           className,

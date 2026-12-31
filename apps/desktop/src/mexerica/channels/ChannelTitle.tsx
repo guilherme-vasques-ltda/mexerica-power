@@ -10,18 +10,15 @@ import { participantsQuery } from '../../lib/query/team'
 import { channelAccess } from './channel'
 
 /** The people of a channel, read again whenever someone came in or left. */
-function useChannelPeople(teamId: string, channelId: string, revision: number) {
-  const query = participantsQuery(teamId, channelId)
-
+function useChannelPeople(teamId: string, channelId: string, revision: string) {
   useEffect(() => {
-    if (revision > 0)
-      void queryClient.invalidateQueries({ queryKey: participantsQuery(teamId, channelId).queryKey })
+    void queryClient.invalidateQueries({ queryKey: participantsQuery(teamId, channelId).queryKey })
   }, [teamId, channelId, revision])
 
-  return useQuery(query, queryClient).data
+  return useQuery(participantsQuery(teamId, channelId), queryClient).data
 }
 
-type Channel = { teamId: string; channelId: string; revision: number }
+type Channel = { teamId: string; channelId: string; revision: string }
 
 /** Under a channel's name: who in the team sees it. */
 export function ChannelAccessLine(channel: Channel) {
@@ -30,7 +27,7 @@ export function ChannelAccessLine(channel: Channel) {
   if (!access || access.shareable === false) return null
 
   return (
-    <span className="truncate text-[12px] font-normal leading-4 text-secondary">
+    <span className="truncate ps-1 text-[12px] font-normal leading-4 text-secondary">
       {channelAccess(access.generalAccess).title}
     </span>
   )

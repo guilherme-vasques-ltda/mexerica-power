@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 import { Maximize2, Minimize2, Search } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { peopleRevision } from '../../mexerica/channels/channel'
 import { ChannelAccessLine, ChannelMembersButton } from '../../mexerica/channels/ChannelTitle'
 
 import { ChannelHeading } from './BotDetails'
@@ -55,11 +56,13 @@ export function ChannelTitlebar({
   /** Opens the search inside the conversation. */
   onFind: () => void
 }) {
-  const people = !bot && !externalDirect && detail && {
-    teamId,
-    channelId,
-    revision: detail.timelineEvents?.length ?? 0,
-  }
+  const people = !bot &&
+    !externalDirect &&
+    detail && {
+      teamId,
+      channelId,
+      revision: peopleRevision(detail),
+    }
 
   return (
     <div

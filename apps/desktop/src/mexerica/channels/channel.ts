@@ -1,9 +1,11 @@
+import { joinNames } from '../../components/agent/joinNames'
 import { nameChip } from '../../components/agent/panel/composerMentionChips'
 import { botOfChannel } from '../../components/channels/botChats'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 import type {
   AgentConversation,
+  AgentConversationDetail,
   AgentPersistedMessage,
   GeneralAccess,
 } from '../../api/agent-types'
@@ -16,11 +18,7 @@ type Chat = Pick<
 /** Whether a chat wears the channel's #: not one Agent's chat, an outside app's, or one with its own photo. */
 export function wearsChannelMark(chat: Partial<Chat> | null | undefined) {
   return Boolean(
-    chat &&
-    !botOfChannel(chat) &&
-    !chat.groupPhoto &&
-    !chat.external &&
-    !chat.externalBotDirect,
+    chat && !botOfChannel(chat) && !chat.groupPhoto && !chat.external && !chat.externalBotDirect,
   )
 }
 
@@ -37,6 +35,15 @@ export const channelAccess = (value: GeneralAccess) =>
       detail: t('Anyone in the team can find the channel'),
     },
   })[value]
+
+/** Changes when someone comes in or leaves: by an invitation, which the timeline tells, or by writing. */
+export const peopleRevision = (
+  detail: Pick<AgentConversationDetail, 'participantIds' | 'timelineEvents'>,
+) => `${String(detail.timelineEvents?.length ?? 0)}:${(detail.participantIds ?? []).join()}`
+
+/** Up to three names in full; past that, two and how many more. */
+export const listNames = (names: string[]) =>
+  names.length > 3 ? joinNames(names) : new Intl.ListFormat(locale).format(names)
 
 /** The Agent that wrote a post, for a reply to it. */
 export function repliedAgent(messages: readonly AgentPersistedMessage[], id?: string) {

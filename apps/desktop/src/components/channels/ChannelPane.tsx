@@ -24,7 +24,12 @@ import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
 import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
-import { mentionInComposer, repliedAgent, wearsChannelMark } from '../../mexerica/channels/channel'
+import {
+  mentionInComposer,
+  peopleRevision,
+  repliedAgent,
+  wearsChannelMark,
+} from '../../mexerica/channels/channel'
 import { ChannelStart } from '../../mexerica/channels/ChannelStart'
 import { ChannelSide } from '../../mexerica/channels/ChannelSide'
 import { WhoAnswers } from '../../mexerica/channels/WhoAnswers'
@@ -634,7 +639,6 @@ export function ChannelPane({
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
         onOpenNuphosLink={onOpenNuphosLink}
       />
-      <SessionFindBar ref={findRef} rootRef={scrollRef} active={visible && !showConnection} />
       {!bot && <GroupLeadPause agents={agents} />}
       {bot && botOwned && (
         <BotTopicStrip
@@ -676,6 +680,7 @@ export function ChannelPane({
             className="flex min-h-0 min-w-0 flex-1 flex-col"
           >
             <div className="relative flex min-h-0 flex-1 flex-col">
+              <SessionFindBar ref={findRef} rootRef={scrollRef} active={visible} />
               <div
                 ref={scrollRef}
                 data-quote-scroll-root=""
@@ -700,22 +705,22 @@ export function ChannelPane({
                     !wearsChannelMark(chat) &&
                     !preparingFirstReply &&
                     !fallbackBot && (
-                    <ChannelEmptyState
-                      faces={detail.faces}
-                      title={title}
-                      bot={Boolean(bot)}
-                      start={
-                        controls.modelSession &&
-                        controls.runtime?.value?.provider === 'opencode' && (
-                          <ChooseModelStart session={controls.modelSession} />
-                        )
-                      }
-                      banner={questions.banner}
-                      onOpenEarlier={
-                        earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
-                      }
-                    />
-                  )}
+                      <ChannelEmptyState
+                        faces={detail.faces}
+                        title={title}
+                        bot={Boolean(bot)}
+                        start={
+                          controls.modelSession &&
+                          controls.runtime?.value?.provider === 'opencode' && (
+                            <ChooseModelStart session={controls.modelSession} />
+                          )
+                        }
+                        banner={questions.banner}
+                        onOpenEarlier={
+                          earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
+                        }
+                      />
+                    )}
                   {keptMessages?.length ? <KeptTranscript messages={keptMessages} /> : null}
                   {detail && (
                     <QuoteJumpContext.Provider value={jumpToQuoted}>
@@ -868,6 +873,11 @@ export function ChannelPane({
                   placeholder={t('Message {name}', { name: title })}
                   runtimeControl={controls.runtimeControl}
                   modelSession={controls.modelSession}
+                  readOnlyReason={
+                    wearsChannelMark(chat) && !detail?.archivedAt
+                      ? t('You can read this channel. To reply, ask someone in it to add you.')
+                      : undefined
+                  }
                   hint={
                     !bot &&
                     !bridgeBots.length &&
@@ -956,7 +966,7 @@ export function ChannelPane({
                   agents: everyAgent,
                   ownerId: detail.owner?.id ?? (detail.isOwner ? user.id : ''),
                   onAgentsChange: refresh,
-                  revision: events.length,
+                  revision: peopleRevision(detail),
                 }}
                 onMention={
                   detail.readOnly ? undefined : (name, id) => mentionInComposer(composer, name, id)

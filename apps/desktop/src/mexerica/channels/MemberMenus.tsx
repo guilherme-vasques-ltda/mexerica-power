@@ -90,10 +90,7 @@ export function AgentMenu({
         </MenuItem>
       )}
       {canManage && inside && groupPause?.canPause && !groupPause.paused && (
-        <MenuItem
-          icon={<Pause className="size-3.5" />}
-          onClick={() => pause.mutate()}
-        >
+        <MenuItem icon={<Pause className="size-3.5" />} onClick={() => pause.mutate()}>
           <span className="block">{t('Pause in this channel')}</span>
           <span className="block text-[11px] text-tertiary">
             {t('Stays in the channel without answering')}

@@ -33,7 +33,10 @@ import type { ConversationAccessState } from '../../api/window-session-access'
  * Whoever may use the session's computer replies, so inviting someone who may
  * not asks to give them use of it. Only the owner changes this.
  */
-export function SessionParticipants({ compact, ...props }: ParticipantsProps & { compact?: boolean }) {
+export function SessionParticipants({
+  compact,
+  ...props
+}: ParticipantsProps & { compact?: boolean }) {
   const share = useSessionParticipants(props)
 
   return share && <SessionParticipantsPopup compact={compact} {...share} />
@@ -51,7 +54,7 @@ export type ParticipantsProps = {
     ownerId: string
     onAgentsChange: () => void
     /** Changes when someone came in or left, so the people are read again. */
-    revision?: number
+    revision?: string
   }
   /** Opens Settings → Computers, where the chat's computer's sharing is managed. */
   onOpenComputers?: () => void

@@ -11,11 +11,7 @@ import { GuestNotice } from '../guest-bot/GuestNotice'
 
 import type { Pickable } from '../../components/agent/PersonFace'
 
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Agents and people to put in a channel, under one search field, each with what they do. */
 export function MemberPicker({
@@ -153,5 +149,3 @@ export function MemberPicker({
     </div>
   )
 }
-
-

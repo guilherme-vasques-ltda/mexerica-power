@@ -45,7 +45,10 @@ function Side({ floating: narrow, motion, ...members }: Props & { motion: Motion
         event.preventDefault()
         onClose()
       }}
-      className={twMerge(panelClass(floating, motion, false), 'gap-0 overflow-hidden px-2 pb-2 pt-1')}
+      className={twMerge(
+        panelClass(floating, motion, false),
+        'gap-0 overflow-hidden px-2 pb-2 pt-1',
+      )}
     >
       <ChannelMembers {...members} />
     </aside>

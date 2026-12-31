@@ -1,5 +1,5 @@
 import { ChevronDown, Link2, Plus, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { memberPresenceNote, presenceLook } from '../../components/agent/presenceReason'
 import { useSessionParticipants } from '../../components/agent/SessionParticipants'
@@ -96,6 +96,17 @@ export function ChannelMembers({
   const [leaving, setLeaving] = useState(false)
   const [review, setReview] = useState<ChannelAgent>()
   const url = agentSessionUrl(teamId, sessionId)
+  // The menu gives the focus back to its row as it closes; the mention then takes it to the box.
+  const called = useRef<() => void>(undefined)
+  const call =
+    onMention &&
+    ((name: string, id: string) => {
+      called.current = () => onMention(name, id)
+    })
+  const onClosed = () => {
+    called.current?.()
+    called.current = undefined
+  }
 
   const header = (
     <header className="flex h-10 shrink-0 items-center gap-0.5 ps-2">
@@ -141,9 +152,11 @@ export function ChannelMembers({
                   name={agent.title}
                   detail={agentLine(agent)}
                   dim={agent.groupPause?.paused || agent.inactiveGuest}
+                  onClosed={onClosed}
                   menu={
                     <AgentMenu
-                      {...{ agent, teamId, onMention, onOpenBot, onOpenSession, canManage }}
+                      {...{ agent, teamId, onOpenBot, onOpenSession, canManage }}
+                      onMention={call}
                       channelId={sessionId}
                       note={note({ id: agent.sessionId })}
                       own={agent.ownerId === currentUserId}
@@ -167,8 +180,8 @@ export function ChannelMembers({
             const self = person.id === currentUserId
             const menu = {
               onMention:
-                onMention && !self && !person.deactivated
-                  ? () => onMention(person.name || person.email, person.id)
+                call && !self && !person.deactivated
+                  ? () => call(person.name || person.email, person.id)
                   : undefined,
               onLeave: self ? () => setLeaving(true) : undefined,
               onRemove:
@@ -184,6 +197,7 @@ export function ChannelMembers({
                 name={self ? `${personName(person)} ${t('(you)')}` : personName(person)}
                 detail={person.isOwner ? t('Looks after the channel') : undefined}
                 dim={person.deactivated}
+                onClosed={onClosed}
                 menu={Object.values(menu).some(Boolean) ? <PersonMenu {...menu} /> : undefined}
               />
             )

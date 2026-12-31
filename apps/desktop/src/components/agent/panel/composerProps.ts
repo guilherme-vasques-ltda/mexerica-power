@@ -31,6 +31,8 @@ export type ComposerProps = {
   readOnly?: boolean
   /** While `readOnly`: the viewer's way on, beside the read-only copy. */
   readOnlyNotice?: ViewOnlyNotice
+  /** While `readOnly`: why, in place of the read-only copy. */
+  readOnlyReason?: string
   activitySource?: AgentConversation['activitySource']
   slackThread?: AgentSlackThread | null
   credentialSelector?: CredentialSelectorControl

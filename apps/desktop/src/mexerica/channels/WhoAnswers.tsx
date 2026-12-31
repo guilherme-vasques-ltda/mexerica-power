@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useSyncExternalStore } from 'react'
 
-import { joinNames } from '../../components/agent/joinNames'
 import { PersonFace } from '../../components/agent/PersonFace'
 import { MENTION_ATTR } from '../../components/agent/panel/messageMentionText'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { participantsQuery } from '../../lib/query/team'
 
+import { listNames } from './channel'
 import { whoAnswers } from './whoAnswers'
 
 import type { ChannelAgent } from '../../api'
@@ -22,7 +22,8 @@ function useDraftAddressing(composer: HTMLElement | null) {
     (changed: () => void) => {
       const observer = new MutationObserver(changed)
 
-      if (composer) observer.observe(composer, { subtree: true, childList: true, characterData: true })
+      if (composer)
+        observer.observe(composer, { subtree: true, childList: true, characterData: true })
 
       return () => observer.disconnect()
     },
@@ -42,7 +43,7 @@ function useDraftAddressing(composer: HTMLElement | null) {
 }
 
 function words({ kind, agents }: Answering, everyone: number) {
-  const names = joinNames(agents.map((agent) => agent.title))
+  const names = listNames(agents.map((agent) => agent.title))
   const one = agents.length === 1
 
   switch (kind) {

@@ -31,6 +31,7 @@ export function Composer(props: ComposerProps) {
   const {
     onStop,
     readOnlyNotice,
+    readOnlyReason,
     activitySource,
     slackThread,
     bypassControl,
@@ -160,6 +161,7 @@ export function Composer(props: ComposerProps) {
                 <ReadOnlyConversationNotice
                   activitySource={activitySource}
                   slackThread={slackThread}
+                  reason={readOnlyReason}
                   action={readOnlyNotice?.action}
                   secondary={readOnlyNotice?.secondary}
                 />
