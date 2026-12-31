@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { hashKey, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
@@ -103,8 +103,14 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   }
 }
 
+/** The newest attempt of each read, dated only if it got an answer: a failed one reads on focus. */
+const newestReads = new Map<string, { answeredAt?: number }>()
+const FOCUS_QUIET_MS = 5000
+
 export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
   const key = [...root(scope), op]
+  // A page of older messages changes rarely; the latest one is what a person waits on.
+  const pollEvery = op.kind === 'capy-history' && op.before ? 60_000 : 15_000
 
   return useQuery<T>(
     {
@@ -112,11 +118,15 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       queryFn: async () => {
         if (!scope) throw new Error('Missing account')
         const health = trackCapyRead(scope, op)
+        const attempt: { answeredAt?: number } = {}
+
+        newestReads.set(hashKey(key), attempt)
 
         try {
           const data = await call<T>(scope, op)
 
           health.succeeded(data)
+          attempt.answeredAt = Date.now()
 
           return data
         } catch (error) {
@@ -141,9 +151,12 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       refetchInterval: ({ state }) =>
         capyReason(state.error) !== 'key_refused' &&
         (op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error)))
-          ? 15_000
+          ? pollEvery
           : false,
-      refetchOnWindowFocus: 'always',
+      refetchOnWindowFocus: ({ queryHash }) =>
+        Date.now() - (newestReads.get(queryHash)?.answeredAt ?? 0) < FOCUS_QUIET_MS
+          ? false
+          : 'always',
       refetchOnReconnect: 'always',
     },
     queryClient,

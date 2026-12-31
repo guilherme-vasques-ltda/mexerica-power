@@ -123,8 +123,16 @@ async function capyRead(
   const id = opaque(op.captain)
   const path = `/threads/${id}` as const
   const requireTarget = async () => {
-    const current = thread.parse(await get(path, key))
-    const root = captain.parse(await get(`/captains/${id}`, key))
+    const [front, owner] = await Promise.allSettled([
+      (async () => thread.parse(await get(path, key)))(),
+      (async () => captain.parse(await get(`/captains/${id}`, key)))(),
+    ])
+
+    // Read together, judged in order: the thread's failure wins, whichever answered first.
+    if (front.status === 'rejected') throw front.reason
+    if (owner.status === 'rejected') throw owner.reason
+    const current = front.value
+    const root = owner.value
 
     if (
       current.id !== op.captain ||
