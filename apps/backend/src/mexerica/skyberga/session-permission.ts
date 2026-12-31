@@ -8,7 +8,7 @@ import type { Closed } from './session-status'
 
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
-import { PAUSED_BY_PERSON, pausedByPerson } from './session-status'
+import { pausedByPerson } from './session-status'
 import { onlyAsksForWork, stepActions } from './steps-tool'
 
 const COVERED = new Set([
@@ -75,6 +75,13 @@ const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 
 type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean }
 
+/** Nothing was called yet, and the request may have nothing to do with the screen. */
+const PAUSED_TURN =
+  'The person paused Skyberga. If this request needs the screen, do not call skyberga_steps or ' +
+  'another screen or browser control tool: tell them, in their language, to press Continue in ' +
+  'the Skyberga bar and then ask you again. If it does not, such as a question about an attached ' +
+  'crop or file, answer it as usual.'
+
 /** Tells the agent that Skyberga is open, so it starts with its tool and asks for no access. */
 export async function skybergaTurnLine(
   turn: { userId?: string; actorUserId?: string; teamId?: string | null } & {
@@ -103,7 +110,7 @@ export async function skybergaTurnLine(
     .catch(() => null)
     .finally(() => clearTimeout(timer))
 
-  if (paused) return PAUSED_BY_PERSON
+  if (paused) return PAUSED_TURN
 
   if (!live || !acts(live.grant.mode)) return null
   if (!live.steps)

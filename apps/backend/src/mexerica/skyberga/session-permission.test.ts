@@ -12,6 +12,7 @@ import {
   skybergaAnswer,
   skybergaTurnLine,
 } from './session-permission'
+import { PAUSED_BY_PERSON } from './session-status'
 import { stepsToolDefinition } from './steps-tool'
 import * as wiring from './wiring'
 
@@ -304,7 +305,7 @@ test('in a pause the person holds, the turn says to press Continue and not to ca
       const line = await skybergaTurnLine(mine)
 
       expect(line).toContain('press Continue')
-      expect(line).toContain('Do not call skyberga_steps')
+      expect(line).toContain('do not call skyberga_steps')
       expect(await skybergaTurnLine({ ...mine, humanTurn: false })).toBeNull()
     },
   )
@@ -371,4 +372,15 @@ test('on pause, a look-up gets no more than it would with the session open', asy
       expect(await asked(lookup)).toMatchObject({ cards: 1 })
     },
   )
+})
+
+test('the turn asks for Continue only when the request needs the screen', async () => {
+  await onComputer(heldIn('act'), async () => {
+    const line = await skybergaTurnLine({ ...turn, humanTurn: true })
+
+    expect(line).toStartWith('The person paused Skyberga. If this request needs the screen, ')
+    expect(line).toEndWith('answer it as usual.')
+    // The card of a refused list, like the tool's own answer, keeps the whole refusal.
+    expect((await asked({ steps: [] })).told).toContain(PAUSED_BY_PERSON)
+  })
 })
