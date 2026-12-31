@@ -17,26 +17,30 @@ export function FreshnessNotice({
   listing,
   onRetry,
   retrying,
+  scope,
   focusTitle,
 }: {
   sources: readonly FreshSource[]
   /** The list of calendars itself could not be loaded. */
   unlisted: boolean
-  /** The list of calendars has not answered yet. */
+  /** The list of calendars has not answered yet, or lacks one the events came from. */
   listing: boolean
   onRetry: () => Promise<void>
   retrying: boolean
+  /** The team and period on screen. */
+  scope: string
   focusTitle: () => void
 }) {
   // The warning the person asked to try again, kept until the answer so the button stays.
-  const [asked, setAsked] = useState<string>()
+  const [asked, setAsked] = useState<{ scope: string; warning?: string }>()
+  const held = asked?.scope === scope ? asked.warning : undefined
   const unread = sources.filter(({ state }) => state !== 'reading')
   const names = list.format(unread.map(({ name }) => name))
   let warning = unlisted ? t('Could not load your calendars') : undefined
 
   if (unread.length)
     warning = t('Not fully read: {calendars}. Empty times may not be free.', { calendars: names })
-  const shown = asked ?? warning
+  const shown = held ?? warning
   const keepFocus = useCallback(
     (button: HTMLButtonElement | null) => () => {
       if (button && document.activeElement === button) queueMicrotask(focusTitle)
@@ -45,11 +49,13 @@ export function FreshnessNotice({
   )
 
   async function again() {
-    setAsked(warning)
+    const mine = { scope, warning }
+
+    setAsked(mine)
     await onRetry()
     // The queries tell the screen on the next tick.
     await new Promise((resolve) => setTimeout(resolve, 0))
-    setAsked(undefined)
+    setAsked((current) => (current === mine ? undefined : current))
   }
 
   return (
@@ -62,7 +68,7 @@ export function FreshnessNotice({
             ref={keepFocus}
             variant="ghost"
             size="xs"
-            disabled={retrying || asked !== undefined}
+            disabled={retrying || held !== undefined}
             focusableWhenDisabled
             onClick={() => void again()}
           >

@@ -1,7 +1,7 @@
 // The Google calendars and calendars by link on the grid, and the person's own changes to their
 // Google events. A server without calendars answers no state, and the layer is not offered.
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -55,14 +55,32 @@ function pruneReadings(teamId: string, accounts: GoogleCalendarState) {
   }
 }
 
+/**
+ * Reads the events once more for a calendar the list still does not have after answering: the
+ * answer may be from before the account was removed.
+ */
+function useReadAgainOnce(
+  outside: readonly string[],
+  listedAt: number,
+  answeredAt: number,
+  read: () => unknown,
+) {
+  const done = useRef(new Set<string>())
+
+  useEffect(() => {
+    if (listedAt < answeredAt) return
+    const again = outside.filter((key) => !done.current.has(key))
+
+    if (!again.length) return
+    for (const key of again) done.current.add(key)
+    void read()
+  }, [outside, listedAt, answeredAt, read])
+}
+
 /** The events of the days on screen; nothing on a server from before calendars. */
 export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
   const accounts = useAgendas(teamId)
   const state = accounts.data
-  // No answer to the list yet (a server from before calendars answers null): failed or without a
-  // connection, and it stays so while it is read again.
-  const unlisted = state === undefined && (accounts.errorUpdateCount > 0 || accounts.isPaused)
-  const listing = state === undefined && !unlisted
   const span = useMemo(() => googleWindow(days), [days])
   const enabled = hasCalendars(state) && span !== null
   const query = useQuery(
@@ -96,6 +114,23 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
   // Another window of this team stays on the grid while this one is read, marked as being read.
   const events = isPlaceholderData ? shownEvents(data?.events ?? NONE.events, state) : view.events
 
+  const outside = enabled ? view.outside : NONE.outside
+  // No list at all, or one that lacks a calendar the answer names (a server from before calendars
+  // answers null). A failed list stays so while it is read again.
+  const incomplete = state === undefined || outside.length > 0
+  const listFailed =
+    state === undefined
+      ? accounts.errorUpdateCount > 0 || accounts.isPaused
+      : accounts.isError || accounts.isPaused
+  const unlisted = incomplete && listFailed
+
+  useReadAgainOnce(
+    accounts.isError ? NONE.outside : outside,
+    accounts.dataUpdatedAt,
+    query.dataUpdatedAt,
+    query.refetch,
+  )
+
   async function retry() {
     if (unlisted) await accounts.refetch()
     else await Promise.all([query.refetch(), refreshAccounts(teamId)])
@@ -109,12 +144,13 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
     retry,
     retrying: unlisted ? accounts.isFetching : isFetching,
     unlisted,
-    listing,
+    listing: incomplete && !unlisted,
     answeredAt: query.dataUpdatedAt,
+    scope: `${teamId}:${span?.from ?? ''}:${span?.to ?? ''}`,
   }
 }
 
-const NONE: Reading = { events: [], sources: [] }
+const NONE: ReturnType<typeof viewReading> = { events: [], sources: [], outside: [] }
 
 /**
  * Each calendar's state for the filters, and the notice over the grid: the calendars on screen
@@ -126,7 +162,7 @@ export function calendarReadings(
   notShown: boolean,
   hidden: ReadonlySet<string>,
 ) {
-  const { retry, retrying, answeredAt, unlisted, listing } = layer
+  const { retry, retrying, answeredAt, unlisted, listing, scope } = layer
   const at = Math.max(now.getTime(), answeredAt)
   const sources = aged(layer.sources, at, answeredAt)
 
@@ -144,6 +180,7 @@ export function calendarReadings(
         : sources.filter((source) => source.state !== 'complete' && !hidden.has(freshKey(source))),
       onRetry: retry,
       retrying,
+      scope,
     },
   }
 }

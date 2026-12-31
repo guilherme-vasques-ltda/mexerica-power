@@ -19,8 +19,8 @@ export type Reading = { events: GoogleCalendarEvent[]; sources: FreshSource[] }
 
 type Accounts = GoogleCalendarState | null | undefined
 
-/** Two refreshes missed, with a little room for a calendar link's own five-minute copy. */
-const OLD_MS = 10.5 * 60_000
+/** Two refreshes missed. */
+const OLD_MS = 10 * 60_000
 
 export const freshKey = (source: Pick<FreshSource, 'kind' | 'id'>) => `${source.kind}:${source.id}`
 
@@ -63,27 +63,33 @@ export function shownEvents(events: GoogleCalendarEvent[], accounts: Accounts) {
   return events.filter((event) => kept.has(eventKey(event)))
 }
 
-/** An account failed, or the answer brings one the list does not have yet. */
+/**
+ * The answer disagrees with the list: an account failed, is not in it, or was read while the list
+ * says to connect it again.
+ */
 export function outdatesAccounts(fresh: GoogleCalendarEvents, accounts: Accounts): boolean {
-  const listed = accounts && new Set(expected(accounts).map(freshKey))
+  const states =
+    accounts && new Map(expected(accounts).map((source) => [freshKey(source), source.state]))
 
-  return fresh.sources.some(
-    (source) =>
-      source.status === 'unavailable' ||
-      source.reason !== undefined ||
-      (listed && !listed.has(freshKey(source))),
-  )
+  return fresh.sources.some((source) => {
+    const listed = states?.get(freshKey(source))
+
+    if (source.status === 'unavailable' || source.reason !== undefined) return true
+
+    return Boolean(states) && (!listed || listed === 'reconnect')
+  })
 }
 
-/** A read this old no longer counts as up to date while the next one is on its way. */
+/**
+ * An answer this old, by this computer's clock, no longer counts as up to date while the next one
+ * is on its way.
+ */
 export function aged(sources: readonly FreshSource[], now: number, answeredAt: number) {
-  return sources.map((source): FreshSource => {
-    const readAt = source.readAt ? Date.parse(source.readAt) : answeredAt
+  if (now - answeredAt <= OLD_MS) return sources
 
-    return source.state === 'complete' && now - readAt > OLD_MS
-      ? { ...source, state: 'stale' }
-      : source
-  })
+  return sources.map((source): FreshSource =>
+    source.state === 'complete' ? { ...source, state: 'stale' } : source,
+  )
 }
 
 /** What is kept for a window after a new answer to it; `previous` is that same window's. */
@@ -132,13 +138,14 @@ export function pruneReading(reading: Reading, accounts: Accounts): Reading | nu
 
 /**
  * What the screen shows. `reading` is this window's answer (undefined while there is none),
- * `waiting` that one is on its way, and `failed` that the whole last read got no answer.
+ * `waiting` that one is on its way, and `failed` that the whole last read got no answer. `outside`
+ * names what the answer brings and the list does not have: hidden, and not to be taken for free.
  */
 export function viewReading(
   reading: Reading | undefined,
   accounts: Accounts,
   { waiting, failed }: { waiting: boolean; failed: boolean },
-): Reading {
+): Reading & { outside: string[] } {
   const listed = accounts ? expected(accounts) : []
   const states = new Map(listed.map((source) => [freshKey(source), source.state]))
   const known = new Set(reading?.sources.map(freshKey))
@@ -158,5 +165,11 @@ export function viewReading(
     .filter((source) => !known.has(freshKey(source)))
     .map((source) => (source.state === 'unread' ? { ...source, state: missing } : source))
 
-  return { events: shownEvents(reading?.events ?? [], accounts), sources: [...read, ...added] }
+  const outside = accounts ? [...known].filter((key) => !states.has(key)) : []
+
+  return {
+    events: shownEvents(reading?.events ?? [], accounts),
+    sources: [...read, ...added],
+    outside,
+  }
 }
