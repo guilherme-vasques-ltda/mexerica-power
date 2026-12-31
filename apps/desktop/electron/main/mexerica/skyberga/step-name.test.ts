@@ -157,6 +157,61 @@ for (const move of ['cmd+a', 'left']) {
   })
 }
 
+test('after the refusal, erasing and typing stay off the files for the same request', async () => {
+  const r = await finder({ opens: false })
+
+  await r.run([key('return')])
+  await r.run([key('cmd+a')])
+  for (const step of [key('cmd+delete'), key('cmd+delete'), type('new'), key('cmd+delete')])
+    assert.deepEqual(reasons(await r.run([step])), ['target_changed'])
+  assert.deepEqual(r.files, ['return', 'cmd+a'])
+})
+
+test('erasing again after a name field closed in the middle is refused too', async () => {
+  const r = await finder({ closesOn: 'left' })
+
+  await r.run([key('return'), key('left'), key('cmd+delete')])
+  assert.deepEqual(reasons(await r.run([key('cmd+delete')])), ['target_changed'])
+  assert.deepEqual(r.files, ['return'])
+})
+
+test('after the refusal, a click on the file gives the erasing back to Finder', async () => {
+  const r = await finder({ opens: false })
+
+  r.mac.windows.Finder!.controls.push({ role: 'AXButton', label: 'File' })
+  await r.run([key('return'), key('cmd+delete')])
+  const click = await r.run([{ action: 'click', role: 'AXButton', label: 'File' }])
+
+  assert.equal(click.status, 'done')
+  assert.equal((await r.run([key('cmd+delete')])).status, 'done')
+  assert.equal(r.files.at(-1), 'cmd+delete')
+  assert.deepEqual(r.notices, [])
+})
+
+test('after the refusal, a name field that does open takes the typing', async () => {
+  const r = await finder({ opens: false })
+
+  await r.run([key('return'), key('cmd+delete')])
+  r.mac.windows.Finder!.key = (mac) => {
+    mac.front = 'Name'
+  }
+  const report = await r.run([key('return'), type('new'), key('return')])
+
+  assert.equal(report.status, 'done')
+  assert.deepEqual(r.field, ['name:new', 'return'])
+  assert.deepEqual(r.files, ['return'])
+})
+
+test('a new request is not held by an earlier refusal', async () => {
+  const r = await finder({ opens: false })
+
+  await r.run([key('return'), key('cmd+delete')])
+  const report = await r.run([key('cmd+delete')], 'next')
+
+  assert.equal(report.status, 'done')
+  assert.deepEqual(r.files, ['return', 'cmd+delete'])
+})
+
 test('going to a folder, selecting all and copying is not held by the Return', async () => {
   const r = await finder({ opens: false })
   const keys = ['cmd+shift+g', 'return', 'cmd+a', 'cmd+c']

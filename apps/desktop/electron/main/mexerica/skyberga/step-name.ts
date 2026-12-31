@@ -117,7 +117,9 @@ export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity
         return true
       }
       if (!(open || asked) || !removes(step)) return true
-      forget()
+      // Refusing once is not enough: asking again would reach the files just the same.
+      open = null
+      asked = true
 
       return false
     },
