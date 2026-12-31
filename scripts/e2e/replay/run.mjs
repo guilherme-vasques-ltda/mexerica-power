@@ -192,6 +192,11 @@ try {
     out('case', {
       doubts: batches.flatMap(({ log }, batch) => log.flatMap((step, index) => step.status === 'done' ? [] : [{ batch, index, ...step }])),
       shown,
+      browser: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
+        const found = /BENCH_CLOSED (\{.*?\})/.exec(line)?.[1]
+        const seen = found ? JSON.parse(found) : null
+        return seen && seen.at >= began ? [[seen.closed, seen.app, seen.ms]] : []
+      }),
       batches,
       keys: keyTimes(existsSync(appLog) ? readFileSync(appLog, 'utf8') : '', began),
       textEdit,

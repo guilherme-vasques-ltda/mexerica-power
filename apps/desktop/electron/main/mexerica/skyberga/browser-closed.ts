@@ -31,8 +31,16 @@ export async function browserClosed(
   }
 }
 
-export const defaultBrowserClosed = () =>
-  browserClosed(
-    async () =>
-      (await (await import('electron')).app.getApplicationInfoForProtocol('https://')).path,
-  )
+export const defaultBrowserClosed = async () => {
+  const began = Date.now()
+  let path = ''
+  const closed = await browserClosed(async () => {
+    path = (await (await import('electron')).app.getApplicationInfoForProtocol('https://')).path
+
+    return path
+  })
+
+  console.log(`BENCH_CLOSED ${JSON.stringify({ at: began, closed, app: basename(path), ms: Date.now() - began })}`)
+
+  return closed
+}
