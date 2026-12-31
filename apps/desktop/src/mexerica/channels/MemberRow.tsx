@@ -31,12 +31,12 @@ export function MemberRow({
         className={clsx('!rounded-full', dim && 'opacity-50')}
       />
       <span className="min-w-0 flex-1 text-start leading-snug">
-        <span className="block truncate text-[13px] font-medium text-main" dir="auto">
-          {name}
+        <span className="block truncate text-[13px] font-medium text-main">
+          <bdi>{name}</bdi>
         </span>
         {detail && (
-          <span className="block truncate text-[12px] text-secondary" dir="auto">
-            {detail}
+          <span className="block truncate text-[12px] text-secondary">
+            <bdi>{detail}</bdi>
           </span>
         )}
       </span>

@@ -100,8 +100,8 @@ export function FindChannel({
                     <ChannelMark />
                   </span>
                   <span className="min-w-0 flex-1 leading-snug">
-                    <span className="block truncate text-[13px] font-medium text-main" dir="auto">
-                      {channel.title}
+                    <span className="block truncate text-[13px] font-medium text-main">
+                      <bdi>{channel.title}</bdi>
                     </span>
                     <span className="block truncate text-[12px] text-secondary">
                       {inside(channel)}

@@ -26,7 +26,8 @@ import type { ReactNode } from 'react'
 function agentLine(agent: ChannelAgent) {
   if (agent.inactiveGuest) return `${t('Inactive')} · ${t('Private')}`
   if (agent.groupPause?.paused) return t('Paused in this channel')
-  if (agent.presence?.state === 'offline') {
+  if (runtimeTurnActive(agent.runtimeState)) return t('Answering now')
+  if (agent.presence && agent.presence.state !== 'online') {
     const { color, label } = presenceLook(agent.presence)
 
     return (
@@ -36,7 +37,6 @@ function agentLine(agent: ChannelAgent) {
       </span>
     )
   }
-  if (runtimeTurnActive(agent.runtimeState)) return t('Answering now')
 
   return agent.role
 }

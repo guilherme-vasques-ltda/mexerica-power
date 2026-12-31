@@ -112,12 +112,12 @@ export function MemberPicker({
                 >
                   <PersonFace person={member} size={32} className="!rounded-full" />
                   <span className="min-w-0 flex-1 leading-snug">
-                    <span className="block truncate text-[13px] font-medium text-main" dir="auto">
-                      {member.name || member.email}
+                    <span className="block truncate text-[13px] font-medium text-main">
+                      <bdi>{member.name || member.email}</bdi>
                     </span>
                     {role && (
-                      <span className="block truncate text-[12px] text-secondary" dir="auto">
-                        {role}
+                      <span className="block truncate text-[12px] text-secondary">
+                        <bdi>{role}</bdi>
                       </span>
                     )}
                   </span>

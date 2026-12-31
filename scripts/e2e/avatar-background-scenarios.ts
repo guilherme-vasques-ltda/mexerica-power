@@ -3,6 +3,7 @@
 import { client, must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 
+import { openMembers } from './ui.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -92,20 +93,13 @@ export const avatarBackgroundScenarios: Scenario[] = [
 
       await post.waitFor({ timeout: 60_000 })
       await post.locator('[data-avatar-background="sky"]').first().waitFor({ timeout: 10_000 })
-      // This chat's members button: the one wearing the Bot's face. Stacked faces overlap, so
-      // the disc is in the button rather than fully on screen.
-      const members = page
-        .locator('button[title="Members"]')
-        .filter({ has: page.locator('[data-avatar-background="sky"]') })
-        .first()
-
-      await members.waitFor({ timeout: 10_000 })
       await page.screenshot({ path: `${artifacts}/avatar-background-chat.png` })
       await shootBothThemes(page, 'sky-chat')
-      await members.click()
+      const members = await openMembers(page)
+
+      await members.locator('[data-avatar-background="sky"]').first().waitFor({ timeout: 10_000 })
       await page.screenshot({ path: `${artifacts}/avatar-background-members.png` })
       await shootBothThemes(page, 'sky-members')
-      await page.keyboard.press('Escape')
     },
   },
 ]

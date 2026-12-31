@@ -103,11 +103,11 @@ export function WhoAnswers({
           ))}
         </span>
       )}
-      <span role="status" className="min-w-0 truncate" dir="auto">
+      <span role="status" className="min-w-0 truncate">
         {outside
           ? t('Sending puts you in the channel')
           : answering.kind === 'can'
-            ? `${words(answering, agents.length)}. ${t('Use @ to call someone.')}`
+            ? t('{who}. Use @ to call someone.', { who: words(answering, agents.length) })
             : words(answering, agents.length)}
       </span>
     </span>
