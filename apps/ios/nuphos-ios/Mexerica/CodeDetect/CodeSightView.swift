@@ -11,6 +11,7 @@ struct CodeSwitch: View {
             option("Code", false)
             option("Visualize", true)
         }
+        .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat.codeSwitch")
     }
