@@ -1,6 +1,6 @@
 // MEP-2644: the reads behind the destination's services. Only stored choices and what the computer
-// last announced: no stream to it, no call to a provider, no write. The caller has already shown
-// the reader owns the conversation and may use the destination.
+// last announced: no stream to it, no call to a provider, no change to an account or permission.
+// The caller has already shown the reader owns the conversation and may use the destination.
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -11,27 +11,42 @@ import {
   listSkillObjects,
   personalSkillsScope,
 } from '@/lib/agent/skill-store/service'
-import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
+import { mcpServerUrlReason, reservedMcpServerName, teamMcpServers } from '@/lib/mcp/team-servers'
 import { logError } from '@/lib/observability'
 
+import { botPacksForTurn } from '../bot-packs/context'
 import { botSourceOf } from '../bot-topics/bot-source'
+import { pluginsBrandText } from '../brand'
 import { createCatalogActions } from '../composio-actions'
 import { isLiveConnection } from '../composio-generic-keys'
 import { catalogConnectionKey } from '../connection-policy'
 import { mongoConnectionPolicyStore } from '../connection-policy-store'
+import { calendarPolicyConnections } from '../google-calendar/policy-connections'
 import { queryServerBoundary } from '../mcp-query-profile'
-import { officialConversationAccounts } from '../official-mcp/conversation-accounts'
+import { providerAvailable } from '../official-mcp/availability'
+import { connectionView } from '../official-mcp/grants'
+import { accountGate } from '../official-mcp/kept-accounts'
+import { officialMcpProvider } from '../official-mcp/providers'
+import { officialMcpConnections } from '../official-mcp/store'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 
 import { destinationServices } from './services'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
+import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 import type { BotSource } from '../bot-topics/bot-source'
 import type { ConnectionRead, DestinationServices } from './services'
 
 type Moving = Pick<AgentConversation, 'sessionId' | 'teamId' | 'userId' | 'runtimeId'>
 type Owner = { teamId: string; userId: string; sessionId: string }
+
+/** What the conversation selected, read by the same gates its turns take. */
+export type SelectionRead = {
+  offered: (deviceId: string) => Promise<{ exec: boolean; terminal: boolean }>
+  otherConnections: () => Promise<boolean>
+}
 
 export type ServicesDeps = {
   enabled: (teamId: string) => boolean
@@ -41,6 +56,9 @@ export type ServicesDeps = {
   whatsapp: (botId: string) => Promise<boolean>
   personalSkills: (teamId: string, userId: string) => Promise<boolean>
 }
+
+const policyOf = (teamId: string, source: BotSource, connection: string) =>
+  mongoConnectionPolicyStore.read({ teamId, botId: source.sessionId, connection })
 
 async function plugins({ teamId, userId }: Owner, source: BotSource): Promise<ConnectionRead[]> {
   if (!config.byos.mexericaComposioCatalog || source.topic) return []
@@ -52,40 +70,78 @@ async function plugins({ teamId, userId }: Owner, source: BotSource): Promise<Co
       .filter(({ given }) => given)
       .map(async ({ row }) => {
         const key = catalogConnectionKey(row._id)
+        const service = pluginsBrandText(row.serviceName)
 
         return {
           key,
-          name: row.serviceName,
+          // A team connection's account is not every member's to see.
+          name: row.space !== 'team' && row.identity ? `${service} · ${row.identity}` : service,
           source: 'plugin' as const,
           live: isLiveConnection(row),
           classified: true,
-          policy: await mongoConnectionPolicyStore.read({
-            teamId,
-            botId: source.sessionId,
-            connection: key,
-          }),
+          policy: await policyOf(teamId, source, key),
           mark: row.updatedAt.toISOString(),
         }
       }),
   )
 }
 
-async function officials({ teamId, userId, sessionId }: Owner): Promise<ConnectionRead[]> {
-  const input = { teamId, userId, conversationId: sessionId }
-  const [all, active] = await Promise.all([
-    officialConversationAccounts(input),
-    officialConversationAccounts({ ...input, activeOnly: true }),
-  ])
-  const live = new Set(active.map(({ id }) => id))
+async function officials({ teamId, userId }: Owner, source: BotSource): Promise<ConnectionRead[]> {
+  if (!config.mexericaOfficialMcp.enabled) return []
+  const rows = await officialMcpConnections()
+    .find({ teamId, userId, status: { $in: ['active', 'reconnect'] } })
+    .sort({ createdAt: 1, _id: 1 })
+    .toArray()
 
-  return all.map(({ id, label }) => ({
-    key: `official:${id}`,
-    name: label,
-    source: 'official' as const,
-    live: live.has(id),
-    classified: true,
-    mark: id,
-  }))
+  if (!rows.length) return []
+  const open = await accountGate(source)
+
+  return rows.flatMap((row) => {
+    const provider = officialMcpProvider(row.provider)
+
+    if (!provider || !providerAvailable(provider) || !open(row)) return []
+
+    return [
+      {
+        key: `official:${row._id.toHexString()}`,
+        name: connectionView(row).name,
+        source: 'official' as const,
+        live: row.status === 'active',
+        classified: true,
+        mark: `${row.account ?? ''}:${row.clientId}`,
+      },
+    ]
+  })
+}
+
+async function calendars({ teamId, userId }: Owner, source: BotSource): Promise<ConnectionRead[]> {
+  const rows = await calendarPolicyConnections(userId, teamId)
+  const read = await Promise.all(
+    rows.map(async (row) => ({
+      key: row.connection,
+      name: row.name,
+      source: 'calendar' as const,
+      live: row.active,
+      classified: true,
+      policy: await policyOf(teamId, source, row.connection),
+      mark: row.account,
+    })),
+  )
+
+  // A private topic uses a calendar only by an explicit choice.
+  return read.filter(({ policy }) => policy !== null || !source.topic)
+}
+
+/** What a turn's own handoff would refuse without asking the server. */
+function refusedAtHandoff(row: TeamMcpServer) {
+  if (reservedMcpServerName(row.name) || mcpServerUrlReason(row.url)) return true
+  try {
+    for (const { value } of row.headers) decryptCustomMcpSecret(value)
+
+    return false
+  } catch {
+    return true
+  }
 }
 
 async function teamServers({ teamId }: Owner, source: BotSource): Promise<ConnectionRead[]> {
@@ -105,17 +161,37 @@ async function teamServers({ teamId }: Owner, source: BotSource): Promise<Connec
         key,
         name: row.name,
         source: 'mcp' as const,
-        live: boundary.kind !== 'blocked',
+        live: true,
+        ...(boundary.kind === 'blocked' || refusedAtHandoff(row)
+          ? { doubtful: true as const }
+          : {}),
         classified: boundary.kind === 'query',
-        policy: await mongoConnectionPolicyStore.read({
-          teamId,
-          botId: source.sessionId,
-          connection: key,
-        }),
+        policy: await policyOf(teamId, source, key),
         mark: row.updatedAt.toISOString(),
       }
     }),
   )
+}
+
+/** The accounts the conversation uses today: those its Agent's packs keep out are left out too. */
+export async function liveConnections(owner: Owner, source: BotSource): Promise<ConnectionRead[]> {
+  const [read, packs] = await Promise.all([
+    Promise.all([
+      plugins(owner, source),
+      officials(owner, source),
+      teamServers(owner, source),
+      calendars(owner, source),
+    ]),
+    botPacksForTurn({ sessionId: owner.sessionId, teamId: owner.teamId }),
+  ])
+  const hidden = {
+    plugin: packs?.hiddenPluginIds,
+    official: packs?.hiddenConnectorIds,
+    mcp: packs?.hiddenMcpIds,
+    calendar: undefined,
+  }
+
+  return read.flat().filter(({ key, source: kind }) => !hidden[kind]?.has(key.split(':')[1] ?? ''))
 }
 
 export const liveServicesDeps: ServicesDeps = {
@@ -124,10 +200,7 @@ export const liveServicesDeps: ServicesDeps = {
   source: botSourceOf,
   status: async (userId, deviceId) =>
     (await runtimePresenceStore().get(userId, deviceId))?.status ?? null,
-  connections: async (owner, source) =>
-    (
-      await Promise.all([plugins(owner, source), officials(owner), teamServers(owner, source)])
-    ).flat(),
+  connections: liveConnections,
   whatsapp: async (botId) =>
     (await whatsappNumberCollection().countDocuments(
       { _id: botId, state: { $in: ['connected', 'reconnecting'] } },
@@ -142,6 +215,7 @@ export const liveServicesDeps: ServicesDeps = {
 export async function moveServices(
   conversation: Moving,
   targetId: string,
+  selection: SelectionRead,
   deps: ServicesDeps = liveServicesDeps,
 ): Promise<DestinationServices | undefined> {
   const { teamId, userId, sessionId } = conversation
@@ -156,12 +230,16 @@ export async function moveServices(
   }
   const source = await deps.source(sessionId).catch(unread)
   const own = source?.teamId === teamId && source.userId === userId ? source : null
-  const [status, connections, whatsapp, personalSkills] = await Promise.all([
-    to ? deps.status(to.userId, to.deviceId).catch(unread) : null,
-    own ? deps.connections({ teamId, userId, sessionId }, own).catch(unread) : null,
-    own ? deps.whatsapp(own.sessionId).catch(() => true) : false,
-    deps.personalSkills(teamId, userId).catch(unread),
-  ])
+  const [status, connections, whatsapp, personalSkills, offered, otherConnections] =
+    await Promise.all([
+      to ? deps.status(to.userId, to.deviceId).catch(unread) : null,
+      own ? deps.connections({ teamId, userId, sessionId }, own).catch(unread) : null,
+      // The number is the Agent's own: a job below it moves without it.
+      own?.sessionId === sessionId ? deps.whatsapp(sessionId).catch(unread) : false,
+      deps.personalSkills(teamId, userId).catch(unread),
+      own && to ? selection.offered(to.deviceId).catch(unread) : null,
+      own ? selection.otherConnections().catch(unread) : null,
+    ])
 
   return destinationServices({
     teamId,
@@ -170,9 +248,9 @@ export async function moveServices(
     status,
     connections,
     sameComputer: Boolean(from && to && from.userId === to.userId && from.deviceId === to.deviceId),
-    ownComputer: to?.userId === userId,
+    offered,
     whatsapp,
     personalSkills,
-    gmail: Boolean(own?.mexericaGmailGrant),
+    otherConnections,
   })
 }

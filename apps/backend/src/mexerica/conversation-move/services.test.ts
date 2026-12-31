@@ -4,7 +4,7 @@ import { moveServices } from './services-read'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { ConnectionRead } from './services'
-import type { ServicesDeps } from './services-read'
+import type { SelectionRead, ServicesDeps } from './services-read'
 
 const TARGET = 'local_dona-1_notebook-loja'
 const conversation = {
@@ -44,8 +44,17 @@ const deps = (patch: Partial<ServicesDeps> = {}): ServicesDeps => ({
   personalSkills: async () => false,
   ...patch,
 })
-const read = async (patch: Partial<ServicesDeps> = {}, target = TARGET) =>
-  (await moveServices(conversation, target, deps(patch)))!
+const selection = (patch: Partial<SelectionRead> = {}): SelectionRead => ({
+  offered: async () => ({ exec: true, terminal: true }),
+  otherConnections: async () => false,
+  ...patch,
+})
+const read = async (
+  patch: Partial<ServicesDeps> = {},
+  target = TARGET,
+  chosen = selection(),
+  moving = conversation,
+) => (await moveServices(moving, target, chosen, deps(patch)))!
 const item = async (key: string, patch: Partial<ServicesDeps> = {}, target = TARGET) => {
   const found = (await read(patch, target)).items.find((entry) => entry.key === key)
 
@@ -129,10 +138,31 @@ describe('the computer', () => {
     ])
   })
 
-  test("someone else's computer does not prove its features may be used", async () => {
-    expect(await item('terminal', {}, 'local_socio-2_computador-da-agencia')).toEqual([
-      'unverified',
-      'permission',
+  test('one the conversation did not choose, or whose commands are off, offers nothing', async () => {
+    const states = async (chosen: SelectionRead) =>
+      (await read({}, TARGET, chosen)).items
+        .filter(({ kind }) => kind === 'computer')
+        .map(({ key, state, reason }) => [key, state, reason])
+
+    expect(
+      await states(selection({ offered: async () => ({ exec: false, terminal: false }) })),
+    ).toEqual([
+      ['browser', 'unavailable', 'not_selected'],
+      ['terminal', 'unavailable', 'not_selected'],
+      ['screen', 'unavailable', 'not_selected'],
+    ])
+    expect(
+      await states(
+        selection({
+          offered: async () => {
+            throw new Error('unread')
+          },
+        }),
+      ),
+    ).toEqual([
+      ['browser', 'unverified', 'unread'],
+      ['terminal', 'unverified', 'unread'],
+      ['screen', 'unverified', 'unread'],
     ])
   })
 
@@ -148,6 +178,55 @@ describe('the computer', () => {
       undefined,
     ])
   })
+})
+
+test('a number that could not be read is in doubt, and a job below the Agent has none', async () => {
+  const failing = {
+    whatsapp: async () => {
+      throw new Error('unread')
+    },
+    status: async () => status({ whatsappBridge: true }),
+  }
+
+  expect(await item('whatsapp', failing, 'local_dona-1_computador-antigo_codex')).toEqual([
+    'unverified',
+    'unread',
+  ])
+  const { items } = await read({ whatsapp: async () => true }, TARGET, selection(), {
+    ...conversation,
+    sessionId: 'trabalho-do-agente',
+  })
+
+  expect(items.some(({ key }) => key === 'whatsapp')).toBe(true)
+  const below = await read(
+    {
+      whatsapp: async () => true,
+      source: async () => ({
+        sessionId: 'agente',
+        userId: 'dona-1',
+        teamId: 'loja',
+        createdAt: new Date(0),
+      }),
+    },
+    TARGET,
+  )
+
+  expect(below.items.some(({ key }) => key === 'whatsapp')).toBe(false)
+})
+
+test('accounts the list does not tell apart, and servers a turn may refuse, are said', async () => {
+  const { items } = await read({}, TARGET, selection({ otherConnections: async () => true }))
+
+  expect(items).toContainEqual({
+    kind: 'connection',
+    key: 'other',
+    state: 'unverified',
+    reason: 'not_listed',
+  })
+  expect(await agenda({ source: 'mcp', doubtful: true, policy: null })).toEqual([
+    'unverified',
+    'unread',
+  ])
 })
 
 test('personal skills load only on Claude Code', async () => {
@@ -170,6 +249,7 @@ describe('isolation', () => {
       await moveServices(
         conversation,
         TARGET,
+        selection(),
         deps({ enabled: () => false, source: counted, status: counted }),
       ),
     ).toBeUndefined()
@@ -190,6 +270,7 @@ describe('isolation', () => {
 
       expect(items.filter(({ kind }) => kind === 'connection')).toEqual([
         { kind: 'connection', key: 'all', state: 'unverified', reason: 'unread' },
+        { kind: 'connection', key: 'other', state: 'unverified', reason: 'not_listed' },
       ])
     }
   })

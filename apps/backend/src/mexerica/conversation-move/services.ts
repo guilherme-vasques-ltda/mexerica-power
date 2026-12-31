@@ -18,9 +18,9 @@ export type ServiceReason =
   | 'paused'
   | 'not_reported'
   | 'turned_off'
-  | 'permission'
+  | 'not_selected'
   | 'session_stays'
-  | 'legacy_access'
+  | 'not_listed'
   | 'unread'
 export type DestinationService = {
   kind: 'connection' | 'computer' | 'skill'
@@ -40,8 +40,10 @@ export type DestinationServices = {
 export type ConnectionRead = {
   key: string
   name: string
-  source: 'plugin' | 'official' | 'mcp'
+  source: 'plugin' | 'official' | 'mcp' | 'calendar'
   live: boolean
+  /** Its registration alone already shows a turn may leave it out. */
+  doubtful?: true
   /** Whether the server tells its actions apart; elsewhere a choice of some actions runs none. */
   classified: boolean
   /** Absent for official accounts, whose own Bot list already decided; null keeps the older access. */
@@ -59,11 +61,13 @@ export type ServicesRead = {
   /** Null when the list could not be read. */
   connections: ConnectionRead[] | null
   sameComputer: boolean
-  /** The destination is the person's own computer, so its features need nobody else's word. */
-  ownComputer: boolean
-  whatsapp: boolean
+  /** Whether this conversation is offered commands and a terminal there now; null when unread. */
+  offered: { exec: boolean; terminal: boolean } | null
+  /** Null when it could not be read whether the Agent has a linked number. */
+  whatsapp: boolean | null
   personalSkills: boolean | null
-  gmail: boolean
+  /** Selected accounts this preview does not tell apart; null when unread. */
+  otherConnections: boolean | null
 }
 
 const COMPUTER_FEATURES = [
@@ -84,6 +88,7 @@ function connectionVerdict(read: ConnectionRead, provider: string): Verdict {
     (!policyGrantsAny(read.policy) || (read.policy.mode === 'selected' && !read.classified))
   )
     return { state: 'unavailable', reason: 'not_allowed' }
+  if (read.doubtful) return { state: 'unverified', reason: 'unread' }
   if (provider === 'antigravity' && read.source === 'mcp')
     return { state: 'unverified', reason: 'tool_limit' }
   if (read.policy?.mode === 'selected' && read.policy.effects.every((effect) => effect === 'read'))
@@ -93,19 +98,23 @@ function connectionVerdict(read: ConnectionRead, provider: string): Verdict {
 }
 
 function featureVerdict(
-  { status, ownComputer }: ServicesRead,
+  { status, offered }: ServicesRead,
   feature: (typeof COMPUTER_FEATURES)[number][1],
 ): Verdict {
   if (!status) return { state: 'unverified', reason: 'offline' }
   if (status[feature] === false) return { state: 'unavailable', reason: 'turned_off' }
   if (status[feature] !== true) return { state: 'unverified', reason: 'not_reported' }
   if (status.computerPaused) return { state: 'unavailable', reason: 'paused' }
-  if (!ownComputer) return { state: 'unverified', reason: 'permission' }
+  if (!offered) return { state: 'unverified', reason: 'unread' }
+  // The browser and the screen take the same gate as commands (device-tool).
+  if (!(feature === 'localTerminal' ? offered.terminal : offered.exec))
+    return { state: 'unavailable', reason: 'not_selected' }
 
   return { state: 'available' }
 }
 
-function whatsappVerdict({ status, sameComputer }: ServicesRead): Verdict {
+function whatsappVerdict({ status, sameComputer, whatsapp }: ServicesRead): Verdict {
+  if (whatsapp === null) return { state: 'unverified', reason: 'unread' }
   if (!status) return { state: 'unverified', reason: 'offline' }
   if (status.whatsappBridge !== true) return { state: 'unverified', reason: 'not_reported' }
 
@@ -122,11 +131,12 @@ export function destinationServices(read: ServicesRead): DestinationServices {
 
   if (!read.connections)
     items.push({ kind: 'connection', key: 'all', state: 'unverified', reason: 'unread' })
-  if (read.gmail)
-    items.push({ kind: 'connection', key: 'gmail', state: 'unverified', reason: 'legacy_access' })
+  if (read.otherConnections !== false)
+    items.push({ kind: 'connection', key: 'other', state: 'unverified', reason: 'not_listed' })
   for (const [key, feature] of COMPUTER_FEATURES)
     items.push({ kind: 'computer', key, ...featureVerdict(read, feature) })
-  if (read.whatsapp) items.push({ kind: 'computer', key: 'whatsapp', ...whatsappVerdict(read) })
+  if (read.whatsapp !== false)
+    items.push({ kind: 'computer', key: 'whatsapp', ...whatsappVerdict(read) })
   if (read.personalSkills !== false)
     items.push({
       kind: 'skill',

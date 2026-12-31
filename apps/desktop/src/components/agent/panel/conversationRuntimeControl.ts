@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- the carried files consent and notices (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { FolderInput } from 'lucide-react'
-import { createElement, useCallback, useMemo, useRef, useState } from 'react'
+import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { decideErrorToast } from '../../../api/errors'
@@ -17,7 +17,7 @@ import {
 import { useTopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
 import { carryFilesPlan, fileMoveFailure } from '../../../mexerica/conversation-move/files'
 import { DestinationServicesList } from '../../../mexerica/conversation-move/DestinationServicesList'
-import { servicesNeedReview } from '../../../mexerica/conversation-move/services'
+import { answeredInTime, servicesNeedReview } from '../../../mexerica/conversation-move/services'
 import { readCarryFilesSetting } from '../../../mexerica/conversation-move/preference'
 import { useCarriedFilesStatus } from '../../../mexerica/conversation-move/useCarriedFilesStatus'
 import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
@@ -238,6 +238,11 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
   } | null>(null)
   const scope = `${teamId ?? ''}:${sessionId ?? ''}`
   const keepOpen = useRef(false)
+  const latestScope = useRef(scope)
+
+  useLayoutEffect(() => {
+    latestScope.current = scope
+  }, [scope])
 
   const runtimeControl = useMemo<RuntimeControl | undefined>(() => {
     if (!sessionId || !teamId || tab?.readOnly) return
@@ -368,12 +373,11 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
                   let latest: MoveDestinationCheck
 
                   try {
-                    latest = await api.agentCheckConversationMove(
-                      sessionId,
-                      teamId,
-                      pendingMove.target.id,
+                    latest = await answeredInTime(
+                      api.agentCheckConversationMove(sessionId, teamId, pendingMove.target.id),
                     )
                   } catch (cause) {
+                    if (latestScope.current !== pendingMove.scope) return
                     keepOpen.current = true
                     toast.apiError(t('Could not move this task'), cause, {
                       fallback: t('Check your connection and try again.'),
@@ -381,6 +385,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
 
                     return
                   }
+                  // The person went to another conversation meanwhile: nothing moves behind them.
+                  if (latestScope.current !== pendingMove.scope) return
                   const refusal = destinationRefusal(pendingMove.target, latest)
 
                   if (refusal) {

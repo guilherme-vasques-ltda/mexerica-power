@@ -45,6 +45,7 @@ mock.module('react', () => ({
   useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
   useCallback: (fn: unknown) => fn,
   useEffect: () => {},
+  useLayoutEffect: (run: () => void) => run(),
   useRef: (value: unknown) => {
     const i = cursor++
 
@@ -401,4 +402,22 @@ test('another team or conversation never confirms with this list', async () => {
     render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })?.confirm,
   ).toBeUndefined()
   expect(render()?.confirm).toBeDefined()
+})
+
+test('what the conversation already leaves out asks nothing new', async () => {
+  const left = servicesCheck('one')
+
+  Object.assign(left.services.items[0] ?? {}, { reason: 'not_allowed' })
+  await openServices(left)
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('going to another conversation while the list is checked again moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  const confirming = render()?.confirm?.onConfirm()
+
+  render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })
+  await confirming
+  await settle()
+  expect(moveArgs).toHaveLength(0)
 })

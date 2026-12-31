@@ -12,13 +12,17 @@ export type DestinationService = {
 }
 export type DestinationServices = { revision: string; items: DestinationService[] }
 
-/** A computer's own features alone never add a confirmation; something lost or in doubt does. */
+/** What the conversation's own choices already leave out, wherever it runs. */
+const CHOSEN = new Set(['not_allowed', 'not_selected', 'not_listed'])
+
+/** Only a loss or a doubt adds a confirmation, and a computer feature in doubt alone does not. */
 export function servicesNeedReview(services: DestinationServices | undefined): boolean {
   return Boolean(
     services?.items.some(
-      ({ kind, key, state }) =>
-        state === 'unavailable' ||
-        (state === 'unverified' && (kind !== 'computer' || key === 'whatsapp')),
+      ({ kind, key, state, reason }) =>
+        !CHOSEN.has(reason ?? '') &&
+        (state === 'unavailable' ||
+          (state === 'unverified' && (kind !== 'computer' || key === 'whatsapp'))),
     ),
   )
 }
@@ -30,7 +34,7 @@ export function serviceName({ kind, key, name }: DestinationService): string {
   if (key === 'terminal') return t('Terminal')
   if (key === 'screen') return t('Screen')
   if (key === 'whatsapp') return 'WhatsApp'
-  if (key === 'gmail') return 'Gmail'
+  if (key === 'other') return t('Other connections')
 
   return t('Connections')
 }
@@ -61,12 +65,30 @@ export function serviceReason({ state, reason }: DestinationService): string | u
       return t('Turned off there')
     case 'not_reported':
       return t('The app there does not report it and may need an update')
-    case 'permission':
-      return t('Depends on what the computer owner allows')
+    case 'not_selected':
+      return t('Not chosen for this conversation, or commands are turned off there')
+    case 'not_listed':
+      return t('This list does not check them one by one')
     case 'session_stays':
       return t('The linked number stays on the current computer')
     case undefined:
     default:
       return state === 'unverified' ? t('Could not be checked') : undefined
+  }
+}
+
+/** The dialog cannot be closed while it checks again, so the check never waits for long. */
+export async function answeredInTime<T>(answer: Promise<T>, ms = 15_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  try {
+    return await Promise.race([
+      answer,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('The destination check took too long')), ms)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
   }
 }
