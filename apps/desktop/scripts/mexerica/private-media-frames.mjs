@@ -1,143 +1,30 @@
 // Records every frame Chromium draws while broadcast mode should hide magenta pictures, and counts
-// the frames that show any. The control run, without the protection, must find magenta or the
+// the frames that show any. The control run, with the mode never on, must find magenta or the
 // check proves nothing. Run from apps/desktop: node scripts/mexerica/private-media-frames.mjs
+// Magenta down to 2% opacity is seen, on light and on dark, in any solid block of 6 by 6 pixels or
+// more; the last scenarios prove it.
 import { fileURLToPath } from 'node:url'
-import { inflateSync } from 'node:zlib'
 
 import react from '@vitejs/plugin-react'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
+import { LIMIT, SOLID, read } from './private-media-meter.mjs'
+import { FAINT, SCENARIOS, settle } from './private-media-scenarios.mjs'
+
 const desktop = fileURLToPath(new URL('../..', import.meta.url))
+const fixture = `${desktop}/test-fixtures/private-media`
 
-/** The pixels of an 8-bit RGB or RGBA PNG, as Chromium's screencast writes them. */
-function pixels(png) {
-  const width = png.readUInt32BE(16)
-  const height = png.readUInt32BE(20)
-  const channels = png[25] === 6 ? 4 : 3
-  const chunks = []
-
-  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12)
-    if (png.toString('ascii', at + 4, at + 8) === 'IDAT')
-      chunks.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)))
-  const raw = inflateSync(Buffer.concat(chunks))
-  const stride = width * channels
-  const out = Buffer.alloc(stride * height)
-
-  for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)]
-
-    for (let x = 0; x < stride; x += 1) {
-      const a = x >= channels ? out[y * stride + x - channels] : 0
-      const b = y > 0 ? out[(y - 1) * stride + x] : 0
-      const c = x >= channels && y > 0 ? out[(y - 1) * stride + x - channels] : 0
-      const p = a + b - c
-      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)]
-      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c
-      const predicted = [0, a, b, (a + b) >> 1, paeth][filter]
-
-      out[y * stride + x] = (raw[y * (stride + 1) + 1 + x] + predicted) & 255
-    }
-  }
-
-  return { width, channels, data: out }
+/** The session pane is the real one; the two conversation views it switches between are stubs. */
+const stubPanes = {
+  name: 'stub-conversation-views',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (!importer?.endsWith('/app/workspace/WorkspaceSessionPane.tsx')) return
+    if (/(ChannelPane|WorkspaceAgentPane|WorkspaceBotsStart)$/.test(source))
+      return `${fixture}/panes.tsx`
+  },
 }
-
-/** Magenta at any opacity, over light or dark: red and blue alike and both well above green. */
-function read(png) {
-  const { width, channels, data } = pixels(png)
-  let magenta = 0
-
-  for (let i = 0; i < data.length; i += channels) {
-    const [r, g, b] = [data[i], data[i + 1], data[i + 2]]
-
-    if (r - g > 30 && b - g > 30 && Math.abs(r - b) < 12) magenta += 1
-  }
-  const corner = (10 * width + 10) * channels
-  const marked = data[corner] < 40 && data[corner + 1] > 215 && data[corner + 2] < 40
-
-  return { magenta, marked }
-}
-
-/** A green square painted in the same frame as the change the step makes. */
-const MARK = `document.body.append(Object.assign(document.createElement('div'), {
-  style: 'position:fixed;left:0;top:0;width:30px;height:30px;background:#00ff00;z-index:2147483647',
-}))`
-
-const settle = (page, ms = 700) => page.waitForTimeout(ms)
-/** How many Web Animations the viewer started since the last call, to prove it really moved. */
-const animations = (page) => page.evaluate(() => window.flights.splice(0).length)
-const revealFirst = (page) => page.locator('button[aria-label="Show image"]').first()
-
-// `after` scenarios judge only the frames carrying the mark; the others judge every frame.
-const SCENARIOS = [
-  { name: 'opens with the mode already on', mode: true, steps: async () => {} },
-  {
-    name: 'mode turned on over pictures on screen',
-    mode: false,
-    after: true,
-    steps: async (page) => {
-      await page.evaluate(`window.harness.setMode(true); ${MARK}`)
-    },
-  },
-  {
-    name: 'a new message arrives',
-    mode: true,
-    steps: async (page) => {
-      await page.evaluate(() => window.harness.addMessage())
-    },
-  },
-  {
-    name: 'viewer opens and closes, animated',
-    mode: true,
-    steps: async (page, notes) => {
-      await animations(page)
-      await page.evaluate(() => window.harness.open(0))
-      await settle(page)
-      notes.animationsOpening = await animations(page)
-      await page.keyboard.press('Escape')
-      await settle(page)
-      notes.animationsClosing = await animations(page)
-    },
-  },
-  {
-    name: 'stepping between pictures, zoomed and back',
-    mode: true,
-    steps: async (page) => {
-      await page.evaluate(() => window.harness.open(0))
-      await settle(page)
-      for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowRight', '+', '0']) {
-        await page.keyboard.press(key)
-        await page.waitForTimeout(250)
-      }
-    },
-  },
-  {
-    name: 'mode turned on while the viewer shrinks away',
-    mode: false,
-    after: true,
-    steps: async (page, notes) => {
-      await page.evaluate(() => window.harness.open(0))
-      await settle(page)
-      await animations(page)
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(50)
-      notes.animationsBeforeTurnedOn = await animations(page)
-      await page.evaluate(`window.harness.setMode(true); ${MARK}`)
-    },
-  },
-  {
-    name: 'account changes with a picture shown',
-    mode: true,
-    after: true,
-    // Without protection there is no cover to press.
-    steps: async (page, notes, unprotected) => {
-      if (!unprotected) await revealFirst(page).click()
-      await settle(page)
-      await page.evaluate(`window.harness.switchAccount(); ${MARK}`)
-    },
-  },
-]
 
 async function record(browser, url, scenario, unprotected) {
   const context = await browser.newContext({ viewport: { width: 900, height: 700 } })
@@ -147,7 +34,16 @@ async function record(browser, url, scenario, unprotected) {
     sessionStorage.setItem('ready', '1')
     localStorage.setItem('nuphos.locale', 'en')
     if (on) localStorage.setItem('mexerica.broadcast-mode.v1', '1')
-  }, scenario.mode)
+  }, scenario.mode && !unprotected)
+  const picture = await context.newPage()
+
+  await picture.setContent('<body style="margin:0;background:#ff00ff;height:100vh">')
+  const png = await picture.screenshot({ clip: { x: 0, y: 0, width: 200, height: 120 } })
+
+  await picture.close()
+  await context.route('https://api.example.test/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: png }),
+  )
   await context.addInitScript(() => {
     const animate = Element.prototype.animate
 
@@ -170,7 +66,7 @@ async function record(browser, url, scenario, unprotected) {
     cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
   })
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
-  await page.goto(`${url}${unprotected ? '?unprotected' : ''}`)
+  await page.goto(`${url}?theme=${scenario.theme ?? 'light'}${unprotected ? '&unprotected' : ''}`)
   await page.locator('main canvas').waitFor({ state: 'attached' })
   await settle(page, 1200)
   const notes = {}
@@ -189,14 +85,16 @@ async function record(browser, url, scenario, unprotected) {
     judged: judged.length,
     withMagenta: judged.filter((frame) => frame.magenta > 0).length,
     mostPixels: Math.max(0, ...judged.map((frame) => frame.magenta)),
+    noise: Math.max(0, ...judged.map((frame) => frame.noise)),
+    specks: Math.max(0, ...judged.map((frame) => frame.specks)),
     ...notes,
   }
 }
 
 const server = await createServer({
   configFile: false,
-  root: `${desktop}/test-fixtures/private-media`,
-  plugins: [react()],
+  root: fixture,
+  plugins: [stubPanes, react()],
   css: { postcss: desktop },
   publicDir: false,
   logLevel: 'error',
@@ -206,8 +104,12 @@ const server = await createServer({
 process.chdir(desktop)
 await server.listen()
 const url = server.resolvedUrls.local[0]
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ['--autoplay-policy=no-user-gesture-required'],
+})
 let failed = false
+const picked = SCENARIOS.filter(({ name }) => name.includes(process.env.ONLY ?? ''))
 
 try {
   // One load ahead, so the dev server's first compile is not part of a recording.
@@ -218,13 +120,23 @@ try {
   await warm.close()
   for (const unprotected of [true, false]) {
     console.log(unprotected ? 'CONTROL, without protection' : 'PROTECTED')
-    for (const scenario of SCENARIOS) {
+    for (const scenario of process.env.ONLY ? picked : SCENARIOS) {
       const result = await record(browser, url, scenario, unprotected)
       const ok = result.judged > 0 && (unprotected ? result.withMagenta > 0 : !result.withMagenta)
 
       failed ||= !ok
       console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${scenario.name}: ${JSON.stringify(result)}`)
     }
+  }
+  console.log(
+    `METER, magenta counted above ${LIMIT} levels over green, in ${SOLID}x${SOLID} blocks`,
+  )
+  for (const scenario of FAINT) {
+    const result = await record(browser, url, scenario, false)
+    const ok = result.judged > 0 && result.withMagenta > 0
+
+    failed ||= !ok
+    console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${scenario.name}: ${JSON.stringify(result)}`)
   }
 } finally {
   await browser.close()

@@ -5,25 +5,20 @@ import { StrictMode, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 
-const unprotected = new URLSearchParams(location.search).has('unprotected')
+const query = new URLSearchParams(location.search)
+// The control run: the same pages and steps with broadcast mode never on.
+const unprotected = query.has('unprotected')
 
-window.api = new Proxy(
-  {},
-  {
-    get: (_, name) =>
-      String(name).startsWith('on') || String(name).startsWith('claim')
-        ? () => () => {}
-        : () => new Promise(() => {}),
-  },
-) as typeof window.api
+document.documentElement.className = query.get('theme') ?? 'light'
+window.api = new Proxy({ apiUrlSync: () => 'https://api.example.test' } as object, {
+  get: (api, name) =>
+    Reflect.get(api, name) ??
+    (String(name).startsWith('on') || String(name).startsWith('claim')
+      ? () => () => {}
+      : () => new Promise(() => {})),
+}) as typeof window.api
 
-// The control run: the same pages and steps with neither the stylesheet nor the covers.
-if (unprotected) {
-  const style = document.createElement('style')
-
-  style.textContent = 'button[aria-label="Show image"] { display: none !important }'
-  document.head.append(style)
-} else await import('../../src/mexerica/broadcast-mode/privateMedia.css')
+await import('../../src/mexerica/broadcast-mode/privateMedia.css')
 
 const { setBroadcastMode } = await import('../../src/mexerica/broadcast-mode/broadcastStore')
 const { useHideAgainOnChange } = await import('../../src/mexerica/broadcast-mode/privateMediaStore')
@@ -32,20 +27,13 @@ const { ImageAttachmentThumb } = await import('../../src/components/agent/panel/
 const { ImageLightbox } = await import('../../src/components/agent/panel/ImageLightbox')
 const { FilePreviewFrame } = await import('../../src/components/agent/artifacts/FilePreviewFrame')
 
-function magenta(width: number, height: number) {
-  const canvas = Object.assign(document.createElement('canvas'), { width, height })
-  const context = canvas.getContext('2d')!
-
-  context.fillStyle = '#ff00ff'
-  context.fillRect(0, 0, width, height)
-
-  return canvas.toDataURL('image/png')
-}
+const { magenta } = await import('./media')
 
 const IMAGES = [
   { url: magenta(400, 300), fileName: 'one.png' },
   { url: magenta(300, 400), fileName: 'two.png' },
 ]
+const { Extras } = await import('./extras')
 const LATER = magenta(320, 200)
 const FRAME = '<body style="margin:0;background:#ff00ff;height:100vh"></body>'
 
@@ -67,7 +55,17 @@ export function Harness() {
     harness: {
       addMessage: () => setMessages((current) => [...current, LATER]),
       open: setOpen,
-      setMode: setBroadcastMode,
+      setMode: (on: boolean) => {
+        if (!unprotected) setBroadcastMode(on)
+      },
+      // A public picture at low opacity: what the meter has to be able to see.
+      faint: (opacity: number) =>
+        document.body.append(
+          Object.assign(document.createElement('img'), {
+            src: IMAGES[0].url,
+            style: `position:fixed;right:0;bottom:0;width:80px;height:60px;opacity:${opacity};z-index:9999`,
+          }),
+        ),
       switchAccount: () => flushSync(() => setAccount('second')),
     },
   })
@@ -91,6 +89,11 @@ export function Harness() {
       {messages.map((url, index) => (
         <MarkdownImage key={index} src={url} width={160} height={100} />
       ))}
+      {/* An ancestor whose own visibility takes a while to change must not delay the cover. */}
+      <div id="slow" style={{ transition: 'visibility 600ms' }}>
+        <MarkdownImage src={IMAGES[1].url} width={90} height={120} />
+      </div>
+      <Extras />
       <ImageLightbox images={IMAGES} index={open} onIndexChange={setOpen} />
     </main>
   )
