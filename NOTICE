@@ -1753,6 +1753,22 @@ Modified paths for signing connected apps out with the other devices:
 - apps/backend/src/lib/identity/shared.ts
 - apps/backend/src/routes/oauth/token.ts
 
+Modified paths for letting teammates use an Agent's team MCP servers:
+
+- apps/backend/src/lib/agent/db/credential-source.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/team-directory.ts
+- apps/backend/src/routes/agent-sessions/credential-limit.ts
+- apps/backend/src/routes/agent-sessions/shared.ts
+- apps/backend/src/routes/agent/routes-conversations-avatar.ts
+- apps/backend/src/routes/agent/routes-conversations-visibility.test.ts
+- apps/desktop/electron/agent/channels.ts
+- apps/desktop/electron/main/channels-agent-channels.ts
+- apps/desktop/electron/preload-parts/api-channels.ts
+- apps/desktop/src/api/bot-directory-types.ts
+- apps/desktop/src/api/channels-api.ts
+- apps/desktop/src/api/window-channels.ts
+
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):
 

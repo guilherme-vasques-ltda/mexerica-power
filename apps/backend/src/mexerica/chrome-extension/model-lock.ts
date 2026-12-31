@@ -194,6 +194,21 @@ export async function mayReadChrome(reader: string, from: readonly Source[]): Pr
   return true
 }
 
+/** Before messages join a reply already going on, such as one sent from the queue into it. */
+export async function mayJoinReply(
+  conversation: AgentConversation,
+  messages: readonly Incoming[],
+  from: readonly Source[] = [],
+): Promise<boolean> {
+  const { sessionId } = conversation
+
+  if (!messages.some(bringsPage)) return mayReadChrome(sessionId, [...sourcesOf(messages), ...from])
+  if (runningVerdict(conversation) !== 'allowed') return false
+  await markChromeRead(sessionId)
+
+  return true
+}
+
 /** Before a step in the person's Chrome. The extension checks too, since 1.0.5. */
 export async function mayUseChrome(sessionId: string): Promise<boolean> {
   const conversation = await agentConversations().findOne({ sessionId })

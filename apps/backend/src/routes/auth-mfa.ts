@@ -19,7 +19,7 @@ import {
   sessionPasskeyOptions,
 } from '@/lib/identity/mfa-passkeys'
 import { issueSession } from '@/lib/identity/start-session'
-import { markVerified, requireRecentVerification } from '@/lib/identity/step-up'
+import { markVerified, requireRecentVerification, SHORT_WINDOW_MS } from '@/lib/identity/step-up'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -102,15 +102,15 @@ authMfa.post('/passkey-options', requireAuth, async (c) =>
   c.json(await sessionPasskeyOptions(c.get('userId'))),
 )
 
-// Adding a passkey is adding a second factor, so it takes a recent check.
+// Adding a passkey is a new way into the account, so it takes a check from the last 10 minutes.
 authMfa.post('/passkeys/options', requireAuth, async (c) => {
-  await requireRecentVerification(c.get('userId'), c.get('sessionId'))
+  await requireRecentVerification(c.get('userId'), c.get('sessionId'), false, SHORT_WINDOW_MS)
 
   return c.json(await passkeyRegistrationOptions(c.get('userId')))
 })
 
 authMfa.post('/passkeys', requireAuth, async (c) => {
-  await requireRecentVerification(c.get('userId'), c.get('sessionId'))
+  await requireRecentVerification(c.get('userId'), c.get('sessionId'), false, SHORT_WINDOW_MS)
   const { response, name } = await body(c)
 
   return c.json({ passkey: await addPasskey(c.get('userId'), response, name) })
