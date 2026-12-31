@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 
 import {
   CONTABILIDADE_BRASIL_ENABLED,
+  MEXERICA_FISCAL_BR_ENABLED,
   MEXERICA_GAMES_ENABLED,
   MEXERICA_MOTION_ENABLED,
 } from '../../../src/mexerica/availability.ts'
@@ -9,6 +10,9 @@ import {
 import contaCard from './packages/contabilidade-brasil/card.json' with { type: 'json' }
 import contaFiles from './packages/contabilidade-brasil/files.json' with { type: 'json' }
 import contaManifest from './packages/contabilidade-brasil/manifest.json' with { type: 'json' }
+import fiscalCard from './packages/gestao-tributaria-br/card.json' with { type: 'json' }
+import fiscalFiles from './packages/gestao-tributaria-br/files.json' with { type: 'json' }
+import fiscalManifest from './packages/gestao-tributaria-br/manifest.json' with { type: 'json' }
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
@@ -44,6 +48,9 @@ const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
   ...(CONTABILIDADE_BRASIL_ENABLED
     ? [{ manifest: contaManifest, card: contaCard, files: contaFiles }]
+    : []),
+  ...(MEXERICA_FISCAL_BR_ENABLED
+    ? [{ manifest: fiscalManifest, card: fiscalCard, files: fiscalFiles }]
     : []),
   ...(MEXERICA_MOTION_ENABLED
     ? [{ manifest: motionManifest, card: motionCard, files: motionFiles }]

@@ -20,7 +20,7 @@ import {
   parsePackagesOffer,
   parseRoutineReviewOffer,
 } from './contract'
-import { packageText } from './texts'
+import { localizePackageCard, packageText } from './texts'
 
 import type { PackageAnswer, PackageItem, PackageNote } from './contract'
 
@@ -53,7 +53,9 @@ function usePackageCatalog() {
 
         return {
           cards: parsePackagesOffer(offered)
-            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered)
+            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered).map(
+                localizePackageCard,
+              )
             : [],
           routineReview: parseRoutineReviewOffer(offered),
         }

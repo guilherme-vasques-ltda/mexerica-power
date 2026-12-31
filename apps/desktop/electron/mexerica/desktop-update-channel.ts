@@ -8,8 +8,8 @@ export const DESKTOP_FEED_NAMES = ['latest-mac.yml', 'latest.yml', 'latest-linux
 export const DESKTOP_FEED_PATH = 'desktop/releases'
 export const DESKTOP_ANNOUNCEMENT = `${DESKTOP_FEED_PATH}/current.json`
 export const DESKTOP_RECOVERY = 'desktop/recovery/current.json'
-export const DESKTOP_FEED_PUBLIC_KEY: string | null = feedTrust.publicKey
-export const DESKTOP_BRIDGE_VERSION: string | null = feedTrust.bridgeVersion
+export const DESKTOP_FEED_PUBLIC_KEY = feedTrust.publicKey as string | null
+export const DESKTOP_BRIDGE_VERSION = feedTrust.bridgeVersion as string | null
 
 export type DesktopRecoveryTrust = { offlineKey: string; bridgeVersion: string }
 export type DesktopUpdateChannel = {

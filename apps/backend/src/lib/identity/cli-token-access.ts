@@ -34,8 +34,9 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
 
 /**
  * Bots (agent tokens) and tasks (agent runs) act as their user, but never on
- * the user's account, their tokens, their computers, the team's agents, team
- * membership or billing. Other teams are refused by `token-team-scope`, not here.
+ * the user's account, their tokens, their computers, the team's agents (their sign-in,
+ * terminals, screens and browser tabs included), team membership or billing. Other
+ * teams are refused by `token-team-scope`, not here.
  */
 const AGENT_DENIED: [RegExp, RegExp][] = [
   [/./, /^\/auth\/cli-tokens(\/|$)/],
@@ -45,6 +46,11 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/./, /^\/agent\/devices(\/|$)/],
   // Restarting a computer's Nuphos Desktop ends every agent on it: its person only.
   [/./, /^\/teams\/[^/]+\/computers(\/|$)/],
+  [/./, /^\/teams\/[^/]+\/(runtime-terminal|runtime-desktop|browser-tabs)(\/|$)/],
+  // Handing the browser back is the word of whoever had it in front of them.
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/browser\/hand-back\/?$/],
+  // Which provider account an agent is signed in to, pending codes included.
+  [/./, /^\/teams\/[^/]+\/agent-runtimes\/[^/]+\/login(\/|$)/],
   [/./, /^\/invitations(\/|$)/],
   [/./, /^\/personal-credentials(\/|$)/],
   [/^POST$/, /^\/teams\/?$/],
@@ -52,11 +58,11 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+(\/avatar)?\/?$/],
   [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(agent-runtime|allowed-email-domains)\/?$/],
   // Every write to the team's agents and the user's agent fallback, except a
-  // runtime's files, login and sign-in requests. A new write route is denied
+  // runtime's files and sign-in requests. A new write route is denied
   // until it is listed in the exception.
   [
     /^(POST|PUT|PATCH|DELETE)$/,
-    /^\/teams\/[^/]+\/(runtime-fallback|(agent|claude-code|codex)-runtimes(?!\/[^/]+\/(files|login|sign-in-requests)(\/|$)))(\/|$)/,
+    /^\/teams\/[^/]+\/(runtime-fallback|(agent|claude-code|codex)-runtimes(?!\/[^/]+\/(files|sign-in-requests)(\/|$)))(\/|$)/,
   ],
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(members|invitations)(\/|$)/],
   [/./, /^\/teams\/[^/]+\/(leave|billing|transfer-ownership)(\/|$)/],
@@ -156,7 +162,7 @@ export function cliTokenDenied(
   if (hit(SESSION_ONLY))
     return 'Sign in on your Mexerica server to do this; a CLI token or agent run cannot.'
   if (cliToken.kind !== 'personal' && hit(AGENT_DENIED)) {
-    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts, apps and channels, database connections, instance shells, a Bot’s face and instructions or who a conversation or connection is shared with, or answer its person’s questions, tool approvals, permission requests and credential choices.'
+    return 'A bot or job cannot manage the account, its tokens, computers, agents and their sign-in and screens, vault, team membership, billing, linked chat accounts, apps and channels, database connections, instance shells, a Bot’s face and instructions or who a conversation or connection is shared with, or answer its person’s questions, tool approvals, permission requests and credential choices.'
   }
   if (cliToken.kind === 'run' && hit(RUN_DENIED)) {
     return 'A task reacts with message_react, as itself.'

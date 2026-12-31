@@ -1,0 +1,199 @@
+name: Mexerica prova Wikis Windows
+
+# Opens the published Desktop on a disposable Windows machine, with two invented accounts, and goes
+# through the project Wiki and the company Wiki on screen: reads, writes, publishes, closes with
+# unsaved text, reopens and uninstalls. The steps are in scripts/e2e/wikis-app.ts.
+# - Dispatch-only, from main. It uses no secret and no environment, and writes nothing to the
+#   repository or to the download site.
+# - The installer comes from the GitHub Release of "versao" and is checked against its SHA256SUMS.txt.
+# - The app talks to a test server of this same run (scripts/e2e/wikis-servidor.ts), on another
+#   machine: a real backend with an empty database and no key. A temporary trycloudflare.com address
+#   links the two machines and ends with the run. Nothing in it is real.
+# - Artifacts of a public repository can be downloaded while the run is up, so the address leaves
+#   the server locked with a key only the Windows machine can open, and only once that machine is ready.
+# - No Actions cache: any job on main can write an entry that other workflows read.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Published version to check (X.Y.Z), with a desktop-vX.Y.Z GitHub Release
+        type: string
+        required: true
+
+concurrency:
+  group: mexerica-prova-wikis-windows
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  servidor:
+    name: Test server with invented accounts
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read # reads the key the Windows job left
+    env:
+      CLOUDFLARED: 2026.12.2
+      CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun install --frozen-lockfile
+        working-directory: apps/backend
+      - name: Start the server
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/servidor
+        run: |
+          set -euo pipefail
+          mkdir -p "$E2E_ARTIFACTS"
+          node scripts/e2e/wikis-servidor.ts > "$E2E_ARTIFACTS/saida.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/servidor.pid"
+          for _ in $(seq 150); do grep -q 'SERVIDOR PRONTO' "$E2E_ARTIFACTS/saida.log" && break; sleep 2; done
+          grep -q 'SERVIDOR PRONTO' "$E2E_ARTIFACTS/saida.log" || { cat "$E2E_ARTIFACTS/saida.log"; exit 1; }
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/cloudflared" \
+            "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED/cloudflared-linux-amd64"
+          echo "$CLOUDFLARED_SHA256  $RUNNER_TEMP/cloudflared" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/cloudflared"
+      - name: Wait for the key of the Windows machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 90); do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "chave-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/chave" 2>/dev/null && break
+            sleep 10
+          done
+          test -s "$RUNNER_TEMP/chave/publica.pem" || { echo '::error::the Windows machine never got ready'; exit 1; }
+      - name: Open the temporary address and lock it for that machine
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --url http://127.0.0.1:19500 > "$RUNNER_TEMP/tunel.log" 2>&1 &
+          for _ in $(seq 60); do
+            endereco=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/tunel.log" | head -1 || true)
+            [ -n "$endereco" ] && break
+            sleep 1
+          done
+          [ -n "$endereco" ] || { cat "$RUNNER_TEMP/tunel.log"; exit 1; }
+          printf '%s' "$endereco" | openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/chave/publica.pem" \
+            -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/endereco.bin"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: endereco-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/endereco.bin
+          if-no-files-found: error
+          retention-days: 1
+      - name: Stay up until the app is done
+        run: |
+          pid=$(cat "$RUNNER_TEMP/servidor.pid")
+          for _ in $(seq 180); do kill -0 "$pid" 2>/dev/null || exit 0; sleep 10; done
+          echo '::error::the app never said it was done'
+          exit 1
+
+  windows:
+    name: The two Wikis in the installed app (Windows x64)
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read # reads the address the server job left
+    env:
+      VERSAO: ${{ inputs.versao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Download and check the published installer
+        shell: bash
+        env:
+          RELEASES: https://github.com/${{ github.repository }}/releases/download
+        run: |
+          set -euo pipefail
+          [[ "$VERSAO" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not an X.Y.Z version"; exit 1; }
+          mkdir prova
+          cd prova
+          for name in "Mexerica-$VERSAO-x64.exe" SHA256SUMS.txt; do
+            curl --fail --silent --show-error --location --retry 3 --output "$name" "$RELEASES/desktop-v$VERSAO/$name"
+          done
+          grep -F " Mexerica-$VERSAO-x64.exe" SHA256SUMS.txt | tr -d '\r' | sha256sum --check --strict
+      - name: Install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inst = Start-Process "prova\Mexerica-$env:VERSAO-x64.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($inst.ExitCode -ne 0) { throw "installer exit: $($inst.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Mexerica\Mexerica.exe'
+          $versao = ((Get-Item $app).VersionInfo.ProductVersion -split '\.')[0..2] -join '.'
+          if ($versao -ne $env:VERSAO) { throw "installed '$versao', not $env:VERSAO" }
+          "APP=$app" >> $env:GITHUB_ENV
+      - name: Make the key only this machine can use
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir chave
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/privada.pem"
+          openssl pkey -in "$RUNNER_TEMP/privada.pem" -pubout -out chave/publica.pem
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: chave-${{ github.run_attempt }}
+          path: chave/publica.pem
+          if-no-files-found: error
+          retention-days: 1
+      - name: Wait for the test server
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 60); do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "endereco-$GITHUB_RUN_ATTEMPT" --dir endereco 2>/dev/null && break
+            sleep 10
+          done
+          endereco=$(openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/privada.pem" -pkeyopt rsa_padding_mode:oaep -in endereco/endereco.bin)
+          echo "::add-mask::$endereco" # later steps print their variables in the public log
+          echo "SERVIDOR=$endereco" >> "$GITHUB_ENV"
+      - name: Go through the two Wikis
+        shell: bash
+        run: node scripts/e2e/wikis-app.ts --app "$APP" --servidor "$SERVIDOR" --saida prova/telas
+      - name: Uninstall and check what is left
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Split-Path $env:APP
+          Get-Process Mexerica -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process (Join-Path $dir 'Uninstall Mexerica.exe') -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path $env:APP); $i++) { Start-Sleep 1 }
+          if (Test-Path $env:APP) { throw 'the app is still installed' }
+          "### Windows: the two Wikis passed in the installed $env:VERSAO, which then uninstalled" >> $env:GITHUB_STEP_SUMMARY
+      - name: Let the server go
+        if: always() && env.SERVIDOR != ''
+        shell: bash
+        run: curl --silent --max-time 20 "$SERVIDOR/__prova/fim" || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: prova-wikis-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prova/telas
+          if-no-files-found: warn
+          retention-days: 30
