@@ -45,6 +45,7 @@ import {
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
+import { searchAsks } from './mexerica/search-asks.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -158,11 +159,13 @@ export const PROVIDERS = {
           ),
           env,
           servers,
+          searchAsks(session),
         ),
       }
     },
-    // OpenCode reads hidden skills and MCP permissions only at startup.
-    boundTo: (session, servers) => JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers]),
+    // OpenCode reads hidden skills and permissions only at startup.
+    boundTo: (session, servers) =>
+      JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers, searchAsks(session)]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -181,9 +184,16 @@ export const PROVIDERS = {
     name: 'Hermes Agent',
     command: ['hermes', 'acp'],
     // A profile, and so a background daemon, of the session home's own: see hermes-session.mjs.
-    home: (runtimeHome, sessionHome) => ({
-      HERMES_HOME: hermesProfile(runtimeHome, sessionHome ?? runtimeHome),
+    home: (runtimeHome, sessionHome, _env, session) => ({
+      HERMES_HOME: hermesProfile(
+        runtimeHome,
+        sessionHome ?? runtimeHome,
+        undefined,
+        searchAsks(session),
+      ),
     }),
+    // Hermes reads its hooks as it starts.
+    boundTo: (session) => String(searchAsks(session)),
     // Hermes reads no _meta: the instructions lead the first prompt.
     instruct: null,
     serialPrompts: true,

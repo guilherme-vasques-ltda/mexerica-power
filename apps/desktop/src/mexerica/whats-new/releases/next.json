@@ -3041,6 +3041,32 @@
         "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
         "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation with content from your Chrome, OpenCode’s own models and Hermes now answer with their web search turned off.",
+        "pt-BR": "Em uma conversa com conteúdo do seu Chrome, os modelos do próprio OpenCode e o Hermes agora respondem com a busca na internet deles desligada.",
+        "pt-PT": "Numa conversa com conteúdo do seu Chrome, os modelos do próprio OpenCode e o Hermes respondem agora com a pesquisa na internet deles desligada.",
+        "es": "En una conversación con contenido de tu Chrome, los modelos propios de OpenCode y Hermes ahora responden con su búsqueda en internet desactivada.",
+        "es-AR": "En una conversación con contenido de tu Chrome, los modelos propios de OpenCode y Hermes ahora responden con su búsqueda en internet desactivada.",
+        "fr": "Dans une conversation contenant des éléments de votre Chrome, les modèles propres à OpenCode et Hermes répondent désormais avec leur recherche web désactivée.",
+        "it": "In una conversazione con contenuti del tuo Chrome, i modelli propri di OpenCode e Hermes ora rispondono con la loro ricerca sul web disattivata.",
+        "de": "In einer Unterhaltung mit Inhalten aus deinem Chrome antworten OpenCodes eigene Modelle und Hermes jetzt mit ausgeschalteter Websuche.",
+        "pl": "W rozmowie z treściami z Twojego Chrome własne modele OpenCode i Hermes odpowiadają teraz z wyłączonym wyszukiwaniem w internecie.",
+        "ru": "В разговоре с содержимым из вашего Chrome собственные модели OpenCode и Hermes теперь отвечают с отключённым поиском в интернете.",
+        "uk": "У розмові з вмістом із вашого Chrome власні моделі OpenCode та Hermes тепер відповідають із вимкненим пошуком в інтернеті.",
+        "id": "Dalam percakapan yang berisi konten dari Chrome Anda, model milik OpenCode dan Hermes kini menjawab dengan pencarian webnya dimatikan.",
+        "ja": "あなたの Chrome の内容を含む会話で、OpenCode 独自のモデルと Hermes が、ウェブ検索をオフにした状態で回答するようになりました。",
+        "ko": "내 Chrome의 내용이 있는 대화에서 OpenCode 자체 모델과 Hermes가 이제 웹 검색을 끈 상태로 답합니다.",
+        "zh-CN": "在包含你的 Chrome 内容的对话中，OpenCode 自有模型和 Hermes 现在会在关闭网页搜索的情况下回答。",
+        "zh-TW": "在包含你的 Chrome 內容的對話中，OpenCode 自有模型和 Hermes 現在會在關閉網頁搜尋的情況下回答。",
+        "th": "ในการสนทนาที่มีเนื้อหาจาก Chrome ของคุณ โมเดลของ OpenCode เองและ Hermes จะตอบโดยปิดการค้นหาเว็บของตน",
+        "hi": "आपके Chrome की सामग्री वाली बातचीत में OpenCode के अपने मॉडल और Hermes अब अपनी वेब खोज बंद रखकर जवाब देते हैं।",
+        "bn": "আপনার Chrome-এর বিষয়বস্তু আছে এমন কথোপকথনে OpenCode-এর নিজস্ব মডেল ও Hermes এখন তাদের ওয়েব অনুসন্ধান বন্ধ রেখে উত্তর দেয়।",
+        "ur": "جس گفتگو میں آپ کے Chrome کا مواد ہو، اس میں OpenCode کے اپنے ماڈل اور Hermes اب اپنی ویب تلاش بند رکھ کر جواب دیتے ہیں۔",
+        "gn": "Ñomongeta oguerekóva mba'e nde Chrome-gui-pe, OpenCode modelo tee ha Hermes ombohovái ko’ág̃a internet-pe jeheka oñembogue reheve."
+      }
     }
   ]
 }
