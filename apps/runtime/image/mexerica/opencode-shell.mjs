@@ -14,7 +14,15 @@
 // would load from a configuration (OPENCODE_PURE, the variable --pure sets), and the global
 // configuration it reads holds none (mexerica/opencode-config-home.mjs).
 
+import { join } from 'node:path'
+
+import { configHome, openCodeGlobalRules } from './opencode-config-home.mjs'
+
 export const OPENCODE_SHELL_ENV = 'MEXERICA_OPENCODE_SHELL'
+
+// On a person's computer an Agent has a home of its own. This names the folder of the person's own
+// OpenCode configuration, read only for the rules in it and after the ones in the Agent's home.
+export const OPENCODE_OWNER_CONFIG_ENV = 'MEXERICA_OPENCODE_OWNER_CONFIG'
 
 // An approval card holds a Mexerica tool call open for up to two minutes, and OpenCode's MCP
 // client gives up on a tool call after 60 s unless `experimental.mcp_timeout` says otherwise
@@ -123,8 +131,94 @@ function last(map, key, value) {
   map[key] = value
 }
 
-function protect(permission, entries, servers, shell, agent) {
-  const result = { ...rules(permission) }
+// What the person wrote in OpenCode's own global configuration. There a later rule takes the place
+// of an earlier one, as OpenCode reads it, so "deny everything but src" keeps its exception. What
+// they allow is only asked about here: nothing in it opens more than Mexerica already does.
+const EVERYTHING = /^\*+$/
+const parts = (rule) => (typeof rule === 'string' ? { '*': rule } : rule)
+const has = (rule, ...effects) =>
+  Object.values(parts(rule)).some((value) => effects.includes(value))
+const asking = (rule) =>
+  Object.fromEntries(
+    Object.entries(parts(rule)).map(([name, value]) => [name, value === 'deny' ? 'deny' : 'ask']),
+  )
+const single = (rule) => (Object.keys(rule).join() === '*' ? rule['*'] : rule)
+function layered(...list) {
+  const told = {}
+  for (const rule of list)
+    for (const [name, value] of Object.entries(parts(rule))) {
+      // A later rule for everything leaves nothing of the ones before it.
+      if (EVERYTHING.test(name)) for (const earlier of Object.keys(told)) delete told[earlier]
+      last(told, EVERYTHING.test(name) ? '*' : name, value)
+    }
+  return told
+}
+const denials = (rule) =>
+  Object.fromEntries(Object.entries(parts(rule)).filter(([, value]) => value === 'deny'))
+
+/** The stricter of what the session says of a tool and what the person does. */
+function stricter(ours, theirs) {
+  if (ours === 'deny') return 'deny'
+  return single(layered('ask', asking(theirs), denials(ours)))
+}
+
+/** What the person says of the tools Mexerica does not ask about itself, such as reading a file. */
+function personRules(theirs) {
+  const at = theirs.findLastIndex(([key]) => EVERYTHING.test(key))
+  const everything = at < 0 ? 'allow' : theirs[at][1]
+  const closed = has(everything, 'ask', 'deny')
+  const result = closed ? { '*': everything } : {}
+  for (const [key, rule] of theirs.slice(at + 1)) {
+    if (!closed && !has(rule, 'ask', 'deny')) continue
+    let told = layered(result[key] ?? {}, rule)
+    // These ask by default, and so does reading a file of secrets.
+    if (matches(key, 'external_directory') || matches(key, 'doom_loop')) told = asking(told)
+    if (key === 'read' && !has(told, 'ask', 'deny'))
+      told = { ...told, '*.env': 'ask', '*.env.*': 'ask', '*.env.example': 'allow' }
+    last(result, key, single(told))
+  }
+  return result
+}
+
+/** Repeats, after each server's own ask, what the person says of its tools. */
+function repeatForServers(result, prefixes, theirs) {
+  const added = new Set()
+  const open = new Set(prefixes.filter((prefix) => result[prefix + '*'] === 'ask'))
+  for (const [key, rule] of theirs) {
+    if (EVERYTHING.test(key)) {
+      for (const name of added) delete result[name]
+      added.clear()
+      for (const prefix of prefixes)
+        last(result, prefix + '*', open.has(prefix) ? stricter('ask', rule) : result[prefix + '*'])
+      continue
+    }
+    const start = key.split(/[*?]/)[0]
+    const reached = prefixes.filter(
+      (prefix) => start.startsWith(prefix) || (/[*?]/.test(key) && prefix.startsWith(start)),
+    )
+    if (!reached.length) continue
+    // Where the session already denies something, only another denial is added.
+    const told = reached.every((prefix) => open.has(prefix)) ? asking(rule) : denials(rule)
+    if (!Object.keys(told).length) continue
+    last(result, key, single(layered(result[key] ?? {}, told)))
+    added.add(key)
+  }
+}
+
+const OUR_TOOLS = /^nuphos-/
+
+function protect(permission, entries, servers, shell, agent, theirs, person) {
+  const { '*': everything, ...own } = rules(permission)
+  const { '*': theirEverything, ...added } = person
+  const all = [everything, theirEverything].filter(Boolean)
+  const result = {
+    ...(all.length
+      ? { '*': all.length > 1 && has(everything, 'deny') ? everything : all.at(-1) }
+      : {}),
+    ...added,
+  }
+  for (const [key, rule] of Object.entries(own))
+    last(result, key, key in added ? single(layered(added[key], rule)) : rule)
   // Normalize names as OpenCode does. Install all server defaults before any
   // exceptions so overlapping server names cannot erase a local restriction.
   const prefixes = servers
@@ -132,6 +226,7 @@ function protect(permission, entries, servers, shell, agent) {
     .filter((prefix) => !['nuphos-tools_', 'nuphos-credentials_'].includes(prefix))
   const defaults = entries.filter(([key]) => /^\*+$/.test(key))
   for (const prefix of prefixes) last(result, prefix + '*', restricted(defaults))
+  repeatForServers(result, prefixes, theirs)
   const affected = new Set(
     entries
       .map(([key]) => key)
@@ -164,7 +259,14 @@ function protect(permission, entries, servers, shell, agent) {
       tool,
       blocked
         ? 'deny'
-        : restricted(entries.filter(([key]) => targets.some((name) => matches(key, name)))),
+        : stricter(
+            restricted(entries.filter(([key]) => targets.some((name) => matches(key, name)))),
+            layered(
+              ...theirs.flatMap(([key, rule]) =>
+                targets.some((name) => matches(key, name)) ? [rule] : [],
+              ),
+            ),
+          ),
     )
   }
   // OpenCode 2.x's tools to open, message or change other sessions, the person's own included: what
@@ -189,10 +291,35 @@ export function openCodeSessionPolicy(session, env, servers = []) {
   const config = JSON.parse(policy.OPENCODE_CONFIG_CONTENT)
   const entries = Object.entries(rules(source.permission))
   const shell = env[OPENCODE_SHELL_ENV] === 'ask' ? 'ask' : 'deny'
-  config.permission = protect(config.permission, entries, servers, shell)
+  const person = openCodeGlobalRules(
+    [join(configHome(env), 'opencode'), env[OPENCODE_OWNER_CONFIG_ENV]].filter(Boolean),
+  )
+  config.permission = protect(
+    config.permission,
+    entries,
+    servers,
+    shell,
+    undefined,
+    person.rules,
+    personRules(person.rules),
+  )
+  const ours = Object.entries(config.permission).filter(([key]) => OUR_TOOLS.test(key))
   for (const [name, agent] of Object.entries(config.agent)) {
     const own = Object.entries(rules(source.agent?.[name]?.permission))
-    agent.permission = protect(agent.permission, [...entries, ...own], servers, shell, name)
+    const theirs = person.agents[name] ?? []
+    const added = personRules(theirs)
+    // An agent's rules are read after the global ones: its `*` would close Mexerica's own tools.
+    const permission =
+      '*' in added ? { ...rules(agent.permission), ...Object.fromEntries(ours) } : agent.permission
+    agent.permission = protect(
+      permission,
+      [...entries, ...own],
+      servers,
+      shell,
+      name,
+      [...person.rules, ...theirs],
+      added,
+    )
   }
   return { ...policy, OPENCODE_CONFIG_CONTENT: JSON.stringify(config) }
 }
