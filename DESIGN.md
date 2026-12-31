@@ -27,6 +27,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, Agente compartilhado sem ferramenta disponível no Desktop, confirmação do login do terminal, interrupção da tela do Mac e avisos no Desktop, no iPhone e no Android, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Prévia de planos, pessoas e créditos no Desktop: [design/billing.md](design/billing.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado na Caixa de Entrada do iPhone e Android e ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)

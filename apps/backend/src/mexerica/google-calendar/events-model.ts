@@ -57,9 +57,10 @@ export type CalendarEventView = {
   recurring: boolean
   canEdit: boolean
   htmlLink: string | null
-  /** This and `busyOnly` go to the person only, never to a Bot. */
+  /** This, `busyOnly` and `version` go to the person only, never to a Bot. */
   meetingLink?: string | null
   busyOnly?: true
+  version?: string
 }
 
 export const MAX_WINDOW_DAYS = 62
@@ -234,7 +235,12 @@ export function eventView(
       event.locked !== true &&
       (event.organizer?.self !== false || event.guestsCanModify === true),
     htmlLink: event.htmlLink ?? null,
-    ...(actor.kind === 'person' ? personFields(event, calendar.accessRole) : {}),
+    ...(actor.kind === 'person'
+      ? {
+          ...personFields(event, calendar.accessRole),
+          ...(event.etag ? { version: event.etag } : {}),
+        }
+      : {}),
   }
 }
 
