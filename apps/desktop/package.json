@@ -200,6 +200,10 @@
     },
     "extraResources": [
       {
+        "from": "../../NOTICE",
+        "to": "NOTICE"
+      },
+      {
         "from": "build/local-runtime/${platform}-${arch}",
         "to": "local-runtime",
         "filter": [
@@ -277,6 +281,7 @@
       "zod@>=4.0.0 <4.6.6": "^4.6.6"
     },
     "patchedDependencies": {
+      "@novnc/novnc@1.7.0": "patches/@novnc__novnc@1.7.0.patch",
       "app-builder-lib@26.15.7": "patches/app-builder-lib@26.15.7.patch",
       "electron-chrome-extensions@4.10.0": "patches/electron-chrome-extensions@4.10.0.patch"
     }
