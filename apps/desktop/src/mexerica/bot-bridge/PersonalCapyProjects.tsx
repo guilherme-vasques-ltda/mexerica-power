@@ -33,7 +33,7 @@ export function CapyProjectLinks({ scope }: { scope: Scope }) {
       {tree.revision ? (
         <Links scope={scope} revision={tree.revision} links={tree.links} projects={tree.projects} />
       ) : (
-        <QueryState query={tree.query} />
+        <QueryState query={tree.query} scope={scope} op={{ kind: 'capy-tree' }} />
       )}
     </section>
   )
@@ -50,7 +50,8 @@ function Links({
   links: ReturnType<typeof useCapyTree>['links']
   projects: ReturnType<typeof useCapyTree>['projects']
 }) {
-  const sources = useCapy<CapySources>(scope, { kind: 'capy-sources', revision })
+  const op = { kind: 'capy-sources', revision } as const
+  const sources = useCapy<CapySources>(scope, op)
   const [chosen, setChosen] = useState('')
   const [target, setTarget] = useState('')
   const [busy, setBusy] = useState(false)
@@ -69,7 +70,7 @@ function Links({
     found?.[Math.min(next.row, found.length - 1)]?.querySelector('button')?.focus()
   })
 
-  if (!sources.isSuccess) return <QueryState query={sources} />
+  if (!sources.isSuccess) return <QueryState query={sources} scope={scope} op={op} />
 
   const options = [
     ...sources.data.projects.map(({ id, name }) => ({
@@ -96,9 +97,9 @@ function Links({
   ) => {
     setBusy(true)
     try {
-      const op = { kind: 'capy-link', revision, source, sourceId, mexericaProject } as const
+      const change = { kind: 'capy-link', revision, source, sourceId, mexericaProject } as const
 
-      await call(scope, op)
+      await call(scope, change)
       await queryClient.invalidateQueries({ queryKey: [...root(scope), { kind: 'capy-tree' }] })
       setChosen('')
       refocus.current = then ?? null

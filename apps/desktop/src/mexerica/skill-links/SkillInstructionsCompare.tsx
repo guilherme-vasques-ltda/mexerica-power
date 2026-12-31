@@ -15,8 +15,11 @@ const tones = {
 /** Show the actual instructions, aligned through added and removed lines. */
 export function SkillInstructionsCompare({
   instructions: { current, incoming, original },
+  titles,
 }: {
   instructions: NonNullable<GithubSkillUpdate['instructions']>
+  /** The column names; a skill from GitHub compares the person's version with the new one. */
+  titles?: { current: string; incoming: string }
 }) {
   const tone = useTurnChangesColorBlind() ? 'colorBlind' : 'plain'
   const changed = useMemo(
@@ -32,8 +35,8 @@ export function SkillInstructionsCompare({
       ) : (
         <div className="rounded-md border border-line-control">
           <div className="grid grid-cols-2 bg-surface-sunken text-xs font-medium">
-            <span className="px-2 py-1">{t('Your version')}</span>
-            <span className="px-2 py-1">{t('New version')}</span>
+            <span className="px-2 py-1">{titles?.current ?? t('Your version')}</span>
+            <span className="px-2 py-1">{titles?.incoming ?? t('New version')}</span>
           </div>
           <div
             role="region"

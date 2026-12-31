@@ -42,7 +42,7 @@
     <string name="profile_retry">Eñeha’ã jey</string>
     <string name="profile_devices_sign_out_all">Esẽ opaite ambue tembipuru’ígui</string>
     <string name="profile_devices_sign_out_all_confirm">¿Resẽta opa ambue tembiporúgui?</string>
-    <string name="profile_devices_sign_out_all_body">Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey.</string>
+    <string name="profile_devices_sign_out_all_body">Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey. App ojoajúva avei ojepe’áta, ko tembipurúpe avei. Ikatu embojoaju jey.</string>
     <string name="profile_devices_sign_out_device_body">Upe aparáto tekotevẽta oike jey.</string>
     <string name="profile_devices_this_device">Ko tembipuru</string>
     <string name="profile_devices_last_active_unknown">Ipaháva activo: ndojeikuaái</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Eipe’a</string>
     <string name="profile_group_accounts">Cuentas</string>
     <string name="profile_group_app_icon">App icono</string>
-    <string name="profile_group_privacy">Privacidad rehegua</string>
     <string name="profile_withdraw_action">Eipe’a IA komparti moneĩ</string>
     <string name="profile_ai_sharing_off">IA datos komparti oñembogue. Emboty Cuenta emoñe’ẽ hag̃ua marandu.</string>
     <string name="profile_edit_image_unreadable">Ndaikatúi oñemoñe’ẽ ko ta’anga.</string>

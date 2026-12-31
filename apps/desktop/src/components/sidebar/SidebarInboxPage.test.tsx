@@ -5,14 +5,23 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { PersonalInbox } from '../../../shared/mexerica/personal-inbox'
 import type { InboxQuestion } from '../../views/inbox/inboxItems'
 import type { ReactNode } from 'react'
 
 // The open questions the listing has; each step sets them.
 let questions: InboxQuestion[] = []
+// The person's own sources, as read; null is a server without them.
+let personal: { data: PersonalInbox | null | undefined; isError: boolean } = {
+  data: null,
+  isError: false,
+}
+
+mock.module('../../mexerica/personal-inbox/queries', () => ({ usePersonalInbox: () => personal }))
 
 mock.module('../../views/inbox/useInboxQuestions', () => ({
   useInboxQuestions: (_team: string, _key?: unknown, snoozed = false) => (snoozed ? [] : questions),
+  useInboxQuestionList: () => ({ rows: questions, truncated: false, query: {} }),
 }))
 mock.module('../../views/inbox/dismissQuestion', () => ({ snoozeQuestion: async () => {} }))
 // The rows as their ids, and "Dismiss all" as the rows it would take.
@@ -37,7 +46,13 @@ const selection = await import('../../views/inbox/inboxSelection')
 const ask = (id: string, question: string) =>
   ({
     conversation: { sessionId: id, title: 'Release' },
-    request: { id, question },
+    request: {
+      id,
+      question,
+      category: 'preference',
+      status: 'open',
+      askedAt: id === 'a' ? '2026-12-29T10:00:00Z' : '2026-12-31T14:00:00Z',
+    },
   }) as InboxQuestion
 
 test('the Inbox search sits under the sidebar header and narrows the list "Dismiss all" takes', async () => {
@@ -105,6 +120,19 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
     assert.equal(box()?.value, '', 'empty at first')
     assert.equal(box()?.placeholder, 'Filter', 'only its placeholder, no count')
     assert.equal(box()?.getAttribute('aria-label'), 'Filter')
+    assert.equal(
+      container.querySelector('[data-oldest-question]')?.getAttribute('data-oldest-question'),
+      'a',
+      'the shortcut names the question that has waited longest',
+    )
+    assert.ok(
+      (container
+        .querySelector('[data-oldest-question]')
+        ?.compareDocumentPosition(container.querySelector('[data-row]') as Node) ?? 0) &
+        dom.Node.DOCUMENT_POSITION_FOLLOWING,
+      'the shortcut sits above the list',
+    )
+    assert.deepEqual(rows(), ['a', 'b'], 'the shortcut does not reorder the list')
     assert.ok(
       header?.contains(dismissAll() as unknown as Node),
       '"Dismiss all" stays in the header',
@@ -113,6 +141,7 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
     await type('deploy')
     assert.equal(selection.inboxSearch('team'), 'deploy', 'the Inbox page reads the same search')
     assert.deepEqual(rows(), ['b'])
+    assert.equal(container.querySelector('[data-oldest-question]'), null, 'one match: no shortcut')
     assert.equal(dismissAll()?.getAttribute('data-n'), '1', '"Dismiss all" takes the row listed')
 
     await type('nothing like it')
@@ -134,6 +163,29 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
     assert.equal(dismissAll(), null, 'and no "Dismiss all"')
     assert.equal(selection.inboxSearch('team'), '', 'and nothing left hidden in it')
     assert.match(container.textContent ?? '', /You're all caught up/)
+
+    const inbox = (read: boolean[], coverage: 'complete' | 'partial' = 'complete') => ({
+      data: {
+        sources: [{ source: 'asana', available: true, canReply: false }],
+        accounts: [{ id: 'a1', source: 'asana', status: 'active', coverage }],
+        items: read.map((seen, at) => ({ key: `a1:${String(at)}`, read: seen })),
+      } as PersonalInbox,
+      isError: false,
+    })
+    const cases: [typeof personal, string][] = [
+      [inbox([false, false, true]), 'Asana (2)'],
+      [inbox([true]), 'Asana'],
+      [inbox([], 'partial'), 'Asana'],
+      [{ ...inbox([]), isError: true }, 'Asana'],
+      [{ data: undefined, isError: true }, 'Personal Inbox'],
+      [inbox([]), "You're all caught up"],
+    ]
+
+    for (const [read, shown] of cases) {
+      personal = read
+      await render()
+      assert.equal(container.querySelector('nav p')?.textContent, shown)
+    }
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()

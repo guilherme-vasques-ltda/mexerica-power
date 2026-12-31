@@ -6,6 +6,7 @@ import { sameWindow } from './window-view.ts'
 import type { StepReport } from './step-left.ts'
 import type { Place, Shown } from './step-place.ts'
 import { otherTab } from './step-tab.ts'
+import { moves } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
@@ -87,21 +88,6 @@ export function goesOnIn(
 }
 
 /**
- * Whether this window is what a step that moves brought up: a page that went on to the next one, or
- * another window of the same app. What goes out only follows inside the same page's site.
- */
-export function followed(
-  front: StepWindow,
-  from: StepWindow,
-  { feeds, form }: { feeds: boolean; form: boolean },
-) {
-  if (front.appPid !== from.appPid) return false
-  if (!feeds) return true
-
-  return form && sameWindow(front, from) && Boolean(from.site) && front.site === from.site
-}
-
-/**
  * The reading after a step, for what comes next: it holds only for the same window and tab and,
  * with \`around\`, the same content around the fields. False when nothing could be read.
  */
@@ -152,6 +138,22 @@ export const reader =
     return sight
   }
 
+/**
+ * Whether this window is what the step before brought up: a page that went on to the next one, or
+ * another window of the same app. What goes out only follows inside the same page's site.
+ */
+export function followed(
+  before: WorkStep | undefined,
+  front: StepWindow,
+  from: StepWindow,
+  { form, feeds }: { form: boolean; feeds: boolean },
+) {
+  if (!before || !moves(before) || front.appPid !== from.appPid) return false
+  if (!feeds) return true
+
+  return form && sameWindow(front, from) && !!from.site && front.site === from.site
+}
+
 export async function settledPage(
   first: Sight,
   read: (ready: (sight: Sight) => boolean) => Promise<Sight | null>,
@@ -180,6 +182,8 @@ export function safariForm({ window, pageContent, around, tabs = '', screen }: S
 /**
  * A window that moved only around the page, read again: a page retried after a refusal, or, for a
  * step that sends nothing, the page the Bot was shown in this same tab, while nothing was written.
+ * A long page is never read to its end here, so only the names of Safari's own buttons may differ
+ * on it, and only until the first text: what follows is compared between whole readings.
  */
 export async function refreshedForm(
   retried: string | false | null,
@@ -189,11 +193,16 @@ export async function refreshedForm(
   place: Shown,
 ) {
   const shownTab = !!sight.tab && sight.tab === place.tab
-  const unwritten =
-    step && !ends && shownTab && sight.window.site === place.window.site && place.form
-  const expected = retried || unwritten
+  const unwritten = step && !ends && shownTab && sight.window.site === place.window.site
+  const long =
+    !retried &&
+    !!unwritten &&
+    step.action === 'type_text' &&
+    !!sight.unnamedButtons &&
+    sight.unnamedButtons === place.form
+  const expected = retried || (unwritten && place.form)
 
-  if (!expected || safariForm(sight) !== expected) return null
+  if (!long && (!expected || safariForm(sight) !== expected)) return null
   const next = await look()
 
   return next?.content === sight.content &&
@@ -201,7 +210,7 @@ export async function refreshedForm(
     next.window.site === sight.window.site &&
     !otherTab(sight.tab, next.tab) &&
     (!!retried || next.tab === sight.tab) &&
-    safariForm(next) === expected
+    (long || safariForm(next) === expected)
     ? next
     : null
 }

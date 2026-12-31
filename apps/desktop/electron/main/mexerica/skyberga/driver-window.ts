@@ -7,6 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
+import { longReads, readArgs } from './driver-read.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
@@ -70,6 +71,8 @@ export function decodeDriverAx(
     return null
   const snapshot = result.snapshot_id
   const nodes: AxSnapshot['nodes'][number][] = []
+  /** Finder adds the icons of the desktop to its windows, held by nothing there. */
+  const outside = new Set<number>()
 
   for (const value of result.elements) {
     const node = object(value)
@@ -78,14 +81,20 @@ export function decodeDriverAx(
       !node ||
       !integer(node.element_index) ||
       !integer(node.depth) ||
-      typeof node.role !== 'string' ||
-      (node.depth > 0 && !integer(node.parent_index))
+      typeof node.role !== 'string'
     )
       return null
     const secure =
       node.role === 'AXSecureTextField' ||
       node.subrole === 'AXSecureTextField' ||
       node.role.toLowerCase().includes('password')
+
+    if (integer(node.parent_index) ? outside.has(node.parent_index) : node.depth > 0) {
+      // A password whose place is unknown still refuses the window.
+      if (secure) return null
+      outside.add(node.element_index)
+      continue
+    }
     const entry = {
       index: node.element_index,
       parent_index: integer(node.parent_index) ? node.parent_index : null,
@@ -135,6 +144,7 @@ export function decodeDriverAx(
     pid: target.appPid,
     window_id: target.windowId,
     snapshot_id: snapshot,
+    ...(result.truncated === true && { cut: true as const }),
   }
 
   if (probe) readDisplayMessage(state, result, probe)
@@ -151,7 +161,7 @@ async function readDriverWindow(
   monotonicNow: () => number,
   only:
     | { expectedIdentity: string; settled?: boolean }
-    | { probe?: MessageProbe; readFields?: boolean },
+    | { probe?: MessageProbe; readFields?: boolean; whole?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -165,18 +175,9 @@ async function readDriverWindow(
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
   const startedAt = monotonicNow()
-  const result = await read(
-    'get_window_state',
-    {
-      pid: target.appPid,
-      window_id: target.windowId,
-      session,
-      tree_format: 'elements',
-      include_screenshot: false,
-      include_accessibility_tree: true,
-    },
-    signal,
-  )
+  // Pointing keeps the short read, whose age counts from its start.
+  const args = readArgs(target, session, 'whole' in only && !!only.whole)
+  const result = await read('get_window_state', args, signal)
   const after = await frontmost()
 
   return !signal.aborted &&
@@ -212,15 +213,16 @@ export function createDriverWindowObserver(
   frontmost: (window: WindowRead, signal: AbortSignal) => WindowLook,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: WindowRead, signal: AbortSignal, probe?: MessageProbe) => {
+  return longReads((intent: WindowRead, signal, probe: MessageProbe | undefined, whole) => {
     const look = () => frontmost(intent, signal)
     const { target, grant } = intent
 
     return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, {
       probe,
       readFields: intent.readFields && grant.mode !== 'show',
+      whole,
     })
-  }
+  })
 }
 
 /** The controller admits the surface before this AX-only locator runs and again before pixels. */

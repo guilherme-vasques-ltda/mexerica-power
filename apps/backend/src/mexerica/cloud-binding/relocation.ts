@@ -8,7 +8,7 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { rebindRenewal } from '../cloud-commerce/renewal-state'
-import { eligibleMachines, renewGeneration } from '../cloud-stock/machines'
+import { eligibleMachines, healthyMachine, renewGeneration } from '../cloud-stock/machines'
 import { admit } from '../cloud-stock/operator'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -84,7 +84,7 @@ export async function startRelocation(
     if (sameMachine && target.generation <= order.generation) throw unavailable()
     const reserved = await stockMachines().updateOne(
       {
-        ...eligibleMachines(now),
+        ...(sameMachine ? healthyMachine(now) : eligibleMachines(now)),
         _id: target.machineId,
         generation: target.generation,
         orderId: sameMachine ? orderId : { $exists: false },
@@ -98,8 +98,9 @@ export async function startRelocation(
       const source = await stockMachines().findOne({ _id: order.machineId, orderId }, { session })
 
       if (!source) throw changed()
-      if (source.generation === order.generation)
+      if (source.generation === order.generation) {
         if (!(await renewGeneration(source._id, source.generation, now, session))) throw changed()
+      }
       await stockMachines().updateOne(
         { _id: source._id, orderId },
         { $set: { blocked: true } },
@@ -167,7 +168,12 @@ async function holdDestination(input: Relocation, now: Date, session: ClientSess
   const { orderId, restoreId, target } = input
   const install = { _id: target.machineId, generation: target.generation }
   const machine = await stockMachines().updateOne(
-    { ...eligibleMachines(now), ...install, orderId, restoreId },
+    {
+      ...healthyMachine(now),
+      ...install,
+      orderId,
+      restoreId,
+    },
     { $unset: { restoreId: '' } },
     { session },
   )

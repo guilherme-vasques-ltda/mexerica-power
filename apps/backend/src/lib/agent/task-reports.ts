@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -6,6 +7,7 @@ import { queueWebhookEvents } from '@/lib/webhooks/store'
 
 import { getConversationBySessionId } from './db'
 import { agentConversations } from './db/shared'
+import { redacted } from './db/transcript-message-writes'
 import { enqueueTaskReport } from './thread-queue'
 
 // No 'working': each report wakes the parent for a turn, and "still working" gives it nothing to do.
@@ -99,8 +101,11 @@ export async function reportTask(
   userId: string,
   teamId: string,
   sessionId: string,
-  report: Pick<TaskReport, 'reportId' | 'status' | 'summary' | 'data'>,
+  sent: Pick<TaskReport, 'reportId' | 'status' | 'summary' | 'data'>,
 ) {
+  // Keys are hidden before anything is stored: every later reader takes the stored copy.
+  const { reportId, status, ...text } = sent
+  const report = { reportId, status, ...(await redacted(text)) }
   const child = await getConversationBySessionId(sessionId)
   const parent = child?.parentSessionId
     ? await getConversationBySessionId(child.parentSessionId)

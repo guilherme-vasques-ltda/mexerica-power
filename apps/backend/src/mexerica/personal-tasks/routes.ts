@@ -11,6 +11,7 @@ import { personalTasksEnabled } from './availability'
 import { id } from './command'
 import { notFound } from './errors'
 import { operation } from './model'
+import { weekView } from './week-view'
 import { createPersonalTasksService, mongoPersonalTasks } from './store'
 
 import type { Snapshot } from './model'
@@ -70,7 +71,7 @@ export function createPersonalTasksRoutes(
     const owner = { teamId: c.get('team').id, userId, server: deps.server }
 
     if (!deps.enabled(owner)) return notFound()
-    if (new URL(c.req.url).search)
+    if (new URL(c.req.url).search && !c.req.path.endsWith('/week'))
       throw new AppError(400, 'invalid_request', 'Unexpected personal tasks query parameters.')
     c.set('personalTasksOwner', owner)
     await next()
@@ -84,6 +85,7 @@ export function createPersonalTasksRoutes(
         'details',
         'repeat',
         'archive',
+        'weekPlan',
         ...(blocksOn() ? ['blocks'] : []),
         ...(completionNoticesOn() ? ['completionNotices'] : []),
         ...(meetingTasksOn(c.get('personalTasksOwner')) ? ['meetingTasks'] : []),
@@ -93,6 +95,9 @@ export function createPersonalTasksRoutes(
   )
   app.get('/snapshot', async (c) =>
     c.json(offered(await deps.service.snapshot(c.get('personalTasksOwner')))),
+  )
+  app.get('/week', async (c) =>
+    c.json(await deps.service.week(c.get('personalTasksOwner'), weekView(c.req.query()))),
   )
   app.get('/meeting-links/:id', async (c) => {
     const noteId = id.safeParse(c.req.param('id'))

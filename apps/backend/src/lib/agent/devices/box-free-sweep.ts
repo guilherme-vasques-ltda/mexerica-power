@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pauses free Boxes (box-free): one nobody used for IDLE_PAUSE_MS, and every running one of a
 // team whose month's hours are used. A Box is used while data moves on its tunnel's streams
 // (agent turns, commands, terminals, desktops), as the replica holding the tunnel records on
@@ -14,13 +15,14 @@ import { boxAgentBusy, hostAgents } from '@/lib/claude-code-preview/box-update'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { ownerIsLeaving } from '@/mexerica/team-data/origin/account-teams'
 
 import { deleteBox } from './box-delete'
 import { IDLE_PAUSE_MS, freeAllowance, monthVcpuHours, teamVcpuHours } from './box-free'
 import { killBox, pauseBox } from './box-instabox'
 import { QUICK_TIMEOUT_MS, connection } from './box-instabox-client'
 import { withStartLease } from './box-instabox-limit'
-import { noteBoxUsage } from './box-usage-history'
+import { noteBoxUsage, teamsLastReadRunning } from './box-usage-history'
 import { isRunning } from './box-vcpu'
 import { runtimePresenceStore } from './local-runtime/presence'
 import { agentDevices } from './store'
@@ -38,6 +40,7 @@ export type RunningBox = { teamId: string; userId: string; deviceId: string }
 export type FreeSweepDeps = {
   /** The deployment account's running Boxes; a team's own account has no allowance. */
   running: () => Promise<RunningBox[]>
+  lastReadRunning: typeof teamsLastReadRunning
   /** Of these teams, the ones whose plan sets their own limit. */
   subscribed: (teamIds: string[]) => Promise<Set<string>>
   monthVcpuHours: typeof monthVcpuHours
@@ -83,6 +86,7 @@ export async function boxBusy(teamId: string, userId: string, deviceId: string):
 
 const defaultDeps: FreeSweepDeps = {
   running: runningBoxes,
+  lastReadRunning: teamsLastReadRunning,
   subscribed: subscribedTeams,
   monthVcpuHours,
   usedAt: async (userId, deviceId) => (await runtimePresenceStore().get(userId, deviceId))?.usedAt,
@@ -96,7 +100,12 @@ export async function sweepFreeBoxes(nowMs = Date.now(), deps = defaultDeps): Pr
 
   if (!allowance || !config.box.instabox) return
   if (!(await claimRun('agent:free-box-sweep', SWEEP_MS - 5_000))) return
-  const byTeam = Map.groupBy(await deps.running(), (box) => box.teamId)
+  // Teams with no running Box left are read too: a pause whose reading was missed would
+  // otherwise count as running until that sample expires. Running Boxes replace the empty list.
+  const byTeam = new Map<string, RunningBox[]>([
+    ...(await deps.lastReadRunning()).map((id): [string, RunningBox[]] => [id, []]),
+    ...Map.groupBy(await deps.running(), (box) => box.teamId),
+  ])
   const subscribed = await deps.subscribed([...byTeam.keys()])
 
   for (const [teamId, boxes] of byTeam) {
@@ -135,6 +144,8 @@ export type FreeDeleteDeps = {
   /** Whether one of the team's Boxes is running, read now. */
   teamRunning: (teamId: string) => Promise<boolean>
   ranVcpuHours: typeof teamVcpuHours
+  /** Whether the owner asked to delete their account, which keeps the Box until the team's erasure. */
+  leaving: (teamId: string) => Promise<boolean>
   /** Runs `fn` holding the team's start lease, which a resume takes too. */
   lease: <T>(teamId: string, fn: () => Promise<T>) => Promise<T>
   /** Kills the Box's machine; throws when instabox refuses, so the row stays for the next run. */
@@ -167,6 +178,7 @@ const defaultDeleteDeps: FreeDeleteDeps = {
       ({ state }) => isRunning(state),
     ),
   ranVcpuHours: teamVcpuHours,
+  leaving: ownerIsLeaving,
   // A team with no document cannot resume a Box, and the lease needs one.
   lease: async (teamId, fn) =>
     (await teams().countDocuments({ _id: new ObjectId(teamId) }, { limit: 1 }))
@@ -205,6 +217,7 @@ export async function deleteUnstartedFreeBoxes(
   const unused = async (teamId: string) =>
     !(await deps.subscribed([teamId])).has(teamId) &&
     !(await deps.teamRunning(teamId)) &&
+    !(await deps.leaving(teamId)) &&
     (await deps.ranVcpuHours(teamId, from, nowMs)) === 0
 
   for (const [teamId, boxes] of byTeam) {

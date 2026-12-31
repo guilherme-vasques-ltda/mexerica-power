@@ -2,6 +2,7 @@ import { PanelRight } from 'lucide-react'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { failureText } from './failures'
 import { isLinkOp, linkAnswer, projectsBridge } from './links'
 
 import type { BridgeOp } from '../../shared/mexerica/bot-bridge'
@@ -14,7 +15,16 @@ const second = 'c'.repeat(24)
 let user = first
 let epoch = 1
 let state = params.get('state') ?? 'connected'
-const sent = new Map<string, { id: string; source: 'user'; text: string; captain: string }>()
+// `?fail=<reason>`: the conversation is read once, then every read of it fails that way.
+const fail = params.get('fail')
+let reads = 0
+// `?delivery=received|unknown|conversation`: how far a sent message is shown to have got.
+const delivery = params.get('delivery')
+const hidden = delivery === 'received' || delivery === 'unknown'
+const sent = new Map<
+  string,
+  { id: string; source: 'user'; text: string; captain: string; clientKey: string }
+>()
 const listeners = new Set<(epoch: number) => void>()
 const names = [
   {
@@ -106,6 +116,7 @@ Object.assign(window, {
         const captain = items.find((entry) => entry.id === op.captain)
 
         if (!captain) throw new Error('No access')
+        if (fail && reads++ > 0) throw new Error(failureText(fail))
         if (op.before)
           return {
             captain,
@@ -133,14 +144,18 @@ Object.assign(window, {
               text: 'O caminho até a publicação:\n\n```mermaid\ngraph TD\n  Fotos --> Descrições --> Estoque\n```\n\n![Gráfico](https://images.example.com/grafico.png)',
             },
             ...[...sent.values()]
-              .filter((item) => item.captain === op.captain)
+              .filter((item) => !hidden && item.captain === op.captain)
               .flatMap((message) => [
                 message,
-                {
-                  id: `reply-${message.id}`,
-                  source: 'assistant',
-                  text: 'As descrições ficam prontas hoje. Depois, vou reunir tudo em uma lista para você conferir.',
-                },
+                ...(delivery === 'conversation'
+                  ? []
+                  : [
+                      {
+                        id: `reply-${message.id}`,
+                        source: 'assistant',
+                        text: 'As descrições ficam prontas hoje. Depois, vou reunir tudo em uma lista para você conferir.',
+                      },
+                    ]),
               ]),
           ],
           cursor: null,
@@ -151,8 +166,11 @@ Object.assign(window, {
         const previous = sent.get(op.clientKey)
         const id = previous?.id ?? String(sent.size + 1).padStart(13, '0')
 
-        sent.set(op.clientKey, { id, text: op.text, source: 'user', captain: op.captain })
-        if (state === 'uncertain' && !previous) throw new Error('Offline')
+        const { text, captain, clientKey } = op
+
+        sent.set(clientKey, { id, text, source: 'user', captain, clientKey })
+        if ((state === 'uncertain' || delivery === 'unknown') && !previous)
+          throw new Error('Offline')
 
         return { id, deduped: Boolean(previous) }
       }

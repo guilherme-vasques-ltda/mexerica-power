@@ -11,18 +11,18 @@ Mexerica is an open-source workspace where a team works with persistent AI **Age
 On Desktop, search Settings with words in either order or type just the start of each word. For example, “dev sign” finds **Signed-in devices** and “conect dispo” finds **Dispositivos conectados** in Brazilian Portuguese. Press Enter to open the first result. The search covers setting names and terms, and leaves personal content out.
 On iPhone, open **You → Settings**. **You** also holds the account, workspace switcher, **Shortcuts** and, when available, **Skill packs**. For the full list of tabs and gestures, see `client-surfaces.md`.
 
-Desktop organizes settings into these groups.
-- **You:** Profile, Appearance (includes Notices and focus, Agent reactions, and a shortcut to the team's chat settings), Personal instructions, Sync my setup, Files and storage (when enabled).
-- **Team:** General, Members, Billing, Instructions, Skills, Memories, Archived, Audit log.
-- **Agents:** Agent settings.
-- **AI and voice:** AI for Agents, Voice.
-- **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
-- **Connections:** Webhooks.
-- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode), Hidden order check (when the server offers it), Action approval, and Automatic approvals (when Berga is active).
-- **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
+Desktop groups settings by what they are for. A page opens its options, and some options open a screen of their own, with the page's name at the top to go back.
+- **You:** Account, Appearance, Notices and focus (when the server offers it).
+- **Your Agents:** Agents (Agent settings, Memories and instructions, Action approval, Agent reactions; more options: Automatic approvals and Hidden order check), AI and voice (AI for Agents, Voice, Web research, Image creation), Keys and passwords (Vault and the key of every service in one list).
+- **Team and devices:** Team and plan (name and icon, Members, Billing, Files and storage), Computers (This computer, Device apps, Skyberga, and the team's computers), Privacy and security (Security, Signed-in devices, Privacy, Connected apps).
+- **Help**, and **Advanced** in the Complete mode (Sync my setup, Webhooks, Audit log, and server administration for server operators).
+
+**Simple and Complete (Desktop, iPhone and Android):** the switch is at the foot of the Settings list and is saved on that device. **Simple**, the default, shows what most people use; each page has **Show more options** for the rest. **Complete** shows everything. Nothing changes place between the two, and the search finds every setting in both. If someone cannot find an option, suggest the search first, then **Complete**.
+
+**No longer in the Settings list (Desktop):** the Team Wiki and My pages (open them from Drive), Projects (sidebar), Skills (Plugins → Skills) and Archived (foot of the conversation list). The Settings search still opens them. An older Desktop app keeps the previous groups.
 
 ## Profile
-In **Settings → Profile**, edit your avatar (upload & crop or remove), display name (up to 100 chars), and username (1–40 chars: letters, numbers, `_`, `-`). Your sign-in e-mail is read-only. **Log out** signs out only this computer.
+In **Settings → Account** (**Profile** on phones and older Desktop apps), edit your avatar (upload & crop or remove), display name (up to 100 chars), and username (1–40 chars: letters, numbers, `_`, `-`). Your sign-in e-mail is read-only. **Log out** signs out only this computer.
 
 ## Appearance, Style, Theme, Language & App Icons
 In **Settings → Appearance**:

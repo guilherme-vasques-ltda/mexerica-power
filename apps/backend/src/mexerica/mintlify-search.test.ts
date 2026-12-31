@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { mcpQueryTools } from './connector-query-tools'
 import { checkedOwnerCall } from './mcp-discovery/owner-call-state'
@@ -38,6 +39,7 @@ const { mexericaMcpMintlifySearch: enabled } = config.byos
 const { allowPrivateHosts } = config.byos.outbound
 let findRow: (collection: string, filter: Record<string, unknown>) => unknown
 
+useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) as never })
 useDb({
   db: () => ({
     collection: (name: string) => ({

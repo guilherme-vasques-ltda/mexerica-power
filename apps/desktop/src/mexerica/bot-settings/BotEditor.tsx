@@ -13,6 +13,7 @@ import { BotMemorySection } from './BotMemorySection'
 import { botSkillsAndCopy } from './editorOptions'
 import { BOT_TABS } from './route'
 import { SectionFold } from './section-fold'
+import { TeammatesMcpField } from './TeammatesMcpField'
 import { useBotDraft } from './useBotDraft'
 
 import type { AgentConversation } from '../../api/agent-types'
@@ -114,6 +115,12 @@ export function BotEditor({
           isPublic={draft.isPublic}
           onPublicChange={(isPublic) => draft.edit({ isPublic })}
         />
+        {draft.teammatesMcp !== undefined && (
+          <TeammatesMcpField
+            checked={draft.teammatesMcp}
+            onChange={(teammatesMcp) => draft.edit({ teammatesMcp })}
+          />
+        )}
       </DraftForm>
     ),
     connections: null,

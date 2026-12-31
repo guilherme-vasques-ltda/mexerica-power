@@ -105,6 +105,7 @@ test('with the switch on, the briefs ask for an outcome and the notice stays sho
     expect(typed).toContain('incomplete')
     expect(typed).toContain('handoff_needed')
     expect(retryBrief({ title: 'x' })).toContain('data { outcome, evidence, remaining }')
+    expect(retryBrief({ title: 'x' })).toContain('If you cannot tell whether it happened')
     const long = `${'x'.repeat(300)} END`
     const ready = {
       botId: 'bot-1',

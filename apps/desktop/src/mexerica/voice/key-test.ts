@@ -44,7 +44,7 @@ export function voiceKeyPageLabel(provider: VoiceKeyProvider): string {
   if (provider === 'google') return t('Get a Google key')
   if (provider === 'elevenlabs') return t('Get an ElevenLabs key')
   if (provider === 'meta') return t('Get a Meta key')
-  if (provider === 'openrouter' || provider === 'vercel')
+  if (provider === 'openrouter' || provider === 'vercel' || provider === 'qwen')
     return t('Get a key in the {place}', { place: voiceModelProviderName(provider) })
 
   return t('Get a Grok (xAI) key')

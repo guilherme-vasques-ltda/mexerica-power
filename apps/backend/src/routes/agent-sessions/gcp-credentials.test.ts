@@ -48,7 +48,7 @@ app.onError(errorHandler)
 app.use('*', async (c, next) => {
   c.set('teamId', team.toHexString())
   c.set('userId', 'member')
-  c.set('agent', { sessionId: 'fixture' } as never)
+  c.set('agent', { userId: 'member', sessionId: 'fixture' } as never)
   await next()
 })
 app.route('/:projectId', projectScoped)

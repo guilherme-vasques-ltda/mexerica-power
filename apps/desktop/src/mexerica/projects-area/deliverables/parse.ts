@@ -54,6 +54,7 @@ export function parseSummary(value: unknown): DeliverableSummary | null {
     revision: d.revision,
     createdAt: d.createdAt,
     updatedAt: d.updatedAt,
+    ...(typeof d.textChangedAt === 'string' ? { textChangedAt: d.textChangedAt } : {}),
     canManage: d.canManage,
   }
 }

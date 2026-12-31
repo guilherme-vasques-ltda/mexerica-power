@@ -2,7 +2,11 @@
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { AppError } from '@/lib/errors'
-import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
+import {
+  beginMexericaAiTurn,
+  mayStartMexericaAiTurn,
+  withMexericaAiTurn,
+} from '@/mexerica/ai-gateway-turn'
 import { bindHumanTurn } from '@/mexerica/device-apps/human-turn'
 import { hasDisposableAccount } from '@/mexerica/disposable-account'
 import { catalogCoreBytes } from '@/mexerica/mcp-discovery/core-budget'
@@ -27,9 +31,13 @@ export async function previewTurnAccess(
 
   try {
     if (turnKey) {
+      const offered = await mayStartMexericaAiTurn(mexericaAiTurn(args, prepared)).catch(
+        () => false,
+      )
+
       executions.set(prepared, {
         turnKey,
-        nonce: await beginMexericaAiTurn(sessionId, userId, turnKey),
+        nonce: offered ? await beginMexericaAiTurn(sessionId, userId, turnKey) : undefined,
       })
     }
     const turn = ownerCatalogTurn(args, turnKey)

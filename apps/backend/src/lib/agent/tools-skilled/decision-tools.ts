@@ -8,6 +8,7 @@ import {
   decisionFilesSchema,
   withDecisionFiles,
 } from '@/mexerica/decision-files'
+import { optionDetailsField, sameOptionDetailsField } from '@/mexerica/option-images/fields'
 import { vaultDestination, VAULT_SECRET_DESCRIPTION } from '@/mexerica/vault-secret-card'
 import { PERSONAL_CREDENTIAL_PROVIDERS } from '@/models/personal-credentials'
 
@@ -179,7 +180,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
         'Name only providers the task actually needs. Do not use `providers` when the credential is already selected and a call fails with AccessDenied or 403 (connecting another account does not fix missing permissions), or for MCP servers. ' +
         VAULT_SECRET_DESCRIPTION +
         "When you are filling in a form on a website and it needs the user's own details (an ID number, a date of birth, a booking reference), decide the page's other options yourself, then call local_browser `handoff`, so the user types them on the page. Only when local_browser `status` on that computer does not list `handoff`, ask for all of them in one such card instead: add `fields`, one per detail, and `site`, the host they will be entered on, then enter the saved values with local_browser `fill`. " +
-        "For a step only the person can do on a computer, such as a sign-in whose password you do not have, a QR code or a human check, use category `computer` for the computer where that page is open: you are not tied to one computer, and any computer selected for this conversation can be handed over. Open the page there first (local_browser on that device, or the nuphos-desktop tools on your own desktop), then pass its deviceId in `device`; omit `device` for the computer you run on. The user gets a card with a live view of that computer's desktop and Take over, I'm done and Skip, and your input tools on it wait while they hold it. Say in `body` what they need to do there. Do not set `options`; the card has its own. For a one-time verification code (OTP / 2FA), have the user enter it directly in the service. Never ask them to send the code to you in chat or on a decision card. Wait for confirmation that sign-in is complete. " +
+        "For a step only the person can do on a computer, such as a sign-in whose password you do not have, a QR code or a human check, or when the user asks to see or operate your cloud computer’s screen, use category `computer` for the computer where that page is open: you are not tied to one computer, and any computer selected for this conversation can be handed over. Open the page there first (local_browser on a device that can show it, or the nuphos-desktop tools on your own desktop), then pass its deviceId in `device`; omit `device` for the computer you run on. The user gets a card with a live view of that computer's desktop and Take over, I'm done and Skip, and your input tools on it wait while they hold it. Say in `body` what they need to do there. Do not set `options`; the card has its own. For a one-time verification code (OTP / 2FA), have the user enter it directly in the service. Never ask them to send the code to you in chat or on a decision card. Wait for confirmation that sign-in is complete. " +
         'Put choices in `options`, never in the question text. Put the recommended choice first, explain tradeoffs briefly in `body`, and never include an "Other" option: the user can always answer in their own words instead. ' +
         'Ask related questions together in one call through `questions` rather than one card after another. ' +
         "Write `question`, `body` and `options` in the user's language from the Response language section, even when the messages you received are in another language: the user reads the card, not your prompt. " +
@@ -207,6 +208,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
           options: optionsField.optional(),
           multiSelect: multiSelectField.optional(),
           questions: questionsField.optional(),
+          optionDetails: optionDetailsField.optional(),
           ...decisionFilesSchema(filesField.optional()),
           providers: z
             .array(PROVIDER_ITEM)
@@ -283,6 +285,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
         options: optionsField.optional(),
         multiSelect: multiSelectField.optional(),
         questions: questionsField.optional(),
+        optionDetails: sameOptionDetailsField.optional(),
       }),
     })
     userDecisionTools.withdraw_user_decision = tool({

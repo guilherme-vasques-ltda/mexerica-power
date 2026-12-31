@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -107,6 +108,7 @@ function deps(over: Partial<FreeSweepDeps> = {}) {
           { teamId: 'free', userId: 'u1', deviceId: 'unjoined' },
           { teamId: 'paid', userId: 'u2', deviceId: 'paid-idle' },
         ]),
+      lastReadRunning: () => Promise.resolve([]),
       subscribed: () => Promise.resolve(new Set(['paid'])),
       monthVcpuHours: () => Promise.resolve(10),
       usedAt: (_userId: string, deviceId: string) =>
@@ -197,6 +199,7 @@ function deleteDeps(over: Partial<FreeDeleteDeps> = {}) {
         return Promise.resolve(teamId === 'ran' ? 0.5 : 0)
       },
       teamRunning: () => Promise.resolve(false),
+      leaving: () => Promise.resolve(false),
       lease: (_teamId, fn) => fn(),
       kill: () => Promise.resolve(),
       delete: (_userId: string, deviceId: string) => {
@@ -316,6 +319,16 @@ describe('free Box deletion', () => {
     await deleteUnstartedFreeBoxes(now, d)
     expect(deleted).toEqual(['b-box'])
     expect(events).toEqual(['agent.box.free_delete_failed', 'agent.box.free_deleted'])
+  })
+
+  test('the Box of an owner who asked to delete their account is kept', async () => {
+    const { deps: d, deleted } = deleteDeps({
+      leaving: (teamId: string) => Promise.resolve(teamId === 'unused'),
+    })
+
+    await deleteUnstartedFreeBoxes(now, d)
+    expect(deleted).toEqual([])
+    expect(events).toEqual([])
   })
 
   test('a Box resumed after the run read its team is not deleted', async () => {

@@ -42,7 +42,7 @@
     <string name="profile_retry">Coba lagi</string>
     <string name="profile_devices_sign_out_all">Keluarkan semua perangkat lain</string>
     <string name="profile_devices_sign_out_all_confirm">Keluarkan semua perangkat lain?</string>
-    <string name="profile_devices_sign_out_all_body">Semua perangkat kecuali perangkat ini harus masuk lagi.</string>
+    <string name="profile_devices_sign_out_all_body">Semua perangkat kecuali perangkat ini harus masuk lagi. Aplikasi terhubung juga diputus, termasuk di perangkat ini. Anda dapat menghubungkannya lagi.</string>
     <string name="profile_devices_sign_out_device_body">Perangkat itu harus masuk lagi.</string>
     <string name="profile_devices_this_device">Perangkat ini</string>
     <string name="profile_devices_last_active_unknown">Terakhir aktif: tidak diketahui</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Tarik</string>
     <string name="profile_group_accounts">Akun</string>
     <string name="profile_group_app_icon">Ikon aplikasi</string>
-    <string name="profile_group_privacy">Privasi</string>
     <string name="profile_withdraw_action">Tarik persetujuan berbagi AI</string>
     <string name="profile_ai_sharing_off">Berbagi data AI nonaktif. Tutup Akun untuk membaca pemberitahuan.</string>
     <string name="profile_edit_image_unreadable">Gambar ini tidak dapat dibaca.</string>

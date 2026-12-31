@@ -24,7 +24,7 @@ function baseConfig(overrides: Partial<MexericaWebsearchSettings> = {}): Mexeric
     maxResponseBytes: 1_048_576,
     blockedDomains: [],
     allowedDomains: [],
-    enabledRecipes: [],
+    enabledRecipes: ['exa-public', 'duckduckgo', 'brave', 'direct-html'],
     paidFallback: false,
     keys: {},
     ...overrides,

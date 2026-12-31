@@ -3,7 +3,15 @@ import { redactSecrets } from '@/lib/secrets/scan'
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { skipAutomaticRecall } from '../memory-guidance'
 
-import { memoryModelOptions, selectMemoryModel } from './model-config'
+import { sensitiveText } from './evidence'
+import {
+  memoryConnections,
+  memoryModelOptions,
+  memoryRouteAllowed,
+  selectHelper,
+} from './model-config'
+import { askOwnConnection } from './own-connection'
+import { searchMayLeave } from './query-source'
 import { allows, preferences } from './settings'
 
 import type { Owner } from './settings'
@@ -33,20 +41,30 @@ const protectedWords = new Set([
   'secret',
 ])
 
+// A search about health, faith, politics or money stays on this server.
+const intimateWords = new Set(
+  'hiv aids exame exames doenca cancer gravidez gravida aborto depressao ansiedade terapia tratamento remedio remedios psiquiatra psicologo voto votei votar religiao divorcio banco cartao salario divida carteira disease pregnancy pregnant abortion depression anxiety therapy treatment medicine psychiatrist vote voted divorce salary debt wallet'.split(
+    ' ',
+  ),
+)
+
 const protectedTerms = (query: string) =>
   query
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .split(/[^a-z]+/u)
-    .some((word) => protectedWords.has(word))
+    .some((word) => protectedWords.has(word) || intimateWords.has(word))
 
 export function canNarrow(query: string) {
   return (
     query.length <= 140 &&
     /^[\p{L}\p{M} ]+\??$/u.test(query) &&
     query.split(/ +/u).length >= 4 &&
+    // A wallet recovery phrase has at least 12 plain words.
+    query.split(/ +/u).length < 12 &&
     !protectedTerms(query) &&
+    !sensitiveText(query) &&
     !skipAutomaticRecall(query)
   )
 }
@@ -66,17 +84,24 @@ export function narrowedPhrase(query: string, completion: string | null) {
   return selected
 }
 
-const calls = new Map<string, number>()
+const calls = new Set<string>()
 
+/** One call for the whole turn, however long it runs. */
 function claim(key: string) {
-  const now = Date.now()
-  const last = calls.get(key) ?? 0
-
-  if (now - last < 10 * 60_000) return false
+  if (calls.has(key)) return false
   if (calls.size >= 2048) calls.delete(calls.keys().next().value ?? '')
-  calls.set(key, now)
+  calls.add(key)
 
   return true
+}
+
+const live = {
+  catalog: memoryModelOptions,
+  connections: memoryConnections,
+  saved: preferences,
+  mayLeave: searchMayLeave,
+  complete: completeViaMexericaAi,
+  askOwn: askOwnConnection,
 }
 
 export async function memoryQueryFallback(
@@ -85,23 +110,34 @@ export async function memoryQueryFallback(
   turnKey: string,
   query: string,
   allowed: () => Promise<boolean>,
-  deps = { catalog: memoryModelOptions, saved: preferences, complete: completeViaMexericaAi },
+  deps: typeof live = live,
 ) {
   if (!canNarrow(query)) return
-  const catalog = await deps.catalog(owner.userId)
-
-  if (!catalog.length) return
   const prefs = await deps.saved(owner)
-  const selection = selectMemoryModel(prefs.memoryModel, catalog)
 
-  if (!selection || !allows(prefs, conversationId) || (await redactSecrets(query)).matches.length)
-    return
+  if (prefs.memoryModel === null || !allows(prefs, conversationId)) return
+  if ((await redactSecrets(query)).matches.length) return
+  if (!(await deps.mayLeave(owner, conversationId, query))) return
+  const [catalog, connections] = await Promise.all([
+    deps.catalog(owner.userId),
+    deps.connections(owner),
+  ])
+  const helper = selectHelper(prefs.memoryModel, catalog, connections)
+
+  if (!helper) return
   if (!(await allowed()) || !claim(JSON.stringify([owner, conversationId, turnKey]))) return
-  const text = await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
-    routeId: selection.id,
-    effort: selection.effort,
-    maxTokens: 256,
-  })
+  const text =
+    'own' in helper
+      ? await deps.askOwn(owner, conversationId, helper.own, system, query, allowed)
+      : await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
+          routeId: helper.route.id,
+          effort: helper.effort,
+          allowed: memoryRouteAllowed(helper.route.recommended),
+          // Reasoning counts here too: with less, Muse on Low often ends before it answers.
+          maxTokens: 2048,
+          zeroRetention: true,
+          retry: { delaysMs: [] },
+        })
 
   return narrowedPhrase(query, text)
 }

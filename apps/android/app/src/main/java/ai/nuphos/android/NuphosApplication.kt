@@ -56,6 +56,7 @@ class NuphosApplication : Application() {
         botAvatarsEnabled = appearancePreferences.getBoolean("botAvatars", true)
         ai.nuphos.android.mexerica.clock.ClockPreference.install(this, appearancePreferences)
         ai.nuphos.android.mexerica.codedetect.DetectCodePreference.install(appearancePreferences)
+        ai.nuphos.android.mexerica.settings.SettingsMode.install(appearancePreferences)
         ai.nuphos.android.model.Words.context = this
         ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         ai.nuphos.android.session.LaunchChats.cache(this).dropPartialWrites()
@@ -88,6 +89,7 @@ class NuphosApplication : Application() {
             ai.nuphos.android.widget.BotWidgets.clear(this)
             // Downloaded attachments must not outlive the account that could read them.
             cacheDir.listFiles { file -> file.name.startsWith("transfer-") }?.forEach { it.deleteRecursively() }
+            ai.nuphos.android.mexerica.localcopies.LocalCopies.erase(filesDir, cacheDir)
             ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         ai.nuphos.android.session.LaunchChats.cache(this).dropPartialWrites()
         }

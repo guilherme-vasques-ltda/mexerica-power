@@ -167,10 +167,10 @@ export function RequestRow({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-primary">{step.title || t('Untitled')}</span>
-                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
-                  {stepReason(step) && (
+                  {!stepReason(step, bot) && <StepWait step={step} steps={request.steps} />}
+                  {stepReason(step, bot) && (
                     <span className="block truncate text-[12px] text-secondary">
-                      {stepReason(step)}
+                      {stepReason(step, bot)}
                     </span>
                   )}
                 </span>
