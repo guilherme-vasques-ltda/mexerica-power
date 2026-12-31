@@ -108,7 +108,12 @@ Object.assign(dom, {
           paused: paused ?? settings.paused,
           captureEnabled: captureEnabled ?? settings.captureEnabled,
           dreamingEnabled: dreamingEnabled ?? settings.dreamingEnabled,
-          memoryModel: memoryModel === undefined ? settings.memoryModel : memoryModel,
+          memoryModel:
+            memoryModel === undefined
+              ? settings.memoryModel
+              : memoryModel === 'auto'
+                ? undefined
+                : memoryModel,
           revision: settings.revision + 1,
           ignoredSources: ignoreSource ? [ignoreSource.id] : [],
         }
@@ -393,47 +398,80 @@ async function choose(label: string, text: string) {
   await act(async () => option.click())
 }
 
-test('the memory model starts on Local and saves each choice', async () => {
+const museRoute = {
+  id: 'memoria',
+  provider: 'openrouter',
+  model: 'meta/muse-ember-1.1',
+  recommended: true,
+  efforts: ['default', 'low', 'medium', 'high'] as const,
+}
+const ownKey = {
+  runtimeId: 'local_owner_device_mexerica-engine_one',
+  label: 'Work key · Laptop',
+  company: 'openai',
+  online: true,
+  models: ['gpt-6.3-astra', 'gpt-6-luna'],
+  model: 'gpt-6-luna',
+  insteadOf: 'gpt-6.3-astra',
+  inUse: true,
+}
+const statusText = () =>
+  [...body.querySelectorAll('[role=status]')].map((one) => one.textContent).join(' ')
+const savedModels = () =>
+  commands.flatMap((cmd) => (cmd.op === 'configure' ? [cmd.change.memoryModel] : []))
+
+test('with no choice and no key of their own, the person gets the model Mexerica pays for', async () => {
+  settings = { ...settings, memoryModels: [museRoute], memoryConnections: [] }
+  await render()
+  await click('Preferences')
+  assert.match(button('Provider').textContent, /Automatic/)
+  assert.match(statusText(), /Muse Ember 1.1, from Mexerica, at no cost to you/)
+  assert.match(statusText(), /Google or Microsoft/)
+})
+
+test('with no choice, the key in use helps and the screen says which model and company', async () => {
+  settings = { ...settings, memoryModels: [museRoute], memoryConnections: [ownKey] }
+  await render()
+  await click('Preferences')
+  assert.match(button('Provider').textContent, /Automatic/)
+  assert.match(statusText(), /In use: gpt-6-luna. The phrase goes to OpenAI, on your account/)
+  assert.match(statusText(), /gpt-6-luna helps in place of gpt-6.3-astra/)
+  assert.doesNotMatch(statusText(), /Muse/)
+})
+
+test('an offline key is said, and never replaced by another company in silence', async () => {
   settings = {
     ...settings,
-    memoryModels: [
-      {
-        id: 'memoria',
-        provider: 'openrouter',
-        model: 'meta/muse-ember-1.1',
-        recommended: true,
-        efforts: ['default', 'low', 'medium', 'high'],
-      },
-      {
-        id: 'other',
-        provider: 'anthropic',
-        model: 'claude-test',
-        recommended: false,
-        efforts: ['default'],
-      },
-    ],
+    memoryModels: [museRoute],
+    memoryConnections: [{ ...ownKey, online: false }],
   }
   await render()
   await click('Preferences')
-  assert.match(button('Provider').textContent, /Local/)
-  assert.equal(button('Model').disabled, true)
-  assert.equal(button('Reasoning').disabled, true)
-  await choose('Provider', 'OpenRouter')
-  assert.match(button('Model').textContent, /Muse Ember 1.1 · Recommended/)
-  assert.match(button('Reasoning').textContent, /Low/)
+  assert.match(statusText(), /This connection is offline/)
+  assert.doesNotMatch(statusText(), /Muse/)
+})
+
+test('each choice is saved: own key, its model, the Mexerica one, Local and back to automatic', async () => {
+  settings = { ...settings, memoryModels: [museRoute], memoryConnections: [ownKey] }
+  await render()
+  await click('Preferences')
+  await choose('Provider', 'OpenAI · Work key · Laptop')
+  await choose('Model', 'gpt-6.3-astra')
+  assert.match(statusText(), /In use: gpt-6.3-astra/)
+  assert.doesNotMatch(statusText(), /in place of/)
+  await choose('Provider', 'Muse, from Mexerica · no cost to you')
   await choose('Reasoning', 'Medium')
-  await choose('Provider', 'Anthropic')
   await choose('Provider', 'Local')
-  assert.equal(button('Model').disabled, true)
-  assert.deepEqual(
-    commands.flatMap((cmd) => (cmd.op === 'configure' ? [cmd.change.memoryModel] : [])),
-    [
-      { routeId: 'memoria', effort: 'low' },
-      { routeId: 'memoria', effort: 'medium' },
-      { routeId: 'other', effort: 'default' },
-      null,
-    ],
-  )
+  assert.match(statusText(), /The phrase stays on the server/)
+  await choose('Provider', 'Automatic')
+  assert.deepEqual(savedModels(), [
+    { runtimeId: ownKey.runtimeId, model: 'gpt-6-luna' },
+    { runtimeId: ownKey.runtimeId, model: 'gpt-6.3-astra' },
+    { routeId: 'memoria', effort: 'low' },
+    { routeId: 'memoria', effort: 'medium' },
+    null,
+    'auto',
+  ])
 })
 
 test('capture and Dreaming need separate consent and server support', async () => {
