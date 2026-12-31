@@ -134,6 +134,11 @@ export function ChangeAnswerDialog({
       }
     >
       <div className="space-y-3 px-5 py-2 text-[13px] text-main">
+        {row.body && (
+          <p dir="auto" className="whitespace-pre-wrap break-words text-secondary">
+            {t('Details: {details}', { details: row.body })}
+          </p>
+        )}
         {row.options.length === 0 && (
           <div>
             <div className="mb-1 font-medium">{t('Answer')}</div>

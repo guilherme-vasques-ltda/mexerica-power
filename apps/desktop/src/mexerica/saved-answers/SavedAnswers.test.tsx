@@ -49,6 +49,30 @@ test('lists each answer with its place and who kept it, read only where it must 
   expect(body.querySelectorAll('[aria-label^="Delete:"]')).toHaveLength(1)
 })
 
+test('shows what the question explained, and who rewrote the answer when it was someone else', async () => {
+  const marina = { userId: 'other', name: 'Marina' }
+
+  server.list = () => ({
+    items: [
+      answer({ body: 'For the blue shirt.', editedBy: marina }),
+      answer({ id: 'a2', keptBy: marina, editedBy: { userId: 'me', name: 'Me' } }),
+      answer({ id: 'a3', editedBy: { userId: '' } }),
+      answer({ id: 'a4', keptBy: marina, editedBy: marina }),
+    ],
+    paused: false,
+  })
+  await tab()
+  const rows = [...body.querySelectorAll('li')].map((row) => row.textContent ?? '')
+
+  expect(rows[0]).toContain('Details: For the blue shirt.')
+  expect(rows[0]).toContain('· Changed by Marina')
+  expect(rows[1]).toContain('· Changed by you')
+  expect(rows[2]).toContain('· Changed by someone else')
+  expect(rows[3]).not.toContain('Changed by')
+  await type(search(), 'blue shirt')
+  expect(body.querySelectorAll('li')).toHaveLength(1)
+})
+
 test('loading, failed with retry, empty and an older server are different', async () => {
   server.list = () => new Promise(() => {})
   await tab()

@@ -9,6 +9,8 @@ export type SavedAnswerValue = { choices?: string[]; text?: string }
 export type SavedAnswer = {
   id: string
   question: string
+  /** What the question card explained under the question. */
+  body?: string
   options: string[]
   multiSelect: boolean
   answer: SavedAnswerValue
@@ -17,6 +19,8 @@ export type SavedAnswer = {
   agentSessionId?: string
   agentName?: string
   keptBy: { userId: string; name?: string }
+  /** Who last rewrote the answer; an empty id is an erased account. */
+  editedBy?: { userId: string; name?: string }
   version: number
   createdAt: string
   updatedAt: string
@@ -98,10 +102,13 @@ export function parseUsedSavedAnswer(value: unknown): UsedSavedAnswer | null {
   if (!text(id) || !text(question) || !texts(options) || !answer || !scope || !userId) return null
   if (typeof version !== 'number' || !text(createdAt) || !text(updatedAt)) return null
   const name = text(value.keptBy.name)
+  const editor = isObject(value.editedBy) ? value.editedBy : undefined
+  const editorName = text(editor?.name)
 
   return {
     id: id as string,
     question: question as string,
+    ...(text(value.body) ? { body: value.body as string } : {}),
     options,
     multiSelect: value.multiSelect === true,
     answer,
@@ -110,6 +117,14 @@ export function parseUsedSavedAnswer(value: unknown): UsedSavedAnswer | null {
     ...(text(value.agentSessionId) ? { agentSessionId: value.agentSessionId as string } : {}),
     ...(text(value.agentName) ? { agentName: value.agentName as string } : {}),
     keptBy: { userId, ...(name ? { name } : {}) },
+    ...(editor
+      ? {
+          editedBy: {
+            userId: text(editor.userId) ?? '',
+            ...(editorName ? { name: editorName } : {}),
+          },
+        }
+      : {}),
     version,
     createdAt: createdAt as string,
     updatedAt: updatedAt as string,

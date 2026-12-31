@@ -15,6 +15,7 @@ import { AtlasHttpError } from '../../../electron/agent/http.ts'
 const row = {
   id: 'a1',
   question: 'Which size?',
+  body: 'For the blue shirt.',
   options: ['Ask'],
   multiSelect: false,
   answer: { choices: ['Ask'] },
@@ -22,6 +23,7 @@ const row = {
   agentSessionId: 'nina',
   agentName: 'Nina',
   keptBy: { userId: 'u1', name: 'Ana' },
+  editedBy: { userId: '' },
   version: 2,
   createdAt: '2026-12-28T12:00:00.000Z',
   updatedAt: '2026-12-28T12:00:00.000Z',

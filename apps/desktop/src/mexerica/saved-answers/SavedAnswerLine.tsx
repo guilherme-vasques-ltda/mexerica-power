@@ -96,6 +96,11 @@ export function SavedAnswerLine({ used }: { used: UsedSavedAnswer }) {
           <p dir="auto" className="break-words">
             {t('Question: {question}', { question: used.question })}
           </p>
+          {used.body && (
+            <p dir="auto" className="whitespace-pre-wrap break-words">
+              {t('Details: {details}', { details: used.body })}
+            </p>
+          )}
           <p className="break-words">
             {t('{kept}. Where it applies: {place}.', { kept: keptBy(used, userId), place })}
           </p>

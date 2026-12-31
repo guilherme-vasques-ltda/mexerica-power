@@ -17,10 +17,12 @@ if (params.get('style') === 'classic') localStorage.setItem('mexerica.style', 'c
 document.documentElement.classList.toggle('light', theme === 'light')
 
 const question = 'Quando o cliente não diz o tamanho, o que eu faço?'
+const details = 'Vale para camisetas e moletons. Calçados têm outra tabela.'
 const options = ['Pergunto o tamanho', 'Mostro a tabela de medidas', 'Sugiro o mais vendido']
 const answer = (id: string, over: object = {}) => ({
   id,
   question,
+  body: details,
   options,
   multiSelect: false,
   answer: { choices: [options[1]] },
@@ -35,12 +37,13 @@ const answer = (id: string, over: object = {}) => ({
   ...over,
 })
 const written = (id: string, q: string, text: string, over: object = {}) =>
-  answer(id, { question: q, options: [], answer: { text }, ...over })
+  answer(id, { question: q, body: undefined, options: [], answer: { text }, ...over })
 let items = [
   answer('1'),
   written('2', 'Como começo as respostas para clientes?', 'Oi, com o primeiro nome', {
     scope: 'team',
     keptBy: { userId: 'marina', name: 'Marina' },
+    editedBy: { userId: 'voce', name: 'Você' },
     canManage: state !== 'viewer',
   }),
   written('3', 'Que nome uso para a coleção nova?', 'Coleção Quintal, com inicial maiúscula', {
@@ -174,6 +177,7 @@ export function Chat() {
           requestId="req"
           category="preference"
           question={question}
+          body={details}
           options={options}
           state="closed"
         />

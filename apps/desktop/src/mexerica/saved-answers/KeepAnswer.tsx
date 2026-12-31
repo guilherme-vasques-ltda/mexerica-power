@@ -31,6 +31,7 @@ export function KeepAnswerSlot({
   several,
   requestId,
   question,
+  body,
   options,
   sent,
   recorded,
@@ -39,6 +40,7 @@ export function KeepAnswerSlot({
   several: boolean
   requestId: string | undefined
   question: string
+  body: string | undefined
   options: string[]
   sent: DecisionAnswer | undefined
   recorded: string | undefined
@@ -48,18 +50,28 @@ export function KeepAnswerSlot({
 
   if (category !== 'preference' || several || !teamId || !requestId || !answer) return null
 
-  return <KeepAnswer teamId={teamId} requestId={requestId} question={question} answer={answer} />
+  return (
+    <KeepAnswer
+      teamId={teamId}
+      requestId={requestId}
+      question={question}
+      body={body}
+      answer={answer}
+    />
+  )
 }
 
 function KeepAnswer({
   teamId,
   requestId,
   question,
+  body,
   answer,
 }: {
   teamId: string
   requestId: string
   question: string
+  body: string | undefined
   answer: SavedAnswerValue
 }) {
   const userId = useCurrentUser()?.id ?? ''
@@ -121,6 +133,7 @@ function KeepAnswer({
           teamId={teamId}
           requestId={requestId}
           question={question}
+          body={body}
           answer={answer}
           places={data.places}
           onKept={(next) => {

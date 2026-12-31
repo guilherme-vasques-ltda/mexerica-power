@@ -50,11 +50,13 @@ function Preview({
   scope,
   project,
   question,
+  body,
   answer,
 }: {
   scope: 'project' | 'team'
   project: string | undefined
   question: string
+  body: string | undefined
   answer: SavedAnswerValue
 }) {
   let audience = t('Who will see it: everyone in the team.')
@@ -70,6 +72,11 @@ function Preview({
       <p dir="auto" className="whitespace-pre-wrap break-words">
         {t('Question: {question}', { question })}
       </p>
+      {body && (
+        <p dir="auto" className="whitespace-pre-wrap break-words">
+          {t('Details: {details}', { details: body })}
+        </p>
+      )}
       <p dir="auto" className="whitespace-pre-wrap break-words">
         {t('Answer: {answer}', { answer: answerText(answer) })}
       </p>
@@ -82,6 +89,7 @@ export function KeepBox({
   teamId,
   requestId,
   question,
+  body,
   answer,
   places,
   onKept,
@@ -90,6 +98,7 @@ export function KeepBox({
   teamId: string
   requestId: string
   question: string
+  body: string | undefined
   answer: SavedAnswerValue
   places: KeepableQuestion['places']
   onKept: (kept: Kept) => void
@@ -152,7 +161,13 @@ export function KeepBox({
         })}
       />
       {scope !== 'agent' && (
-        <Preview scope={scope} project={names.project} question={question} answer={answer} />
+        <Preview
+          scope={scope}
+          project={names.project}
+          question={question}
+          body={body}
+          answer={answer}
+        />
       )}
       {saved && (
         <p dir="auto" role="status" className="mt-2 break-words text-[12.5px]">

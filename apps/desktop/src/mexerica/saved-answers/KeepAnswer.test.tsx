@@ -37,6 +37,7 @@ const card = (over: { category?: string; answered?: string } = {}) =>
         requestId="req"
         category={over.category ?? 'preference'}
         question="What size do I ask for?"
+        body="For the blue shirt."
         options={['Ask the size', 'Show the chart']}
         state="closed"
       />
@@ -85,6 +86,7 @@ test('for a project it shows the exact words and who will read them', async () =
   await click('This project')
   expect(text()).toContain('What will be kept')
   expect(text()).toContain('Question: What size do I ask for?')
+  expect(text()).toContain('Details: For the blue shirt.')
   expect(text()).toContain('Answer: Show the chart')
   expect(text()).toContain('people with access to the Ipê Store project')
   await click('Keep answer')

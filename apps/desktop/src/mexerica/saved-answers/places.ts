@@ -41,12 +41,28 @@ export const neverForLine = () =>
     'Not used for approval, payment, sending, access or passwords. Those requests always come back to you.',
   )
 
-export function keptBy(answer: Pick<UsedSavedAnswer, 'keptBy' | 'createdAt'>, userId: string) {
+function changedBy(
+  { keptBy: keeper, editedBy }: Pick<UsedSavedAnswer, 'keptBy' | 'editedBy'>,
+  userId: string,
+) {
+  if (!editedBy || editedBy.userId === keeper.userId) return ''
+  if (editedBy.userId === userId) return t('Changed by you')
+
+  return editedBy.name
+    ? t('Changed by {name}', { name: editedBy.name })
+    : t('Changed by someone else')
+}
+
+/** Who kept it and when, and who rewrote it since when that was someone else. */
+export function keptBy(
+  answer: Pick<UsedSavedAnswer, 'keptBy' | 'editedBy' | 'createdAt'>,
+  userId: string,
+) {
   const date = new Date(answer.createdAt).toLocaleDateString(locale)
+  const { name } = answer.keptBy
+  let kept = name ? t('Kept by {name} on {date}', { name, date }) : t('Kept on {date}', { date })
 
-  if (answer.keptBy.userId === userId) return t('Kept by you on {date}', { date })
+  if (answer.keptBy.userId === userId) kept = t('Kept by you on {date}', { date })
 
-  return answer.keptBy.name
-    ? t('Kept by {name} on {date}', { name: answer.keptBy.name, date })
-    : t('Kept on {date}', { date })
+  return [kept, changedBy(answer, userId)].filter(Boolean).join(' · ')
 }

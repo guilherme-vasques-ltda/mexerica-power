@@ -161,6 +161,7 @@ export function ChoiceCard({
             several={Boolean(questions)}
             requestId={requestId}
             question={question}
+            body={body}
             options={options}
             sent={delivered}
             recorded={recorded}

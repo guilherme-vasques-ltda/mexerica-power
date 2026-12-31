@@ -109,7 +109,9 @@ function List({
   const rows = items.filter(
     (row) =>
       (scope === 'all' || row.scope === scope) &&
-      `${row.question} ${answerText(row.answer)}`.toLocaleLowerCase().includes(needle),
+      `${row.question} ${row.body ?? ''} ${answerText(row.answer)}`
+        .toLocaleLowerCase()
+        .includes(needle),
   )
   const pausedLine = paused && (
     <p role="status" className="mb-3 rounded-lg bg-surface-sunken px-3 py-2">

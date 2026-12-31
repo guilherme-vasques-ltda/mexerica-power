@@ -28,6 +28,11 @@ export function SavedAnswerRow({
         <div dir="auto" className="text-secondary">
           {row.question}
         </div>
+        {row.body && (
+          <p dir="auto" className="line-clamp-3 text-[12.5px] text-secondary">
+            {t('Details: {details}', { details: row.body })}
+          </p>
+        )}
         <div dir="auto" className="text-[14px] font-medium">
           {answerText(row.answer)}
         </div>
