@@ -15,8 +15,8 @@ import type { ComposerSend } from './composerMentionChips'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { ModelControl } from './ModelSelector'
-import type { RuntimeControl } from './RuntimeSelector'
 import type { OfflineComposer } from './offlineCompose'
+import type { RuntimeControl } from './RuntimeSelector'
 import type { ReactNode } from 'react'
 
 export function AgentHomePage({
@@ -41,6 +41,7 @@ export function AgentHomePage({
   projectLabel,
   workspaceControl,
   projectRules,
+  continueSessions,
   onImportSession,
   isTeamAdmin = false,
   outbox,
@@ -78,6 +79,8 @@ export function AgentHomePage({
   projectLabel?: string
   workspaceControl?: ReactNode
   projectRules?: ReactNode
+  /** Offers the Claude Code and Codex conversations of this computer. */
+  continueSessions?: ReactNode
   /** Continue a local Claude Code / Codex session on the selected agent. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
@@ -146,6 +149,7 @@ export function AgentHomePage({
         <div className="mx-auto w-full max-w-[820px] pb-3">
           {projectRules}
           <DelayedPanelReveal>
+            {continueSessions}
             {teamId && isTeamAdmin && !onConnectAgent && !runtimeControl?.loading && (
               <HomeGithubButton teamId={teamId} />
             )}

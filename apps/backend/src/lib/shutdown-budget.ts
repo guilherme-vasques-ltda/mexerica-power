@@ -100,6 +100,8 @@ export type DrainRunsOptions<TRun> = {
   /** Must not throw. */
   forcePause: (run: TRun) => void
   forcePauseAtMs: number
+  /** Awaited before the pause, so what a run said until then is still its own. Must not throw. */
+  beforeForcePause?: () => Promise<void>
   onWaitStart?: (inFlightCount: number) => void
   onForcePause?: (inFlightCount: number, waitedMs: number) => void
   now?: () => number
@@ -122,6 +124,10 @@ export async function drainRunsUntilForcePause<TRun>(opts: DrainRunsOptions<TRun
 
   if (inFlight.length === 0) return
 
+  if (opts.beforeForcePause) {
+    await opts.beforeForcePause()
+    inFlight = opts.listInFlight()
+  }
   opts.onForcePause?.(inFlight.length, now() - start)
   for (const run of inFlight) opts.forcePause(run)
 }

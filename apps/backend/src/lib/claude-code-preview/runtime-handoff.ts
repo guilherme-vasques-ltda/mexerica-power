@@ -17,6 +17,8 @@ import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { markResumedTurn } from '@/mexerica/act-alone/outside'
 import * as admission from '@/mexerica/handoff-admission'
 import * as fence from '@/mexerica/handoff-turn-fence'
+import { forgetCarriedTurns, startCarriedTurns } from '@/mexerica/calm-shutdown/carried'
+import { detachSessions } from '@/mexerica/calm-shutdown/detach'
 import { sessionsToHandOff } from '@/mexerica/calm-shutdown/still-carried'
 
 import { sessionsByConversation } from './agent-chat-registry'
@@ -56,6 +58,8 @@ const OFFLINE_RETRY_DELAY_MS = 10_000
  */
 export async function publishRuntimeHandoffs(): Promise<number> {
   const sessions = await sessionsToHandOff()
+
+  await detachSessions(sessions)
   const at = Date.now()
   const handoffs = sessions.map((session) => ({ ...sessionHandoff(session), at }))
   const clients = new Set<TeamPreviewClient>()
@@ -71,6 +75,7 @@ export async function publishRuntimeHandoffs(): Promise<number> {
   if (handoffs.length === 0) return 0
   await fence.releasePublishedHandoffAdoptions(sessions, agentDb.releaseConversationHandoffAdoption)
   await advertiseRuntimeHandoffs(handoffs)
+  await forgetCarriedTurns()
 
   return handoffs.length
 }
@@ -265,7 +270,10 @@ export function startRuntimeHandoffAdoption(): () => void {
   })
   tick()
 
+  const stopCarried = startCarriedTurns()
+
   return () => {
     clearInterval(timer)
+    stopCarried()
   }
 }

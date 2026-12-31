@@ -45,6 +45,10 @@ const row = (n: number): Inbox['items'][number] => ({
   url: `https://app.asana.com/0/1/${n}`,
   read: false,
 })
+const sources: Inbox['sources'] = [
+  { source: 'slack', available: true, canReply: false },
+  { source: 'asana', available: true, canReply: false },
+]
 let answer: Inbox | null = null
 const marks: unknown[] = []
 const follows: unknown[][] = []
@@ -103,7 +107,7 @@ test('a server without these sources shows nothing', async () => {
 })
 
 test('every action has a label and the arrows walk the rows', async () => {
-  const view = await render({ sources: [], accounts: [account], items: [row(1), row(2)] })
+  const view = await render({ sources, accounts: [account], items: [row(1), row(2)] })
   const labels = [...view.container.querySelectorAll('button[aria-label]')].map((button) =>
     button.getAttribute('aria-label'),
   )
@@ -227,4 +231,87 @@ test('a partial or lost account says so in one line', async () => {
   assert.match(view.container.textContent!, /needs to be connected again/)
   assert.doesNotMatch(view.container.textContent!, /caught up/)
   await view.close()
+})
+
+test('with one source the label and the failure name only it', async () => {
+  const view = await render({
+    sources: [{ ...sources[0]!, available: false }, sources[1]!],
+    accounts: [account],
+    items: [row(1)],
+  })
+
+  assert.ok(view.container.querySelector('section[aria-label="Asana"]'))
+  assert.doesNotMatch(view.container.textContent!, /Slack/)
+  await view.close()
+})
+
+const focused = () => (dom.document.activeElement as unknown as HTMLElement).textContent ?? ''
+const control = (view: Awaited<ReturnType<typeof render>>, label: string) =>
+  view.container.querySelector(`button[aria-label="${label}"]`) as unknown as HTMLElement
+
+test('dismissing moves the focus to the next row, then the previous, then the title', async () => {
+  const inbox = { sources, accounts: [account], items: [row(1), row(2), row(3)] }
+  const view = await render(inbox)
+  const dismiss = async (title: string, items: Inbox['items']) => {
+    const button = control(view, `Dismiss ${title}`)
+
+    button.focus()
+    answer = { ...inbox, items }
+    await act(() => button.click())
+    await settle()
+    await settle()
+  }
+
+  await dismiss('Task 2', [row(1), row(3)])
+  assert.match(focused(), /Task 3/)
+  await dismiss('Task 3', [row(1)])
+  assert.match(focused(), /Task 1/)
+  await dismiss('Task 1', [])
+  assert.equal(focused(), 'Slack and Asana')
+  await view.close()
+})
+
+test('snoozing moves the focus to the next row, then the title', async () => {
+  const inbox = { sources, accounts: [account], items: [row(1), row(2)] }
+  const view = await render(inbox)
+  const snooze = async (title: string, items: Inbox['items']) => {
+    const trigger = control(view, `Snooze ${title}`)
+
+    trigger.focus()
+    await act(() => trigger.click())
+    await settle()
+    answer = { ...inbox, items }
+    const choice = dom.document.querySelector('[role="menuitem"]') as unknown as HTMLElement
+
+    await act(() => choice.click())
+    await settle()
+    await settle()
+  }
+
+  await snooze('Task 1', [row(2)])
+  assert.match(focused(), /Task 2/)
+  await snooze('Task 2', [])
+  assert.equal(focused(), 'Slack and Asana')
+  await view.close()
+})
+
+test('opening an unread row reads its conversation once', async () => {
+  let asked = 0
+  const api = (dom as unknown as { api: Record<string, unknown> }).api
+  const before = api.mexericaPersonalInboxContext
+
+  api.mexericaPersonalInboxContext = async () => {
+    asked++
+    await new Promise((r) => setTimeout(r, 5))
+
+    return { entries: [], partial: false }
+  }
+  const view = await render({ sources, accounts: [account], items: [row(1)] })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  await settle()
+  api.mexericaPersonalInboxContext = before
+  await view.close()
+  assert.equal(asked, 1)
 })

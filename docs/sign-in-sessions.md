@@ -9,9 +9,14 @@ IP, Cloudflare's city and country for that IP, and the app's `x-atlas-client`
 name. A session lapses after 14 days unused or 30 days after sign-in, and ends
 at once when revoked.
 
+A session, a CLI token, a joined device and a two-factor challenge are dated by
+when the sign-in behind them was checked, not by when they were issued. A
+password or two-factor reset therefore also ends a sign-in still under way.
+
 - `GET /auth/sessions` lists the account's sessions (`current` marks the caller).
 - `DELETE /auth/sessions/:id` ends one; `current` signs this client out.
-- `DELETE /auth/sessions` signs out every other device.
+- `DELETE /auth/sessions` signs out every other device and disconnects every app
+  connected through MCP. `revoked` counts devices only.
 
 These need a sign-in session. A CLI token or an agent run token has none and
 gets a `403`. A sign-in from before sessions existed is no longer accepted at
@@ -71,8 +76,9 @@ in `WEBAUTHN_ORIGINS` (the website, and `android:apk-key-hash:…` for Android).
 
 ## Step-up re-authentication
 
-A session counts as recently verified for 10 minutes after its sign-in, or
-after a code is entered on `POST /auth/mfa/reauth` (`{ code }`, 204). With MFA
+A session counts as recently verified for 30 minutes after its sign-in, or
+after a code is entered on `POST /auth/mfa/reauth` (`{ code }`, 204). Deleting or
+transferring a team, deleting the account and adding a passkey take a check from the last 10 minutes. With MFA
 on, the sign-in itself took the second factor, so both are second-factor checks.
 An action that needs a recent check answers `403 reauth_required` otherwise;
 `error.details.method` is `mfa` (ask for a code, call `/auth/mfa/reauth`, then
@@ -82,9 +88,12 @@ For an account with MFA on, these need a recent check (`isStepUpRoute` in
 `lib/identity/step-up.ts`): connecting or changing a tool or cloud credential
 (including starting its OAuth flow and completing a connector or personal
 credential), creating a CLI token, approving a device sign-in, creating a device
-join token, deleting a team, changing a member's role, transferring ownership and
+join token, inviting a member, changing which email domains may join, deleting a team, changing a member's role, transferring ownership and
 deleting the account. CLI tokens and agent runs are exempt: minting one already
-took a check, and they cannot answer a prompt.
+took a check, and they cannot answer a prompt. The two pages the server renders
+itself, the sign-in approval page (`/auth/social/device`) and the one-click MCP
+consent (`/oauth/authorize`), ask for the code in place and then finish what the
+person started.
 
 MFA is optional, and accounts without it are not asked, except to turn MFA on:
 `POST /auth/mfa/totp/setup` needs a sign-in in the last 10 minutes from every

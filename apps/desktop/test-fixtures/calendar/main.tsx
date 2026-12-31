@@ -1,8 +1,12 @@
 // The automation calendar with made-up data, for screenshots: vite --config vite.calendar-preview.config.mjs
 // Open ?theme=light|dark&style=classic&lang=pt-BR; ?fail makes every write be refused,
-// ?week fills the week with long, clashing and all-day personal items.
+// ?week fills the week with long, clashing and all-day personal items; ?saving shows a change on its way.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
+
+import { freshnessApi } from './freshness'
+import { googleDemo } from './google'
+import { savingDemo } from './saving'
 
 import type { AgentTrigger, AgentTriggerItem } from '../../src/api/agent-trigger-types'
 
@@ -173,6 +177,11 @@ const known: Record<string, (...args: never[]) => unknown> = {
     conversations: [conversation('bot-1', 'Assistente da loja'), conversation('bot-2', 'Estoque')],
   }),
 }
+
+if (params.has('freshness')) Object.assign(known, freshnessApi(params.get('freshness')))
+if (params.has('google')) Object.assign(known, googleDemo())
+if (params.has('saving'))
+  Object.assign(known, savingDemo(params.get('saving'), params.has('allday')))
 const api = new Proxy(known, {
   get: (target, key: string) =>
     key === 'clock'

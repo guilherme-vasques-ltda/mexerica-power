@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getSessionBypass, modeSource, setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getConversationBySessionId, getConversations, recordAgentEvent } from '@/lib/agent/db'
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
@@ -80,6 +81,7 @@ export async function nuphosUpdateSession(
   if (
     conversation?.userId !== ctx.userId ||
     conversation.botTopicOf ||
+    conversation.external ||
     !conversation.teamId ||
     !(await getTeamMembership(ctx.userId, conversation.teamId))
   ) {

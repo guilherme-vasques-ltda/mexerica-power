@@ -5,10 +5,11 @@ import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
-import { display, fakeReading } from './fake-reading.ts'
+import { longReads } from './driver-read.ts'
+import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { SkybergaSessionController } from './session-controller.ts'
-import { readDisplayMessage } from './step-draft.ts'
+import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
 import { createStepWork } from './step-work.ts'
 import { createWork } from './work.ts'
@@ -16,7 +17,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { CaptureAdmission, Surface } from './safety-gate.ts'
+import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -47,6 +48,10 @@ export type FakeWindow = {
   file?: number
   /** Nothing of it can be read, as the window where Finder edits a name. */
   unreadable?: true
+  /** Too long even for a whole read. */
+  cut?: true
+  /** How many of its controls a short read gets to. */
+  short?: number
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
@@ -73,6 +78,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   silent: number
   /** The next readings that come back empty, as while a window is still being drawn. */
   blind: number
+  /** How many whole reads were asked of it. */
+  whole: number
   /** The next times there is no window in front, as while an app is coming up. */
   empty: number
   /** The next actions the executor refuses, once allowed to write and before writing anything. */
@@ -89,6 +96,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   marking?: () => void
   /** Called as the window is asked about right before a write. */
   looking?: () => void
+  reading?: (whole: boolean) => void
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -145,6 +153,7 @@ export function fakeMac(): FakeMac {
     spent: { read: 0, act: 0 },
     silent: 0,
     blind: 0,
+    whole: 0,
     empty: 0,
     unready: 0,
     unknown: 0,
@@ -194,9 +203,13 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
-  const snapshot = async (): Promise<AxSnapshot | null> => {
+
+  type Probe = Parameters<typeof readDisplayMessage>[2] | undefined
+
+  const snapshot = longReads(async (_: { target: WindowAddress }, __, probe: Probe, whole) => {
     const start = performance.now()
 
+    mac.reading?.(whole)
     if (mac.readMs) await pause(mac.readMs)
     mac.spent.read += performance.now() - start
     const window = mac.front === null ? null : mac.windows[mac.front]
@@ -211,8 +224,8 @@ export async function fakeSession(
 
     readings.set(id, window)
 
-    return fakeReading(window, id)
-  }
+    return fakeRead(mac, window, { id, whole, probe })
+  })
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
 
@@ -400,14 +413,7 @@ export async function fakeSession(
 
       return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
-    snapshot: async (_, __, probe) => {
-      const state = await snapshot()
-
-      if (state && probe && mac.displayed)
-        readDisplayMessage(state, { observations: mac.displayed() }, probe)
-
-      return state
-    },
+    snapshot,
     direct: async (step, grant, signal, there) => {
       const result = await direct(step, grant, signal, there)
 

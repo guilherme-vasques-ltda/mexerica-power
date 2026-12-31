@@ -20,7 +20,7 @@ export function useInboxCard(teamId: string, matches: (words: string) => boolean
   const state = read.data ?? null
   const [open, setOpen] = useState(false)
   const offered = state?.sources.some((source) => source.available) === true
-  const shown = offered && matches(`${inboxTitle()} Slack Asana ${inboxDescription()}`)
+  const shown = offered && matches(`${inboxTitle()} ${inboxDescription(state)}`)
 
   useInboxReturn(teamId)
 
@@ -62,7 +62,7 @@ export function inboxCards(card: InboxCardState, category: string): BrowseCard[]
           item={{
             key: KEY as AddIntegrationKey,
             name: inboxTitle(),
-            description: inboxDescription(),
+            description: inboxDescription(state),
             haystack: '',
           }}
           installed={[]}

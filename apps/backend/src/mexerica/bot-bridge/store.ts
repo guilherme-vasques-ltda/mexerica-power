@@ -12,6 +12,7 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { externalLinks, internal } from '../internal-audience'
 
+import type { ConsultationRef } from '../berga/consultation'
 import type { AgentState } from './agents'
 import type { Bell } from './bell-rules'
 import type { ExternalBotProvider } from './providers'
@@ -42,6 +43,8 @@ export type Turn = {
   noticeAcceptedAt?: Date
   fetchedAt?: Date
   answeredAt?: Date
+  /** A Berga step's question: it waits and is answered only until the deadline the person approved. */
+  consultation?: ConsultationRef
 }
 /** Every hour on the hour from `from` to `to`, every day, in `timeZone`. */
 export type Schedule = { from: number; to: number; timeZone: string }

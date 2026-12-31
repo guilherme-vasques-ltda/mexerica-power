@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { canMintCredentials } from '@/lib/byos/credential-role'
 import { AppError } from '@/lib/errors'
-import { authenticateToken, getTeamMembership } from '@/lib/identity'
+import { authenticateToken, getTeamMembership, signInTime } from '@/lib/identity'
 import { consentVersionHeader, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
 import { cliTokenDenied } from '@/lib/identity/cli-token-access'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
@@ -10,6 +11,7 @@ import {
   isMcpRegistrationStepUpRoute,
   isStepUpRoute,
   requireRecentVerification,
+  stepUpWindow,
 } from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
@@ -19,6 +21,7 @@ import {
   readLegalConsent,
 } from '@/mexerica/legal-consent/store'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { bindingAccessPrincipals, SHARED_CONNECTION_REASON } from '@/middleware/auth/binding-access'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
@@ -56,6 +59,7 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     throw new AppError(401, 'unauthorized', 'Missing Bearer token')
   }
   const token = header.slice('Bearer '.length)
+  const signedInAt = signInTime()
 
   const result = isCliToken(token)
     ? await authenticateCliToken(token)
@@ -80,7 +84,12 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     throw new AppError(403, 'session_required', 'Sign in again to continue')
   }
   if (!limited && isStepUpRoute(c.req.method, c.req.path)) {
-    await requireRecentVerification(user.id, sessionId)
+    await requireRecentVerification(
+      user.id,
+      sessionId,
+      false,
+      stepUpWindow(c.req.method, c.req.path),
+    )
   }
 
   if (!ObjectId.isValid(user.id)) {
@@ -118,6 +127,7 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
   )
 
   c.set('userId', user.id)
+  c.set('signedInAt', signedInAt)
   c.set('userEmail', user.email)
   c.set('userName', user.name)
   c.set('user', adopted ? { ...user, language: adopted } : user)
@@ -161,10 +171,17 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
       throw new AppError(403, 'forbidden', 'You are not a member of this team')
     }
 
-    c.set('teamId', teamIdParam)
+    // Team data is stored and matched under the lowercase id.
+    c.set('teamId', teamIdParam.toLowerCase())
     c.set('teamRole', membership.role)
     c.set('team', membership.team)
+    const others = bindingAccessPrincipals(c).filter((id) => id !== userId)
+
+    if (others.length > 0)
+      c.set('conversationMayUseShared', await canMintCredentials(teamIdParam, others))
     await next()
+    if (c.get('sharedConnectionRefused') && c.error instanceof AppError && c.error.status === 403)
+      c.res = c.json({ error: { code: c.error.code, message: SHARED_CONNECTION_REASON } }, 403)
   }
 }
 

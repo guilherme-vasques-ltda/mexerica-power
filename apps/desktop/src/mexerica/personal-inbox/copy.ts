@@ -5,6 +5,7 @@ import type {
   InboxAccount,
   InboxItem,
   InboxItemReason,
+  PersonalInbox,
 } from '../../../shared/mexerica/personal-inbox'
 
 export function reasonText(reason: InboxItemReason): string {
@@ -13,6 +14,18 @@ export function reasonText(reason: InboxItemReason): string {
   if (reason === 'mention') return t('Mentioned you')
 
   return t('Followed conversation')
+}
+
+/** The sources this server offers, by name; the Inbox's own name before they are known. */
+export function sourcesText(inbox: PersonalInbox | null | undefined): string {
+  const [first, second] =
+    inbox?.sources
+      .filter((source) => source.available)
+      .map(({ source }) => INBOX_SOURCE_NAMES[source]) ?? []
+
+  if (second) return t('Slack and Asana')
+
+  return first ?? t('Personal Inbox')
 }
 
 export const openInText = (source: InboxItem['source']) =>

@@ -24,6 +24,7 @@ import {
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
+import { detachRunningTurns } from '@/mexerica/calm-shutdown/detach'
 import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
   HANDOFF_CLAIM_LEASE_MS,
@@ -337,6 +338,9 @@ afterEach(() => {
   sessionsByConversation.clear()
 })
 
+let detach = (): Promise<Record<string, unknown>> =>
+  Promise.reject(new Error('Method not found: _openab/session/detach'))
+
 /** A session this replica holds while no turn of it runs here. */
 function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
   const closed: string[] = []
@@ -351,6 +355,7 @@ function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
     endpoint,
     client: {
       getSessionExecutionState: () => state,
+      detachSession: () => detach(),
       close: () => closed.push(conversationId),
     } as unknown as TeamPreviewClient,
   } as TeamSession)
@@ -756,6 +761,24 @@ test('shutdown hands on an adopted turn that has shown no output yet', async () 
   })
 })
 
+test('shutdown leaves alone an adopted turn another server took while this one was frozen', async () => {
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('taken'), 'another-replica')
+  for (const id of ['mine', 'taken']) {
+    hold(id, Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+    Object.assign(sessionsByConversation.get(`team:${id}`)!, {
+      turnKey: 'turn',
+      handoffAdoptionId: `adoption-${id}`,
+      autonomousTranscriptOpen: true,
+    })
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
+})
+
 test('shutdown hands on a silent turn reattached here, not one another replica took', async () => {
   // The prompt's connection moved with its computer: the turn it started is still running and
   // reports to whoever reattached the session last.
@@ -793,6 +816,37 @@ test('shutdown hands on a force-paused turn still running here, and closes its c
     ownerUserId: 'owner',
     actorUserId: 'actor',
   })
+})
+
+test('shutdown hands on a turn that ended after its computer began keeping the answer', async () => {
+  // The answer waits on the computer, and only a server that takes the session gets it.
+  detach = () => Promise.resolve({})
+  hold('ended', Promise.resolve({ ...snapshot, state: 'idle', phase: 'idle' }))
+  const session = sessionsByConversation.get('team:ended')!
+
+  session.activeTurn = { cancelled: false }
+  await detachRunningTurns()
+  session.activeTurn = undefined
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:ended'])
+})
+
+test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {
+  const order: string[] = []
+  const closed = hold('working', Promise.resolve({ ...snapshot, state: 'active' }))
+
+  sessionsByConversation.get('team:working')!.autonomousTranscriptOpen = true
+  detach = async () => {
+    await Bun.sleep(5)
+    order.push(`confirmed, ${String(closed.length)} closed`)
+
+    return {}
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(order).toEqual(['confirmed, 0 closed'])
+  expect(closed).toEqual(['working'])
 })
 
 test('shutdown lets go of an idle session too, so a transport it loses later reaches no observer', async () => {

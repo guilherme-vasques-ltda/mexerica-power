@@ -55,6 +55,8 @@ export type AxSnapshot = {
   bundleId?: string
   /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
   tab?: string
+  /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
+  cut?: true | 'start'
   nodes: readonly Node[]
 }
 export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {

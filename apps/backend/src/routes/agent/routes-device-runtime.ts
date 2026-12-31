@@ -24,6 +24,7 @@ import { adoptAnnouncedAccess } from '@/mexerica/computer-access/adopt'
 import { presenceChanged } from '@/lib/agent/devices/presence-alerts'
 import { wakeMissedPosts } from '@/lib/agent/channel-missed-posts'
 import { deliverWaitingAnswersOn, onDevice } from '@/lib/agent/deliver-waiting-answers'
+import { stopRevokedTurns } from '@/lib/agent/devices/revoked-turns'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 import { recordDeviceMetricSample } from '@/lib/claude-code-preview/runtime-metrics-store'
 import { AppError } from '@/lib/errors'
@@ -121,6 +122,9 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
           void deliverWaitingAnswersOn(onDevice(userId, deviceId))
           // Mexerica (MEP-796): sends held for this computer look at their queue again.
           void wakeComputerWaits(userId, deviceId)
+          void stopRevokedTurns(userId, deviceId).catch((error: unknown) => {
+            logError('agent.revoked_turns.failed', error, { device_id: deviceId }, 'warn')
+          })
         } else void noteBoxEviction(userId, deviceId, getAgentDevice)
       },
       // The computer stayed connected: every agent on it can run again. Not on connect, since a

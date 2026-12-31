@@ -29,7 +29,7 @@ import { SupportPage } from '../support-chat/SupportPage'
 import { SupportRow } from '../support-chat/SupportRow'
 import { openWhatsNew } from '../whats-new/open'
 
-import { AppearanceWithParts } from './AppearanceParts'
+import { NoticesSection } from './NoticesSection'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
@@ -37,7 +37,7 @@ import {
   ENGINES_SECTION,
   FILES_SECTION,
   PAGES_SECTION,
-  APPEARANCE_SECTION,
+  NOTICES_SECTION,
   HELP_SECTION,
   PROJECTS_SECTION,
 } from './catalog'
@@ -53,7 +53,6 @@ export type SectionContext = {
   visit?: number
   onClose?: () => void
   teamId: string | undefined
-  teamName?: string
   userId: string
   onSelect: (section: string) => void
   onOpenConversation?: (sessionId: string, teamId?: string) => void
@@ -192,16 +191,7 @@ export function MexericaSettingsSection({
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
     return <AiForBotsSection teamId={teamId} />
   if (section === CONNECTED_APPS_SECTION) return <ConnectedAppsSection userId={context.userId} />
-  if (section === APPEARANCE_SECTION)
-    return (
-      <AppearanceWithParts
-        teamId={teamId}
-        teamName={context.teamName}
-        userId={context.userId}
-        anchor={context.anchor}
-        appearance={fallback}
-      />
-    )
+  if (section === NOTICES_SECTION) return <NoticesSection teamId={teamId} userId={context.userId} />
   if (teamId && section === APPROVALS_SECTION)
     return <ApprovalsSection {...context} teamId={teamId} />
   if (teamId && section === FILES_SECTION)

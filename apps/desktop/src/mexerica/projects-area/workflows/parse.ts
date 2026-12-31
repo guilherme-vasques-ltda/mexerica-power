@@ -236,6 +236,7 @@ export function parseWorkflowList(value: unknown): WorkflowList | null {
     workflows,
     unreadableWorkflows: data.workflows.length - workflows.length,
     ...(data?.library === 1 ? { library: { canEdit: data.canEdit === true } } : {}),
+    ...(data.confirmationFollow === 1 ? { confirmationFollow: true as const } : {}),
     runs: runs.flatMap((entry: unknown) => {
       const run = parseWorkflowRun(entry)
 
@@ -287,6 +288,8 @@ export function parseWorkflowTemplates(value: unknown): WorkflowTemplate[] {
 
     if (parsed.length === 0 || parsed.length !== stages.length) return []
 
-    return [{ id: template.id, title: template.title, stages: parsed }]
+    const follow = template.follow === true ? { follow: true as const } : {}
+
+    return [{ id: template.id, title: template.title, stages: parsed, ...follow }]
   })
 }

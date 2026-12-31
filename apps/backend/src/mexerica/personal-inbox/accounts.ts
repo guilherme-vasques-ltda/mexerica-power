@@ -3,12 +3,14 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { openCalendar } from '../google-calendar/seal'
+
 import { providerOf } from './providers'
-import { inboxAccounts, inboxMarks, inboxPending, ready } from './store'
+import { inboxAccounts, inboxMarks, inboxPending, pendingContext, ready } from './store'
 import { grantOf } from './tokens'
 
-import type { InboxAccountRow, Owner } from './store'
-import type { InboxDeps, InboxGrant } from './types'
+import type { InboxAccountRow, InboxPendingRow, Owner } from './store'
+import type { InboxDeps, InboxGrant, InboxIdentity, InboxSource } from './types'
 
 export const accountNotFound = () =>
   new AppError(404, 'personal_inbox_not_found', 'Not found in your Inbox')
@@ -46,6 +48,37 @@ export async function revokeUnlessHeld(
   }
 }
 
+async function revokeApproved(
+  { _id, source, approved }: InboxPendingRow,
+  deps: InboxDeps,
+): Promise<void> {
+  if (!approved) return
+  try {
+    const { grant, identity } = JSON.parse(
+      openCalendar(approved, pendingContext(_id, 'approved')),
+    ) as { grant: InboxGrant; identity: InboxIdentity }
+
+    await revokeUnlessHeld({ source, ...identity }, () => grant, deps)
+  } catch (error) {
+    // What cannot be opened cannot be revoked, and must not stop an erasure.
+    logEvent('warn', 'mexerica.personal_inbox.pending_not_revoked', {
+      errorName: error instanceof Error ? error.name : 'unknown',
+    })
+  }
+}
+
+type Matching = { teamId?: string; userId?: string; source?: InboxSource }
+
+/** Removes sign-ins in progress; one approved and never claimed ends at its source too. */
+export async function erasePending(filter: Matching, deps: InboxDeps): Promise<void> {
+  for (;;) {
+    const removed = await inboxPending().findOneAndDelete(filter)
+
+    if (!removed) return
+    await revokeApproved(removed, deps)
+  }
+}
+
 /** The account is already gone from here; what hangs from it goes too, then it is revoked. */
 async function clear(row: InboxAccountRow, deps: InboxDeps): Promise<boolean> {
   const accountId = row._id.toHexString()
@@ -79,7 +112,7 @@ export async function eraseWhere(
 ): Promise<void> {
   if (!filter.teamId && !filter.userId) throw new AppError(500, 'internal', 'Unscoped erase')
   await ready()
-  await inboxPending().deleteMany(filter)
+  await erasePending(filter, deps)
   for (;;) {
     const removed = await inboxAccounts().findOneAndDelete(filter)
 

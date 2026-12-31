@@ -53,7 +53,7 @@ describe('outOfUsageUntilReset', () => {
       const shown = runtimeUsageExhaustedMessage(refused)
 
       expect(turnFailureCause(refused)).toBe('usage_limit')
-      expect(outOfUsageUntilReset(refused)).toBe(true)
+      expect(outOfUsageUntilReset(refused)).toBe(false)
       expect(shown).toContain('no usage left')
       expect(shown).toContain('switch to another agent')
       expect(shown).not.toContain('example-workspace')
@@ -87,6 +87,40 @@ describe('outOfUsageUntilReset', () => {
     expect(shown).toContain('no usage left')
     expect(shown).not.toContain('example-workspace')
     expect(shown).not.toContain('0123456789abcdef')
+    // A total limit never resets, so nobody is told to wait for it.
+    expect(shown).not.toContain('reset')
+  })
+
+  test('a provider key past its total limit has no reset to wait for; a periodic one does', () => {
+    for (const lead of ['', 'The model provider refused the request: '])
+      for (const spent of [
+        (limit: string) => `Key limit exceeded (${limit} limit): $1.01 of $1.00`,
+        (limit: string) =>
+          `Prompt tokens limit exceeded: 42000 > 12000. To increase, visit https://openrouter.ai/keys and adjust the key's ${limit} limit`,
+      ]) {
+        const refused = (limit: string) => wrapped(`${lead}${spent(limit)}`)
+
+        expect(turnFailureCause(refused('total'))).toBe('usage_limit')
+        expect(outOfUsageUntilReset(refused('total'))).toBe(false)
+        for (const period of ['daily', 'weekly', 'monthly'])
+          expect(outOfUsageUntilReset(refused(period))).toBe(true)
+      }
+  })
+
+  test('Codex out of API quota is out of usage with no reset, compacting or not', () => {
+    for (const lead of ['', 'Error running remote compact task: ']) {
+      const refused = new OpenAbRpcError(
+        `**Internal Error** (code: -32603)\nInternal error\n> ${lead}Quota exceeded. Check your plan and billing details.`,
+        -32603,
+        { code: -32603, message: 'Internal error' },
+      )
+
+      expect(turnFailureCause(refused)).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(refused)).toBe(
+        'Quota exceeded. Check your plan and billing details',
+      )
+      expect(outOfUsageUntilReset(refused)).toBe(false)
+    }
   })
 
   test('DeepSeek balance needs a top-up, not a wait, and exposes no request details', () => {
@@ -262,7 +296,7 @@ describe('turnFailureCause', () => {
     )
 
     expect(turnFailureCause(spent)).toBe('usage_limit')
-    expect(outOfUsageUntilReset(spent)).toBe(true)
+    expect(outOfUsageUntilReset(spent)).toBe(false)
     expect(turnFailureCause(disabled)).toBe('auth')
     expect(isRuntimeAuthRequired(disabled)).toBe(true)
   })

@@ -17,6 +17,7 @@ export type ReplyQuestion = {
   questions?: AgentInputRequest['questions']
   files?: string[]
   answerFiles?: true
+  optionDetails?: AgentInputRequest['optionDetails']
   secret?: true
   secretName?: string
   secretDestination?: AgentInputRequest['secretDestination']
@@ -60,6 +61,7 @@ export function requestQuestion({
   questions,
   files,
   answerFiles,
+  optionDetails,
   category,
   secretName,
   secretDestination,
@@ -87,6 +89,7 @@ export function requestQuestion({
     ...(questions?.length && { questions }),
     ...(files?.length && { files }),
     ...(answerFiles === true && { answerFiles }),
+    ...(optionDetails?.length && { optionDetails }),
     ...(category === 'credential' && { secret: true as const }),
     ...(secretName && { secretName }),
     ...(secretName && secretDestination && { secretDestination }),

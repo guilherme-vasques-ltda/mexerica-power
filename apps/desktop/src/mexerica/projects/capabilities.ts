@@ -37,6 +37,10 @@ export type ProjectCapabilities = {
   /** Versions and a trash (MEP-1307). */
   deliverableHistory: boolean
   deliverableApprovals?: boolean
+  /** Each person's shortcuts to deliverables, in their Drive (MEP-2645). */
+  deliverableShortcuts?: boolean
+  /** Corrections a person confirms on one version (MEP-2646). */
+  deliverableCorrections?: boolean
   decisionDeliveryChecks?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
@@ -72,6 +76,8 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     deliverableComments: deliverables && value.deliverableComments === 1,
     deliverableHistory: deliverables && value.deliverableHistory === 1,
     ...(deliverables && value.deliverableApprovals === 1 ? { deliverableApprovals: true } : {}),
+    ...(deliverables && value.deliverableShortcuts === 1 ? { deliverableShortcuts: true } : {}),
+    ...(deliverables && value.deliverableCorrections === 1 ? { deliverableCorrections: true } : {}),
     ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
     workflows: value?.projectWorkflows === 1,
   }

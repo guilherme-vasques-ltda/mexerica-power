@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
+import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { AppError } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
+import { usageHolds } from './bot-presence'
 import { agentConversations } from './db'
+import { clearSpent } from './db/participants'
 import { noteReplyFailed } from './reply-failed'
 
 import type * as dbActual from '@/lib/db'
@@ -88,5 +91,35 @@ describe('a channel reply that failed (#4179)', () => {
         reason: 'auth',
       },
     ])
+  })
+})
+
+describe('a Bot refused for an allowance no reset gives back', () => {
+  const refused = (limit: string) =>
+    new OpenAbRpcError(
+      `**Internal Error** (code: -32603)\nInternal error: The model provider refused the request: Key limit exceeded (${limit} limit): $1.00 of $1.00`,
+      -32603,
+    )
+
+  async function failedIn(bot: string, error: Error) {
+    await seed(bot)
+    await agentConversations().updateOne(
+      { sessionId: `${bot}-channel` },
+      { $set: { kind: 'channel', agentSessionIds: [bot] } },
+    )
+    await noteReplyFailed(`${bot}-channel`, bot, error, () => {})
+  }
+  const hold = (bot: string) => usageHolds([{ userId: 'owner', sessionId: bot }])
+
+  test('reads as out of usage until it replies again', async () => {
+    await failedIn('bot-spent', refused('total'))
+    expect(await hold('bot-spent')).toEqual([{}])
+    await clearSpent('bot-spent')
+    expect(await hold('bot-spent')).toEqual([undefined])
+  })
+
+  test('is left to its queue when the limit resets', async () => {
+    await failedIn('bot-daily', refused('daily'))
+    expect(await hold('bot-daily')).toEqual([undefined])
   })
 })

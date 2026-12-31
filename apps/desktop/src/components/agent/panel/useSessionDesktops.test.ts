@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -73,6 +74,19 @@ test('a desktop tab the user closed stays closed for the rest of that turn', () 
   surfaceAgentDesktop({
     ...turn,
     messages: [...messages, ask('u3'), reply('nuphos-desktop.click')],
+  })
+  assert.equal(dock().activeTabId, 'desktop:chat:3')
+  done()
+})
+
+test('OpenCode’s tool names drive the desktop too', () => {
+  const { dock, done } = desktopDock()
+
+  surfaceAgentDesktop({
+    sessionId: 'chat',
+    streaming: true,
+    runtimeState: holding,
+    messages: [ask('u5'), reply('nuphos-desktop_click')],
   })
   assert.equal(dock().activeTabId, 'desktop:chat:3')
   done()
