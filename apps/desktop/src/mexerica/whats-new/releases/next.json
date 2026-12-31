@@ -2521,6 +2521,32 @@
         "ur": "Mac پر Safari میں، بہت زیادہ لنکس والے صفحات پر Skyberga اب فارم بیچ میں رکے بغیر مکمل کرتی ہے۔ اگر صفحہ اس کے لیے بہت بڑا ہو تو وہ آپ سے فارم مکمل کرنے کو کہہ سکتی ہے۔",
         "gn": "Mac-pe, Safari-pe, Skyberga ko’ág̃a omohu’ã formulario umi página heta enlace orekóvape, opyta rãngue mbytépe. Pe página tuichaiterei ramo, ikatu ojerure ndéve remohu’ã hag̃ua pe formulario."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When you control a remote screen from a Mac, Command shortcuts and Option characters now arrive correctly.",
+        "pt-BR": "Ao controlar uma tela remota pelo Mac, os atalhos com Command e os caracteres com Option agora chegam certos.",
+        "pt-PT": "Ao controlar um ecrã remoto a partir do Mac, os atalhos com Command e os caracteres com Option chegam agora corretos.",
+        "es": "Al controlar una pantalla remota desde un Mac, los atajos con Command y los caracteres con Option ahora llegan bien.",
+        "es-AR": "Al controlar una pantalla remota desde una Mac, los atajos con Command y los caracteres con Option ahora llegan bien.",
+        "fr": "Lorsque vous contrôlez un écran distant depuis un Mac, les raccourcis Commande et les caractères Option arrivent correctement.",
+        "it": "Quando controlli uno schermo remoto da un Mac, le scorciatoie con Command e i caratteri con Option ora arrivano correttamente.",
+        "de": "Wenn Sie einen entfernten Bildschirm von einem Mac aus steuern, kommen Command-Kurzbefehle und Option-Zeichen jetzt richtig an.",
+        "pl": "Podczas sterowania zdalnym ekranem z Maca skróty z klawiszem Command i znaki z Option docierają teraz poprawnie.",
+        "ru": "При управлении удалённым экраном с Mac сочетания с Command и символы с Option теперь передаются правильно.",
+        "uk": "Під час керування віддаленим екраном із Mac скорочення з Command і символи з Option тепер передаються правильно.",
+        "id": "Saat mengendalikan layar jarak jauh dari Mac, pintasan Command dan karakter Option kini sampai dengan benar.",
+        "ja": "Mac からリモート画面を操作するとき、Command のショートカットと Option の文字が正しく届くようになりました。",
+        "ko": "Mac에서 원격 화면을 제어할 때 Command 단축키와 Option 문자가 이제 올바르게 전달됩니다.",
+        "zh-CN": "在 Mac 上控制远程屏幕时，Command 快捷键和 Option 字符现在能正确传送。",
+        "zh-TW": "在 Mac 上控制遠端螢幕時，Command 快速鍵和 Option 字元現在能正確傳送。",
+        "th": "เมื่อควบคุมหน้าจอระยะไกลจาก Mac ปุ่มลัด Command และอักขระ Option ส่งไปถูกต้องแล้ว",
+        "hi": "Mac से रिमोट स्क्रीन नियंत्रित करते समय Command शॉर्टकट और Option वर्ण अब सही पहुँचते हैं।",
+        "bn": "Mac থেকে রিমোট স্ক্রিন নিয়ন্ত্রণ করার সময় Command শর্টকাট ও Option অক্ষর এখন ঠিকভাবে পৌঁছায়।",
+        "ur": "Mac سے ریموٹ اسکرین کنٹرول کرتے وقت Command شارٹ کٹس اور Option حروف اب درست پہنچتے ہیں۔",
+        "gn": "Remaneja jave pantalla mombyrygua Mac guive, Command ñemboguata ha Option tai og̃uahẽ porã ko’ág̃a."
+      }
     }
   ]
 }

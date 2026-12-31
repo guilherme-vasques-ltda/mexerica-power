@@ -200,6 +200,10 @@
     },
     "extraResources": [
       {
+        "from": "../../NOTICE",
+        "to": "NOTICE"
+      },
+      {
         "from": "build/local-runtime/${platform}-${arch}",
         "to": "local-runtime",
         "filter": [
