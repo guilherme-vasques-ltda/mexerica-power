@@ -213,6 +213,18 @@ async function type(selector: string, value: string) {
   })
 }
 
+const NAME = 'input[maxlength="80"]'
+const radio = (title: string) => {
+  const match = [...body.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) =>
+    item.textContent?.startsWith(title),
+  )
+
+  assert.ok(match, `Missing ${title} in ${body.textContent}`)
+
+  return match
+}
+const pick = (title: string) => act(async () => radio(title).click())
+
 function categoryControl() {
   const label = [...body.querySelectorAll('label')].find((item) => item.textContent === 'Category')
 
@@ -232,11 +244,11 @@ async function chooseCategory(name: string) {
   await act(async () => option.click())
 }
 
-test('a new project is created with its name, and the team sees it by default', async () => {
+test('a new project is created with its name, and only its maker sees it by default', async () => {
   await render()
   assert.equal(categoryControl(), null)
   assert.equal(button('Create project').disabled, true)
-  await type('input', 'Loja nova')
+  await type(NAME, 'Loja nova')
   await click('Create project')
   assert.deepEqual(sent(), [
     {
@@ -245,7 +257,7 @@ test('a new project is created with its name, and the team sees it by default', 
         name: 'Loja nova',
         repos: [],
         instructions: '',
-        visibility: 'team',
+        visibility: 'private',
         memberIds: [],
       },
     },
@@ -267,7 +279,8 @@ test('deleting a project says first that its open workflow runs are cancelled', 
 test('a new project accepts a custom name, but cannot save one that is blank', async () => {
   capabilities.projectCategories = 1
   await render()
-  await type('input', 'Loja nova')
+  await type(NAME, 'Loja nova')
+  await click('More options')
   await chooseCategory('Custom')
   assert.equal(button('Create project').disabled, true)
   await type('input[required]', 'Parcerias')
@@ -276,7 +289,7 @@ test('a new project accepts a custom name, but cannot save one that is blank', a
 
   assert.equal(operation?.kind, 'create')
   assert.deepEqual(operation.project.category, { name: 'Parcerias' })
-  assert.equal(operation.project.visibility, 'team')
+  assert.equal(operation.project.visibility, 'private')
 })
 
 test('General explicitly clears a saved category without changing visibility', async () => {
@@ -424,6 +437,7 @@ async function press(target: Element, key: string) {
 async function openPicker() {
   await render()
   await settle()
+  await pick('With code')
   const trigger = body.querySelector('[aria-label="Link a GitHub repository"]') as HTMLElement
 
   assert.ok(trigger)
@@ -446,7 +460,7 @@ test('the repository list opens with its search focused and narrows as one types
   assert.deepEqual(options(), ['acme/loja'])
   await press(search, 'ArrowDown')
   await press(search, 'Enter')
-  await type('input:not([aria-label])', 'Loja nova')
+  await type(NAME, 'Loja nova')
   await click('Create project')
   assert.deepEqual(
     sent().map((op) => op.kind === 'create' && op.project.repos),
@@ -493,13 +507,13 @@ test("a project page has its own address under Projects, apart from a project's 
     assert.equal(projectPageOf(work), null)
 })
 
-test('with the management list on, a new project opens its own page and leaving goes to the list', async () => {
-  capabilities = { projects: 1, projectManagement: 1 }
+test('with the management list on, a new project opens itself and leaving goes to the list', async () => {
+  capabilities = { projects: 1, projectManagement: 1, projectsArea: 1 }
   await render()
   assert.match(body.querySelector('nav')?.textContent ?? '', /Projects.*New project/)
-  await type('input', 'Loja nova')
+  await type(NAME, 'Loja nova')
   await click('Create project')
-  assert.deepEqual(opened, [`/teams/team-a/projects/settings/${saved.id}`])
+  assert.deepEqual(opened, [`/teams/team-a/projects/${saved.id}`])
   await act(async () => root.unmount())
   opened.length = 0
   await render(saved)
@@ -853,7 +867,8 @@ function checkbox(label: string) {
 
 test('Start from scratch creates the folder and a private GitHub repository by default', async () => {
   await render()
-  await type('input', 'Loja nova')
+  await pick('With code')
+  await type(NAME, 'Loja nova')
   await act(async () => checkbox('Start from scratch').click())
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
   assert.equal(
@@ -886,7 +901,7 @@ test('Start from scratch creates the folder and a private GitHub repository by d
       name: 'Loja nova',
       repos: [{ fullName: 'acme/loja-nova', branch: 'main' }],
       instructions: '',
-      visibility: 'team',
+      visibility: 'private',
       memberIds: [],
     },
   })
@@ -896,7 +911,8 @@ test('Start from scratch creates the folder and a private GitHub repository by d
 
 test('a public repository needs the second confirmation', async () => {
   await render()
-  await type('input', 'Loja nova')
+  await pick('With code')
+  await type(NAME, 'Loja nova')
   await act(async () => checkbox('Start from scratch').click())
   await act(async () => checkbox('Public').click())
   await settle()
@@ -920,7 +936,8 @@ test('a public repository needs the second confirmation', async () => {
 test('a GitHub failure keeps the project and says the folder is ready', async () => {
   startResult = { fullName: null, error: { kind: 'auth' } }
   await render()
-  await type('input', 'Loja nova')
+  await pick('With code')
+  await type(NAME, 'Loja nova')
   await act(async () => checkbox('Start from scratch').click())
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
   await click('Create project')
@@ -939,5 +956,110 @@ test('a GitHub failure keeps the project and says the folder is ready', async ()
 test('Git from the app off hides Start from scratch', async () => {
   dom.localStorage.setItem('mexerica.projectClone', '0')
   await render()
+  await pick('With code')
   assert.doesNotMatch(body.textContent ?? '', /Start from scratch/)
+})
+
+const CODE_WORDS = /reposit|github|\bcode\b|scratch|clone|branch|commit/i
+
+/** What the page says outside the two cards that choose the kind. */
+function outsideCards() {
+  const copy = body.cloneNode(true) as unknown as HTMLElement
+
+  copy.querySelector('[role="radiogroup"][aria-label="Project type"]')?.remove()
+
+  return copy.textContent ?? ''
+}
+
+test('a new project starts as Simple, with its name focused and no word about code', async () => {
+  capabilities = { projects: 1, projectCategories: 1, projectDriveFolder: 1 }
+  await render()
+  await settle()
+  assert.equal(radio('Simple').getAttribute('aria-checked'), 'true')
+  assert.equal(radio('With code').getAttribute('aria-checked'), 'false')
+  assert.equal(dom.document.activeElement, body.querySelector(NAME))
+  assert.match(body.textContent, /What do Agents need to know\? \(optional\)/)
+  assert.equal(body.querySelector('textarea')?.placeholder, 'Goal, deadline, what to avoid')
+  assert.equal(categoryControl(), null)
+  assert.equal(driveField(), null)
+  await click('More options')
+  await settle()
+  assert.ok(categoryControl())
+  assert.ok(driveField())
+  assert.doesNotMatch(outsideCards(), CODE_WORDS)
+})
+
+test('More options is not offered where the server has nothing to put in it', async () => {
+  await render()
+  assert.doesNotMatch(body.textContent, /More options/)
+})
+
+test('switching kinds keeps what was typed, and a Simple project sends no repository', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await openPicker()
+  await press(body.querySelector('input[aria-label="Search repositories"]')!, 'ArrowDown')
+  await press(body.querySelector('input[aria-label="Search repositories"]')!, 'Enter')
+  await act(async () => checkbox('Start from scratch').click())
+  await type(NAME, 'Loja nova')
+  await type('textarea', 'Sem pressa.')
+  await pick('Simple')
+  assert.equal(body.querySelector('[aria-label="Link a GitHub repository"]'), null)
+  assert.doesNotMatch(outsideCards(), CODE_WORDS)
+  await pick('With code')
+  assert.ok(body.querySelector('[aria-label="Use acme/loja with Agents"]'))
+  assert.equal(body.querySelector<HTMLInputElement>(NAME)?.value, 'Loja nova')
+  assert.equal(body.querySelector('textarea')?.value, 'Sem pressa.')
+  assert.equal(
+    body.querySelector<HTMLInputElement>('input[aria-label="Repository name"]')?.value,
+    'loja-nova',
+  )
+  await pick('Simple')
+  await click('Create project')
+  await settle()
+  assert.deepEqual(sent(), [
+    {
+      kind: 'create',
+      project: {
+        name: 'Loja nova',
+        repos: [],
+        instructions: 'Sem pressa.',
+        visibility: 'private',
+        memberIds: [],
+      },
+    },
+  ])
+})
+
+test('who sees a new project is a choice of three, each saying what it gives', async () => {
+  await render()
+  assert.equal(radio('Only me').getAttribute('aria-checked'), 'true')
+  assert.match(radio('Only me').textContent ?? '', /Only you see the project\./)
+  assert.match(radio('People I choose').textContent ?? '', /people you select see the project\./)
+  assert.match(radio('Everyone in the team').textContent ?? '', /Everyone in the team sees/)
+  await pick('People I choose')
+  await act(async () => checkbox('Bia').click())
+  await type(NAME, 'Loja nova')
+  await click('Create project')
+  const operation = sent()[0]
+
+  assert.equal(operation?.kind, 'create')
+  assert.equal(operation.project.visibility, 'members')
+  assert.deepEqual(operation.project.memberIds, ['bia'])
+})
+
+test('a new project opens itself where the server has the Projects area', async () => {
+  capabilities = { projects: 1, projectsArea: 1 }
+  await render()
+  await settle()
+  await type(NAME, 'Loja nova')
+  await click('Create project')
+  await settle()
+  assert.deepEqual(opened, [`/teams/team-a/projects/${saved.id}`])
+})
+
+test('a saved project keeps its page as it was, with no kind to choose', async () => {
+  await render(saved)
+  assert.equal(body.querySelector('[role="radiogroup"]'), null)
+  assert.match(body.textContent, /get its repositories/)
+  assert.ok(body.querySelector('[aria-label="Who sees it"]'))
 })
