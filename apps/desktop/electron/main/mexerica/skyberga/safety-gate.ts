@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 390] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 392] -- The own-app page check sits with the other browser checks. */
 import { isProbed } from './surface-probe.ts'
 import {
   canCapture,
@@ -205,9 +205,11 @@ export class SafetyGate {
   /**
    * Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels.
    * `seen` is the window the caller has just looked at; without it, the gate looks itself.
+   * `behind`: in the background that window may be covered by another one.
    */
-  capture(grant: SkybergaGrant, seen?: Surface | null): CaptureAdmission {
-    const admitted = this.inspect(grant, undefined, seen)
+  capture(grant: SkybergaGrant, seen?: Surface | null, behind = false): CaptureAdmission {
+    const own = behind && grant.mode === 'background' && seen ? seen : undefined
+    const admitted = this.inspect(grant, own, seen)
 
     if (admitted.kind !== 'allowed') return admitted
     const { windowId, appPid, identity, bundleId, appName } = admitted.surface
