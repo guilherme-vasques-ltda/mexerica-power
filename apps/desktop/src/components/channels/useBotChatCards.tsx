@@ -7,6 +7,7 @@ import {
   useLatestArtifactRequest,
 } from '../../mexerica/favorite-panel/botChat'
 import { isImageCardPart } from '../../mexerica/images/contract'
+import { researchNotSetUp } from '../../mexerica/research/sources'
 import { usePublishSessionArtifacts } from '../agent/artifacts/useSessionArtifacts'
 import { renderCardToolPart } from '../agent/panel/cardToolParts'
 import { fromPersistedMessages } from '../agent/panel/persistence'
@@ -85,10 +86,16 @@ export function useBotChatCards(
     canApprove: false,
   }
 
+  // A routine without a key says so on every run: only the newest one offers where to add it.
+  const notSearched = messages
+    .flatMap((message) => message.parts)
+    .findLast((part) => part.type === 'tool' && researchNotSetUp(part))
+
   return messages.flatMap((message) =>
     message.parts.flatMap((part) => {
       if (part.type !== 'tool') return []
-      if (!CARD_TOOLS.has(part.toolName) && !isImageCardPart(part)) return []
+      if (!CARD_TOOLS.has(part.toolName) && !isImageCardPart(part) && part !== notSearched)
+        return []
       const key = `card-${part.toolCallId}`
       const card = renderCardToolPart(part, key, context)
 

@@ -99,21 +99,12 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }
 
-const NOT_SET_UP = 'research_not_set_up:'
-
 /** A routine's search that did not run for lack of a service, a key or this Agent's permission. */
-export function researchNotSetUp(part: ResearchPart): boolean {
-  if (!TOOL.test(part.toolName)) return false
-  const output = unpack(part.output) as { content?: unknown } | unknown[] | null
-  const blocks = Array.isArray(output) ? output : (output?.content ?? [])
-  const said = [part.errorText, part.output, ...(Array.isArray(blocks) ? blocks : [])]
-
-  return said.some((one) => {
-    const text = (one as { text?: unknown } | null | undefined)?.text ?? one
-
-    return typeof text === 'string' && text.startsWith(NOT_SET_UP)
-  })
-}
+export const researchNotSetUp = (part: ResearchPart): boolean =>
+  part.state === 'output-error' &&
+  TOOL.test(part.toolName) &&
+  // Each runtime wraps an error its own way, so the code is not always the first word.
+  part.errorText?.includes('research_not_set_up: ') === true
 
 /** A research call with a card of its own, so what it brought, or why it did not run, is not folded away. */
 export const isResearchCardPart = (part: ResearchPart) =>
