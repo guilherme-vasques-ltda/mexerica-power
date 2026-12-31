@@ -69,7 +69,15 @@ export async function renewGeneration(
     if (renewed)
       await agentMachines().updateOne(
         { _id: machineId },
-        { $unset: { encryptedAddress: '' } },
+        {
+          $unset: {
+            encryptedAddress: '',
+            publicKey: '',
+            egressHash: '',
+            codeHash: '',
+            codeExpiresAt: '',
+          },
+        },
         { session: tx },
       )
 

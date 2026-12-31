@@ -1,4 +1,6 @@
-import { decryptLinodeToken } from '@/lib/byos/secrets'
+import { isIP } from 'node:net'
+
+import { sealers } from '@/lib/byos/secrets'
 
 import { agentMachines } from './store'
 
@@ -8,7 +10,15 @@ export async function machineAddress(machineId: string): Promise<string | null> 
     { projection: { encryptedAddress: 1 } },
   )
 
-  return machine?.encryptedAddress ? decryptLinodeToken(machine.encryptedAddress) : null
+  if (!machine?.encryptedAddress) return null
+
+  try {
+    const address = sealers.machineAddress.open(machine.encryptedAddress)
+
+    return isIP(address) ? address : null
+  } catch {
+    return null
+  }
 }
 
 export async function machinesWithAddresses(machineIds: string[]): Promise<Set<string>> {

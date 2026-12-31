@@ -183,7 +183,7 @@ export async function rewrapByokSecrets(options: {
     [
       'mexerica_cloud_agent_machines',
       agentMachines(),
-      sealerForFields('linode', ['encryptedAddress']),
+      sealerForFields('machineAddress', ['encryptedAddress']),
     ],
     ['team_mcp_servers', teamMcpServers(), sealerForFields('customMcp', ['headers'])],
     [
