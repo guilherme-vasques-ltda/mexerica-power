@@ -19,6 +19,19 @@ Open the calendar sidebar with the filter button to see the mini calendar and al
 
 In **Month** on Desktop, a day shows four or more upcoming times of the same automation in one row, for example **Stock · 8 times**. The accessible label identifies the Agent responsible for the automation when available. Select that row to open **Day** with each time and the same filters. Select an individual event to open its details. Past runs, failures, paused automations and other sources keep individual entries. The date announces the total after filters, and **+N more** counts occurrences in rows the month cell has no room to show.
 
+### Know whether a calendar is up to date (Desktop)
+
+In the calendar sidebar, each connected Google account and calendar link has a second line:
+
+- **Updated 2 min ago:** read in full. Hover to see the date and time in your time zone.
+- **Incomplete:** only part of it was read, for example because one of its calendars did not answer.
+- **Not updated · last read 20 min ago:** the latest read failed. The events from the last good read of the same days stay on the grid.
+- **Could not read:** there is no earlier read of these days to show.
+- **Connect again:** sign in to that account again in the Calendars settings. Its events are removed from the screen.
+- **Reading…:** the days on screen are still being read.
+
+When a calendar you have not filtered out is not fully read, a line above **Month**, **Week** or **Day** names it, says that empty times may not be free, and offers **Try again**. A calendar link can be up to five minutes old, and the time shown is when it was actually read. With an older server the states appear without times. Events are kept only while the app is open. Agents do not receive these read times.
+
 ### See the next seven days (Desktop)
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.

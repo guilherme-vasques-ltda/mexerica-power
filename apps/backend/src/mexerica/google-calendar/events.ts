@@ -16,6 +16,7 @@ import {
   MAX_EVENTS,
   refused,
 } from './events-model'
+import { readFailure, withoutReading } from './freshness'
 import { feedEvents, feedsAvailable, listFeeds } from './feeds/feeds'
 import { listEvents } from './google'
 import { notFound } from './tokens'
@@ -29,6 +30,7 @@ import type {
   Owner,
 } from './events-model'
 import type { FeedEventView, FeedSource } from './feeds/feeds'
+import type { SourceReading } from './freshness'
 import type { GoogleCalendarConnection } from './store'
 
 /** Calendars of one account read from Google at the same time. */
@@ -130,7 +132,7 @@ export type SourceStatus = {
   id: string
   name: string
   status: 'complete' | 'partial' | 'unavailable'
-}
+} & SourceReading
 
 /**
  * The person's events in a window from every Google account they connected. A Bot sees only the
@@ -161,6 +163,8 @@ export async function eventsFor(
     } catch {
       continue
     }
+    const readAt = new Date(deps.now?.() ?? Date.now()).toISOString()
+
     try {
       const { calendars, events: readEvents } = await calendarReader(connection, deps, agent)
       const allowed = calendars.filter((calendar) => actor.kind === 'person' || !calendar.hidden)
@@ -199,13 +203,15 @@ export async function eventsFor(
         id: connection._id.toHexString(),
         name,
         status: partial ? 'partial' : 'complete',
+        readAt,
       })
-    } catch {
+    } catch (error) {
       sources.push({
         kind: 'google',
         id: connection._id.toHexString(),
         name,
         status: 'unavailable',
+        reason: readFailure(error),
       })
     }
   }
@@ -217,7 +223,7 @@ export async function eventsFor(
   sources.push(...linked.sources)
   events.sort((a, b) => a.start.localeCompare(b.start))
 
-  return { events, sources }
+  return { events, sources: actor.kind === 'person' ? sources : sources.map(withoutReading) }
 }
 
 /** The person's accounts and the calendars a Bot may use in them, for the Bot to choose from. */

@@ -44,6 +44,7 @@ export function CalendarPeriod({
   now,
   events,
   notice,
+  alert,
   empty,
   upcoming,
   botName,
@@ -67,6 +68,7 @@ export function CalendarPeriod({
   now: Date
   events: Map<string, CalendarEvent[]>
   notice?: ReactNode
+  alert?: ReactNode
   empty?: ReactNode
   upcoming?: ReactNode
   botName: (row: CalendarEvent) => string | undefined
@@ -160,6 +162,7 @@ export function CalendarPeriod({
       <div className="flex min-h-0 min-w-0 flex-1">
         {sidebar}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col px-2 @3xl:px-4">
+          {!notice && alert}
           {notice ??
             (mode === 'upcoming' ? (
               upcoming

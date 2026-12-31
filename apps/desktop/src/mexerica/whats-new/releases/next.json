@@ -339,6 +339,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On the connection page for Grok, Muse or Dots, **Test a question and its reply** lets you send a sample question and see the reply arrive.",
+        "pt-BR": "Na página da conexão com o Grok, o Muse ou o Dots, use **Testar pergunta e resposta** para enviar uma pergunta de exemplo e ver a resposta chegar.",
+        "pt-PT": "Na página da ligação ao Grok, ao Muse ou ao Dots, use **Testar pergunta e resposta** para enviar uma pergunta de exemplo e ver a resposta chegar.",
+        "es": "En la página de conexión de Grok, Muse o Dots, usa **Probar una pregunta y su respuesta** para enviar una pregunta de ejemplo y ver llegar la respuesta.",
+        "es-AR": "En la página de conexión de Grok, Muse o Dots, usá **Probar una pregunta y su respuesta** para enviar una pregunta de ejemplo y ver llegar la respuesta.",
+        "fr": "Sur la page de connexion de Grok, Muse ou Dots, **Tester une question et sa réponse** permet d’envoyer une question d’exemple et de voir la réponse arriver.",
+        "it": "Nella pagina di connessione di Grok, Muse o Dots, usa **Prova una domanda e la sua risposta** per inviare una domanda di esempio e veder arrivare la risposta.",
+        "de": "Auf der Verbindungsseite von Grok, Muse oder Dots kannst du mit **Eine Frage und ihre Antwort testen** eine Beispielfrage senden und sehen, wie die Antwort ankommt.",
+        "pl": "Na stronie połączenia z Grok, Muse lub Dots użyj **Sprawdź pytanie i odpowiedź**, aby wysłać przykładowe pytanie i zobaczyć, jak dociera odpowiedź.",
+        "ru": "На странице подключения Grok, Muse или Dots пункт **Проверить вопрос и ответ** позволяет отправить пример вопроса и увидеть, как придёт ответ.",
+        "uk": "На сторінці з’єднання з Grok, Muse або Dots пункт **Перевірити запитання й відповідь** дає змогу надіслати приклад запитання й побачити, як надійде відповідь.",
+        "id": "Di halaman koneksi Grok, Muse, atau Dots, gunakan **Uji pertanyaan dan jawabannya** untuk mengirim contoh pertanyaan dan melihat jawabannya tiba.",
+        "ja": "Grok、Muse、Dots の接続ページの **質問と回答をテスト** で、質問の例を送って回答が届くのを確認できます。",
+        "ko": "Grok, Muse 또는 Dots 연결 페이지의 **질문과 답변 테스트**에서 예시 질문을 보내고 답변이 오는지 확인할 수 있습니다.",
+        "zh-CN": "在 Grok、Muse 或 Dots 的连接页面，使用**测试提问与回复**发送一个示例问题，并看到回复送达。",
+        "zh-TW": "在 Grok、Muse 或 Dots 的連線頁面，使用**測試提問與回覆**傳送一個範例問題，並看到回覆送達。",
+        "th": "ในหน้าการเชื่อมต่อของ Grok, Muse หรือ Dots ใช้ **ทดสอบคำถามและคำตอบ** เพื่อส่งคำถามตัวอย่างและดูคำตอบมาถึง",
+        "hi": "Grok, Muse या Dots के कनेक्शन पेज पर **सवाल और उसका जवाब जाँचें** से एक नमूना सवाल भेजें और जवाब आते देखें।",
+        "bn": "Grok, Muse বা Dots-এর সংযোগ পৃষ্ঠায় **প্রশ্ন ও উত্তর পরীক্ষা করুন** দিয়ে একটি নমুনা প্রশ্ন পাঠান এবং উত্তর আসতে দেখুন।",
+        "ur": "Grok، Muse یا Dots کے کنکشن کے صفحے پر **سوال اور اس کا جواب آزمائیں** سے ایک نمونہ سوال بھیجیں اور جواب آتے دیکھیں۔",
+        "gn": "Grok, Muse térã Dots joaju kuatiaroguépe, eipuru **Eha’ã porandu ha mbohovái** emondo hag̃ua peteĩ porandu techapyrã ha ehecha hag̃ua og̃uahẽvo mbohovái."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "Long approvals in the Inbox keep the choices and the warning in view when there is room.",
@@ -1142,6 +1168,32 @@
         "bn": "**ক্যালেন্ডার** থেকে অটোমেশন তৈরির সময় **উদাহরণ ব্যবহার করুন** খালি বিবরণে একটি সম্পাদনাযোগ্য অনুরোধ বসিয়ে দেয়। কিছুই নির্ধারিত বা পাঠানো হয় না।",
         "ur": "**کیلنڈر** سے آٹومیشن بناتے وقت **مثال استعمال کریں** خالی تفصیل میں ایک قابلِ ترمیم درخواست بھر دیتا ہے۔ کچھ بھی شیڈول یا بھیجا نہیں جاتا۔",
         "gn": "Embosako jave peteĩ automatización **Calendario** guive, **Eipuru techapyrã** omyenyhẽ pe ñemombe’u nandíva peteĩ mba’ejerure emoambue kuaávape. Ndaipóri mba’eve oñeprograma térã oñemondóva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
+        "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
+        "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
+        "es": "El **Calendario** del ordenador ahora muestra cuándo se leyó cada agenda y avisa cuando un horario vacío puede no estar libre.",
+        "es-AR": "El **Calendario** de la computadora ahora muestra cuándo se leyó cada agenda y avisa cuando un horario vacío puede no estar libre.",
+        "fr": "Le **Calendrier** sur ordinateur indique désormais quand chaque agenda a été lu et vous avertit quand un créneau vide n’est peut-être pas libre.",
+        "it": "Il **Calendario** sul computer ora mostra quando è stata letta ogni agenda e avvisa quando un orario vuoto potrebbe non essere libero.",
+        "de": "Der **Kalender** am Computer zeigt jetzt, wann jeder Kalender zuletzt gelesen wurde, und warnt, wenn eine leere Zeit vielleicht nicht frei ist.",
+        "pl": "**Kalendarz** na komputerze pokazuje teraz, kiedy odczytano każdy kalendarz, i ostrzega, gdy pusta godzina może nie być wolna.",
+        "ru": "**Календарь** на компьютере теперь показывает, когда был прочитан каждый календарь, и предупреждает, если пустое время может быть занято.",
+        "uk": "**Календар** на комп’ютері тепер показує, коли прочитано кожен календар, і попереджає, якщо порожній час може бути зайнятий.",
+        "id": "**Kalender** di komputer kini menampilkan kapan setiap kalender dibaca, dan memberi tahu jika waktu kosong mungkin tidak bebas.",
+        "ja": "パソコンの**カレンダー**で、各カレンダーを最後に読み込んだ時刻が分かるようになりました。空いて見える時間に予定があるかもしれないときは知らせます。",
+        "ko": "컴퓨터의 **캘린더**에서 각 캘린더를 언제 읽었는지 보여 주고, 빈 시간이 비어 있지 않을 수 있으면 알려 줍니다.",
+        "zh-CN": "电脑版**日历**现在会显示每个日历的读取时间，并在空白时间未必有空时提醒你。",
+        "zh-TW": "電腦版**行事曆**現在會顯示每個行事曆的讀取時間，並在空白時段不一定有空時提醒你。",
+        "th": "**ปฏิทิน**บนคอมพิวเตอร์แสดงแล้วว่าอ่านแต่ละปฏิทินเมื่อไร และเตือนเมื่อเวลาที่ว่างอาจไม่ว่างจริง",
+        "hi": "कंप्यूटर पर **कैलेंडर** अब दिखाता है कि हर कैलेंडर कब पढ़ा गया, और बताता है जब खाली समय शायद खाली न हो।",
+        "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
+        "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
+        "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
       }
     },
     {
@@ -2260,6 +2312,32 @@
         "bn": "শেয়ার করা Mac স্ক্রিন দ্রুত দেখা যায়, ধীর ইন্টারনেটের সঙ্গে মানিয়ে নেয় এবং সংযোগ বিচ্ছিন্নতা থেকে ভালোভাবে সেরে ওঠে।",
         "ur": "شیئر کی گئی Mac اسکرین جلدی نظر آتی ہے، سست انٹرنیٹ کے مطابق ڈھلتی ہے اور کنکشن کی رکاوٹوں سے بہتر سنبھلتی ہے۔",
         "gn": "Mac pantalla ojekuaaukáva ojehechave pyaʼe, oñemohenda Internet mbeguépe ha oñemyatyrõ porãve oñekytĩramo joaju."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In **Memories and instructions › Personal › Preferences**, two options that start off: **Save automatically** keeps preferences you state in private conversations, and **Dreaming** suggests changes to your personal memories every night. You decide on each suggestion.",
+        "pt-BR": "Em **Memórias e instruções › Pessoal › Preferências**, há duas opções que começam desligadas: **Salvar automaticamente** guarda preferências que você diz em conversas privadas, e **Dreaming (revisão noturna)** sugere mudanças nas suas memórias pessoais toda noite. Você decide cada sugestão.",
+        "pt-PT": "Em **Memórias e instruções › Pessoal › Preferências**, há duas opções que começam desligadas: **Guardar automaticamente** guarda preferências que indica em conversas privadas, e **Dreaming (revisão noturna)** sugere alterações às suas memórias pessoais todas as noites. Decide cada sugestão.",
+        "es": "En **Memorias e instrucciones › Personal › Preferencias** hay dos opciones que empiezan desactivadas: **Guardar automáticamente** guarda preferencias que dices en conversaciones privadas, y **Revisión nocturna** sugiere cambios en tus memorias personales cada noche. Tú decides cada sugerencia.",
+        "es-AR": "En **Memorias e instrucciones › Personal › Preferencias** hay dos opciones que empiezan desactivadas: **Guardar automáticamente** guarda preferencias que decís en conversaciones privadas, y **Revisión nocturna** sugiere cambios en tus memorias personales cada noche. Vos decidís cada sugerencia.",
+        "fr": "Dans **Mémoires et instructions › Personnel › Préférences**, deux options sont désactivées au départ : **Enregistrer automatiquement** garde les préférences que vous exprimez en conversation privée, et **Révision nocturne** propose chaque nuit des changements à vos mémoires personnelles. Vous décidez pour chaque suggestion.",
+        "it": "In **Memorie e istruzioni › Personale › Preferenze** ci sono due opzioni, disattivate all’inizio: **Salva automaticamente** conserva le preferenze che esprimi nelle conversazioni private, e **Revisione notturna** suggerisce ogni notte modifiche alle tue memorie personali. Decidi tu su ogni suggerimento.",
+        "de": "Unter **Erinnerungen und Anweisungen › Persönlich › Präferenzen** gibt es zwei Optionen, die zunächst ausgeschaltet sind: **Automatisch speichern** merkt sich Vorlieben, die du in privaten Unterhaltungen nennst, und **Nächtliche Prüfung** schlägt jede Nacht Änderungen an deinen persönlichen Erinnerungen vor. Du entscheidest über jeden Vorschlag.",
+        "pl": "W **Pamięć i instrukcje › Osobiste › Preferencje** są dwie opcje, na początku wyłączone: **Zapisuj automatycznie** zachowuje preferencje podane w prywatnych rozmowach, a **Nocny przegląd** co noc proponuje zmiany w Twoich osobistych wspomnieniach. O każdej propozycji decydujesz Ty.",
+        "ru": "В **Память и инструкции › Персональный › Предпочтения** есть две функции, изначально выключенные: **Сохранять автоматически** запоминает предпочтения, которые вы называете в личных беседах, а **Ночная проверка** каждую ночь предлагает изменения в вашей личной памяти. Решение по каждому предложению за вами.",
+        "uk": "У **Пам’ять та інструкції › Особисті › Уподобання** є дві функції, спочатку вимкнені: **Зберігати автоматично** запам’ятовує вподобання, які ви називаєте в приватних розмовах, а **Нічна перевірка** щоночі пропонує зміни у ваших особистих спогадах. Рішення щодо кожної пропозиції за вами.",
+        "id": "Di **Memori dan instruksi › Pribadi › Preferensi**, ada dua opsi yang awalnya nonaktif: **Simpan otomatis** menyimpan preferensi yang Anda sebutkan dalam percakapan pribadi, dan **Tinjauan malam** menyarankan perubahan pada memori pribadi Anda setiap malam. Anda yang memutuskan setiap saran.",
+        "ja": "**メモリと指示 › 個人 › 環境設定** に、最初はオフの設定が 2 つあります。**自動保存** は個人の会話で伝えた好みを保存し、**夜間レビュー** は個人のメモリへの変更を毎晩提案します。提案ごとにあなたが決めます。",
+        "ko": "**메모리 및 지침 › 개인 › 환경설정**에 처음에는 꺼져 있는 두 가지 옵션이 있습니다. **자동 저장**은 비공개 대화에서 말한 선호를 저장하고, **야간 검토**는 매일 밤 개인 메모리의 변경을 제안합니다. 각 제안은 직접 결정합니다.",
+        "zh-CN": "在 **记忆和指令 › 个人 › 偏好设置** 中有两个默认关闭的选项：**自动保存**会保存你在私人对话中说出的偏好，**夜间回顾**每晚会对你的个人记忆提出修改建议。每条建议都由你决定。",
+        "zh-TW": "在 **記憶與指令 › 個人 › 偏好設定** 中有兩個預設關閉的選項：**自動儲存**會儲存你在私人對話中說出的偏好，**夜間回顧**每晚會對你的個人記憶提出修改建議。每則建議都由你決定。",
+        "th": "ใน **ความทรงจำและคำสั่ง › ส่วนตัว › การตั้งค่า** มีสองตัวเลือกที่ปิดไว้ตั้งแต่แรก: **บันทึกอัตโนมัติ** เก็บความชอบที่คุณบอกในการสนทนาส่วนตัว และ **การตรวจสอบทุกคืน** เสนอการเปลี่ยนแปลงความทรงจำส่วนตัวของคุณทุกคืน คุณเป็นผู้ตัดสินใจทุกข้อเสนอ",
+        "hi": "**यादें और निर्देश › निजी › प्राथमिकताएँ** में दो विकल्प हैं, जो शुरू में बंद रहते हैं: **अपने आप सहेजें** निजी बातचीत में बताई आपकी पसंद सहेजता है, और **रात की समीक्षा** हर रात आपकी निजी यादों में बदलाव सुझाती है। हर सुझाव पर फ़ैसला आपका है।",
+        "bn": "**স্মৃতি ও নির্দেশনা › ব্যক্তিগত › পছন্দসমূহ**-এ দুটি বিকল্প আছে, যা শুরুতে বন্ধ থাকে: **স্বয়ংক্রিয়ভাবে সংরক্ষণ করুন** ব্যক্তিগত কথোপকথনে বলা আপনার পছন্দ রাখে, আর **রাতের পর্যালোচনা** প্রতি রাতে আপনার ব্যক্তিগত স্মৃতিতে পরিবর্তনের পরামর্শ দেয়। প্রতিটি পরামর্শে সিদ্ধান্ত আপনার।",
+        "ur": "**یادداشتیں اور ہدایات › ذاتی › ترجیحات** میں دو اختیارات ہیں جو شروع میں بند ہوتے ہیں: **خود بخود محفوظ کریں** نجی گفتگو میں بتائی گئی آپ کی پسند محفوظ کرتا ہے، اور **رات کا جائزہ** ہر رات آپ کی ذاتی یادداشتوں میں تبدیلیاں تجویز کرتا ہے۔ ہر تجویز کا فیصلہ آپ کا ہے۔",
+        "gn": "**Mandu’a ha tembiapoukapy › Personal › Umi mba’e ojeiporavóva**-pe oĩ mokõi mbaʼe oñepyrũva mbogue: **Eñongatu ijeheguiete** oñongatu umi mbaʼe reipotáva ereva ñemongeta ñemiguápe, ha **Ñehesa’ỹijo pyharegua** káda pyhare oikuaveʼẽ moambue ne manduʼa personal-pe. Nde rehechakuaa peteĩteĩva."
       }
     }
   ]
