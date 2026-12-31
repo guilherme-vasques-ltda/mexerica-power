@@ -67,6 +67,8 @@ export const agentChannelChannels = {
     agent.resolveEntityRefs(teamId, refs),
   'agent:setBotPublic': (_e: unknown, sessionId: string, teamId: string, isPublic: boolean) =>
     agent.setBotPublic(sessionId, teamId, isPublic),
+  'agent:setTeammatesMcp': (_e: unknown, sessionId: string, teamId: string, allowed: boolean) =>
+    agent.setTeammatesMcp(sessionId, teamId, allowed),
   'agent:listBotGuestChats': (_e: unknown, botId: string, teamId: string) =>
     agent.listBotGuestChats(botId, teamId),
   'agent:readBotGuestChat': (_e: unknown, botId: string, chatId: string, teamId: string) =>
