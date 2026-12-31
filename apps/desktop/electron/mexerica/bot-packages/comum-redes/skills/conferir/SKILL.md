@@ -8,6 +8,7 @@ description: Use sempre antes de entregar uma peça de rede social, e quando a p
 Leia a peça como quem não conhece a marca. Faça uma volta de correção; na segunda, entregue e diga o que ficou.
 
 1. **Bloqueia:** fato sem origem, conta errada, preço ou data diferente da ficha, promessa que a marca não cumpre, pessoa identificável sem autorização, publicidade sem aviso, imagem realista feita por IA sem rótulo.
+   Releia frase por frase e aponte de onde veio cada uma: do que a pessoa disse agora ou da ficha. Cena, exemplo, motivo ou reação que ela não contou é fato sem origem, mesmo que pareça provável: tire. "Falta você confirmar: nada" só vale depois dessa volta.
 2. **Abertura:** a primeira linha ou os primeiros segundos dizem do que se trata? O resto cumpre?
 3. **Corte:** tire uma frase de cada vez. Se nada se perde, ela sai.
 4. **Voz:** compare com os trechos da ficha. Tire abertura vazia, trio automático, frase de efeito no fim e palavra inchada. Se ainda soar duro, sugira a Humanana e diga o motivo.
