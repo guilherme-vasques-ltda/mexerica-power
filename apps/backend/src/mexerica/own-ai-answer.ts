@@ -9,6 +9,7 @@ import {
   toollessTurnRuntime,
 } from '@/mexerica/berga/autopilot-toolless'
 
+import { mayAnswerOn } from './chrome-extension/model-lock'
 import { ENGINE } from './engine/report'
 
 import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
@@ -28,6 +29,8 @@ export type ToollessQuestion = {
   nativeDecision?: boolean
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
+  /** Another conversation the text comes from, such as the chat it sums up. */
+  about?: string
   /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
   ready?: () => Promise<boolean>
   maxChars: number
@@ -57,6 +60,7 @@ export async function ownAiAnswer(
   const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
 
   if (signal.aborted || !answersWithoutTools(provider)) return
+  if (!(await mayAnswerOn(provider, model, [scope?.sessionId, question.about]))) return
   const client = await connect(endpoint)
   let sessionId: string | undefined
   let answer = ''

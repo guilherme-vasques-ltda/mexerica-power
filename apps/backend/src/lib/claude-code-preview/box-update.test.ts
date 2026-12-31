@@ -274,9 +274,14 @@ describe('Box update', () => {
     // The host is stopped first (its service, so it does not start again mid-install), killed if
     // it hangs, and started last, even when the install fails.
     expect(lines[0]).toBe('systemctl --user stop nuphos-agent 2>/dev/null')
+    expect(lines[1]).toStartWith('systemctl --user stop mexerica-agent 2>/dev/null; ')
     expect(lines[1]).toContain('pkill -f "[h]ost.mjs"')
     expect(lines[2]).toBe('pkill -9 -f "[h]ost.mjs"')
     expect(lines.at(-1)).toBe(AGENT_COMMAND)
+    // The CLI's service today comes first, then the name older CLIs installed.
+    expect(AGENT_COMMAND).toContain(
+      'systemctl --user start mexerica-agent 2>/dev/null || systemctl --user start nuphos-agent',
+    )
     // A Box with the service starts it; one whose CLI predates it runs the host as before.
     expect(AGENT_COMMAND).toMatch(/systemctl --user start nuphos-agent 2>\/dev\/null \|\| pgrep/)
     expect(BOX_UPDATE_COMMAND).toContain(`(\n${BOX_INSTALL_COMMAND}\n${BOX_MOUNTS_COMMAND}`)

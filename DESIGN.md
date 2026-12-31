@@ -36,6 +36,8 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
+Em [Preferências de memória](design/configuracoes.md), a pessoa escolhe separadamente se os Agentes podem salvar informações de conversas privadas e se quer receber sugestões de revisão a cada noite.
+
 Em [Privacidade](design/configuracoes.md#511-modo-privacidade-para-compartilhamento-de-tela-broadcast-mode), salve nomes e termos que quer ocultar ao compartilhar a tela. A lista fica neste computador e some dos ajustes enquanto o modo apresentação está ligado.
 
 No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. As [decisões do projeto](design/berga.md#decisões-do-projeto) abrem na conversa privada do Berga ou na Wiki do projeto. A prévia mostra o que mudou antes de confirmar. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No rascunho, a conferência da ordem das aprovações mostra o caminho que pode terminar depois de uma alteração sem revisão. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
@@ -51,6 +53,8 @@ No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdi
 No [chat direto](design/chat.md) do [Agente Mexerica Motion](design/bots.md), o Estúdio de vídeo abre ao lado da conversa ou ocupa o painel em janelas estreitas. A pessoa escolhe quando aplicar cada roteiro. Projetos de várias cenas exibem os tempos e as mídias necessárias antes da exportação. Ao revisar, a pessoa compara cada mudança e pode desfazer a aplicação. Nos filmes do Mexerica e da livraria Vira Página, trocar a proporção preserva o conteúdo e a mixagem. No comercial SAMBA, a pessoa altera cada título no instante em que ele aparece e pode trocar clipes, voz, música e efeitos separadamente. No SAMBA e em projetos gerais sem estilo, a pessoa sincroniza palavras com o áudio local e escolhe uma transição de saída. A comparação de versões visuais mantém o som e a posição da prévia. A aba Plano mostra os três quadros da cena escolhida. As marcações de foco e as sobreposições de inspeção ficam fora do vídeo exportado.
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
+
+Na [Torre](design/berga.md), a linha do pedido indica em texto quantas etapas estão trabalhando e quantas aguardam resposta.
 
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 

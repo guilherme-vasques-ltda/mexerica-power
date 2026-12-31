@@ -6,7 +6,6 @@
 import { api } from '../api'
 import { claimComposerDrafts } from '../components/agent/panel/composerDrafts'
 import { startSidebarAccount } from '../components/sidebar/sidebarModeStore'
-import { identifyUser } from '../lib/analytics'
 
 import { keepBroadcastTermsOf } from '../mexerica/broadcast-mode/broadcastTermsStore'
 import { keepOnlyAccounts } from '../mexerica/opening/kept'
@@ -41,7 +40,6 @@ function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthStat
     keepOnlyAccounts(keys)
   }
   startSidebarAccount(account)
-  identifyUser(user)
   claimComposerDrafts(user.id)
   claimAnswerDrafts(user.id)
   void returnKeptMeeting(user.id)

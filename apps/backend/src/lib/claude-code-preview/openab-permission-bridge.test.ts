@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { RunHandoff } from '@/lib/lifecycle'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { describe, expect, test } from 'bun:test'
@@ -669,6 +670,69 @@ describe('OpenAB permission bridge', () => {
 
     expect(order).toEqual(['adopt:st-2'])
     expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  })
+
+  test('a turn handed to the next server neither refuses the call nor marks it failed', async () => {
+    const handoff = new AbortController()
+    const updates: unknown[] = []
+    const asked = handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request,
+        emit: () => undefined,
+        handleTool: ({ status }) => updates.push(status),
+        signal: handoff.signal,
+      },
+      {
+        getSessionBypass: async () => false,
+        registerWait: async (args) => ({ ...args, waitId: 'permission-wait-1', createdAt: 1 }),
+        awaitDecision: async () => {
+          handoff.abort(new RunHandoff('backend shutdown'))
+
+          return { timedOut: true as const, reason: 'aborted' }
+        },
+      },
+    )
+
+    expect(await asked.catch((error: unknown) => error)).toBeInstanceOf(RunHandoff)
+    expect(updates).toEqual(['pending'])
+  })
+
+  test.each([
+    [true, 'open-wait'],
+    [false, 'new-wait'],
+  ])('only a handed-off turn (%s) carries on an open card', async (handedOff, waitId) => {
+    const waited: string[] = []
+
+    await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request,
+        handedOff,
+        emit: () => undefined,
+        handleTool: () => undefined,
+      },
+      {
+        getSessionBypass: async () => false,
+        resumeWait: async (args) => ({
+          ...args,
+          kind: 'agent-permission',
+          waitId: 'open-wait',
+          createdAt: 1,
+        }),
+        registerWait: async (args) => ({ ...args, waitId: 'new-wait', createdAt: 1 }),
+        hasPendingMessages: async () => false,
+        awaitDecision: async (args) => {
+          waited.push(args.waitId)
+
+          return { timedOut: true as const, reason: 'aborted' }
+        },
+      },
+    )
+
+    expect(waited).toEqual([waitId])
   })
 
   test('an approval that arrives after the turn stopped is not honoured', async () => {

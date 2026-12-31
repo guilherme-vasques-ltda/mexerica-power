@@ -42,7 +42,7 @@ export type PreviewWait = {
 
 export type PreviewToolCall = { title: string; input?: unknown } & CardExtras
 
-const SHOWN_INPUT_CHARS = 8000
+export const SHOWN_INPUT_CHARS = 8000
 
 /** A call as a list of waits carries it: what it was given is cut long, so a snapshot stays small. */
 export function previewToolCall(title: string, input: unknown): PreviewToolCall {

@@ -12,12 +12,14 @@ import {
   withReplyRecipient,
 } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
+import { passChrome, sourcesOf } from '@/mexerica/chrome-extension/model-lock'
 import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { currentGroupBotPause, groupBotWakeVersion } from '@/mexerica/group-bot-pause/state'
 import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { ownerWentFirst } from '@/mexerica/model-config/owner-went-first'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
@@ -82,6 +84,8 @@ export async function postChannelMessage(
   const duplicate = await hasChannelPost(channel.sessionId, channel.userId, input.id)
   const metadata = duplicate ? input.metadata : await recipientsForPost(channel, input)
   const post = { ...input, metadata }
+
+  await passChrome(channel.sessionId, sourcesOf([post]))
   const persist = () => persistChannelPost({ ...channel, teamId }, post)
   const topicReply =
     !post.publicSearch &&
@@ -334,7 +338,10 @@ export async function notifyAgent(
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
   // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
-  if (person === agent.userId) await ownerWroteInChat(sessionId, channel.sessionId)
+  if (person === agent.userId) {
+    await ownerWroteInChat(sessionId, channel.sessionId)
+    await ownerWentFirst(agent)
+  }
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
     (message) =>
       message.metadata?.sender?.id === metadata.sender.id &&

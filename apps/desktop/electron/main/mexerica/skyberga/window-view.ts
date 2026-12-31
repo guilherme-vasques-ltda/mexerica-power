@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import { formPair, openNames, showsPage } from './recipient.ts'
+import { openNames } from './window-names.ts'
+import { formPair, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
+import { isTextEditSaveSheet } from './save-desktop.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -28,11 +30,20 @@ export type Sight = {
   screen: WindowView
   window: StepWindow
   content: string
+  saveSheet?: true
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
+  /** A field of the browser itself, outside the page. */
+  own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
+  /** The tabs of a browser: the same form may be open in another one, about someone else. */
+  tabs?: string
+  /** The helper's number for the tab and address in front. Compared here, never sent. */
+  tab?: string
+  /** Whether fields still show what was typed, read under the grant that wrote them. */
+  holds?: (fields: readonly WorkStep[], generation: number) => Promise<boolean>
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>
@@ -61,6 +72,7 @@ export const stillThere = (
   front.windowTitle === snapshot.windowTitle &&
   (!snapshot.site || snapshot.site === ordinaryOrigin(front.pages))
 
+const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
 /** Whether a node is inside a field: what was typed shows there too. */
@@ -97,8 +109,14 @@ const contentOf = ({
     .digest('hex')
 
 /** The same content as `Sight.content`, only of this window. */
-export const placeOf = (snapshot: AxSnapshot) =>
-  [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
+export const placeOf = (snapshot: AxSnapshot, saveSheet = isTextEditSaveSheet(snapshot)) =>
+  [
+    snapshot.pid,
+    snapshot.window_id,
+    snapshot.surfaceIdentity,
+    contentOf(snapshot),
+    ...(saveSheet ? ['save-sheet'] : []),
+  ].join(':')
 
 function singleField(nodes: AxSnapshot['nodes'], title: string) {
   const controls = nodes.filter(
@@ -143,14 +161,22 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
     return !FOLLOWS_TYPING.test(role) || !inside(parent_index)
   })
 
+  const called = ({ role: wanted, redactedLabel }: NonNullable<WorkStep['selector']>) =>
+    snapshot.nodes.filter(
+      ({ role, title, label, description }) =>
+        role === wanted && [title, label, description].includes(redactedLabel),
+    )
+
   return {
+    own({ selector }: WorkStep) {
+      const matches = selector?.redactedLabel ? called(selector) : []
+
+      return matches.length > 0 && matches.every(({ index }) => !area.has(index))
+    },
     scrollTo({ selector, step, ends }: WorkStep) {
       if (!snapshot.site || !selector?.redactedLabel || !snapshot.frontmost) return
       if (step?.action !== 'type_text' && !(step?.action === 'click' && ends === 'send')) return
-      const matches = snapshot.nodes.filter(
-        ({ role, title, label, description }) =>
-          role === selector.role && [title, label, description].includes(selector.redactedLabel),
-      )
+      const matches = called(selector)
       const [target] = matches
 
       if (
@@ -176,6 +202,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const typed = insideField(snapshot)
+  const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
   const nodes = snapshot.nodes.filter(({ role, index, parent_index }) => {
@@ -202,10 +229,15 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       windowTitle: snapshot.windowTitle,
       site: snapshot.site,
     },
-    content: placeOf(snapshot),
+    content: placeOf(snapshot, saveSheet),
+    ...(saveSheet && { saveSheet: true }),
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),
+    ...(safari && {
+      tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
+    }),
+    tab: snapshot.tab,
     names: openNames(snapshot),
     get sentItems() {
       return messageItems(snapshot, typed, probe)

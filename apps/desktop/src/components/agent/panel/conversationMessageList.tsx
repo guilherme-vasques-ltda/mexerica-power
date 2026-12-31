@@ -6,6 +6,7 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
@@ -121,6 +122,7 @@ function MessageList({
   })
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
   const stepResult = useStepResult(tab, teamId)
+  const correctionFor = useBergaCorrection(teamId, tab, onOpenNuphosLink)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
     tab.sessionId,
@@ -257,6 +259,7 @@ function MessageList({
               >
                 <UserMessage
                   message={m}
+                  correction={correctionFor(m)}
                   teamId={teamId}
                   onOpenNuphosLink={onOpenNuphosLink}
                   onEdit={onEditMessage?.allowed(m) ? onEditMessage.edit : undefined}

@@ -111,12 +111,8 @@ export type WindowAppApi = MexericaWindowApi &
     authSignOutAllAccounts(): Promise<void>
     authEmailRequestCode(email: string): Promise<void>
     authEmailVerifyCode(email: string, code: string): Promise<UserInfo>
-    analyticsIdentify(userId: string, props?: Record<string, unknown>): Promise<void>
-    analyticsSetTeam(teamId: string | null): Promise<void>
     sendDiagnostics(): boolean
     setSendDiagnostics(send: boolean): Promise<boolean>
-    sendUsageData(): boolean
-    onSendUsageDataChanged(listener: (send: boolean) => void): () => void
     appGetVersion(): Promise<string>
     appSetApiEndpoint(url: string | null): Promise<string>
     appGetPlatform(): Promise<string>

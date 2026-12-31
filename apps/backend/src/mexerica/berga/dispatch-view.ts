@@ -1,3 +1,4 @@
+import type { MethodWait } from './dispatch-method'
 import type {
   BergaReasonCode,
   BergaRequestStatus,
@@ -33,6 +34,7 @@ export type BergaRequestView = {
     sessionId?: string
     canOpenInterruptedTask?: true
     reason?: string
+    methodWait?: MethodWait
     reviewer?: { requestedModel: string; confirmedModel: string | null }
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
@@ -42,4 +44,14 @@ export type BergaRequestView = {
     usageHeld?: true
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
+}
+
+/** Route details without the internal receipt that proves which route was set. */
+export function stepRouteView(route: BergaRoute): Omit<BergaRoute, 'receiptId'> {
+  return {
+    ...(route.runtimeId ? { runtimeId: route.runtimeId } : {}),
+    ...(route.model ? { model: route.model } : {}),
+    ...(route.effort ? { effort: route.effort } : {}),
+    reason: route.reason,
+  }
 }

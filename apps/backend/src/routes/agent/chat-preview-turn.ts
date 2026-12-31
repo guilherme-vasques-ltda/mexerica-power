@@ -688,6 +688,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       memory: prepared.memory,
       emit: state.emit,
       onRuntimeComplete: state.finish,
+      ...(prepared.bergaCorrection && completed.stopReason === 'end_turn' && !cut
+        ? { bergaCorrectionReceipt: prepared.bergaCorrection.receipt }
+        : {}),
       ...(completed.stopReason === 'end_turn' &&
       !compact &&
       !isolated &&

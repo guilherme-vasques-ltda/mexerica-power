@@ -2,6 +2,8 @@
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { logError, logEvent } from '@/lib/observability'
+import { addressesRead } from '@/mexerica/destinations/addresses'
+import { rememberRead } from '@/mexerica/destinations/store'
 import { detectOutsideSignals, givesOrder } from '@/mexerica/outside-signals/detect'
 import {
   accountDeletionRequested,
@@ -13,6 +15,7 @@ import { createOutsideCheck, outgoing } from './check'
 import { mongoCheckChoiceStore } from './store'
 import { markSuspectTurn } from './suspect-turn'
 
+import type { ReadFrom } from '@/mexerica/destinations/store'
 import type { OutsideCheck } from './check'
 import type { OutsideCheckRouteDeps } from './routes'
 
@@ -55,17 +58,25 @@ export type ReadCheck = {
    * or before (`known`), is enough.
    */
   suspicious: (text: string, known?: boolean) => Promise<boolean>
+  /** Keeps which addresses came from outside, so sending to one can be asked about. */
+  noteAddresses: (value: unknown, from: ReadFrom, contacts?: boolean) => Promise<void>
 }
 
 export function readCheck(
   { sessionId, userId, conversationOwnerUserId }: Reader,
   check: OutsideCheck = outsideCheck(),
   mark: (sessionId: string) => Promise<void> = markSuspectTurn,
+  remember: typeof rememberRead = rememberRead,
 ): ReadCheck {
   const ownerId = conversationOwnerUserId ?? userId
 
   return {
     on: () => check.on(),
+    async noteAddresses(value, from, contacts = false) {
+      await remember(ownerId, addressesRead(value, from === 'page'), from, contacts).catch(
+        (error: unknown) => logError('destinations.note_failed', error, { session_id: sessionId }),
+      )
+    },
     async suspicious(text, known = false) {
       const outcome = await check.check({ ownerId, text, place: 'read' })
 

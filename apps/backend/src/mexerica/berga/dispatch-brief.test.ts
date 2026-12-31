@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 
 import { config } from '@/config'
 
-import { resultText, retryBrief, stepBrief } from './dispatch-brief'
+import { attemptBrief, resultText, retryBrief, stepBrief } from './dispatch-brief'
+import { requestView } from './dispatch-store'
 
 import type { BergaRequestDoc } from './dispatch-store'
 
@@ -22,6 +23,53 @@ test('a Bot that can no longer be named is reported as a Bot, never by its id', 
 
 test('a Bot is reported by its name', () => {
   expect(resultText(doc, new Map([['bot-gone', 'Vendas']]))).toContain('"bot":"Vendas"')
+})
+
+test('the private Task uses the pinned Microsoft connection without exposing it in the request view', () => {
+  const login = 'private@example.test'
+  const connection = '0123456789abcdef01234567'
+  const step = {
+    ...doc.steps[0]!,
+    status: 'waiting' as const,
+    prompt: 'Read my inbox.',
+    method: {
+      packageId: 'inbox-kit',
+      skill: 'read-inbox',
+      accounts: [
+        { provider: 'outlook', account: login },
+        { provider: 'gmail', account: 'Store' },
+      ],
+    },
+    methodPin: {
+      accounts: [connection, 'gmail-id'],
+      revision: 1,
+      packageVersion: '1.0.0',
+      skillVersion: '1.0.0',
+    },
+    methodWait: {
+      receipt: 'receipt',
+      problem: { kind: 'connection_missing' as const, missing: ['outlook'] },
+    },
+  }
+  const request = { ...doc, steps: [step], createdAt: new Date(), updatedAt: new Date() }
+  const briefs = [
+    stepBrief({ title: 'Inbox' }, step, []),
+    retryBrief(step, true),
+    attemptBrief(step, { number: 2, max: 3, failed: [] }),
+  ]
+
+  for (const brief of briefs) {
+    expect(brief).toContain(connection)
+    expect(brief).toContain('"account":"Store"')
+    expect(brief).not.toContain(login)
+    expect(brief).not.toContain('gmail-id')
+  }
+  for (const audience of ['model', 'person'] as const) {
+    const view = JSON.stringify(requestView(request, audience))
+
+    expect(view).not.toContain(connection)
+    expect(view).not.toContain(login)
+  }
 })
 
 const outcomeStep = (

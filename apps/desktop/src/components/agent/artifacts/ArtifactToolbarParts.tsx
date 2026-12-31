@@ -33,6 +33,7 @@ export function MoreMenu({
   previous,
   next,
   view,
+  codeOnly,
   onView,
   onStep,
   onAskAgent,
@@ -60,7 +61,7 @@ export function MoreMenu({
         )}
       </MenuTrigger>
       <MenuContent align="end" className="min-w-52">
-        {tiny && current.kind !== 'code' && (
+        {tiny && !codeOnly && (
           <>
             <MenuItem
               icon={<Eye className="size-3.5" />}

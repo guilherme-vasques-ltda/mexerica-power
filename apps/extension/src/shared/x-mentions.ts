@@ -26,7 +26,7 @@ export type XMentionPayload = {
 export type PendingXMention = {
   id: string
   tabId?: number
-  /** The account signed in when it was saved; only that one sends it. */
+  /** The account signed in when it was saved; only that one sends it. Missing before 1.0.5. */
   account?: string
   payload: XMentionPayload
 }
@@ -85,6 +85,16 @@ export async function removePendingXMention(id: string): Promise<PendingXMention
   }
 
   return next
+}
+
+/** Deletes what is not of the account signed in now; without one, everything. */
+export async function keepXMentionsOf(account: string | null): Promise<void> {
+  const current = await readPendingXMentions()
+  const own = account ? current.filter((mention) => mention.account === account) : []
+
+  if (own.length === current.length) return
+  if (own.length > 0) await chrome.storage.local.set({ [X_MENTION_STORAGE_KEY]: own })
+  else await chrome.storage.local.remove(X_MENTION_STORAGE_KEY)
 }
 
 /** Validates untrusted payload arriving from the X content script before enqueueing. */

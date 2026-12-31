@@ -143,9 +143,6 @@ export const appApi = {
   authSignOutAllAccounts: () => window.api.authSignOutAllAccounts(),
   authEmailRequestCode: (email: string) => window.api.authEmailRequestCode(email),
   authEmailVerifyCode: (email: string, code: string) => window.api.authEmailVerifyCode(email, code),
-  analyticsIdentify: (userId: string, props?: Record<string, unknown>) =>
-    window.api.analyticsIdentify(userId, props),
-  analyticsSetTeam: (teamId: string | null) => window.api.analyticsSetTeam(teamId),
   sendDiagnostics: () => window.api.sendDiagnostics(),
   setSendDiagnostics: (send: boolean) => window.api.setSendDiagnostics(send),
   appGetVersion: () => window.api.appGetVersion(),

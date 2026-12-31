@@ -6,7 +6,7 @@ import { memo } from 'react'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
-import { WhyThisMessage } from '../../mexerica/bot-initiative/WhyThisMessage'
+import { AgentPostNote } from '../../mexerica/chat/AgentPostNote'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { useStudioPost } from '../../mexerica/chat/useStudioPost'
@@ -87,7 +87,7 @@ export const ChannelMessage = memo(function ChannelMessage({
   // Whoever may reply may react, to any post.
   const reactTo = useReactionTarget(teamId, links.channelId, Boolean(onReply))
   const metadata = parseMessageMetadata(message.metadata)
-  const { text, offer } = useStudioPost(message, textOf(message))
+  const { text, fenced, offer } = useStudioPost(message, textOf(message))
   const posted = channelFiles(message)
   const refs = links.onOpenEntity ? entityRefsOf(message) : []
 
@@ -113,7 +113,7 @@ export const ChannelMessage = memo(function ChannelMessage({
       onLinkClick={links.onLinkClick}
     >
       {/* People last, so a person keeps a name an agent shares. */}
-      {linkMentions(linkEntityRefs(text), [
+      {linkMentions(linkEntityRefs(fenced), [
         ...(links.agentMentions ?? []),
         ...(metadata.mentions ?? []),
       ])}
@@ -281,7 +281,7 @@ export const ChannelMessage = memo(function ChannelMessage({
           )}
           {chips}
           {answered}
-          {agentId && <WhyThisMessage metadata={metadata} />}
+          {open && <AgentPostNote id={message.id} metadata={metadata} openBot={open} />}
         </div>
         {reply && (text ? room : <ReplyButton onReply={reply} />)}
         {!text && react()}

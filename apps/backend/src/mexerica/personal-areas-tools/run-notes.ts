@@ -1,11 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Find, save and update notes in Notes (MEP-983, MEPO-487).
 import { randomUUID } from 'node:crypto'
 
+import { AUTO_TAG, classifyCapture } from '../memory-control/capture-rule'
+import { canonicalReviewText } from '../memory-control/review-policy'
 import { operation as noteOperation } from '../personal-notes/model'
 
+import { noteExcerpt, notePatterns } from './note-search'
 import {
   DATA_NOTE,
-  MAX_LISTED,
   MAX_UNDO_BODY,
   opId,
   page,
@@ -14,27 +17,40 @@ import {
   suggestion,
   valid,
 } from './run-shared'
+import { secretIn } from './secrets'
 
 import type { Change, Run } from './run-shared'
 import type { Fields as NoteFields } from '../personal-notes/model'
 
+const NOTE_LIMIT = 5
+
 export const NOTES_RUN = {
   async personal_notes_find(owner, data, store) {
-    const service = store.notes
-    const notes = data.query
-      ? await service.search(owner, data.query as string)
-      : await service.list(owner)
+    const query = (data.query as string | undefined)?.trim() ?? ''
+    const patterns = notePatterns(query)
+    const found = await store.notes.search(owner, query, { patterns, limit: NOTE_LIMIT + 1 })
+    const notes = []
+    let hidden = false
 
-    return {
-      note: DATA_NOTE,
-      notes: notes.slice(0, MAX_LISTED).map(({ id, title, category, preview, updatedAt }) => ({
+    for (const { id, title, category, body, updatedAt } of found.slice(0, NOTE_LIMIT)) {
+      if (await secretIn([title, category, body])) {
+        hidden = true
+        continue
+      }
+      notes.push({
         id,
         title,
         ...(category ? { category } : {}),
-        preview,
+        ...(query && body ? noteExcerpt(body, patterns, title, category) : {}),
         updatedAt,
-      })),
-      more: notes.length > MAX_LISTED,
+      })
+    }
+
+    return {
+      note: DATA_NOTE,
+      notes,
+      more: found.length > NOTE_LIMIT,
+      ...(hidden ? { incomplete: true } : {}),
     }
   },
   async personal_note_create(owner, data, store, from) {
@@ -52,6 +68,29 @@ export const NOTES_RUN = {
 
       return { note: SUGGESTED, proposed: suggestion('notes', title, page(owner, 'notes'), op) }
     }
+    // A personal tool can repeat the decision captured before model output.
+    // Only reuse a complete matching body. A different body is another note.
+    const body = data.body as string
+
+    if (from.sessionId && !from.approved && classifyCapture(body)?.area === 'notes') {
+      const duplicate = (await store.notes.list(owner)).find(
+        (row) =>
+          canonicalReviewText(row.preview.split('\n')[0] ?? '') === canonicalReviewText(body),
+      )
+
+      if (duplicate) {
+        const existing = await store.notes.read(owner, duplicate.id)
+        const content = existing.body.split('\n\n')[0] ?? ''
+
+        if (
+          canonicalReviewText(content) === canonicalReviewText(body) &&
+          existing.category === AUTO_TAG &&
+          existing.body.startsWith(content + '\n\n' + AUTO_TAG + ' · ')
+        )
+          return { existing: { area: 'notes', id: duplicate.id, open: page(owner, 'notes') } }
+      }
+    }
+
     const { rev, acted } = await saved(
       from,
       { kind: 'note', title, target: id },

@@ -3,6 +3,7 @@
 // folder, so the two copies are held equal by reason.test.ts. Only the code is ever stored.
 import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { classifyPreviewInterruption } from '@/lib/claude-code-preview/preview-transcript'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 
 export const REPLY_FAILURE_REASONS = [
   'tools',
@@ -67,6 +68,8 @@ export const isFailureReason = (value: unknown): value is FailureReason =>
  * interrupted-turn line) and the error's words, read by the rules above.
  */
 export function replyFailureReason(error: unknown): FailureReason {
+  // Apps already out know this reason, and it ends in the same advice: choose another model.
+  if (isChromeModelRefused(error)) return 'chat_model_incompatible'
   const shown = classifyPreviewInterruption(error, false)
   const words = [shown.message]
 

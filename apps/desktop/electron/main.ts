@@ -9,12 +9,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme, net, session } from 'electron
 import { publicScheme } from '../../backend/src/mexerica/app-link.ts'
 import { closeLocalEncoder } from '../../backend/src/mexerica/memory-hybrid/encoder.ts'
 
-import {
-  initMainAnalytics,
-  captureMain,
-  captureMainException,
-  shutdownMainAnalytics,
-} from './analytics'
+import { captureMain, captureMainException, noteUsageDay, shutdownMainAnalytics } from './analytics'
 import { apiUrl } from './api-endpoint'
 import * as asanaInstall from './asana-install'
 import { routeBackendSocketsThroughSystemProxy } from './backend-socket'
@@ -87,6 +82,7 @@ import {
   mobileSimulatorChannels,
   stopMobileSimulator,
 } from './main/mexerica/mobile-simulator/channels.ts'
+import { previewWatchChannels } from './main/mexerica/preview-watch/channels'
 import { resourceMonitorChannels } from './main/mexerica/resource-monitor/channels'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
@@ -210,13 +206,8 @@ function startDeferredStartup() {
   initLocalDiagnostics()
   // Warm the shell env cache so the first local exec skips the shell probe.
   void shown.then(() => resolveShellEnv()).catch(() => {})
-  void initMainAnalytics().catch(() => {})
-  captureMain('app_launched', {
-    version: app.getVersion(),
-    platform: process.platform,
-    arch: process.arch,
-    is_dev: isDev,
-  })
+  noteUsageDay()
+  app.on('browser-window-focus', () => noteUsageDay())
   startDevBackendHealthProbe()
   // The tunnel's first dial must already know the proxy.
   void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl())
@@ -268,7 +259,7 @@ teardownOnQuit(app, () => {
   stopLocalDiagnostics()
   disposeGlobalDictation()
   disposeShowOnScreen()
-  captureMain('app_quit')
+  captureMain('app_quit', { minutes: process.uptime() / 60 })
   closeLocalEncoder()
   githubInstall.cancelAllPending()
   gitlabInstall.cancelAllPending()
@@ -290,7 +281,7 @@ teardownOnQuit(app, () => {
   // Closes exec sessions and triggers deletion of any node-shell pods.
   podExec.closeAllPodExecSessions()
   stopUpdatePolling()
-  // Fire-and-forget flush; the single in-flight batch (flushAt: 1) drains before exit.
+  // Fire-and-forget: what is waiting goes in one request, or is dropped.
   void shutdownMainAnalytics()
 
   // Hold the exit briefly so in-flight node-shell pod deletions can land —
@@ -368,6 +359,7 @@ const channels = {
   ...mexericaChannels,
   ...mexericaAgentChannels,
   ...localDiagnosticsChannels,
+  ...previewWatchChannels,
   ...resourceMonitorChannels,
   ...localTerminalChannels,
   ...projectWorkspaceChannels,

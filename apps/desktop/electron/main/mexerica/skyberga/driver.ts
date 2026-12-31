@@ -7,6 +7,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
+import { tabOf } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import {
   createDriverWindowObserver,
@@ -25,6 +26,7 @@ import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
+  readsFields,
   prepareNativeExecution,
   spareExecutor,
   verifyNativeAction,
@@ -164,6 +166,7 @@ export function desktopDriver(
     return {
       child: job.child,
       eventTag: job.eventTag,
+      tab: tabOf(sample),
       async write() {
         result = await job.send()
 
@@ -235,6 +238,28 @@ export function desktopDriver(
   })
   const { browser, refresh: refreshBrowser } = isolated
 
+  const checkDraft = async (
+    target: SurfaceIdentity,
+    draft: DraftCheck,
+    keys: string | undefined,
+    signal: AbortSignal,
+  ) => {
+    const active = grant()
+
+    if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
+    const sample = await probe.read(signal)
+
+    if (!sample || !sameSurface(sample, target) || !current(active)) return false
+
+    return checkNativeDraft(
+      executorPath,
+      { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+      draft,
+      keys,
+      signal,
+    )
+  }
+
   return {
     surface,
     probe: probe.read,
@@ -243,27 +268,7 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written: fileMark(executorPath),
-    checkDraft: async (
-      target: SurfaceIdentity,
-      draft: DraftCheck,
-      keys: string | undefined,
-      signal: AbortSignal,
-    ) => {
-      const active = grant()
-
-      if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
-      const sample = await probe.read(signal)
-
-      if (!sample || !sameSurface(sample, target) || !current(active)) return false
-
-      return checkNativeDraft(
-        executorPath,
-        { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
-        draft,
-        keys,
-        signal,
-      )
-    },
+    reading: { checkDraft, readsBack: readsFields(executorPath) },
     snapshot,
     locate,
     metadata,

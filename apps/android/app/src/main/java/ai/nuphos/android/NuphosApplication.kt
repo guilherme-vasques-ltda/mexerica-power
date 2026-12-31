@@ -55,9 +55,11 @@ class NuphosApplication : Application() {
         sendUsageData = privacyPreferences.getBoolean("sendUsageData", true)
         botAvatarsEnabled = appearancePreferences.getBoolean("botAvatars", true)
         ai.nuphos.android.mexerica.clock.ClockPreference.install(this, appearancePreferences)
+        ai.nuphos.android.mexerica.codedetect.DetectCodePreference.install(appearancePreferences)
         ai.nuphos.android.model.Words.context = this
         ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         ai.nuphos.android.session.LaunchChats.cache(this).dropPartialWrites()
+        ai.nuphos.android.mexerica.keptchats.KeptChats.eraseWholeChats(this)
         getSharedPreferences("nuphos.backend", MODE_PRIVATE).getString("origin", null)?.let {
             runCatching { ai.nuphos.android.data.BackendOrigin.select(it) }
         }

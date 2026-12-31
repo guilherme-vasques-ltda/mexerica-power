@@ -281,7 +281,7 @@ export function createComposioActionRoutes(
     const result = diagnostic
       ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
       : boundedCatalogMailResult(done)
-    const warning = bot.claims ? await serviceWarning(result, bot.claims) : {}
+    const warning = bot.claims ? await serviceWarning(result, bot.claims, done.action.slug) : {}
 
     return c.json({
       connection: await named(bot, done.connection),

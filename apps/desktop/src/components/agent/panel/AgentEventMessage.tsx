@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { toAbsoluteAtlasUrl } from '../../../lib/webBaseUrl'
+import { useCodeFences } from '../../../mexerica/code-detect/preference'
 import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { ChatIcon } from '../../channels/channelParts'
@@ -48,6 +49,7 @@ export function AgentEventMessage({
 }) {
   const [open, setOpen] = useState(false)
   const contentId = useId()
+  const withCodeFences = useCodeFences()
   const fromThread = metadata.source === 'agent.thread'
   const { displayName } = metadata.sender
   const resourceProvider = (['github', 'linear', 'slack', 'discord'] as const).find(
@@ -269,7 +271,7 @@ export function AgentEventMessage({
             renderLink={renderLink}
             onLinkClick={onOpenNuphosLink}
           >
-            {text}
+            {withCodeFences(text)}
           </MessageResponse>
         </div>
       )}

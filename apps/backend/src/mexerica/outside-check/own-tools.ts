@@ -27,6 +27,7 @@ const checked =
 
     if (!Array.isArray(content) || (result as { isError?: unknown }).isError === true) return result
     if (!check.on()) return result
+    await check.noteAddresses(content, 'page')
     const known = ownSearchSignals(name, result).length > 0
 
     if (!(await check.suspicious(textsOf(content), known))) return result

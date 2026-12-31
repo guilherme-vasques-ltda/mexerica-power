@@ -79,6 +79,14 @@ const PAGES: Record<string, string> = {
     <label>Titular <input name="cpfTitular" maxlength="3"></label></form>
     <form action="/sent"><label>Quantidade <input name="q" placeholder="Quantos"></label><button>Comprar</button></form>
     <form action="/sent"><label>${'Texto longo '.repeat(40)}<input name="long"></label><button>Pagar agora</button></form>`,
+  '/by-hand': `<title>By hand</title><form action="/sent">
+    <input name="senha" placeholder="Digite"><input name="numero_cartao" placeholder="Numero">
+    <input name="v" placeholder="Validade (MM/AA)"><input name="cod_seguranca" placeholder="Tres digitos">
+    <label>Senha de acesso <input name="f1" value="saved-secret"></label>
+    <input name="cep" placeholder="Código postal"><input name="sku" placeholder="Código do produto">
+    <input name="cupom" placeholder="Cupom"><button>Continuar</button></form>
+    <form><p>Enviamos um código por SMS.</p><input name="c1" placeholder="Código" inputmode="numeric" maxlength="6"></form>
+    <form><p>Estoque</p><input name="c2" placeholder="Código " inputmode="numeric" maxlength="6"><label>Validade do lote <input name="v2"></label></form>`,
   '/cards':
     '<title>Cards</title><select name="card" aria-label="Saved"><option>Visa saved-secret</option></select>',
   '/turns': `<title>Turns</title><p id="paid"></p><p>Total R$ 100,00</p><div style="position:relative;width:200px;height:40px">
@@ -1344,6 +1352,34 @@ function registerChromeTests(restartOnly: boolean) {
     }, 20_000)
   }
 
+  test('a late or unknown cancel keeps the tab of a conversation at work', async () => {
+    await setAccess(true)
+    await fresh()
+    const finished = `port.postMessage({type:'cancel-call',callId:'finished'})`
+
+    await inExtension(`
+      return new Promise(resolve => {
+        port.onMessage.addListener(m => {if (m.type === 'call-result' && m.callId === 'finished') resolve()});
+        port.postMessage({type:'execute-call',call:{callId:'finished',sessionId:'fixture',
+          agentName:'Bot',op:'devtools',params:{tabId:${back}}}});
+      });`)
+    expect(await attachedTabs()).toContain(back)
+    // Its cancel arrives after its answer.
+    await inExtension(finished)
+    await Bun.sleep(300)
+    expect(await attachedTabs()).toContain(back)
+
+    const running = batch([
+      ['Slow', {}],
+      [null, { kind: 'wait', ms: 1500 }],
+      ['Save', {}],
+    ])
+
+    await underway()
+    await inExtension(`port.postMessage({type:'cancel-call',callId:'never-received'})`)
+    expect(await running).toMatchObject({ status: 'done' })
+  }, 20_000)
+
   test('stopping a running batch keeps a shared debugger for the other conversation', async () => {
     await setAccess(true)
     const shared = await inExtension<number>(
@@ -1587,10 +1623,52 @@ function registerChromeTests(restartOnly: boolean) {
       expect(JSON.stringify(result)).not.toContain('saved-secret')
     }
     await visit('/shown')
-    const typed = await act('Digite', { kind: 'type', text: 'x' })
+    const typed = await act('[SENSITIVE FIELD] Digite', { kind: 'type', text: 'x' })
+
+    expect(typed).toMatchObject({ code: 'sensitive_field' })
+    expect(JSON.stringify(typed)).not.toContain('saved-secret')
+  }, 30_000)
+
+  test('passwords, cards and codes in Portuguese are left to the person, and common fields are not', async () => {
+    await visit('/by-hand')
+    const names = (await look(back)).elements.map(({ text }) => text)
+
+    expect(names).toEqual([
+      '[SENSITIVE FIELD] Digite',
+      '[SENSITIVE FIELD] Numero',
+      '[SENSITIVE FIELD] Validade (MM/AA)',
+      '[SENSITIVE FIELD] Tres digitos',
+      'Senha de acesso',
+      'Código postal',
+      'Código do produto',
+      'Cupom',
+      'Continuar',
+      '[SENSITIVE FIELD] Código',
+      'Código',
+      'Validade do lote',
+    ])
+    await inExtension('asked.length = 0; answer = false')
+    for (const name of names.filter((text) => text.startsWith('[SENSITIVE'))) {
+      expect(await act(name, { kind: 'fill', text: '1' })).toMatchObject({
+        code: 'sensitive_field',
+      })
+    }
+    expect(await inExtension<number>('return asked.length')).toBe(0)
+    for (const name of ['Código postal', 'Código do produto', 'Cupom', 'Validade do lote']) {
+      expect(changesOf(await act(name, { kind: 'fill', text: '12' }))).toEqual({ field: '12' })
+    }
+    expect(await inExtension<number>('return asked.length')).toBe(0)
+    expect(await act('Senha de acesso', { kind: 'fill', text: '1' })).toMatchObject({
+      code: 'declined',
+    })
+    await inExtension('answer = true')
+    const typed = await act('Senha de acesso', { kind: 'type', text: '1' })
 
     expect(typed.ok).toBe(true)
     expect(JSON.stringify(typed)).not.toContain('saved-secret')
+    await inExtension('answer = false')
+    expect(await act('Continuar')).toMatchObject({ code: 'sensitive_field' })
+    await inExtension('answer = true')
   }, 30_000)
 
   test('a login without a form also waits for the person', async () => {
@@ -1877,12 +1955,26 @@ function registerChromeTests(restartOnly: boolean) {
   })
 
   function registerRestartCases() {
-    for (const finish of ['stop-session', 'stop-all', 'revoke', 'switch', 'close-panel'] as const) {
+    const ends = [
+      'stop-session',
+      'stop-all',
+      'revoke',
+      'switch',
+      'close-panel',
+      'cancel-call',
+    ] as const
+
+    for (const finish of ends) {
       test(`${finish} after a worker restart releases only the intended debugger sessions`, async () => {
         const borrowedUrl = `${server.url}?borrowed=${finish}`
         const [borrowed, other] = await inExtension<[number, number]>(`
         await chrome.storage.local.set({'mexerica.settings':{browserAccess:true,language:'en'}});
-        const tab = async url => (await chrome.tabs.create({url, active:false})).id;
+        const tab = async url => {
+          const {id} = await chrome.tabs.create({url, active:false});
+          // A tab still loading has no address yet, and a call for it is refused.
+          while ((await chrome.tabs.get(id)).status !== 'complete') await new Promise(r => setTimeout(r, 20));
+          return id;
+        };
         return [await tab(${JSON.stringify(borrowedUrl)}), await tab(${JSON.stringify(`${server.url}?other=${finish}`)})];`)
         const extension = await inExtension<string>('return chrome.runtime.id')
         const targets = async () =>
@@ -1952,6 +2044,11 @@ function registerChromeTests(restartOnly: boolean) {
             )
           } else if (finish === 'close-panel') {
             await inExtension('cleanupPanel.disconnect()')
+          } else if (finish === 'cancel-call') {
+            // Stop on the Desktop only names the call, which the new worker never received.
+            await inExtension(
+              "cleanupPanel.postMessage({type:'cancel-call',callId:'from-before-the-restart'})",
+            )
           } else {
             await inExtension(`cleanupPanel.postMessage({type:${JSON.stringify(finish)}})`)
           }

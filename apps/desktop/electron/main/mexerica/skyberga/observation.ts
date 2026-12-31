@@ -5,6 +5,7 @@ import type {
   ApprovalChallenge,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { TabWatch } from './step-tab.ts'
 
 /** The control a step found on the screen. */
 export type Observation = {
@@ -18,8 +19,13 @@ export type Observation = {
   redactedSummary?: string
   /** What the whole window showed in the reading this control came from. */
   place?: () => string
-  /** Whether the window kept its title since that reading. Asked right before the write. */
-  still?: () => boolean
+  /** The helper's numbers for the tab in front during that reading. Never sent. */
+  tab?: () => string | undefined
+  /**
+   * Whether the window kept its title since that reading, and `moved` saw no other tab in this
+   * look. Asked right before the write.
+   */
+  still?: (signal: AbortSignal, moved?: TabWatch['moved']) => boolean | Promise<boolean>
   lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =

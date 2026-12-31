@@ -99,6 +99,10 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
       return new Response(PAGES[pathname], { headers: { 'content-type': 'text/html' } })
     }
     if (pathname === '/teams') return json({ teams: [{ id: 't1', name: 'Team' }] })
+    if (pathname.endsWith('/agent-runtimes')) return json({ runtimes: [] })
+    if (pathname === '/agent/conversations/s') {
+      return json({ runtimeId: 'r', agentRuntime: 'claude-code', messages: [] })
+    }
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) {
       const stream = new ReadableStream<string>({
@@ -252,7 +256,7 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
 
   const mentionKey = 'mexerica.xMentionPending'
   const saveMention = (id: string) =>
-    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', payload: {
+    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', account: '${server.url.origin} u1', payload: {
       replyText: '${id}', ask: 'ask-${id}', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: 1,
     } }] })`)
   const mentions = () =>
@@ -313,5 +317,27 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     await Bun.sleep(500)
     expect(chats).toHaveLength(1)
     expect(await mentions()).toEqual(['m2'])
+  }, 20_000)
+
+  /** Whether the extension still has its debugger on the tab. */
+  const debugging = () =>
+    inExtension<boolean>(`
+      return (await chrome.debugger.sendCommand({ tabId: ${panelTab} }, 'Runtime.evaluate', { expression: '1' })
+        .catch(() => null)) !== null;`)
+  const letsGo = async () => {
+    const until = Date.now() + 3000
+
+    while ((await debugging()) && Date.now() < until) await Bun.sleep(20)
+
+    return !(await debugging())
+  }
+
+  test('Stop on the Desktop lets go of the tab after the background restarts', async () => {
+    expect(await call('devtools')).toMatchObject({ ok: true })
+    expect(await debugging()).toBe(true)
+    await restartBackground()
+    // All the server sends is the call it cuts, which the new background never received.
+    events!.enqueue(`data: ${JSON.stringify({ type: 'cancel', callId: crypto.randomUUID() })}\n\n`)
+    expect(await letsGo()).toBe(true)
   }, 20_000)
 })

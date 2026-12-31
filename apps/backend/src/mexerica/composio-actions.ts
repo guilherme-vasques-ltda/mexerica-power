@@ -30,6 +30,7 @@ import {
 import { leavingAmong, listedTeamConnections } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
+import { assertDestinations } from './destinations/guard'
 import { composioThreadReader } from './gmail-reply-source'
 
 import type { ActionLog } from './composio-action-log'
@@ -272,6 +273,8 @@ export function createCatalogActions(
   ) {
     await rateLimit(bot)
     const connection = await reachable(bot, args.connection)
+
+    if (bot.claims) await assertDestinations(bot.claims, args.action, args.arguments)
 
     return await runAuthorizedCatalogAction({ request, store, now, bot, args, connection }).catch(
       (error: unknown) => {

@@ -19,7 +19,15 @@ type Request = {
   windowId: number
   mode: SessionMode
   action:
-    'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
+    | 'click'
+    | 'type_text'
+    | 'scroll'
+    | 'paste'
+    | 'keys'
+    | 'live_keys'
+    | 'window_scroll'
+    | 'menu'
+    | 'name_text'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
@@ -90,6 +98,9 @@ function takeExecutor(executable: string) {
 
   return job
 }
+
+/** The X11 helper has no way to read a field back: it takes no `--check-draft`. */
+export const readsFields = (executable: string) => !executable.endsWith('.py')
 
 export async function checkNativeDraft(
   executable: string,

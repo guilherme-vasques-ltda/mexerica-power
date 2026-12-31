@@ -218,6 +218,11 @@ tools, cancellation and resumption with local providers. Repeat the installation
 upgrade checks on each native operating system, including an active session and a path
 with spaces and accented characters. Keep system protections enabled.
 
+The local OpenAI Responses fixture delays a background summary, edits the transcript
+at the engine boundary, and returns a temporary service failure. It checks that
+resuming uses the same conversation and the corrected instructions, with the previous
+tool result intact and a repeated call ID blocked.
+
 ## Windows installer checks
 
 Use a fresh build directory per version to avoid replacing read-only cache files.

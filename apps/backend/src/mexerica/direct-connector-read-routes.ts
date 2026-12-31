@@ -267,6 +267,6 @@ export function registerDirectConnectorReadRoutes(
         ),
     )
 
-    return c.json({ ok: true, data, ...(await serviceWarning(data, claims)) })
+    return c.json({ ok: true, data, ...(await serviceWarning(data, claims, input.provider)) })
   })
 }

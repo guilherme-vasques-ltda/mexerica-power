@@ -39,6 +39,8 @@ import {
   choosesModel,
   needsModelChoice,
   NO_MODEL_CHOSEN,
+  shareModelList,
+  withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
@@ -144,18 +146,21 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: (_, __, env, session, servers) => ({
-      OPENCODE_DISABLE_AUTOUPDATE: '1',
-      // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
-      ...openCodeSessionPolicy(
-        openCodeSessionConfig(
-          { ...env, ...openCodePermissions(env) },
-          session?.NUPHOS_HIDDEN_SKILLS,
+    home: (runtimeHome, sessionHome, env, session, servers) => {
+      if (sessionHome) shareModelList(runtimeHome, sessionHome)
+      return {
+        OPENCODE_DISABLE_AUTOUPDATE: '1',
+        // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
+        ...openCodeSessionPolicy(
+          openCodeSessionConfig(
+            { ...env, ...openCodePermissions(env) },
+            session?.NUPHOS_HIDDEN_SKILLS,
+          ),
+          env,
+          servers,
         ),
-        env,
-        servers,
-      ),
-    }),
+      }
+    },
     // OpenCode reads hidden skills and MCP permissions only at startup.
     boundTo: (session, servers) => JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
@@ -812,6 +817,11 @@ export function runShim({
         },
       }
     }
+    if (kind === 'config_option_update' && awaitingModel.has(sessionId))
+      message = {
+        ...message,
+        params: { ...message.params, update: withoutModel(message.params.update) },
+      }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
       if (Number.isFinite(used) && used >= 0) {
@@ -1195,7 +1205,11 @@ export function runShim({
       return {
         ...reply,
         result:
-          provider === 'pi' ? piReportedConfiguration(result, piConfirmed.get(sessionId)) : result,
+          provider === 'pi'
+            ? piReportedConfiguration(result, piConfirmed.get(sessionId))
+            : context && awaitingModel.has(sessionId)
+              ? withoutModel(result)
+              : result,
       }
     })
     send({ ...message, params })
@@ -1321,6 +1335,11 @@ export function runShim({
         })
       }
     }
+    if (message.method === 'session/set_config_option' && awaitingModel.has(sessionId))
+      transforms.set(message.id, async (reply) => ({
+        ...reply,
+        ...(reply.result ? { result: withoutModel(reply.result) } : {}),
+      }))
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({
