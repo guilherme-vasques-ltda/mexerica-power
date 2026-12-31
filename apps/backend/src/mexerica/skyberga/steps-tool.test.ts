@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, test } from 'bun:test'
+import { stepsToolDefinition } from './steps-tool'
 import { skybergaModules } from './wiring'
 
 const owner = { userId: 'owner', deviceId: 'computer', conversationId: 'chat' }
@@ -250,6 +251,13 @@ test('steps lost on the way are never started a second time', async () => {
 
   expect(JSON.stringify(reply.content)).toContain('may have run')
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+})
+
+test('the Agent is told to send a page form in one call, and never to type it twice', () => {
+  const { description } = stepsToolDefinition
+
+  expect(description).toContain('Type the fields of a page form and click its button in one call')
+  expect(description).toContain('do not type them again')
 })
 
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {
