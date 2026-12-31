@@ -63,7 +63,7 @@ As referências têm data de pesquisa. Revise a vigência por competência e mar
 
 ## Gravatanga
 
-Agente de LinkedIn, sempre no catálogo e sem conexão obrigatória. O Otto é um conector próprio, não um serviço de Mexerica Plugins, por isso não entra em `requirements`. Usa as quatro skills de `comum-redes/` (`marca`, `ideia`, `conferir`, `aprender`). A leitura da ficha da marca pelo `id` precisa de um servidor atualizado. O limite de 3.000 caracteres nas instruções tem data: revise a data junto com o número. A rotina de sexta chega desligada e só pergunta.
+Agente de LinkedIn, sempre no catálogo e sem conexão obrigatória. O Otto é um conector próprio, não um serviço de Mexerica Plugins, por isso não entra em `requirements`. Usa as quatro skills de `comum-redes/` (`marca`, `ideia`, `conferir`, `aprender`). A leitura da ficha da marca pelo `id` precisa de um servidor atualizado. O limite de 3.000 caracteres nas instruções tem data: revise a data junto com o número. O tamanho é contado pela ferramenta `contar_post` do servidor (`bot-packages/contar-post.ts`), que só os pacotes de redes recebem: alguns motores não dão terminal ao Agente. No LinkedIn ela conta unidades UTF-16, porque a ajuda deles não diz como conta. A rotina de sexta chega desligada e só pergunta.
 
 ## Xuxu
 

@@ -14,7 +14,7 @@ import { taskEditedAlone } from '../act-alone/task-edit'
 import { hiddenAreasOf } from '../area-preferences/store'
 import { INBOX, operation as taskOperation } from '../personal-tasks/model'
 
-import { areaOn, ownerOf, ownerTurn } from './gate'
+import { areaOn, areaTurn, ownerOf } from './gate'
 import { NOTES_RUN } from './run-notes'
 import { PEOPLE_RUN } from './run-people'
 import { listTasks } from './run-task-list'
@@ -119,7 +119,7 @@ export async function personalAreasToolModule(
   ctx: PreviewToolContext,
   deps: Deps = {},
 ): Promise<PreviewToolModule> {
-  const { turn = ownerTurn, area = areaOn, services: open = services, autosave = autosaveOn } = deps
+  const { turn = areaTurn, area = areaOn, services: open = services, autosave = autosaveOn } = deps
   const { alone = { asks: asksFirst, actor: actorOf, may: mayActAlone }, hidden = hiddenAreasOf } =
     deps
   // A preference changes the tool list once for this owner. The turn still gates each call.
