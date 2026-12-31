@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Voci</string>
-    <string name="mexerica_vault_entries_new">Nuova voce</string>
-    <string name="mexerica_vault_entries_search">Cerca per titolo</string>
-    <string name="mexerica_vault_entries_all_types">Tutti i tipi</string>
-    <string name="mexerica_vault_entries_empty">Nessuna voce ancora.</string>
     <string name="mexerica_vault_entries_no_match">Niente corrisponde.</string>
     <string name="mexerica_vault_entries_clear">Cancella filtri</string>
     <string name="mexerica_vault_entries_unavailable">Non disponibile su questo dispositivo</string>
