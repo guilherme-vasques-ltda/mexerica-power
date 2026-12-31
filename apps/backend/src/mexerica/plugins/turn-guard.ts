@@ -11,6 +11,7 @@ import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-
 import { toolError } from '@/lib/mcp/protocol'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
 import { screenAfterRead } from '@/mexerica/skyberga/session-permission'
 import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
@@ -225,8 +226,10 @@ export function mexericaToolCall(
 
 type PermissionInput = Parameters<typeof handleOpenAbPermissionRequest>[0]
 type PermissionDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
-const bridgeDeps: PermissionDeps = {
+export const bridgeDeps: PermissionDeps = {
   getSessionBypass,
+  answerWebCall,
+  keepPagesAnswer,
   refuseExecution,
   renameAsks,
   registerWait: registerPreviewWait,
