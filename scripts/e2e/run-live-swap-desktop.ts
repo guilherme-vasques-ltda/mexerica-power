@@ -1,7 +1,8 @@
 // The released Desktop, unmodified, while the server is swapped behind the local proxy (MEP-2656).
 // E2E_OLD_DESKTOP points to the executable of an extracted official Linux AppImage.
 import { randomUUID } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { chromium } from 'playwright-core'
@@ -28,27 +29,44 @@ let failed = false
 try {
   const stack = await startStack({ redis: true, proxy: true })
   const [port] = await freePorts(1)
-  const profile = join(artifacts, 'desktop-profile')
+  const profile = mkdtempSync(join(tmpdir(), 'mexerica-smoke-'))
   const bundle = join(artifacts, 'empty-local-bundle')
 
-  mkdirSync(profile, { recursive: true })
+  // The app's own smoke mode, on a throwaway profile: without it the installed app takes no debugger.
+  for (const dir of ['home', 'app-data/Mexerica', 'session-data'])
+    mkdirSync(join(profile, dir), { recursive: true, mode: 0o700 })
   mkdirSync(bundle, { recursive: true })
   spawn(
     'released-desktop',
-    [binary, '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`],
+    [
+      binary,
+      '--no-sandbox',
+      '--remote-debugging-address=127.0.0.1',
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${join(profile, 'app-data/Mexerica')}`,
+    ],
     {
       env: {
+        NUPHOS_E2E: '1',
+        MEXERICA_SMOKE_HOME: profile,
         NUPHOS_API_URL: stack.apiUrl,
         NUPHOS_CLI_CONFIG: join(profile, 'cli.yaml'),
         NUPHOS_LOCAL_RUNTIME_DIR: bundle,
-        XDG_CONFIG_HOME: profile,
       },
     },
   )
   const cdp = `http://127.0.0.1:${port}`
 
   await until('the app', async () => (await fetch(`${cdp}/json/version`)).ok, 90_000)
-  const page = (await chromium.connectOverCDP(cdp)).contexts()[0]!.pages()[0]!
+  const browser = await chromium.connectOverCDP(cdp)
+  const window = () =>
+    browser
+      .contexts()
+      .flatMap((context) => context.pages())
+      .find((candidate) => candidate.url().startsWith('app://./index.html'))
+
+  await until('the app window', async () => window(), 60_000)
+  const page = window()!
   const shot = (name: string) => page.screenshot({ path: join(artifacts, `${name}.png`) })
 
   try {
