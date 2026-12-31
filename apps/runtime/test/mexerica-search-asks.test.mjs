@@ -103,7 +103,9 @@ test('the hook lets the call run, or stops it, as the server says', async (t) =>
     OPENAB_CREDENTIALS_DIR: credentials,
   }
 
-  assert.deepEqual(await hook(t, env), {})
+  // Hermes knows no such names, and would use a free service.
+  const unknown = { BRAVE_API_KEY: 'key', PERPLEXITY_API_URL: 'x' }
+  assert.deepEqual(await hook(t, { ...env, ...unknown }), {})
   assert.deepEqual(await hook(t, { ...env, EXA_API_KEY: 'key', TAVILY_API_KEY: ' ' }), {})
   const several = { BRAVE_SEARCH_API_KEY: 'key', FIRECRAWL_API_URL: 'x', SEARXNG_URL: 'x' }
   assert.deepEqual(await hook(t, { ...env, ...several }), {})

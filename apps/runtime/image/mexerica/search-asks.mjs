@@ -116,13 +116,13 @@ const UNCHECKED = 'Mexerica could not check whether this may run, so it did not.
 
 /** Any of these gives Hermes a search service the person chose; with none, it uses free ones. */
 const OWN_SEARCH =
-  /^(?:(BRAVE|EXA|FIRECRAWL|KEENABLE|PARALLEL|PERPLEXITY|TAVILY)(?:_SEARCH)?_API_(?:KEY|URL)|(SEARXNG)_URL)$/u
+  /^(?:(BRAVE)_SEARCH_API_KEY|(EXA|FIRECRAWL|KEENABLE|PARALLEL|PERPLEXITY|TAVILY)_API_KEY|(FIRECRAWL)_API_URL|(SEARXNG)_URL)$/u
 
 /** Their names, for the server, which knows what each one does with a search. */
 function searchServices(env) {
   const own = Object.keys(env).flatMap((name) => {
-    const [, service, server] = (env[name]?.trim() && OWN_SEARCH.exec(name)) || []
-    return service || server ? [(service ?? server).toLowerCase()] : []
+    const service = env[name]?.trim() && OWN_SEARCH.exec(name)?.slice(1).find(Boolean)
+    return service ? [service.toLowerCase()] : []
   })
   return own.length ? [...new Set(own)].sort().join(',') : 'free'
 }
