@@ -137,6 +137,7 @@ export async function ownConversation(userId: string, sessionId: string, teamId?
   if (
     !conversation ||
     isHiddenSession(sessionId) ||
+    conversation.external ||
     conversation.userId !== userId ||
     !conversation.teamId ||
     (teamId && conversation.teamId !== teamId) ||
