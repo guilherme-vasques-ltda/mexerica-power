@@ -67,6 +67,9 @@ export const returns = (direct: LiveDirectStep | null) =>
 
 export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
 
+/** Anything but typing may bring up another window of the same app, or change what this one shows. */
+export const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
+
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** It goes out to whatever is open. */
