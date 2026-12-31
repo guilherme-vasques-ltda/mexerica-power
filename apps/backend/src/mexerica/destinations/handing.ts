@@ -5,14 +5,14 @@ import { walk } from './addresses'
 const READS = /^(?:get|list|search|find|fetch|read|query|lookup|check|validate|delete|remove)$/u
 const listed = (text: string) => new Set(text.split(' '))
 const SENDS = listed(
-  'event permission permissions member members attendee attendees guest guests draft message email mail filter rule collaborator collaborators access envelope meeting',
+  'acl acls event permission permissions member members attendee attendees guest guests draft message email mail filter rule collaborator collaborators access envelope meeting',
 )
 /** Verbs that hand something over, wherever they are in the name. */
 const HANDS = listed(
   'send sends share shares sharing invite invites forward forwards forwarding reply compose pay transfer post grant',
 )
 const SHARES = listed(
-  'share shares sharing permission permissions member members access grant collaborator collaborators user',
+  'acl acls share shares sharing permission permissions member members access grant collaborator collaborators user',
 )
 /** Money that leaves whoever calls. */
 const PAYS = listed(
@@ -74,30 +74,40 @@ const GIVES = listed(
 const DELEGATES = /^delegat(?:e|es|ion|ions)$/u
 const FILES = listed('file files folder folders doc docs document documents sheet sheets')
 const WORK = /^(?:tasks?|jobs?|work|issues?|agents?)$/u
+const MAILBOX = /^(?:mailbox|mailboxes|inbox)$/u
 
 function accessOf(parts: string[], args: unknown): Access | undefined {
   const some = (names: RegExp) => parts.some((word) => names.test(word))
 
-  if (!some(WORK) && !some(/^events?$/u)) {
+  if (!some(/^events?$/u)) {
     const gives = any(parts, GIVES)
-    const shares = some(/^shar(?:e|es|ing)$/u)
+    const opens =
+      gives ||
+      some(/^(?:shar(?:e|es|ing)|members?|collaborators?)$/u) ||
+      (parts.includes('add') && parts.includes('user'))
 
-    if (some(/calendars?$/u) && (gives || shares)) return 'calendar'
-    if (some(/^(?:mailbox|mailboxes|inbox)$/u) && (gives || shares)) return 'mailbox'
+    // `insert_acl_rule` says which calendar only in its fields.
+    if ((some(/calendars?$/u) && opens) || (gives && hasField(args, /^calendar/u)))
+      return 'calendar'
+    if (some(MAILBOX) && (opens || some(/^invites?$/u))) return 'mailbox'
     // `email` may only be how a file is shared; `mail`, `gmail` and `outlook` name the account.
     const mail =
       some(/^(?:gmail|outlook|mail)$/u) ||
       (some(/^emails?$/u) && !any(parts, FILES) && !some(/drive$/u))
 
-    if (some(DELEGATES) || (gives && mail)) return 'mailbox'
+    // `delegate_task` hands over work, not an account.
+    if (!some(WORK) && (some(DELEGATES) || (gives && mail))) return 'mailbox'
   }
-  let owner = parts.includes('ownership')
+  let owner =
+    parts.includes('ownership') ||
+    // `set_file_owner`, not the owner of a deal or a ticket.
+    (some(/^owners?$/u) && (parts.includes('transfer') || any(parts, FILES) || some(/drive$/u)))
 
   if (any(parts, SHARES) || some(/^(?:invite|add)$/u))
     walk(args, (text, key) => {
       owner ||=
         /role|permission|access|level/iu.test(key) &&
-        /^(?:co-?)?(?:owner|organizer)$/iu.test(text.trim())
+        /(?:^|[/.:])(?:co-?)?(?:owner|organizer)$/iu.test(text.trim())
     })
 
   return owner ? 'owner' : undefined
