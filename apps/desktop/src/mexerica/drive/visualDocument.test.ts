@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { changeBlock, insertBlock, readDocument, writeDocument } from './visualDocument.ts'
+import {
+  checkItem,
+  itemValue,
+  parseItem,
+  pasteItems,
+  removeItem,
+  splitItem,
+  toggleTask,
+  withValue,
+  writeItem,
+  writeList,
+} from './visualListSource.ts'
+import {
+  addColumn,
+  escapeCell,
+  fillCells,
+  parseTable,
+  removeColumn,
+  setCell,
+  spreadsheetCells,
+  unescapeCell,
+  writeTable,
+} from './visualTableSource.ts'
+
+import type { Item } from './visualListSource.ts'
+import type { Table } from './visualTableSource.ts'
+
+const items = (text: string) => {
+  const block = readDocument(text).blocks[0]
+
+  assert.equal(block?.kind, 'list', text)
+
+  return (block as { items: Item[] }).items
+}
+const table = (text: string) => {
+  const found = parseTable(text)
+
+  assert.ok(found, text)
+
+  return found as Table
+}
+
+test('list items read and write back exactly', () => {
+  for (const source of [
+    '- a',
+    '*   two spaces',
+    '- [ ] task',
+    '- [X] done',
+    '1) [x] one\n2) two',
+    '- parent\n  - child\n\t- tab child',
+    '- first\n  continued\nlazy',
+    '- a\r\n  b\r\n- c',
+    '-',
+    '- [ ]',
+    '9. ',
+  ])
+    assert.equal(writeList(items(source)), source, JSON.stringify(source))
+  assert.equal(itemValue(items('- first\n   continued')[0] as Item), 'first\ncontinued')
+})
+
+test('Enter keeps the kind and indentation, and numbers go on', () => {
+  const [task] = items('  - [x] done')
+
+  assert.equal(writeList(splitItem([task as Item], 0, 4, '\n').items), '  - [x] done\n  - [ ] ')
+  const numbered = splitItem(items('9. nine'), 0, 4, '\n').items
+
+  assert.equal(writeList(numbered), '9. nine\n10. ')
+  // At the end of a parent, its nested items stay under it.
+  assert.equal(
+    writeList(splitItem(items('- a\n  - child\n- b'), 0, 1, '\n').items),
+    '- a\n  - child\n- \n- b',
+  )
+  assert.equal(writeList(splitItem(items('- onetwo'), 0, 3, '\n').items), '- one\n- two')
+})
+
+test('editing, checking and removing touch only one item', () => {
+  const list = items('* [ ] a\n*   b   \n* c')
+  const [a, b, c] = list as [Item, Item, Item]
+
+  assert.equal(writeItem(checkItem(a, true)), '* [x] a')
+  assert.equal(writeItem(toggleTask(a)), '* a')
+  assert.equal(writeItem(toggleTask(b)), '*   [ ] b   ')
+  assert.equal(writeList([a, b, withValue(c, 'new', '\n')]), '* [ ] a\n*   b   \n* new')
+  assert.equal(writeList(removeItem(list, 0)), '*   b   \n* c')
+  assert.equal(writeItem(withValue(parseItem({ before: '', text: '-' }) as Item, 'x', '\n')), '- x')
+})
+
+test('several pasted lines become items', () => {
+  const list = items('1. one\n2. ')
+  const pasted = pasteItems(list, 1, [0, 0], 'alpha\r\n\n   beta\ngamma\n', '\n')
+
+  assert.equal(writeList(pasted?.items ?? []), '1. one\n2. alpha\n   3. beta\n4. gamma')
+  const marked = pasteItems(items('- '), 0, [0, 0], '- [x] done\n- [ ] open', '\n')
+
+  assert.equal(writeList(marked?.items ?? []), '- [x] done\n- [ ] open')
+  const middle = pasteItems(items('- ab'), 0, [1, 1], 'x\ny', '\n')
+
+  assert.equal(writeList(middle?.items ?? []), '- ax\n- yb')
+  assert.equal(pasteItems(items('- a'), 0, [1, 1], 'plain words', '\n'), null)
+  const appended = pasteItems(items('- a'), 0, [1, 1], ' more\n- b', '\n')
+
+  assert.equal(writeList(appended?.items ?? []), '- a more\n- b')
+  const below = pasteItems(items('- a'), 0, [1, 1], '\n- b', '\n')
+
+  assert.equal(writeList(below?.items ?? []), '- a\n- b')
+  assert.equal(writeList(pasteItems(items('- a'), 0, [1, 1], 'b\n', '\n')?.items ?? []), '- ab')
+})
+
+test('a list that cannot be a field is left alone', () => {
+  assert.equal(readDocument('- - -').blocks[0]?.kind, 'other')
+  assert.equal(readDocument('    - code').blocks[0]?.kind, 'other')
+  assert.equal(readDocument('- a\n\n    - deeper').blocks[1]?.kind, 'list')
+})
+
+test('pipes are escaped in cells and shown unescaped', () => {
+  for (const value of ['a|b', '`x | y`', 'back\\slash', 'two\\\\|pipe', '|'])
+    assert.equal(unescapeCell(escapeCell(value)), value, value)
+  assert.equal(escapeCell('a|b'), 'a\\|b')
+  assert.equal(escapeCell('one\ntwo'), 'one two')
+  const found = table('| a | `x \\| y` |\n|:--|--:|\n| 1 \\| 2 | c |')
+
+  assert.deepEqual(found.header.cells, ['a', '`x | y`'])
+  assert.deepEqual(found.rows[0]?.cells, ['1 | 2', 'c'])
+})
+
+test('untouched rows and the divider keep their source', () => {
+  const source = '|a  |b|\r\n|:-:|--:|\r\n|1|  2  |\r\n| 3 | 4 |'
+  const found = table(source)
+
+  assert.equal(writeTable(found), source)
+  assert.equal(
+    writeTable(setCell(found, 1, 0, 'x')),
+    '|a  |b|\r\n|:-:|--:|\r\n|1|  2  |\r\n| x | 4 |',
+  )
+  assert.equal(
+    writeTable(addColumn(found, 1)),
+    '| a |  | b |\r\n| :-: | --- | --: |\r\n| 1 |  | 2 |\r\n| 3 |  | 4 |',
+  )
+  assert.equal(writeTable(removeColumn(found, 0)).split('\r\n')[1], '| --: |')
+})
+
+test('a table without outer pipes stays a table when a cell is emptied', () => {
+  const found = table('a | b\n--|--\n1 | 2')
+  const written = writeTable(setCell(found, 0, 0, ''))
+
+  assert.deepEqual(table(written).rows[0]?.cells, ['', '2'])
+  assert.deepEqual(table(writeTable(setCell(found, 0, 0, '- x'))).rows[0]?.cells, ['- x', '2'])
+})
+
+test('a table that would lose or guess something is not offered as cells', () => {
+  for (const source of [
+    '| a | b |\n| - |\n| 1 | 2 |',
+    '| a |\n| - |\n| 1 | 2 |',
+    '| a | b |\n| - | - |\n# heading | x',
+    '| a | b |\n| - | - |\nplain text',
+    '    | a |\n    | - |',
+  ])
+    assert.equal(parseTable(source), null, source)
+  assert.deepEqual(table('| a | b |\n| - | - |\n| 1 |').rows[0]?.cells, ['1'])
+})
+
+test('spreadsheet cells fill the table and grow it', () => {
+  assert.deepEqual(spreadsheetCells('a\tb\r\n"two\nlines"\t"q""q"\n'), [
+    ['a', 'b'],
+    ['two lines', 'q"q'],
+  ])
+  assert.deepEqual(spreadsheetCells('"open\tx\t'), [['"open', 'x', '']])
+  const found = fillCells(
+    table('|a|\n|-|'),
+    0,
+    0,
+    [
+      ['1', '2'],
+      ['3|', '4'],
+    ],
+    '\n',
+  )
+
+  assert.equal(writeTable(found), '| a |  |\n| - | --- |\n| 1 | 2 |\n| 3\\| | 4 |')
+})
+
+test('new blocks are separated by a blank line', () => {
+  const add = (source: string, after: number | null, kind = 'bullets' as const) =>
+    insertBlock(readDocument(source), kind, after).document.source
+
+  assert.equal(add('', null), '- ')
+  assert.equal(add('a\n', null), 'a\n\n- \n')
+  assert.equal(add('# t\ntext\n', 0), '# t\ntext\n\n- \n')
+  assert.equal(add('a\n\n\nb', 0), 'a\n\n- \n\n\nb')
+  assert.equal(add('- x\n```\ny\n```', 0), '- x\n\n- \n\n```\ny\n```')
+  // A code block that was never closed would swallow what comes after it.
+  assert.equal(add('a\n\n```\nopen', null), 'a\n\n- \n\n```\nopen')
+  const text = insertBlock(readDocument('a'), 'text', null)
+
+  assert.equal(text.document.source, 'a')
+  assert.equal(changeBlock(text.document, text.id, { text: 'b' }).source, 'a\n\nb')
+})
+
+test('an emptied block leaves the wider separator', () => {
+  const read = readDocument('a\n\nb\nc\n- x\n\nz')
+  const list = read.blocks.find((block) => block.kind === 'list')
+
+  assert.equal(changeBlock(read, read.blocks[0]!.id, { text: '' }).source, '\n\nb\nc\n- x\n\nz')
+  assert.equal(changeBlock(read, list!.id, { items: [] }).source, 'a\n\nb\nc\n\nz')
+})
+
+// The same seeded generator on every run.
+function random(seed: number) {
+  return (limit: number) => {
+    seed = (seed * 48271) % 2147483647
+
+    return seed % limit
+  }
+}
+
+const PARTS = [
+  'a',
+  'word ',
+  ' ',
+  '\t',
+  '\n',
+  '\n\n',
+  '\r\n',
+  '- ',
+  '- [ ] ',
+  '1. ',
+  '  ',
+  '|',
+  '| a | b |\n|---|---|\n',
+  '---',
+  '```',
+  '~~~',
+  '# ',
+  '> ',
+  '\\',
+  '`',
+  'é',
+  '<b>',
+]
+
+test('random documents: reading changes nothing, and editing one block changes only it', () => {
+  const next = random(2674)
+  let edits = 0
+
+  for (let run = 0; run < 4000; run++) {
+    const source = Array.from({ length: next(40) }, () => PARTS[next(PARTS.length)]).join('')
+    const read = readDocument(source)
+    const label = JSON.stringify(source)
+
+    assert.equal(writeDocument(read), source, label)
+    for (const [index, block] of read.blocks.entries()) {
+      // Each list and table rebuilds its own source from what it read.
+      if (block.kind === 'list') assert.equal(writeList(block.items), block.text, label)
+      if (block.kind === 'table') assert.equal(writeTable(block.table), block.text, label)
+      let change
+      let written = 'edited'
+
+      if (block.kind === 'list') {
+        const at = next(block.items.length)
+        const edited = block.items.map((item, i) =>
+          i === at ? withValue(item, 'edited', '\n') : item,
+        )
+
+        change = { items: edited }
+        written = writeList(edited)
+        // Every other item keeps its exact source.
+        block.items.forEach((item, i) => {
+          if (i !== at) assert.equal(writeItem(edited[i] as Item), writeItem(item), label)
+        })
+      } else if (block.kind === 'table') {
+        const edited = setCell(block.table, block.table.rows.length ? 0 : -1, 0, 'edited')
+
+        change = { table: edited }
+        written = writeTable(edited)
+        assert.equal(edited.divider, block.table.divider, label)
+      } else change = { text: written }
+      const before = read.blocks.slice(0, index).map((b) => b.before + b.text)
+      const after = read.blocks.slice(index + 1).map((b) => b.before + b.text)
+
+      assert.equal(
+        changeBlock(read, block.id, change).source,
+        before.join('') + block.before + written + after.join('') + read.tail,
+        label,
+      )
+      edits += 1
+    }
+  }
+  assert.ok(edits > 4000, String(edits))
+})

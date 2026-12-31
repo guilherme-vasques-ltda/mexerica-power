@@ -989,6 +989,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In the Drive editor on the computer, the new Visual mode lets you edit task lists, lists and simple tables without writing Markdown.",
+        "pt-BR": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
+        "pt-PT": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
+        "es": "En el editor de Drive del ordenador, el nuevo modo Visual permite editar listas de tareas, listas y tablas sencillas sin escribir Markdown.",
+        "es-AR": "En el editor de Drive de la computadora, el nuevo modo Visual permite editar listas de tareas, listas y tablas simples sin escribir Markdown.",
+        "fr": "Dans l’éditeur du Drive sur ordinateur, le nouveau mode Visuel permet de modifier des listes de tâches, des listes et des tableaux simples sans écrire en Markdown.",
+        "it": "Nell’editor di Drive sul computer, la nuova modalità Visuale permette di modificare elenchi di attività, elenchi e tabelle semplici senza scrivere in Markdown.",
+        "de": "Im Drive-Editor auf dem Computer lassen sich im neuen Modus „Visuell“ Aufgabenlisten, Listen und einfache Tabellen bearbeiten, ohne Markdown zu schreiben.",
+        "pl": "W edytorze Dysku na komputerze nowy tryb Wizualny pozwala edytować listy zadań, listy i proste tabele bez pisania w Markdown.",
+        "ru": "В редакторе Диска на компьютере новый режим «Визуально» позволяет изменять списки задач, списки и простые таблицы, не набирая Markdown.",
+        "uk": "У редакторі Диска на комп’ютері новий режим «Візуально» дає змогу редагувати списки завдань, списки та прості таблиці без написання Markdown.",
+        "id": "Di editor Drive pada komputer, mode Visual yang baru memungkinkan Anda mengedit daftar tugas, daftar, dan tabel sederhana tanpa menulis Markdown.",
+        "ja": "パソコンの Drive エディタに「ビジュアル」モードが加わり、Markdown を書かずにタスクリスト、リスト、簡単な表を編集できます。",
+        "ko": "컴퓨터의 Drive 편집기에서 새 비주얼 모드를 사용하면 Markdown을 작성하지 않고 할 일 목록, 목록, 간단한 표를 편집할 수 있습니다.",
+        "zh-CN": "电脑端的云端硬盘编辑器新增“可视化”模式，无需编写 Markdown 即可编辑任务列表、列表和简单表格。",
+        "zh-TW": "電腦版的雲端硬碟編輯器新增「視覺化」模式，不用寫 Markdown 就能編輯任務清單、清單和簡單表格。",
+        "th": "ในตัวแก้ไขของ Drive บนคอมพิวเตอร์ โหมดแบบวิชวลใหม่ช่วยให้แก้ไขรายการงาน รายการ และตารางแบบง่ายได้โดยไม่ต้องเขียน Markdown",
+        "hi": "कंप्यूटर पर Drive के एडिटर में नए विज़ुअल मोड से Markdown लिखे बिना कार्य सूचियाँ, सूचियाँ और साधारण तालिकाएँ संपादित की जा सकती हैं।",
+        "bn": "কম্পিউটারে Drive-এর সম্পাদকে নতুন ভিজ্যুয়াল মোডে Markdown না লিখেই কাজের তালিকা, তালিকা ও সাধারণ টেবিল সম্পাদনা করা যায়।",
+        "ur": "کمپیوٹر پر Drive کے ایڈیٹر میں نئے بصری موڈ سے Markdown لکھے بغیر کاموں کی فہرستیں، فہرستیں اور سادہ جدولیں ترمیم کی جا سکتی ہیں۔",
+        "gn": "Drive moñeʼẽrã mbosakoʼihápe mohendahápe, modo Visual pyahu ohejáta embosakoʼi tembiapo lista, lista ha tabla simple ehai’ỹre Markdown."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",
