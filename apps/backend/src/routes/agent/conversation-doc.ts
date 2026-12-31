@@ -3,6 +3,7 @@ import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
 import { waitingNotes } from '@/lib/agent/waiting-answers'
 import { canAttachAnswers, privateAnswerConversation } from '@/mexerica/decision-answer-files/scope'
+import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { publicExplanation } from '@/mexerica/question-explain/record'
 import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 
@@ -111,7 +112,9 @@ export function serializeConversationDoc(
     }
   }
 
-  if (open.length > 0) rest.inputRequests = open
+  // A picture is the owner's to read, so no one else is handed its reference.
+  if (open.length > 0)
+    rest.inputRequests = viewerId === conversation.userId ? open : withoutOptionImages(open)
   const answeredInChat = (closedInputRequests as ClosedInputRequest[] | undefined)
     ?.filter((request) => request.outcome === 'answered_in_chat')
     .map(({ id: requestId, messageId }) => ({ requestId, messageId }))
