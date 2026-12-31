@@ -596,6 +596,10 @@
   --code-comment: #5f6870;
 }
 
+.code-line {
+  display: block;
+}
+
 .code-name {
   color: var(--code-name);
 }

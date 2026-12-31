@@ -22,11 +22,17 @@ export function setDetectCode(on: boolean): void {
 // The panel draws the whole list again on every change, so what is open is kept here.
 const open = new Set<string>()
 
-function colored(code: string): Node {
-  const out = document.createDocumentFragment()
+function coloredLine(code: string): HTMLElement {
+  const out = document.createElement('span')
+  const indent = /^ */.exec(code)?.[0].length ?? 0
   let at = 0
 
-  if (code.length > COLORED_CHARS) return document.createTextNode(code)
+  // A line that wraps goes on under its own indentation.
+  out.className = 'code-line'
+  out.setAttribute(
+    'style',
+    `padding-inline-start: ${String(indent)}ch; text-indent: -${String(indent)}ch`,
+  )
   for (const match of code.matchAll(TOKEN)) {
     const kind = TOKEN_CLASSES[match.slice(1).findIndex((group) => group !== undefined)]
     const span = document.createElement('span')
@@ -38,6 +44,15 @@ function colored(code: string): Node {
     at = match.index + match[0].length
   }
   out.append(code.slice(at))
+
+  return out
+}
+
+function colored(code: string): Node {
+  if (code.length > COLORED_CHARS) return document.createTextNode(code)
+  const out = document.createDocumentFragment()
+
+  for (const line of code.split(/(?<=\n)/)) out.append(coloredLine(line))
 
   return out
 }
