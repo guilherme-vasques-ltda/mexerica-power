@@ -754,7 +754,10 @@ private func resolved(_ path: String) -> String {
     return "/" + parts.joined(separator: "/")
 }
 
-func pageTakesExecution(_ url: URL) -> Bool {
+func pageTakesExecution(_ address: URL) -> Bool {
+    // With backslashes for slashes the address has no host yet; a browser reads them as slashes.
+    let url = address.host != nil ? address : URL(string: address.absoluteString.replacingOccurrences(
+        of: "%5C", with: "/", options: .caseInsensitive)) ?? address
     guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
           let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
           let host = components.host?.lowercased().replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
@@ -762,8 +765,9 @@ func pageTakesExecution(_ url: URL) -> Bool {
     if host == "colab.research.google.com" { return true }
     guard loopback(host) else { return false }
     // Decoded once, with repeated slashes joined; a bad escape keeps the path as written.
-    let written = resolved(components.percentEncodedPath)
-    let read = (written.removingPercentEncoding ?? written)
+    let written = components.percentEncodedPath
+    let steps = resolved(written)
+    let read = (steps.removingPercentEncoding ?? steps)
         .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
     // As written or as read: reading a path another way never drops one already refused as written.
     return [written, read].contains { $0.range(of: executionPath, options: .regularExpression) != nil }

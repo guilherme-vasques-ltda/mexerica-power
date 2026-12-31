@@ -45,8 +45,12 @@
   [false, "https://colab.research.google.com.example.test/"],
   [true, "http://localhost:8888/docs/../terminals/1"],
   [true, "http://localhost:8888/./docs/%2E%2E/terminals/1"],
-  [false, "http://localhost:8888/notebooks/../docs/demo.ipynb"],
+  [false, "http://localhost:8888/docs/../notes/demo.ipynb"],
   [true, "http://localhost:8888/lab/workspaces/a%2Fb/tree/demo.ipynb"],
   [false, "http://localhost:8888/lab/workspaces/a%2Fb/tree/notes.txt"],
+  [true, "http://localhost:8888//lab/workspaces/a%2Fb/tree/demo.ipynb"],
+  [true, "http://localhost:8888/notebooks//.ipynb"],
+  [true, "http://localhost:8888/lab/tree//.ipynb"],
+  [true, "http:\\\\localhost:8888\\terminals\\1"],
   [false, "ftp://localhost/terminals/1"]
 ]
