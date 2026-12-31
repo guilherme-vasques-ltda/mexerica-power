@@ -18,6 +18,8 @@ export type StepReport = {
   sentItem?: true
   /** The app asked for a name instead of saving. */
   askedName?: true
+  /** The page confirmed the form in words that were not there before. */
+  answered?: true
   ms: number
 }
 export type WorkReport = {
@@ -178,7 +180,7 @@ export function stepReport(
   began: number,
   status: StepReport['status'],
   reason?: StepReport['reason'],
-  proof?: { sentItem: boolean; savedOnDesktop?: true; askedName?: true },
+  proof?: { sentItem: boolean; savedOnDesktop?: true; askedName?: true; answered?: boolean },
 ): StepReport {
   return {
     index,
@@ -188,6 +190,7 @@ export function stepReport(
     ...(status === 'done' && step.saveAs && proof?.savedOnDesktop && { savedOnDesktop: true }),
     ...(proof?.sentItem && { sentItem: true }),
     ...(proof?.askedName && { askedName: true }),
+    ...(status === 'done' && proof?.answered && { answered: true }),
     ms: Math.round(performance.now() - began),
   }
 }
