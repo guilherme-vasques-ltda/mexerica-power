@@ -2,7 +2,7 @@
 // SPI file-set member (see types.ts): records wire surface, attribution
 // feedback, storage manifest. Import discipline: boundaries.test.ts rule (b).
 
-import type { MemoryScope } from './types'
+import type { MemoryScope, OwnerTurnCapture } from './types'
 
 export type MemoryViewer = {
   userId: string
@@ -193,6 +193,7 @@ export type RecordsSurface = {
   }): Promise<FoundMemory[]>
   controls?: MemoryControls
   personalMessage?: PersonalMessageMemory
+  captureOwnerTurn?: OwnerTurnCapture
   /** Days without confirmation after which each type asks for a check. */
   shelfLifeDays?: Record<'fact' | 'artifact' | 'episode', number>
   /** Server maintenance only. Return method IDs whose source is definitively retired. */

@@ -654,7 +654,7 @@ export async function preparePreviewTurn(
     if (messageId && text) {
       const source = { sessionId, teamId, userId, messageId, turnKey: requestId, bot: !!post }
 
-      await import('@/mexerica/memory-control/capture')
+      await import('@/lib/agent/memory-slots/controls')
         .then(({ captureOwnerTurn }) => captureOwnerTurn(source, text))
         .catch(() => undefined)
     }

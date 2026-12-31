@@ -2,9 +2,6 @@ import { config } from '@/config'
 import { generalAccessOf } from '@/lib/agent/db/access'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 
-import { availableTo } from '@/lib/agent/memory-native/store/availability'
-import { agentMemories, LIVE_RECORD_FILTER } from '@/lib/agent/memory-native/store/shared'
-
 import { turnGrant } from '../notebooks/turn'
 import { projectBotAbove } from '../projects/bot-marker'
 import { asksFirst } from '../act-alone/store'
@@ -26,6 +23,12 @@ export type Source = Owner & {
   turnKey: string
   bot?: boolean
 }
+/** The memory provider answers this inside the capture's transaction. */
+export type KnownTopic = (
+  topic: string,
+  prefs: Preferences,
+  session: ClientSession,
+) => Promise<boolean>
 export { AUTO_TAG } from './capture-rule'
 
 /** The live grant and the author's actual text must still be present on retry. */
@@ -161,6 +164,7 @@ export function captureGuard(
   item: Capture,
   revision: number,
   server: string,
+  known: KnownTopic,
 ) {
   const { userId, teamId, sessionId } = source
   const owner = { userId, teamId }
@@ -187,20 +191,7 @@ export function captureGuard(
     // A correction belongs in review rather than a second, conflicting record.
     const topic = item.area === 'memory' && preferenceKey(item.text)
 
-    if (topic) {
-      const pool = agentMemories().find(
-        {
-          teamId,
-          ownerUserId: userId,
-          scope: 'personal',
-          restrictedToSessionId: source.bot ? sessionId : { $exists: false },
-          $and: [LIVE_RECORD_FILTER, await availableTo(userId, teamId, sessionId, prefs)],
-        },
-        { session, projection: { text: 1 }, maxTimeMS: 500 },
-      )
-
-      for await (const row of pool) if (preferenceKey(row.text) === topic) return refused()
-    }
+    if (topic && (await known(topic, prefs, session))) refused()
 
     const result = await settings().updateOne(
       {

@@ -16,7 +16,7 @@ import { NOTES_RUN } from '../personal-areas-tools/run-notes'
 import { PEOPLE_RUN } from '../personal-areas-tools/run-people'
 import { services } from '../personal-areas-tools/run-shared'
 
-import { captureOwnerTurn } from './capture'
+import { captureOwnerTurn } from '@/lib/agent/memory-slots/controls'
 import { AUTO_TAG } from './capture-guard'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
