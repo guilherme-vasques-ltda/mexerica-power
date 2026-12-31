@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { whoAnswers } from './whoAnswers.ts'
+import { whoAnswers } from './answering.ts'
 
 const agent = (sessionId: string, title: string, paused = false) => ({
   sessionId,

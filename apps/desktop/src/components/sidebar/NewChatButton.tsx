@@ -11,7 +11,6 @@ import { usable } from '../../lib/agentName'
 import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
 import { QuickQuestionMenuItem } from '../../mexerica/quick-question/QuickQuestionMenuItem'
 import { ChannelMark } from '../../mexerica/channels/ChannelMark'
-import { FindChannel } from '../../mexerica/channels/FindChannel'
 import { useOpenChannels } from '../../mexerica/channels/useOpenChannels'
 import { binding, newBotBinding } from '../../mexerica/engine/newBot'
 import { useBotVps } from '../../mexerica/engine/useBotVps'
@@ -25,7 +24,6 @@ import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
 import { PublicBotField } from '../agent/PublicBotField'
 import { createBotChannel } from '../channels/botChannel'
-import { markChannel } from '../channels/channelKind'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
@@ -38,6 +36,7 @@ import {
   LazyBotTemplateDialog,
   LazyBotTemplatePicker,
   LazyConnectAiStep,
+  LazyFindChannel,
   LazyNewGroupChatDialog,
 } from './NewChatLazyDialogs'
 
@@ -272,12 +271,11 @@ export function NewChatButton({
         />
       )}
       {finding && (
-        <FindChannel
+        <LazyFindChannel
           teamId={teamId}
           onClose={() => setFinding(false)}
           onOpen={(sessionId) => {
             setFinding(false)
-            markChannel(sessionId)
             onCreated(sessionId)
           }}
         />

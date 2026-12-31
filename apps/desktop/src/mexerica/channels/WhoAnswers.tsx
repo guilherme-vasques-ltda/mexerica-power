@@ -8,10 +8,10 @@ import { queryClient } from '../../lib/query/client'
 import { participantsQuery } from '../../lib/query/team'
 
 import { listNames } from './channel'
-import { whoAnswers } from './whoAnswers'
+import { whoAnswers } from './answering'
 
 import type { ChannelAgent } from '../../api'
-import type { Answering } from './whoAnswers'
+import type { Answering } from './answering'
 
 const editorOf = (composer: HTMLElement | null) =>
   composer?.querySelector<HTMLElement>('[contenteditable="true"]')

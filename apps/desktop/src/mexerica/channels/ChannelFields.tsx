@@ -36,6 +36,7 @@ export function ChannelNameField({
           ref={ref}
           id={id}
           autoFocus
+          aria-label={t('Group chat name')}
           maxLength={200}
           value={value}
           disabled={disabled}

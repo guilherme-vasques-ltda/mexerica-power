@@ -1,6 +1,7 @@
 import { ChevronRight, Loader2, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 
+import { markChannel } from '../../components/channels/channelKind'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
@@ -89,7 +90,10 @@ export function FindChannel({
               <li key={channel.sessionId}>
                 <button
                   type="button"
-                  onClick={() => onOpen(channel.sessionId)}
+                  onClick={() => {
+                    markChannel(channel.sessionId)
+                    onOpen(channel.sessionId)
+                  }}
                   className="flex min-h-12 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-start outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center text-secondary">

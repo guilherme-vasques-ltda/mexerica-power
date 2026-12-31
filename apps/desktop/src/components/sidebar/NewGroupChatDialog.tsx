@@ -9,6 +9,7 @@ import { externalMention, useExternalBots } from '../../mexerica/bot-bridge/useE
 import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
 import { ChannelAccessField, ChannelNameField } from '../../mexerica/channels/ChannelFields'
 import { MemberPicker } from '../../mexerica/channels/MemberPicker'
+import { PickedNotice } from '../../mexerica/channels/PickedNotice'
 import { useOpenChannels } from '../../mexerica/channels/useOpenChannels'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
 import type { GeneralAccess } from '../../api/agent-types'
@@ -189,6 +190,7 @@ export function NewGroupChatDialog({
             onToggle={toggle}
           />
         )}
+        {!created && <PickedNotice picked={picked} />}
         <div className="flex justify-end gap-2">
           <Button
             type="button"

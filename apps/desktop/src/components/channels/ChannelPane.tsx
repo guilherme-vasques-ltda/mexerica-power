@@ -24,12 +24,8 @@ import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
 import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
-import {
-  mentionInComposer,
-  peopleRevision,
-  repliedAgent,
-  wearsChannelMark,
-} from '../../mexerica/channels/channel'
+import { peopleRevision, repliedAgent, wearsChannelMark } from '../../mexerica/channels/channel'
+import { mentionInComposer } from '../../mexerica/channels/mentionInComposer'
 import { ChannelStart } from '../../mexerica/channels/ChannelStart'
 import { ChannelSide } from '../../mexerica/channels/ChannelSide'
 import { WhoAnswers } from '../../mexerica/channels/WhoAnswers'

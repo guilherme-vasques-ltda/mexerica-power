@@ -7,7 +7,6 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
-import { GuestNotice } from '../guest-bot/GuestNotice'
 
 import type { Pickable } from '../../components/agent/PersonFace'
 
@@ -138,14 +137,6 @@ export function MemberPicker({
           </p>
         )}
       </div>
-      {picked.some((member) => member.agent && !member.guest) && (
-        <p aria-live="polite" className="text-[12px] leading-snug text-secondary">
-          {t(
-            'Adding your Bot lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.',
-          )}
-        </p>
-      )}
-      {picked.some((member) => member.guest) && <GuestNotice />}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { MemberPicker } from './MemberPicker'
+import { PickedNotice } from './PickedNotice'
 
 import type { Pickable } from '../../components/agent/PersonFace'
 
@@ -72,6 +73,7 @@ export function AddToChannel({
           disabled={busy}
           onToggle={togglePicked}
         />
+        <PickedNotice picked={picked} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onClose}>
             {t('Cancel')}
