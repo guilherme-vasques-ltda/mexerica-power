@@ -3,6 +3,7 @@ import { redactSecrets } from '@/lib/secrets/scan'
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { skipAutomaticRecall } from '../memory-guidance'
 
+import { sensitiveText } from './evidence'
 import { memoryModelOptions, selectMemoryModel } from './model-config'
 import { allows, preferences } from './settings'
 
@@ -33,20 +34,30 @@ const protectedWords = new Set([
   'secret',
 ])
 
+// A search about health, faith, politics or money stays on this server.
+const intimateWords = new Set(
+  'hiv aids exame exames doenca cancer gravidez gravida aborto depressao ansiedade terapia tratamento remedio remedios psiquiatra psicologo voto votei votar religiao divorcio banco cartao salario divida carteira disease pregnancy pregnant abortion depression anxiety therapy treatment medicine psychiatrist vote voted divorce salary debt wallet'.split(
+    ' ',
+  ),
+)
+
 const protectedTerms = (query: string) =>
   query
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .split(/[^a-z]+/u)
-    .some((word) => protectedWords.has(word))
+    .some((word) => protectedWords.has(word) || intimateWords.has(word))
 
 export function canNarrow(query: string) {
   return (
     query.length <= 140 &&
     /^[\p{L}\p{M} ]+\??$/u.test(query) &&
     query.split(/ +/u).length >= 4 &&
+    // A wallet recovery phrase has at least 12 plain words.
+    query.split(/ +/u).length < 12 &&
     !protectedTerms(query) &&
+    !sensitiveText(query) &&
     !skipAutomaticRecall(query)
   )
 }

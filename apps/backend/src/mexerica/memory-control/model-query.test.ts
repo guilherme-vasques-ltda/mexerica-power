@@ -35,6 +35,12 @@ test('keep code, negation, destination and names out of the reformulation path',
     'o que nunca uso no relatório?',
     'somente notas da visita passada',
     'onde salvei minha chave pessoal',
+    'resultado do exame de HIV da Maria Souza',
+    'tratamento de depressão do meu filho',
+    'em quem votei para prefeito ano passado',
+    'minha religião e orientação sexual atual',
+    'dados do cartão de crédito do banco',
+    'casa rio pedra lua sol mar vento folha areia nuvem ponte trigo',
   ])
     expect(canNarrow(query)).toBe(false)
   expect(
