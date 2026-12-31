@@ -12,6 +12,7 @@ import { TransferPreviews } from './transferPreviews'
 import { UploadingPreviews } from './UploadingPreviews'
 
 import type { TransferUploadPart } from './parts'
+import type { TransferFailure } from './transferDownloads'
 
 // User-uploaded files. Bytes already live in the transfer store;
 // the agent pulls them into its sandbox. Read-only card (no actions here).
@@ -30,16 +31,33 @@ export function UploadedFilesCard({
   alignEnd?: boolean
 }) {
   if (part.draftId) return <PendingAttachments part={part} />
-  const previewTeam =
-    part.status !== 'uploading' &&
-    part.status !== 'error' &&
-    part.groupId &&
-    !part.archive &&
-    part.files.some((f) => previewKind(f))
-      ? teamId
-      : undefined
+  const readTeam =
+    part.status !== 'uploading' && part.status !== 'error' && part.groupId ? teamId : undefined
 
-  if (!previewTeam) return <UploadedFilesList part={part} rows={part.files} />
+  if (!readTeam) return <UploadedFilesList part={part} rows={part.files} />
+  const expected = part.archive ? 0 : part.files.filter((f) => previewKind(f)).length
+  const files = (
+    <TransferPreviews
+      teamId={readTeam}
+      groupId={part.groupId}
+      expected={expected}
+      alignEnd={alignEnd}
+      channelId={channelId}
+    >
+      {(previewed, failure, reread) => {
+        const rows = part.archive ? part.files : filesBesidePreviews(part.files, previewed)
+
+        return (
+          rows.length > 0 && (
+            <UploadedFilesList part={part} rows={rows} failure={failure} onRetry={reread} />
+          )
+        )
+      }}
+    </TransferPreviews>
+  )
+
+  // No previews to line up with: the list places itself.
+  if (expected === 0) return files
 
   return (
     <div
@@ -48,19 +66,7 @@ export function UploadedFilesCard({
         alignEnd ? 'items-end self-end' : 'items-start self-start',
       )}
     >
-      <TransferPreviews
-        teamId={previewTeam}
-        groupId={part.groupId}
-        expected={part.files.filter((f) => previewKind(f)).length}
-        alignEnd={alignEnd}
-        channelId={channelId}
-      >
-        {(previewed) => {
-          const rows = filesBesidePreviews(part.files, previewed)
-
-          return rows.length > 0 && <UploadedFilesList part={part} rows={rows} />
-        }}
-      </TransferPreviews>
+      {files}
     </div>
   )
 }
@@ -129,9 +135,13 @@ function PendingAttachments({ part }: { part: TransferUploadPart }) {
 function UploadedFilesList({
   part,
   rows,
+  failure,
+  onRetry,
 }: {
   part: TransferUploadPart
   rows: TransferUploadPart['files']
+  failure?: TransferFailure | null
+  onRetry?: () => void
 }) {
   const uploading = part.status === 'uploading'
   const errored = part.status === 'error'
@@ -173,6 +183,16 @@ function UploadedFilesList({
                     · {entries === 1 ? t('1 file') : t('{n} files', { n: String(entries) })}
                   </span>
                 )
+              )}
+              {!failed && failure && (
+                <span className="flex-shrink-0 text-[12px] text-tertiary">
+                  · {failure === 'gone' ? t('File expired — no longer available.') : t('Unavailable')}
+                </span>
+              )}
+              {!failed && failure === 'error' && (
+                <Button size="xs" variant="ghost" className="-mr-2 shrink-0" onClick={onRetry}>
+                  {t('Retry')}
+                </Button>
               )}
             </span>
           )

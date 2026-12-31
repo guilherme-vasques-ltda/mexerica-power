@@ -11,9 +11,10 @@ import { copyTransferImage } from './copyTransferImage'
 import { ImageLightbox } from './ImageLightbox'
 import { VideoThumb } from './MediaPreview'
 import { ImageAttachmentThumb } from './messageInline'
-import { MEDIA_BOX, previewKind, transferIsGone } from './transferDownloads'
+import { MEDIA_BOX, previewKind, transferExpired } from './transferDownloads'
 
 import type { FileTransferFile } from '../../../types'
+import type { TransferFailure } from './transferDownloads'
 import type { LightboxImage } from './viewerItems'
 import type { ReactNode } from 'react'
 
@@ -44,7 +45,11 @@ export function TransferPreviews({
   onDownload?: (file: FileTransferFile & { groupId: string }) => void
   /** A chat's files load through the chat, so every member sees them. */
   channelId?: string
-  children?: (previewed: ReadonlySet<string> | null) => ReactNode
+  children?: (
+    previewed: ReadonlySet<string> | null,
+    failure: TransferFailure | null,
+    reread: () => void,
+  ) => ReactNode
 }) {
   /** The picture open full size, by id: a group that comes late moves the others along the row. */
   const [preview, setPreview] = useState<string | null>(null)
@@ -57,7 +62,7 @@ export function TransferPreviews({
           .then((resolved) => resolved.files.map((f) => ({ ...f, groupId: id })))
           .catch((error: unknown) => {
             // An expired group has nothing to show; the others still do.
-            if (transferIsGone(error)) return []
+            if (transferExpired(error)) return null
             throw error
           }),
       // Links that came stay until one breaks; a read that failed goes again on focus and reconnect.
@@ -85,7 +90,7 @@ export function TransferPreviews({
             <ImageAttachmentThumb key={i} size="md" fileName="" />
           ))}
         </div>
-        {children?.(null)}
+        {children?.(null, null, () => {})}
       </>
     )
   // A link that fails right after resolving is broken, not expired: don't loop.
@@ -105,6 +110,12 @@ export function TransferPreviews({
       return [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
     })
   const open = media.findIndex((f) => f.id === preview)
+  const failed = reads.filter((read) => read.isError)
+  const gone = reads.some((read) => read.data === null)
+  const failure: TransferFailure | null = failed.length ? 'error' : gone ? 'gone' : null
+  const reread = () => {
+    for (const read of failed) void read.refetch({ cancelRefetch: false })
+  }
 
   return (
     <>
@@ -160,7 +171,7 @@ export function TransferPreviews({
           />
         </div>
       )}
-      {children?.(new Set(media.map((f) => f.fileName)))}
+      {children?.(new Set(media.map((f) => f.fileName)), failure, reread)}
     </>
   )
 }
