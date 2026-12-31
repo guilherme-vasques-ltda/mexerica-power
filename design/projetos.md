@@ -80,6 +80,14 @@ Na página do entregável, **Adicionar atalho ao Drive** é um botão secundári
 
 No Drive pessoal, na primeira pasta, os atalhos ficam em uma lista própria acima dos arquivos, com o título "Atalhos para entregáveis" (`drive/DriveShortcuts.tsx`). O ícone do tipo leva a marca de atalho em `action.primary`. A linha mostra projeto, pasta, tipo, versão e data, e abre o original. O X remove só o atalho. Sem acesso ou com o original excluído, a linha diz "Original indisponível", sem título, projeto nem motivo. Sem atalhos, a seção não aparece.
 
+## Correções
+
+Na página do entregável, **Correções** é um botão secundário sm com `ListTodo`, antes de **Histórico de versões**, com a contagem das abertas entre parênteses. Abre uma página própria (`CorrectionsPage.tsx`), nunca janela: à esquerda, o campo "Descreva um problema", **Por corrigir** e **Correções confirmadas**; à direita, a versão que está sendo conferida, escolhida em um `AppSelect`. Abaixo de 52rem, a versão vem depois da lista.
+
+Cada cartão (`CorrectionCard.tsx`) traz o problema e a linha do tempo inteira. "A versão N pode ter corrigido isto" é um link em `action.primary` que mostra a versão N ao lado. O botão diz sempre a versão que está na tela, "Confirmar na versão N", e só aparece com o texto dela carregado. A tela fica na versão que a pessoa está lendo quando outra chega. Confirmar e reabrir não pedem confirmação, porque uma desfaz a outra.
+
+No painel de comentários, **Transformar em correção** vira **Ver correção** depois de criada. Na lista, a linha com pendência mostra "Por corrigir: N", e o filtro de mesmo nome só aparece quando há o que corrigir.
+
 ## Aprovar e entregar uma versão
 
 No histórico, quem tem permissão para alterar o entregável pode selecionar também a versão atual. O texto completo vem antes das diferenças. “Aprovar esta versão” registra a pessoa e a data ao lado daquela versão. “Revogar” desfaz o aceite. “Pronto” continua mostrando apenas o andamento. Uma restauração cria uma nova versão sem aceite.

@@ -548,6 +548,7 @@ describe('contract', () => {
       deliverableHistory: 1,
       deliverableApprovals: 1,
       deliverableShortcuts: 1,
+      deliverableCorrections: 1,
     })
   })
 
@@ -582,6 +583,7 @@ describe('contract', () => {
       deliverableHistory: 1,
       deliverableApprovals: 1,
       deliverableShortcuts: 1,
+      deliverableCorrections: 1,
       deliverableComments: 1,
     })
     expect(
@@ -593,6 +595,7 @@ describe('contract', () => {
       deliverableHistory: 1,
       deliverableApprovals: 1,
       deliverableShortcuts: 1,
+      deliverableCorrections: 1,
     })
     expect(
       await (await harness(false, false, false, true).call('GET', '/capabilities')).json(),

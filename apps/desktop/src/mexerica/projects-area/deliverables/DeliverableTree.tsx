@@ -143,7 +143,9 @@ function DeliverableRow({
             </span>
           </span>
         </button>
-        <span className="relative z-10 shrink-0 empty:hidden">{action}</span>
+        <span className="relative z-10 flex shrink-0 flex-wrap justify-end gap-1.5 empty:hidden">
+          {action}
+        </span>
         <ChevronRight className="size-4 shrink-0 text-tertiary" aria-hidden />
       </div>
     </li>

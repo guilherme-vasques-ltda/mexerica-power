@@ -25,6 +25,7 @@ import {
   project,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
+import { correctionAnswer } from './entregaveis-corrections'
 import { driveAnswer, shortcutAnswer } from './entregaveis-drive'
 import { historyAnswer } from './entregaveis-history'
 
@@ -61,6 +62,7 @@ const api = {
           deliverableHistory: params.has('nohistory') ? 0 : 1,
           deliverableApprovals: params.has('nohistory') ? 0 : 1,
           deliverableShortcuts: params.has('noshortcuts') ? 0 : 1,
+          deliverableCorrections: params.has('nocorrections') ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -144,9 +146,9 @@ const api = {
     const commented = commentAnswer(op, screen)
 
     if (commented) return commented
-    const shortcut = shortcutAnswer(op)
+    const extra = shortcutAnswer(op) ?? correctionAnswer(op, screen)
 
-    if (shortcut) return shortcut
+    if (extra) return extra
     const history = historyAnswer(op, screen)
 
     if (history) return history
@@ -193,7 +195,7 @@ const { DeliverablesPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablesPage')
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
-const { CardScreen, DriveScreen } = await import('./entregaveis-screens')
+const { CardScreen, CorrectionsScreen, DriveScreen } = await import('./entregaveis-screens')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 const { DeliverableHistoryPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverableHistory')
@@ -250,6 +252,8 @@ export function Demo() {
             deliverableId={DETAIL[screen] ?? PLAN_ID}
             onOpenConversation={() => undefined}
           />
+        ) : subpage === 'corrections' ? (
+          <CorrectionsScreen />
         ) : subpage === 'trash' ? (
           <DeliverableTrashPage teamId={TEAM} projectId={PROJECT_ID} />
         ) : screen === 'drive' ? (
