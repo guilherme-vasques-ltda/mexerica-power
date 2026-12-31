@@ -258,6 +258,12 @@ export type AgentConversation = ConversationTaskState & {
     toRuntimeId: string
     movedAt: Date
     movedBy: string
+    /** Mexerica (MEP-2769): what the move replaced, for undoing it. Never sent to a client. */
+    previous?: {
+      sessionHomeEpoch?: number
+      workspace?: { kind: 'folder'; path: string; runtimeId: string }
+      pick?: RuntimeDefaults
+    }
   }
   runtimeFallback?: { failed: string[]; at: Date } // Agents a turn failed on, skipped for an hour
   // Claude Code preview attachment: which OpenAB session carries this
