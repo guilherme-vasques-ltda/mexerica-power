@@ -107,6 +107,15 @@ describe('signing in', () => {
     expect(grant).toMatchObject({ refreshToken: 'renovação', expiresAt: START + 3_600_000 })
   })
 
+  test('a sign-in that cannot tell whose it is fails and revokes nothing', async () => {
+    asana.failures.set('/users/me', { status: 500 })
+
+    await expect(
+      asanaProvider.exchange({ code: 'código', redirectUri, verifier: 'v' }, deps),
+    ).rejects.toMatchObject({ kind: 'failed' })
+    expect(asana.paths()).not.toContain('/-/oauth_revoke')
+  })
+
   test('only invalid_grant ends the authorization', async () => {
     const grant = { accessToken: 'a', refreshToken: 'r', expiresAt: 0, scopes: [] }
 

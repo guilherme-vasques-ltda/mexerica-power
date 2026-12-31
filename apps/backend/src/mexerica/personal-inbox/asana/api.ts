@@ -30,7 +30,8 @@ export type AsanaStory = {
   text: string
 }
 
-export type Page<T> = { rows: T[]; whole: boolean }
+/** `late`: pages were left unread because the round ran out of time. */
+export type Page<T> = { rows: T[]; whole: boolean; late?: boolean }
 
 type Row = Record<string, unknown>
 
@@ -41,19 +42,21 @@ const time = (value: unknown): value is string => text(value) && !Number.isNaN(D
 
 export const isGid = (value: unknown): value is string => text(value) && /^\d{1,32}$/u.test(value)
 
-/** Reads up to `pages` pages; what is left beyond them makes the answer not whole. */
+/** Reads up to `max` pages, none begun past `deadline`; what is left makes the answer not whole. */
 async function pages<T>(
   path: string,
   token: string,
   deps: InboxDeps,
   parse: (row: Row) => T | null,
   max: number,
+  deadline?: number,
 ): Promise<Page<T>> {
   const rows: T[] = []
   let offset: string | undefined
   let whole = true
 
   for (let page = 0; page < max; page++) {
+    if (page && deadline && Date.now() > deadline) return { rows, whole: false, late: true }
     const next = offset ? `&offset=${encodeURIComponent(offset)}` : ''
     const body = await read(`/api/1.0${path}${next}`, token, deps)
 
@@ -116,19 +119,25 @@ function story(row: Row): AsanaStory | null {
   }
 }
 
-export const listWorkspaces = (token: string, deps: InboxDeps) =>
-  pages(`/workspaces?limit=${PAGE}`, token, deps, workspace, 2)
+export const listWorkspaces = (token: string, deps: InboxDeps, deadline?: number) =>
+  pages(`/workspaces?limit=${PAGE}`, token, deps, workspace, 2, deadline)
 
 const TASK_FIELDS = 'name,created_at,modified_at,due_on,due_at,permalink_url,projects.name'
 
 /** The person's open tasks in one workspace. No search, which paid plans alone have. */
-export const listTasks = (workspaceGid: string, token: string, deps: InboxDeps) =>
+export const listTasks = (
+  workspaceGid: string,
+  token: string,
+  deps: InboxDeps,
+  deadline?: number,
+) =>
   pages(
     `/tasks?assignee=me&workspace=${workspaceGid}&completed_since=now&limit=${PAGE}&opt_fields=${TASK_FIELDS}`,
     token,
     deps,
     task,
     3,
+    deadline,
   )
 
 const STORY_FIELDS = 'created_at,resource_subtype,created_by.name,assignee,text'
@@ -141,7 +150,12 @@ export async function listStories(
   taskGid: string,
   token: string,
   deps: InboxDeps,
-  { commentsOnly = false, limit = PAGE, pages: most = 1 } = {},
+  {
+    commentsOnly = false,
+    limit = PAGE,
+    pages: most = 1,
+    deadline,
+  }: { commentsOnly?: boolean; limit?: number; pages?: number; deadline?: number } = {},
 ): Promise<Page<AsanaStory>> {
   const only = commentsOnly ? '&resource_subtype=comment_added' : ''
   const found = await pages(
@@ -150,6 +164,7 @@ export async function listStories(
     deps,
     story,
     most,
+    deadline,
   )
 
   return { ...found, rows: [...new Map(found.rows.map((each) => [each.gid, each])).values()] }

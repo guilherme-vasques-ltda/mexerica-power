@@ -1,6 +1,8 @@
 // Asana's authorization code flow with PKCE, for the person's own account and nothing else.
 import { config } from '@/config'
+import { logEvent } from '@/lib/observability'
 
+import { revokeUnlessHeld } from '../accounts'
 import { InboxError } from '../types'
 
 import { listWorkspaces } from './api'
@@ -78,6 +80,16 @@ export const revoke: InboxProvider['revoke'] = async (grant, deps) => {
   return (await ask('/-/oauth_revoke', form({ ...client(), token }), deps)).ok
 }
 
+async function whoAmI(accessToken: string, deps: InboxDeps) {
+  const me = (await read('/api/1.0/users/me?opt_fields=name,email', accessToken, deps)).data as
+    { gid?: unknown; name?: unknown; email?: unknown } | undefined
+
+  if (typeof me?.gid !== 'string') throw new InboxError('failed')
+  const person = typeof me.name === 'string' ? me.name : ''
+
+  return { gid: me.gid, person, name: typeof me.email === 'string' ? me.email : person }
+}
+
 /** One authorization covers every workspace of the person, so the account is the person. */
 export const exchange: InboxProvider['exchange'] = async (
   { code, redirectUri, verifier },
@@ -88,20 +100,27 @@ export const exchange: InboxProvider['exchange'] = async (
     deps,
     null,
   )
-  const me = (await read('/api/1.0/users/me?opt_fields=name,email', grant.accessToken, deps))
-    .data as { gid?: unknown; name?: unknown; email?: unknown } | undefined
-
-  if (typeof me?.gid !== 'string') throw new InboxError('failed')
-  const person = typeof me.name === 'string' ? me.name : ''
-  const workspaces = await listWorkspaces(grant.accessToken, deps)
+  // A sign-in that fails from here on must not leave its authorization standing at Asana.
+  const me = await whoAmI(grant.accessToken, deps).catch((error: unknown) => {
+    // Without knowing whose it is, revoking could end the same account where it is in use.
+    logEvent('warn', 'mexerica.personal_inbox.grant_not_revoked', {
+      source: 'asana',
+      reason: 'identity_unknown',
+    })
+    throw error
+  })
+  const account = { externalUserId: me.gid, workspaceId: '' }
+  const workspaces = await listWorkspaces(grant.accessToken, deps).catch(async (error: unknown) => {
+    await revokeUnlessHeld({ source: 'asana', ...account }, () => grant, deps).catch(() => false)
+    throw error
+  })
 
   return {
     grant,
     identity: {
-      externalUserId: me.gid,
-      workspaceId: '',
-      name: typeof me.email === 'string' ? me.email : person,
-      person,
+      ...account,
+      name: me.name,
+      person: me.person,
       workspace: workspaces.rows.map(({ name }) => name).join(', '),
     },
   }
