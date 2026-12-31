@@ -11,7 +11,6 @@ import { ReportPage } from '../mexerica/reports/ReportPage'
 import { useReportMode } from '../mexerica/reports/useReportMode'
 import type { ReportMode } from '../mexerica/reports/useReportMode'
 import { artifactSourceLanguage, fencedSource } from '../components/agent/artifacts/artifactPayload'
-import { svgDataUrl } from '../components/agent/artifacts/artifactSandbox'
 import { ArtifactToolbar } from '../components/agent/artifacts/ArtifactToolbar'
 import { FilePreviewFrame } from '../components/agent/artifacts/FilePreviewFrame'
 import { toolbarDensity } from '../components/agent/artifacts/toolbarDensity'
@@ -37,6 +36,8 @@ import {
 } from '../lib/filePreviews'
 import { ARTIFACT_PAGE, pickArtifactVersion } from '../lib/sessionArtifacts'
 import { MarkdownArtifact } from '../mexerica/minimap/MarkdownArtifact'
+import { isHeavyDrawing } from '../mexerica/svg-frame/heavyDrawing'
+import { SvgFrame } from '../mexerica/svg-frame/SvgFrame'
 
 import { PdfView } from './PdfView'
 import { SpreadsheetView } from './SpreadsheetView'
@@ -207,8 +208,12 @@ function ArtifactBody({
   onError: (message: string) => void
 }) {
   const citeRef = useRef<HTMLElement | null>(null)
+  const heavy = useMemo(
+    () => version.kind === 'svg' && isHeavyDrawing(version.content),
+    [version.kind, version.content],
+  )
 
-  if (view === 'source') {
+  if (view === 'source' || heavy) {
     return (
       <div
         ref={(el) => {
@@ -259,12 +264,8 @@ function ArtifactBody({
   }
   if (version.kind === 'svg') {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-white p-4 @[480px]:p-8">
-        <img
-          src={svgDataUrl(version.content)}
-          alt={version.title}
-          className="max-h-full max-w-full object-contain"
-        />
+      <div className="flex min-h-0 flex-1 bg-white p-4 @[480px]:p-8">
+        <SvgFrame svg={version.content} title={version.title} className="h-full w-full" />
       </div>
     )
   }
