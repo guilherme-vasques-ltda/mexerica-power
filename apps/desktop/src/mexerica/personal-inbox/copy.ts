@@ -99,8 +99,14 @@ export function linkProblem(error: string): string {
 export function replyProblem(problem: string): string {
   if (problem === 'unconfirmed')
     return t('Could not confirm that your reply arrived. Check before sending again.')
-  if (problem === 'not_found' || problem === 'personal_inbox_reply_missing')
-    return t('Your reply was not sent. You can send it again.')
+  if (problem === 'not_found') return t('Your reply was not sent. You can send it again.')
+  if (problem === 'unrecorded' || problem === 'personal_inbox_reply_missing')
+    return t('Mexerica has no record of this reply. Look for it before sending again.')
+  if (problem === 'unreachable') return t('Could not reach the service. Nothing was sent.')
+  if (problem === 'shared')
+    return t(
+      'This channel is now shared with another company. Nothing was sent. Press Send again to send it.',
+    )
   if (problem === 'access') return t('This account can no longer post in that thread.')
   if (problem === 'rate_limited') return t('Slack asked to wait. Try again in a minute.')
   if (problem === 'changed') return t('The account changed while sending. Nothing was sent.')

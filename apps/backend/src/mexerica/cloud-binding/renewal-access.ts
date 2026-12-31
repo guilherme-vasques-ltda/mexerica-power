@@ -4,7 +4,7 @@
 import { AppError } from '@/lib/errors'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { eligibleMachines } from '../cloud-stock/machines'
+import { healthyMachine } from '../cloud-stock/machines'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { closeStockTunnel } from './sessions'
@@ -58,7 +58,7 @@ async function current(command: RenewalCommand, now: Date) {
   const paid = ['active', 'ending'].includes(renewal.status) && now < renewal.cycle.periodEnd
 
   if (!paid || renewal.review) throw superseded()
-  if (!(await stockMachines().findOne({ ...eligibleMachines(now), ...machine })))
+  if (!(await stockMachines().findOne({ ...healthyMachine(now), ...machine })))
     throw new AppError(409, 'machine_unavailable', 'The computer is not ready')
 
   return order

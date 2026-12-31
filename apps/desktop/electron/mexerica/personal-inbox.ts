@@ -11,7 +11,6 @@ import {
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
-import { openExternal } from '../main/open-external.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
 
@@ -137,23 +136,17 @@ async function replied(request: Promise<unknown>): Promise<InboxReplyOutcome> {
 }
 
 export const personalInboxChannels = {
-  'mexerica:personalInboxStart': (
-    _e: unknown,
-    teamId: string,
-    source: InboxSource,
-    again?: InboxSignInAgain,
-  ) => startPersonalInbox(teamId, source, again).then(openExternal),
   'mexerica:personalInboxReply': (
     _e: unknown,
     teamId: string,
     accountId: string,
-    { operationId, key, text }: InboxReplyRequest,
+    { operationId, key, text, shared }: InboxReplyRequest,
   ) =>
     replied(
       call(
         'POST',
         path(teamId, 'accounts', accountId, 'replies'),
-        { operationId, key, text },
+        { operationId, key, text, ...(shared && { shared }) },
         { ...WRITE, timeoutMs: READ.timeoutMs },
       ),
     ),
@@ -163,6 +156,20 @@ export const personalInboxChannels = {
         ...WRITE,
         timeoutMs: READ.timeoutMs,
       }),
+    ),
+  'mexerica:personalInboxResolveReply': (
+    _e: unknown,
+    teamId: string,
+    operationId: string,
+    wasSent: boolean,
+  ) =>
+    replied(
+      call(
+        'POST',
+        path(teamId, 'replies', operationId, 'resolve'),
+        { sent: wasSent },
+        { ...WRITE, timeoutMs: READ.timeoutMs },
+      ),
     ),
   'mexerica:personalInboxList': (_e: unknown, teamId: string) => listPersonalInbox(teamId),
   'mexerica:personalInboxDisconnect': async (_e: unknown, teamId: string, accountId: string) => {

@@ -188,6 +188,8 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:personalInboxReply', teamId, accountId, reply),
   mexericaPersonalInboxCheckReply: (teamId: string, operationId: string) =>
     ipcRenderer.invoke('mexerica:personalInboxCheckReply', teamId, operationId),
+  mexericaPersonalInboxResolveReply: (teamId: string, operationId: string, sent: boolean) =>
+    ipcRenderer.invoke('mexerica:personalInboxResolveReply', teamId, operationId, sent),
   mexericaPersonalInboxDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:personalInboxDisconnect', teamId, accountId),
   mexericaPersonalInboxMark: (teamId: string, mark: InboxMark) =>

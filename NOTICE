@@ -427,6 +427,11 @@ keep them with the address they were saved for:
 - apps/desktop/src/views/settings/personalCredentials.ts
 - openwiki/backend/integrations-and-credentials.md
 
+Additional inherited files modified to keep cloud-agent address envelopes
+rewrappable with the server's existing secret key:
+
+- apps/backend/src/lib/byos/rewrap.ts
+
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 

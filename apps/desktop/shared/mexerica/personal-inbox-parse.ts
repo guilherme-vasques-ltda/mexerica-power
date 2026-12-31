@@ -81,7 +81,13 @@ function parseOpenReply(value: unknown): Pick<InboxItem, 'reply'> {
   if (!reply || !text(reply.operationId)) return {}
   const state = oneOf(reply.state, INBOX_REPLY_STATES) ? reply.state : 'unknown'
 
-  return { reply: { operationId: reply.operationId, state } }
+  return {
+    reply: {
+      operationId: reply.operationId,
+      state,
+      ...(reply.canResolve === true && { canResolve: true }),
+    },
+  }
 }
 
 function parseItem(value: unknown): InboxItem | null {
@@ -195,5 +201,9 @@ export function parseInboxReply(value: unknown): InboxReplyOutcome {
   const body = record(value)
   const state = oneOf(body?.state, INBOX_REPLY_STATES) ? body.state : 'unknown'
 
-  return { state, ...(text(body?.reason) && { reason: body.reason }) }
+  return {
+    state,
+    ...(text(body?.reason) && { reason: body.reason }),
+    ...(body?.canResolve === true && { canResolve: true }),
+  }
 }

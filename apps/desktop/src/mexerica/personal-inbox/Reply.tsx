@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { replyProblem } from './copy'
-import { useCheckReply, useSendReply, useStartInbox } from './queries'
+import { useCheckReply, useResolveReply, useSendReply, useStartInbox } from './queries'
 import { readDraft, UNCONFIRMED, useReplyDraft, writeDraft } from './reply-draft'
 
 import type { InboxContext, InboxItem } from '../../../shared/mexerica/personal-inbox'
@@ -23,6 +23,7 @@ export function Reply({
   const draft = useReplyDraft(item.key)
   const send = useSendReply(teamId, item)
   const check = useCheckReply(teamId, item)
+  const resolve = useResolveReply(teamId, item)
   const start = useStartInbox(teamId)
   const aboutId = useId()
   const about = { account: target.as, channel: target.place, person: target.person ?? '' }
@@ -31,9 +32,19 @@ export function Reply({
   const pending =
     item.reply?.operationId ?? (draft.problem === UNCONFIRMED ? draft.operationId : undefined)
   const unconfirmed = !sending && pending !== undefined
+  const answered = resolve.data ?? check.data
+  const answer = answered && 'state' in answered ? answered : undefined
+  const unrecorded =
+    answer?.reason === 'unrecorded' ||
+    (answered && 'error' in answered && answered.error === 'personal_inbox_reply_missing')
+  const canResolve = unconfirmed && (answer?.canResolve ?? item.reply?.canResolve) === true
   // A check of another device's reply leaves no draft to carry why it was not sent.
-  const refused = check.data && 'state' in check.data && check.data.state === 'failed'
-  const problem = unconfirmed ? UNCONFIRMED : (draft.problem ?? (refused ? 'not_found' : undefined))
+  const refused = answer?.state === 'failed'
+  const problem = unconfirmed
+    ? unrecorded
+      ? 'unrecorded'
+      : UNCONFIRMED
+    : (draft.problem ?? (refused ? 'not_found' : undefined))
   const ready = !sending && !unconfirmed && draft.text.trim() !== ''
 
   if (!target.allowed) {
@@ -59,7 +70,10 @@ export function Reply({
     // Marked before anything leaves, so a second press finds it already on its way.
     if (!ready || marked === UNCONFIRMED) return
     writeDraft(item.key, { text, operationId, problem: UNCONFIRMED })
-    send.mutate({ operationId, text })
+    // What was said about an earlier try does not speak for this one.
+    check.reset()
+    resolve.reset()
+    send.mutate({ operationId, text, shared: target.shared })
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -107,6 +121,18 @@ export function Reply({
             {sending ? t('Sending…') : t('Send')}
           </Button>
         )}
+        {canResolve &&
+          [true, false].map((sent) => (
+            <Button
+              key={String(sent)}
+              size="xs"
+              variant="ghost"
+              disabled={resolve.isPending || check.isPending}
+              onClick={() => resolve.mutate({ operationId: pending!, sent })}
+            >
+              {sent ? t('It is there') : t('It is not there')}
+            </Button>
+          ))}
         <span role="status" className="min-w-0 flex-1 text-secondary">
           {!sending && problem && replyProblem(problem)}
         </span>

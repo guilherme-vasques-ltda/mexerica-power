@@ -14,6 +14,8 @@ const CONFIRMED_MS = 2 * 60_000
 const channels = memory<SlackChannel>(CONFIRMED_MS, 5000)
 const people = memory<{ name: string; display: string }>(10 * 60_000, 5000)
 const links = memory<string>(60 * 60_000, 5000)
+/** People being asked about now: rows read together wait on one call. */
+const asking = new Map<string, Promise<{ name: string; display: string } | undefined>>()
 
 type Shape = Record<string, unknown>
 
@@ -24,6 +26,10 @@ const string = (value: unknown) => (typeof value === 'string' ? value : '')
 export function forgetLookups(accountId: string) {
   for (const each of [channels, people, links]) each.forget(`${accountId}:`)
 }
+
+/** Whether a Slack Connect channel reaches both workspaces. */
+export const sharedWith = (channel: SlackChannel, ...workspaces: string[]) =>
+  channel.visible && workspaces.every((each) => channel.sharedTeamIds.includes(each))
 
 /**
  * Whether this account sees the channel as a public one now. Only Slack's own answer says no; a
@@ -78,6 +84,23 @@ export async function personOf(account: InboxAccess, userId: string, deps: Inbox
   const known = people.get(key, now)
 
   if (known) return known
+  let pending = asking.get(key)
+
+  if (!pending) {
+    pending = askPerson(account, userId, deps, key, now).finally(() => asking.delete(key))
+    asking.set(key, pending)
+  }
+
+  return pending
+}
+
+async function askPerson(
+  account: InboxAccess,
+  userId: string,
+  deps: InboxDeps,
+  key: string,
+  now: number,
+) {
   try {
     const reply = await asAccount(account, 'users.info', { user: userId }, deps)
     const user = shape(reply.user)

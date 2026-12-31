@@ -138,8 +138,10 @@ export function fakeSlack(now: () => number = Date.now) {
       const metadata = params.get('metadata')
 
       posted.push(params)
+      const ts = (now() / 1000).toFixed(6)
+
       thread.push({
-        ts: (now() / 1000).toFixed(6),
+        ts,
         thread_ts: params.get('thread_ts')!,
         user: holder.user,
         text: params.get('text')!,
@@ -147,7 +149,7 @@ export function fakeSlack(now: () => number = Date.now) {
       })
       if (failure === 'lost') throw new Error('the answer was lost')
 
-      return ok({})
+      return ok({ ts })
     }
     if (method === 'chat.getPermalink') {
       const ts = params.get('message_ts')!.replace('.', '')

@@ -23,6 +23,11 @@ export type PersonalInboxWindowApi = {
     reply: InboxReplyRequest,
   ): Promise<InboxReplyOutcome>
   mexericaPersonalInboxCheckReply(teamId: string, operationId: string): Promise<InboxReplyOutcome>
+  mexericaPersonalInboxResolveReply(
+    teamId: string,
+    operationId: string,
+    sent: boolean,
+  ): Promise<InboxReplyOutcome>
   mexericaPersonalInboxDisconnect(teamId: string, accountId: string): Promise<{ revoked: boolean }>
   mexericaPersonalInboxMark(teamId: string, mark: InboxMark): Promise<void>
   mexericaPersonalInboxFollow(

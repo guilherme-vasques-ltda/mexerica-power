@@ -6,12 +6,12 @@ import { setMark } from '../marks'
 
 import { handleSlackDelivery } from './events'
 import { MAX_FAILURES, MAX_PAGES, recoveryTick, sweepAccount } from './recovery'
-import { beat, slackRecovery } from './recovery-store'
+import { addGap, beat, slackRecovery } from './recovery-store'
 import { ana, slackSuite, who } from './slack-suite.fixture'
 import { slackThreads } from './store'
 import { versionOf } from './text'
 
-import type { InboxGap } from '../types'
+import type { InboxFetch, InboxGap } from '../types'
 
 const testUri = process.env.TEST_MONGODB_URI
 const suite = slackSuite(process.env)
@@ -361,4 +361,126 @@ describe.skipIf(!testUri)('personal Inbox: Slack recovery', () => {
       expect(delays.at(-1)!).toBeLessThanOrEqual(channels)
     }, 60_000)
   }
+})
+
+describe.skipIf(!testUri)('personal Inbox: Slack recovery under load and loss', () => {
+  beforeAll(() => suite.open())
+  afterAll(() => suite.close())
+  beforeEach(() => suite.reset())
+
+  for (const [accounts, latency] of [
+    [3, 1000],
+    [130, 1000],
+  ] as const)
+    test(`${accounts} accounts, ${latency} ms a call: three channels each are read back`, async () => {
+      for (let n = 0; n < 3; n++) suite.slack.channels.set(`C${n}`, { name: `c${n}` })
+      const ids: string[] = []
+
+      for (let n = 0; n < accounts; n++) ids.push(await connect(owner, `T1:U${n}`))
+      await recoveryTick(deps())
+      const everyone = ids.map((_, n) => `<@U${n}>`).join(' ')
+
+      for (let n = 0; n < 3; n++) await say(everyone, { channel: `C${n}` })
+      suite.clock += 10 * MINUTE
+      const missed = [0, 1, 2].map((n) => lost(everyone, { channel: `C${n}` }).ts)
+      const slow = {
+        now: () => suite.clock,
+        fetch: (async (url, init) => {
+          suite.clock += latency
+
+          return suite.slack.fetch(url, init)
+        }) as InboxFetch,
+      }
+      const start = suite.clock
+
+      while (suite.clock - start < 2 * HOUR) {
+        suite.clock += 15_000
+        await recoveryTick(slow)
+      }
+      const found = await slackThreads().countDocuments({ lastTs: { $in: missed } })
+
+      expect(found).toBe(accounts * 3)
+    }, 180_000)
+
+  test('a gap now and then does not keep the last channels from being read', async () => {
+    const accountId = await connect(owner, 'T1:UANA')
+
+    await recoveryTick(deps())
+    for (let n = 0; n < 5; n++) {
+      suite.slack.channels.set(`C${n}`, { name: `c${n}` })
+      await say('<@UANA> known', { channel: `C${n}` })
+    }
+    suite.clock += 10 * MINUTE
+    const last = lost('<@UANA> missed', { channel: 'C4' })
+
+    for (let n = 0; n < 40; n++) {
+      await run(3)
+      await addGap([accountId], { from: new Date(suite.clock - 1000), to: new Date(suite.clock) })
+    }
+    expect(await slackThreads().countDocuments({ lastTs: last.ts })).toBe(1)
+  }, 60_000)
+
+  test('deliveries Slack dropped by rate are an interval', async () => {
+    await connect(owner, 'T1:UANA')
+    await recoveryTick(deps())
+    await deliver({
+      type: 'app_rate_limited',
+      team_id: 'T1',
+      minute_rate_limited: Math.floor(suite.clock / 1000),
+      api_app_id: 'A1',
+    })
+    await run(1)
+    expect((await inbox(owner)).accounts[0]!.coverage).toBe('partial')
+  })
+
+  test('an interval read only in part is never called complete before the person saw it', async () => {
+    await connect(owner, 'T1:UANA')
+    await recoveryTick(deps())
+    await say('<@UANA> known')
+    suite.clock += 10 * MINUTE
+    for (let n = 0; n < 200; n++) lost(n === 0 ? '<@UANA> the one past the cap' : `noise ${n}`)
+    await run(MAX_PAGES + 3)
+    expect((await inbox(owner)).accounts[0]!).toMatchObject({ gap: { truncated: true } })
+    for (let n = 0; n < 25 * 20; n++) {
+      suite.clock += 3 * MINUTE
+      await recoveryTick(deps())
+    }
+    const read = await inbox(owner)
+
+    expect(read.items).toHaveLength(1)
+    expect(read.accounts[0]!.coverage).toBe('partial')
+  }, 60_000)
+
+  test('a delivery that failed here is an interval for the Slack Connect account too', async () => {
+    const accountId = await connect(owner, 'T2:UANA')
+
+    suite.slack.channels.set('C1', {
+      name: 'entregas',
+      sharedTeamIds: ['T1', 'T2'],
+    })
+    await recoveryTick(deps())
+    let asked = 0
+    const failing = {
+      ...deps(),
+      now: () => {
+        if (++asked === 2) throw new Error('database away')
+
+        return suite.clock
+      },
+    }
+
+    await handleSlackDelivery(
+      message('<@UANA> x', {}, { is_ext_shared_channel: true }),
+      failing,
+    ).catch(() => {})
+    expect((await slackRecovery().findOne({ accountId }))!.gaps).toHaveLength(1)
+  })
+
+  test('an authorization that ended without its event does not read as complete', async () => {
+    await connect(owner, 'T1:UANA')
+    await recoveryTick(deps())
+    suite.slack.tokens.clear()
+    await run(60)
+    expect((await inbox(owner)).accounts[0]!.coverage).not.toBe('complete')
+  })
 })

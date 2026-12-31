@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 
+import { notInstalled } from './before-push/install.mjs'
 import { commitToCheck, notAboutTheCode, pushSteps } from './before-push/plan.mjs'
 import { takeTurn } from './before-push/turn.mjs'
 
@@ -72,4 +73,15 @@ test('one check at a time, and a turn left by a dead process is taken', async ()
   assert.ok(next)
   next()
   assert.ok(!existsSync(file))
+})
+
+test('only the folders a check runs in, and without packages, get them', () => {
+  const root = path.join(folder, 'clone')
+  const steps = [{ name: 'format' }, { cwd: 'apps/backend' }, { cwd: 'apps/backend' }]
+
+  mkdirSync(path.join(root, 'apps/backend'), { recursive: true })
+  assert.deepEqual(notInstalled(steps, root), ['.', 'apps/backend'])
+  mkdirSync(path.join(root, 'node_modules'))
+  assert.deepEqual(notInstalled(steps, root), ['apps/backend'])
+  assert.deepEqual(notInstalled([], root), [])
 })

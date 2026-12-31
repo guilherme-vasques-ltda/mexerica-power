@@ -910,6 +910,7 @@
     "POST /teams/:teamId/personal-inbox/accounts/:accountId/replies",
     "POST /teams/:teamId/personal-inbox/complete",
     "POST /teams/:teamId/personal-inbox/replies/:operationId/check",
+    "POST /teams/:teamId/personal-inbox/replies/:operationId/resolve",
     "POST /teams/:teamId/personal-inbox/start",
     "PUT /teams/:teamId/personal-inbox/accounts/:accountId/gap",
     "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow",

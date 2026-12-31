@@ -68,8 +68,8 @@ export const PERSONAL_INBOX_TEAM_DATA: TeamDataEntry[] = [
     collection: 'mexerica_inbox_replies',
     holds:
       'Replies sent from the personal Inbox: ids, a hash of the text and whether each arrived, never the text',
-    why: 'It only stops a reply being sent twice',
-    expiresWithin: '7 days',
+    why: 'It only stops a reply being sent twice. One not confirmed stays until the person settles it or disconnects',
+    expiresWithin: '7 days once settled',
     exported: false,
     eraseTeam: async (teamId: string) => {
       await eraseWhere({ teamId })

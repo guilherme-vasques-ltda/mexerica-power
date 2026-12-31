@@ -15,6 +15,7 @@ import { applyMark } from './view'
 import type {
   InboxItem,
   InboxMark,
+  InboxReplyRequest,
   InboxSignInAgain,
   InboxSource,
   PersonalInbox,
@@ -129,12 +130,13 @@ export function useAckGap(teamId: string) {
 export function useSendReply(teamId: string, item: InboxItem) {
   return useMutation(
     {
-      mutationFn: async ({ operationId, text }: { operationId: string; text: string }) => {
+      mutationFn: async ({ operationId, text, shared }: Omit<InboxReplyRequest, 'key'>) => {
         const outcome = await window.api
           .mexericaPersonalInboxReply(teamId, item.accountId, {
             operationId,
             key: item.key,
             text,
+            shared,
           })
           .catch(() => ({ error: 'no_answer' }))
 
@@ -160,7 +162,7 @@ export function useCheckReply(teamId: string, item: InboxItem) {
           .mexericaPersonalInboxCheckReply(teamId, operationId)
           .catch(() => ({ error: 'no_answer' }))
 
-        settleDraft(item.key, operationId, outcome)
+        settleDraft(item.key, operationId, outcome, true)
         if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
 
         return outcome
@@ -171,12 +173,41 @@ export function useCheckReply(teamId: string, item: InboxItem) {
   )
 }
 
+/** The person says whether an unconfirmed reply is at the source. */
+export function useResolveReply(teamId: string, item: InboxItem) {
+  return useMutation(
+    {
+      mutationFn: async ({ operationId, sent }: { operationId: string; sent: boolean }) => {
+        const outcome = await window.api
+          .mexericaPersonalInboxResolveReply(teamId, operationId, sent)
+          .catch(() => ({ error: 'no_answer' }))
+
+        settleDraft(item.key, operationId, outcome, true)
+
+        return outcome
+      },
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** A server that does not take replies also refuses to be told which account signs in again. */
+const takesReplies = (teamId: string, source: InboxSource) =>
+  queryClient
+    .getQueryData<PersonalInbox | null>(inboxKey(teamId))
+    ?.sources.find((each) => each.source === source)?.canReply === true
+
 /** Opens the source's sign-in in the system browser. */
 export function useStartInbox(teamId: string) {
   return useMutation(
     {
       mutationFn: ({ source, ...again }: InboxSignInAgain & { source: InboxSource }) =>
-        window.api.mexericaPersonalInboxStart(teamId, source, again),
+        window.api.mexericaPersonalInboxStart(
+          teamId,
+          source,
+          takesReplies(teamId, source) ? again : {},
+        ),
       onError: (err) =>
         toast.apiError(t('Could not start the sign-in'), err, {
           fallback: t('Check your connection and try again.'),

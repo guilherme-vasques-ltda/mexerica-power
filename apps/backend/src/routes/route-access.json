@@ -2012,6 +2012,7 @@
   "POST /teams/:teamId/personal-inbox/accounts/:accountId/replies": "member",
   "POST /teams/:teamId/personal-inbox/complete": "member",
   "POST /teams/:teamId/personal-inbox/replies/:operationId/check": "member",
+  "POST /teams/:teamId/personal-inbox/replies/:operationId/resolve": "member",
   "POST /teams/:teamId/personal-inbox/start": "member",
   "PUT /teams/:teamId/personal-inbox/accounts/:accountId/gap": "member",
   "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow": "member",

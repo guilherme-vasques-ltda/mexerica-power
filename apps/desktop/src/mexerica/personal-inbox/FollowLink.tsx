@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
@@ -44,18 +45,13 @@ export function FollowLink({ teamId, accounts }: { teamId: string; accounts: Inb
           onChange={(event) => setLink(event.target.value)}
         />
         {accounts.length > 1 && (
-          <select
-            aria-label={t('Account')}
+          <AppSelect
+            size="sm"
+            ariaLabel={t('Account')}
             value={accountId}
-            onChange={(event) => setChosen(event.target.value)}
-            className={`${fieldClass} h-8 !w-auto`}
-          >
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setChosen}
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+          />
         )}
         <Button type="submit" size="sm" disabled={!link.trim() || follow.isPending}>
           {t('Follow thread')}

@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -13,14 +14,15 @@ import type { InboxItem } from '../../../shared/mexerica/personal-inbox'
 /** What is read when a row opens, and the way to the item at its source. */
 export function ItemDetail({ teamId, item }: { teamId: string; item: InboxItem }) {
   const context = useInboxContext(teamId, item)
+  // What was read stays on screen while a newer read is on its way or did not go through.
+  const [kept, setKept] = useState(context.data)
+
+  if (context.data && context.data !== kept) setKept(context.data)
+  const data = context.data ?? kept
 
   return (
     <div className="space-y-2 pb-3 ps-11 pe-4 text-[13px] selectable">
-      {context.isPending ? (
-        <p role="status" className="text-secondary">
-          {t('Loading…')}
-        </p>
-      ) : context.isError ? (
+      {context.isError ? (
         <div role="status" className="flex flex-wrap items-center gap-2 text-secondary">
           {t('Could not load the items')}
           <Button size="xs" variant="secondary" onClick={() => void context.refetch()}>
@@ -28,9 +30,16 @@ export function ItemDetail({ teamId, item }: { teamId: string; item: InboxItem }
           </Button>
         </div>
       ) : (
+        !data && (
+          <p role="status" className="text-secondary">
+            {t('Loading…')}
+          </p>
+        )
+      )}
+      {data && (
         <>
           <ul className="space-y-2">
-            {context.data.entries.map((entry) => (
+            {data.entries.map((entry) => (
               <li key={entry.id}>
                 <span className="text-tertiary">
                   {entry.person ? `${entry.person} · ` : ''}
@@ -40,10 +49,10 @@ export function ItemDetail({ teamId, item }: { teamId: string; item: InboxItem }
               </li>
             ))}
           </ul>
-          {context.data.partial && (
+          {data.partial && (
             <p className="text-tertiary">{t('There is more in the conversation.')}</p>
           )}
-          {context.data.reply && <Reply teamId={teamId} item={item} target={context.data.reply} />}
+          {data.reply && <Reply teamId={teamId} item={item} target={data.reply} />}
         </>
       )}
       <Button

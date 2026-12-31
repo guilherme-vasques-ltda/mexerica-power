@@ -26,17 +26,27 @@ const failed = (reason: InboxReplyRefusal): InboxSendOutcome => ({ state: 'faile
 function notPosted(error: unknown): InboxSendOutcome {
   if (!(error instanceof InboxError) || error.kind === 'auth') throw error
 
+  if (error.kind === 'failed') return failed('unreachable')
+
   return failed(error.kind === 'rate_limited' ? 'rate_limited' : 'access')
 }
 
 export const slackReplies: InboxReplies = {
   allowed: (scopes) => scopes.includes(SLACK_WRITE_SCOPE),
 
-  async send(account, { ref, text, operationId, stillCurrent }, deps) {
+  async send(account, { ref, text, operationId, seenShared, stillCurrent }, deps) {
     const { channelId, threadTs } = threadOf(ref)
 
     try {
-      if (!(await channelOf(account, channelId, deps, true)).visible) return failed('access')
+      const channel = await channelOf(account, channelId, deps, true)
+
+      if (!channel.visible) return failed('access')
+      // Read again on screen, with the warning, before it is written outside the company.
+      if (channel.external && !seenShared) {
+        forgetContexts(account.accountId)
+
+        return failed('shared')
+      }
       const thread = { channel: channelId, message_ts: threadTs }
 
       await asAccount(account, 'chat.getPermalink', thread, deps)
@@ -46,8 +56,10 @@ export const slackReplies: InboxReplies = {
     if (!(await stillCurrent())) return failed('changed')
     const metadata = { event_type: EVENT_TYPE, event_payload: { operation: operationId } }
 
+    let posted: unknown
+
     try {
-      await asAccount(
+      const answer = await asAccount(
         account,
         'chat.postMessage',
         {
@@ -58,6 +70,8 @@ export const slackReplies: InboxReplies = {
         },
         deps,
       )
+
+      posted = answer.ts
     } catch (error) {
       if (error instanceof SlackRefused) {
         return failed(error.kind === 'access' ? 'access' : 'rejected')
@@ -71,7 +85,7 @@ export const slackReplies: InboxReplies = {
     }
     forgetContexts(account.accountId)
 
-    return { state: 'sent' }
+    return { state: 'sent', ...(typeof posted === 'string' && { message: posted }) }
   },
 
   async find(account, { ref, since, from, matches }, deps) {
@@ -98,7 +112,7 @@ export const slackReplies: InboxReplies = {
       metadata?: { event_type?: string; event_payload?: { operation?: string } }
     }
     const messages = Array.isArray(reply.messages) ? (reply.messages as Posted[]) : []
-    const found = messages.some(({ ts, user, text, metadata }) => {
+    const found = messages.find(({ ts, user, text, metadata }) => {
       if (user !== account.externalUserId || Number(ts) < start) return false
       const mark =
         metadata?.event_type === EVENT_TYPE ? metadata.event_payload?.operation : undefined
@@ -106,12 +120,18 @@ export const slackReplies: InboxReplies = {
       return matches(
         plainText(text ?? '', () => undefined),
         mark,
+        ts,
       )
     })
     const more = reply.has_more === true
 
     if (found) forgetContexts(account.accountId)
 
-    return { found, complete: !more, ...(more && { from: messages.at(-1)?.ts }) }
+    return {
+      found: found !== undefined,
+      ...(found?.ts && { message: found.ts }),
+      complete: !more,
+      ...(more && { from: messages.at(-1)?.ts }),
+    }
   },
 }
