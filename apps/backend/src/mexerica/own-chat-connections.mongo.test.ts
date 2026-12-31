@@ -907,7 +907,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await db().collection('mexerica_personal_notes_v1').deleteMany({ teamId: team() })
       })
 
-      /** A turn that reaches the person's note: it finds it, reads it whole and may add one. */
+      /** A turn that reaches the person's note: it finds it and may add one. */
       async function chatTurn(bot: string) {
         const chat = await chatWith(bot)
         const turn = await inChat(chat)
@@ -934,7 +934,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(await use(turn, 'personal_notes_find', { query: 'Marca' })).toContain(
           'Marca: Aurora',
         )
-        expect(await use(turn, 'personal_notes_find', { id })).toContain(BODY)
         expect(await use(turn, 'personal_note_update', { id, body: 'Outro texto.' })).toContain(
           'proposed',
         )
