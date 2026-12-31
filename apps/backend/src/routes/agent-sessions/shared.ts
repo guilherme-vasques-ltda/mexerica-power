@@ -13,6 +13,8 @@ import { allCredentialAccessFromOptions, withAllExpanded } from '@/routes/agent/
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 
+import { limitCredentialAccess } from './credential-limit'
+
 import type { AgentRef } from '@/lib/agents/identity'
 import type {
   AuthVariables,
@@ -36,7 +38,7 @@ import type {
 import type { AgentCredentialOptions } from '@/routes/agent/types'
 import type { MiddlewareHandler } from 'hono'
 
-export { normalizeCredentialAccess }
+export { limitCredentialAccess, normalizeCredentialAccess }
 
 export type AgentVars = AuthVariables & {
   agent: AgentRef
@@ -104,39 +106,20 @@ async function dashboardPanelCredentialAccess(panelId: ObjectId, agent: AgentRef
  * leaves unset (team-wide reach) narrows to exactly the limit's ids, and All is dropped.
  */
 export async function getAgentCredentialAccess(agent: AgentRef, teamId: string) {
-  const access = await selectedCredentialAccess(agent, teamId)
+  const { access, source } = await selectedCredentialAccess(agent, teamId)
   const limited = agent.credentialLimit
     ? limitCredentialAccess(access, agent.credentialLimit)
     : access
 
   const allowed = await withAdminOnlyMcp(
     limited,
+    source,
     teamId,
     agent.conversationOwnerUserId ?? agent.userId,
     agent.userId,
   )
 
   return withoutHiddenMcp(allowed, agent.sessionId, teamId, agent.turnKey)
-}
-
-export function limitCredentialAccess<T extends Record<string, unknown>>(
-  access: T,
-  limit: Readonly<Record<string, readonly string[]>>,
-): T {
-  const limited: Record<string, unknown> = { ...access }
-
-  for (const [key, selected] of Object.entries(access)) {
-    if (selected !== undefined && !Array.isArray(selected)) continue
-    const allowed = limit[key] ?? []
-
-    limited[key] = selected
-      ? (selected as string[]).filter((id) => allowed.includes(id))
-      : [...allowed]
-  }
-  delete limited.allCredentials
-  delete limited.allDevices
-
-  return limited as T
 }
 
 // What credentialSource follows, the selection, and where the conversation came from.
@@ -148,12 +131,14 @@ const projection = {
   botTopicOf: 1,
   credentialAccess: 1,
   'metadata.source': 1,
+  teammatesMcp: 1,
 }
 
 async function selectedCredentialAccess(agent: AgentRef, teamId: string) {
   const panelId = dashboardPanelIdFromSessionId(agent.sessionId)
 
-  if (panelId) return dashboardPanelCredentialAccess(panelId, agent, teamId)
+  if (panelId)
+    return { access: await dashboardPanelCredentialAccess(panelId, agent, teamId), source: {} }
   const conversationOwnerUserId = agent.conversationOwnerUserId ?? agent.userId
   const teamConversation = await agentConversations().findOne(
     {
@@ -187,18 +172,26 @@ async function selectedCredentialAccess(agent: AgentRef, teamId: string) {
   if (agent.userId !== conversationOwnerUserId) {
     const options = await getAgentCredentialOptions(teamId, agent.userId)
 
-    return credentialAccessForExecution(
+    const access = credentialAccessForExecution(
       agent,
       conversation.credentialAccess,
       options,
       found.metadata?.source === 'slack.agent' || found.metadata?.source === 'discord.agent',
     )
+    // The team's MCP servers belong to no one's own list: the owner's choice stands, and
+    // `withAdminOnlyMcp` drops it unless they let teammates use it.
+    const { mcpServerIds } = normalizeCredentialAccess(conversation.credentialAccess)
+
+    return { access: { ...access, mcpServerIds }, source: conversation }
   }
 
-  return credentialAccessForExecution(
-    agent,
-    await withAllExpanded(conversation.credentialAccess, teamId, conversationOwnerUserId),
-  )
+  return {
+    access: credentialAccessForExecution(
+      agent,
+      await withAllExpanded(conversation.credentialAccess, teamId, conversationOwnerUserId),
+    ),
+    source: conversation,
+  }
 }
 
 /** Pure policy seam used by the concurrency/security model tests. */

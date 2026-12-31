@@ -130,6 +130,8 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /** Mexerica: teammates writing in this Agent's shared jobs may use its team MCP servers. */
+  teammatesMcp?: boolean
   /** Mexerica (MEP-1954): known to be owner-made in the app and eligible for shared defaults. */
   madeByOwner?: true
   /** Mexerica (MEP-2250): only new migrations. Each account must be granted individually. */

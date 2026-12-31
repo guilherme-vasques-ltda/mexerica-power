@@ -110,6 +110,7 @@ const keep = (id: string, instructions: string, source: string) => {
 
   return { instructions, revision }
 }
+let teammatesMcp = false
 const credentials = {
   personalCredentials: [],
   integrations: [],
@@ -128,9 +129,18 @@ const known: Record<string, (...args: never[]) => unknown> = {
   agentListBotGuestChats: () => ({ chats: [] }),
   agentGetTeamDirectory: () => ({
     members: [
-      { id: 'u1', name: 'Ana Souza', bots: [{ sessionId: 'lia', title: 'Lia', public: false }] },
+      {
+        id: 'u1',
+        name: 'Ana Souza',
+        bots: [{ sessionId: 'lia', title: 'Lia', public: false, teammatesMcp }],
+      },
     ],
   }),
+  agentSetTeammatesMcp: (_id: string, _team: string, allowed: boolean) => {
+    teammatesMcp = allowed
+
+    return { teammatesMcp }
+  },
   mexericaPublicBotsAvailable: () => true,
   agentRenameConversation: (id: string, title: string) => {
     edit(id, { title })

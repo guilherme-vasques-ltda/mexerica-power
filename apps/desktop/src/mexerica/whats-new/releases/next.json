@@ -2573,6 +2573,32 @@
         "ur": "Mac پر Safari میں، بہت زیادہ لنکس والے صفحات پر Skyberga اب فارم بیچ میں رکے بغیر مکمل کرتی ہے۔ اگر صفحہ اس کے لیے بہت بڑا ہو تو وہ آپ سے فارم مکمل کرنے کو کہہ سکتی ہے۔",
         "gn": "Mac-pe, Safari-pe, Skyberga ko’ág̃a omohu’ã formulario umi página heta enlace orekóvape, opyta rãngue mbytépe. Pe página tuichaiterei ramo, ikatu ojerure ndéve remohu’ã hag̃ua pe formulario."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "You can now let teammates use the team’s MCP servers in the conversations of an Agent that you share. It starts off: turn it on in the Agent’s settings, below **Public**.",
+        "pt-BR": "Agora você pode deixar colegas usarem os conectores próprios (MCP) da equipe nas conversas de um Agente que você compartilhar. Começa desligado: ligue nas configurações do Agente, abaixo de **Público**.",
+        "pt-PT": "Agora pode deixar os colegas usarem os conectores próprios (MCP) da equipa nas conversas de um Agente que partilhe. Começa desligado: ligue nas definições do Agente, abaixo de **Público**.",
+        "es": "Ahora puedes dejar que tus compañeros usen los conectores propios (MCP) del equipo en las conversaciones de un Agente que compartas. Empieza desactivado: actívalo en los ajustes del Agente, debajo de **Público**.",
+        "es-AR": "Ahora podés dejar que tus compañeros usen los conectores propios (MCP) del equipo en las conversaciones de un Agente que compartas. Empieza desactivado: activalo en los ajustes del Agente, debajo de **Público**.",
+        "fr": "Vous pouvez maintenant laisser vos coéquipiers utiliser les serveurs MCP de l’équipe dans les conversations d’un Agent que vous partagez. L’option est désactivée au départ : activez-la dans les réglages de l’Agent, sous **Public**.",
+        "it": "Ora puoi lasciare che i colleghi usino i server MCP del team nelle conversazioni di un Agente che condividi. All’inizio è disattivato: attivalo nelle impostazioni dell’Agente, sotto **Pubblico**.",
+        "de": "Du kannst Teamkollegen jetzt die MCP-Server des Teams in den Unterhaltungen eines Agenten verwenden lassen, die du teilst. Anfangs ist das aus: Schalte es in den Einstellungen des Agenten unter **Öffentlich** ein.",
+        "pl": "Możesz teraz pozwolić członkom zespołu używać serwerów MCP zespołu w udostępnianych przez Ciebie rozmowach Agenta. Na początku jest to wyłączone: włącz to w ustawieniach Agenta, pod opcją **Publiczne**.",
+        "ru": "Теперь вы можете разрешить коллегам использовать MCP-серверы команды в беседах Агента, которыми вы делитесь. Сначала это выключено: включите в настройках Агента, под пунктом **Общественный**.",
+        "uk": "Тепер ви можете дозволити колегам використовувати MCP-сервери команди в розмовах Агента, якими ви ділитеся. Спочатку це вимкнено: увімкніть у налаштуваннях Агента, під пунктом **Громадський**.",
+        "id": "Kini Anda dapat mengizinkan rekan tim memakai server MCP tim dalam percakapan Agen yang Anda bagikan. Awalnya nonaktif: aktifkan di pengaturan Agen, di bawah **Publik**.",
+        "ja": "あなたが共有したエージェントの会話で、チームメイトがチームの MCP サーバーを使えるようにできるようになりました。最初はオフです。エージェントの設定の **公開** の下でオンにしてください。",
+        "ko": "이제 공유한 에이전트의 대화에서 팀원이 팀의 MCP 서버를 사용하게 할 수 있습니다. 처음에는 꺼져 있으며, 에이전트 설정의 **공개** 아래에서 켤 수 있습니다.",
+        "zh-CN": "现在，你可以让队友在你分享的智能体对话中使用团队的 MCP 服务器。默认关闭：在智能体设置中的**公开**下方开启。",
+        "zh-TW": "現在，你可以讓隊友在你分享的智慧體對話中使用團隊的 MCP 伺服器。預設關閉：在智慧體設定中的**公開**下方開啟。",
+        "th": "ตอนนี้คุณให้เพื่อนร่วมทีมใช้เซิร์ฟเวอร์ MCP ของทีมในการสนทนาของเอเจนต์ที่คุณแชร์ได้แล้ว เริ่มต้นจะปิดอยู่ เปิดได้ในการตั้งค่าของเอเจนต์ ใต้ **สาธารณะ**",
+        "hi": "अब आप टीम के साथियों को अपनी साझा की गई एजेंट की बातचीत में टीम के MCP सर्वर इस्तेमाल करने दे सकते हैं। शुरू में यह बंद रहता है: इसे एजेंट की सेटिंग में **सार्वजनिक** के नीचे चालू करें।",
+        "bn": "এখন আপনি আপনার শেয়ার করা এজেন্টের কথোপকথনে টিমের সদস্যদের টিমের MCP সার্ভার ব্যবহার করতে দিতে পারেন। শুরুতে এটি বন্ধ থাকে: এজেন্টের সেটিংসে **পাবলিক**-এর নিচে চালু করুন।",
+        "ur": "اب آپ ٹیم کے ساتھیوں کو اپنی شیئر کی ہوئی ایجنٹ کی گفتگو میں ٹیم کے MCP سرورز استعمال کرنے دے سکتے ہیں۔ شروع میں یہ بند ہوتا ہے: اسے ایجنٹ کی ترتیبات میں **عوامی** کے نیچے آن کریں۔",
+        "gn": "Ko’ág̃a ikatu reheja ne iñirũnguérape oiporu equipo MCP servidor-kuéra umi ñemongeta peteĩ Agente rehegua rembohasávape. Oñepyrũ mboguepyre: emyandy Agente ñembohekohápe, **Público** guýpe."
+      }
     }
   ]
 }
