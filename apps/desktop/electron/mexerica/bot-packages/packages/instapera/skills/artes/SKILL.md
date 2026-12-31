@@ -12,6 +12,7 @@ description: Use para transformar as telas de um carrossel ou uma capa em imagen
 
 ## O HTML de cada tela
 
+- Conta de conferência é interna: refaça antes e não a escreva na tela nem na legenda.
 - Uma tela por item, com o `body` do tamanho exato pedido (`width`, `height`, `overflow:hidden`, `box-sizing:border-box`).
 - CSS dentro da própria tela. Sem JavaScript, sem endereço da internet, sem SVG carregado de arquivo.
 - Letras que já existem: Nunito (texto), Fraunces (título com serifa), Anton e 'Archivo Black' (título forte). Qualquer outra vira letra do computador e a ferramenta avisa.
