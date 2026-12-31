@@ -27,7 +27,7 @@ const swaps = new Map(
 /** The same, only for one importer: [importer, imported, stand-in]. */
 const lazySwaps = [
   ['electron/mexerica/main-channels.ts', 'electron/mexerica/bot-packages/channels', 'bot-packages.ts'],
-  ['electron/agent/bot-templates.ts', 'electron/mexerica/bot-packages/catalog', 'bot-template-packages.ts'],
+  ['electron/agent/bot-templates.ts', 'electron/mexerica/bot-packages/bundle', 'bot-template-packages.ts'],
 ].map(([importer, from, to]) => [at(importer), at(from), path.join(web, to)])
 
 const swapModules = {

@@ -10,7 +10,7 @@ export const PACKAGE_IDS = [
 
 export const botPackageBundle = (id: string) =>
   PACKAGE_IDS.includes(id)
-    ? import('../electron/mexerica/bot-packages/catalog.ts').then((catalog) =>
-        catalog.botPackageBundle(id),
+    ? import('../electron/mexerica/bot-packages/bundle.ts').then((bundle) =>
+        bundle.botPackageBundle(id),
       )
     : undefined
