@@ -102,9 +102,9 @@ export async function settledPage(
   return settled
 }
 
-export function safariForm({ window, pageContent, around, screen }: Sight) {
+export function safariForm({ window, pageContent, around, tabs = '', screen }: Sight) {
   return window.bundleId === 'com.apple.Safari' && window.site && pageContent && !screen.more
-    ? `${pageContent}:${around}`
+    ? `${pageContent}:${around}:${tabs}`
     : null
 }
 

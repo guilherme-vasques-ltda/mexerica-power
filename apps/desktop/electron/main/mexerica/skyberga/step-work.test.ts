@@ -2135,6 +2135,31 @@ test('the next request fills the page as shown, though the browser changed aroun
   assert.equal(mac.sent.length, 1)
 })
 
+test('the same form in another tab, about someone else, is not the page that was shown', async () => {
+  const { all, mac } = await rig()
+  const window = mac.windows.Safari!
+
+  window.controls.unshift({ role: 'AXWebArea', label: 'Edit customer' })
+  for (const control of window.controls.slice(1)) control.inside = 0
+  window.controls.push(
+    { role: 'AXTabGroup', label: 'Tabs' },
+    { role: 'AXRadioButton', label: 'Edit customer' },
+    { role: 'AXRadioButton', label: 'Mail' },
+  )
+  assert.equal((await all([site]))?.status, 'done')
+  window.controls = [
+    ...window.controls.map((control) => ({ ...control })),
+    { role: 'AXRadioButton', label: 'Edit customer' },
+  ]
+  window.controls[1]!.value = 'Someone else'
+
+  const report = await all(form.slice(1))
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[1]!.value, 'Someone else')
+  assert.deepEqual(mac.sent, [])
+})
+
 test('work stopped by a window that changed says so, not that something was not found', async () => {
   const { all, mac, controller } = await rig()
   const { controls } = mac.windows.Safari!
