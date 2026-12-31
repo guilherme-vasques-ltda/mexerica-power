@@ -52,6 +52,8 @@ No [chat direto](design/chat.md) do [Agente Mexerica Motion](design/bots.md), o 
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
 
+Na [Torre](design/berga.md), a linha do pedido indica em texto quantas etapas estão trabalhando e quantas aguardam resposta.
+
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha e a sugestão de horário aparece dentro do formulário. A cor identifica a origem de cada evento e o ícone indica o estado.

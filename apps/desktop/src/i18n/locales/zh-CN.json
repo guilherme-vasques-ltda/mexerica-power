@@ -14685,6 +14685,7 @@
   "{count} wait for you": "{count} 个等你处理",
   "{count} waiting": "{count} 台待批准",
   "{count} waiting for you": "{count} 个等你处理",
+  "{count} waiting|step": "{count} 个等待中",
   "{count} waits for you": "{count} 个等你处理",
   "{count} with errors": "{count} 个出错",
   "{count}d from now": "{count} 天后",

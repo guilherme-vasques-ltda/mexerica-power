@@ -3,6 +3,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "In the **Control tower**, each request shows how many steps are in progress and how many are waiting.",
+        "pt-BR": "Na **Torre de controle**, cada pedido mostra quantas etapas estão em andamento e quantas estão aguardando.",
+        "pt-PT": "Na **Torre de controlo**, cada pedido mostra quantas etapas estão em andamento e quantas estão a aguardar.",
+        "es": "En la **Torre de control**, cada pedido muestra cuántos pasos están en curso y cuántos están en espera.",
+        "es-AR": "En la **Torre de control**, cada pedido muestra cuántos pasos están en curso y cuántos están en espera.",
+        "fr": "Dans la **Tour de contrôle**, chaque demande indique combien d’étapes sont en cours et combien sont en attente.",
+        "de": "Im **Kontrollturm** zeigt jede Anfrage, wie viele Schritte in Bearbeitung sind und wie viele warten.",
+        "it": "Nella **Torre di controllo**, ogni richiesta mostra quanti passi sono in corso e quanti sono in attesa.",
+        "ru": "В разделе **Диспетчерская вышка** каждый запрос показывает, сколько шагов выполняется и сколько ожидает.",
+        "uk": "У розділі **Диспетчерська вежа** кожен запит показує, скільки кроків виконується і скільки очікує.",
+        "pl": "W **Wieży kontrolnej** każde zlecenie pokazuje, ile kroków jest w toku, a ile czeka.",
+        "id": "Di **Menara kendali**, setiap permintaan menampilkan jumlah langkah yang sedang berjalan dan yang menunggu.",
+        "ja": "**管制塔**では、依頼ごとに進行中のステップ数と待機中のステップ数を確認できます。",
+        "ko": "**관제탑**에서 요청마다 진행 중인 단계와 대기 중인 단계의 수를 확인할 수 있습니다.",
+        "zh-CN": "在**控制塔**中，每个请求都会显示有多少步骤正在进行、多少步骤在等待。",
+        "zh-TW": "在**控制塔**中，每個要求都會顯示有多少步驟正在進行、多少步驟在等待。",
+        "th": "ใน**หอควบคุม** แต่ละคำขอจะแสดงจำนวนขั้นตอนที่กำลังดำเนินการและจำนวนที่กำลังรอ",
+        "hi": "**नियंत्रण टावर** में हर अनुरोध दिखाता है कि कितने चरण प्रगति पर हैं और कितने प्रतीक्षा में हैं।",
+        "bn": "**কন্ট্রোল টাওয়ার**-এ প্রতিটি অনুরোধে দেখা যায় কতটি ধাপ চলছে আর কতটি অপেক্ষায় আছে।",
+        "ur": "**کنٹرول ٹاور** میں ہر درخواست دکھاتی ہے کہ کتنے مراحل زیر عمل ہیں اور کتنے منتظر ہیں۔",
+        "gn": "**Torre de control rehegua**-pe, peteĩteĩ mba’ejerure ohechauka mboy jepyso oñemotenonde ha mboy oha’arõ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Open **Check for updates** from your profile menu to see your version and update progress.",
         "pt-BR": "Abra **Buscar atualizações** pelo menu da sua foto para ver a versão e o andamento da atualização.",
         "pt-PT": "Abra **Pesquisar atualizações** no menu do seu perfil para ver a versão e o progresso da atualização.",
@@ -2052,6 +2078,32 @@
         "bn": "**OpenCode**: নতুন এজেন্ট এখন আপনি মডেল বেছে নেওয়ার পরেই তা দেখায়, আর সংযোগ ধীর হলেও প্রথম বার্তার আগে আপনার পছন্দ হারিয়ে যায় না।",
         "ur": "**OpenCode**: نیا ایجنٹ اب ماڈل صرف تب دکھاتا ہے جب آپ اسے چن لیں، اور کنکشن سست ہونے پر بھی پہلے پیغام سے پہلے آپ کا انتخاب ضائع نہیں ہوتا۔",
         "gn": "**OpenCode**: Agente pyahu ohechauka ko’ág̃a peteĩ modelo reiporavo rire añoite, ha pe reiporavóva noñehundivéima marandu peteĩha mboyve conexión imbegue jave."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a window changes partway through a request, Skyberga now says that is why it stopped.",
+        "pt-BR": "Quando a janela muda no meio de um pedido, a Skyberga agora diz que parou por isso.",
+        "pt-PT": "Quando a janela muda a meio de um pedido, a Skyberga passa a dizer que parou por isso.",
+        "es": "Cuando la ventana cambia a mitad de un pedido, Skyberga ahora dice que se detuvo por eso.",
+        "es-AR": "Cuando la ventana cambia a mitad de un pedido, Skyberga ahora dice que se detuvo por eso.",
+        "fr": "Quand une fenêtre change au milieu d’une demande, Skyberga dit désormais qu’elle s’est arrêtée pour cette raison.",
+        "it": "Quando una finestra cambia a metà di una richiesta, Skyberga ora dice che si è fermata per questo.",
+        "de": "Wenn sich mitten in einer Anfrage ein Fenster ändert, sagt Skyberga jetzt, dass sie deshalb aufgehört hat.",
+        "pl": "Gdy okno zmienia się w połowie prośby, Skyberga mówi teraz, że właśnie dlatego się zatrzymała.",
+        "ru": "Если окно меняется посреди просьбы, Skyberga теперь сообщает, что остановилась именно из-за этого.",
+        "uk": "Якщо вікно змінюється посеред прохання, Skyberga тепер пояснює, що зупинилася саме через це.",
+        "id": "Saat jendela berubah di tengah permintaan, Skyberga kini memberi tahu bahwa itulah alasannya berhenti.",
+        "ja": "依頼の途中でウインドウが変わった場合、Skybergaがそのために止まったことを伝えるようになりました。",
+        "ko": "요청 도중에 창이 바뀌면 이제 Skyberga가 그 때문에 멈췄다고 알려 줍니다.",
+        "zh-CN": "当窗口在请求中途发生变化时，Skyberga 现在会说明它是因此停下的。",
+        "zh-TW": "當視窗在要求進行到一半時改變，Skyberga 現在會說明它是因此停下的。",
+        "th": "เมื่อหน้าต่างเปลี่ยนไประหว่างคำขอ ตอนนี้ Skyberga จะบอกว่าหยุดเพราะเหตุนี้",
+        "hi": "जब किसी अनुरोध के बीच में विंडो बदल जाती है, तो Skyberga अब बताती है कि वह इसी वजह से रुकी।",
+        "bn": "কোনো অনুরোধের মাঝপথে উইন্ডো বদলে গেলে Skyberga এখন জানায় যে সে এ কারণেই থেমেছে।",
+        "ur": "جب کسی درخواست کے بیچ میں ونڈو بدل جائے تو Skyberga اب بتاتی ہے کہ وہ اسی وجہ سے رکی۔",
+        "gn": "Peteĩ ventana iñambuévo mba’ejerure mbytépe, Skyberga he’i ko’ág̃a upévare opyta hague."
       }
     }
   ]
