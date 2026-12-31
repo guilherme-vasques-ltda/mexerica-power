@@ -29,6 +29,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Desktop, a group chat is now a **channel**, like #sales, with the same people, Agents, messages and links. Beside the conversation you see who is in it and what each Agent does, and the message box says who can answer. **Find a channel** lists the channels open to your team.",
+        "pt-BR": "No Desktop, o chat em grupo agora é um **canal**, como #vendas, com as mesmas pessoas, Agentes, mensagens e links. Ao lado da conversa você vê quem está nele e o que cada Agente faz, e a caixa de mensagem diz quem pode responder. **Encontrar um canal** mostra os canais abertos à sua equipe.",
+        "pt-PT": "No Desktop, o chat em grupo é agora um **canal**, como #vendas, com as mesmas pessoas, Agentes, mensagens e ligações. Ao lado da conversa vê quem está nele e o que cada Agente faz, e a caixa de mensagem diz quem pode responder. **Encontrar um canal** mostra os canais abertos à sua equipa.",
+        "es": "En Desktop, el chat de grupo ahora es un **canal**, como #ventas, con las mismas personas, Agentes, mensajes y enlaces. Junto a la conversación ves quién está en él y qué hace cada Agente, y el cuadro de mensaje dice quién puede responder. **Encontrar un canal** muestra los canales abiertos a tu equipo.",
+        "es-AR": "En Desktop, el chat de grupo ahora es un **canal**, como #ventas, con las mismas personas, Agentes, mensajes y enlaces. Al lado de la conversación ves quién está y qué hace cada Agente, y el cuadro de mensaje dice quién puede responder. **Encontrar un canal** muestra los canales abiertos a tu equipo.",
+        "fr": "Sur Desktop, une discussion de groupe est maintenant un **canal**, comme #ventes, avec les mêmes personnes, Agents, messages et liens. À côté de la conversation, vous voyez qui en fait partie et ce que fait chaque Agent, et la zone de message indique qui peut répondre. **Trouver un canal** affiche les canaux ouverts à votre équipe.",
+        "it": "Su Desktop, una chat di gruppo ora è un **canale**, come #vendite, con le stesse persone, gli stessi Agenti, messaggi e link. Accanto alla conversazione vedi chi c’è e cosa fa ogni Agente, e la casella del messaggio dice chi può rispondere. **Trova un canale** mostra i canali aperti alla tua squadra.",
+        "de": "Auf dem Desktop ist ein Gruppenchat jetzt ein **Kanal**, etwa #vertrieb, mit denselben Personen, Agenten, Nachrichten und Links. Neben der Unterhaltung siehst du, wer dabei ist und was jeder Agent macht, und das Nachrichtenfeld zeigt, wer antworten kann. **Kanal finden** zeigt die Kanäle, die für dein Team offen sind.",
+        "pl": "Na Desktopie czat grupowy to teraz **kanał**, na przykład #sprzedaż, z tymi samymi osobami, Agentami, wiadomościami i linkami. Obok rozmowy widać, kto w nim jest i co robi każdy Agent, a pole wiadomości mówi, kto może odpowiedzieć. **Znajdź kanał** pokazuje kanały otwarte dla Twojego zespołu.",
+        "ru": "На компьютере групповой чат теперь называется **каналом**, например #продажи. В нём те же люди, Агенты, сообщения и ссылки. Рядом с беседой видно, кто в канале и что делает каждый Агент, а поле сообщения подсказывает, кто может ответить. **Найти канал** показывает каналы, открытые для вашей команды.",
+        "uk": "На комп’ютері груповий чат тепер називається **каналом**, наприклад #продажі. У ньому ті самі люди, Агенти, повідомлення й посилання. Поруч із розмовою видно, хто в каналі й що робить кожен Агент, а поле повідомлення підказує, хто може відповісти. **Знайти канал** показує канали, відкриті для вашої команди.",
+        "id": "Di Desktop, obrolan grup kini menjadi **kanal**, misalnya #penjualan, dengan orang, Agen, pesan, dan tautan yang sama. Di samping percakapan terlihat siapa saja yang ada dan tugas setiap Agen, dan kotak pesan menunjukkan siapa yang bisa membalas. **Temukan kanal** menampilkan kanal yang terbuka untuk tim Anda.",
+        "ja": "デスクトップのグループチャットが、#営業 のような**チャンネル**になりました。メンバー、エージェント、メッセージ、リンクはそのままです。会話の横にメンバーと各エージェントの役割が表示され、メッセージ欄には誰が返信できるかが表示されます。**チャンネルを探す**では、チームに公開されているチャンネルを確認できます。",
+        "ko": "데스크톱의 그룹 채팅이 이제 #영업 같은 **채널**이 되었습니다. 사람, 에이전트, 메시지, 링크는 그대로입니다. 대화 옆에서 누가 있는지와 각 에이전트가 하는 일을 볼 수 있고, 메시지 입력란에 누가 답할 수 있는지 표시됩니다. **채널 찾기**에서 팀에 공개된 채널을 볼 수 있습니다.",
+        "zh-CN": "桌面版的群聊现在改为**频道**，例如 #销售，其中的成员、智能体、消息和链接都保持不变。对话旁边会显示频道里有谁以及每个智能体的职责，消息框会说明谁可以回复。**查找频道**会列出向你的团队开放的频道。",
+        "zh-TW": "桌面版的群組聊天現在改為**頻道**，例如 #業務，其中的成員、智慧體、訊息和連結都維持不變。對話旁邊會顯示頻道裡有誰以及每個智慧體的職責，訊息框會說明誰可以回覆。**尋找頻道**會列出向你的團隊開放的頻道。",
+        "th": "บนเดสก์ท็อป แชตกลุ่มเปลี่ยนเป็น**ช่อง**แล้ว เช่น #ขาย โดยมีคน เอเจนต์ ข้อความ และลิงก์ชุดเดิม ข้างการสนทนาจะเห็นว่าใครอยู่ในช่องและเอเจนต์แต่ละตัวทำอะไร ส่วนกล่องข้อความจะบอกว่าใครตอบได้ **ค้นหาช่อง** แสดงช่องที่เปิดให้ทีมของคุณ",
+        "hi": "डेस्कटॉप पर ग्रुप चैट अब #बिक्री जैसा **चैनल** है, जिसमें वही लोग, एजेंट, संदेश और लिंक हैं। बातचीत के बगल में दिखता है कि चैनल में कौन है और हर एजेंट क्या करता है, और संदेश बॉक्स बताता है कि कौन जवाब दे सकता है। **चैनल ढूँढें** आपकी टीम के लिए खुले चैनल दिखाता है।",
+        "bn": "ডেস্কটপে গ্রুপ চ্যাট এখন #বিক্রয় এর মতো একটি **চ্যানেল**, একই মানুষ, এজেন্ট, বার্তা ও লিংক নিয়ে। কথোপকথনের পাশে দেখা যায় কে কে আছেন ও প্রতিটি এজেন্ট কী করে, আর বার্তার বাক্স জানায় কে উত্তর দিতে পারে। **একটি চ্যানেল খুঁজুন** আপনার টিমের জন্য খোলা চ্যানেলগুলো দেখায়।",
+        "ur": "ڈیسک ٹاپ پر گروپ چیٹ اب #فروخت جیسا ایک **چینل** ہے، جس میں وہی لوگ، ایجنٹ، پیغامات اور لنکس ہیں۔ گفتگو کے ساتھ نظر آتا ہے کہ چینل میں کون ہے اور ہر ایجنٹ کیا کرتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے سکتا ہے۔ **کوئی چینل تلاش کریں** آپ کی ٹیم کے لیے کھلے چینل دکھاتا ہے۔",
+        "gn": "Desktop-pe, pe ñomongeta aty rehegua ha’e ko’ág̃a peteĩ **canal**, #vendas-icha, umi tapicha, Agente, marandu ha joaju peteĩchagua reheve. Ñomongeta ykére rehecha máva oĩ ha mba’épa ojapo peteĩteĩ Agente, ha marandu ryru he’i máva ikatu ombohovái. **Ejuhu peteĩ canal** ohechauka umi canal ojepe’áva ne atýpe g̃uarã."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
         "pt-BR": "Na barra lateral de **Conversas**, cada projeto agora mostra o que aguarda você e abre para mostrar até quatro Trabalhos aguardando, em execução ou com falha.",
         "pt-PT": "Na barra lateral de **Conversas**, cada projeto mostra agora o que aguarda por si e abre para mostrar até quatro Trabalhos à espera, em execução ou com falha.",
