@@ -15,9 +15,15 @@ type Entry = {
 type OffList = {
   /** Off by default, each with its reason and the last day to decide: ship it on, or remove it. */
   flags: Record<string, Entry>
+  /** Lists of teams or people that leave the feature open to everyone while empty, so not off. */
+  openWhenEmpty: string[]
   /** Off since before this test, with no reason or date written. Only shrinks. */
   before: string[]
 }
+
+// A list of who may use a feature starts empty, which is off unless "openWhenEmpty" says otherwise.
+const WHO_LIST = /_(?:TEAMS|PILOT|USERS|ACCOUNTS)$/u
+const LIST_READ = /\boptional(?:List)?\(\s*['"]([A-Z][A-Z0-9_]+)['"]/gu
 
 const LIST = 'apps/backend/src/config/off-by-default.json'
 const WARN_DAYS = 14
@@ -38,7 +44,8 @@ function offFlags(source: string): string[] {
     .filter((line) => !COMMENT_LINE.test(line))
     .join('\n')
 
-  const found = OFF_READS.flatMap((read) => [...code.matchAll(read)].map((match) => match[1]!))
+  const keys = (read: RegExp) => [...code.matchAll(read)].map((match) => match[1]!)
+  const found = [...OFF_READS.flatMap(keys), ...keys(LIST_READ).filter((key) => WHO_LIST.test(key))]
 
   return [...new Set(found)].sort((a, b) => a.localeCompare(b))
 }
@@ -52,15 +59,19 @@ function isDay(value: string): boolean {
 const daysLeft = ({ decideBy }: Entry, today: string) =>
   Math.round((Date.parse(decideBy) - Date.parse(today)) / DAY)
 
-function problems(off: string[], { flags, before }: OffList, today: string): string[] {
-  const known = new Set([...Object.keys(flags), ...before])
+function problems(
+  off: string[],
+  { flags, openWhenEmpty, before }: OffList,
+  today: string,
+): string[] {
+  const known = new Set([...Object.keys(flags), ...openWhenEmpty, ...before])
   const inCode = new Set(off)
 
   const unlisted = off
     .filter((flag) => !known.has(flag))
     .map(
       (flag) =>
-        `${flag} ships switched off and nobody wrote why. Ship it on, or add it to "flags" in ${LIST} with a reason and the day by which someone decides (decideBy, YYYY-MM-DD).`,
+        `${flag} ships switched off and nobody wrote why. Ship it on, or add it to "flags" in ${LIST} with a reason and the day by which someone decides (decideBy, YYYY-MM-DD).${WHO_LIST.test(flag) ? ' If everyone has the feature while this list is empty, add it to "openWhenEmpty" instead.' : ''}`,
     )
 
   const gone = [...known]
@@ -114,12 +125,13 @@ test('every feature that ships switched off has a reason and a day to decide', (
   const found = problems(offFlags(backendSource()), list, today)
 
   expect(found, found.join('\n')).toEqual([])
-})
+  // It reads every source file, which takes longer than the default 5 s on a busy machine.
+}, 30_000)
 
 describe('the check itself', () => {
   const entry = { reason: 'Waits for a test.', decideBy: '2027-01-31' }
-  const listed = { flags: { A_FLAG: entry }, before: ['OLD_FLAG'] }
-  const off = ['A_FLAG', 'OLD_FLAG']
+  const listed = { flags: { A_FLAG: entry }, openWhenEmpty: ['OPEN_TEAMS'], before: ['OLD_FLAG'] }
+  const off = ['A_FLAG', 'OLD_FLAG', 'OPEN_TEAMS']
 
   test('passes with every flag listed, up to the last day', () => {
     expect(problems(off, listed, '2026-12-31')).toEqual([])
@@ -131,6 +143,15 @@ describe('the check itself', () => {
 
     expect(rest).toEqual([])
     expect(message).toContain('NEW_FLAG ships switched off and nobody wrote why')
+  })
+
+  test('refuses a new pilot by list nobody explained', () => {
+    const pilot = offFlags("teams: optionalList('NEW_THING_TEAMS'), hosts: optionalList('HOSTS')")
+    const [message, ...rest] = problems([...off, ...pilot], listed, '2026-12-31')
+
+    expect(rest).toEqual([])
+    expect(message).toContain('NEW_THING_TEAMS ships switched off and nobody wrote why')
+    expect(message).toContain('openWhenEmpty')
   })
 
   test('refuses a day that passed, an empty reason and an impossible day', () => {
@@ -147,7 +168,9 @@ describe('the check itself', () => {
   })
 
   test('refuses an entry whose flag is gone or ships on', () => {
-    expect(problems(['A_FLAG'], listed, '2026-12-31')[0]).toContain('Delete its entry')
+    expect(problems(['A_FLAG', 'OPEN_TEAMS'], listed, '2026-12-31')[0]).toContain(
+      'Delete its entry',
+    )
   })
 
   test('warns for the 14 days before, and not earlier', () => {
