@@ -127,7 +127,7 @@ async function activate(
       !coveredThisPass &&
       now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
     ) {
-      if (!found.stripe?.subscriptionActive) {
+      if (!found.stripe?.subscriptionActive && found.autumn?.granted) {
         const outcome = await requestAndProcessRefund(currentRecord._id, ports, now, false, true)
 
         if (outcome !== 'unavailable') return

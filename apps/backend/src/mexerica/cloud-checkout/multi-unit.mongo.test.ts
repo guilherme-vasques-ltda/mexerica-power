@@ -1314,6 +1314,42 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     })
   })
 
+  test('an ungranted plan is not refunded when its subscription has ended', async () => {
+    const { id, machineId, sale, paid, people } = await waitingPurchase('ungranted-ended-synthetic')
+    const ungranted = {
+      ...paid,
+      stripe: { ...paid.stripe, subscriptionActive: false },
+      autumn: { ...paid.autumn!, granted: false },
+    }
+
+    sale.sessions.set(id, ungranted)
+    await payPurchase(id, sale.ports)
+    await advanceCheckout(id, sale.ports, at(64))
+    await advanceCheckout(id, sale.ports, at(65))
+
+    expect(await cloudCheckouts().findOne({ _id: id })).toMatchObject({
+      phase: 'open',
+      review: 'plan_not_granted',
+      paymentConfirmedAt: at(3),
+    })
+    expect(people()).toHaveLength(1)
+    expect(sale.refundCalls).toHaveLength(0)
+
+    sale.sessions.set(id, {
+      ...ungranted,
+      stripe: { ...ungranted.stripe, subscriptionActive: true },
+      autumn: { ...ungranted.autumn!, granted: true },
+    })
+    await report(machineId, at(66))
+    await advanceCheckout(id, sale.ports, at(66))
+
+    expect(await stockOrders().findOne({ _id: id })).toMatchObject({
+      status: 'linked',
+      machineId,
+    })
+    expect(sale.refundCalls).toHaveLength(0)
+  })
+
   test('a refund that ended the subscription first is asked until the money is back', async () => {
     const { id, sale, paid } = await waitingPurchase('ended-first-synthetic')
 
