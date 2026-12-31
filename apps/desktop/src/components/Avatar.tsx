@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { initials, initialsFontSize } from '../lib/avatarInitials'
@@ -48,6 +49,7 @@ export function Avatar({ src, name, size = 28, className = '', removed }: Props)
     >
       {showImage ? (
         <img
+          data-public-media=""
           src={src ?? undefined}
           alt={name}
           referrerPolicy="no-referrer"

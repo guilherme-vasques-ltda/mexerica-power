@@ -16,7 +16,7 @@ test('OpenCode only reads while a plan waits, and keeps what was already denied 
     OPENCODE_CONFIG_CONTENT: JSON.stringify(source),
     MEXERICA_OPENCODE_SHELL: 'ask',
   }
-  const policy = openCodeSessionPolicy({ ...runtime }, runtime, ['bot'], true)
+  const policy = openCodeSessionPolicy({ ...runtime }, runtime, ['bot'], true, true)
   const config = JSON.parse(policy.OPENCODE_CONFIG_CONTENT)
 
   assert.equal(config.experimental.continue_loop_on_deny, true)
@@ -28,7 +28,7 @@ test('OpenCode only reads while a plan waits, and keeps what was already denied 
     assert.equal(permission['*'], 'deny')
     assert.deepEqual(permission.read, { '*': 'allow', '*.env': 'deny' })
     assert.equal(permission['bot_*'], 'ask')
-    for (const name of ['bash', 'shell', 'edit', 'webfetch', 'task'])
+    for (const name of ['bash', 'shell', 'edit', 'webfetch', 'websearch', 'task'])
       assert.equal(permission[name], undefined, name)
   }
 })

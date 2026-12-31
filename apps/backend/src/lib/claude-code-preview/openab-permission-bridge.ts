@@ -2,14 +2,15 @@
 /* eslint-disable max-lines -- upstream permission bridge with the private topic relay hook */
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
-import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { isHandedOff } from '@/lib/lifecycle'
+import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
-import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
+import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
+import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
@@ -17,6 +18,8 @@ import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
+import { accountLanguage } from '@/mexerica/push-copy'
+import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import {
   NOT_IN_SKYBERGA,
   USE_SKYBERGA,
@@ -66,6 +69,8 @@ type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
   refusePlan?: typeof refusePlanExecution
+  answerWebCall?: typeof answerWebCall
+  keepPagesAnswer?: typeof keepPagesAnswer
   renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
@@ -90,8 +95,11 @@ type PermissionBridgeDeps = {
   skybergaChat?: typeof skybergaChatSession
 }
 
-const defaultDeps: PermissionBridgeDeps = {
+/** What every chat uses. A list of its own elsewhere would miss the next rule added here. */
+export const bridgeDeps: PermissionBridgeDeps = {
   getSessionBypass,
+  answerWebCall,
+  keepPagesAnswer,
   refuseExecution,
   renameAsks,
   registerWait: registerPreviewWait,
@@ -167,7 +175,7 @@ export async function handleOpenAbPermissionRequest(
     /** The turn's run: a headless one has nobody in the app to approve its requests. */
     run?: UnattendedRun
   },
-  deps: PermissionBridgeDeps = defaultDeps,
+  deps: PermissionBridgeDeps = bridgeDeps,
 ): Promise<OpenAbPermissionOutcome> {
   const request = withFileChanges(args.request, args.knownTool)
   const unattended = unattendedTurn(args.run)
@@ -212,6 +220,14 @@ export async function handleOpenAbPermissionRequest(
     return deniedOutcome(request.options, answer)
   }
 
+  // Mexerica: a search or page of another company, in a conversation with the person's Chrome content.
+  const web = await deps.answerWebCall?.(args.conversationId, request.toolCall)
+
+  if (web === 'refuse')
+    return settleDenied(
+      chromeCopy('chrome_web_refused', await accountLanguage(args.userId)),
+      'reject',
+    )
   // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
     return settleDenied('Permission denied', 'reject')
@@ -231,6 +247,9 @@ export async function handleOpenAbPermissionRequest(
     )
   )
     return settleDenied(PLAN_FIRST_REFUSAL, 'reject')
+  const webOnce = web === 'allow' && !args.afterRead ? allowOnce(request.options) : undefined
+
+  if (webOnce) return { outcome: { outcome: 'selected', optionId: webOnce.optionId } }
   const bypass = await deps.getSessionBypass(
     args.conversationId,
     args.conversationOwnerUserId ?? args.userId,
@@ -495,7 +514,13 @@ export async function handleOpenAbPermissionRequest(
       ? allowOnce(shownOptions)
       : answeredOption(request.options, shownOptions, payload.selectedOptionId, call.dispatched)
 
-  return selected
-    ? { outcome: { outcome: 'selected', optionId: selected.optionId } }
-    : settleDenied('Permission denied')
+  if (!selected) return settleDenied('Permission denied')
+  const kept = await deps.keepPagesAnswer?.(
+    args.conversationId,
+    request.toolCall,
+    request.options,
+    selected,
+  )
+
+  return { outcome: { outcome: 'selected', optionId: (kept ?? selected).optionId } }
 }

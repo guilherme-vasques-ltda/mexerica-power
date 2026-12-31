@@ -18,6 +18,7 @@ import * as lifecycle from '@/lib/lifecycle'
 import { replicaId } from '@/lib/redis'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import * as handed from '@/mexerica/work-executor/handed'
 
 const endpoint = {
   url: 'wss://runtime.invalid/acp',
@@ -410,6 +411,23 @@ test('a reattach that finds the inner agent gone marks the loss for the next pro
   expect(session.client).toBe(replacement)
   expect(session.innerSessionLost).toBe(true)
   expect(workLost).toBe('session_lost')
+})
+
+test('a reattach that finds the inner agent gone cuts short the turn handed to it', async () => {
+  const lose = spyOn(handed, 'trackHandedTurn').mockImplementation((_, reattached) => reattached)
+  const lost = session.client as ReturnType<typeof fakeClient>
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('replacement', false))
+  try {
+    observeSession(session)
+    lost.close()
+    await Bun.sleep(5)
+
+    expect(lose).toHaveBeenCalledWith(session, session.reattached)
+    expect(session.innerSessionLost).toBe(true)
+  } finally {
+    lose.mockRestore()
+  }
 })
 
 test('a reattach onto a live inner agent leaves nothing to report', async () => {

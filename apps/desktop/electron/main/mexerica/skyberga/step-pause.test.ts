@@ -282,6 +282,37 @@ test('a field cut by a lost connection stays in doubt', async () => {
   assert.deepEqual(mac.sent, [])
 })
 
+for (const cut of ['a lost connection', 'a pause'] as const)
+  test(`an address whose wait ${cut} cut is looked for again, and never opened twice`, async () => {
+    let opens = 0
+    const { begin, ask, work, controller, mac } = await rig(5, (mac) => {
+      const { site } = mac.windows.Safari!
+
+      mac.browserClosed = true
+      delete mac.windows.Safari!.site
+      mac.opened = () => {
+        opens++
+        setTimeout(() => {
+          if (cut === 'a pause') work.pause()
+          else controller.revokeOnDisconnect()
+        }, 3000)
+        setTimeout(() => {
+          mac.windows.Safari!.site = site
+        }, 12_000)
+      }
+    })
+    const id = begin()
+
+    await until(() => work.paused())
+    if (cut === 'a pause') assert.equal(await work.resume(), true)
+    else await work.comeBack()
+    const report = await ask(id)
+
+    assert.deepEqual(statuses(report), ['done', 'done', 'done', 'done'])
+    assert.equal(opens, 1)
+    assert.deepEqual(mac.sent, SENT)
+  })
+
 const changed = (mac: FakeMac) => {
   mac.windows.Safari!.controls[0]!.value = 'Zeca'
 }
