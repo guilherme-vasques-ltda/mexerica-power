@@ -238,6 +238,9 @@ export const mexericaAppChannels = {
     readConnectionPolicies(teamId, botId),
   'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>
     writeConnectionPolicy(teamId, change),
+  'mexerica:flushStorage': (event: IpcMainInvokeEvent) => {
+    if (appWindow(event)) event.sender.session.flushStorageData()
+  },
   'app:openScreenRecordingSettings': () =>
     process.platform === 'darwin'
       ? shell.openExternal(

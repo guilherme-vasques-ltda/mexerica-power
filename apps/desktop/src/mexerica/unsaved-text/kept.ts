@@ -9,6 +9,8 @@ const PREFIX = 'mexerica.unsavedText.v1:'
 const OWNER = 'mexerica.unsavedTextOwner.v1'
 const LIMIT = 24
 
+export type UnsavedTextWindowApi = { mexericaFlushStorage(): Promise<void> }
+
 type Entry = { at: number; value: unknown }
 
 const keys = () =>
@@ -24,11 +26,31 @@ function read(key: string): Entry | null {
   }
 }
 
+const flush = () => (typeof window === 'undefined' ? undefined : window.api?.mexericaFlushStorage)
+
+const toDisk = () =>
+  void flush()?.().catch(() => {
+    // The browser still writes it in its own time.
+  })
+
+let writing: ReturnType<typeof setTimeout> | undefined
+
+/** On its own the browser writes this up to a minute later, and an app ended by force loses it. */
+function toDiskSoon() {
+  if (!flush()) return
+  writing ??= setTimeout(() => {
+    writing = undefined
+    toDisk()
+  }, 1000)
+}
+
 export const readUnsavedText = (key: string): unknown => read(PREFIX + key)?.value
 
 export function dropUnsavedText(key: string) {
   try {
+    if (localStorage.getItem(PREFIX + key) === null) return
     localStorage.removeItem(PREFIX + key)
+    toDiskSoon()
   } catch {
     // Blocked storage has nothing to drop.
   }
@@ -47,6 +69,7 @@ export function keepUnsavedText(key: string, value: unknown): boolean {
       localStorage.removeItem(oldest)
     }
     localStorage.setItem(PREFIX + key, JSON.stringify({ at: Date.now(), value }))
+    toDiskSoon()
 
     return true
   } catch {
@@ -63,9 +86,11 @@ export function clearUnsavedText(): () => void {
     const kept = [OWNER, ...keys()].map((key) => [key, localStorage.getItem(key)] as const)
 
     for (const [key] of kept) localStorage.removeItem(key)
+    toDisk()
 
     return () => {
       for (const [key, value] of kept) if (value !== null) localStorage.setItem(key, value)
+      toDisk()
     }
   } catch {
     return () => {}
