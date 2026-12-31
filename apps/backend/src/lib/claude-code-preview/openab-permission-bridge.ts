@@ -93,8 +93,8 @@ type PermissionBridgeDeps = {
   inOwnerBotChat?: typeof wokenInOwnerBotChat
   delegated?: typeof inDelegatedTask
   skybergaChat?: typeof skybergaChatSession
-  /** Mexerica: whether a report from this conversation reaches an origin chat of the same person. */
-  reportsToOrigin?: (userId: string, conversationId: string) => Promise<boolean>
+  /** Mexerica: whether this conversation may report to the chat that gave it the work, unasked. */
+  mayReportAlone?: (userId: string, conversationId: string) => Promise<boolean>
 }
 
 /** What every chat uses. A list of its own elsewhere would miss the next rule added here. */
@@ -107,11 +107,8 @@ export const bridgeDeps: PermissionBridgeDeps = {
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,
-  reportsToOrigin: async (userId, conversationId) => {
-    const { reportingSession } = await import('@/lib/agent/task-reports')
-
-    return Boolean((await reportingSession(userId, conversationId))?.parent)
-  },
+  mayReportAlone: async (userId, conversationId) =>
+    (await import('@/mexerica/act-alone/report')).mayReportAlone(userId, conversationId),
 }
 
 /** Whether the person asked to decide this call, or one open beside it that the id may stand for. */
@@ -362,7 +359,8 @@ export async function handleOpenAbPermissionRequest(
     !mustAsk &&
     unattended.headless &&
     revealedTool === REPORT_TOOL &&
-    (await deps.reportsToOrigin?.(args.userId, args.conversationId).catch(() => false))
+    !args.otherCalls?.length &&
+    (await deps.mayReportAlone?.(args.userId, args.conversationId).catch(() => false))
   )
     return allow('report_origin', 'An automatic turn may report to the chat that gave it the work.')
 

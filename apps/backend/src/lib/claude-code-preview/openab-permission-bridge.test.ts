@@ -1449,6 +1449,7 @@ describe('report_task in an automatic turn', () => {
       origin?: boolean | Error
       mustAsk?: boolean
       present?: boolean
+      otherCalls?: KnownTool[]
     } = {},
   ) => {
     const checked: string[][] = []
@@ -1459,6 +1460,7 @@ describe('report_task in an automatic turn', () => {
         conversationId: 'task-1',
         request: { ...request, toolCall: { toolCallId: 'report', ...call } },
         knownTool: over.knownTool,
+        otherCalls: over.otherCalls,
         emit: (frame) => {
           if (frame.type === 'tool-approval-request') cards.push('asked')
         },
@@ -1469,7 +1471,7 @@ describe('report_task in an automatic turn', () => {
         getSessionBypass: async () => false,
         hasPendingMessages: async () => false,
         renameAsks: async () => Boolean(over.mustAsk),
-        reportsToOrigin: async (...args) => {
+        mayReportAlone: async (...args) => {
           checked.push(args)
           if (over.origin instanceof Error) throw over.origin
 
@@ -1518,6 +1520,14 @@ describe('report_task in an automatic turn', () => {
     ['there is no origin to report to', { title }, { origin: false }],
     ['the origin cannot be read', { title }, { origin: new Error('down') }],
     ['the person asked to decide it', { title }, { mustAsk: true }],
+    [
+      'the request may be about another open call',
+      { title: 'OpenAB tool request' },
+      {
+        knownTool: { mcpToolName: 'report_task', input: sent },
+        otherCalls: [{ mcpToolName: 'channel_post', input: { text: 'Hi' } }],
+      },
+    ],
     ['it is another server’s tool', { title: 'mcp__other-server__report_task' }, {}],
     [
       'another server’s dispatcher runs it',

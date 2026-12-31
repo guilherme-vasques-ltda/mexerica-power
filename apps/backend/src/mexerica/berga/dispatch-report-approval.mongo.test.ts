@@ -16,6 +16,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
+import { teamWebhooks } from '@/lib/webhooks/store'
 
 import { bergaDispatchDeps, dispatchBerga, setupBergaDispatch } from './dispatch'
 import { bergaRequests } from './dispatch-store'
@@ -30,6 +31,7 @@ const TEAM = id()
 const BERGA = id()
 const INBOX = id()
 const AGENDA = id()
+const HOOK = new ObjectId()
 const actor = { userId: USER, teamId: TEAM, sessionId: BERGA, locale: 'pt-BR' }
 
 const started: string[] = []
@@ -83,6 +85,8 @@ const bot = (sessionId: string, title: string) =>
     runtimeId: 'runtime-1',
   })
 
+const shared = (...participantIds: string[]) => ({ generalAccess: 'none' as const, participantIds })
+
 /** What the runtime asks before report_task, in the turn the source starts. */
 function askToReport(sessionId: string, source: string) {
   return handleOpenAbPermissionRequest({
@@ -109,6 +113,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Berga step reports after its q
         .collection(name)
         .deleteMany({ userId: { $in: [USER, OTHER] } })
     await bergaRequests().deleteMany({ userId: USER })
+    await teamWebhooks().deleteMany({ teamId: TEAM })
   }
 
   beforeAll(async () => {
@@ -197,5 +202,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Berga step reports after its q
     )
 
     expect(await askToReport(task.sessionId, 'agent.resource')).toEqual(refused)
+  })
+
+  const allowed = { outcome: { outcome: 'selected', optionId: 'allow-once' } } as const
+  const closed = { generalAccess: 'none' as const }
+  const open = { generalAccess: 'view' as const }
+  const forged = { requestId: `berga:${'a'.repeat(16)}:${'b'.repeat(24)}:0`, promptHash: 'c' }
+
+  test.each([
+    ['both are the person’s alone', closed, closed, allowed],
+    ['the team reads both', open, open, allowed],
+    ['the same colleague reads both', shared(OTHER), shared(OTHER), allowed],
+    ['the team reads the origin and not the Task', closed, open, refused],
+    ['a colleague reads the origin and not the Task', closed, shared(OTHER), refused],
+    ['the Task only names itself a Berga step', { ...closed, delegation: forged }, open, refused],
+    ['it would leave through a webhook', closed, { ...closed, webhookId: `${HOOK}` }, refused],
+  ])('who else reads the report decides it: %s', async (_case, own, origin, outcome) => {
+    await teamWebhooks().insertOne({
+      _id: HOOK,
+      teamId: TEAM,
+      name: 'Endpoint',
+      url: 'https://example.com/hook',
+      events: ['task.reported'],
+      headers: [],
+      enabled: true,
+      createdBy: USER,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    await agentConversations().insertMany([
+      conversation('report-origin', origin),
+      conversation(task.sessionId, { parentSessionId: 'report-origin', ...own }),
+    ])
+
+    expect(await askToReport(task.sessionId, 'agent.resource')).toEqual(outcome)
   })
 })
