@@ -17,17 +17,16 @@ const files = JSON.parse(
     'utf8',
   ),
 ) as Record<string, string>
-const words = packageWords({
-  skills: [
-    {
-      key: 'all',
-      version: '1',
-      description: '',
-      needs: [],
-      files: Object.entries(files).map(([path, text]) => ({ path, text })),
-    },
-  ],
+const skill = (...texts: string[]) => ({
+  key: 'all',
+  version: '1',
+  description: '',
+  needs: [],
+  files: texts.map((text) => ({ path: 'SKILL.md', text })),
 })
+const words = packageWords({ skills: [skill(...Object.values(files))] })
+// Both words are the package's own, so only the rule on the team's name refuses it.
+const TEAM = 'Mercadoria Nacional'
 const page = 'https://www.in.gov.br/web/dou/-/ato-divulgado-912345678'
 
 function routine() {
@@ -55,7 +54,7 @@ function routine() {
     }),
     searchSocial: mock(() => Promise.reject(new Error('not offered'))),
   }
-  const guard = guardRoutineSearch(engine, async () => ({ words, teamName: 'Casa do Simples' }))
+  const guard = guardRoutineSearch(engine, async () => ({ words, teamName: TEAM }))
   const scope = { userId: 'ana', sessionId: 'bot', turnKey: crypto.randomUUID() }
 
   return {
@@ -93,7 +92,7 @@ const PRIVATE = {
   'cnpj with letters': '12.ABC.345/01DE-35',
   cpf: '529.982.247-25',
   'company name': 'Lumiarte Decorações Ltda',
-  'team name': 'Casa do Simples',
+  'team name': TEAM,
   person: 'Fulana Teixeira',
   amount: 'R$ 48.350,27',
   'amount without a sign': '48.350,27',
@@ -101,6 +100,11 @@ const PRIVATE = {
   password: 'senha Tangerina#2026',
   key: 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789',
   'name with hidden characters': 'Lumi\u200Barte',
+  'cnpj in pieces': '11|222|333|000|181',
+  'amount in pieces': 'faturamento 48 350',
+  'other digits': '\u0661\u0661\u0662\u0662',
+  'hidden characters': 'simples\uFE01\uFE02\uFE03',
+  'name spelled out': 'C a s a V e r d e',
 }
 
 for (const [name, general] of ROUTINES)
@@ -118,6 +122,19 @@ for (const [name, general] of ROUTINES)
     expect(run.sent).toEqual([general])
   })
 
+test('the words of the team name are public, but not the name', () => {
+  for (const word of ['mercadoria', 'nacional'])
+    expect([...packageWords({ skills: [skill(word)] })].every((one) => words.has(one))).toBe(true)
+})
+
+test('dates, rules and norm numbers of the package still go', async () => {
+  const run = routine()
+
+  for (const query of ['Simples Nacional 31/12/2026', 'Decreto 70.235/1972 prazo', 'edital 9/2026'])
+    await run.search(query)
+  expect(run.sent).toHaveLength(3)
+})
+
 test('an address cannot carry private data either', async () => {
   const run = routine()
 
@@ -126,6 +143,10 @@ test('an address cannot carry private data either', async () => {
     'https://example.com/11222333000181',
     'https://example.com/simples#R%24%2048.350,27',
     'https://ana:secret@example.com/',
+    'https://11222333000181.example.com/',
+    'https://lumiarte-decoracoes.example.com/',
+    'https://www.gov.br:48350/',
+    'https://www.gov.br/%2531%2531',
     'https://example.com/%E0%A4%A',
     page,
   ])

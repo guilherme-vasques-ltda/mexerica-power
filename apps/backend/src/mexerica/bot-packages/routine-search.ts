@@ -16,9 +16,17 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 import type { WebSearchEngine } from '../websearch/engine'
 import type { InstalledPackage } from './model'
 
+// Whatever is outside this never gets checked as a word, so it cannot be sent: hidden characters,
+// other digits, emoji. A percent code still there after decoding is one more layer.
+const READABLE = /^[\p{Script=Latin}\d\p{P} \t\n+=~|<>°]*$/u
+const STILL_ENCODED = /%[\da-f]{2}/iu
 const TOKEN = /[\p{L}\d]+/gu
+const DAY_FIRST = /(?<!\d)\d{1,2}[/.-]\d{1,2}[/.-](?:19|20)\d{2}(?!\d)/gu
+const YEAR_FIRST = /(?<!\d)(?:19|20)\d{2}[/-]\d{2}[/-]\d{2}(?!\d)/gu
 const JOINED_NUMBER = /(?<!\d)\d+[.,][\d.,]*\d/gu
-const PUBLIC_NUMBER = /^(?:\d{1,3}|(?:19|20)\d{2})$/u
+const YEAR = /^(?:19|20)\d{2}$/u
+const SHORT_NUMBER = /^\d{1,3}$/u
+const LOOSE_DIGITS = 7
 const MONEY = /[$€£]|\b(?:reais|brl|usd|mil|milhao|milhoes|bilhao|bilhoes)\b/u
 const TURNS_KEPT = 200
 
@@ -54,29 +62,53 @@ export const packageWords = ({ skills }: Pick<InstalledPackage, 'skills'>): Read
     ),
   )
 
+/** Short pieces side by side can spell a document, an amount or a name. */
+function spellsSomething(sent: readonly string[]): boolean {
+  const loose = sent.filter((token) => /^\d+$/u.test(token) && !YEAR.test(token))
+
+  return (
+    loose.join('').length > LOOSE_DIGITS ||
+    sent.some((token, at) => {
+      const next = sent[at + 1] ?? ''
+      const after = sent[at + 2] ?? ''
+
+      return (
+        (SHORT_NUMBER.test(token) && SHORT_NUMBER.test(next)) ||
+        [token, next, after].every((one) => /^\p{L}$/u.test(one))
+      )
+    })
+  )
+}
+
 /** Whether the text can leave the server. It never says what it found. */
 export async function isPublicText(
   text: string,
   words: ReadonlySet<string>,
   teamName = '',
 ): Promise<boolean> {
-  const sent = tokens(text)
+  if (!READABLE.test(text.normalize('NFC')) || STILL_ENCODED.test(text)) return false
+  const known = plain(text)
+    .replaceAll(DAY_FIRST, ' ')
+    .replaceAll(YEAR_FIRST, ' ')
+    .replaceAll(JOINED_NUMBER, (number) => (words.has(number) ? ' ' : number))
+  const sent = tokens(known)
   const company = tokens(teamName)
 
   if (MONEY.test(plain(text)) || (await groupRisk(text))) return false
   if (company.length > 1 && ` ${sent.join(' ')} `.includes(` ${company.join(' ')} `)) return false
 
   return (
-    sent.every((token) => words.has(token) || PUBLIC_NUMBER.test(token)) &&
-    numbers(text).every((number) => words.has(number))
+    !numbers(known).length &&
+    !spellsSomething(sent) &&
+    sent.every((token) => words.has(token) || SHORT_NUMBER.test(token) || YEAR.test(token))
   )
 }
 
 function addressText(url: string): string | null {
   try {
-    const { username, password, pathname, search, hash } = new URL(url)
+    const { username, password, host, pathname, search, hash } = new URL(url)
 
-    return username || password ? null : decodeURIComponent(pathname + search + hash)
+    return username || password ? null : decodeURIComponent(host + pathname + search + hash)
   } catch {
     return null
   }
