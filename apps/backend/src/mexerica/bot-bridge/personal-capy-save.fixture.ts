@@ -63,7 +63,12 @@ export async function capySaveFixture(testUri: string | undefined) {
       text: 'Send the report',
       attachments: [
         {
-          file: { fileId: 'file_report', name: 'Report.txt', mediaType: 'text/plain', sizeBytes: 3 },
+          file: {
+            fileId: 'file_report',
+            name: 'Report.txt',
+            mediaType: 'text/plain',
+            sizeBytes: 3,
+          },
         },
       ],
     },

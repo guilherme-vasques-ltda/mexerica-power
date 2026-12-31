@@ -12,23 +12,12 @@ import { publicFile } from '../bot-storage/file-view'
 import { createPendingFile } from '../bot-storage/files'
 import { copyFile } from '../bot-storage/copy-file'
 import { storageContext } from '../bot-storage/context'
-import {
-  storageFiles,
-  storageQuotas,
-  storageSpaces,
-  storageUsage,
-} from '../bot-storage/store'
+import { storageFiles, storageQuotas, storageSpaces, storageUsage } from '../bot-storage/store'
 import { trashFile, restoreFile } from '../bot-storage/trash'
 import { createFolder, deleteFolder, renameFolder } from '../drive/folders'
 
 import { agentAccounts, connectAgent } from './agents'
-import {
-  capySaveFixture,
-  CAPY_KEY,
-  DOWNLOAD_URL,
-  markOf,
-  TEXT,
-} from './personal-capy-save.fixture'
+import { capySaveFixture, CAPY_KEY, DOWNLOAD_URL, markOf, TEXT } from './personal-capy-save.fixture'
 
 import type { CapySaveFixture } from './personal-capy-save.fixture'
 
@@ -512,9 +501,9 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
     const both = { before: 'cursor_page_two', after: 'cursor_page_two' }
 
     expect((await person.save(both)).status).toBe(400)
-    expect(
-      (await person.request({ kind: 'capy-history', ...person.target, ...both })).status,
-    ).toBe(400)
+    expect((await person.request({ kind: 'capy-history', ...person.target, ...both })).status).toBe(
+      400,
+    )
     await nothingKept(person)
   })
 
@@ -617,11 +606,7 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
     const person = await inFolder()
 
     fx.state.host = async () => {
-      await deleteFolder(
-        storageContext(fx.settings),
-        (await access(person)) as never,
-        'Reports',
-      )
+      await deleteFolder(storageContext(fx.settings), (await access(person)) as never, 'Reports')
 
       return new Response(TEXT)
     }
@@ -648,13 +633,15 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
   test('a copy restored while it was being read keeps being the copy', async () => {
     const person = await fx.person()
     const first = (await person.save()).body.file.id
-    const real = Collection.prototype.findOne
+    const real = Reflect.get(Collection.prototype, 'findOne') as (
+      ...args: unknown[]
+    ) => Promise<unknown>
     let stale = true
     const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
       this: Collection,
       ...args: unknown[]
     ) {
-      const found = await (real as (...all: unknown[]) => Promise<unknown>).apply(this, args)
+      const found = await real.apply(this, args)
 
       if (!stale || !found || !('origin.delivery' in (args[0] as object))) return found as never
       stale = false

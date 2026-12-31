@@ -52,7 +52,7 @@ export function CapyMessageFiles({
                   ? t('Open {name} in Drive', { name: file.name })
                   : t('Save {name} to Drive', { name: file.name })
               }
-              onClick={() => files.open(delivery)}
+              onClick={() => void files.open(delivery)}
             >
               {saved ? t('Open in Drive') : t('Save to Drive')}
             </Button>
