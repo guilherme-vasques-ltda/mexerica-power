@@ -134,6 +134,7 @@ describe('each conversation gets its own role', () => {
     const rule = 'When one you need is missing, do not hunt for it'
 
     expect(await prompt('task', true)).toContain(rule)
+    expect(await prompt('task', true)).toContain('report which fact is missing and end the turn')
     for (const id of ['chat', 'bot', 'grouped-chat'])
       expect(await prompt(id, true)).not.toContain(rule)
   })
