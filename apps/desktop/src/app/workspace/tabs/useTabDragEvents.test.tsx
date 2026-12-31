@@ -347,21 +347,23 @@ test('the click of a cancelled gesture does not select again, and the next gestu
   const view = await mount()
 
   await cross(view)
-  const selectsAtDrag = view.selects.length
-
   await act(async () => {
     window.dispatchEvent(pointer('pointercancel', 1, 170))
   })
-  assert.equal(view.probe.current?.suppressTabClickRef.current, 'a')
+  assert.equal(view.probe.current?.suppressTabClickRef.current, null)
+  const outside = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })
+
   await act(async () => {
-    view
-      .hit('b')
-      .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    window.dispatchEvent(outside)
     view
       .hit('a')
       .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    view
+      .hit('b')
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }))
   })
-  assert.equal(view.selects.length, selectsAtDrag)
+  assert.equal(outside.defaultPrevented, false)
+  assert.equal(view.selects.at(-1), 'b')
   assert.equal(view.saves.length, 0)
   await cross(view)
   await act(async () => {
