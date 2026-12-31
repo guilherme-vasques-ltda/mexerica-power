@@ -235,6 +235,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "See whether an external Agent picked up your request and whether its reply was saved.",
+        "pt-BR": "Veja se o Agente externo retirou seu pedido e se a resposta foi salva.",
+        "pt-PT": "Veja se o Agente externo recolheu o seu pedido e se a resposta foi guardada.",
+        "es": "Consulta si el Agente externo recogió tu solicitud y si se guardó su respuesta.",
+        "es-AR": "Consultá si el Agente externo tomó tu pedido y si se guardó su respuesta.",
+        "fr": "Vérifiez si l’Agent externe a récupéré votre demande et si sa réponse a été enregistrée.",
+        "it": "Controlla se l’Agente esterno ha ritirato la richiesta e se la risposta è stata salvata.",
+        "de": "Sieh nach, ob der externe Agent deine Anfrage abgeholt hat und ob die Antwort gespeichert wurde.",
+        "pl": "Sprawdź, czy zewnętrzny Agent pobrał Twoje zgłoszenie i czy zapisano jego odpowiedź.",
+        "ru": "Проверьте, забрал ли внешний агент ваш запрос и сохранился ли его ответ.",
+        "uk": "Перевірте, чи отримав зовнішній агент ваш запит і чи збережено його відповідь.",
+        "id": "Lihat apakah Agen eksternal sudah mengambil permintaan Anda dan apakah jawabannya tersimpan.",
+        "ja": "外部エージェントが依頼を受け取ったか、回答が保存されたかを確認できます。",
+        "ko": "외부 에이전트가 요청을 가져갔는지, 응답이 저장되었는지 확인할 수 있습니다.",
+        "zh-CN": "查看外部智能体是否取走了你的请求，以及回复是否已保存。",
+        "zh-TW": "查看外部智慧體是否取走了你的請求，以及回覆是否已儲存。",
+        "th": "ดูว่าเอเจนต์ภายนอกรับคำขอของคุณแล้วหรือยัง และคำตอบถูกบันทึกหรือไม่",
+        "hi": "देखें कि बाहरी एजेंट ने आपका अनुरोध लिया है या नहीं और उसका जवाब सहेजा गया है या नहीं।",
+        "bn": "বাইরের এজেন্ট আপনার অনুরোধ নিয়েছে কি না এবং তার উত্তর সেভ হয়েছে কি না দেখুন।",
+        "ur": "دیکھیں کہ بیرونی ایجنٹ نے آپ کی درخواست لی ہے اور اس کا جواب محفوظ ہوا ہے یا نہیں۔",
+        "gn": "Ehecha pe Agente okapegua oguerahápa ne jerure ha oñeñongatúpa imbohovái."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Choose names and terms to hide while you share your screen: go to **Settings** → **Privacy** and fill in **Custom terms to hide**. They stay covered while **Broadcast mode** is on.",

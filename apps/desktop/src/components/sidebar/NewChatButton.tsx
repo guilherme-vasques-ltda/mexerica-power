@@ -65,6 +65,8 @@ export function NewChatButton({
   const externalBots = useExternalBots(teamId)
   const connectingExternal = useRef(false)
   const externalOffer = useExternalCapabilities(teamId)
+  const offersGrok =
+    externalBots.available && externalOffer.providers.some((provider) => provider.id === 'grok')
   const [agentDialog, setAgentDialog] = useState<'capy' | 'devin'>()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
@@ -106,7 +108,7 @@ export function NewChatButton({
           }
           onTemplate={() => setPickerOpen(true)}
           onImport={() => setImportOpen(true)}
-          onExternal={externalBots.available ? () => connectExternal() : undefined}
+          onExternal={offersGrok ? () => connectExternal() : undefined}
         />
       ) : (
         <Menu>
@@ -126,7 +128,7 @@ export function NewChatButton({
             <MenuItem icon={<Users className="size-3.5" />} onClick={() => setGroupOpen(true)}>
               {t('New Group Chat')}
             </MenuItem>
-            {externalBots.available && (
+            {offersGrok && (
               <MenuItem onClick={() => connectExternal()}>{t('Connect external Bot')}</MenuItem>
             )}
             {externalBots.available &&

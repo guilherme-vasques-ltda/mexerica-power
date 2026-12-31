@@ -161,6 +161,8 @@ export const queryKeys = {
     ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
+  bridgeReceipts: (teamId: string, userId: string, channelId: string, requestIds: string[]) =>
+    [...queryKeys.channel(teamId, channelId), 'bridge-receipts', userId, requestIds] as const,
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */
   postedFiles: (teamId: string, channelId: string | undefined, groupId: string) =>
     [...queryKeys.team(teamId), 'posted-files', channelId, groupId] as const,

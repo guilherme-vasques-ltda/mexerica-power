@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { locale, t } from '../../i18n'
 
 import { ago } from './connectionState'
-import { deliveryText } from './deliveryText'
+import { checkInText, deliveryText } from './deliveryText'
 
 import type { StatusDotTone } from '../../components/ui/status-dot'
 import type { BridgeState } from './connectionState'
@@ -24,6 +24,8 @@ export function useNow() {
 
 export function stateText(state: BridgeState, now: number) {
   switch (state.kind) {
+    case 'checked-in':
+      return checkInText(state.at, now)
     case 'noticed':
     case 'fetched':
     case 'answered':

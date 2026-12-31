@@ -67,6 +67,7 @@ export function bridgeCapabilities(
     /** Owners may store when a Bot that comes by on its own checks in. */
     schedule: true as const,
     delivery: 1 as const,
+    requestReceipts: 1 as const,
     agents: Object.entries(externalBotProviders)
       .filter(([id, provider]) => !provider.bridge && !off.includes(id as ExternalBotProvider))
       .map(([id]) => id),
