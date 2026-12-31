@@ -383,7 +383,7 @@ test('Memory asks again what there is after Public changes', async () => {
 })
 
 test('the owner lets teammates use the team MCP servers, apart from Public', async () => {
-  const label = 'Teammates can use the team’s MCP servers'
+  const label = 'Teammates can use the team’s connectors through this Agent'
   const older = await render()
 
   assert.ok(!older.container.textContent.includes(label))

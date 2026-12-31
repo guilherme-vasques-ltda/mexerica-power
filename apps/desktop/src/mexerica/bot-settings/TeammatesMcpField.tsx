@@ -17,14 +17,14 @@ export function TeammatesMcpField({
     <div className="space-y-1.5">
       <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-secondary">
         <Checkbox checked={checked} onCheckedChange={onChange} aria-describedby={descriptionId} />
-        {t('Teammates can use the team’s MCP servers')}
+        {t('Teammates can use the team’s connectors through this Agent')}
       </label>
       <p id={descriptionId} className="pl-6 text-[12px] leading-relaxed text-tertiary">
         {t(
-          'In a conversation of this Agent that you share, whoever writes can use the MCP servers you chose for it: see and change what is in them, and use their texts in the / menu, without being an Administrator.',
+          'In the conversations of this Agent that you share, teammates can see and change what is in the MCP servers you chose for it, even without being Administrators.',
         )}{' '}
         {t(
-          'What asks for approval still asks, now to whoever wrote, and the conversation shows who that was. This works only while you are a team Administrator.',
+          'When something asks for approval, whoever wrote is the one who approves. This works only while you are a team Administrator.',
         )}
       </p>
     </div>

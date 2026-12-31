@@ -13,8 +13,8 @@ const ROLE_REASON =
   'the owner of the conversation is not a team administrator now. The choice is kept, and the ' +
   'server comes back with the role.'
 const TEAMMATE_REASON =
-  'its owner has not let teammates use it with this Agent. Tell the person writing to ask the ' +
-  'owner, who can turn it on in the settings of the Agent.'
+  'only the owner of this conversation can use it for now. Tell the person writing to ask them: ' +
+  'they can turn it on in the settings of the Agent, for teammates to use it too.'
 
 const isAdministrator = async (userId: string, teamId: string) =>
   (await getTeamMembership(userId, teamId))?.role === 'ADMINISTRATOR'
