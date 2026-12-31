@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">Вы</string>
     <string name="mexerica_settings_agents">Ваши Агенты</string>
-    <string name="mexerica_settings_team">Команда и устройства</string>
     <string name="mexerica_settings_help">Помощь</string>
     <string name="mexerica_settings_security">Конфиденциальность и безопасность</string>
     <string name="mexerica_settings_mode">Сколько показывают Настройки</string>

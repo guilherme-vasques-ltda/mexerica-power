@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">آپ</string>
     <string name="mexerica_settings_agents">آپ کے ایجنٹ</string>
-    <string name="mexerica_settings_team">ٹیم اور آلات</string>
     <string name="mexerica_settings_help">مدد</string>
     <string name="mexerica_settings_security">رازداری اور سلامتی</string>
     <string name="mexerica_settings_mode">ترتیبات کتنا دکھائیں</string>

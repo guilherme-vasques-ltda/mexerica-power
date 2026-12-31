@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { eligibleMachines } from '../cloud-stock/machines'
+import { healthyMachine } from '../cloud-stock/machines'
 import { stockMachines } from '../cloud-stock/store'
 
 import { readLinkedSubscription, stillNeeded } from './renewal-state'
@@ -29,7 +29,7 @@ async function ready(kind: RenewalAction, subscription: CloudSubscription, now: 
 
   return Boolean(
     await stockMachines().findOne({
-      ...eligibleMachines(now),
+      ...healthyMachine(now),
       _id: machineId,
       orderId: _id,
       generation,

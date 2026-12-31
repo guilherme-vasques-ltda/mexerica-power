@@ -123,8 +123,8 @@ class ChannelMembersFixtureDeviceTest {
         assertEquals(4, swipeable())
         compose.onNodeWithText("Add people").assertIsDisplayed()
         capture("A2")
-        compose.onNodeWithText("Add Bot").performClick()
-        waitFor("Your Bots")
+        compose.onNodeWithText("Add Agent").performClick()
+        waitFor("Your Agents")
         // A Bot that cannot reply now says so, as on iOS; a ready one shows only its add mark.
         compose.onNodeWithText("Offline").assertIsDisplayed()
         compose.onNodeWithText("Adding your Agent lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.").assertIsDisplayed()

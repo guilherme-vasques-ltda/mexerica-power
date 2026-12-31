@@ -1575,7 +1575,7 @@ class ChatSession(
     // The stream is a turn started elsewhere, followed here, not one this app sent.
     private var followingOnly = false
 
-    suspend fun pollWhileIdle() {
+    suspend fun pollWhileIdle(pause: suspend () -> Unit = { delay(3_000) }) {
         if (!hasAiAccess) return
         // Back on a chat it showed before (or back in the foreground), the first read is at once,
         // not after 3 s (#3526). A first open has just loaded it: reading again then would race that load.
@@ -1583,7 +1583,7 @@ class ChatSession(
         shownBefore = true
         try {
             while (coroutineContext.isActive && hasAiAccess) {
-                if (wait) delay(3_000)
+                if (wait) pause()
                 wait = true
                 if (!hasAiAccess) return
                 observationClock = RuntimeObservation.now()
