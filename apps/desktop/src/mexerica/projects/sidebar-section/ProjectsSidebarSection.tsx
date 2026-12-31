@@ -85,13 +85,14 @@ function ProjectsList({
             <p className="px-2 py-1 text-[12px] text-tertiary">{t('No projects yet.')}</p>
           ) : (
             <div className="space-y-0.5 pt-0.5">
-              {catalog.projects.map((project, index) => {
+              {catalog.projects.map((project) => {
                 const tasks = native.byProject.get(project.id) ?? []
                 const fold = projectFold(project.id)
                 const open = !isGroupCollapsed(fold)
                 const active = activeProjectId === project.id
                 const opensOnChat = ownsProjectBot(project, userId, hasBot)
                 const openProject = () => openProjectConversation(teamId, project.id)
+                const seeAll = opensOnChat ? () => openProjectWork(teamId, project.id) : openProject
                 const openWork = (task: AreaTask) => {
                   if (opensOnChat && task.sessionId)
                     openProjectWork(teamId, project.id, task.sessionId)
@@ -103,7 +104,6 @@ function ProjectsList({
                   <div key={project.id}>
                     <ProjectRow
                       project={project}
-                      index={index}
                       signal={projectSignal(tasks)}
                       active={active}
                       open={open}
@@ -116,7 +116,7 @@ function ProjectsList({
                         tasks={tasks}
                         activeSessionId={active ? activeWorkId : undefined}
                         onOpenWork={openWork}
-                        onOpenProject={openProject}
+                        onSeeAll={seeAll}
                       />
                     )}
                   </div>

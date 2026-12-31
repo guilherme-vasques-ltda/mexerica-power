@@ -1,4 +1,5 @@
 import { t } from '../../../i18n'
+import { workGroupOf } from '../../projects-area/home/work'
 
 import type { AreaTask } from '../../projects-area/model'
 import type { WorkStatus } from '../../work-tree/workStatus'
@@ -8,12 +9,14 @@ export const LIVE_WORKS_LIMIT = 4
 
 type LiveState = 'waiting' | 'failed' | 'working'
 
-const LIVE: ReadonlySet<AreaTask['state']> = new Set<AreaTask['state']>([
-  'waiting',
-  'failed',
-  'working',
-])
 const RANK: Record<LiveState, number> = { waiting: 0, failed: 1, working: 2 }
+
+/** Only the groups that still need the person's eye: done, settled and snoozed work stays out. */
+function liveGroupOf(task: AreaTask): LiveState | null {
+  const group = workGroupOf(task)
+
+  return group === 'waiting' || group === 'failed' || group === 'working' ? group : null
+}
 
 /** The sidebar uses the same words and icons as the work tree. */
 export function workStatusOf(task: AreaTask): WorkStatus {
@@ -34,10 +37,10 @@ export function workStatusOf(task: AreaTask): WorkStatus {
 /** Trabalhos still in play, in the order they matter: waiting, failed, running; newest first. */
 export function liveWorks(tasks: readonly AreaTask[]): AreaTask[] {
   return tasks
-    .filter((task) => LIVE.has(task.state))
+    .filter((task) => liveGroupOf(task) !== null)
     .toSorted(
       (a, b) =>
-        RANK[a.state as LiveState] - RANK[b.state as LiveState] ||
+        RANK[liveGroupOf(a)!] - RANK[liveGroupOf(b)!] ||
         (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? ''),
     )
 }
@@ -47,13 +50,14 @@ export type ProjectSignal =
 
 /** One signal per project, the most urgent: waiting, failed, running, then who sees it. */
 export function projectSignal(tasks: readonly AreaTask[]): ProjectSignal {
-  const waiting = tasks.filter((task) => task.state === 'waiting').length
+  const groups = tasks.map(liveGroupOf)
+  const waiting = groups.filter((group) => group === 'waiting').length
 
   if (waiting > 0) return { kind: 'waiting', count: waiting }
-  const failed = tasks.filter((task) => task.state === 'failed').length
+  const failed = groups.filter((group) => group === 'failed').length
 
   if (failed > 0) return { kind: 'failed', count: failed }
-  const running = tasks.filter((task) => task.state === 'working').length
+  const running = groups.filter((group) => group === 'working').length
 
   return running > 0 ? { kind: 'running', count: running } : { kind: 'visibility' }
 }

@@ -215,7 +215,141 @@ test('the arrow starts closed and opens up to four live works, waiting then fail
     assert.match(text, /Waiting for you.*Waiting for you.*Failed.*Running/s)
     assert.match(text, /See all \(6\)/)
     await click(buttons(group).at(-1))
-    assert.equal(opened.at(-1), '/teams/team/projects/p1')
+    assert.equal(opened.at(-1), '/teams/team/projects/p1/work')
+  } finally {
+    await view.close()
+  }
+})
+
+test('settled or snoozed failures stay out of the list and its count, while open questions still show', async () => {
+  reset()
+  const lifecycle = (extra: Partial<NonNullable<AreaTask['lifecycle']>> = {}) => ({
+    settledAt: null,
+    snoozedUntil: null,
+    wokeReason: null,
+    ...extra,
+  })
+
+  catalog = {
+    ...catalog,
+    projects: [
+      project('quiet', 'Quiet', { visibility: 'private' }),
+      project('asking', 'Asking', { visibility: 'team' }),
+    ],
+  }
+  tasksByProject = new Map([
+    [
+      'quiet',
+      [
+        task('settled-fail', 'failed', 'Settled failure', {
+          projectId: 'quiet',
+          lifecycle: lifecycle({ settledAt: '2026-12-31T12:00:00.000Z' }),
+        }),
+        task('snoozed-fail', 'failed', 'Snoozed failure', {
+          projectId: 'quiet',
+          lifecycle: lifecycle({ snoozedUntil: '2027-01-01T00:00:00.000Z' }),
+        }),
+      ],
+    ],
+    [
+      'asking',
+      [
+        task('settled-ask', 'waiting', 'Settled question', {
+          projectId: 'asking',
+          lastActivityAt: '2026-12-31T12:00:00.000Z',
+          lifecycle: lifecycle({ settledAt: '2026-12-31T12:00:00.000Z' }),
+        }),
+        task('snoozed-ask', 'waiting', 'Snoozed question', {
+          projectId: 'asking',
+          lastActivityAt: '2026-12-31T11:00:00.000Z',
+          lifecycle: lifecycle({ snoozedUntil: '2027-01-01T00:00:00.000Z' }),
+        }),
+      ],
+    ],
+  ])
+  const view = await render()
+
+  try {
+    assert.match(buttonWith(view.container, 'Quiet')?.textContent ?? '', /Only me/)
+    assert.doesNotMatch(buttonWith(view.container, 'Quiet')?.textContent ?? '', /failed/)
+    await click(fold(view.container, 'Quiet'))
+    const quiet = view.container.querySelector('[role="group"]')!
+
+    assert.equal(quiet.textContent?.includes('Settled failure'), false)
+    assert.equal(quiet.textContent?.includes('Snoozed failure'), false)
+    assert.match(quiet.textContent ?? '', /Nothing running now\./)
+    assert.doesNotMatch(quiet.textContent ?? '', /See all/)
+
+    assert.match(buttonWith(view.container, 'Asking')?.textContent ?? '', /2 waiting for you/)
+    await click(fold(view.container, 'Asking'))
+    const asking = view.container.querySelectorAll('[role="group"]')[1]!
+
+    assert.match(asking.textContent ?? '', /Settled question/)
+    assert.match(asking.textContent ?? '', /Snoozed question/)
+    assert.match(asking.textContent ?? '', /See all \(2\)/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('the gomo color follows the project id, not its place in the list', async () => {
+  reset()
+  const projects = [
+    project('p1', 'Loja Aurora'),
+    project('p2', 'Feira do Bairro'),
+    project('p3', 'Campanha de Verão'),
+  ]
+  const fills = (container: Element) =>
+    Object.fromEntries(
+      projects.map((item) => [
+        item.name,
+        buttonWith(container, item.name)?.querySelector('svg path')?.getAttribute('class'),
+      ]),
+    )
+
+  catalog = { ...catalog, projects }
+  const first = await render()
+  let before: Record<string, string | null | undefined>
+
+  try {
+    before = fills(first.container)
+    assert.ok(Object.values(before).every((name) => /^fill-/u.test(name ?? '')))
+  } finally {
+    await first.close()
+  }
+  catalog = { ...catalog, projects: [...projects].reverse() }
+  const second = await render()
+
+  try {
+    assert.deepEqual(fills(second.container), before)
+  } finally {
+    await second.close()
+  }
+})
+
+test('See all opens Trabalhos when the project opens on its chat, else the project', async () => {
+  reset()
+  catalog = {
+    ...catalog,
+    projects: [
+      project('p1', 'Mine', { visibility: 'private', createdBy: 'me' }),
+      project('p2', 'Team', { visibility: 'team' }),
+    ],
+  }
+  tasksByProject = new Map([
+    ['p1', [task('s1', 'working', 'Mine work', { projectId: 'p1' })]],
+    ['p2', [task('s2', 'working', 'Team work', { projectId: 'p2' })]],
+  ])
+  const view = await render()
+
+  try {
+    await click(fold(view.container, 'Mine'))
+    await click(buttonWith(view.container.querySelector('[role="group"]')!, 'See all (1)'))
+    assert.equal(opened.at(-1), '/teams/team/projects/p1/work')
+    await click(fold(view.container, 'Mine'))
+    await click(fold(view.container, 'Team'))
+    await click(buttonWith(view.container.querySelector('[role="group"]')!, 'See all (1)'))
+    assert.equal(opened.at(-1), '/teams/team/projects/p2')
   } finally {
     await view.close()
   }

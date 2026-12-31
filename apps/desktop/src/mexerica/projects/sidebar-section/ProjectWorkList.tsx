@@ -12,13 +12,13 @@ export function ProjectWorkList({
   tasks,
   activeSessionId,
   onOpenWork,
-  onOpenProject,
+  onSeeAll,
 }: {
   project: ServerProject
   tasks: readonly AreaTask[]
   activeSessionId?: string
   onOpenWork: (task: AreaTask) => void
-  onOpenProject: () => void
+  onSeeAll: () => void
 }) {
   const live = liveWorks(tasks)
 
@@ -42,7 +42,7 @@ export function ProjectWorkList({
       {live.length > 0 && (
         <button
           type="button"
-          onClick={onOpenProject}
+          onClick={onSeeAll}
           className="flex min-h-[30px] w-full items-center rounded-lg ps-[23px] pe-2 text-start text-[13px] font-semibold text-link outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
         >
           {t('See all ({n})', { n: live.length })}

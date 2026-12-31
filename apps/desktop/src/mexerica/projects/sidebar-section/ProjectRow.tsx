@@ -12,7 +12,6 @@ import type { ServerProject } from '../contract'
 /** A project in the Conversations list: its gomo, name, one signal, and the fold arrow. */
 export function ProjectRow({
   project,
-  index,
   signal,
   active,
   open,
@@ -20,7 +19,6 @@ export function ProjectRow({
   onToggle,
 }: {
   project: ServerProject
-  index: number
   signal: ProjectSignal
   active: boolean
   open: boolean
@@ -44,7 +42,7 @@ export function ProjectRow({
           active && 'bg-state-selected',
         )}
       >
-        <ProjectGomo index={index} />
+        <ProjectGomo projectId={project.id} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] leading-tight font-semibold text-main">
             {project.name}
