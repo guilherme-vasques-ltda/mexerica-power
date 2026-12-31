@@ -586,14 +586,14 @@ describe('a key in streamed text', () => {
 
   describe('a private key block', () => {
     const line = 'aB1+cD2/eF3g'.repeat(5) + 'hI4j'
-    const block = (type: string, head = '') =>
+    const block = (type: string, head = '', after = '') =>
       [
-        `-----BEGIN ${type}PRIVATE KEY-----`,
+        `-----BEGIN ${type}PRIVATE KEY${after}-----`,
         ...(head ? [head, ''] : []),
         line,
         line,
         'kL5mN6==',
-        `-----END ${type}PRIVATE KEY-----`,
+        `-----END ${type}PRIVATE KEY${after}-----`,
       ].join('\n')
     const encrypted = `Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,${'0A1B'.repeat(8)}`
     const tool = {
@@ -606,6 +606,7 @@ describe('a key in streamed text', () => {
       rsa: block('RSA '),
       openssh: block('OPENSSH '),
       encrypted: block('RSA ', encrypted),
+      pgp: block('PGP ', 'Version: GnuPG v2', ' BLOCK').replace('kL5mN6==', 'kL5mN6==\n=njUN'),
       'on one line': block('').replaceAll('\n', ' '),
       'with escaped breaks': block('').replaceAll('\n', '\\n'),
       quoted: block('EC ').replaceAll('\n', '\n> '),
