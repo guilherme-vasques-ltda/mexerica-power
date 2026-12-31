@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // ─── JSON-RPC 2.0 ───────────────────────────────────────────────────────────
 
 export type JsonRpcId = string | number | null
@@ -44,9 +45,9 @@ export type ToolResult = {
   isError?: boolean
 }
 
-export function toolResult(payload: unknown): ToolResult {
+export function toolResult(payload: unknown, format?: 'compact'): ToolResult {
   return {
-    content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+    content: [{ type: 'text', text: JSON.stringify(payload, null, format === 'compact' ? 0 : 2) }],
     structuredContent: payload,
   }
 }

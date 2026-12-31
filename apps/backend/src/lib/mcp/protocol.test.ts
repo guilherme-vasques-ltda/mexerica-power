@@ -285,3 +285,22 @@ test('usesTools is false for the handshake and true once tools are listed or cal
   expect(usesTools(message('tools/call', 4))).toBe(true)
   expect(usesTools([message('ping', 5), message('tools/list', 6)])).toBe(true)
 })
+
+test('compact tools preserve the structured payload, escaping, values and provenance', () => {
+  const data = {
+    results: [{ title: 'Lótus', body: 'ata\n"linha 2"', version: 2, archived: false }],
+    next: null,
+  }
+  const normal = toolResult(data)
+  const compact = toolResult(data, 'compact')
+  const block = compact.content[0]
+  const pretty = normal.content[0]
+
+  if (block?.type !== 'text' || pretty?.type !== 'text') throw new Error('Expected JSON text')
+  const text = block.text
+
+  expect(pretty.text).toBe(JSON.stringify(data, null, 2))
+  expect(text.length).toBeLessThan(pretty.text.length)
+  expect(JSON.parse(text)).toEqual(data)
+  expect(compact.structuredContent).toBe(data)
+})

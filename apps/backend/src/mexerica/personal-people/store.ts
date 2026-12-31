@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, createHmac } from 'node:crypto'
 
 import { MongoServerError, ObjectId } from 'mongodb'
@@ -12,7 +13,9 @@ import { fenceRow } from '../team-data/fence'
 import { apply, capacity, emptySnapshot, MAX_RECEIPTS, notFound } from './model'
 
 import type { Operation, RecordState, Result, Snapshot } from './model'
+import type { ClientSession } from 'mongodb'
 
+type Guard = (session: ClientSession) => Promise<void>
 export type Owner = { server: string; teamId: string; userId: string }
 export type PersonalPeopleRepository = {
   read: (key: string) => Promise<RecordState | null>
@@ -22,6 +25,7 @@ export type PersonalPeopleRepository = {
     previousRev: number | undefined,
     next: RecordState,
     assertFresh: () => void,
+    guard?: Guard,
   ) => Promise<boolean>
 }
 
@@ -101,7 +105,7 @@ export const mongoPersonalPeople: PersonalPeopleRepository = {
       { _id: key },
       { projection: { _id: 0, userId: 0, teamId: 0 }, readConcern: { level: 'majority' } },
     ),
-  async commit(owner, key, previousRev, next, assertFresh) {
+  async commit(owner, key, previousRev, next, assertFresh, guard) {
     const userId = new ObjectId(owner.userId)
     const teamId = new ObjectId(owner.teamId)
     const record = { ...next, _id: key, userId, teamId }
@@ -132,6 +136,7 @@ export const mongoPersonalPeople: PersonalPeopleRepository = {
             assertFresh()
             if (previousRev === undefined) {
               await collection().insertOne(record, { session })
+              await guard?.(session)
 
               return true
             }
@@ -141,6 +146,8 @@ export const mongoPersonalPeople: PersonalPeopleRepository = {
               record,
               { session },
             )
+
+            if (result.matchedCount) await guard?.(session)
 
             return result.matchedCount === 1
           },
@@ -167,7 +174,11 @@ export function createPersonalPeopleService(
 
       return { people, revision }
     },
-    async apply(owner: Owner, command: Operation): Promise<Result> {
+    async apply(
+      owner: Owner,
+      command: Operation,
+      checked?: { revision: number; guard: Guard },
+    ): Promise<Result> {
       const issued = issuedAt(command.opId)
       const checkedNow = () => {
         const now = clock()
@@ -191,6 +202,8 @@ export function createPersonalPeopleService(
 
       for (let attempt = 0; attempt < 8; attempt += 1) {
         const previous = await repo.read(key)
+
+        if (checked && (previous?.revision ?? 0) !== checked.revision) return notFound()
         const earliest = checkedNow() - RECEIPT_WINDOW_MS
         const receipts = (previous?.receipts ?? []).filter(
           (receipt) => issuedAt(receipt.opId) >= earliest,
@@ -214,7 +227,16 @@ export function createPersonalPeopleService(
 
         receipts.push({ opId: command.opId, fingerprint, result })
 
-        if (await repo.commit(owner, key, previous?.revision, { ...next, receipts }, checkedNow))
+        if (
+          await repo.commit(
+            owner,
+            key,
+            previous?.revision,
+            { ...next, receipts },
+            checkedNow,
+            checked?.guard,
+          )
+        )
           return result
       }
 

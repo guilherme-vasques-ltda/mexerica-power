@@ -179,6 +179,9 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       expect(Object.keys(tools)).toEqual(['wiki_search', 'wiki_read', 'project_wiki_search'])
       const directions = JSON.stringify(module.definitions)
 
+      const miss = await tools.wiki_search!({ query: 'Acme' })
+
+      expect(JSON.stringify(miss.structuredContent)).toContain('if the user allows other sources')
       expect(directions).toContain('Never infer policy from a title')
       expect(directions).toContain('Reviewing a citation does not publish')
       expect(directions).toContain('Do not try other windows, accounts or files')
@@ -800,7 +803,10 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
 
     expect(conflicting).toContain('Público: Sul')
     expect(conflicting).toContain('Toda campanha usa público Brasil')
+    expect(conflicting).toContain('Team Playbook')
+    expect(conflicting).toContain('partial lead')
     expect(conflicting).toContain('ask the person to review')
+    expect(conflicting).toContain('pause the conflicting action')
     expect(await teamMemories().countDocuments({ teamId: team })).toBe(2)
     expect(await privateDecisionDeadline(as(duda), watch)).not.toHaveProperty('decisionNeedsReview')
     await save(campaign([deadline('2027-01-16')]))

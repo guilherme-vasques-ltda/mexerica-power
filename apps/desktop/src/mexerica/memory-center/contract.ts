@@ -25,6 +25,10 @@ export type Preferences = {
   revision: number
   paused: boolean
   reviewEnabled: boolean
+  /** Older servers omit each unsupported preference. */
+  captureEnabled?: boolean
+  dreamingEnabled?: boolean
+  lastDreamingReview?: { day: string; reviewedAt: string; suggestions: number; reviewed: number }
   ignoredSources: string[]
   temporaryTasks: string[]
   /** Search by meaning in the server that answered. Absent on older servers. */
@@ -39,6 +43,9 @@ type Toggle = { id: string; enabled: boolean }
 export type PreferenceChange = {
   paused?: boolean
   reviewEnabled?: boolean
+  captureEnabled?: boolean
+  dreamingEnabled?: boolean
+  dreamingTimeZone?: string
   ignoreSource?: Toggle
   temporaryTask?: Toggle
 }

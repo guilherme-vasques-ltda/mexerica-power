@@ -101,11 +101,13 @@ Object.assign(dom, {
       commands.push(cmd)
       if (cmd.op === 'settings') return settings
       if (cmd.op === 'configure') {
-        const { paused, ignoreSource } = cmd.change
+        const { paused, ignoreSource, captureEnabled, dreamingEnabled } = cmd.change
 
         settings = {
           ...settings,
           paused: paused ?? settings.paused,
+          captureEnabled: captureEnabled ?? settings.captureEnabled,
+          dreamingEnabled: dreamingEnabled ?? settings.dreamingEnabled,
           revision: settings.revision + 1,
           ignoredSources: ignoreSource ? [ignoreSource.id] : [],
         }
@@ -379,6 +381,50 @@ async function open(label: string) {
 
   return [...body.querySelectorAll('[role=option]')].map((item) => item.textContent)
 }
+
+test('capture and Dreaming need separate consent and server support', async () => {
+  await render()
+  await click('Preferences')
+  assert.doesNotMatch(body.textContent, /Save automatically|Dreaming/)
+
+  settings = {
+    ...settings,
+    captureEnabled: false,
+    dreamingEnabled: false,
+    reviewEnabled: false,
+    lastDreamingReview: {
+      day: '2026-06-15',
+      reviewedAt: '2026-06-16T03:30:00Z',
+      reviewed: 9,
+      suggestions: 2,
+    },
+  }
+  await click('Personal')
+  await click('Preferences')
+  assert.match(body.textContent, /Memories checked: 9 · Suggestions: 2/)
+  await click('Save automatically')
+  assert.equal(button('Dreaming').getAttribute('aria-checked'), 'false')
+  await click('Dreaming')
+  assert.equal(button('Save automatically').getAttribute('aria-checked'), 'true')
+  await click('Save automatically')
+  assert.deepEqual(
+    commands.filter((cmd) => cmd.op === 'configure'),
+    [
+      { op: 'configure', revision: 0, change: { captureEnabled: true } },
+      {
+        op: 'configure',
+        revision: 1,
+        change: {
+          dreamingEnabled: true,
+          dreamingTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      },
+      { op: 'configure', revision: 2, change: { captureEnabled: false } },
+    ],
+  )
+  await click('Reviews')
+  assert.doesNotMatch(body.textContent, /New reviews are off/)
+})
 
 test('disabled provider leaves every tab accessible, with revisioned private task controls', async () => {
   await render()
