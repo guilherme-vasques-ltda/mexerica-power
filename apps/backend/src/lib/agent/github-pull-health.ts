@@ -244,6 +244,7 @@ export async function readPull(
   const sha = pull.head.sha
   const commit = `/repos/${repository}/commits/${sha}`
   const runsPath = `${commit}/check-runs?filter=latest&per_page=100`
+
   type Runs = { total_count?: number; check_runs: CheckRun[] }
   type Statuses = { state: string; total_count: number; statuses?: CommitStatus[] }
   const [checks, status, reviews] = await Promise.all([
@@ -261,8 +262,7 @@ export async function readPull(
     (await wholeList(
       checks.check_runs,
       checks.total_count ?? checks.check_runs.length,
-      async (page) =>
-        (await getJson<Runs>(token, `${runsPath}&page=${String(page)}`))?.check_runs,
+      async (page) => (await getJson<Runs>(token, `${runsPath}&page=${String(page)}`))?.check_runs,
     ))
   const statuses =
     status?.statuses &&
