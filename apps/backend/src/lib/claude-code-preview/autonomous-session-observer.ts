@@ -5,21 +5,23 @@ import { logError, logEvent } from '@/lib/observability'
 import { releaseIdleHandedOffSession } from '@/mexerica/handoff-admission'
 import { followHandedTurn } from '@/mexerica/work-executor/handed'
 
-import { autonomousContext } from './autonomous-context'
 import {
   clearCodexAsyncTaskState,
   isTrackedCodexAsyncTaskToolUpdate,
   observeCodexAsyncTask,
 } from './codex-async-task-wakeup'
 import { storeSessionReport } from './session-report'
-import { redactStreamedUpdates } from './streamed-token-redaction'
-import { closeAutonomousTranscript } from './team-openab-runtime'
 
-import type { ClaudeCodeAutonomousContext } from './autonomous-context'
 import type { OpenAbSessionUpdate } from './openab-acp-client'
 import type { OpenAbPermissionOutcome, OpenAbPermissionRequest } from './openab-acp-session'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { TeamSession } from './team-openab-runtime'
+
+import { redactStreamedUpdates } from './streamed-token-redaction'
+import { autonomousContext } from './autonomous-context'
+import { closeAutonomousTranscript } from './team-openab-runtime'
+
+import type { ClaudeCodeAutonomousContext } from './autonomous-context'
 
 export type { ClaudeCodeAutonomousContext }
 

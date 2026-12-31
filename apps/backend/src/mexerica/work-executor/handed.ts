@@ -14,8 +14,6 @@ type Session = {
   activeTurn?: unknown
 }
 
-type Reattached = { reattached?: Promise<boolean>; innerSessionLost?: boolean }
-
 const writes = new WeakMap<Session, Promise<void>>()
 
 // One at a time per session, so the end never overtakes the models reported before it.
@@ -68,8 +66,11 @@ export function loseHandedTurn(session: Session): void {
 }
 
 /** After a reattach: the agent gone, or every try spent, loses the turn. Another holder does not. */
-export function loseHandedTurnAfter(session: Session & Reattached): void {
-  void session.reattached?.then(
+export function trackHandedTurn(
+  session: Session & { innerSessionLost?: boolean },
+  reattached: Promise<boolean>,
+): Promise<boolean> {
+  void reattached.then(
     () => {
       if (session.innerSessionLost) loseHandedTurn(session)
     },
@@ -77,6 +78,8 @@ export function loseHandedTurnAfter(session: Session & Reattached): void {
       loseHandedTurn(session)
     },
   )
+
+  return reattached
 }
 
 async function endHandedTurn(session: Session, key: string, ended: TurnEnding, keep = false) {

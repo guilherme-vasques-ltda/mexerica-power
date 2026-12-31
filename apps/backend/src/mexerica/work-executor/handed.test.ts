@@ -5,7 +5,7 @@ import { observeAutonomousUpdates } from '@/lib/claude-code-preview/autonomous-s
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 
-import { loseHandedTurn, loseHandedTurnAfter } from './handed'
+import { loseHandedTurn, trackHandedTurn } from './handed'
 import { agent, report, turn, useTurnDoubles } from './testing/turn-harness'
 
 import type { Run } from './testing/turn-harness'
@@ -116,7 +116,7 @@ test('only an agent that is gone or a reattach that gave up loses the turn', asy
     const { session } = takeOver()
     const before = agent.written.length
 
-    loseHandedTurnAfter(Object.assign(session, { reattached: outcome(), innerSessionLost }))
+    void trackHandedTurn(Object.assign(session, { innerSessionLost }), outcome()).catch(() => {})
     await Bun.sleep(5)
 
     return agent.written.length - before

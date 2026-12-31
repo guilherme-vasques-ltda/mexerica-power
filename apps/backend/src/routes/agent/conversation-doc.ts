@@ -84,7 +84,7 @@ export function serializeConversationDoc(
     rest.claudeCodePreviewContext = context
   }
   if (externalBotDirectLink) rest.externalBotDirect = true
-  const requests = openInputRequests(conversation)
+  const requests = openInputRequests(conversation as ConversationInputRequests)
 
   rest.openAnswerRequestIds = requests
     .filter((request) => request.category === 'preference')

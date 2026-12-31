@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
-import { sameRuntimeUrl, parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
@@ -10,7 +11,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { getSessionResumeFence } from '@/mexerica/handoff-admission'
-import { loseHandedTurnAfter } from '@/mexerica/work-executor/handed'
+import { trackHandedTurn } from '@/mexerica/work-executor/handed'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -103,7 +104,7 @@ export function observeSession(session: TeamSession): void {
     notifyLiveActivities(session.conversationId, { state: 'disconnected' })
     // A close after a retire finds the first attempt running; keep its outcome.
     if (session.reattaching) return
-    session.reattached = reattachAfterTransportLoss(session, transport)
+    session.reattached = trackHandedTurn(session, reattachAfterTransportLoss(session, transport))
     // A turn in flight continues once the session is back. Giving up ends it,
     // and so does a reattach that found the agent gone: no frame will come.
     const ended = session.reattached.then(
@@ -112,8 +113,6 @@ export function observeSession(session: TeamSession): void {
       },
       () => endAutonomousTranscriptAfterLoss(session),
     )
-
-    loseHandedTurnAfter(session)
 
     // A draining replica gives up at once; shutdown waits until the ended turn is saved.
     if (isShuttingDown()) void trackAgentProducer(() => ended)

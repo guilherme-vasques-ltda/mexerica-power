@@ -126,15 +126,6 @@ export async function prepareThread(
     runtimeLabel: runtime?.label ?? source.runtimeLabel,
     agentChosen: Boolean(pick.runtimeId),
   }
-  // Nothing ran yet; a refused pick or a failed setup hides the unused conversation.
-  const discard = async (error: unknown): Promise<never> => {
-    await setConversationArchived(threadId, true, {
-      source: 'create_thread',
-      userId: actor.userId,
-      agentSessionId: actor.sessionId,
-    })
-    throw error
-  }
   let notApplied: ReturnType<typeof notAppliedOf> = []
 
   if (inherits) {
@@ -145,11 +136,24 @@ export async function prepareThread(
     )
     await recordWorkRequest(thread, asked, parent, 'inherited', notApplied)
   } else {
-    await setThreadModel(threadId, actor.userId, pick, by).catch(discard)
+    try {
+      await setThreadModel(threadId, actor.userId, pick, by)
+    } catch (error) {
+      // Nothing ran yet; a refused pick hides the unused conversation.
+      await setConversationArchived(threadId, true, {
+        source: 'create_thread',
+        userId: actor.userId,
+        agentSessionId: actor.sessionId,
+      })
+      throw error
+    }
     await recordWorkRequest(thread, asked, pick, 'chosen')
   }
   if (delegation)
-    await agentConversations().updateOne(thread, { $set: { 'delegation.ready': true } })
+    await agentConversations().updateOne(
+      { sessionId: threadId, userId: actor.userId, teamId: actor.teamId },
+      { $set: { 'delegation.ready': true } },
+    )
 
   return { threadId, messageId, notApplied }
 }

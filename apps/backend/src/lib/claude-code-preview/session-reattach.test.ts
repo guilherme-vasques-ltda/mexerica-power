@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test'
 
+import { registry, sessionsByConversation } from './agent-chat-registry'
+import { setClaudeCodeAutonomousUpdateHandler } from './autonomous-session-observer'
+import { renewHeldSessions } from './session-holder'
+import { observeSession, reattachAfterTransportLoss, untilOnline } from './session-reattach'
+
+import type { OpenAbSessionUpdate } from './openab-acp-client'
+import type { TeamPreviewClient, TeamSession } from './team-openab-runtime'
+
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
@@ -11,14 +19,6 @@ import { replicaId } from '@/lib/redis'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import * as handed from '@/mexerica/work-executor/handed'
-
-import { registry, sessionsByConversation } from './agent-chat-registry'
-import { setClaudeCodeAutonomousUpdateHandler } from './autonomous-session-observer'
-import { renewHeldSessions } from './session-holder'
-import { observeSession, reattachAfterTransportLoss, untilOnline } from './session-reattach'
-
-import type { OpenAbSessionUpdate } from './openab-acp-client'
-import type { TeamPreviewClient, TeamSession } from './team-openab-runtime'
 
 const endpoint = {
   url: 'wss://runtime.invalid/acp',
@@ -107,14 +107,14 @@ function fakeClient(name: string, alive = true) {
 
       return () => closed.delete(handler)
     },
-    onRetired: () => () => {},
+    onRetired: () => () => undefined,
     onSessionUpdate: (_sessionId: string, handler: (update: OpenAbSessionUpdate) => void) => {
       updates.add(handler)
 
       return () => updates.delete(handler)
     },
-    onSessionPermission: () => () => {},
-    cancel: () => {},
+    onSessionPermission: () => () => undefined,
+    cancel: () => undefined,
     loadSession: async (...args: unknown[]) => {
       loads.push(args)
 
@@ -131,7 +131,7 @@ function fakeClient(name: string, alive = true) {
 
 let session: TeamSession
 let acquire: ReturnType<typeof spyOn>
-const instant = async () => {}
+const instant = async () => undefined
 
 beforeEach(() => {
   workLost = null
@@ -414,7 +414,7 @@ test('a reattach that finds the inner agent gone marks the loss for the next pro
 })
 
 test('a reattach that finds the inner agent gone cuts short the turn handed to it', async () => {
-  const lose = spyOn(handed, 'loseHandedTurnAfter').mockImplementation(() => {})
+  const lose = spyOn(handed, 'trackHandedTurn').mockImplementation((_, reattached) => reattached)
   const lost = session.client as ReturnType<typeof fakeClient>
 
   acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('replacement', false))
@@ -423,7 +423,7 @@ test('a reattach that finds the inner agent gone cuts short the turn handed to i
     lost.close()
     await Bun.sleep(5)
 
-    expect(lose).toHaveBeenCalledWith(session)
+    expect(lose).toHaveBeenCalledWith(session, session.reattached)
     expect(session.innerSessionLost).toBe(true)
   } finally {
     lose.mockRestore()
