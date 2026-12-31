@@ -720,6 +720,27 @@ test('shutdown hands on a runtime-started turn this replica carries, even mid-tu
   expect(published()).toEqual(['team:carried'])
 })
 
+test('shutdown saves what a turn without a prompt here has said so far', async () => {
+  // The runtime sends each piece of an answer once: the next server gets only what comes after.
+  hold('conv', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:conv')!, {
+    openabSessionId: 'sess_live',
+    autonomousTranscriptOpen: true,
+  })
+  await autonomous.update({
+    teamId: 'team',
+    conversationId: 'conv',
+    userId: 'actor',
+    conversationOwnerUserId: 'owner',
+    locale: 'en-US',
+    update: { kind: 'text', text: 'The answer.' },
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  await until(() => persisted.length > 0)
+  expect(JSON.stringify(persisted)).toContain('The answer.')
+})
+
 test('shutdown hands on an adopted turn that has shown no output yet', async () => {
   // Two deploys in a row: this replica took the turn from another one and leaves before it speaks.
   hold('adopted', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
