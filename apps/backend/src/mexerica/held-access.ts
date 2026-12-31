@@ -84,7 +84,8 @@ export async function heldFields(source: CredentialSource) {
       (gmail === undefined
         ? undefined
         : { ids: gmail ? [gmail] : [], activeId: gmail, revision: 1 }),
-    heldFromBot: isBot(source) ? source.sessionId : (source.botTopicOf ?? source.heldFromBot),
+    heldFromBot:
+      isBot(source) || source.wasBot ? source.sessionId : (source.botTopicOf ?? source.heldFromBot),
   }
   const has = Object.entries(kept).filter(([, value]) => value)
   const lacks = Object.entries(kept).filter(([, value]) => !value)

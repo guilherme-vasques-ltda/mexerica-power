@@ -4,7 +4,12 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { agentConversations, setConversationParent, updateConversationTitle } from '@/lib/agent/db'
+import {
+  agentConversations,
+  setConversationAvatar,
+  setConversationParent,
+  updateConversationTitle,
+} from '@/lib/agent/db'
 import { recordTranscript } from '@/lib/agent/db/transcript-conversation-record'
 import { fallbackTitle } from '@/lib/agent/title-fallback'
 import { withTransaction } from '@/lib/db'
@@ -97,6 +102,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a Bot could not do', () => 
     await allow(key.id, botId, ['read', 'create', 'edit'])
     await s.tick(8 * 60 * 60_000)
     expect(titles()).toContain('Fix the checkout')
+  })
+
+  test('stays undone when the Bot itself becomes a plain conversation', async () => {
+    const botId = await addBot()
+    const { key } = await started({ parentSessionId: botId })
+
+    await allow(key.id, botId, ['read'])
+    expect(await setConversationAvatar(botId, null, ana)).toBeTruthy()
+    await s.tick()
+    expect(s.writes()).toEqual([])
   })
 
   test('nor does a chat whose connections leave Linear out', async () => {

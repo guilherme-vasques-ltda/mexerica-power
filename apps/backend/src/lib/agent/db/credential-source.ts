@@ -23,6 +23,7 @@ export type CredentialSource = Link &
     | 'agentRuntime'
     | 'teammatesMcp'
     | 'heldFromBot'
+    | 'wasBot'
   >
 
 const projection = {
@@ -41,6 +42,7 @@ const projection = {
   avatar: 1,
   teammatesMcp: 1,
   heldFromBot: 1,
+  wasBot: 1,
 }
 
 /**

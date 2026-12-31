@@ -14,15 +14,10 @@ import { wakePullTasks } from '@/mexerica/project-issues/sync-wake-pulls'
 import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
 import { forgetMergeProofs } from '@/mexerica/task-completion/merge-proof'
 import { getConversationBySessionId } from './db'
-import { commitPullKeys } from './github-commit-pulls'
 import { bindOpenedPull, canPush, pullHead } from './github-pull-autobind'
 import { mergedAtOf } from './merged-at'
 import { updateLinkedPull } from './resource-updates'
-import {
-  githubHealthTargets,
-  githubUnattachedSuiteCommit,
-  refreshLinkedPullHealth,
-} from './resource-webhook-health'
+import { refreshEventHealth } from './resource-webhook-health'
 import {
   linkedConversations,
   allowedResourceRecipients,
@@ -209,16 +204,6 @@ export type ResourceTurn = ResourceTurnMeta & {
   mergedAt?: string
 }
 
-async function refreshHealth(event: string, payload: unknown) {
-  const commit = githubStatusCommit(event, payload) ?? githubUnattachedSuiteCommit(event, payload)
-  const commitPulls = commit ? await commitPullKeys(commit) : []
-  const settled = await refreshLinkedPullHealth(
-    commit ? commitPulls.map((key) => ({ ...commit, key })) : githubHealthTargets(event, payload),
-  )
-
-  return { commitPulls, settled }
-}
-
 export async function routeResourceWebhook(
   event: string,
   payload: unknown,
@@ -245,7 +230,11 @@ async function wakeLinkedSessions(
 
     await updateLinkedPull(ids, pullState.key, pullStateSet(pullState))
   }
-  const { commitPulls, settled } = await refreshHealth(event, payload)
+  const { commitPulls, settled } = await refreshEventHealth(
+    event,
+    payload,
+    githubStatusCommit(event, payload),
+  )
   const events = githubResourceEvents(event, payload, commitPulls)
 
   if (!events.length) return

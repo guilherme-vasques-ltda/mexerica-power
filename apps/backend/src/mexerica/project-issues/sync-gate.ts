@@ -86,7 +86,7 @@ async function checkBot(owner: Owner, row: AgentConversation, account: string, v
 
   if (!(await ownLinearSelected(above))) throw denied()
   // Out of its Bot, a Task gains nothing: what the Bot may do still decides, and a deleted one, nothing.
-  const botId = above.avatar ? above.sessionId : above.heldFromBot
+  const botId = above.avatar || above.wasBot ? above.sessionId : above.heldFromBot
 
   if (!botId) return
   const bot = await agentConversations().findOne({ sessionId: botId, userId, teamId })
