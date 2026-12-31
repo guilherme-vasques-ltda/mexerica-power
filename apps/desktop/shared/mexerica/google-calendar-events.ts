@@ -38,6 +38,8 @@ export type GoogleCalendarEvent = {
   htmlLink: string | null
   meetingLink?: string
   busyOnly?: true
+  /** Google's version of the event; absent on a server from before it. */
+  version?: string
 }
 
 export type GoogleCalendarSource = {
@@ -154,6 +156,7 @@ function meetingFields(row: Record<string, unknown>) {
   return {
     ...(meetingLink ? { meetingLink } : {}),
     ...(row.busyOnly === true ? { busyOnly: true as const } : {}),
+    ...(text(row.version) ? { version: row.version } : {}),
   }
 }
 
