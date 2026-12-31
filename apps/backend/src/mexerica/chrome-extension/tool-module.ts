@@ -7,7 +7,7 @@ import { agentNameOf } from './agent-name'
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
 import { markChromeRead, mayUseChrome } from './model-lock'
-import { listExtensionLinks } from './hub'
+import { chromeLinks } from './links'
 import { NO_PANEL } from './no-panel'
 import { openDownload } from './open-download'
 import {
@@ -82,7 +82,9 @@ export async function chromeExtTurnLine(args: {
   const { userId, teamId, conversationOwnerUserId, sessionId } = args
 
   if (!userId || !teamId) return null
-  const active = listExtensionLinks(userId, teamId)
+  const active = await chromeLinks()
+    .list(userId, teamId)
+    .catch(() => [])
 
   if (active.length === 0) return null
   if (sessionId) {
@@ -155,7 +157,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
         const input = parsed.data
 
         if (input.op === 'status') {
-          const active = listExtensionLinks(ctx.userId, ctx.teamId)
+          const active = await chromeLinks().list(ctx.userId, ctx.teamId)
           const payload = {
             connected: active.length > 0,
             count: active.length,
