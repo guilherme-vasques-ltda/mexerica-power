@@ -4,12 +4,19 @@
 // to included. Automations and other work of the person's Bots go on, in that conversation too. While
 // paused nothing of it goes out. After the end, or a pause whose app is gone, only what the person
 // asks for from then on does.
-import { dispatchExtensionCall } from './hub'
+import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
+import { logError } from '@/lib/observability'
+import { redisEnabled } from '@/lib/redis'
+
+import { chromeLinks, redisStore } from './links'
 import { traceWork } from './request-trace'
+import { createSharedStops } from './shared-stops'
 import { stoppedAt } from './stop-store'
 
+import type { SendArgs } from './links'
 import type { ExtensionCallResult } from './protocol'
 import type { Trace } from './request-trace'
+import type { StopKind } from './shared-stops'
 import type { StopScope } from './stop-store'
 
 type Call = { userId: string; through: string[] }
@@ -32,6 +39,8 @@ const ends = new Map<string, StopScope & { at: number }>()
 const refused = (error: string): ExtensionCallResult => ({ ok: false, code: 'stopped', error })
 const PAUSED =
   'The person paused Skyberga. Nothing was sent to Chrome. Do not try again until they continue; then look at the page before going on.'
+const UNKNOWN =
+  'The server could not check whether the person paused this. Nothing was sent to Chrome. Try again in a moment.'
 const ENDED =
   'The person ended this work in Chrome. Nothing was sent now, but earlier steps may have gone out. Do not try again: it only goes on if they ask for it in a new message.'
 
@@ -48,26 +57,39 @@ function stopOf(call: Call, { at }: Trace, stop: number) {
 
 /** Sends one call to Chrome, unless the person paused or ended the work it belongs to. */
 export async function callChrome(
-  args: Omit<Parameters<typeof dispatchExtensionCall>[0], 'onSent'> & { sessionId: string },
+  args: Omit<SendArgs, 'onSent' | 'cut'>,
 ): Promise<ExtensionCallResult> {
   const { userId } = args
   const trace = await traceWork(args.sessionId, userId)
 
-  if (!trace) return dispatchExtensionCall(args)
+  if (!trace) return chromeLinks().send(args)
   const { through } = trace
   const stop = await stoppedAt(userId, through)
+
+  if (redisEnabled()) {
+    const paused = await sharedStops()
+      .paused(userId, through)
+      .catch(() => null)
+
+    if (paused !== false) return refused(paused ? PAUSED : UNKNOWN)
+  }
   const why = stopOf({ userId, through }, trace, stop)
 
   if (why) return refused(why)
-  let cancel: (() => void) | undefined
-  const ended = dispatchExtensionCall({
+  let cut = false
+  let cancelSent: (() => void) | undefined
+  const ended = chromeLinks().send({
     ...args,
-    onSent: (cut) => {
-      cancel = cut
+    cut: () => cut,
+    onSent: (cancel) => {
+      cancelSent = cancel
+      if (cut) cancel()
     },
   })
-
-  if (!cancel) return ended
+  const cancel = () => {
+    cut = true
+    cancelSent?.()
+  }
   const call = { userId, through, cancel, ended }
 
   running.add(call)
@@ -76,7 +98,11 @@ export async function callChrome(
 
     // The hub answers with these for a panel that dropped or took too long. A handoff the person
     // ended says `stopped` too, and it does nothing on the page.
-    if (args.op !== 'handoff' && (result.code === 'stopped' || result.code === 'timeout'))
+    if (
+      cancelSent &&
+      args.op !== 'handoff' &&
+      (result.code === 'stopped' || result.code === 'timeout')
+    )
       unheard.set(call, Date.now() + LONGEST_CALL_MS)
 
     return result
@@ -150,6 +176,60 @@ export function endChrome(scope: StopScope, id: string, waitMs = HALT_WAIT_MS) {
 }
 
 export const hasEnded = (scope: StopScope, id: string) => ends.has(keyOf(scope, id))
+
+let stops: ReturnType<typeof createSharedStops> | undefined
+
+function sharedStops() {
+  stops ??= createSharedStops({
+    bus: tunnelBus(),
+    store: redisStore,
+    apply: ({ kind, scope, id, turn }) => stopHere(kind, scope, id, turn),
+    leaseMs: LEASE_MS,
+    waitMs: HALT_WAIT_MS + 1_000,
+  })
+
+  return stops
+}
+
+async function stopHere(kind: StopKind, scope: StopScope, id: string, turn: number) {
+  if (kind === 'paused') return holdChrome(scope, id, undefined, undefined, turn)
+  if (kind === 'ended') return endChrome(scope, id)
+  releaseChrome(scope, id)
+
+  return true
+}
+
+/** Hears the pauses pressed on other servers. */
+export const hearChromeStops = async () => {
+  if (!redisEnabled()) return
+  await sharedStops()
+    .listen()
+    .catch((error: unknown) => logError('mexerica.chrome.stops_unheard', error))
+}
+
+/** Pauses, continues or ends on every server; true once none of that work is still going on. */
+export const pressChromeStop = (kind: StopKind, scope: StopScope, id: string, turn = 0) =>
+  redisEnabled()
+    ? sharedStops()
+        .press({ kind, scope, id, turn })
+        // The work on this server stops anyway; what others have going on is not known.
+        .catch(async () => {
+          await stopHere(kind, scope, id, turn)
+
+          return false
+        })
+    : stopHere(kind, scope, id, turn)
+
+export async function pausedSince(scope: StopScope, id: string, turn: number): Promise<boolean> {
+  if (pausedAfter(scope, id, turn)) return true
+  const kept = redisEnabled() ? await sharedStops().stateOf(scope, id) : undefined
+
+  return kept?.kind === 'paused' && kept.turn > turn
+}
+
+export const sessionEnded = async (scope: StopScope, id: string): Promise<boolean> =>
+  hasEnded(scope, id) ||
+  (redisEnabled() && (await sharedStops().stateOf(scope, id))?.kind === 'ended')
 
 export function clearHoldsForTests(): void {
   for (const { lease } of holds.values()) clearTimeout(lease)
