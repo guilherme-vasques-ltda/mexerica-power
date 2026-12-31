@@ -37,7 +37,8 @@ export async function accountPlan(runtimeId: string | undefined): Promise<boolea
   const presence = await runtimePresenceStore().get(ref.userId, ref.deviceId)
   const agent = reportedLocalAgent(presence?.status, ref)
 
-  if (!agent) return undefined
+  // A person's own model provider is reported as a sign-in too; only an account sends its usage.
+  if (!agent || (agent.usage === undefined && !agent.cli.apiKey)) return undefined
   const quota = await fetchRuntimeQuota(
     {
       id: runtimeId,
