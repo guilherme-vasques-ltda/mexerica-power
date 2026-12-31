@@ -215,7 +215,7 @@ export async function requeueTurnQueue(
 
     return
   }
-  const { attempts, now, retryAfter } = retrySchedule(queued, { usage, offlineSince })
+  const { attempts, awayTries, now, retryAfter } = retrySchedule(queued, { usage, offlineSince })
 
   // A refused turn already closed its stream with `queued` + `atlas-stream-done`,
   // and clients ignore any activeRun whose streamId already ended. Rotate the
@@ -234,6 +234,7 @@ export async function requeueTurnQueue(
         ...queued,
         ...(chat ? { chat } : {}),
         attempts,
+        awayTries,
         retryAfter,
         refusedAt: retryAfter && new Date(now).toISOString(),
         usageHold: usage || undefined,

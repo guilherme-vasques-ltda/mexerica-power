@@ -74,6 +74,8 @@ export type PendingUserMessage = {
   chat?: QueuedChatTurn
   /** Times a turn took this message and could not run it. */
   attempts?: number
+  /** Those of `attempts` up to the last that found its computer away: they do not lengthen its wait. */
+  awayTries?: number
   /** A runtime that kept refusing it: no replica tries again before this time. */
   retryAfter?: string
   /** When the try that set `retryAfter` was refused: its own releases come just after. */
