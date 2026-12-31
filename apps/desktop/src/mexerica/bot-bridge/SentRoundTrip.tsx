@@ -96,7 +96,7 @@ export function SentRoundTrip({
 }) {
   const now = useNow()
   const service = bot.name
-  const { receipts, failed, retry } = useBridgeReceipts(
+  const { receipts, loading, failed, retry } = useBridgeReceipts(
     teamId,
     userId,
     channel,
@@ -148,7 +148,13 @@ export function SentRoundTrip({
           {t('View conversation')}
         </Button>
         {!open && (
-          <Button type="button" variant="ghost" size="sm" onClick={onAgain}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!receipt && loading}
+            onClick={onAgain}
+          >
             {t('Test again')}
           </Button>
         )}

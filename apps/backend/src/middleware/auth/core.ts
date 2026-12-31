@@ -13,14 +13,23 @@ import {
 } from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
-import { legalConsentSupported, readLegalConsent } from '@/mexerica/legal-consent/store'
+import {
+  buildLegalConsentStatus,
+  legalConsentSupported,
+  readLegalConsent,
+} from '@/mexerica/legal-consent/store'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
 
 import type { NuphosTeamRole } from '@/lib/identity'
+import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
 import type { Context, MiddlewareHandler } from 'hono'
 
-async function enforceLegalConsent(c: Context, userId: string): Promise<void> {
+async function enforceLegalConsent(
+  c: Context,
+  userId: string,
+  saved: StoredLegalConsent | undefined,
+): Promise<void> {
   if (
     !legalConsentSupported((name) => c.req.header(name)) ||
     c.req.path.startsWith('/auth/') ||
@@ -29,7 +38,9 @@ async function enforceLegalConsent(c: Context, userId: string): Promise<void> {
   ) {
     return
   }
-  if (!(await readLegalConsent(userId)).allAccepted) {
+  const status = saved ? buildLegalConsentStatus(saved) : await readLegalConsent(userId)
+
+  if (!status.allAccepted) {
     throw new AppError(
       403,
       'legal_consent_required',
@@ -95,7 +106,7 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     }
   }
 
-  await enforceLegalConsent(c, user.id)
+  await enforceLegalConsent(c, user.id, 'legalConsent' in result ? result.legalConsent : undefined)
 
   const adopted = await adoptRequestLanguage(
     user,
