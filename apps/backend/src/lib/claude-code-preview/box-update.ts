@@ -21,13 +21,13 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { latestPublishedCli } from '@/mexerica/cli-downloads'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
 import { OpenAbAcpClient } from './openab-acp-client'
 import {
   RUNTIME_RELEASES_URL,
   latestAgentCliVersions,
-  latestCliRelease,
   newerRuntimeVersion,
 } from './runtime-release'
 
@@ -116,7 +116,7 @@ const defaultDeps: BoxUpdateDeps = {
   },
   status: async ({ userId, deviceId }) =>
     (await runtimePresenceStore().get(userId, deviceId))?.status,
-  latestVersion: latestCliRelease,
+  latestVersion: latestPublishedCli,
   latestAgentVersions: latestAgentCliVersions,
   update: ({ userId, deviceId }, target) =>
     resumeBox(
