@@ -2645,6 +2645,55 @@ for (const [way, steps] of [
       assert.equal(window.controls[1]!.value, 'ana at lab')
     })
 
+for (const [label, rest] of [
+  ['with no send', [form[2]!]],
+  ['with a send', form.slice(1)],
+] as const)
+  for (const [when, before, after] of [
+    ['one scroll', [], [[scroll]]],
+    ['two scrolls in a row', [], [[scroll], [scroll]]],
+    ['a scroll made after an earlier one', [[scroll]], [[scroll]]],
+  ] as const)
+    test(`a twin tab brought in front before ${when} is not filled, ${label}`, async () => {
+      const { all, mac, window } = await shownTab()
+
+      for (const steps of [[], ...before]) await all([...steps])
+      window.tab = OTHER_TAB
+      for (const steps of after) assert.equal((await all([...steps]))?.status, 'done')
+      const report = await all([...rest])
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(window.controls[0]!.value, undefined)
+      assert.equal(window.controls[1]!.value, undefined)
+      assert.deepEqual(mac.sent, [])
+      assert.equal((await all([form[2]!]))?.status, 'done')
+    })
+
+for (const [way, calls] of [
+  ['looked at before the scroll', [[], [scroll]]],
+  ['looked at after the scroll', [[scroll], []]],
+] as const)
+  test(`a twin tab ${way} is filled`, async () => {
+    const { all, window } = await shownTab()
+
+    window.tab = OTHER_TAB
+    for (const steps of calls) await all([...steps])
+
+    assert.equal((await all([form[2]!]))?.status, 'done')
+    assert.equal(window.controls[1]!.value, 'ana at lab')
+  })
+
+test('a page that changes its own address is filled after a look and a scroll', async () => {
+  const { all, window } = await shownTab()
+
+  await all([])
+  window.tab = OTHER_ADDRESS
+  assert.equal((await all([scroll]))?.status, 'done')
+
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal(window.controls[1]!.value, 'ana at lab')
+})
+
 test('looking on purpose after a refused switch goes on in the tab then in front', async () => {
   const { all, window } = await withPassword()
 
