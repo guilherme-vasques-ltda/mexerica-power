@@ -842,6 +842,7 @@
     "GET /teams/:teamId/mexerica-projects/:projectId/folders",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/folders/:device",
     "PUT /teams/:teamId/mexerica-projects/:projectId/folders/:device",
+    "POST /teams/:teamId/mexerica-projects/:projectId/drive-folder",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues",
     "POST /teams/:teamId/mexerica-projects/:projectId/issues",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues/link",
