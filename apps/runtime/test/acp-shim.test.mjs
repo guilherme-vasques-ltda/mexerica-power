@@ -70,8 +70,9 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     runtimeEnv: { HOME: home, PATH: process.env.PATH, ...runtimeEnv },
     // Mexerica: an OpenCode whose version cannot be read is taken as 2.x; these fakes are 1.x.
     acceptsPure: async () => true,
-    spawnAgent: (command, env, handoff, filterStderr) => {
+    spawnAgent: (command, env, handoff, filterStderr, cwd) => {
       const child = spawn(process.execPath, ['-e', agentScript], {
+        cwd,
         env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
         stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       })
@@ -567,12 +568,17 @@ test('opencode shares only its own data directory with the runtime home', async 
   })
 })
 
-test('cursor runs `cursor-agent acp` with its file login shared from the runtime home', async () => {
+test('cursor runs a trusted `cursor-agent acp` with its file login shared from the runtime home', async () => {
   await withShim('cursor', async ({ call, children, home }) => {
     await call('initialize', { protocolVersion: 1 })
     const { seen } = (await call('session/new', session('Be Nuphos.'))).result
 
-    assert.deepEqual(children[1].command, ['cursor-agent', 'acp'])
+    assert.deepEqual(children[1].command, [
+      'cursor-agent',
+      '--trust',
+      '--disable-project-configs',
+      'acp',
+    ])
     assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
     assert.equal(seen.env.AGENT_CLI_CREDENTIAL_STORE, 'file')
     // Its login and settings: ~/.cursor on macOS, ~/.config/cursor elsewhere.
@@ -669,7 +675,7 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
       const params = session('Be Nuphos.')
       const reply = await call('session/new', {
         ...params,
-        cwd: home,
+        cwd: process.cwd(),
         _meta: { ...params._meta, [SPAWN_ENV_META]: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
       })
       const { seen } = reply.result
@@ -680,7 +686,7 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
       assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
       assert.equal(seen.env.NUPHOS_TOKEN, 'token')
       assert.equal(seen.env.OPENAB_CREDENTIALS_DIR, '/credentials')
-      assert.equal(seen.cwd, await realpath(home))
+      assert.equal(seen.cwd, process.cwd())
       // The preload leaves nothing behind for the commands the agent runs.
       assert.equal(seen.env.NODE_OPTIONS, undefined)
       assert.equal(seen.env.NUPHOS_ADOPT_FD, undefined)
@@ -695,11 +701,11 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
 test('a warmed cursor agent takes the spawn env of a session without its own home', async () => {
   await withShim(
     'cursor',
-    async ({ call, children, home }) => {
+    async ({ call, children }) => {
       await call('initialize', { protocolVersion: 1 })
       const { seen } = (
         await call('session/new', {
-          cwd: home,
+          cwd: process.cwd(),
           mcpServers: [],
           _meta: { [SPAWN_ENV_META]: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
         })
@@ -719,9 +725,11 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
     'cursor',
     async ({ call, children }) => {
       await call('initialize', { protocolVersion: 1 })
-      // A working directory it cannot enter: the handoff fails.
-      const cwd = '/no-such-workspace'
-      const { seen } = (await call('session/new', { ...session('Be Nuphos.'), cwd })).result
+      // The handoff channel breaks as the shim writes to it.
+      const channel = children[0].child.stdio[3]
+      channel.write = () => channel.destroy()
+      const params = { ...session('Be Nuphos.'), cwd: process.cwd() }
+      const { seen } = (await call('session/new', params)).result
 
       assert.equal(children.length, 2)
       assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
@@ -732,6 +740,53 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
     { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform: 'linux' },
   )
 })
+
+for (const platform of ['linux', 'win32'])
+  test(`a cursor agent started ahead does not serve another folder, which it was not told to trust (${platform})`, async () => {
+    await withShim(
+      'cursor',
+      async ({ call, children, home }) => {
+        await call('initialize', { protocolVersion: 1 })
+        const params = { ...session('Be Nuphos.'), cwd: home }
+        const { seen } = (await call('session/new', params)).result
+
+        assert.equal(children.length, 2)
+        assert.equal(seen.cwd, await realpath(home))
+      },
+      FAKE_AGENT,
+      undefined,
+      { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform },
+    )
+  })
+
+test(
+  'a cursor release without --disable-project-configs gets neither trust flag',
+  { skip: process.platform === 'win32' },
+  async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'nuphos-cursor-version-'))
+    try {
+      for (const [version, flags] of [
+        ['2026.05.05-abc', []],
+        ['2026.05.16-abc', ['--trust', '--disable-project-configs']],
+      ]) {
+        const cli = join(dir, version)
+        fs.writeFileSync(cli, `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
+        await withShim(
+          'cursor',
+          async ({ call, children }) => {
+            await call('initialize', { protocolVersion: 1 })
+            assert.deepEqual(children[0].command, [cli, ...flags, 'acp'])
+          },
+          FAKE_AGENT,
+          undefined,
+          { runtimeEnv: { NUPHOS_AGENT_EXECUTABLE: cli } },
+        )
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  },
+)
 
 test('a link the OS refuses never fails the turn, and Windows gets a junction', async () => {
   // Windows refuses a symlink to a user without Developer Mode or an administrator.
