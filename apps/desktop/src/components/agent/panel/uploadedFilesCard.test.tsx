@@ -83,6 +83,7 @@ async function withCard(
     )
     await settle()
   })
+  await act(settle)
   try {
     await check({
       tiles: () =>
@@ -136,6 +137,7 @@ test('Retry brings the files back', () =>
         button.click()
         await settle()
       })
+      await act(settle)
       assert.equal(pictures(), 1)
       // The photo is drawn as its preview, so only the other file is listed.
       assert.deepEqual(tiles(), ['notes.txt'])
