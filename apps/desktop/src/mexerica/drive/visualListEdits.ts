@@ -130,6 +130,10 @@ export function pasteItems(
     const next = withValue(following, unescapeRule(line.content, following.marker), eol)
 
     next.indent = item.indent + ' '.repeat(columns(line.indent) - base)
+    // Four columns past the text above, the line would be read as part of it.
+    const deepest = textColumn(previous)
+
+    if (columns(next.indent) > deepest + 3) next.indent = ' '.repeat(deepest)
     // A number goes on from the list's own numbering; any other marker is taken as pasted.
     const numbered = /^\d/.test(line.marker) && /^\d/.test(previous.marker)
 

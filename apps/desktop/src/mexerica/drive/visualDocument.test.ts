@@ -333,6 +333,12 @@ test('splitting and pasting keep nested items under their parent', () => {
   assert.equal(pasted!.focus, 2)
 })
 
+test('a line pasted far to the right is nested, not read as text of the one above', () => {
+  const pasted = pasteItems(items('- '), 0, [0, 0], 'a\n          b\nc', '\n')
+
+  assert.equal(writeList(pasted!.items), '- a\n  - b\n- c')
+})
+
 test('a rule typed in an item is escaped in the source and shown as typed', () => {
   const [item] = items('- a')
 
@@ -370,4 +376,12 @@ test('a row that would read as something else keeps its outer pipe', () => {
 
     assert.equal(table(header).header.cells[0], cell)
   }
+})
+
+test('a block rewritten as text holds nothing read from the old text', () => {
+  const document = readDocument('- one\n- two')
+  const written = changeBlock(document, document.blocks[0]!.id, { text: '- three' })
+
+  assert.equal(written.blocks[0]!.kind, 'other')
+  assert.equal(written.source, '- three')
 })
