@@ -81,7 +81,9 @@ export type ReadSource = QuickQuestionSource & { text: string }
 function readingOf(page: ResearchAnswer): Pick<ReadSource, 'reading'> & { text?: string } {
   if (!page.text) return { reading: 'found' }
 
-  return { reading: page.truncated || page.next ? 'partial' : 'consulted', text: page.text }
+  const cut = page.truncated || page.next || page.pdfLimit
+
+  return { reading: cut ? 'partial' : 'consulted', text: page.text }
 }
 
 export async function researchQuestion(

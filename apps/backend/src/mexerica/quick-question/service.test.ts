@@ -178,6 +178,23 @@ describe('answer', () => {
     expect((await ask()).sources[0]?.reading).toBe('partial')
   })
 
+  test('a PDF read under a page limit is a partial reading, whatever its address', async () => {
+    await research.choices.setActive(MAKER, 'firecrawl')
+    research.state.answer = (req) => {
+      const url = 'https://docs.example.org/download/42'
+
+      if (!req.url.endsWith('/scrape'))
+        return answered({ success: true, data: { web: [{ title: 'File', url }] } })
+
+      return answered({
+        success: true,
+        data: { markdown: 'First pages.', metadata: { url, contentType: 'application/pdf' } },
+      })
+    }
+
+    expect((await ask()).sources.map(({ reading }) => reading)).toEqual(['partial'])
+  })
+
   test('a page that cannot be read stays as found and the answer goes on', async () => {
     let reads = 0
 
@@ -317,6 +334,26 @@ describe('answer', () => {
     await ask({ question: `Is ${key} valid?`, previous: { question: key, answer: key } })
     expect(prompts[0]).not.toContain(key)
     expect(research.calls[0]?.body).not.toContain(key)
+  })
+
+  test('a key in the question or the previous turn never reaches the AI without research', async () => {
+    const key = `sk-ant-api03-${'z9Y8x7W6'.repeat(12)}`
+
+    await ask({
+      search: false,
+      question: `Is ${key} "valid"?`,
+      previous: { question: `Mine is ${key}`, answer: `You wrote ${key}\nabove.` },
+    })
+    const asked = JSON.parse(prompts[0]!) as {
+      question: string
+      previous: { question: string; answer: string }
+    }
+
+    for (const text of [asked.question, asked.previous.question, asked.previous.answer]) {
+      expect(text).not.toContain(key)
+      expect(text).toContain('[REDACTED')
+    }
+    expect(research.calls).toHaveLength(0)
   })
 
   test('a follow-up search keeps the whole current question within 500 characters', async () => {
