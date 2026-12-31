@@ -190,6 +190,10 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
   }
+  // A turn that takes this long, to be under way while a server is swapped.
+  const workMs = Number(/E2E_WORK_MS=(\d+)/.exec(text)?.[1] ?? 0)
+
+  if (workMs) await new Promise((resolve) => setTimeout(resolve, workMs))
   // After the wait, so the write lands in whatever the turn has become meanwhile.
   if (text.includes('E2E_LATE_INSTRUCTION'))
     await instruction({ log, send, sessionId, marker, late: true })
