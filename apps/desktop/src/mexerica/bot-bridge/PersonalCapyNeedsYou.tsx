@@ -43,11 +43,12 @@ export function CapyQuote({
 }) {
   return (
     <span className="block border-s-2 border-line-control ps-2 text-secondary">
-      <q className={clsx('block', clip ? 'truncate' : 'break-words')}>
-        <bdi>{text}</bdi>
+      {/* The <bdi> does the cutting: it knows its own direction, so the start is never lost. */}
+      <q className={clip ? 'flex' : 'block break-words'}>
+        <bdi className={clip ? 'min-w-0 truncate' : undefined}>{text}</bdi>
       </q>
-      <cite className="block truncate text-[12px] not-italic">
-        — <bdi>{author}</bdi>
+      <cite className="flex gap-1 text-[12px] not-italic">
+        — <bdi className="min-w-0 truncate">{author}</bdi>
       </cite>
     </span>
   )

@@ -21,7 +21,7 @@ export function CapyAttention({
   view: ReturnType<typeof useCapyAttention>
   reply: () => void
 }) {
-  const { attention, headline, needy, missing, stale } = view
+  const { attention, headline, needy, missing, stale, note } = view
   const text = useRef<HTMLDivElement>(null)
   const ask = attention?.kind === 'person' ? captain?.ask : undefined
   // Only a conversation is answered from here; anything else is resolved in Capy.
@@ -52,13 +52,9 @@ export function CapyAttention({
               </>
             )}
           </div>
-          {conversation && (
-            <Button size="xs" variant="secondary" onClick={reply}>
-              {t('Reply')}
-            </Button>
-          )}
+          {conversation && <ReplyButton reply={reply} fallback={text} />}
         </div>
-        {stale && <p className="text-[12px] text-secondary">{stale.hint}</p>}
+        {note && <p className="text-[12px] text-secondary">{note}</p>}
         {needy.length > 0 && (
           <ul className="mt-1 max-h-40 overflow-y-auto scrollbar-thin">
             {needy.map((front) => (
@@ -76,6 +72,36 @@ export function CapyAttention({
   )
 }
 
+// A control that goes away hands its focus to the strip's text, not to the page.
+function useFocusFallback(fallback: RefObject<HTMLDivElement | null>) {
+  const control = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    const button = control.current
+    const text = fallback.current
+
+    return () => {
+      if (button?.ownerDocument.activeElement === button) text?.focus()
+    }
+  }, [fallback])
+
+  return control
+}
+
+function ReplyButton({
+  reply,
+  fallback,
+}: {
+  reply: () => void
+  fallback: RefObject<HTMLDivElement | null>
+}) {
+  return (
+    <Button ref={useFocusFallback(fallback)} size="xs" variant="secondary" onClick={reply}>
+      {t('Reply')}
+    </Button>
+  )
+}
+
 // This app cannot show a job's conversation, and Capy gives no address for it: open it here.
 function PendingJob({
   front,
@@ -85,19 +111,9 @@ function PendingJob({
   fallback: RefObject<HTMLDivElement | null>
 }) {
   const [open, setOpen] = useState(false)
-  const row = useRef<HTMLButtonElement>(null)
+  const row = useFocusFallback(fallback)
   const title = front.title || t('Untitled task')
   const conversation = front.ask?.kind === 'conversation'
-
-  // A resolved job takes its row away; focus moves to the strip's text, not to the page.
-  useLayoutEffect(() => {
-    const button = row.current
-    const text = fallback.current
-
-    return () => {
-      if (document.activeElement === button) text?.focus()
-    }
-  }, [fallback])
 
   return (
     <li>

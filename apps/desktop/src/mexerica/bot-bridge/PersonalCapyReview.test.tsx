@@ -48,7 +48,13 @@ const shop = job('front_shop', 'Open the shop')
 const error = (code: string, reason?: string) =>
   new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message: 'No', details: { reason } })}`)
 
-type Server = { captain: Captain; crew: Front[]; fails?: Error; hold?: Promise<void> }
+type Server = {
+  captain: Captain
+  crew: Front[]
+  fails?: Error
+  crewFails?: Error
+  hold?: Promise<void>
+}
 
 function api(server: Server) {
   return {
@@ -61,6 +67,7 @@ function api(server: Server) {
         return { captain: server.captain, items: [], cursor: null, beforeCursor: null }
       if (op.kind === 'capy-crew') {
         await server.hold
+        if (server.crewFails) throw server.crewFails
 
         return { items: server.crew, more: false }
       }
@@ -346,5 +353,69 @@ test('the header drops the state only while the strip says the person is needed'
     assert.equal(page.header(), 'OrchardWaiting')
   } finally {
     await page.close()
+  }
+})
+
+test('a focused Reply that disappears leaves focus on the text', async () => {
+  const server: Server = {
+    captain: { ...base, needsYou: true, ask: { kind: 'conversation' } },
+    crew: [],
+  }
+  const page = await conversation(server)
+
+  try {
+    page.button('Reply')!.focus()
+    server.captain = { ...server.captain, ask: { kind: 'credits' } }
+    await page.poll()
+    assert.equal(page.button('Reply'), undefined)
+    assert.equal(dom.document.activeElement, page.status())
+  } finally {
+    await page.close()
+  }
+})
+
+test('a refused or failed jobs read touches only the rows of the Captain’s own request', async () => {
+  for (const failure of [
+    error('agent_unauthorized', 'no_access'),
+    error('agent_unauthorized', 'captain_gone'),
+    error('bridge_temporary'),
+  ]) {
+    const server: Server = {
+      captain: { ...base, needsYou: true, crewNeedsYou: 1, ask: { kind: 'conversation' } },
+      crew: [stock],
+    }
+    const page = await conversation(server)
+    const temporary = failure.message.includes('bridge_temporary')
+
+    try {
+      server.crewFails = failure
+      await page.poll()
+      assert.equal(page.status().textContent, 'Needs youWaiting for your answer')
+      assert(page.button('Reply'))
+      assert.equal(page.container.querySelector('.lucide-cloud-off'), null)
+      assert.equal(Boolean(page.button('Count stock')), temporary)
+      assert.equal(/Not updated · Last updated/.test(page.text()), temporary)
+    } finally {
+      await page.close()
+    }
+  }
+})
+
+test('a jobs read that says the whole connection is gone removes everything', async () => {
+  for (const reason of ['key_refused', 'connection_changed']) {
+    const server: Server = {
+      captain: { ...base, needsYou: true, crewNeedsYou: 1, ask: { kind: 'conversation' } },
+      crew: [stock],
+    }
+    const page = await conversation(server)
+
+    try {
+      server.crewFails = error('agent_unauthorized', reason)
+      await page.poll()
+      assert.doesNotMatch(page.text(), /Needs you|Count stock|Not updated/)
+      assert.equal(page.button('Reply'), undefined)
+    } finally {
+      await page.close()
+    }
   }
 })
