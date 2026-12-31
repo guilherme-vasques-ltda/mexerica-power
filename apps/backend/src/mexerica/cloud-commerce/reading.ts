@@ -1,6 +1,6 @@
-import { isDeepStrictEqual } from 'node:util'
-
 import { canStartCheckout } from './checkout'
+
+import { sameQuote } from '../cloud-stock/commerce'
 
 import type { ReadCommerce, StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
@@ -72,7 +72,7 @@ export function matchesOrder(order: StockOrder, link: CycleLink, invoice: Stripe
     invoice.customerId === link.stripeCustomerId &&
     invoice.invoiceId === link.invoiceId &&
     sameCycle(link, invoice) &&
-    isDeepStrictEqual(invoice.quote, order.quote)
+    sameQuote(invoice.quote, order.quote)
   )
 }
 
@@ -108,7 +108,7 @@ export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerc
     if (
       !stripe ||
       !autumn ||
-      !canStartCheckout(order, link.checkoutOpenedAt) ||
+      !canStartCheckout(order, link.checkoutOpenedAt, true) ||
       !matchesOrder(order, link, stripe) ||
       !matchesPlan(order, link, autumn)
     )

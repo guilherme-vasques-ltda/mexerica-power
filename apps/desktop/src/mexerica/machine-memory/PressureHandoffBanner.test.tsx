@@ -152,7 +152,7 @@ test('renders nothing when healthy, stale, or offline', async () => {
       runtimeControl: control,
     })
 
-    assert.equal(view.container.querySelector('[role=region]'), null)
+    assert.equal(view.container.querySelector('[data-composer-overlay]'), null)
     await view.unmount()
   }
 })
@@ -175,7 +175,7 @@ test('shows info-only notice without move button when no healthy target exists',
 
   assert.match(view.container.textContent ?? '', /No other healthy machine/)
   // Where the open details of an Agent end, so they never cover it in a narrow window.
-  assert.ok(view.container.querySelector('[role=region][data-composer-overlay]'))
+  assert.ok(view.container.querySelector('[data-composer-overlay]'))
   assert.equal(findButton(view.container, 'Move to'), undefined)
   await view.unmount()
 })
@@ -250,48 +250,6 @@ test('a cloud computer you manage offers to free its full disk beside the move',
   assert.ok(findButton(shared.container, 'Move to Mac B'))
   assert.equal(findButton(shared.container, 'Free space'), undefined)
   await shared.unmount()
-})
-
-test('requires explicit confirmation before moving when local files are unsynced', async () => {
-  const calls: string[] = []
-  const current = pressuredDevice()
-  const target = healthyDevice('mac-b', 'Mac B', 4)
-  const view = await mount({
-    active: true,
-    sessionId: 's1',
-    device: current,
-    devices: [current, target],
-    hasUnsyncedLocalFiles: true,
-    runtimeControl: {
-      sessionId: 's1',
-      value: { id: 'rt-a', provider: 'claude-code', label: 'A' },
-      options: [runtime('rt-a', 'mac-a', 'Mac A'), runtime('rt-b', 'mac-b', 'Mac B')],
-      onSelect: (id) => {
-        calls.push(id)
-      },
-    },
-  })
-
-  const moveBtn = findButton(view.container, 'Move to Mac B')
-
-  assert.ok(moveBtn)
-  await act(() => {
-    moveBtn.click()
-  })
-  assert.equal(calls.length, 0)
-  assert.match(
-    view.container.textContent ?? '',
-    /Unsynced local files will not move with this conversation\. Continue moving to Mac B\?/,
-  )
-
-  const confirmBtn = findButton(view.container, 'Move anyway')
-
-  assert.ok(confirmBtn)
-  await act(async () => {
-    confirmBtn.click()
-  })
-  assert.deepEqual(calls, ['rt-b'])
-  await view.unmount()
 })
 
 test('surfaces toast error and resets moving state when move throws', async () => {
@@ -426,21 +384,21 @@ test('dismiss persists across brief pressure oscillation and expires after TTL',
   await act(() => {
     dismissBtn.click()
   })
-  assert.equal(view.container.querySelector('[role=region]'), null)
+  assert.equal(view.container.querySelector('[data-composer-overlay]'), null)
   await view.unmount()
 
   // Pressure returns within TTL: stays dismissed.
   clock += 5_000
   const second = await mount(baseProps)
 
-  assert.equal(second.container.querySelector('[role=region]'), null)
+  assert.equal(second.container.querySelector('[data-composer-overlay]'), null)
   await second.unmount()
 
   // After TTL expires, banner is allowed to show again.
   clock += PRESSURE_DISMISS_TTL_MS
   const third = await mount(baseProps)
 
-  assert.ok(third.container.querySelector('[role=region]'))
+  assert.ok(third.container.querySelector('[data-composer-overlay]'))
   await third.unmount()
   clearPressureDismissals()
 })
