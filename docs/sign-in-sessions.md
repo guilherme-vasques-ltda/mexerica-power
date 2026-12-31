@@ -11,7 +11,8 @@ at once when revoked.
 
 - `GET /auth/sessions` lists the account's sessions (`current` marks the caller).
 - `DELETE /auth/sessions/:id` ends one; `current` signs this client out.
-- `DELETE /auth/sessions` signs out every other device.
+- `DELETE /auth/sessions` signs out every other device and disconnects every app
+  connected through MCP. `revoked` counts devices only.
 
 These need a sign-in session. A CLI token or an agent run token has none and
 gets a `403`. A sign-in from before sessions existed is no longer accepted at
