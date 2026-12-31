@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "See messages": "メッセージを見る",
+  "Messages between Agents": "エージェント間のメッセージ",
+  "Sent from this conversation": "この会話から送信",
+  "Received in this conversation": "この会話で受信",
+  "Not delivered": "配信されませんでした",
+  "Open in the conversation": "会話で開く",
+  "This message was removed.": "このメッセージは削除されました。",
+  "No messages between them yet.": "まだ両者の間にメッセージはありません。",
+  "This exchange is not available.": "このやり取りは利用できません。",
+  "Could not load the messages.": "メッセージを読み込めませんでした。"
 }

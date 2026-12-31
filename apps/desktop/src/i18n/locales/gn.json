@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "See messages": "Ehecha marandu’i",
+  "Messages between Agents": "Marandu’i Agente-kuéra apytépe",
+  "Sent from this conversation": "Oñemondóva ko ñemongetágui",
+  "Received in this conversation": "Og̃uahẽva ko ñemongetápe",
+  "Not delivered": "Ndog̃uahẽi",
+  "Open in the conversation": "Embojuruja ñemongetápe",
+  "This message was removed.": "Ko marandu oñembogue.",
+  "No messages between them yet.": "Ndaipóri gueteri marandu’i ijapytépe.",
+  "This exchange is not available.": "Ko ñemoñe’ẽ ndaikatúi ojehecha.",
+  "Could not load the messages.": "Ndaikatúi ojehupi marandu’i."
 }

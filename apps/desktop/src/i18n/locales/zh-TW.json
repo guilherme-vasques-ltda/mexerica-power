@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "See messages": "查看訊息",
+  "Messages between Agents": "代理之間的訊息",
+  "Sent from this conversation": "從此對話送出",
+  "Received in this conversation": "在此對話中收到",
+  "Not delivered": "未送達",
+  "Open in the conversation": "在對話中開啟",
+  "This message was removed.": "此訊息已移除。",
+  "No messages between them yet.": "兩者之間還沒有訊息。",
+  "This exchange is not available.": "無法查看這段往來訊息。",
+  "Could not load the messages.": "無法載入訊息。"
 }

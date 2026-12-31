@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "See messages": "Переглянути повідомлення",
+  "Messages between Agents": "Повідомлення між Агентами",
+  "Sent from this conversation": "Надіслано з цієї розмови",
+  "Received in this conversation": "Отримано в цій розмові",
+  "Not delivered": "Не доставлено",
+  "Open in the conversation": "Відкрити в розмові",
+  "This message was removed.": "Це повідомлення видалено.",
+  "No messages between them yet.": "Між ними поки немає повідомлень.",
+  "This exchange is not available.": "Це листування недоступне.",
+  "Could not load the messages.": "Не вдалося завантажити повідомлення."
 }

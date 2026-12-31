@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ pelo menos",
   "≥ {pct}% of Limit": "≥ {pct}% do limite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "See messages": "Ver recados",
+  "Messages between Agents": "Recados entre Agentes",
+  "Sent from this conversation": "Enviado desta conversa",
+  "Received in this conversation": "Recebido nesta conversa",
+  "Not delivered": "Não entregue",
+  "Open in the conversation": "Abrir na conversa",
+  "This message was removed.": "Esta mensagem foi removida.",
+  "No messages between them yet.": "Ainda não há recados entre eles.",
+  "This exchange is not available.": "Essa troca não está disponível.",
+  "Could not load the messages.": "Não foi possível carregar os recados."
 }

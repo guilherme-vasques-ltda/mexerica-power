@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "See messages": "메시지 보기",
+  "Messages between Agents": "에이전트 간 메시지",
+  "Sent from this conversation": "이 대화에서 보냄",
+  "Received in this conversation": "이 대화에서 받음",
+  "Not delivered": "전달되지 않음",
+  "Open in the conversation": "대화에서 열기",
+  "This message was removed.": "삭제된 메시지입니다.",
+  "No messages between them yet.": "아직 둘 사이에 메시지가 없습니다.",
+  "This exchange is not available.": "이 주고받은 메시지는 볼 수 없습니다.",
+  "Could not load the messages.": "메시지를 불러오지 못했습니다."
 }

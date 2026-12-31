@@ -71,6 +71,7 @@ import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
+import { mexericaAgentExchangesConfig } from './config/mexerica-agent-exchanges'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
@@ -207,6 +208,7 @@ export const config = {
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
+  mexericaAgentExchanges: mexericaAgentExchangesConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),

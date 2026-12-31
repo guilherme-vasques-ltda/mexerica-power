@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "See messages": "Lihat pesan",
+  "Messages between Agents": "Pesan antar-Agen",
+  "Sent from this conversation": "Dikirim dari percakapan ini",
+  "Received in this conversation": "Diterima di percakapan ini",
+  "Not delivered": "Tidak terkirim",
+  "Open in the conversation": "Buka di percakapan",
+  "This message was removed.": "Pesan ini sudah dihapus.",
+  "No messages between them yet.": "Belum ada pesan di antara keduanya.",
+  "This exchange is not available.": "Pertukaran ini tidak tersedia.",
+  "Could not load the messages.": "Tidak dapat memuat pesan."
 }

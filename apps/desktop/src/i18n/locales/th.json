@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "See messages": "ดูข้อความ",
+  "Messages between Agents": "ข้อความระหว่างเอเจนต์",
+  "Sent from this conversation": "ส่งจากการสนทนานี้",
+  "Received in this conversation": "ได้รับในการสนทนานี้",
+  "Not delivered": "ไม่ได้ส่งถึง",
+  "Open in the conversation": "เปิดในการสนทนา",
+  "This message was removed.": "ข้อความนี้ถูกลบแล้ว",
+  "No messages between them yet.": "ยังไม่มีข้อความระหว่างกัน",
+  "This exchange is not available.": "ไม่สามารถดูการแลกเปลี่ยนนี้ได้",
+  "Could not load the messages.": "โหลดข้อความไม่ได้"
 }

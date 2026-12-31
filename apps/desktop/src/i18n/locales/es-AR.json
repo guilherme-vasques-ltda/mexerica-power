@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ al menos",
   "≥ {pct}% of Limit": "≥ {pct}% del límite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "See messages": "Ver mensajes",
+  "Messages between Agents": "Mensajes entre Agentes",
+  "Sent from this conversation": "Enviado desde esta conversación",
+  "Received in this conversation": "Recibido en esta conversación",
+  "Not delivered": "No entregado",
+  "Open in the conversation": "Abrir en la conversación",
+  "This message was removed.": "Este mensaje se eliminó.",
+  "No messages between them yet.": "Todavía no hay mensajes entre ellos.",
+  "This exchange is not available.": "Este intercambio no está disponible.",
+  "Could not load the messages.": "No se pudieron cargar los mensajes."
 }

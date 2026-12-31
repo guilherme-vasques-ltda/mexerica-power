@@ -1935,6 +1935,8 @@
   "POST /agent/session-recents/import": "user",
   "DELETE /agent/session-recents/:sessionId": "user",
   "DELETE /agent/session-recents": "user",
+  "GET /teams/:teamId/agent-exchanges/:sessionId/:peerId": "member",
+  "GET /teams/:teamId/agent-exchanges/capability": "member",
   "GET /teams/:teamId/personal-notes/v1/capability": "member",
   "GET /teams/:teamId/personal-notes/v1/meeting-summary": "member",
   "GET /teams/:teamId/personal-notes/v1/notes": "member",

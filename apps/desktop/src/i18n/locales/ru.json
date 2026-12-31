@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "See messages": "Посмотреть сообщения",
+  "Messages between Agents": "Сообщения между Агентами",
+  "Sent from this conversation": "Отправлено из этого разговора",
+  "Received in this conversation": "Получено в этом разговоре",
+  "Not delivered": "Не доставлено",
+  "Open in the conversation": "Открыть в разговоре",
+  "This message was removed.": "Это сообщение удалено.",
+  "No messages between them yet.": "Между ними пока нет сообщений.",
+  "This exchange is not available.": "Эта переписка недоступна.",
+  "Could not load the messages.": "Не удалось загрузить сообщения."
 }

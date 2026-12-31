@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "See messages": "پیغامات دیکھیں",
+  "Messages between Agents": "ایجنٹس کے درمیان پیغامات",
+  "Sent from this conversation": "اس گفتگو سے بھیجا گیا",
+  "Received in this conversation": "اس گفتگو میں موصول ہوا",
+  "Not delivered": "نہیں پہنچا",
+  "Open in the conversation": "گفتگو میں کھولیں",
+  "This message was removed.": "یہ پیغام ہٹا دیا گیا ہے۔",
+  "No messages between them yet.": "ابھی ان کے درمیان کوئی پیغام نہیں۔",
+  "This exchange is not available.": "یہ تبادلہ دستیاب نہیں۔",
+  "Could not load the messages.": "پیغامات لوڈ نہیں ہو سکے۔"
 }

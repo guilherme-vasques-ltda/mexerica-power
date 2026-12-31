@@ -15193,5 +15193,15 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "See messages": "বার্তা দেখুন",
+  "Messages between Agents": "এজেন্টদের মধ্যে বার্তা",
+  "Sent from this conversation": "এই কথোপকথন থেকে পাঠানো",
+  "Received in this conversation": "এই কথোপকথনে পাওয়া",
+  "Not delivered": "পৌঁছায়নি",
+  "Open in the conversation": "কথোপকথনে খুলুন",
+  "This message was removed.": "এই বার্তাটি সরিয়ে ফেলা হয়েছে।",
+  "No messages between them yet.": "এখনো তাদের মধ্যে কোনো বার্তা নেই।",
+  "This exchange is not available.": "এই আদান-প্রদান পাওয়া যাচ্ছে না।",
+  "Could not load the messages.": "বার্তাগুলো লোড করা যায়নি।"
 }
