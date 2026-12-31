@@ -169,10 +169,13 @@ try {
     const rows = await messages.find({ sessionId: chat }).sort({ createdAt: 1 }).toArray()
     // What the conversation shows between this message and the person's next one.
     const from = rows.findIndex((one) => one.messageId === id)
-    const next = rows.findIndex((one, at) => at > from && one.metadata?.sender?.type === 'user')
-    const told = /turn-interrupted|connection to the computer dropped/.test(
-      JSON.stringify(rows.slice(from, next < 0 ? undefined : next)),
+    const next = rows.findIndex(
+      (one, at) => at > from && one.messageId !== id && one.metadata?.sender?.type === 'user',
     )
+    const told =
+      /turn-interrupted|connection to the computer dropped|This message was not sent/.test(
+        JSON.stringify(rows.slice(from, next < 0 ? undefined : next)),
+      )
     const end = !wrong
       ? 'once'
       : Object.values(facts).some((n) => n > 1)
