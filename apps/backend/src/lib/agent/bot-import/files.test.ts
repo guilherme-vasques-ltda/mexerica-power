@@ -122,3 +122,44 @@ test('a stored ZIP entry uploads only its own bytes', async () => {
   ).rejects.toThrow('Could not stage import file')
   expect(uploaded).toEqual([stored.length])
 })
+
+test('records an empty file only after confirmation and skips it on retry', async () => {
+  using importRuntimeFile = spyOn(runtimeFile, 'importRuntimeFile')
+    .mockRejectedValueOnce(new Error('destination lost the connection'))
+    .mockResolvedValue(undefined)
+
+  const batch = {
+    userId: 'user',
+    teamId: '000000000000000000000001',
+    runtimeId: 'runtime',
+  } as ImportBatch
+  const item = { sessionId: 'session' } as ImportItem
+  const archive = {
+    manifest,
+    digest: 'fixture',
+    files: new Map([['files/data.bin', new Uint8Array()]]),
+    expandedBytes: 0,
+  }
+  const saved: (string[] | undefined)[] = []
+  const retry = () =>
+    importBotFiles(batch, item, manifest.bots[0]!, archive, (next) => {
+      saved.push(next.deliveredFiles)
+
+      return Promise.resolve()
+    })
+
+  await expect(retry()).rejects.toThrow('destination lost the connection')
+  expect(saved).toEqual([undefined])
+  await retry()
+  await retry()
+  expect(importRuntimeFile).toHaveBeenCalledTimes(2)
+  expect(importRuntimeFile).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      destination: 'data.bin',
+      url: undefined,
+      size: 0,
+      sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    }),
+  )
+  expect(saved).toEqual([undefined, undefined, ['files/data.bin']])
+})

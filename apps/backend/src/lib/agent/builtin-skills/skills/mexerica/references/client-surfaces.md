@@ -76,6 +76,8 @@ Open **Conversations → + → New Agent → Import Agents**. You need a server 
 4. Imported Agents start without full access. Reconnect accounts manually in **Connectors** and review each Agent's permissions.
 5. Compatible routines start paused. Ask for a draft with sample data and no sending. Check the result and the schedule. To avoid duplicate runs, pause the original before enabling the copy. Set up unsupported routines manually.
 
+In **Import results**, each Agent with selected files shows how many the destination verified during import. If the server has no confirmation data, it says the files could not be confirmed yet. Use **Refresh import status** after an interruption to see the latest result. The count records receipt during the import. Check current files in the Agent’s computer and review account access separately.
+
 To resume after an interruption, use the same ZIP and selection, then choose **Retry incomplete items**. If a chosen model is no longer available, clear its checkbox before retrying. Agents already created keep their model and edits.
 
 ### Team status at the top of Stats

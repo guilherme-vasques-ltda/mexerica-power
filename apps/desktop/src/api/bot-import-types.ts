@@ -51,6 +51,8 @@ export type BotImportPreview = {
     privateChatId?: string
     state: 'pending' | 'applied' | 'failed'
     warnings: string[]
+    /** Archive paths whose receipt the destination verified in this import. */
+    deliveredFiles?: string[]
     error?: string
   }[]
 }

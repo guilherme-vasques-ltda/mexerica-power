@@ -121,6 +121,7 @@ const { LocalReview } = await import('../../mexerica/bot-migration/LocalReview')
 const { initialChoices, selection } = await import('../../mexerica/bot-migration/selection')
 let container: HTMLElement
 let cleanup: () => Promise<void>
+let showTeam: (teamId: string) => Promise<void>
 
 beforeEach(async () => {
   for (const fn of [inspect, stage, apply, refresh, discard, error, apiError, opened])
@@ -163,19 +164,21 @@ beforeEach(async () => {
       if (value) Object.defineProperty(globalThis, key, value)
       else Reflect.deleteProperty(globalThis, key)
   }
-  await act(() =>
-    root.render(
-      createElement(
-        QueryClientProvider,
-        { client },
-        createElement(BotImportDialog, {
-          teamId: 'team',
-          onClose: () => null,
-          onOpen: opened,
-        }),
+  showTeam = async (teamId) =>
+    act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(BotImportDialog, {
+            teamId,
+            onClose: () => null,
+            onOpen: opened,
+          }),
+        ),
       ),
-    ),
-  )
+    )
+  await showTeam('team')
 })
 afterEach(async () => cleanup())
 
@@ -450,4 +453,96 @@ test('a retry can uncheck a prior model choice without making another copy', asy
   assert.equal(apply.mock.calls[0][1], server.id)
   assert.equal((apply.mock.calls[0][2] as { models?: unknown }).models, undefined)
   assert.equal(stage.mock.calls.length, 1)
+})
+
+test('a refreshed import counts confirmed files by Agent key and retries the same selection', async () => {
+  const files = ['one', 'two', 'empty', 'four'].map((path) => ({
+    path: `working/${path}.txt`,
+    destination: `${path}.txt`,
+  }))
+  const prepared: BotImportPreview = {
+    ...server,
+    manifest: {
+      ...server.manifest,
+      bots: [
+        { ...writer, files },
+        {
+          ...editor,
+          name: writer.name,
+          files: [{ path: 'working/editor.txt', destination: 'editor.txt' }],
+        },
+      ],
+    },
+  }
+  const partial: BotImportPreview = {
+    ...prepared,
+    selection: { botKeys: [writer.key, editor.key], chatKeys: [group.key], enableSchedules: false },
+    items: prepared.items.map((item) =>
+      item.key === writer.key
+        ? {
+            ...item,
+            state: 'failed',
+            deliveredFiles: [
+              files[0]!.path,
+              files[1]!.path,
+              files[2]!.path,
+              files[2]!.path,
+              'other.txt',
+            ],
+          }
+        : item,
+    ),
+  }
+
+  stage.mockResolvedValueOnce(prepared)
+  apply.mockRejectedValueOnce(new Error('response lost'))
+  refresh.mockResolvedValueOnce(partial)
+  apply.mockResolvedValueOnce({
+    ...partial,
+    items: partial.items.map((item) =>
+      item.key === writer.key
+        ? { ...item, state: 'applied', deliveredFiles: files.map(({ path }) => path) }
+        : { ...item, state: 'applied' },
+    ),
+  })
+
+  await click('Choose ZIP…')
+  await click('Send for review')
+  assert.doesNotMatch(container.textContent ?? '', /files verified|confirm the files yet/)
+  await click('Import 3 selected')
+  await click('Refresh import status')
+  const sameName = [...container.querySelectorAll('[aria-label="Writer"]')]
+
+  assert.equal(sameName.length, 2)
+  assert.match(sameName[0]?.textContent ?? '', /3 of 4 files verified/)
+  assert.match(sameName[1]?.textContent ?? '', /We couldn’t confirm the files yet/)
+  assert.doesNotMatch(container.textContent ?? '', /working\/(one|editor)\.txt|other\.txt/)
+
+  await click('Retry incomplete items')
+  assert.match(container.textContent ?? '', /4 of 4 files verified/)
+  assert.deepEqual(apply.mock.calls[0], apply.mock.calls[1])
+  assert.equal(stage.mock.calls.length, 1)
+})
+
+test('a late file confirmation for the previous team stays out of the reopened dialog', async () => {
+  const response = Promise.withResolvers<BotImportPreview>()
+
+  stage.mockResolvedValueOnce({ ...server, running: true })
+  refresh.mockReturnValueOnce(response.promise)
+  await click('Choose ZIP…')
+  await click('Send for review')
+  await click('Refresh import status')
+  await showTeam('other-team')
+  await act(async () =>
+    response.resolve({
+      ...done,
+      items: done.items.map((item) =>
+        item.key === writer.key
+          ? { ...item, deliveredFiles: writer.files.map(({ path }) => path) }
+          : item,
+      ),
+    }),
+  )
+  assert.doesNotMatch(container.textContent ?? '', /Import results|files verified/)
+  assert.deepEqual(refresh.mock.calls[0][0], { teamId: 'team', ...server.target })
 })
