@@ -13,6 +13,8 @@ const KEPT_MS = 24 * 60 * 60_000
 const STARVED_MS = 5 * 60_000
 /** How long a person is asked to wait then: the sweep takes the turn within it. */
 const YIELD_MS = 15_000
+/** A sweep that has not asked for this long is not there to yield to. */
+const ASKING_MS = 2 * 60_000
 /** What a person reads too: the sweep gives way. */
 const SHARED = new Set(['conversations.history', 'conversations.replies'])
 
@@ -25,7 +27,7 @@ type PaceRow = {
   sweepAt?: Date
   /** Someone with a screen open was refused: the sweep leaves the next turn to them. */
   personUntil?: Date
-  /** Since when the sweep has been asking for a turn without getting one, and its last try. */
+  /** Since when the sweep has been refused a turn, and when it last asked. */
   waitingSince?: Date
   askedAt?: Date
   expiresAt: Date
@@ -50,21 +52,17 @@ export function paceReady(): Promise<unknown> {
 const keyOf = (workspaceId: string, method: string) => `${workspaceId}:${method}`
 const expiry = (now: number) => new Date(now + KEPT_MS)
 
-const starved = (now: number) => ({
-  waitingSince: new Date(now - STARVED_MS),
-  // A sweep that stopped asking is not waiting any more.
-  askedAt: new Date(now - INTERVAL_MS),
-})
-
 /** Until when this workspace must leave the method alone; undefined when it may be called. */
 export async function waitOf(workspaceId: string, method: string, person: boolean, now: number) {
   const row = await slackPace().findOne({ _id: keyOf(workspaceId, method) })
   const until = row?.waitUntil?.getTime()
 
   if (until !== undefined && until > now) return until
-  const { waitingSince, askedAt } = starved(now)
   const sweepFirst =
-    person && row?.waitingSince && row.waitingSince <= waitingSince && row.askedAt! > askedAt
+    person &&
+    row?.waitingSince &&
+    row.waitingSince.getTime() <= now - STARVED_MS &&
+    row.askedAt!.getTime() > now - ASKING_MS
 
   return sweepFirst ? now + YIELD_MS : undefined
 }
@@ -113,17 +111,15 @@ export async function slackAskedToWait(
 export async function claimTurn(workspaceId: string, method: string, now: number) {
   const id = keyOf(workspaceId, method)
   const free = { $not: { $gt: new Date(now) } }
-  const { waitingSince, askedAt } = starved(now)
+  // However far apart the passes are: a turn overdue is taken by the next one.
+  const starved = { waitingSince: { $lte: new Date(now - STARVED_MS) } }
 
   try {
     await slackPace().updateOne(
       {
         _id: id,
         waitUntil: free,
-        $or: [
-          { sweepAt: free, personUntil: free },
-          { waitingSince: { $lte: waitingSince }, askedAt: { $gt: askedAt } },
-        ],
+        $or: [{ sweepAt: free, personUntil: free }, starved],
       },
       {
         $set: { sweepAt: new Date(now + INTERVAL_MS), expiresAt: expiry(now) },
@@ -136,16 +132,10 @@ export async function claimTurn(workspaceId: string, method: string, now: number
   } catch (error) {
     // The row is there and not free.
     if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
-    await slackPace().updateOne({ _id: id }, [
-      {
-        $set: {
-          waitingSince: {
-            $cond: [{ $gt: ['$askedAt', askedAt] }, '$waitingSince', new Date(now)],
-          },
-          askedAt: new Date(now),
-        },
-      },
-    ])
+    await slackPace().updateOne(
+      { _id: id },
+      { $min: { waitingSince: new Date(now) }, $max: { askedAt: new Date(now) } },
+    )
 
     return false
   }

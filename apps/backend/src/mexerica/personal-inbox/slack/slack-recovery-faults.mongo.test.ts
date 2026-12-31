@@ -152,14 +152,14 @@ describe('personal Inbox: Slack recovery faults', () => {
 
   test('people opening threads do not keep followed threads from ever being read back', async () => {
     const { a, first } = await two()
-    const key = a + ':C1:' + first.ts
+    const key = `${a}:C1:${first.ts}`
 
-    suite.slack.threads.set('C1:' + first.ts, [{ ts: first.ts, user: 'UOTHER', text: 'known' }])
+    suite.slack.threads.set(`C1:${first.ts}`, [{ ts: first.ts, user: 'UOTHER', text: 'known' }])
     await setFollow(A, { accountId: a, key, following: true }, deps())
     suite.clock += 10 * MINUTE
     const missed = { ts: nextTs(), thread_ts: first.ts, user: 'UOTHER', text: 'a reply' }
 
-    suite.slack.threads.get('C1:' + first.ts)!.push(missed)
+    suite.slack.threads.get(`C1:${first.ts}`)!.push(missed)
     const sweeping = { count: 0 }
     let person = false
     const counting = {
@@ -277,7 +277,7 @@ describe('personal Inbox: Slack recovery faults', () => {
   })
 
   for (const how of ['disconnects', 'leaves the team', 'is revoked'] as const)
-    test('the owner of the token ' + how + ' mid-read: the others still get it', async () => {
+    test(`the owner of the token ${how} mid-read: the others still get it`, async () => {
       const { a, b } = await two()
 
       suite.clock += 10 * MINUTE
@@ -413,5 +413,168 @@ describe('personal Inbox: Slack recovery faults', () => {
     expect(
       await slackThreads().countDocuments({ accountId, 'unconfirmed.0': { $exists: true } }),
     ).toBe(0)
+  })
+
+  const starving = async (every: number, tick: number, limited: boolean, hours = 6) => {
+    const { a, first } = await two()
+    const key = `${a}:C1:${first.ts}`
+
+    suite.slack.threads.set(`C1:${first.ts}`, [{ ts: first.ts, user: 'UOTHER', text: 'known' }])
+    await setFollow(A, { accountId: a, key, following: true }, deps())
+    suite.clock += 10 * MINUTE
+    const missed = { ts: nextTs(), thread_ts: first.ts, user: 'UOTHER', text: 'a reply' }
+
+    suite.slack.threads.get(`C1:${first.ts}`)!.push(missed)
+    let last = 0
+    const over = {
+      fetch: (async (url, init) => {
+        if (url.endsWith('conversations.replies')) {
+          const left = last + MINUTE - suite.clock
+
+          if (limited && left > 0) {
+            return new Response('{"ok":false,"error":"ratelimited"}', {
+              status: 429,
+              headers: { 'retry-after': String(Math.ceil(left / 1000)) },
+            })
+          }
+          last = suite.clock
+        }
+
+        return suite.slack.fetch(url, init)
+      }) as InboxFetch,
+    }
+    const { id } = await accountOf(B)
+    const opened = (await items(B))[0]!.key
+    const start = suite.clock
+    let nextPerson = start
+    let nextTick = start + 7000
+
+    while (suite.clock - start < hours * 60 * MINUTE && !(await has(a, missed.ts))) {
+      suite.clock = Math.max(suite.clock, Math.min(nextPerson, nextTick))
+      if (nextPerson <= nextTick) {
+        forgetContexts(id)
+        await contextOf(B, id, opened, { ...deps(), ...over }).catch(() => {})
+        nextPerson += every
+      } else {
+        await recoveryTick({ ...deps(), ...over })
+        nextTick += tick
+      }
+    }
+
+    return has(a, missed.ts)
+  }
+
+  for (const limited of [false, true])
+    for (const [every, tick] of [
+      [10, 15],
+      [20, 15],
+      [31, 15],
+      [50, 15],
+      [59, 15],
+      [50, 45],
+      [50, 70],
+    ] as const)
+      test(`followed threads are read back with people every ${String(every)}s, a pass every ${String(tick)}s, limited ${String(limited)}`, async () => {
+        expect(await starving(every * 1000, tick * 1000, limited)).toBe(1)
+      }, 300_000)
+
+  test('a write that keeps failing ends told, and does not hold the others', async () => {
+    const { a, b } = await two()
+
+    suite.clock += 10 * MINUTE
+    const missed = lost('<@UANA> <@UBIA> later')
+    const refuse = (validator: object) =>
+      db().command({ collMod: 'mexerica_inbox_slack_threads', validator })
+
+    await refuse({ accountId: { $ne: b } })
+    try {
+      await run(5)
+      expect(await has(a, missed.ts)).toBe(1)
+      expect((await accountOf(A)).gap?.recovering).toBe(false)
+      expect((await accountOf(B)).gap?.recovering).toBe(true)
+      await run(60)
+    } finally {
+      await refuse({})
+    }
+    expect((await accountOf(B)).gap).toMatchObject({ recovering: false, truncated: true })
+    expect(await slackSweeps().countDocuments()).toBe(0)
+  }, 300_000)
+
+  test('a failure on the first of several pages loses none, for either account', async () => {
+    const { a, b } = await two()
+
+    suite.clock += 10 * MINUTE
+    const all = Array.from({ length: 40 }, (_, n) => lost(`<@UANA> <@UBIA> n${String(n)}`))
+    const refuse = (validator: object) =>
+      db().command({ collMod: 'mexerica_inbox_slack_threads', validator })
+
+    await refuse({ accountId: { $ne: b } })
+    try {
+      await run(1)
+    } finally {
+      await refuse({})
+    }
+    await run(30)
+    for (const id of [a, b]) {
+      const gone = []
+
+      for (const each of all) if (!(await has(id, each.ts))) gone.push(each.ts)
+      expect(gone).toEqual([])
+    }
+    expect((await accountOf(B)).gap).toMatchObject({ recovering: false, truncated: false })
+  }, 300_000)
+
+  test('signing in again before the end of the token was found out leaves an interval', async () => {
+    const accountId = await connect(A, 'T1:UANA')
+
+    await say('<@UANA> known')
+    await items(A)
+    await run(1)
+    suite.slack.tokens.clear()
+    suite.clock += 5000
+    const missed = lost('<@UANA> nobody delivered this')
+
+    await run(3)
+    await connect(A, 'T1:UANA')
+    await run(5)
+    expect(await afterNotice(A, accountId, missed.ts)).not.toEqual(SILENT_LOSS)
+  })
+
+  for (const minutes of [0, 3, 6, 20])
+    test(`signing in again with the Inbox opened first, ${String(minutes)} min after the end`, async () => {
+      const accountId = await connect(A, 'T1:UANA')
+
+      await say('<@UANA> known')
+      await items(A)
+      await run(1)
+      suite.slack.tokens.clear()
+      suite.clock += 5000
+      const missed = lost('<@UANA> nobody delivered this')
+
+      await run(minutes)
+      await accountOf(A)
+
+      suite.clock += 3000
+      await connect(A, 'T1:UANA')
+      await run(5)
+      const end = await afterNotice(A, accountId, missed.ts)
+
+      expect(end).not.toEqual(SILENT_LOSS)
+    })
+
+  test('the end arrives by event and the person signs in at once', async () => {
+    const accountId = await connect(A, 'T1:UANA')
+
+    await say('<@UANA> known')
+    await items(A)
+    await run(1)
+    suite.clock += 5000
+    await suite.deliver(suite.envelope({ type: 'tokens_revoked', tokens: { oauth: ['UANA'] } }))
+    const missed = lost('<@UANA> nobody delivered this')
+
+    suite.clock += 3000
+    await connect(A, 'T1:UANA')
+    await run(5)
+    expect(await has(accountId, missed.ts)).toBe(1)
   })
 })
