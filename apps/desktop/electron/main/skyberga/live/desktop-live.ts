@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 369] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -35,6 +35,7 @@ import { sameScope } from './live-snapshot.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { defaultBrowserClosed } from '../../mexerica/skyberga/browser-closed.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { keepTabs } from '../../mexerica/skyberga/step-tab-kept.ts'
@@ -141,6 +142,7 @@ export function registerDesktopLive(
       submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
       finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
       signalFor: controller.signalFor.bind(controller),
+      browserClosed: defaultBrowserClosed,
     }),
   })
 

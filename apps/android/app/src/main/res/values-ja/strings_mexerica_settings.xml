@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">自分</string>
     <string name="mexerica_settings_agents">自分のエージェント</string>
-    <string name="mexerica_settings_team">チームとデバイス</string>
     <string name="mexerica_settings_help">ヘルプ</string>
     <string name="mexerica_settings_security">プライバシーとセキュリティ</string>
     <string name="mexerica_settings_mode">設定に表示する量</string>

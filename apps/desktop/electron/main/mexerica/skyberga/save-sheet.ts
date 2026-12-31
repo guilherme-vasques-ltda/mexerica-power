@@ -2,9 +2,11 @@
 import { execFile } from 'node:child_process'
 import { textFingerprint } from './step-draft.ts'
 import { STEP_WATCH_MS, watchFor } from './step-evidence.ts'
+import { asksForName } from './save-desktop.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { sameSurface } from './safety-gate.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
+import type { AxSnapshot } from './ax-resolver.ts'
 import type { CaptureAdmission, WindowAddress } from './safety-gate.ts'
 import type { StepWindow } from './window-view.ts'
 
@@ -82,3 +84,15 @@ export async function finishSave(
     ...(proof && proof.endsWith(':desktop') && { savedOnDesktop: true }),
   }
 }
+
+/** Whether the save key brought up the panel that asks for a name, so nothing was saved yet. */
+export const nameAsked = (
+  read: () => Promise<AxSnapshot | null>,
+  { appPid }: StepWindow,
+  signal: AbortSignal,
+) =>
+  watchFor(async () => {
+    const state = await read().catch(() => null)
+
+    return state?.pid === appPid && asksForName(state) ? true : null
+  }, signal)
