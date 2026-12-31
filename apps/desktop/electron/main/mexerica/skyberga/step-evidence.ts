@@ -9,7 +9,7 @@ export const STEP_WATCH_MS = 1500
 const STEP_POLL_MS = 100
 
 /** Digits are folded, so a clock or a counter that ticks on its own is never taken for proof. */
-const still = (text: string | undefined) => (text ?? '').replace(/\p{Nd}+/gu, '#')
+export const still = (text: string | undefined) => (text ?? '').replace(/\p{Nd}+/gu, '#')
 
 /** One fingerprint of the window's controls. No label leaves this function. */
 export function windowTrace(
