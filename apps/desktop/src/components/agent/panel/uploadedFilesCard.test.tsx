@@ -30,7 +30,7 @@ const { UploadedFilesCard } = await import('./uploadedFilesCard')
 const { createRoot } = await import('react-dom/client')
 
 const EXPIRED = 'File expired — no longer available.'
-const settle = () => new Promise((done) => setTimeout(done, 0))
+const settle = () => new Promise((done) => setTimeout(done, 30))
 
 const upload = (...names: string[]): TransferUploadPart => ({
   type: 'transfer-upload',
