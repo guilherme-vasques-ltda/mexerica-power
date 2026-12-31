@@ -3,6 +3,7 @@ import * as agentDb from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
 import { releaseIdleHandedOffSession } from '@/mexerica/handoff-admission'
+import { followHandedTurn } from '@/mexerica/work-executor/handed'
 
 import {
   clearCodexAsyncTaskState,
@@ -246,6 +247,8 @@ export function observeAutonomousUpdates(session: TeamSession): void {
             }
           : update
     const terminal = observedUpdate.kind === 'complete' || observedUpdate.kind === 'interrupted'
+
+    followHandedTurn(session, observedUpdate)
 
     if (!terminal && update.kind !== 'status' && session.runtimeThreadStatus !== 'active') {
       // A background result updates its existing card without opening a run.
