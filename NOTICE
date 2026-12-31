@@ -1914,6 +1914,13 @@ The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
 binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
 notices for third-party licenses and corresponding source links.
 
+Inherited files modified for the current role behind team MCP servers, adapted from
+later Nuphos changes:
+
+- apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+- apps/backend/src/lib/mcp/session-servers.test.ts
+- apps/backend/src/routes/agent-sessions/shared.ts
+
 Selected provider icons in Mexerica Desktop come from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
 The full license ships with the Desktop assets in third-party/lobe-icons-MIT.txt
