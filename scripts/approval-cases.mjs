@@ -44,6 +44,12 @@ export const CHECKS = [
     'src/mexerica/destinations/guard.test.ts',
   ],
   [
+    'nothing runs before the person approves the plan',
+    'apps/backend',
+    BUN,
+    'src/mexerica/plan-first/lock.test.ts',
+  ],
+  [
     'every file of a change, or none',
     'apps/backend',
     BUN,
