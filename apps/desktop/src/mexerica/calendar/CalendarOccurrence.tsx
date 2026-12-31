@@ -10,11 +10,13 @@ import {
   eventName,
   eventTime,
   isAutomationEvent,
+  isGoogleEvent,
   isRecord,
   isTaskEvent,
   occurrenceLabel,
 } from './calendarData'
 import { BLOCK_HEIGHT } from './calendarPeriod'
+import { SaveMark } from './SaveMark'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -42,6 +44,7 @@ export function Occurrence({
   const past = isRecord(row)
   const paused = row.status === 'paused'
   const time = eventTime(row)
+  const save = isGoogleEvent(row) ? row.google.save : undefined
 
   return (
     <div
@@ -59,6 +62,7 @@ export function Occurrence({
           past && 'bg-state-hover',
           paused && 'border border-dashed border-line-control bg-surface-sheet',
           !past && !paused && eventChipClasses(row.color, true),
+          save && save.side === 'asked' && 'border border-dashed border-line-focus',
         )}
       >
         <span
@@ -95,6 +99,11 @@ export function Occurrence({
         {single && (
           <span className="truncate text-secondary">
             · {bot ?? t('Unknown destination')} · {eventKindLabel(row)}
+          </span>
+        )}
+        {save && (
+          <span className="ms-auto flex min-w-0 shrink-0 ps-0.5">
+            <SaveMark save={save} text={single} />
           </span>
         )}
         {isAutomationEvent(row) && row.status !== 'scheduled' && (

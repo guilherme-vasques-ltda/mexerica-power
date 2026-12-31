@@ -4,7 +4,8 @@ import clsx from 'clsx'
 import { t } from '../../i18n'
 import { dayKey, eventChipClasses } from '../../views/triggers/calendar/model'
 
-import { dayFormat, eventName, occurrenceLabel } from './calendarData'
+import { dayFormat, eventName, isGoogleEvent, occurrenceLabel } from './calendarData'
+import { SaveMark } from './SaveMark'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -67,7 +68,11 @@ function AllDayChip({
       )}
     >
       <span className="min-w-0 flex-1 truncate font-medium text-primary">{eventName(row)}</span>
-      <StatusMark row={row} />
+      {isGoogleEvent(row) && row.google.save ? (
+        <SaveMark save={row.google.save} />
+      ) : (
+        <StatusMark row={row} />
+      )}
     </BaseButton>
   )
 }

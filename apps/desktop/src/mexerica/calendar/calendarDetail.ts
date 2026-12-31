@@ -1,4 +1,5 @@
-import { isAutomationEvent } from './calendarData.ts'
+import { isAutomationEvent, isGoogleEvent } from './calendarData.ts'
+import { saveKey } from './savingState.ts'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
 import type { CalendarEvent } from './calendarData.ts'
@@ -14,6 +15,14 @@ export function calendarDetail(
     const listed = day.find((row) => row.key === opened.key)
 
     if (listed) return listed
+  }
+  // A change moved on while its card was open: the card stays on the same event.
+  if (isGoogleEvent(opened) && opened.google.save) {
+    const key = saveKey(opened.google)
+
+    return [...events.values()]
+      .flat()
+      .find((row) => isGoogleEvent(row) && saveKey(row.google) === key)
   }
   if (!isAutomationEvent(opened) || opened.status !== 'scheduled' || opened.start > now)
     return undefined

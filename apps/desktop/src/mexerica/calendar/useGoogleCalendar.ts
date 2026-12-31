@@ -10,6 +10,8 @@ import { agendasKey, useAgendas } from '../agendas/use-agendas'
 
 import { freshKey, mergeReading, pruneReading, viewReading } from './calendarFreshness'
 import { googleWindow, hasCalendars } from './calendarGoogle'
+import { nextMoment, withSaves } from './savingState'
+import { saveStore, useSaves } from './useSaving'
 
 import type {
   GoogleCalendarEvent,
@@ -19,13 +21,17 @@ import type {
 } from '../../../shared/mexerica/google-calendar'
 import type { Reading } from './calendarFreshness'
 
+/** A reading and the moment it was asked for, which tells it from a change saved meanwhile. */
+type TimedReading = Reading & { startedAt?: number }
+
 const readingsKey = (teamId: string) => [...agendasKey(teamId), 'events'] as const
 
 const refreshAccounts = (teamId: string) =>
   queryClient.invalidateQueries({ queryKey: agendasKey(teamId), exact: true })
 
 /** One window's answer, combined with the last good one kept for that same window and team. */
-async function readWindow(teamId: string, from: string, to: string): Promise<Reading> {
+async function readWindow(teamId: string, from: string, to: string): Promise<TimedReading> {
+  const startedAt = nextMoment()
   const fresh = await window.api.mexericaGoogleCalendarEvents(teamId, from, to)
   const kept = queryClient.getQueryData<Reading>([...readingsKey(teamId), from, to])
   const accounts = queryClient.getQueryData<GoogleCalendarState | null>(agendasKey(teamId))
@@ -33,7 +39,7 @@ async function readWindow(teamId: string, from: string, to: string): Promise<Rea
   // An account that stopped working shows it in the list; reading that never reads events again.
   if (fresh.sources.some(({ status }) => status === 'unavailable')) void refreshAccounts(teamId)
 
-  return mergeReading(kept && (pruneReading(kept, accounts) ?? kept), fresh)
+  return { ...mergeReading(kept && (pruneReading(kept, accounts) ?? kept), fresh), startedAt }
 }
 
 /** Drops what is kept, in every window, from accounts and links that are gone or need signing in. */
@@ -48,8 +54,9 @@ function pruneReadings(teamId: string, accounts: GoogleCalendarState) {
 }
 
 /** The events of the days on screen; nothing on a server from before calendars. */
-export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
+export function useGoogleCalendarLayer(teamId: string, userId: string, days: readonly Date[]) {
   const state = useAgendas(teamId).data
+  const saves = useSaves({ teamId, userId })
   const span = useMemo(() => googleWindow(days), [days])
   const enabled = hasCalendars(state) && span !== null
   const query = useQuery(
@@ -81,7 +88,24 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
     [data, state, isPlaceholderData, isPending, isFetching, isError, isPaused],
   )
   // Another window of this team stays on the grid while this one is read, marked as being read.
-  const events = isPlaceholderData ? (data?.events ?? NONE.events) : view.events
+  const read = isPlaceholderData ? (data?.events ?? NONE.events) : view.events
+  // Another window's reading says nothing of this one, so it never settles a change.
+  const startedAt = isPlaceholderData ? undefined : data?.startedAt
+  const events = useMemo(
+    () => withSaves({ events: read, sources: view.sources, startedAt }, saves),
+    [read, view.sources, startedAt, saves],
+  )
+
+  useEffect(() => {
+    if (data) saveStore.observe({ teamId, userId }, readingOf(data))
+  }, [teamId, userId, data])
+
+  useEffect(() => {
+    if (!state) return
+    const active = state.accounts.filter(({ status }) => status === 'active').map(({ id }) => id)
+
+    saveStore.keepAccounts({ teamId, userId }, new Set(active))
+  }, [teamId, userId, state])
 
   function retry() {
     void query.refetch()
@@ -100,6 +124,8 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
 }
 
 const NONE: Reading = { events: [], sources: [] }
+
+const readingOf = ({ events, sources, startedAt }: TimedReading) => ({ events, sources, startedAt })
 
 /**
  * Each calendar's state for the filters, and the notice over the grid: the calendars on screen
@@ -135,7 +161,7 @@ export const eventRef = (event: GoogleCalendarEvent): GoogleCalendarEventRef => 
   eventId: event.id,
 })
 
-/** Creating, changing and removing the person's own Google events; failures go to the toast. */
+/** Creating and removing the person's own Google events (changes go through the save store). */
 export function useGoogleEventChanges(teamId: string) {
   const save = useMutation(
     {
@@ -145,10 +171,7 @@ export function useGoogleEventChanges(teamId: string) {
       }: {
         ref: GoogleCalendarEventRef
         input: GoogleCalendarEventInput
-      }) =>
-        ref.eventId
-          ? window.api.mexericaGoogleCalendarUpdateEvent(teamId, ref, input)
-          : window.api.mexericaGoogleCalendarCreateEvent(teamId, ref, input),
+      }) => window.api.mexericaGoogleCalendarCreateEvent(teamId, ref, input),
       onSuccess: () => toast.success(t('Event saved')),
       onError: (err) =>
         toast.apiError(t('Could not save the event'), err, {

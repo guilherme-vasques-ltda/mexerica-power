@@ -7,6 +7,7 @@ import {
 } from '../../shared/mexerica/google-calendar.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 
 import { calendarPath, parsed, WRITE } from './google-calendar.ts'
 
@@ -86,8 +87,25 @@ export async function updateGoogleCalendarEvent(
   input: GoogleCalendarEventInput,
 ): Promise<GoogleCalendarEvent> {
   if (!ref.eventId) throw new Error('This event has no id.')
+  const query = ref.version ? `?ifVersion=${encodeURIComponent(ref.version)}` : ''
+  let status = 0
 
-  return parsed(parseGoogleCalendarEvent(await call('PATCH', eventPath(teamId, ref), input, WRITE)))
+  try {
+    const onHttpError = (answered: number) => {
+      status = answered
+    }
+    const path = `${eventPath(teamId, ref)}${query}`
+
+    return parsed(
+      parseGoogleCalendarEvent(await call('PATCH', path, input, { ...WRITE, onHttpError })),
+    )
+  } catch (error) {
+    // Only a 4xx says for sure that nothing was saved; the app reads the calendar after the rest.
+    const { message, code } = atlasErrorInfo(error)
+
+    if (code && status >= 400 && status < 500) throw buildAtlasError(message, code, { status })
+    throw error
+  }
 }
 
 export async function deleteGoogleCalendarEvent(

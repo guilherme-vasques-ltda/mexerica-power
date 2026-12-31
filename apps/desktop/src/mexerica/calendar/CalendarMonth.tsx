@@ -9,10 +9,12 @@ import {
   dayLabel,
   eventName,
   eventTime,
+  isGoogleEvent,
   isRecord,
   occurrenceLabel,
 } from './calendarData'
 import { monthLines } from './monthLines'
+import { SaveMark } from './SaveMark'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -181,6 +183,8 @@ function MonthCell({
                     <span className="shrink-0 whitespace-nowrap tabular-nums text-secondary">
                       · {times}
                     </span>
+                  ) : isGoogleEvent(row) && row.google.save ? (
+                    <SaveMark save={row.google.save} />
                   ) : (
                     <StatusMark row={row} />
                   )}

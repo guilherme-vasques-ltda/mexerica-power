@@ -384,6 +384,16 @@ On Desktop, select a Google event to see its time, whether it repeats, the calen
 
 The account and guests also work with an older server. Joining the meeting and the **Busy** explanation need an updated server. This card is on Desktop only.
 
+### Change an event without waiting (Desktop)
+
+Saving a change to an existing Google event closes the dialog at once. The event moves to the new time with **Saving…** until Google answers. Creating and deleting work as before.
+
+- **Not saved:** Google refused. The event is back at Google's time.
+- **Not confirmed:** no answer came and reading the calendar did not show the change. Both the time on Google and the requested time stay on the calendar, so neither looks free. The app never sends the change again by itself.
+- **Changed elsewhere:** someone changed the event meanwhile. Google's version holds.
+
+Open the event to see the requested time, then choose **Try again** or **Discard**. **Try again** reads the calendar before sending anything, and asks before Google notifies guests. **Edit** and **Delete** wait while a change is being saved or checked. These signs last while the app stays open.
+
 ## Use a time range in a new Google Calendar event
 
 With the Desktop app in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. You can also write a date, as in “Revisão 15/01 das 14h às 15h” or “Revisão dia 15 de janeiro das 14h às 15h”. A date that has gone by means next year. Check the proposed title, day and times. **Apply**, or Enter in the title, fills the form. **Dismiss** keeps your words and times. You can still edit, and nothing is created until you choose **Save**. A name in the title does not invite anyone.
