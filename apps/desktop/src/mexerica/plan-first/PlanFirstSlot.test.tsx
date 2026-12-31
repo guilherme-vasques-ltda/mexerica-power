@@ -30,6 +30,8 @@ let plan: PlanFirst | null = null
 let result: PlanDecisionResult = 'done'
 const decided: unknown[][] = []
 const sent: string[] = []
+const asked: unknown[][] = []
+let copies: unknown[] = []
 
 Object.assign(dom, {
   api: {
@@ -39,13 +41,18 @@ Object.assign(dom, {
 
       return Promise.resolve(result)
     },
-    projectWorkspace: () => Promise.resolve(true),
+    projectWorkspace: (channel: string, _teamId: string, input: unknown) => {
+      asked.push([channel, input])
+
+      return Promise.resolve(channel === 'project-workspaces:list' ? copies : true)
+    },
     onAuthChanged: () => () => {},
   },
 })
 
 const { createRoot } = await import('react-dom/client')
 const { PlanFirstSlot } = await import('./PlanFirstSlot')
+const { refreshWorktrees } = await import('../project-workspaces/projectWorkspaceClient')
 
 const settle = async () => {
   await act(async () => {
@@ -58,6 +65,7 @@ async function show(next: PlanFirst | null, streaming = false) {
   result = 'done'
   decided.length = 0
   sent.length = 0
+  asked.length = 0
   const host = dom.document.createElement('div')
 
   dom.document.body.replaceChildren(host)
@@ -112,7 +120,17 @@ test('an approval names the version on the screen and starts the work once', asy
   await press('Approve and do it')
   expect(decided).toEqual([['s1', 'approve', 2, 't1']])
   expect(sent).toHaveLength(1)
+  expect(asked[0]).toEqual(['project-workspaces:plan-done', { sessionId: 's1' }])
   expect(text()).toBe('')
+})
+
+test('a copy left behind after the approval is finished when the conversation opens', async () => {
+  copies = [{ id: 'c1', sessionId: 's1' }]
+  await refreshWorktrees('t1')
+  await show({ stage: 'approved', version: 1 })
+  expect(asked[0]).toEqual(['project-workspaces:plan-done', { sessionId: 's1' }])
+  copies = []
+  await refreshWorktrees('t1')
 })
 
 test('a plan decided elsewhere starts nothing and says so', async () => {

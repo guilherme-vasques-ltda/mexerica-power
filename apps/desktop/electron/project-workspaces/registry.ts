@@ -166,6 +166,11 @@ export function conversationBinding(registry: Registry, sessionId: string) {
   return match && requireWorktree(registry.worktrees, match.id)
 }
 
+/** Lets a conversation work outside the copy it started in. */
+export function releaseConversation(registry: Registry, sessionId: string) {
+  registry.bindings = registry.bindings.filter((entry) => entry.sessionId !== sessionId)
+}
+
 export function forgetFailedCheckout(
   registry: Registry,
   id: string,

@@ -1,4 +1,5 @@
 import { mutateGit } from '../project-workspaces/git.ts'
+import { releaseConversation } from '../project-workspaces/registry.ts'
 import { conversation, maintainWorktree } from '../project-workspaces/service.ts'
 import { worktreeAction } from '../project-workspaces/worktree-actions.ts'
 
@@ -29,6 +30,10 @@ export async function removePlanCopy({
   const { workspace, isOwner } = await conversation(account, teamId, sessionId)
 
   if (isOwner !== true || !workspace || workspace.path === record.workspacePath) return false
+  // Before the removal, which may fail: a conversation tied to its copy could not run anywhere else.
+  store.registry.update((data) => {
+    releaseConversation(data, sessionId)
+  })
   const removed = await worktreeAction(
     store,
     record.id,

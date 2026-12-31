@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { releaseConversation } from './registry.ts'
 import { Worktrees } from './worktrees.ts'
 
 const git = (cwd: string, ...args: string[]) =>
@@ -57,4 +58,10 @@ test('the copy for a plan has what the person has not committed, and leaves thei
   assert.deepEqual([git(root, 'status', '--porcelain'), git(root, 'rev-parse', 'HEAD')], before)
   await writeFile(path.join(copy.workspacePath, 'changed.txt'), 'by the Agent\n')
   assert.equal(await readFile(path.join(root, 'changed.txt'), 'utf8'), 'new\n')
+  // Approved, the conversation works in the project: nothing may tie it to the copy any more.
+  assert.equal(store.binding(copy.sessionId!)?.id, copy.id)
+  store.registry.update((data) => {
+    releaseConversation(data, copy.sessionId!)
+  })
+  assert.equal(store.binding(copy.sessionId!), undefined)
 })

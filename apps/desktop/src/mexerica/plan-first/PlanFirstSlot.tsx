@@ -7,7 +7,9 @@ import { t } from '../../i18n'
 import { PocketActions } from '../pocket/Pocket'
 import { PocketCard } from '../pocket/PocketCard'
 import { PocketError } from '../pocket/PocketFacts'
-import { workspaceRequest } from '../project-workspaces/projectWorkspaceClient'
+import { knownConversationWorktree } from '../project-workspaces/projectWorkspaceClient'
+
+import { finishPlanCopy } from './prepare'
 
 import type { PlanDecision, PlanFirst } from '../../../shared/mexerica/plan-first'
 
@@ -43,6 +45,11 @@ export function PlanFirstSlot(props: Props) {
   useEffect(() => {
     void refetch()
   }, [streaming, refetch])
+  // The app closed between the approval and the end of the copy.
+  useEffect(() => {
+    if (plan?.stage === 'approved' && teamId && knownConversationWorktree(teamId, sessionId))
+      void finishPlanCopy(teamId, sessionId)
+  }, [plan?.stage, teamId, sessionId])
   if (isError && plan === undefined)
     return (
       <p role="status" className="mx-3 mb-2 flex items-center gap-2 text-xs text-secondary">
@@ -116,11 +123,7 @@ export function PlanFirstCard({
       return
     }
     if (decision === 'approve') {
-      // The approved work runs in the project itself, so its copy goes first.
-      if (teamId)
-        await workspaceRequest('project-workspaces:plan-done', teamId, { sessionId }).catch(
-          () => false,
-        )
+      if (teamId) await finishPlanCopy(teamId, sessionId)
       onSettled('approved')
       onSend(t('Approved. Do only what is in the plan.'))
     } else onSettled('abandoned')
@@ -140,7 +143,7 @@ export function PlanFirstCard({
 
   return (
     <PocketCard
-      agentId={sessionId}
+      agentId={null}
       className="mx-3 mb-2"
       title={
         plan.version > 1

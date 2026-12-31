@@ -1,4 +1,4 @@
-import { workspaceRequest } from '../project-workspaces/projectWorkspaceClient.ts'
+import { refreshWorktrees, workspaceRequest } from '../project-workspaces/projectWorkspaceClient.ts'
 
 import type { PreparedWorkspace } from '../project-workspaces/prepare-turn.ts'
 
@@ -28,8 +28,16 @@ export async function preparePlanCopy(
       snapshot: true,
     })
 
+    void refreshWorktrees(teamId).catch(() => {})
+
     return { sessionId, workspacePath: copy.workspacePath, planFirst: { source: project.path } }
   } catch {
     return 'no-copy'
   }
+}
+
+/** The approved work runs in the project itself, so its copy goes first. */
+export async function finishPlanCopy(teamId: string, sessionId: string) {
+  await workspaceRequest('project-workspaces:plan-done', teamId, { sessionId }).catch(() => false)
+  void refreshWorktrees(teamId).catch(() => {})
 }
