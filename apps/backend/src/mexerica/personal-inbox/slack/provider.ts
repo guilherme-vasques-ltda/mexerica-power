@@ -81,11 +81,14 @@ async function checkHeld(externalUserId: string, workspaceId: string, deps: Inbo
     .find({ source: 'slack', workspaceId, externalUserId, status: 'active' })
     .toArray()
 
-  for (const { _id } of held) {
-    await withAccess(_id, deps, (access) => asAccount(access, 'auth.test', {}, deps)).catch(() =>
-      markBroken([_id.toHexString()]),
-    )
-  }
+  // At the same time: the sign-in waits for the slowest, not for one after another.
+  await Promise.all(
+    held.map(({ _id }) =>
+      withAccess(_id, deps, (access) => asAccount(access, 'auth.test', {}, deps)).catch(() =>
+        markBroken([_id.toHexString()]),
+      ),
+    ),
+  )
 }
 
 export const slackInboxProvider: InboxProvider = {

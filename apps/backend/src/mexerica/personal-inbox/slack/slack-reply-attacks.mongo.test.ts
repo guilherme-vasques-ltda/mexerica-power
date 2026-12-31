@@ -11,6 +11,7 @@ import { acknowledgeGap, followLink, setFollow } from '../follow'
 import { contextOf } from '../list'
 import { checkReply, sendReply } from '../replies'
 import { resolveReply } from '../reply-resolve'
+import { inboxReplies } from '../reply-store'
 
 import { signed } from './fake-slack.fixture'
 import { ana, bia, slackSuite, teamA, teamB, who } from './slack-suite.fixture'
@@ -203,6 +204,25 @@ describe('personal Inbox: Slack reply attacks', () => {
       expect(left).toEqual([])
       expect(suite.slack.tokens.size).toBe(0)
     })
+
+  test('a send settled with no record is erased with the person, and only theirs', async () => {
+    await connect(A, 'T1:UANA:w')
+    const [mine, otherTeam, otherPerson] = [operation(), operation(), operation()]
+
+    for (const [owner, operationId] of [
+      [A, mine],
+      [who(ana, teamB), otherTeam],
+      [B, otherPerson],
+    ] as const)
+      await resolveReply(owner, operationId, true, deps())
+    expect((await inboxReplies().findOne({ operationId: mine }))?.accountId).toBe('')
+    await eraseWhere({ teamId: teamA, userId: ana }, deps())
+    const left = await inboxReplies()
+      .find({ operationId: { $in: [mine, otherTeam, otherPerson] } })
+      .toArray()
+
+    expect(new Set(left.map((row) => row.operationId))).toEqual(new Set([otherTeam, otherPerson]))
+  })
 
   test('a sign-in failing after the token arrived revokes it, unless the account is in use', async () => {
     const good = suite.slack.fetch

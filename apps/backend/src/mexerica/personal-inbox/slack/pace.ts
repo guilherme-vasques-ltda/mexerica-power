@@ -15,6 +15,8 @@ const STARVED_MS = 5 * 60_000
 const YIELD_MS = 15_000
 /** A sweep that has not asked for this long is not there to yield to. */
 const ASKING_MS = 2 * 60_000
+/** Refusals further apart than this are not one wait. */
+const FORGOTTEN_MS = 30 * 60_000
 /** What a person reads too: the sweep gives way. */
 const SHARED = new Set(['conversations.history', 'conversations.replies'])
 
@@ -112,7 +114,11 @@ export async function claimTurn(workspaceId: string, method: string, now: number
   const id = keyOf(workspaceId, method)
   const free = { $not: { $gt: new Date(now) } }
   // However far apart the passes are: a turn overdue is taken by the next one.
-  const starved = { waitingSince: { $lte: new Date(now - STARVED_MS) } }
+  const lately = new Date(now - FORGOTTEN_MS)
+  const starved = {
+    waitingSince: { $lte: new Date(now - STARVED_MS) },
+    askedAt: { $gt: lately },
+  }
 
   try {
     await slackPace().updateOne(
@@ -132,10 +138,16 @@ export async function claimTurn(workspaceId: string, method: string, now: number
   } catch (error) {
     // The row is there and not free.
     if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
-    await slackPace().updateOne(
-      { _id: id },
-      { $min: { waitingSince: new Date(now) }, $max: { askedAt: new Date(now) } },
-    )
+    await slackPace().updateOne({ _id: id }, [
+      {
+        $set: {
+          waitingSince: {
+            $cond: [{ $gt: ['$askedAt', lately] }, '$waitingSince', new Date(now)],
+          },
+          askedAt: { $max: ['$askedAt', new Date(now)] },
+        },
+      },
+    ])
 
     return false
   }

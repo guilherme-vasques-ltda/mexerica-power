@@ -11,7 +11,7 @@ import { acknowledgeGap, setFollow } from '../follow'
 import { contextOf } from '../list'
 
 import { forgetContexts } from './context'
-import { slackPace } from './pace'
+import { claimTurn, personReads, slackAskedToWait, slackPace } from './pace'
 import { recoveryTick } from './recovery'
 import { addGap, slackRecovery } from './recovery-store'
 import { ana, bia, slackSuite, teamA, teamB, who } from './slack-suite.fixture'
@@ -576,5 +576,60 @@ describe('personal Inbox: Slack recovery faults', () => {
     await connect(A, 'T1:UANA')
     await run(5)
     expect(await has(accountId, missed.ts)).toBe(1)
+  })
+
+  const replies = 'conversations.replies'
+
+  test('a wait left over from a sweep that stopped asking does not jump the queue', async () => {
+    const now = Date.now()
+
+    expect(await claimTurn('T1', replies, now)).toBe(true)
+    expect(await claimTurn('T1', replies, now + 5000)).toBe(false)
+    const later = now + 31 * MINUTE
+
+    await personReads('T1', replies, later)
+    await slackAskedToWait('T1', replies, later + 1000, true, later)
+    expect(await claimTurn('T1', replies, later + 2000)).toBe(false)
+    // Refused again: the wait starts over from there.
+    expect((await slackPace().findOne({ _id: 'T1:' + replies }))?.waitingSince?.getTime()).toBe(
+      later + 2000,
+    )
+  })
+
+  test('passes a few minutes apart are one wait, and it ends in a turn', async () => {
+    const now = Date.now()
+    const pass = async (at: number) => {
+      await personReads('T1', replies, at)
+
+      return claimTurn('T1', replies, at)
+    }
+
+    expect(await pass(now)).toBe(false)
+    expect(await pass(now + 4 * MINUTE)).toBe(false)
+    expect(await pass(now + 8 * MINUTE)).toBe(true)
+  })
+
+  test('signing in again asks about the accounts held at the same time', async () => {
+    await connect(A, 'T1:UANA')
+    await connect(who(ana, teamB), 'T1:UANA')
+    let asking = 0
+    let most = 0
+    const slow: InboxFetch = async (url, init) => {
+      if (!url.endsWith('auth.test')) return good(url, init)
+      most = Math.max(most, ++asking)
+      await Bun.sleep(100)
+      asking--
+
+      return good(url, init)
+    }
+    const good = suite.slack.fetch
+
+    suite.slack.fetch = slow
+    try {
+      await connect(A, 'T1:UANA')
+    } finally {
+      suite.slack.fetch = good
+    }
+    expect(most).toBe(2)
   })
 })
