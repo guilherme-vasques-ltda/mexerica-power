@@ -76,12 +76,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sign out everywhere', () => {
   test('ends a terminal sign-in approved before it and collected after it', async () => {
     const session = await createUserSession(userId)
     const login = await startDeviceLogin({ clientName: 'laptop' })
-    const app = new Hono()
-      .onError(errorHandler)
-      .route(
-        '/device',
-        createDeviceApproval(async () => true),
-      )
+    const app = new Hono().onError(errorHandler).route(
+      '/device',
+      createDeviceApproval(async () => true),
+    )
     const approved = await app.request('/device', {
       method: 'POST',
       headers: { Cookie: `__Host-nuphos-social=${session}` },

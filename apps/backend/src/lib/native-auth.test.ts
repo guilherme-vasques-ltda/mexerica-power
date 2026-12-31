@@ -105,10 +105,10 @@ const {
   completeNativeSession,
   findNativeDeliveryTarget,
   findPendingNativeSession,
-  isLoopbackRedirectUri,
   redeemNativeSession,
   registerNativeSession,
 } = await import('@/lib/native-auth')
+const { isLoopbackRedirectUri } = await import('@/lib/native-auth-redirect')
 
 const VERIFIER = 'a'.repeat(64)
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url')

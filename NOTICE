@@ -705,6 +705,7 @@ from later Nuphos changes:
 - apps/backend/src/lib/identity/sessions.ts
 - apps/backend/src/lib/identity/sign-out-everywhere.mongo.test.ts
 - apps/backend/src/lib/identity/start-session.ts
+- apps/backend/src/lib/native-auth-redirect.ts
 - apps/backend/src/lib/native-auth.test.ts
 - apps/backend/src/lib/native-auth.ts
 - apps/backend/src/middleware/auth/core.ts

@@ -191,7 +191,11 @@ export async function finishSignIn(
   if (await isMfaEnabled(user.id))
     return askSecondFactor(
       c,
-      { mfaToken: await createMfaChallenge(user.id, false, signedInAt), next: attempt.next, linked },
+      {
+        mfaToken: await createMfaChallenge(user.id, false, signedInAt),
+        next: attempt.next,
+        linked,
+      },
       401,
     )
 

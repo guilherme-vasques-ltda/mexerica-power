@@ -56,7 +56,13 @@ const secret = (prefix: string) => `${prefix}${randomBytes(32).toString('base64u
 
 export async function issueDeviceJoinToken(
   userId: string,
-  options: { label?: string; expiresInSec?: number; deviceId?: string; stock?: true; signedInAt?: Date },
+  options: {
+    label?: string
+    expiresInSec?: number
+    deviceId?: string
+    stock?: true
+    signedInAt?: Date
+  },
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = secret(DEVICE_JOIN_TOKEN_PREFIX)
   const now = new Date()

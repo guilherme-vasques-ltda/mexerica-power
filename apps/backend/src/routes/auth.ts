@@ -27,7 +27,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { emailChange } from '@/mexerica/gestao/email-change'
-import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+import { assertLegacyGoogleSignIn, signInFailure } from '@/mexerica/legacy-google-sign-in'
 import { ownAvatarReview } from '@/mexerica/publication-review/avatars'
 import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
@@ -198,18 +198,6 @@ auth.post('/devices/join', zv('json', deviceJoinSchema), async (c) => {
 
   return c.json(joined, 201)
 })
-
-function signInFailure(
-  extensions: Record<string, unknown>,
-  delivery?: NativeDeliveryTarget | null,
-) {
-  return {
-    errors: [{ message: 'Failed to sign in', extensions }],
-    // Lets the landing page bounce the browser back to the app with the
-    // failure, rather than leave it waiting on a listener nothing will hit.
-    ...(delivery ? { nativeDelivery: delivery } : {}),
-  }
-}
 
 auth.post('/google/sign-in', async (c) => {
   assertLegacyGoogleSignIn()
