@@ -34,6 +34,20 @@ final class DetectedCodeUITests: XCTestCase {
     func testSightsLight() throws { try checkSights(dark: false) }
     func testSightsDark() throws { try checkSights(dark: true) }
 
+    /// The longer words of Portuguese fit whole in the narrowest block, the one in a person's bubble.
+    func testSightsPortuguese() throws {
+        let app = try launch(extra: ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"], request: Self.order, reply: Self.sheet)
+        let visualize = app.buttons.matching(NSPredicate(format: "label == %@", "Visualizar"))
+        XCTAssertTrue(visualize.firstMatch.waitForExistence(timeout: 10), "No block has the switch")
+        app.swipeDown()
+        shot("ver-pt-codigo")
+        let before = visualize.element(boundBy: 0).frame.width
+        visualize.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Recife"].waitForExistence(timeout: 5), "The data is not drawn")
+        shot("ver-pt-dados")
+        XCTAssertGreaterThanOrEqual(visualize.element(boundBy: 0).frame.width, before - 1, "The word is cut")
+    }
+
     /// Data, a table and formatted text, found in the message or written in a fence, with Copy taking the code.
     private func checkSights(dark: Bool) throws {
         let app = try launch(extra: dark ? ["-AppleInterfaceStyle", "Dark"] : [], request: Self.order, reply: Self.sheet)
