@@ -4,6 +4,8 @@ import type { PlanFirst } from './state'
 
 /** What the Agent reads beside each message while its plan waits, and with the approved one. */
 export function planFirstLead(plan: PlanFirst | undefined): string {
+  if (plan?.stage === 'approved' && plan.source)
+    return `The plan above was made in a copy of the project, which is gone. The project is in ${JSON.stringify(plan.source)}: open the same files there, never at a path from the plan's turns.`
   if (!planLocks(plan)) return ''
 
   return [
