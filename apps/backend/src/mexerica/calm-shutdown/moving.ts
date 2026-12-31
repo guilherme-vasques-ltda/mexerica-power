@@ -7,6 +7,8 @@ import { withRedis } from '@/lib/redis'
 import type { LocalRuntimePresence } from '@/lib/agent/devices/local-runtime/presence'
 
 const MOVE_MS = 8_000
+/** A computer that was away for a few seconds redials half a second, 1, 2 and 5 seconds apart. */
+const REDIAL_MS = 12_000
 const POLL_MS = 150
 
 const movingKey = (userId: string, deviceId: string) => `atlas:device:moving:${userId}:${deviceId}`
@@ -15,8 +17,10 @@ const movingKey = (userId: string, deviceId: string) => `atlas:device:moving:${u
 export const LINE_DROPPED = 1006
 
 /** Said as a computer's tunnel ends and it will redial. Without Redis no other server takes it. */
-export async function markMoving(userId: string, deviceId: string): Promise<void> {
-  await withRedis((redis) => redis.set(movingKey(userId, deviceId), '1', 'PX', MOVE_MS))
+export async function markMoving(userId: string, deviceId: string, dropped = false): Promise<void> {
+  const ms = dropped ? REDIAL_MS : MOVE_MS
+
+  await withRedis((redis) => redis.set(movingKey(userId, deviceId), '1', 'PX', ms))
 }
 
 /** Where the computer is now; with `wait`, once it arrives when it is changing servers. */
