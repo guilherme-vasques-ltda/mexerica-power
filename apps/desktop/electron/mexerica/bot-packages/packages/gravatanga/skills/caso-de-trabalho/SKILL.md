@@ -16,7 +16,7 @@ A pessoa conta uma decisão, um erro, uma mudança, uma conta ou um atendimento,
 3. Antes de citar cliente, colega, faturamento ou número interno, pergunte se pode ser público. Na dúvida, troque por uma descrição que não identifique ninguém e avise.
 4. Escreva nesta ordem:
    - duas primeiras linhas com o fato e o incômodo;
-   - o antes, com um detalhe concreto;
+   - o antes, com um detalhe concreto que a pessoa contou; se ela não contou nenhum, fique no número;
    - a decisão, com um critério que outra pessoa possa usar;
    - o que mudou, com antes e depois, o tamanho da amostra e o que o número não prova;
    - uma pergunta que só quem trabalha com isso saberia responder, ou nenhum pedido.
