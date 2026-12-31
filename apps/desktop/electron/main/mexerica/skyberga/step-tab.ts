@@ -78,13 +78,19 @@ export function heldTab({ step, direct }: WorkStep, at?: string, held?: string, 
   return direct?.action === 'window_scroll' ? (held ?? shown) : undefined
 }
 
-/** What the steps leave on screen, for the next call to go on from. */
+/**
+ * What the steps leave on screen, for the next call to go on from. After a call that was refused
+ * the Agent is shown the screen anew: the next one goes on from it, held only to that tab.
+ */
 export function shownAfter(
   { window, content, tab }: Sight,
   { turnId, held }: { turnId: string; held?: string },
   form: string | null,
+  failed: boolean,
 ) {
-  return { turnId, place: { window, content, form, tab: otherTab(held, tab) ? held : tab } }
+  const kept = !failed && otherTab(held, tab) ? held : tab
+
+  return { turnId, place: { window, content, form, tab: kept, exact: !failed } }
 }
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */

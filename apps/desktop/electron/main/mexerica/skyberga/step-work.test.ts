@@ -2510,6 +2510,68 @@ test('a twin tab brought in front gets no menu item from a list that sends nothi
   )
 })
 
+for (const [label, steps] of [
+  ['and no send', form.slice(1, 3)],
+  ['and a send', form.slice(1)],
+] as const)
+  test(`a scroll at the start of a list does not let a twin tab be filled, ${label}`, async () => {
+    const { all, mac, window } = await shownTab()
+
+    window.tab = OTHER_TAB
+    const report = await all([scroll, ...steps])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(filled(window), [undefined, undefined])
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('a send on a page that changes its address before every call stops once, then goes with a count', async () => {
+  const { all, mac, window, hold } = await shownTab()
+  const counts = new Set<string>()
+
+  hold.subscribe((notice) => {
+    if (notice) counts.add(notice.id)
+  })
+  window.tab = OTHER_ADDRESS
+  assert.equal((await all(form.slice(1)))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+  window.tab = '100:0/helper:1:3'
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  assert.equal(counts.size, 1)
+})
+
+test('after a refusal the tab is still asked for', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.tab = OTHER_ADDRESS
+  assert.equal((await all(form.slice(1)))?.status, 'failed')
+  window.tab = OTHER_TAB
+
+  assert.equal((await all(form.slice(1)))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a twin tab brought in front in the middle of a list stops once', async () => {
+  const session = await shownTab()
+  const { all, window } = session
+  let name: string | undefined
+
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      window.tab = OTHER_TAB
+    },
+  })
+  assert.equal((await all(form.slice(1, 3)))?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(window.controls[1]!.value, undefined)
+
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal(window.controls[1]!.value, 'ana at lab')
+})
+
 test('one field each call goes to the end on a page that changes its own address', async () => {
   const { all, mac, window } = await shownTab()
   let page = 2

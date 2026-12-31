@@ -58,7 +58,7 @@ export function createStepPlace({
   appears,
   wait,
 }: Deps) {
-  let place: Shown | null = shown && { ...shown, exact: !!shown.tab }
+  let place: Shown | null = shown && { ...shown, exact: !!shown.tab && shown.exact !== false }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
@@ -322,7 +322,7 @@ export function createStepPlace({
       }
       if (unsettled) {
         around = null
-        delete place?.tab
+        if (step.direct?.action !== 'window_scroll') delete place?.tab
         if (place) delete place.draft
       }
     },

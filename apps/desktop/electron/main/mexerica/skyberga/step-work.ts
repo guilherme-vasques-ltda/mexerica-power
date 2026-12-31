@@ -321,7 +321,7 @@ export function createStepWork(deps: Deps) {
       }))
 
     if (sight) current.report.screen = sight.screen
-    if (sight) shown = shownAfter(sight, current, safariForm(sight))
+    if (sight) shown = shownAfter(sight, current, safariForm(sight), ending === 'failed')
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
