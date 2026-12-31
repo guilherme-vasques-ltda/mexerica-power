@@ -18,6 +18,7 @@ import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView } from './dispatch-store'
 import { isBerga } from './marker'
+import { projectsOfSteps } from './project-bots'
 import { reserveRequest } from './request-slots'
 import { assertDispatchReviewer } from './reviewer-dispatch'
 import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
@@ -134,6 +135,8 @@ export async function dispatchBerga(
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
+  const projectOf = await projectsOfSteps(scope, parsed, bots)
+
   if (reviewer) await assertDispatchReviewer(scope, actor.locale, parsed, bots, reviewer)
   let deadlineCheckId: string | undefined
 
@@ -159,9 +162,11 @@ export async function dispatchBerga(
     const key = `${BERGA_STEP_KEY_PREFIX}${id.slice(0, 16)}:${nonce}:${String(index)}`
 
     const check = methods[index]
+    const project = projectOf.get(step.botId)
 
     return {
       ...step,
+      ...(project ? { project } : {}),
       ...(check?.pin ? { methodPin: check.pin } : {}),
       ...(check?.problem ? { methodWait: methodWait(check.problem) } : {}),
       ...(reviewer ? { requiredReviewer: reviewer } : {}),
