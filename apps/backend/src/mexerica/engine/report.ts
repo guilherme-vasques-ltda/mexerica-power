@@ -54,6 +54,13 @@ export const engineReport = z
             sourceInstanceId: z.union([z.guid(), z.literal('default')]).optional(),
             publicSearchRevision: z.guid().optional(),
             decisionModels: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+            /** The provider picked when the key was connected; older apps do not say. */
+            company: z
+              .string()
+              .max(40)
+              .regex(/^[a-z\d-]+$/u)
+              .optional()
+              .catch(undefined),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
             botTopicRelay: z
@@ -92,6 +99,7 @@ export type EngineSummary = {
   model?: string
   models?: string[]
   decisionModels?: string[]
+  company?: string
   kind?: 'card' | 'managed'
 }
 

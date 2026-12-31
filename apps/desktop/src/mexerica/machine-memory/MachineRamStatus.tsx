@@ -9,7 +9,8 @@ import { locale, t } from '../../i18n'
 import { deskReadings } from '../../views/settings/boxMetricsPresentation'
 import { MetricChart } from '../../views/settings/MetricChart'
 
-import { MACHINE_MEMORY_POLL_MS, useReadingHistory } from './useMachineMemory'
+import { MACHINE_MEMORY_POLL_MS } from './memoryPace'
+import { useReadingHistory } from './useMachineMemory'
 import { bytesLabel, RAM_TONE_CLASS, ramTone, sessionLabel } from './presentation'
 
 import type { AgentDevice } from '../../api/device-types'
@@ -124,16 +125,19 @@ function MachinePopup({ memory, device }: { memory: MachineMemory; device: Agent
 export function MachineRamStatus({
   memory,
   device,
+  reload,
 }: {
   memory: MachineMemory | null
   device: AgentDevice | undefined
+  reload: () => void
 }) {
   if (!memory || !device || memory.percent === null) return null
   const tone = ramTone(memory.percent, memory.limit)
   const label = t('RAM {percent}%', { percent: String(memory.percent) })
 
   return (
-    <Popover.Root>
+    // The next read may be half a minute away: opening the charts reads now, and often from then on.
+    <Popover.Root onOpenChange={(open) => open && reload()}>
       <Tooltip
         align="end"
         trigger={

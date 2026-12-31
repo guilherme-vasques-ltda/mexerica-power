@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { chatChanged } from '../../mexerica/chat-relist/chatPace.ts'
 import { followPace, leavePace, wakeList } from '../../mexerica/chat-relist/listPace.ts'
 import { readNews } from '../../mexerica/chat-relist/readNews.ts'
 import { relistRow } from '../../mexerica/chat-relist/relistChat.ts'
@@ -61,9 +62,12 @@ export function applyChange(
     } else {
       connected.delete(teamId)
       leavePace(teamId)
+      // Its next read may be half a minute away, and what changes until then is not heard.
+      void readNews(client, queryKeys.agentSessions(teamId))
     }
     for (const changed of watchers) changed()
   }
+  chatChanged(sessionId)
   if (sessionId && wakeList(teamId)) void readNews(client, queryKeys.agentSessions(teamId))
   // Older rows beyond the first page also need to catch up after a photo change.
   if (groupPhotoChanged)

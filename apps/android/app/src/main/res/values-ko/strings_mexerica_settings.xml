@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">나</string>
+    <string name="mexerica_settings_agents">내 에이전트</string>
+    <string name="mexerica_settings_help">도움말</string>
+    <string name="mexerica_settings_security">개인정보 및 보안</string>
+    <string name="mexerica_settings_mode">설정에 표시할 양</string>
+    <string name="mexerica_settings_simple">간단히</string>
+    <string name="mexerica_settings_complete">전체</string>
+    <string name="mexerica_settings_simple_hint">대부분의 사람이 쓰는 것만.</string>
+    <string name="mexerica_settings_complete_hint">모두 보입니다. 자리는 바뀌지 않습니다.</string>
+    <string name="mexerica_settings_more">옵션 더 보기</string>
+</resources>

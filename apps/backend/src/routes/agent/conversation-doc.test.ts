@@ -2,6 +2,9 @@
 import { expect, test } from 'bun:test'
 
 import { serializeConversationDoc } from './conversation-doc'
+import { listRow } from './list-row'
+
+import { NOT_IN_A_ROW } from '@/mexerica/chat-list/row-fields'
 
 test('an ordinary question hidden by a queued answer still counts as open for drafts', () => {
   const request = { question: 'Which date?', askedAt: '2026-12-30T12:00:00Z', status: 'open' }
@@ -18,4 +21,17 @@ test('an ordinary question hidden by a queued answer still counts as open for dr
 
   expect(row.openAnswerRequestIds).toEqual(['queued'])
   expect(row.inputRequests).toMatchObject([{ id: 'secret' }])
+})
+
+test('a list row carries the task report and when it was filed', () => {
+  const at = new Date('2026-12-30T12:00:00Z')
+  const row = listRow(
+    serializeConversationDoc({ taskReport: { id: 'r', status: 'ready', summary: 's', at } }),
+  )
+
+  expect(JSON.parse(JSON.stringify(row.taskReport))).toMatchObject({
+    status: 'ready',
+    at: '2026-12-30T12:00:00.000Z',
+  })
+  expect(Object.keys(NOT_IN_A_ROW).some((field) => field.startsWith('taskReport'))).toBe(false)
 })

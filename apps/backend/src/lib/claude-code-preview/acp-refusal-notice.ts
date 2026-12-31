@@ -86,8 +86,9 @@ const CLAUDE_AUTH_FAILED =
   /^(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b|(?:turn failed: )?(?:[\w-]+: )?no API key for provider route\b)/u
 const BALANCE_EXHAUSTED =
   /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
+/** Credits run out: Codex's workspace, or its API account out of quota, OpenCode and OpenRouter. */
 const CREDITS_EXHAUSTED =
-  /^(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
+  /^(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
 /**
  * Claude Code signed in with a Claude subscription it can no longer use (plan ended, payment past
  * due). Adapters that send it also add `errorKind` on a `> ` line, read first; the wording is the
@@ -98,8 +99,19 @@ const SUBSCRIPTION_INACTIVE_KIND = /(?:^|\n)> \{[^\n]*"errorKind":"oauth_org_not
 const isAuthNotice = (n: string) =>
   CLAUDE_AUTH_FAILED.test(n) || CLAUDE_SUBSCRIPTION_INACTIVE.test(n)
 
-export const isBalanceExhaustedNotice = (notice: string) =>
+/**
+ * No wait ends these: Anthropic holds the account until its holder verifies it, and an OpenRouter
+ * key past its total limit has no reset, unlike a daily, weekly or monthly one.
+ */
+const NEVER_RESETS =
+  /^(?:(?:API Error: )?Your account can['’]t receive replies from Claude\b|(?:The model provider refused the request: )?(?:Key limit exceeded \(total limit\)|Prompt tokens limit exceeded\b.*\badjust the key['’]s total limit\b))/u
+
+const isBalanceExhaustedNotice = (notice: string) =>
   BALANCE_EXHAUSTED.test(notice) || CREDITS_EXHAUSTED.test(notice)
+
+/** Whether a spent allowance comes back by itself, so waiting for it helps. */
+export const usageNoticeResets = (notice: string) =>
+  !NEVER_RESETS.test(notice) && !isBalanceExhaustedNotice(notice)
 const isProductStateNotice = (n: string) =>
   CLAUDE_USAGE_LIMIT.test(n) || isAuthNotice(n) || isBalanceExhaustedNotice(n)
 
@@ -158,10 +170,12 @@ export function isRuntimeAuthRequired(error: unknown): boolean {
 
 export const RUNTIME_USAGE_EXHAUSTED_CODE = 'runtime_usage_exhausted'
 
-function usageExhaustedNotice(reason?: string): string {
+function usageExhaustedNotice(reason?: string, resets = true): string {
   const detail = reason ? ` (${reason})` : ''
 
-  return `This agent’s provider account has no usage left${detail}. Add credits or wait for its allowance to reset, or switch to another agent, then resend your message.`
+  const remedy = resets ? 'Add credits or wait for its allowance to reset' : 'Add credits'
+
+  return `This agent’s provider account has no usage left${detail}. ${remedy}, or switch to another agent, then resend your message.`
 }
 
 /** The sentence a client shows for a provider that refuses to bill, or undefined. */
@@ -174,7 +188,8 @@ export function runtimeUsageExhaustedMessage(error: unknown): string | undefined
 
     if (credits) return credits[0]
     if (CLAUDE_USAGE_LIMIT.test(notice)) {
-      if (sanitizeUpstreamErrorText(notice) !== notice) return usageExhaustedNotice()
+      if (sanitizeUpstreamErrorText(notice) !== notice)
+        return usageExhaustedNotice(undefined, usageNoticeResets(notice))
 
       return notice
     }

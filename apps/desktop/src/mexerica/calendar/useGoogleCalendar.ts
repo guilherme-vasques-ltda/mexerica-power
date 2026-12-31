@@ -18,6 +18,8 @@ import {
   viewReading,
 } from './calendarFreshness'
 import { googleWindow, hasCalendars } from './calendarGoogle'
+import { nextMoment, withSaves } from './savingState'
+import { saveStore, useSaves } from './useSaving'
 
 import type {
   GoogleCalendarEvent,
@@ -34,6 +36,7 @@ const refreshAccounts = (teamId: string) =>
 
 /** One window's answer, combined with the last good one kept for that same window and team. */
 async function readWindow(teamId: string, from: string, to: string): Promise<Reading> {
+  const startedAt = nextMoment()
   const fresh = await window.api.mexericaGoogleCalendarEvents(teamId, from, to)
   const kept = queryClient.getQueryData<Reading>([...readingsKey(teamId), from, to])
   const accounts = queryClient.getQueryData<GoogleCalendarState | null>(agendasKey(teamId))
@@ -41,7 +44,9 @@ async function readWindow(teamId: string, from: string, to: string): Promise<Rea
   // An account that stopped working shows it in the list; reading that never reads events again.
   if (outdatesAccounts(fresh, accounts)) void refreshAccounts(teamId)
 
-  return mergeReading(kept && (pruneReading(kept, accounts) ?? kept), fresh)
+  const before = kept && (pruneReading(kept, accounts) ?? kept)
+
+  return mergeReading(before, fresh, startedAt)
 }
 
 /** Drops what is kept, in every window, from accounts and links that are gone or need signing in. */
@@ -78,9 +83,10 @@ function useReadAgainOnce(
 }
 
 /** The events of the days on screen; nothing on a server from before calendars. */
-export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
+export function useGoogleCalendarLayer(teamId: string, userId: string, days: readonly Date[]) {
   const accounts = useAgendas(teamId)
   const state = accounts.data
+  const saves = useSaves({ teamId, userId })
   const span = useMemo(() => googleWindow(days), [days])
   const enabled = hasCalendars(state) && span !== null
   const query = useQuery(
@@ -112,7 +118,24 @@ export function useGoogleCalendarLayer(teamId: string, days: readonly Date[]) {
     [data, state, isPlaceholderData, isPending, isFetching, isError, isPaused],
   )
   // Another window of this team stays on the grid while this one is read, marked as being read.
-  const events = isPlaceholderData ? shownEvents(data?.events ?? NONE.events, state) : view.events
+  const read = isPlaceholderData ? (data?.events ?? NONE.events) : view.events
+  // Changes go on top, and only of accounts the list has now.
+  const events = useMemo(
+    () => shownEvents(withSaves({ events: read, sources: view.sources }, saves), state),
+    [read, view.sources, saves, state],
+  )
+
+  useEffect(() => {
+    // Another window's answer, kept on screen meanwhile, says nothing about this one.
+    if (data && !isPlaceholderData) saveStore.observe({ teamId, userId }, data, span ?? undefined)
+  }, [teamId, userId, data, isPlaceholderData, span])
+
+  useEffect(() => {
+    if (!state) return
+    const active = state.accounts.filter(({ status }) => status === 'active').map(({ id }) => id)
+
+    saveStore.keepAccounts({ teamId, userId }, new Set(active))
+  }, [teamId, userId, state])
 
   const outside = enabled ? view.outside : NONE.outside
   // No list at all, or one that lacks a calendar the answer names (a server from before calendars
@@ -193,7 +216,7 @@ export const eventRef = (event: GoogleCalendarEvent): GoogleCalendarEventRef => 
   eventId: event.id,
 })
 
-/** Creating, changing and removing the person's own Google events; failures go to the toast. */
+/** Creating and removing the person's own Google events (changes go through the save store). */
 export function useGoogleEventChanges(teamId: string) {
   const save = useMutation(
     {
@@ -203,10 +226,7 @@ export function useGoogleEventChanges(teamId: string) {
       }: {
         ref: GoogleCalendarEventRef
         input: GoogleCalendarEventInput
-      }) =>
-        ref.eventId
-          ? window.api.mexericaGoogleCalendarUpdateEvent(teamId, ref, input)
-          : window.api.mexericaGoogleCalendarCreateEvent(teamId, ref, input),
+      }) => window.api.mexericaGoogleCalendarCreateEvent(teamId, ref, input),
       onSuccess: () => toast.success(t('Event saved')),
       onError: (err) =>
         toast.apiError(t('Could not save the event'), err, {

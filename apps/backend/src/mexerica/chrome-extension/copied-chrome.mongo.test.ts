@@ -9,8 +9,10 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages, liveAttachment } from '@/lib/agent/db/shared'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as runAdmission from '@/lib/agent/run-admission'
+import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -81,6 +83,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Chrome content that goes on in a
       throw new Error('Use an isolated test database')
     await connectDb()
     configureTurnRunner(agentRoutes as never)
+    installQueuedTurnStarter(startQueuedTurn)
     await users().insertOne({
       _id: new ObjectId(owner),
       name: 'Ana',
@@ -106,6 +109,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Chrome content that goes on in a
   beforeEach(async () => {
     await idle()
     state.model = FREE
+    state.working = undefined
     prompted.length = 0
     await agentMessages().deleteMany({ sessionId: { $in: [bot, chat, fork] } })
     await agentConversations().deleteMany({ teamId })
@@ -127,6 +131,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Chrome content that goes on in a
   })
   afterAll(async () => {
     await idle()
+    installQueuedTurnStarter(null)
     await agentMessages().deleteMany({ sessionId: { $in: [bot, chat, fork] } })
     await agentConversations().deleteMany({ teamId })
     await userSessions().deleteMany({ userId: owner })
@@ -216,5 +221,77 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Chrome content that goes on in a
     state.model = FREE
     await ask('E agora?')
     expect(prompted).toEqual([])
+  })
+
+  /** A reply that keeps going, and a message from the panel that waits behind it. */
+  const queueBehind = async (model: string, text: string) => {
+    const reply = Promise.withResolvers<void>()
+    const id = randomUUID()
+
+    await agentConversations().updateOne(
+      { sessionId: bot },
+      { $unset: { mexericaChromeReadAt: '' }, $set: { initialSessionConfig: { model } } },
+    )
+    state.model = model
+    state.working = reply.promise
+    const first = ask('Trabalho longo')
+
+    await until(() => prompted.length === 1)
+    await until(async () => {
+      const now = await agentConversations().findOne({ sessionId: bot })
+
+      return now && liveAttachment(now)
+    })
+    const waiting = await send('POST', '/chat', {
+      id: bot,
+      teamId,
+      streamId: randomUUID(),
+      messages: [{ id, role: 'user', parts: [{ type: 'text', text }] }],
+    })
+
+    await waiting.text()
+
+    return {
+      intoReply: () =>
+        send('POST', `/conversations/${bot}/steer?teamId=${teamId}`, { text, queuedId: id }),
+      finish: async () => {
+        state.working = undefined
+        reply.resolve()
+        await first
+      },
+    }
+  }
+  const PICTURE = `O que é?\n\n<untrusted_browser_page>\nFrom the person's Chrome: @img1\n</untrusted_browser_page>`
+
+  test('a message sent from the queue into a reply marks the conversation', async () => {
+    const { intoReply, finish } = await queueBehind(PAID, PICTURE)
+
+    expect((await intoReply()).status).toBe(200)
+    expect(prompted.at(-1)).toContain('O que é?')
+    expect(await markOf(bot)).toBe(true)
+    await finish()
+    prompted.length = 0
+    state.model = FREE
+    await ask('E agora?')
+    expect(prompted).toEqual([])
+  })
+
+  test('it does not join a reply on a refused model, nor go out in its own turn', async () => {
+    const { intoReply, finish } = await queueBehind(FREE, PICTURE)
+
+    expect((await intoReply()).status).toBe(409)
+    await finish()
+    await until(() => markOf(bot))
+    await idle()
+    expect(prompted.join('')).not.toContain('O que é?')
+  })
+
+  test('a message with nothing from Chrome joins as before', async () => {
+    const { intoReply, finish } = await queueBehind(FREE, 'Só mais uma coisa')
+
+    expect((await intoReply()).status).toBe(200)
+    expect(prompted.at(-1)).toContain('Só mais uma coisa')
+    expect(await markOf(bot)).toBe(false)
+    await finish()
   })
 })

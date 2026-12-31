@@ -761,6 +761,24 @@ test('shutdown hands on an adopted turn that has shown no output yet', async () 
   })
 })
 
+test('shutdown leaves alone an adopted turn another server took while this one was frozen', async () => {
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('taken'), 'another-replica')
+  for (const id of ['mine', 'taken']) {
+    hold(id, Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+    Object.assign(sessionsByConversation.get(`team:${id}`)!, {
+      turnKey: 'turn',
+      handoffAdoptionId: `adoption-${id}`,
+      autonomousTranscriptOpen: true,
+    })
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
+})
+
 test('shutdown hands on a silent turn reattached here, not one another replica took', async () => {
   // The prompt's connection moved with its computer: the turn it started is still running and
   // reports to whoever reattached the session last.

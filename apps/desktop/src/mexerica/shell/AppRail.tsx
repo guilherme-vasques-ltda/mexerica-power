@@ -22,6 +22,7 @@ import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { UpdateRailEntry } from '../desktop-updates/UpdateRailEntry'
+import { PlanMenuItem } from './PlanMenuItem'
 import { ProfileNews } from './ProfileNews'
 import { ResourceUseMenuItem } from './ResourceUseMenuItem'
 import { loadTeamToolPages } from './team-tool-pages'
@@ -62,6 +63,8 @@ export type AppRailProps = Pick<
   /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
   berga?: ReactNode
   stats?: SidebarStatsButtonProps
+  /** The person's teams, to switch between in the profile menu. */
+  teams?: SidebarProps['teamSegment']
   /** The team Skyberga opens in; left out with no team. */
   skybergaTeam?: string
   drive?: { active: boolean; onOpen: () => void }
@@ -80,12 +83,12 @@ export type AppRailProps = Pick<
 /**
  * The column of icons left of the list, under the top bar. It stays when the
  * list collapses. On top: the page tabs. At the foot: Catalog, pending
- * invitations and the profile, whose menu is the way into Settings, Stats and Bot
- * resource use.
+ * invitations and the profile, whose menu is the way into Settings, the theme, usage and help.
  */
 export function AppRail({
   berga,
   skybergaTeam,
+  teams,
   tabs,
   teamNavigation = 'rail',
   onSearch,
@@ -257,13 +260,17 @@ export function AppRail({
           <SidebarUserEntry
             compact
             user={user}
+            teams={teams}
             onOpenUserSettings={onOpenUserSettings}
             onLogout={onLogout}
-            pages={
-              <>
-                {resourceMonitor && <ResourceUseMenuItem onOpen={resourceMonitor.onOpen} />}
-                {stats && <StatsMenuItem onSelect={stats.onSelect} />}
-              </>
+            usage={
+              (stats || resourceMonitor) && (
+                <>
+                  {stats && <PlanMenuItem />}
+                  {stats && <StatsMenuItem onSelect={stats.onSelect} />}
+                  {resourceMonitor && <ResourceUseMenuItem onOpen={resourceMonitor.onOpen} />}
+                </>
+              )
             }
           />
           <ProfileNews />

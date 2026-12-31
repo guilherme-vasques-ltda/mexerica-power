@@ -14,6 +14,7 @@ for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
   navigator: dom.navigator,
+  localStorage: dom.localStorage,
   HTMLElement: dom.HTMLElement,
   Element: dom.Element,
   Node: dom.Node,
@@ -148,6 +149,7 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
 const { leaveStorageAccount } = await import('../../app/accountStorage')
+const { claimUnsavedText } = await import('../unsaved-text/kept')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -177,6 +179,7 @@ async function render(input = doc, wiki = false) {
 afterEach(async () => {
   await act(async () => root.unmount())
   dom.sessionStorage.clear()
+  dom.localStorage.clear()
   actions.length = 0
   latest = doc
   reads = 0
@@ -380,6 +383,39 @@ test('manual saves never set automatic', async () => {
   await click('Save')
   assert.equal(actions.length, 1)
   assert.ok(!('automatic' in actions[0].action))
+})
+
+test('text not saved is there after the app closes, until it is saved', async () => {
+  const quit = async () => {
+    await act(async () => root.unmount())
+    dom.sessionStorage.clear()
+  }
+
+  claimUnsavedText('owner')
+  await open({ ...doc, scope: 'team' })
+  await type('mine')
+  await quit()
+  await open({ ...doc, scope: 'team' })
+  assert.equal(body().value, 'mine')
+  write = async () => ({ ...doc, scope: 'team', version: 2, content: 'mine' })
+  await click('Save')
+  await quit()
+  await open({ ...doc, scope: 'team', version: 2, content: 'theirs' })
+  assert.equal(body().value, 'theirs')
+})
+
+test('text left when the app closed is a conflict if the document changed since', async () => {
+  claimUnsavedText('owner')
+  await open({ ...doc, scope: 'team' })
+  await type('mine')
+  await act(async () => root.unmount())
+  dom.sessionStorage.clear()
+  latest = { ...doc, scope: 'team', version: 2, content: 'theirs' }
+  await open(latest)
+  assert.equal(body().value, 'mine')
+  assert.equal(button('Save').disabled, true)
+  await click('Check latest version')
+  assert.match(container.textContent, /theirs/)
 })
 
 test('closing the window with an unsaved document is refused and says why', async () => {

@@ -603,6 +603,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('connected AI tools', () => {
     expect(await listUserSessions(userId)).toHaveLength(1)
   })
 
+  test('an app approved before the other devices were signed out is refused afterwards', async () => {
+    const signOut = () =>
+      app.request('/auth/sessions', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session}` },
+      })
+    const known = await register()
+    const before = new Date()
+
+    await signIn(known)
+    expect((await signOut()).status).toBe(200)
+    // Approved before, but its code only landed afterwards: a first connection and an earlier one.
+    for (const clientId of [await register(), known]) {
+      const late = await exchange(clientId, await approve(clientId, LOOPBACK, userId, before))
+
+      expect(late.status).toBe(400)
+      expect(await list()).toEqual([])
+      await expectWorks(clientId, await signIn(clientId))
+      await disconnect(clientId)
+    }
+  })
+
   // The clients offer the action only while another device is listed.
   test('keeps the other devices listed when the apps cannot be disconnected', async () => {
     await createUserSession(userId)
