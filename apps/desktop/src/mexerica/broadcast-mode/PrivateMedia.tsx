@@ -17,9 +17,9 @@ const InsidePrivateMedia = createContext(false)
 const stop = (event: SyntheticEvent) => event.stopPropagation()
 
 const COVER =
-  'absolute inset-0 z-[1] h-full min-h-8 w-full min-w-8 flex-col gap-1 rounded-lg border border-line-control bg-surface-sunken p-1 text-secondary shadow-none @container enabled:hover:bg-surface-sunken enabled:hover:text-primary enabled:active:scale-100 focus-visible:ring-2 motion-reduce:transition-none forced-colors:border-[ButtonText]'
+  'absolute inset-0 z-[1] h-full min-h-8 w-full min-w-8 flex-col gap-1 rounded-lg border border-line-control bg-surface-sunken p-1 text-secondary shadow-none @container enabled:hover:bg-surface-sunken enabled:hover:text-primary enabled:active:scale-100 focus-visible:ring-2 motion-reduce:transition-none forced-colors:border-[ButtonText] forced-colors:focus-visible:[outline:4px_solid_Highlight]'
 const CORNER =
-  'absolute z-[1] rounded-md border border-line-control bg-surface-raised p-0 text-secondary focus-visible:ring-2 motion-reduce:transition-none forced-colors:border-[ButtonText]'
+  'absolute z-[1] rounded-md border border-line-control bg-surface-raised p-0 text-secondary focus-visible:ring-2 motion-reduce:transition-none forced-colors:border-[ButtonText] forced-colors:focus-visible:[outline:4px_solid_Highlight]'
 
 /** Shows or covers one item. Draws nothing while broadcast mode is off. */
 export function PrivateMediaToggle({
