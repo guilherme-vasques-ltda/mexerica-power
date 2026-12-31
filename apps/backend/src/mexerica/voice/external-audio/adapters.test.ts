@@ -379,3 +379,78 @@ test('distinguishes expired deadlines from provider errors and never starts a ti
   ).rejects.toMatchObject({ code: 'voice_provider_timeout' })
   expect(requests).toHaveLength(0)
 })
+
+test('Qwen sends the recording inline to Singapore and reports the seconds it billed', async () => {
+  const { requests, upstream } = mockUpstream(() =>
+    Response.json({ text: ' Bom dia, Berga. ', usage: { duration: 4 } }),
+  )
+
+  expect(
+    await adapter('qwen').stt!.transcribe({
+      ...context,
+      model: 'qwen-audio-4-asr',
+      audio,
+      hints: { language: 'pt-BR', vocabulary: ['Berga', 'Mexerica'] },
+      upstream,
+    }),
+  ).toEqual({ text: 'Bom dia, Berga.', seconds: 4 })
+  expect(requests).toHaveLength(1)
+  expect(requests[0]?.url).toBe(
+    'https://ap-southeast-1.maas.qwencloudapi.com/api/v1/services/aigc/multimodal-generation/generation',
+  )
+  const init = requests[0]!.init
+
+  expect(init.redirect).toBe('error')
+  expect(new Headers(init.headers).get('Authorization')).toBe(`Bearer ${KEY}`)
+  expect(jsonBody(init.body)).toEqual({
+    model: 'qwen-audio-4-asr',
+    input: {
+      messages: [
+        {
+          role: 'user',
+          content: [{ type: 'input_audio', input_audio: { data: 'data:audio/wav;base64,AQID' } }],
+        },
+      ],
+    },
+    parameters: {
+      format: 'wav',
+      acoustic_scene: 'near_field',
+      language_hints: ['pt'],
+      vocabulary: { Berga: 4, Mexerica: 4 },
+    },
+  })
+})
+
+test('Qwen refuses a recording its JSON body cannot carry before calling the provider', async () => {
+  const { requests, upstream } = mockUpstream(() => Response.json({ text: 'x' }))
+  const large = { ...audio, bytes: new Uint8Array(7_000_001) }
+
+  await expect(
+    adapter('qwen').stt!.transcribe({
+      ...context,
+      model: 'qwen-audio-4-asr',
+      audio: large,
+      upstream,
+    }),
+  ).rejects.toMatchObject({ code: 'recording_too_large' })
+  expect(requests).toHaveLength(0)
+})
+
+test('Qwen checks a key by listing models and never repeats what the provider answered', async () => {
+  for (const [status, outcome] of [
+    [200, 'ok'],
+    [401, 'invalid'],
+  ] as const) {
+    const { requests, upstream } = mockUpstream(() => new Response(KEY, { status }))
+
+    expect(await adapter('qwen').checkKey!(KEY, upstream)).toBe(outcome)
+    expect(requests[0]?.url).toBe(
+      'https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1/models',
+    )
+  }
+  const { upstream } = mockUpstream(() => new Response(KEY, { status: 500 }))
+  const failure: unknown = await adapter('qwen').checkKey!(KEY, upstream).catch((error) => error)
+
+  expect(failure).toMatchObject({ code: 'voice_provider_unreachable' })
+  expect(String(failure)).not.toContain(KEY)
+})

@@ -26,6 +26,7 @@ export function Occurrence({
   top,
   bot,
   single,
+  compact,
   openOccurrence,
 }: {
   row: CalendarEvent
@@ -33,6 +34,8 @@ export function Occurrence({
   top: number
   bot?: string
   single: boolean
+  /** Narrow columns of a partial week: the room of the source square goes to the title. */
+  compact: boolean
   openOccurrence: (key: string) => void
 }) {
   const label = occurrenceLabel(row, bot)
@@ -51,7 +54,8 @@ export function Occurrence({
         title={label}
         onClick={() => openOccurrence(row.key)}
         className={clsx(
-          'relative flex size-full min-w-0 items-center gap-1 @4xl:gap-1.5 overflow-hidden rounded-md ps-1.5 pe-1 text-start text-xs outline-none motion-safe:transition-shadow hover:ring-1 hover:ring-line-focus focus-visible:ring-2 focus-visible:ring-line-focus',
+          compact ? 'ps-1 pe-0.5' : 'ps-1.5 pe-1',
+          'relative flex size-full min-w-0 items-center gap-1 @4xl:gap-1.5 overflow-hidden rounded-md text-start text-xs outline-none motion-safe:transition-shadow hover:ring-1 hover:ring-line-focus focus-visible:ring-2 focus-visible:ring-line-focus',
           past && 'bg-state-hover',
           paused && 'border border-dashed border-line-control bg-surface-sheet',
           !past && !paused && eventChipClasses(row.color, true),
@@ -61,15 +65,17 @@ export function Occurrence({
           aria-hidden
           className={clsx('absolute inset-y-0 start-0 w-0.5', eventDotClasses(row.color, true))}
         />
-        <span
-          aria-hidden
-          className={clsx(
-            'flex size-4 shrink-0 items-center justify-center rounded-[4px] text-primary [&_svg]:size-3 [&_svg]:text-primary',
-            eventDotClasses(row.color, true),
-          )}
-        >
-          {isAutomationEvent(row) ? icon(row) : <StatusMark row={row} />}
-        </span>
+        {!compact && (
+          <span
+            aria-hidden
+            className={clsx(
+              'flex size-4 shrink-0 items-center justify-center rounded-[4px] text-primary [&_svg]:size-3 [&_svg]:text-primary',
+              eventDotClasses(row.color, true),
+            )}
+          >
+            {isAutomationEvent(row) ? icon(row) : <StatusMark row={row} />}
+          </span>
+        )}
         <time
           dateTime={row.start.toISOString()}
           className="shrink-0 text-xs font-normal tabular-nums text-secondary"

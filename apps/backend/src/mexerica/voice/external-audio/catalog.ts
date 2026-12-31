@@ -17,6 +17,7 @@ export type TranscriptionModel = {
   languages?: readonly string[]
   audioFormats: readonly RecordingFormat[]
   maxBytes: number
+  maxSeconds?: number
 }
 
 const qwenLanguages = [
@@ -177,6 +178,17 @@ export const openRouterTranscription = [
   },
   openaiFile,
   elevenFile,
+] as const satisfies readonly TranscriptionModel[]
+
+/** Up to five minutes, in a JSON body of at most 10 MB with the recording in Base64. */
+export const qwenTranscription = [
+  {
+    model: 'qwen-audio-4-asr',
+    languages: ['pt', 'en', 'es', 'fr', 'de', 'it', 'ja', 'ko', 'zh', 'hi', 'ru', 'pl', 'id', 'th'],
+    audioFormats: appAudioFormats,
+    maxBytes: 7_000_000,
+    maxSeconds: 300,
+  },
 ] as const satisfies readonly TranscriptionModel[]
 
 export const vercelSpeech = [
