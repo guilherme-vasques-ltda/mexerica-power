@@ -266,6 +266,10 @@ export async function startQueuedTurn(
 
     if (paused && !next.length) return
 
+    // A refused turn lets go of its run before it puts its messages back, so the head seen above
+    // may have been the message behind them.
+    if (waitingOutRefusal(next[0], released)) return
+
     // The queue may have changed since heldBeforeClaim read it.
     if (heldForSignIn({ userId, sessionId }, target, next[0])) return
     if (!(await waitForBox(userId, sessionId, target, queue))) {
