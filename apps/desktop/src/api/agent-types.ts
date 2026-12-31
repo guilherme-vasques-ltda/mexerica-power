@@ -334,6 +334,8 @@ export type {
 export type AgentConversationDetail = AgentConversation &
   import('../../shared/mexerica/rewind').RewindFields & {
     messages: AgentPersistedMessage[]
+    /** The people in it besides its owner. */
+    participantIds?: string[]
     /** Absolute transcript index of messages[0]; > 0 when fetched with `tail` and earlier
      *  messages exist (page backwards with agentGetConversationMessages). */
     messagesFirstIndex?: number

@@ -28,6 +28,9 @@ export function serializeConversationDoc(
     mexericaChromeAsks: _mexericaChromeAsks,
     mexericaChromeStops: _mexericaChromeStops,
     mexericaChromeReadAt: _mexericaChromeReadAt,
+    mexericaSavedAnswers: _mexericaSavedAnswers,
+    mexericaOthersAnswerAt: _mexericaOthersAnswerAt,
+    mexericaUsedAnswers: _mexericaUsedAnswers,
     mexericaGoogleReadAt: _mexericaGoogleReadAt,
     mexericaOpensPages: _mexericaOpensPages,
     // Sent to a signed-in person as `role` (mexerica/channels/role.ts).
