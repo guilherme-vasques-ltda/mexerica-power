@@ -147,3 +147,78 @@ test('stopping at the page cap does not claim every waiting conversation was loa
   stop()
   client.clear()
 })
+
+test('two equal reads keep one array, and a completeness change redraws the label', async () => {
+  const { Window } = await import('happy-dom')
+  const { createElement, useSyncExternalStore } = await import('react')
+  const { createRoot } = await import('react-dom/client')
+  const { act } = await import('react')
+  const dom = new Window()
+  const keys = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node'] as const
+  const saved = keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const)
+
+  for (const key of keys)
+    Object.defineProperty(globalThis, key, { configurable: true, value: dom[key] })
+  Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { configurable: true, value: true })
+
+  const client = createQueryClient()
+  const shown = new QueryObserver(client, inboxListingQuery('share'))
+  const stop = shown.subscribe(() => {})
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container)
+  const Label = () => {
+    const result = useSyncExternalStore(
+      (onStoreChange) => shown.subscribe(onStoreChange),
+      () => shown.getCurrentResult(),
+    )
+
+    return createElement(
+      'p',
+      null,
+      inboxListingTruncated(result.data) ? 'Oldest of the loaded ones' : 'Oldest',
+    )
+  }
+  const read = () => act(async () => shown.refetch())
+  const same = () => ({
+    conversations: [{ sessionId: 'only' } as AgentConversation],
+    nextCursor: null,
+  })
+
+  try {
+    await act(() => root.render(createElement(Label)))
+    pages.push(Promise.resolve(page('only')))
+    await read()
+    const first = shown.getCurrentResult().data
+
+    assert.equal(inboxListingTruncated(first), false)
+    assert.equal(container.textContent, 'Oldest')
+    pages.push(Promise.resolve(page('only')))
+    await read()
+    assert.equal(shown.getCurrentResult().data, first, 'an equal read keeps the array')
+    assert.equal(container.textContent, 'Oldest')
+
+    pages.push(Promise.resolve({ ...same(), hasMore: true }))
+    await read()
+    const marked = shown.getCurrentResult().data
+
+    assert.notEqual(marked, first, 'a new completeness needs a new array')
+    assert.equal(inboxListingTruncated(marked), true)
+    assert.equal(container.textContent, 'Oldest of the loaded ones')
+
+    pages.push(Promise.resolve(same()))
+    await read()
+    assert.equal(inboxListingTruncated(shown.getCurrentResult().data), false)
+    assert.equal(container.textContent, 'Oldest')
+  } finally {
+    stop()
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    client.clear()
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
+})

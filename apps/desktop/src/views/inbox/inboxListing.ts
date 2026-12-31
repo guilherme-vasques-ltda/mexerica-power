@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
 import { onInputRequestsRefresh } from '../../lib/inputRequestRefresh.ts'
@@ -13,7 +13,7 @@ import type { AgentConversation } from '../../api/agent-types'
 
 // Bounded, as the other listings are: a cursor never repeats a page.
 const MAX_PAGES = 10
-// The same array the query returns. A copy would drop this, so that query does not share structure.
+// On the array the cache keeps. The query's own array is not that one once sharing runs.
 const truncated = new WeakMap<readonly AgentConversation[], true>()
 
 /** True when the listing stopped before the last page, so it is not every waiting conversation. */
@@ -68,12 +68,31 @@ async function listPending(teamId: string, signal: AbortSignal): Promise<AgentCo
   return conversations
 }
 
+/**
+ * The default share, plus the incomplete mark on the array the cache keeps.
+ * Same rows and the same completeness stay one reference. A completeness
+ * change copies, or the screen would keep the previous label.
+ */
+function shareListing(oldData: unknown, newData: unknown) {
+  const shared = replaceEqualDeep(oldData, newData)
+
+  if (!Array.isArray(newData) || !Array.isArray(shared)) return shared
+  const incomplete = truncated.has(newData)
+
+  if (incomplete === truncated.has(shared)) return shared
+  const next = shared === oldData ? shared.slice() : shared
+
+  if (incomplete) truncated.set(next, true)
+  else truncated.delete(next)
+
+  return next
+}
+
 export const inboxListingQuery = (teamId: string) =>
   queryOptions({
     queryKey: queryKeys.inbox(teamId),
     queryFn: ({ signal }) => listPending(teamId, signal),
-    // A shared copy would be a new array and drop the incomplete mark.
-    structuralSharing: false,
+    structuralSharing: shareListing,
     staleTime: 0,
   })
 

@@ -23,8 +23,8 @@ export function OldestQuestion({
   onOpen: (id: string) => void
 }) {
   const now = useNow()
-  const waiting = waitingQuestions(rows, now)
-  const oldest = oldestQuestion(waiting, now)
+  const waiting = waitingQuestions(rows)
+  const oldest = oldestQuestion(waiting)
 
   if (waiting.length < 2 || !oldest) return null
   const { request } = oldest

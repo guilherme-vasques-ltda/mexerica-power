@@ -5,7 +5,6 @@ import { t } from '../../i18n'
 import { waitingMessages } from '../../mexerica/held-messages/contract'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { OldestQuestion } from '../../mexerica/inbox-oldest/OldestQuestion'
-import { stillListed } from '../../mexerica/inbox-oldest/oldest'
 import { DismissAllButton } from '../../views/inbox/DismissAllButton'
 import { isToolApprovalRow, openQuestion, shownQuestions } from '../../views/inbox/inboxItems'
 import {
@@ -93,8 +92,6 @@ export function SidebarInboxPage({
                 rows={rows ?? []}
                 loadedOnly={listed.truncated}
                 onOpen={(id) => {
-                  // Gone between paint and click: refresh the candidate, never open another.
-                  if (!stillListed(rows ?? [], id)) return
                   selectInboxQuestion(teamId, id)
                   onOpenInbox()
                 }}
