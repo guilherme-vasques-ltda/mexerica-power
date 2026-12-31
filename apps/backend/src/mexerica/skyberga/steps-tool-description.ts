@@ -15,6 +15,7 @@ export const STEPS_DESCRIPTION =
   'done means the window changed after the step, not that a message arrived or a file was saved. ' +
   'sentItem: true means the named conversation showed a new copy of the exact message marked as sent. ' +
   'It does not prove delivery or reading. Without it, do not claim the message was sent or send it again. ' +
+  'answered: true means the page showed new words of confirmation after the form. Say the page responded, not that the request was completed. ' +
   'On the save step use what: file or note, and to: the exact name. Only saved: true proves a ' +
   'save; savedOnDesktop: true confirms the Desktop folder. Do not reopen the file to check. ' +
   'askedName: true means nothing is saved yet: the app asked for a name. Look at screen and finish the save there. ' +
