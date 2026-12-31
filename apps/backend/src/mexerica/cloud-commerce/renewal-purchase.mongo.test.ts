@@ -3,19 +3,24 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { closeDb, connectDb, db } from '@/lib/db'
+import { insertBoxAgentDevice } from '@/lib/agent/devices/store'
+import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 
+import { agentMachines } from '../cloud-agent/store'
+import { confirmIsolation, rotateIdentity, startRelocation } from '../cloud-binding/relocation'
 import { applyRenewalAccess } from '../cloud-binding/renewal-access'
+import { advanceCheckout } from '../cloud-checkout/reconcile'
 import { ensureCheckoutIndexes, cloudCheckouts } from '../cloud-checkout/store'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { deliverRenewalAction } from './renewal-delivery'
 import { advanceCloudRenewal } from './renewal-events'
-import { readLinkedSubscription } from './renewal-state'
+import { readLinkedSubscription, rebindRenewal } from './renewal-state'
 
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
+import type { ProviderCheckout, SalePorts } from '../cloud-checkout/ports'
 import type { RenewalPorts } from './renewal-events'
 import type { SessionDeps } from '../cloud-binding/sessions'
 
@@ -23,6 +28,9 @@ const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const BASE = new Date('2099-03-20T12:00:00.000Z')
 const at = (minutes: number) => new Date(BASE.getTime() + minutes * 60_000)
 const teamIds: ObjectId[] = []
+const agentMachineIds: string[] = []
+const agentDeviceIds: string[] = []
+const operator = { id: new ObjectId().toHexString(), role: 'owner' as const }
 const quote: StockQuote = {
   offerId: 'synthetic-offer',
   version: 1,
@@ -84,11 +92,20 @@ async function makePurchase(units: number, legacy = false) {
     status: 'linked',
     deviceId: randomUUID(),
     createdAt: at(-20),
+    expiresAt: at(100),
     linkedAt: at(-19),
   }))
 
   teamIds.push(team)
-  await db().collection('teams').insertOne({ _id: team })
+  const owner = new ObjectId(userId)
+
+  await db()
+    .collection('teams')
+    .insertOne({
+      _id: team,
+      ownerID: owner,
+      members: [{ userId: owner, role: 'ADMINISTRATOR', joinedAt: at(-20) }],
+    })
   await stockMachines().insertMany(
     machineDocs.map((machine, index) => ({ ...machine, orderId: orders[index]!._id })),
   )
@@ -192,7 +209,13 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       stockMachines().deleteMany({}),
       stockOrders().deleteMany({}),
       cloudCheckouts().deleteMany({}),
+      db()
+        .collection('agent_devices')
+        .deleteMany({ deviceId: { $in: agentDeviceIds } }),
+      agentMachines().deleteMany({ _id: { $in: agentMachineIds } }),
     ])
+    agentDeviceIds.length = 0
+    agentMachineIds.length = 0
   })
 
   afterAll(async () => {
@@ -200,6 +223,10 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
       stockMachines().deleteMany({}),
       stockOrders().deleteMany({}),
       cloudCheckouts().deleteMany({}),
+      db()
+        .collection('agent_devices')
+        .deleteMany({ deviceId: { $in: agentDeviceIds } }),
+      agentMachines().deleteMany({ _id: { $in: agentMachineIds } }),
       db()
         .collection('teams')
         .deleteMany({ _id: { $in: teamIds } }),
@@ -253,6 +280,303 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     expect(
       (await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal?.pending,
     ).toEqual([])
+  })
+
+  test('an unhealthy unit does not block ready units from resuming', async () => {
+    const purchase = await makePurchase(3)
+
+    expect(
+      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+    ).toBe(true)
+    await deliverAll(purchase.purchaseId, 3, at(1))
+    const first = purchase.orders[0]!
+
+    await stockMachines().updateOne(
+      { _id: first.machineId },
+      { $set: { healthy: false, lastSignalAt: at(2) } },
+    )
+    await Promise.all(
+      purchase.orders
+        .slice(1)
+        .map((order) =>
+          stockMachines().updateOne({ _id: order.machineId }, { $set: { lastSignalAt: at(2) } }),
+        ),
+    )
+    expect(
+      await advanceCloudRenewal(
+        purchase.purchaseId,
+        renewalPorts(purchase.orders, purchase.team.toHexString()),
+        at(2),
+      ),
+    ).toBe(true)
+    const resumed: string[] = []
+
+    for (let index = 0; index < 2; index++) {
+      expect(
+        await deliverRenewalAction(
+          purchase.purchaseId,
+          async (command) => {
+            await applyRenewalAccess(command, at(2), applySessions)
+            resumed.push(command.orderId)
+          },
+          at(2),
+          60_000,
+        ),
+      ).toBe(true)
+    }
+    expect(new Set(resumed)).toEqual(new Set(purchase.orders.slice(1).map(({ _id }) => _id)))
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(2), 60_000),
+    ).toBe(false)
+
+    await stockMachines().updateOne(
+      { _id: first.machineId },
+      { $set: { healthy: true, lastSignalAt: at(3) } },
+    )
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        async (command) => {
+          await applyRenewalAccess(command, at(3), applySessions)
+          resumed.push(command.orderId)
+        },
+        at(3),
+        60_000,
+      ),
+    ).toBe(true)
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(3), 60_000),
+    ).toBe(false)
+    expect(new Set(resumed)).toEqual(new Set(purchase.orders.map(({ _id }) => _id)))
+    const orders = await stockOrders().find({ purchaseId: purchase.purchaseId }).toArray()
+
+    expect(orders.every((order) => order.access?.revision === 2 && !order.access.suspendedAt)).toBe(
+      true,
+    )
+  })
+
+  test('an open purchase rebinds a moved first unit while another unit waits', async () => {
+    const purchase = await makePurchase(3)
+    const primary = purchase.orders[0]!
+    const waiting = purchase.orders[1]!
+    const oldMachineId = primary.machineId
+    const newMachineId = randomUUID()
+
+    await cloudCheckouts().updateOne({ _id: purchase.purchaseId }, { $set: { phase: 'open' } })
+    await stockOrders().updateOne(
+      { _id: waiting._id },
+      { $set: { status: 'reserved', linkIssue: 'machine_unavailable' }, $unset: { deviceId: '' } },
+    )
+    await stockMachines().updateOne({ _id: waiting.machineId }, { $set: { healthy: false } })
+    await stockMachines().updateOne(
+      { _id: oldMachineId, orderId: primary._id },
+      { $set: { blocked: true }, $unset: { orderId: '' } },
+    )
+    await stockMachines().insertOne({
+      _id: newMachineId,
+      provider: 'synthetic-provider',
+      providerRef: randomUUID(),
+      region: 'eu',
+      generation: 1,
+      verified: true,
+      blocked: false,
+      healthy: true,
+      lastSignalAt: at(1),
+      size: { vcpus: 4, memoryGb: 8, diskGb: 80 },
+      orderId: primary._id,
+      createdAt: at(0),
+    })
+    const moved = { ...primary, machineId: newMachineId, generation: 1 }
+
+    await stockOrders().updateOne(
+      { _id: primary._id },
+      { $set: { machineId: moved.machineId, generation: moved.generation } },
+    )
+    await withTransaction((session) => rebindRenewal(primary, moved, session))
+    const rebound = await cloudCheckouts().findOne({ _id: purchase.purchaseId })
+
+    expect(rebound).toMatchObject({ phase: 'open', machineId: newMachineId })
+    expect(rebound?.units).toHaveLength(3)
+    expect(rebound?.units?.[0]).toMatchObject({ orderId: primary._id, machineId: newMachineId })
+    expect(rebound?.units?.[1]?.orderId).toBe(waiting._id)
+    expect(rebound?.renewal).toBeUndefined()
+
+    await stockMachines().updateOne(
+      { _id: waiting.machineId },
+      { $set: { healthy: true, lastSignalAt: at(1) } },
+    )
+    const found: ProviderCheckout = {
+      ...session,
+      state: 'complete',
+      payment: 'paid',
+      cycle: initialCycle,
+      stripe: {
+        ...initialCycle,
+        orderId: purchase.purchaseId,
+        customerId: session.stripeCustomerId,
+        quote: purchase.sale.quote,
+        amountPaidMinor: purchase.sale.quote.amountMinor,
+        paidAt: at(-18),
+        settlement: 'paid',
+        subscriptionActive: true,
+      },
+      autumn: {
+        ...initialCycle,
+        customerId: purchase.team.toHexString(),
+        planId: purchase.sale.quote.planId,
+        version: purchase.sale.quote.version,
+        granted: true,
+      },
+    }
+    const ports: SalePorts = {
+      environment: 'test',
+      verify: { stripe: () => null, autumn: () => null },
+      offer: async () => {
+        throw new Error('Unused test port')
+      },
+      preview: async () => {
+        throw new Error('Unused test port')
+      },
+      attach: async () => undefined,
+      find: async () => found,
+    }
+
+    await advanceCheckout(purchase.purchaseId, ports, at(-1))
+    const deliveredWaiter = await stockOrders().findOne({ _id: waiting._id })
+
+    agentDeviceIds.push(deliveredWaiter!.deviceId!)
+
+    expect((await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.phase).toBe('linked')
+    expect(
+      await stockOrders().countDocuments({ purchaseId: purchase.purchaseId, status: 'linked' }),
+    ).toBe(3)
+  })
+
+  test('a relocating unit suspends on its new install after the other units', async () => {
+    const purchase = await makePurchase(3)
+    const moving = purchase.orders[2]!
+    const oldDeviceId = moving.deviceId!
+    const targetMachineId = randomUUID()
+    const targetGeneration = 1
+
+    await insertBoxAgentDevice(
+      moving.userId,
+      {
+        deviceId: oldDeviceId,
+        label: 'Synthetic computer',
+        platform: 'linux',
+        allowLocalExec: false,
+        box: { provider: 'stock', teamId: moving.teamId },
+      },
+      undefined,
+      false,
+    )
+    agentDeviceIds.push(oldDeviceId)
+    await stockMachines().insertOne({
+      _id: targetMachineId,
+      provider: 'synthetic-provider',
+      providerRef: randomUUID(),
+      region: 'eu',
+      generation: targetGeneration,
+      verified: true,
+      blocked: false,
+      healthy: true,
+      lastSignalAt: at(1),
+      size: { vcpus: 4, memoryGb: 8, diskGb: 80 },
+      createdAt: at(-1),
+    })
+    await agentMachines().insertOne({
+      _id: targetMachineId,
+      generation: targetGeneration,
+      publicKey: randomUUID(),
+    })
+    agentMachineIds.push(targetMachineId)
+    const move = {
+      teamId: purchase.team.toHexString(),
+      orderId: moving._id,
+      target: { machineId: targetMachineId, generation: targetGeneration },
+      restoreId: 'synthetic-relocation',
+    }
+
+    await startRelocation(operator, move, at(-1))
+    expect(
+      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+    ).toBe(true)
+    for (const order of purchase.orders.slice(0, 2)) {
+      expect(
+        await deliverRenewalAction(
+          purchase.purchaseId,
+          (command) => applyRenewalAccess(command, at(1), applySessions),
+          at(1),
+          60_000,
+        ),
+      ).toBe(true)
+      expect((await stockOrders().findOne({ _id: order._id }))?.access?.suspendedAt).toEqual(at(1))
+    }
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(1), 60_000),
+    ).toBe(false)
+    expect((await stockOrders().findOne({ _id: moving._id }))?.access).toBeUndefined()
+
+    await confirmIsolation(
+      operator,
+      move,
+      { method: 'powered_off', reference: 'synthetic-proof' },
+      async () => true,
+      at(1),
+    )
+    await rotateIdentity(operator, move, at(2))
+    const moved = await stockOrders().findOne({ _id: moving._id })
+
+    expect(moved).toMatchObject({ machineId: targetMachineId, generation: targetGeneration })
+    expect(moved?.deviceId).not.toBe(oldDeviceId)
+    agentDeviceIds.push(moved!.deviceId!)
+    let delivered: { orderId: string; machineId: string; generation: number } | undefined
+
+    expect(
+      await deliverRenewalAction(
+        purchase.purchaseId,
+        async (command) => {
+          delivered = command
+          await applyRenewalAccess(command, at(2), applySessions)
+        },
+        at(2),
+        60_000,
+      ),
+    ).toBe(true)
+    expect(delivered).toMatchObject({
+      orderId: moving._id,
+      machineId: targetMachineId,
+      generation: targetGeneration,
+    })
+    expect((await stockOrders().findOne({ _id: moving._id }))?.access?.suspendedAt).toEqual(at(2))
+    expect(
+      await deliverRenewalAction(purchase.purchaseId, async () => undefined, at(2), 60_000),
+    ).toBe(false)
+  })
+
+  test('a relocating one-unit purchase keeps its previous renewal pause', async () => {
+    const purchase = await makePurchase(1)
+    const order = purchase.orders[0]!
+
+    await stockOrders().updateOne(
+      { _id: order._id },
+      {
+        $set: {
+          relocation: {
+            target: { machineId: randomUUID(), generation: 1 },
+            restoreId: 'synthetic-relocation',
+            startedAt: at(0),
+          },
+        },
+      },
+    )
+    await stockMachines().updateOne({ _id: order.machineId }, { $inc: { generation: 1 } })
+
+    expect(
+      await advanceCloudRenewal(purchase.purchaseId, { graceMs: 0, read: async () => null }, at(0)),
+    ).toBe(false)
+    expect((await cloudCheckouts().findOne({ _id: purchase.purchaseId }))?.renewal).toBeUndefined()
   })
 
   test('an old one-unit order without purchaseId or unit still reads, renews, and suspends', async () => {

@@ -109,39 +109,42 @@ export const stockOrders = () => db().collection<StockOrder>(STOCK_ORDERS)
 
 let indexes: Promise<unknown> | undefined
 
+/** Backfills one-unit legacy rows and replaces the old unique team index. */
+export async function migrateStockOrders(): Promise<void> {
+  const orders = stockOrders()
+
+  await Promise.all([
+    orders.updateMany({ unit: { $exists: false } }, { $set: { unit: 1 } }),
+    orders.updateMany({ purchaseId: { $exists: false } }, [{ $set: { purchaseId: '$_id' } }]),
+    orders.updateMany({ 'quote.units': { $exists: false } }, { $set: { 'quote.units': 1 } }),
+  ])
+  await orders.createIndex({ teamId: 1, unit: 1 }, { unique: true })
+
+  const legacy = (await orders.listIndexes().toArray()).find(
+    (index) =>
+      index.unique === true && Object.keys(index.key).length === 1 && index.key.teamId === 1,
+  )
+
+  if (legacy) {
+    try {
+      await orders.dropIndex(legacy.name)
+    } catch (error) {
+      if ((error as { code?: number }).code !== 27) throw error
+    }
+  }
+}
+
 /** Index creation also upgrades the old one-order-per-team records and index. */
 export function ensureStockIndexes(): Promise<unknown> {
-  indexes ??= (async () => {
-    await Promise.all([
-      stockMachines().createIndex({ provider: 1, providerRef: 1 }, { unique: true }),
-      stockOrders().createIndex({ machineId: 1 }, { unique: true }),
-    ])
-
-    const orders = stockOrders()
-
-    await Promise.all([
-      orders.updateMany({ unit: { $exists: false } }, { $set: { unit: 1 } }),
-      orders.updateMany({ purchaseId: { $exists: false } }, [{ $set: { purchaseId: '$_id' } }]),
-      orders.updateMany({ 'quote.units': { $exists: false } }, { $set: { 'quote.units': 1 } }),
-    ])
-    await orders.createIndex({ teamId: 1, unit: 1 }, { unique: true })
-
-    const legacy = (await orders.listIndexes().toArray()).find(
-      (index) =>
-        index.unique === true && Object.keys(index.key).length === 1 && index.key.teamId === 1,
-    )
-
-    if (legacy) {
-      try {
-        await orders.dropIndex(legacy.name)
-      } catch (error) {
-        if ((error as { code?: number }).code !== 27) throw error
-      }
-    }
-  })().catch((error: unknown) => {
-    indexes = undefined
-    throw error
-  })
+  indexes ??= Promise.all([
+    stockMachines().createIndex({ provider: 1, providerRef: 1 }, { unique: true }),
+    stockOrders().createIndex({ machineId: 1 }, { unique: true }),
+  ])
+    .then(migrateStockOrders)
+    .catch((error: unknown) => {
+      indexes = undefined
+      throw error
+    })
 
   return indexes
 }

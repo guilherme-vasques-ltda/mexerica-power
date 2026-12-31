@@ -56,10 +56,14 @@ export async function readLinkedSubscription(
   if (sale.phase !== 'linked' || !ObjectId.isValid(sale.teamId)) return null
   const order = await stockOrders().findOne({ _id: sale._id, status: 'linked' }, { session })
 
-  if (!order?.userId || order.relocation) return null
+  if (!order?.userId) return null
   const units = await ordersInPurchase(sale._id, session)
 
-  if (!units.length || units.some((unit) => unit.status !== 'linked' || unit.relocation))
+  if (
+    !units.length ||
+    units.some((unit) => unit.status !== 'linked') ||
+    (units.length === 1 && units[0]!.relocation)
+  )
     return null
   const initial = startCloudSubscription(order, sale, graceMs)
   const saved = sale.renewal
@@ -79,6 +83,9 @@ export async function readLinkedSubscription(
 
   if (!team) return null
   for (const allocation of allocations) {
+    const unit = units.find(({ _id }) => _id === allocation._id)
+
+    if (unit?.relocation) continue
     if (
       !(await stockMachines().findOne(
         {
@@ -116,6 +123,25 @@ export async function rebindRenewal(
 
   if (!sale) return
   const units = await ordersInPurchase(purchaseId, session)
+  const checkoutUnits = units.map((unit) => ({
+    orderId: unit._id,
+    unit: unitOf(unit),
+    machineId: unit.machineId,
+    generation: unit.generation,
+  }))
+
+  if (sale.phase !== 'linked') {
+    const primary =
+      order._id === sale._id ? { machineId: order.machineId, generation: order.generation } : {}
+
+    await cloudCheckouts().updateOne(
+      { _id: purchaseId },
+      { $set: { units: checkoutUnits, ...primary } },
+      { session },
+    )
+
+    return
+  }
   const originalUnits = units.map((unit) => (unit._id === before._id ? before : unit))
   const originalPrimary = originalUnits.find((unit) => unit._id === sale._id) ?? before
   const original = startCloudSubscription(originalPrimary, sale, 0)
@@ -161,12 +187,7 @@ export async function rebindRenewal(
       $set: {
         machineId: movedSale.machineId,
         generation: movedSale.generation,
-        units: units.map((unit) => ({
-          orderId: unit._id,
-          unit: unitOf(unit),
-          machineId: unit.machineId,
-          generation: unit.generation,
-        })),
+        units: checkoutUnits,
         ...rebound,
       },
       $unset: { 'renewal.delivery': '' },

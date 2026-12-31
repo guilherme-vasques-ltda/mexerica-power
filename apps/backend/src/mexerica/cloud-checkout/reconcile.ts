@@ -69,6 +69,7 @@ async function activate(
   found: ProviderCheckout,
   now: Date,
 ) {
+  let coveredThisPass = false
   const load = createCommerceReader(async () => {
     if (!cycle) return null
 
@@ -89,11 +90,13 @@ async function activate(
   const read: ReadCommerce = async (order) => {
     const reading = await load(order)
 
-    if (covers(reading, order.quote, now))
+    if (covers(reading, order.quote, now)) {
+      coveredThisPass = true
       await cloudCheckouts().updateOne(
         { _id: record._id, confirmedAt: { $exists: false } },
         { $set: { confirmedAt: now } },
       )
+    }
 
     return reading
   }
@@ -103,18 +106,20 @@ async function activate(
 
     if (orders.length && orders.every((order) => order.status === 'linked'))
       return await linked(record._id, now)
+    const waitingForMachine = orders.some(
+      (order) => order.status === 'reserved' && order.linkIssue === 'machine_unavailable',
+    )
+
+    if (coveredThisPass && waitingForMachine) {
+      if ((record.quote.units ?? 1) === 1) return await flag(record._id, 'machine_unavailable')
+
+      return
+    }
   } catch (error) {
     if (!(error instanceof AppError)) throw error
 
     return flag(record._id, error.code)
   }
-  if (
-    await cloudCheckouts().findOne(
-      { _id: record._id, confirmedAt: { $exists: true } },
-      { projection: { _id: 1 } },
-    )
-  )
-    return
   if (found.payment !== 'none' || found.state !== 'open')
     return flag(record._id, 'payment_not_confirmed')
 }

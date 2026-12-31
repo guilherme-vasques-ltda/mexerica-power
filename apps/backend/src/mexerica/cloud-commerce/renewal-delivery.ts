@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import type { Filter } from 'mongodb'
+
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { healthyMachine } from '../cloud-stock/machines'
 import { purchaseIdOf } from '../cloud-stock/orders'
@@ -7,6 +9,7 @@ import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { readLinkedSubscription, stillNeeded } from './renewal-state'
 
+import type { CheckoutRecord, RenewalRecord } from '../cloud-checkout/store'
 import type { CloudSubscription, RenewalAction } from './renewal'
 import type { StockOrder } from '../cloud-stock/store'
 
@@ -24,15 +27,15 @@ export type RenewalCommand = {
 async function ready(
   kind: RenewalAction,
   subscription: CloudSubscription,
-  order: StockOrder | null,
+  order: StockOrder,
   now: Date,
 ) {
   if (!stillNeeded(kind, subscription)) return false
+  if (order.relocation) return false
   if (kind === 'notify_due') return now < subscription.graceUntil
   if (kind === 'notify_ending') return now < subscription.cycle.periodEnd
   if (kind !== 'resume') return true
   if (now >= subscription.cycle.periodEnd) return false
-  if (!order) return false
   const { _id, machineId, generation } = order
 
   return Boolean(
@@ -55,28 +58,67 @@ export async function deliverRenewalAction(
 
   if (!Number.isSafeInteger(leaseMs) || leaseMs <= 0 || !Number.isFinite(until.getTime()))
     throw new RangeError('Invalid lease')
+  const leaseFilter: Filter<CheckoutRecord> = {
+    _id: orderId,
+    phase: 'linked',
+    'renewal.checkedAt': { $lte: now },
+    'renewal.pending.0': { $exists: true },
+    $or: [{ 'renewal.delivery': { $exists: false } }, { 'renewal.delivery.until': { $lte: now } }],
+  }
+  const before = await cloudCheckouts().findOne(leaseFilter)
+
+  if (!before?.renewal) return false
+  const linkedBefore = await readLinkedSubscription(before, 0)
+
+  if (!linkedBefore) return false
+  const seen = new Set<string>()
+  let selected: RenewalRecord['pending'][number] | undefined
+
+  for (const action of before.renewal.pending) {
+    const unitOrderId = action.orderId ?? before._id
+
+    if (seen.has(unitOrderId)) continue
+    seen.add(unitOrderId)
+    const order = await stockOrders().findOne({ _id: unitOrderId, status: 'linked' })
+
+    if (
+      order &&
+      purchaseIdOf(order) === before._id &&
+      (await ready(action.kind, linkedBefore.subscription, order, now))
+    ) {
+      selected = action
+      break
+    }
+  }
+
+  if (!selected) return false
+  const action = selected
   const id = randomUUID()
   const sale = await cloudCheckouts().findOneAndUpdate(
     {
-      _id: orderId,
-      phase: 'linked',
-      'renewal.checkedAt': { $lte: now },
-      'renewal.pending.0': { $exists: true },
-      $or: [
-        { 'renewal.delivery': { $exists: false } },
-        { 'renewal.delivery.until': { $lte: now } },
-      ],
+      ...leaseFilter,
+      'renewal.pending': {
+        $elemMatch: {
+          id: action.id,
+          kind: action.kind,
+          revision: action.revision,
+        },
+      },
     },
-    { $set: { 'renewal.delivery': { id, until } } },
+    { $set: { 'renewal.delivery': { id, until, actionId: action.id } } },
     { returnDocument: 'after' },
   )
-  const action = sale?.renewal?.pending[0]
 
-  if (!sale || !action) return false
+  if (!sale?.renewal) return false
   const unitOrderId = action.orderId ?? sale._id
   const order = await stockOrders().findOne({ _id: unitOrderId, status: 'linked' })
   const linked = await readLinkedSubscription(sale, 0)
-  const claim = { _id: sale._id, 'renewal.delivery.id': id, 'renewal.pending.0.id': action.id }
+  const claim = {
+    _id: sale._id,
+    'renewal.delivery.id': id,
+    'renewal.delivery.actionId': action.id,
+    'renewal.pending': { $elemMatch: { id: action.id } },
+  }
 
   if (
     !order ||

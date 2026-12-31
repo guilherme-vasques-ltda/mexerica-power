@@ -33,7 +33,7 @@ export type RenewalRecord = Pick<
   revision: number
   checkedAt: Date
   pending: { id: string; kind: RenewalAction; revision: number; orderId?: string }[]
-  delivery?: { id: string; until: Date }
+  delivery?: { id: string; until: Date; actionId?: string }
 }
 
 export type CheckoutUnit = {

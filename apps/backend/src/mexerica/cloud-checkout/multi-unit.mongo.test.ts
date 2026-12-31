@@ -6,7 +6,8 @@ import { closeDb, connectDb, db } from '@/lib/db'
 
 import { offerAvailable, receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { reserveMachine } from '../cloud-stock/orders'
-import { ensureStockIndexes, STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
+import { migrateStockOrders, STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
+import { customerSubscription } from '../cloud-customer/status'
 import { stockView } from '../gestao/stock-view'
 
 import { receiveSaleEvent } from './events'
@@ -77,7 +78,7 @@ const report = (machineId: string, now: Date, healthy = true) =>
     now,
   )
 
-function saleSide(teamId: string) {
+function saleSide(teamId: string, purchaseQuote = quote) {
   const attached: AttachIntent[] = []
   const sessions = new Map<string, ProviderCheckout>()
   const cycle = {
@@ -90,12 +91,12 @@ function saleSide(teamId: string) {
     offerId: quote.offerId,
     planId: quote.planId,
     version: quote.version,
-    units: 3,
+    units: purchaseQuote.units ?? 1,
     local: {
       country: 'BR',
       currency: 'brl',
       priceId: quote.priceId,
-      amountMinor: quote.amountMinor,
+      amountMinor: purchaseQuote.amountMinor,
     },
     international: {
       countries: ['PT'],
@@ -166,8 +167,8 @@ function saleSide(teamId: string) {
         ...cycle,
         orderId: purchaseId,
         customerId: session.stripeCustomerId,
-        quote,
-        amountPaidMinor: quote.amountMinor,
+        quote: purchaseQuote,
+        amountPaidMinor: purchaseQuote.amountMinor,
         paidAt: at(3),
         settlement: 'paid',
         subscriptionActive: true,
@@ -182,12 +183,22 @@ function saleSide(teamId: string) {
     })
   }
 
-  return { ports, attached, pay }
+  const refund = (purchaseId: string) => {
+    const session = sessions.get(purchaseId)
+
+    if (!session?.stripe) throw new Error('Missing synthetic payment')
+    sessions.set(purchaseId, {
+      ...session,
+      stripe: { ...session.stripe, settlement: 'refunded' },
+    })
+  }
+
+  return { ports, attached, pay, refund }
 }
 
 async function payPurchase(purchaseId: string, ports: SalePorts, now = at(4)) {
   const event = JSON.stringify({
-    id: 'payment-synthetic',
+    id: `payment-${purchaseId}`,
     environment: 'test',
     orderId: purchaseId,
   })
@@ -222,7 +233,7 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     }
 
     await stockOrders().insertOne(legacy)
-    await ensureStockIndexes()
+    await migrateStockOrders()
     migratedLegacy = await stockOrders().findOne({ _id: legacy._id })
     const indexes = await stockOrders().listIndexes().toArray()
 
@@ -355,6 +366,76 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
 
     expect(await stockOrders().countDocuments({ status: 'linked' })).toBe(3)
     expect((await stockOrders().findOne({ _id: unhealthy!._id }))?.linkIssue).toBeUndefined()
+  })
+
+  test('a refund on a later pass is reviewed for one or several units', async () => {
+    for (const units of [3, 1]) {
+      const purchaseQuote = { ...quote, units }
+      const machines = await Promise.all(Array.from({ length: units }, readyMachine))
+      const team = await fictitiousTeam()
+      const sale = saleSide(team.teamId, purchaseQuote)
+      const first = await reserveForCheckout(
+        {
+          ...team,
+          attemptKey: `refund-${String(units)}-synthetic`,
+          quote: purchaseQuote,
+          expiresAt: at(60),
+        },
+        NOW,
+      )
+      const waiting = await stockOrders().findOne({ _id: first._id, unit: 1 })
+
+      await stockMachines().updateOne({ _id: waiting!.machineId }, { $set: { healthy: false } })
+      await advanceCheckout(first._id, sale.ports, at(1))
+      sale.pay(first._id)
+      await Promise.all(
+        machines
+          .filter((machineId) => machineId !== waiting!.machineId)
+          .map((machineId) => report(machineId, at(4))),
+      )
+      await payPurchase(first._id, sale.ports)
+      const linkedBeforeRefund = await stockOrders().countDocuments({ status: 'linked' })
+
+      sale.refund(first._id)
+      await payPurchase(first._id, sale.ports, at(5))
+
+      expect((await cloudCheckouts().findOne({ _id: first._id }))?.review).toBe(
+        'payment_not_confirmed',
+      )
+      expect(await stockOrders().countDocuments({ status: 'linked' })).toBe(linkedBeforeRefund)
+      expect((await stockOrders().findOne({ _id: waiting!._id }))?.status).toBe('reserved')
+    }
+  })
+
+  test('one unhealthy unit keeps the legacy blocked status until it links', async () => {
+    const machineId = await readyMachine()
+    const team = await fictitiousTeam()
+    const purchaseQuote = { ...quote, units: 1 }
+    const sale = saleSide(team.teamId, purchaseQuote)
+    const first = await reserveForCheckout(
+      { ...team, attemptKey: 'single-wait-synthetic', quote: purchaseQuote, expiresAt: at(60) },
+      NOW,
+    )
+
+    await stockMachines().updateOne({ _id: machineId }, { $set: { healthy: false } })
+    await advanceCheckout(first._id, sale.ports, at(1))
+    sale.pay(first._id)
+    await payPurchase(first._id, sale.ports)
+
+    expect((await cloudCheckouts().findOne({ _id: first._id }))?.review).toBe('machine_unavailable')
+    expect(await customerSubscription(team.teamId, 0, at(4))).toMatchObject({
+      kind: 'subscription',
+      status: 'blocked',
+    })
+
+    await report(machineId, at(5))
+    await payPurchase(first._id, sale.ports, at(5))
+
+    expect((await cloudCheckouts().findOne({ _id: first._id }))?.review).toBeUndefined()
+    expect(await customerSubscription(team.teamId, 0, at(5))).toMatchObject({
+      kind: 'subscription',
+      status: 'active',
+    })
   })
 
   test('payment confirmed after a reserved machine enters its final seven days still links it', async () => {
