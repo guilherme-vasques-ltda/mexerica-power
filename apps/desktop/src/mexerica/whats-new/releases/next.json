@@ -3119,6 +3119,32 @@
         "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں OpenCode اور Hermes کے ساتھ آنے والی مفت ویب تلاشیں اب بند رہتی ہیں۔",
         "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka reigua internet-pe oúva OpenCode ha Hermes ndive oñembogue ko'ág̃a."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation where an Agent read your Gmail, Google Drive or Google Calendar, searches through Exa, Parallel, Tavily and Keenable are now off, also with your own key. Their terms let them train models on searches. You can go on with another service, such as Firecrawl.",
+        "pt-BR": "Em uma conversa em que um Agente leu seu Gmail, Google Drive ou Google Agenda, as buscas pela Exa, Parallel, Tavily e Keenable agora ficam desligadas, mesmo com uma chave sua. Os termos delas permitem treinar modelos com as buscas. Você pode seguir com outro serviço, como a Firecrawl.",
+        "pt-PT": "Numa conversa em que um Agente leu o seu Gmail, Google Drive ou Google Calendar, as pesquisas pela Exa, Parallel, Tavily e Keenable ficam agora desligadas, mesmo com uma chave sua. Os termos delas permitem treinar modelos com as pesquisas. Pode continuar com outro serviço, como a Firecrawl.",
+        "es": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas con Exa, Parallel, Tavily y Keenable ahora quedan desactivadas, también con tu propia clave. Sus términos les permiten entrenar modelos con las búsquedas. Puedes seguir con otro servicio, como Firecrawl.",
+        "es-AR": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas con Exa, Parallel, Tavily y Keenable ahora quedan desactivadas, también con tu propia clave. Sus términos les permiten entrenar modelos con las búsquedas. Podés seguir con otro servicio, como Firecrawl.",
+        "fr": "Dans une conversation où un Agent a lu votre Gmail, Google Drive ou Google Agenda, les recherches via Exa, Parallel, Tavily et Keenable sont désormais désactivées, même avec votre propre clé. Leurs conditions leur permettent d’entraîner des modèles avec les recherches. Vous pouvez continuer avec un autre service, comme Firecrawl.",
+        "it": "In una conversazione in cui un Agente ha letto Gmail, Google Drive o Google Calendar, le ricerche con Exa, Parallel, Tavily e Keenable ora sono disattivate, anche con la tua chiave. I loro termini consentono di addestrare modelli con le ricerche. Puoi continuare con un altro servizio, come Firecrawl.",
+        "de": "In einer Unterhaltung, in der ein Agent dein Gmail, Google Drive oder deinen Google Kalender gelesen hat, sind Suchen über Exa, Parallel, Tavily und Keenable jetzt ausgeschaltet, auch mit deinem eigenen Schlüssel. Ihre Bedingungen erlauben es, Modelle mit den Suchen zu trainieren. Du kannst mit einem anderen Dienst wie Firecrawl weitermachen.",
+        "pl": "W rozmowie, w której Agent odczytał Twój Gmail, Dysk Google lub Kalendarz Google, wyszukiwania przez Exa, Parallel, Tavily i Keenable są teraz wyłączone, także z Twoim własnym kluczem. Ich warunki pozwalają trenować modele na wyszukiwaniach. Możesz kontynuować z inną usługą, na przykład Firecrawl.",
+        "ru": "В разговоре, где Агент прочитал ваши Gmail, Google Диск или Google Календарь, поиск через Exa, Parallel, Tavily и Keenable теперь отключён, даже с вашим собственным ключом. Их условия разрешают обучать модели на поисковых запросах. Можно продолжить с другим сервисом, например Firecrawl.",
+        "uk": "У розмові, де Агент прочитав ваші Gmail, Google Диск або Google Календар, пошук через Exa, Parallel, Tavily і Keenable тепер вимкнено, навіть із вашим власним ключем. Їхні умови дозволяють навчати моделі на пошукових запитах. Можна продовжити з іншим сервісом, наприклад Firecrawl.",
+        "id": "Dalam percakapan ketika Agen membaca Gmail, Google Drive, atau Google Kalender Anda, pencarian lewat Exa, Parallel, Tavily, dan Keenable kini dimatikan, juga dengan kunci Anda sendiri. Ketentuan mereka mengizinkan pelatihan model dengan pencarian. Anda dapat melanjutkan dengan layanan lain, seperti Firecrawl.",
+        "ja": "エージェントがあなたの Gmail、Google ドライブ、Google カレンダーを読んだ会話では、ご自身のキーを使う場合も含め、Exa、Parallel、Tavily、Keenable での検索がオフになりました。これらの規約では、検索内容をモデルの学習に使うことが認められています。Firecrawl など別のサービスで続けられます。",
+        "ko": "에이전트가 내 Gmail, Google Drive 또는 Google Calendar를 읽은 대화에서는 이제 내 키를 쓰더라도 Exa, Parallel, Tavily, Keenable 검색이 꺼집니다. 이 서비스들의 약관은 검색 내용을 모델 학습에 쓰는 것을 허용합니다. Firecrawl 같은 다른 서비스로 계속할 수 있습니다.",
+        "zh-CN": "在智能体读取过你的 Gmail、Google 云端硬盘或 Google 日历的对话中，通过 Exa、Parallel、Tavily 和 Keenable 的搜索现在会关闭，使用你自己的密钥时也一样。它们的条款允许用搜索内容训练模型。你可以改用其他服务，例如 Firecrawl。",
+        "zh-TW": "在智慧體讀取過你的 Gmail、Google 雲端硬碟或 Google 日曆的對話中，透過 Exa、Parallel、Tavily 和 Keenable 的搜尋現在會關閉，使用你自己的金鑰時也一樣。它們的條款允許用搜尋內容訓練模型。你可以改用其他服務，例如 Firecrawl。",
+        "th": "ในการสนทนาที่เอเจนต์อ่าน Gmail, Google ไดรฟ์ หรือ Google ปฏิทินของคุณ การค้นหาผ่าน Exa, Parallel, Tavily และ Keenable จะถูกปิดแล้ว แม้ใช้คีย์ของคุณเอง ข้อกำหนดของบริการเหล่านี้อนุญาตให้นำการค้นหาไปฝึกโมเดล คุณใช้บริการอื่นต่อได้ เช่น Firecrawl",
+        "hi": "जिस बातचीत में किसी एजेंट ने आपका Gmail, Google Drive या Google Calendar पढ़ा है, उसमें Exa, Parallel, Tavily और Keenable से होने वाली खोजें अब बंद रहती हैं, आपकी अपनी कुंजी के साथ भी। उनकी शर्तें खोजों से मॉडल को प्रशिक्षित करने की अनुमति देती हैं। आप Firecrawl जैसी किसी दूसरी सेवा से आगे बढ़ सकते हैं।",
+        "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে Exa, Parallel, Tavily ও Keenable দিয়ে অনুসন্ধান এখন বন্ধ থাকে, আপনার নিজের কী দিয়েও। তাদের শর্তে অনুসন্ধান দিয়ে মডেল প্রশিক্ষণের অনুমতি আছে। আপনি Firecrawl-এর মতো অন্য পরিষেবা দিয়ে চালিয়ে যেতে পারেন।",
+        "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں Exa، Parallel، Tavily اور Keenable کے ذریعے تلاش اب بند رہتی ہے، آپ کی اپنی کلید کے ساتھ بھی۔ ان کی شرائط تلاشوں سے ماڈلز کو تربیت دینے کی اجازت دیتی ہیں۔ آپ Firecrawl جیسی کسی دوسری سروس کے ساتھ جاری رکھ سکتے ہیں۔",
+        "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka Exa, Parallel, Tavily ha Keenable rupive oñembogue ko'ág̃a, nde clave tee reipurúramo jepe. Umi servicio términos oheja oñembokatupyry modelo umi jeheka reheve. Ikatu resegi ambue servicio ndive, Firecrawl-icha."
+      }
     }
   ]
 }

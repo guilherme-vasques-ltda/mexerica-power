@@ -116,7 +116,16 @@ const UNCHECKED = 'Mexerica could not check whether this may run, so it did not.
 
 /** Any of these gives Hermes a search service the person chose; with none, it uses free ones. */
 const OWN_SEARCH =
-  /^(?:(?:BRAVE_SEARCH|EXA|FIRECRAWL|KEENABLE|PARALLEL|PERPLEXITY|TAVILY)_API_KEY|FIRECRAWL_API_URL|SEARXNG_URL)$/u
+  /^(?:(BRAVE|EXA|FIRECRAWL|KEENABLE|PARALLEL|PERPLEXITY|TAVILY)(?:_SEARCH)?_API_(?:KEY|URL)|(SEARXNG)_URL)$/u
+
+/** Their names, for the server, which knows what each one does with a search. */
+function searchServices(env) {
+  const own = Object.keys(env).flatMap((name) => {
+    const [, service, server] = (env[name] && OWN_SEARCH.exec(name)) || []
+    return service || server ? [(service ?? server).toLowerCase()] : []
+  })
+  return own.length ? [...new Set(own)].sort().join(',') : 'free'
+}
 
 /** What Hermes reads: an empty answer lets the call run. */
 export async function hookAnswer(env, get = uploadFetch, page = false) {
@@ -124,9 +133,8 @@ export async function hookAnswer(env, get = uploadFetch, page = false) {
     const dir = env.OPENAB_CREDENTIALS_DIR
     const token = dir ? readFileSync(join(dir, 'NUPHOS_TOKEN'), 'utf8').trim() : env.NUPHOS_TOKEN
     const base = env.NUPHOS_BACKEND_URL.replace(/\/$/u, '')
-    const own = Object.keys(env).some((name) => OWN_SEARCH.test(name) && env[name])
     const response = await get(
-      `${base}/agent-sessions/${env.NUPHOS_SESSION_ID}/teams/${env.NUPHOS_TEAM_ID}/chrome-web${page ? '' : `?search=${own ? 'own' : 'free'}`}`,
+      `${base}/agent-sessions/${env.NUPHOS_SESSION_ID}/teams/${env.NUPHOS_TEAM_ID}/chrome-web${page ? '' : `?search=${searchServices(env)}`}`,
       {
         headers: { authorization: `Bearer ${token}` },
         redirect: 'error',

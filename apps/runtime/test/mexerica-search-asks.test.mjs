@@ -104,11 +104,14 @@ test('the hook lets the call run, or stops it, as the server says', async (t) =>
   }
 
   assert.deepEqual(await hook(t, env), {})
-  assert.deepEqual(await hook(t, { ...env, EXA_API_KEY: 'key' }), {})
+  assert.deepEqual(await hook(t, { ...env, EXA_API_KEY: 'key', TAVILY_API_KEY: '' }), {})
+  const several = { BRAVE_SEARCH_API_KEY: 'key', FIRECRAWL_API_URL: 'x', SEARXNG_URL: 'x' }
+  assert.deepEqual(await hook(t, { ...env, ...several }), {})
   const path = '/agent-sessions/c1/teams/t1/chrome-web?search='
   assert.deepEqual(seen, [
     [`${path}free`, 'Bearer current'],
-    [`${path}own`, 'Bearer current'],
+    [`${path}exa`, 'Bearer current'],
+    [`${path}brave,firecrawl,searxng`, 'Bearer current'],
   ])
   answer = [200, 'Refused']
   assert.deepEqual(await hook(t, env), { action: 'block', message: 'Refused' })

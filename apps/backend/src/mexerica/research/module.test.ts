@@ -39,6 +39,23 @@ beforeEach(async () => {
   await allow('exa')
 })
 
+describe('a conversation with content from Google', () => {
+  test('sends nothing to a service that may train on it, and goes on with another', async () => {
+    world.state.google = true
+    for (const call of [
+      () => search(),
+      () => use('research_read_page', { url: 'https://docs.example.org/a' }),
+    ])
+      expect((await call()).text).toStartWith('research_google_content')
+    expect(world.calls).toEqual([])
+
+    await pick('firecrawl')
+    await allow('firecrawl')
+    expect((await search()).failed).toBe(false)
+    expect(world.calls.map(({ url }) => new URL(url).hostname)).toEqual(['api.firecrawl.dev'])
+  })
+})
+
 describe('which Bots get the tools', () => {
   test('one let into the service in use, with a working key', async () => {
     expect(await listed()).toEqual(['research_search', 'research_read_page'])
