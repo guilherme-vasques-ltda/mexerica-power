@@ -187,7 +187,8 @@ function UploadedFilesList({
               )}
               {!failed && failure && (
                 <span className="flex-shrink-0 text-[12px] text-tertiary">
-                  · {failure === 'gone' ? t('File expired — no longer available.') : t('Unavailable')}
+                  ·{' '}
+                  {failure === 'gone' ? t('File expired — no longer available.') : t('Unavailable')}
                 </span>
               )}
               {!failed && failure === 'error' && (
