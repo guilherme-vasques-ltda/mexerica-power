@@ -2139,5 +2139,9 @@
   "GET /teams/:teamId/mexerica-projects/:projectId/issues/meta": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId": "member",
   "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/:issueId": "member",
-  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments": "member"
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/children": "member",
+  "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions": "member",
+  "DELETE /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions/:reactionId": "member"
 }
