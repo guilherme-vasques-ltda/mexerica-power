@@ -368,6 +368,13 @@ static class Windows {
       (bytes.Take(10).All(part => part == 0) && bytes[10] == 255 && bytes[11] == 255 && bytes[12] == 127);
   }
 
+  /** Without one of these ends the rule cannot match, and a long path would restart it at every step. */
+  static bool ExecutionPath(string path) {
+    return (path.StartsWith("/terminals/", StringComparison.Ordinal) || path.EndsWith(".ipynb", StringComparison.Ordinal) ||
+        path.EndsWith(".ipynb/", StringComparison.Ordinal)) &&
+      Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z");
+  }
+
   internal static bool PageTakesExecution(Uri url) {
     if (url.Scheme != "http" && url.Scheme != "https") return false;
     var host = url.Host.ToLowerInvariant().TrimEnd('.');
@@ -377,8 +384,7 @@ static class Windows {
     var written = Regex.Match(url.OriginalString, @"^[^/]*//[^/?#]*([^?#]*)").Groups[1].Value;
     var read = Regex.Replace(Decoded(Resolved(written)), "/{2,}", "/").ToLowerInvariant();
     // As written or as read: reading a path another way never drops one already refused as written.
-    return new[] { url.AbsolutePath, read }.Any(path =>
-      Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+/)?tree)/[\s\S]+\.ipynb/?)\z"));
+    return new[] { url.AbsolutePath, read }.Any(ExecutionPath);
   }
 }
 

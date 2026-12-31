@@ -727,7 +727,15 @@ private final class TabTrack {
 private var tabTrack: TabTrack?
 
 private let executionPath =
-    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+/)?tree)/[\s\S]+\.ipynb/?)\z"#
+    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z"#
+
+/// Without one of these ends the rule cannot match, and a long path would restart it at every step.
+/// Bytes are compared, so a character that joins the dot does not hide the ending.
+private func pathTakesExecution(_ path: String) -> Bool {
+    let notebook = [".ipynb", ".ipynb/"].contains { path.utf8.suffix($0.utf8.count).elementsEqual($0.utf8) }
+    return (notebook || path.hasPrefix("/terminals/")) &&
+        path.range(of: executionPath, options: .regularExpression) != nil
+}
 
 /// This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6.
 private func loopback(_ host: String) -> Bool {
@@ -767,7 +775,7 @@ func pageTakesExecution(_ url: URL) -> Bool {
     let read = (steps.removingPercentEncoding ?? steps)
         .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
     // As written or as read: reading a path another way never drops one already refused as written.
-    return [written, read].contains { $0.range(of: executionPath, options: .regularExpression) != nil }
+    return [written, read].contains(where: pathTakesExecution)
 }
 
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
