@@ -7,6 +7,7 @@ import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { capyReason } from './personal-capy-failure'
 import { useCapyRefused } from './personal-capy-health'
 import { captainNeedsYou, rowMark } from './personal-capy-needs-you'
 import { useCapy } from './personal-capy-queries'
@@ -101,7 +102,11 @@ function CapySidebar({
   const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' }, active)
   const refused = useCapyRefused(scope)
   const data = catalog.isSuccess && catalog.data.connected ? catalog.data : null
-  const denied = catalog.isError && parseAtlasError(catalog.error).code === 'agent_unauthorized'
+  // A key this server cannot open has its own code, with the refused key's reason.
+  const denied =
+    catalog.isError &&
+    (parseAtlasError(catalog.error).code === 'agent_unauthorized' ||
+      capyReason(catalog.error) === 'key_refused')
   const showHeader = !tasks || denied
   const close = onClose ?? (() => setManage(false))
   const managing = manage || Boolean(onClose)

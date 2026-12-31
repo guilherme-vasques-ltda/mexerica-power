@@ -42,12 +42,13 @@ const notice = (text: string) => (
 export function CapyCaptainPage({ teamId }: { teamId: string }) {
   const offer = usePersonalCapyScope(teamId, true)
   const refused = useCapyRefused(offer.scope)
+  const withdrawn = offer.capability.isSuccess && !offer.supported
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <Conversation {...offer} />
       {/* The one key form of this page: reads going back to pending never remount it. */}
-      {offer.scope && refused && !offer.changing && (
+      {offer.scope && refused && !offer.changing && !withdrawn && (
         <ChatColumn className="shrink-0 pb-3 text-[13px]">
           <CapyConnection scope={offer.scope} connected={false} autoFocus={false} />
         </ChatColumn>
