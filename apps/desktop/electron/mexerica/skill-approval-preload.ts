@@ -8,6 +8,8 @@ export const skillApprovalPreloadApi = {
     ipcRenderer.invoke('mexerica:skillApprovalCapabilities', teamId),
   mexericaSkillApprovalQueue: (teamId: string) =>
     ipcRenderer.invoke('mexerica:skillApprovalQueue', teamId),
+  mexericaSkillProposals: (teamId: string, sessionId: string) =>
+    ipcRenderer.invoke('mexerica:skillProposals', teamId, sessionId),
   mexericaSkillApprovalPolicy: (teamId: string, policy: SkillPolicy) =>
     ipcRenderer.invoke('mexerica:skillApprovalPolicy', teamId, policy),
   mexericaSkillApprovalDecide: (

@@ -83,10 +83,11 @@ final class OfferedEntriesUITests: XCTestCase {
     }
 
     func testPluginsShowSkillPacksWhenOffered() throws {
-        try openAccount("Mexerica Plugins", [
+        try launchAccount([
             "GET /teams/\(team)/connectors": [String: Any](),
             "GET /teams/\(team)/mexerica-skill-packs/capabilities": ["skillPacks": 1],
         ])
+        app.openPlugins()
         XCTAssertTrue(app.staticTexts["Skill packs"].waitForExistence(timeout: 15), "The server offers skill packs, yet their row is missing")
         shot("offered-plugins")
     }
@@ -147,15 +148,6 @@ final class OfferedEntriesUITests: XCTestCase {
     private func openSettings(_ page: String, _ offers: [String: Any], _ arguments: [String] = []) throws {
         try launchAccount(offers, arguments)
         app.openSettings(page)
-    }
-
-    private func openAccount(_ entry: String, _ offers: [String: Any]) throws {
-        try launchAccount(offers)
-        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20))
-        app.accountEntry.tap()
-        let row = app.buttons[entry].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
     }
 
     private func launchAccount(_ offers: [String: Any], _ arguments: [String] = []) throws {

@@ -427,6 +427,11 @@ keep them with the address they were saved for:
 - apps/desktop/src/views/settings/personalCredentials.ts
 - openwiki/backend/integrations-and-credentials.md
 
+Additional inherited files modified to keep cloud-agent address envelopes
+rewrappable with the server's existing secret key:
+
+- apps/backend/src/lib/byos/rewrap.ts
+
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 
@@ -795,6 +800,7 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
 - apps/backend/src/lib/agent/builtin-skills/skills/linear/scripts/issue-create.sh
 - apps/backend/src/lib/agent/builtin-skills/skills/nuphos-api/references/gui-routes.md
+- apps/backend/src/lib/byos/plaud.test.ts
 - apps/backend/src/lib/byos/plaud.ts
 - apps/backend/src/lib/byos/posthog-oauth.ts
 - apps/backend/src/lib/identity/google.ts
@@ -1748,6 +1754,42 @@ Modified paths for starting the Vault again from Android and iOS:
 - apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 
+Modified paths for signing connected apps out with the other devices:
+
+- apps/backend/src/lib/identity/shared.ts
+- apps/backend/src/routes/oauth/token.ts
+
+Modified paths for letting teammates use an Agent's team MCP servers:
+
+- apps/backend/src/lib/agent/db/credential-source.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/team-directory.ts
+- apps/backend/src/routes/agent-sessions/credential-limit.ts
+- apps/backend/src/routes/agent-sessions/shared.ts
+- apps/backend/src/routes/agent/routes-conversations-avatar.ts
+- apps/backend/src/routes/agent/routes-conversations-visibility.test.ts
+- apps/desktop/electron/agent/channels.ts
+- apps/desktop/electron/main/channels-agent-channels.ts
+- apps/desktop/electron/preload-parts/api-channels.ts
+- apps/desktop/src/api/bot-directory-types.ts
+- apps/desktop/src/api/channels-api.ts
+- apps/desktop/src/api/window-channels.ts
+
+Modified paths for hiding keys in reports, reminders, ratings and chat names:
+
+- apps/backend/src/lib/agent/reminder-delivery.ts
+- apps/backend/src/lib/agent/reminder-notice.ts
+- apps/backend/src/lib/agent/reminders.mongo.test.ts
+- apps/backend/src/lib/agent/task-reports.test.ts
+- apps/backend/src/lib/agent/task-reports.ts
+- apps/backend/src/lib/agent/tools-coordination.ts
+- apps/backend/src/lib/secrets/scan.ts
+- apps/backend/src/lib/slack/external-chats.ts
+- apps/backend/src/lib/telegram/delivery.mongo.test.ts
+- apps/backend/src/lib/telegram/external-chats.ts
+- apps/backend/src/lib/telegram/inbound.ts
+- docs/bot-starters.md
+
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):
 
@@ -2034,6 +2076,28 @@ changes:
 - apps/backend/src/routes/mcp/ask.test.ts
 - apps/backend/src/routes/mcp/ask.ts
 
+Inherited files modified for the records kept for outside chats, adapted from later
+Nuphos changes:
+
+- apps/backend/src/lib/agent/db/conversation-parent.test.ts
+- apps/backend/src/lib/agent/db/maintenance.ts
+- apps/backend/src/lib/agent/db/read-state.ts
+- apps/backend/src/lib/agent/reminders.ts
+- apps/backend/src/lib/agent/thread-bridge.ts
+- apps/backend/src/lib/agent/trigger-executor-authorization.ts
+- apps/backend/src/lib/agent/trigger-service/shared.ts
+- apps/backend/src/routes/agent/conversation-open-runtime-probe.test.ts
+- apps/backend/src/routes/agent/external-record-gate.ts
+- apps/backend/src/routes/agent/external-record.mongo.test.ts
+- apps/backend/src/routes/agent/message-retract.test.ts
+- apps/backend/src/routes/agent/router.ts
+- apps/backend/src/routes/agent/routes-auto-mode.ts
+- apps/backend/src/routes/agent/routes-conversations-archive.test.ts
+- apps/backend/src/routes/agent/routes-conversations-instructions.test.ts
+- apps/backend/src/routes/agent/routes-group-photo.test.ts
+- apps/backend/src/routes/mcp/credentials.ts
+- apps/backend/src/routes/mcp/sessions.ts
+
 Mexerica iOS and Android also ship selected provider icons from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
 The full license ships with the iOS app as lobe-icons-MIT.txt and with the
@@ -2045,6 +2109,18 @@ the other pion/* modules, MIT License, Copyright (c) The Pion community) and
 modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
 and the Go standard library). Their license texts ship beside the binary as
 rtc-host-LICENSES.txt.
+
+Mexerica Desktop bundles a modified copy of noVNC 1.7.0
+(https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its
+core library, and the changes Mexerica applies to it, are under the Mozilla
+Public License 2.0 (https://mozilla.org/MPL/2.0/). The source is available at no
+charge: noVNC at https://github.com/novnc/noVNC/tree/v1.7.0, and the changes in
+apps/desktop/patches/@novnc__novnc@1.7.0.patch of
+https://github.com/guilherme-vasques-ltda/mexerica-power, at the tag of the
+release you are running (desktop-v followed by the version). The changes are in
+core/input/keyboard.js and core/rfb.js: when a Mac controls a remote screen,
+Command shortcuts and Option characters arrive as typed. They were adapted from
+Nuphos.
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

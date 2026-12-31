@@ -5,21 +5,19 @@ import { AppError } from '@/lib/errors'
 
 import { stripInvisibleChars } from '../invisible-chars'
 import { REMOVED } from '../plugins/redact'
-import { CAPY_END } from '../plugins/rest-capy-captains'
 
 import { AgentApiError, readCapy, sendCapy } from './agent-clients'
 import { personalCapyAccount } from './agents'
+import { messageFiles, sentAt, shownFile } from './personal-capy-files'
 import {
-  thread,
-  captain,
   captainPage,
   crewThread,
   child,
-  message,
   capyEvent,
   capySubagentCursor,
 } from './personal-capy-schema'
-import { capyLost, capyView } from './personal-capy-view'
+import { capyPage, requireCapyTarget } from './personal-capy-target'
+import { capyFailure, capyLost, capyView } from './personal-capy-view'
 import { member } from './store'
 
 import type { operation } from './operations'
@@ -28,7 +26,7 @@ import type { ClientSession } from 'mongodb'
 
 type PersonalCapyOp = Exclude<
   Extract<z.infer<typeof operation>, { kind: `capy-${string}` }>,
-  { kind: 'capy-tree' | 'capy-sources' | 'capy-link' }
+  { kind: 'capy-tree' | 'capy-sources' | 'capy-link' | 'capy-save-file' }
 >
 
 type Connection = { revision: string; open: () => string }
@@ -50,19 +48,22 @@ export async function supportsPersonalCapy() {
   )
 }
 
-export function personalCapy(
-  scope: Scope,
-  op: PersonalCapyOp,
-  checkSession: (session: ClientSession) => Promise<void>,
-) {
-  return readPersonalCapy(op, () =>
+/** The live session, membership and connection, read together each time it is asked. */
+export const capyAuthority =
+  (scope: Scope, checkSession: (session: ClientSession) => Promise<void>) => () =>
     mongo.withSession({ snapshot: true }, async (session) => {
       await checkSession(session)
       await member(scope, session, false)
 
       return personalCapyAccount(scope, session)
-    }),
-  )
+    })
+
+export function personalCapy(
+  scope: Scope,
+  op: PersonalCapyOp,
+  checkSession: (session: ClientSession) => Promise<void>,
+) {
+  return readPersonalCapy(op, capyAuthority(scope, checkSession))
 }
 
 export async function readPersonalCapy(
@@ -75,19 +76,18 @@ export async function readPersonalCapy(
 
   if (!account) {
     if (op.kind === 'capy-captains' && !op.revision) return { connected: false as const }
-    throw capyLost()
+    throw capyLost('connection_changed')
   }
 
-  if (op.revision !== undefined && op.revision !== account.revision) throw capyLost()
+  if (op.revision !== undefined && op.revision !== account.revision)
+    throw capyLost('connection_changed')
   if (op.kind === 'capy-captains' && op.pinned?.length && !op.revision) throw capyLost()
   const reauthorize = async () => {
-    if ((await authorize())?.revision !== account.revision) throw capyLost()
+    if ((await authorize())?.revision !== account.revision) throw capyLost('connection_changed')
   }
   const data = await capyRead(op, account.open(), get, send, reauthorize).catch(
     (error: unknown) => {
-      if (error instanceof AgentApiError && (error.kind === 'unauthorized' || error.status === 404))
-        throw capyLost()
-      throw error
+      throw capyFailure(error)
     },
   )
 
@@ -105,7 +105,8 @@ async function capyRead(
   send: typeof sendCapy,
   reauthorize: () => Promise<void>,
 ) {
-  const { secret, filterText, display, opaque, show, live, readCaptain } = capyView(key, get)
+  const view = capyView(key, get)
+  const { secret, filterText, display, opaque, show, live, readCaptain } = view
 
   if (op.kind === 'capy-captains') {
     const query = new URLSearchParams({ limit: '100' })
@@ -123,22 +124,7 @@ async function capyRead(
 
   const id = opaque(op.captain)
   const path = `/threads/${id}` as const
-  const requireTarget = async () => {
-    const current = thread.parse(await get(path, key))
-    const root = captain.parse(await get(`/captains/${id}`, key))
-
-    if (
-      current.id !== op.captain ||
-      root.id !== current.id ||
-      current.projectId !== op.projectId ||
-      root.projectId !== op.projectId ||
-      !live(root) ||
-      !live(current)
-    )
-      throw capyLost()
-
-    return root
-  }
+  const requireTarget = () => requireCapyTarget(op, key, get, view)
 
   if (op.kind === 'capy-send') {
     const text = stripInvisibleChars(op.text)
@@ -159,30 +145,7 @@ async function capyRead(
   }
   await requireTarget()
   if (op.kind === 'capy-history') {
-    const query = new URLSearchParams({ limit: '40' })
-
-    if (op.after) query.set('after', opaque(op.after))
-    else query.set('before', opaque(op.before ?? CAPY_END))
-    const transcript = z.object({
-      items: z.array(message).max(200),
-      cursor: capyEvent.nullable(),
-      beforeCursor: capyEvent.nullable(),
-    })
-    const read = async () => transcript.parse(await get(`${path}/messages?${query}`, key))
-    const page = await read().catch(async (error: unknown) => {
-      if (op.before || op.after || !(error instanceof AgentApiError) || error.status !== 400)
-        throw error
-      query.delete('before')
-      let fallback = await read()
-
-      for (let i = 0; i < 4 && fallback.cursor; i++) {
-        if (fallback.cursor === query.get('after')) break
-        query.set('after', opaque(fallback.cursor))
-        fallback = await read()
-      }
-
-      return fallback
-    })
+    const page = await capyPage(path, op, key, get, view)
     const last = await requireTarget()
     const seen = new Set<string>()
 
@@ -198,11 +161,25 @@ async function capyRead(
         )
           return []
         const text = filterText(item.text).trim().slice(0, 8000)
+        // Only an app that asked is told of files, or of a message that is nothing but files.
+        const files =
+          op.files && item.source === 'assistant' ? messageFiles(item, view).map(shownFile) : []
 
-        if (!text) return []
+        if (!text && !files.length) return []
         seen.add(item.id)
 
-        return [{ id: opaque(item.id), source: item.source, text }]
+        const clientKey = item.source === 'user' ? item.clientKey : undefined
+        const delivered = files.length ? { files, ...sentAt(item) } : {}
+
+        return [
+          {
+            id: opaque(item.id),
+            source: item.source,
+            text,
+            ...(clientKey && { clientKey }),
+            ...delivered,
+          },
+        ]
       }),
     }
   }

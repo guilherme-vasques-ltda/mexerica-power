@@ -12,6 +12,7 @@ Read the root [`DESIGN.md`](../../DESIGN.md) and the `design/` file of the scree
 - **Layers:** `electron/` does not import from `src/`. A type both use lives in `shared/`.
 - **Locale files:** all 21 languages, keys sorted (`node scripts/sort-locales.mjs`).
 - **Tests:** `*.test.tsx` uses `bun:test`, one file per process (`bun test src/x/Y.test.tsx`); `*.test.ts` uses `node:test`. A new import in a component breaks the tests that mock that module without the new name.
+- **Approvals:** a change to a card, a request or a rule about who is asked runs `bun run check:approvals` at the root. A new way to hide or skip one goes in `apps/backend/src/mexerica/approval-cases/`.
 
 ## Screens that load data
 

@@ -96,6 +96,8 @@ export type AgentConversation = AgentDecisionCardState & {
   group?: true
   groupPhoto?: string
   faces?: ChannelFace[]
+  /** The server pushes this row's new activity. Absent on a server that does not say. */
+  activityPushed?: boolean
   agentSessionIds?: string[]
   runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
   linkedResources?: SessionResource[]
@@ -143,6 +145,8 @@ export type AgentConversation = AgentDecisionCardState & {
     summary: string
     updatedAt: string
   }
+  /** The last structured report the agent filed on this conversation; `ready` awaits review. */
+  taskReport?: { status: 'waiting' | 'ready' | 'blocked' | 'failed' | 'done'; at: string }
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder
   /** This viewer gets its push notifications. Absent from a backend that predates watching. */
   watching?: boolean

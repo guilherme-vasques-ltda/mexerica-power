@@ -16,8 +16,14 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  /** The newest Claude Code and Codex conversations on this computer. */
+  localSessions: (limit: number) => ['local-sessions', limit] as const,
   pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  agentExchanges: (teamId: string) =>
+    [...queryKeys.team(teamId), accountScoped('agent-exchanges')] as const,
+  agentExchange: (teamId: string, sessionId: string, peerId: string) =>
+    [...queryKeys.agentExchanges(teamId), sessionId, peerId] as const,
   approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
     [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>

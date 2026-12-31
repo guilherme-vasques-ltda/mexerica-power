@@ -8,3 +8,4 @@ What CI fails on most and `check:changed` cannot fix for you.
 - **Layers:** a router under `src/mexerica/` does not import `@/middleware/*` or `@/routes/*`. Take `TeamAuthVariables` from `@/lib/identity/request-variables`, receive the role gate as an argument, and mount it in `src/routes/teams.ts`: `teamScoped.route('/x', createXRoutes(requireTeamRole('ADMINISTRATOR')))`. Ceilings in `scripts/layer-imports.baseline.json` only go down.
 - **A collection that stores a conversation id** is also cleaned when a Bot is deleted.
 - **User guides** never show internal ids (`nuphos-*`, `mcp__*`) and say when a feature is behind a flag. A new guide also goes in `SKILL.md`, `core-berga.md` and `docs-tool.ts`.
+- **Approvals:** a change to a card, a request or a rule about who is asked runs `bun run check:approvals` at the root. A new way to hide or skip one goes in `apps/backend/src/mexerica/approval-cases/`.

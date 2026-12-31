@@ -6,6 +6,7 @@ import { sealerOf } from '@/lib/personal-credentials/seal'
 import { telegramBots } from '@/lib/telegram/store'
 import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
+import { agentMachines } from '@/mexerica/cloud-agent/store'
 import { appleGrants } from '@/mexerica/apple-grants'
 import { BOX_ACCOUNT_SEALED, boxAccountsCollection } from '@/mexerica/box-accounts/store'
 import { googleRevocations } from '@/mexerica/google-direct-revocations'
@@ -179,6 +180,11 @@ export async function rewrapByokSecrets(options: {
           : undefined,
     ],
     ['users', users(), sealerForFields('mfa', ['mfa', 'mfaPending'])],
+    [
+      'mexerica_cloud_agent_machines',
+      agentMachines(),
+      sealerForFields('machineAddress', ['encryptedAddress']),
+    ],
     ['team_mcp_servers', teamMcpServers(), sealerForFields('customMcp', ['headers'])],
     [
       'team_webhooks',

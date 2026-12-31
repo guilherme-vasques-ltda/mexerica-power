@@ -26,6 +26,7 @@ import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calen
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
 import { APPROVED_CARD } from '@/mexerica/instruction-versions/source'
+import { hearChromeStops } from '@/mexerica/chrome-extension/hold'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -37,6 +38,7 @@ import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { todoistRoutes } from '@/mexerica/todoist/routes'
+import { personalInboxRoutes } from '@/mexerica/personal-inbox/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -231,6 +233,7 @@ app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
 app.route('/mexerica/todoist', todoistRoutes.callback)
+app.route('/mexerica/personal-inbox', personalInboxRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
@@ -373,6 +376,7 @@ let stopModelCatalogRefresh: (() => void) | undefined
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   stopBellSweep = retryBridgeStartup(() => startBridgeSweeps(config.botBridge))
+  void hearChromeStops()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()

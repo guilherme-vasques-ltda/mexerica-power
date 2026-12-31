@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+
+import { buildAtlasError } from '../atlas/error.ts'
+
+let answer: () => Promise<unknown> = async () => ({})
+const sent: unknown[][] = []
+
+mock.module('../account-request.ts', {
+  namedExports: { signedIn: async () => ({ signal: new AbortController().signal }) },
+})
+mock.module('../atlas/client.ts', {
+  namedExports: {
+    call: async (...args: unknown[]) => {
+      sent.push(args)
+
+      return answer()
+    },
+  },
+})
+
+const inbox = await import('./personal-inbox.ts')
+
+const returned = 'mexerica://personal-inbox-callback?state=s&code=c'
+
+test('a server from before the Inbox sources shows nothing', async () => {
+  answer = async () => {
+    throw buildAtlasError('Route not found', 'route_not_found')
+  }
+  assert.equal(await inbox.listPersonalInbox('team'), null)
+})
+
+test('another failure is a failure, not an empty list', async () => {
+  answer = async () => {
+    throw buildAtlasError('boom', 'internal')
+  }
+  await assert.rejects(inbox.listPersonalInbox('team'))
+})
+
+test('a sign-in page off the list is not opened', async () => {
+  answer = async () => ({ authorizeUrl: 'https://phishing.example/oauth' })
+  await assert.rejects(inbox.startPersonalInbox('team', 'slack'))
+})
+
+test('only the sign-in this app started is finished, once', async () => {
+  answer = async () => ({ authorizeUrl: 'https://slack.com/oauth/v2/authorize' })
+  await inbox.startPersonalInbox('team', 'slack')
+  sent.length = 0
+  answer = async () => ({})
+  assert.ok(inbox.isPersonalInboxUrl(returned))
+  assert.deepEqual(await inbox.completePersonalInboxUrl(returned), {
+    teamId: 'team',
+    source: 'slack',
+  })
+  assert.equal(sent.length, 1)
+  assert.deepEqual(await inbox.completePersonalInboxUrl(returned), {
+    error: 'personal_inbox_not_found',
+  })
+  assert.equal(sent.length, 1)
+})

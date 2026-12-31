@@ -1,4 +1,5 @@
 import {
+  CONFIRMATION_INSTRUCTION_LIMIT,
   isConfirmationReference,
   isWorkflowId,
   isWorkflowRepairAction,
@@ -73,10 +74,22 @@ function stageValue(value: unknown): WorkflowStage {
     return { ...base, kind, prompt, onReject }
   }
 
-  if (kind === 'confirmation_wait')
-    return isWorkflowId(stage.triggerId) && isConfirmationReference(stage.event)
-      ? { ...base, kind, triggerId: stage.triggerId, event: stage.event }
-      : fail('Invalid confirmation wait')
+  if (kind === 'confirmation_wait') {
+    if (!isWorkflowId(stage.triggerId) || !isConfirmationReference(stage.event))
+      return fail('Invalid confirmation wait')
+    const wait = { ...base, kind, triggerId: stage.triggerId, event: stage.event }
+
+    return stage.instruction === undefined
+      ? wait
+      : {
+          ...wait,
+          instruction: boundedText(
+            stage.instruction,
+            CONFIRMATION_INSTRUCTION_LIMIT,
+            'instruction',
+          ),
+        }
+  }
 
   return { ...base, kind, gate: objectRecord(stage.gate) }
 }

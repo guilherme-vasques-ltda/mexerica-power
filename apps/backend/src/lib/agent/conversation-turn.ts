@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
+import { undeliveredMark } from '@/mexerica/agent-exchanges/undelivered-mark'
 import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
@@ -565,7 +566,14 @@ export async function reportUndelivered(
         sender,
         notice,
         'agent.resource',
-        systemSender('nuphos', 'Nuphos', `/teams/${sender.teamId}/agent/${data.targetSessionId}`),
+        {
+          ...systemSender(
+            'nuphos',
+            'Nuphos',
+            `/teams/${sender.teamId}/agent/${data.targetSessionId}`,
+          ),
+          ...undeliveredMark(reason, message.id),
+        },
       )
 
       run.catch(failed)

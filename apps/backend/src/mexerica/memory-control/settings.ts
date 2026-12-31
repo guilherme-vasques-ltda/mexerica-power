@@ -13,7 +13,7 @@ import { allows } from './review-policy'
 import type { ReviewRestrictions } from './review-policy'
 import type { ClientSession, ObjectId } from 'mongodb'
 
-import type { MemoryModelSelection } from './model-config'
+import type { MemoryChoice } from './model-config'
 
 export { allows } from './review-policy'
 
@@ -24,7 +24,7 @@ export type Preferences = ReviewRestrictions & {
   captureEnabled?: boolean
   dreamingEnabled?: boolean
   dreamingTimeZone?: string
-  memoryModel?: MemoryModelSelection | null
+  memoryModel?: MemoryChoice
   lastDreamingReview?: {
     day: string
     reviewedAt: Date
@@ -50,14 +50,10 @@ type Toggle = { id: string; enabled: boolean }
 export type PreferencePatch = Partial<
   Pick<
     Preferences,
-    | 'paused'
-    | 'reviewEnabled'
-    | 'captureEnabled'
-    | 'dreamingEnabled'
-    | 'dreamingTimeZone'
-    | 'memoryModel'
+    'paused' | 'reviewEnabled' | 'captureEnabled' | 'dreamingEnabled' | 'dreamingTimeZone'
   >
 > & {
+  memoryModel?: MemoryChoice | 'auto'
   revision: number
   ignoreSource?: Toggle
   temporaryTask?: Toggle
@@ -150,8 +146,9 @@ async function toggle(owner: Owner, list: string[], change?: Toggle) {
 export function stale(): never {
   throw new AppError(409, 'conflict', 'The memory or preferences changed. Reload and retry.')
 }
-function memoryModelPatch(input: PreferencePatch, before: Preferences) {
-  const model = input.memoryModel === undefined ? before.memoryModel : input.memoryModel
+function memoryModelPatch({ memoryModel }: PreferencePatch, before: Preferences) {
+  if (memoryModel === 'auto') return {}
+  const model = memoryModel === undefined ? before.memoryModel : memoryModel
 
   return model === undefined ? {} : { memoryModel: model }
 }
@@ -184,7 +181,7 @@ export async function updatePreferences(owner: Owner, input: PreferencePatch) {
       { _id: key(owner), revision: input.revision },
       {
         $set: { ...owner, ...after, ...schedule, nextReview: new Date() },
-        $unset: { cursor: '' },
+        $unset: { cursor: '', ...(input.memoryModel === 'auto' && { memoryModel: '' }) },
         $inc: { reviewSeq: 1 },
       },
       { upsert: input.revision === 0, returnDocument: 'after' },

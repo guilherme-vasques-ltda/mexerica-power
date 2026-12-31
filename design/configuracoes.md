@@ -6,7 +6,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 `mexerica/settings/pages.ts` é a única lista de páginas. Cada página reúne o que é parecido e leva um nome que quem não é técnico entende.
 
-- **Lista:** 10 páginas em **Você**, **Seus Agentes** e **Equipe e aparelhos**, mais **Ajuda**. **Avançado** só entra no modo Completo.
+- **Lista:** 11 páginas em **Você** (o que é da pessoa), **Seus Agentes** (o que eles usam) e **Equipe: nome** (o que vale para todos: **Pessoas** e **Plano e uso**), mais **Ajuda**. **Avançado** só entra no modo Completo.
 - **Página** (`SettingsHub.tsx`): título, cartão com uma linha por tela (ícone Lucide de 16 px em `action.primary`, nome, uma frase do que se faz ali e seta) e, abaixo, os ajustes que são da própria página. A tela aberta mostra no alto a volta com o nome da página, e a lista segue com a página marcada.
 - **Modos** (`SettingsModeSwitch.tsx`): **Simples** (padrão) e **Completo**, num `RangeSwitch` no pé da lista, com uma frase embaixo. A escolha fica no aparelho. O modo só esconde ou mostra: nada muda de lugar nem de valor.
 - **Mostrar mais opções** (`MoreOptions`): fecha, no Simples, o que a maioria nunca muda. Vai no fim da página, um só por página. O que chegou pela busca ou por um link com alvo abre com tudo à vista.
@@ -17,9 +17,13 @@ Em **Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes
 
 Em **Aparência**, **Revisão de vídeo** começa ligada e vale para este dispositivo. Desligar oculta a revisão na prévia da conversa e no Estúdio de vídeo.
 
-No Desktop, **Buscar atualizações** no menu da conta abre um `Modal` de 440 px com versão, estado anunciado e progresso acessível. As ações quebram linha em janelas estreitas. A busca das Configurações abre o mesmo diálogo sem trocar de página. **Reiniciar agora** mantém a confirmação de que o trabalho local vai parar. **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano; nos outros casos, a janela pede reinício manual. O app com servidor próprio não faz a busca nem oferece o interruptor: oferece só o instalador no site.
+No Desktop, **Buscar atualizações**, em **Ajuda** no menu da foto, abre um `Modal` de 440 px com versão, estado anunciado e progresso acessível. As ações quebram linha em janelas estreitas. A busca das Configurações abre o mesmo diálogo sem trocar de página. **Reiniciar agora** mantém a confirmação de que o trabalho local vai parar. **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano; nos outros casos, a janela pede reinício manual. O app com servidor próprio não faz a busca nem oferece o interruptor: oferece só o instalador no site.
 
 **Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.
+
+## Páginas e modos (iPhone, iPad e Android)
+
+A lista usa os mesmos títulos do Desktop: **Você**, **Seus Agentes** e **Ajuda**, com **Excluir conta** separada no fim. No Android, **Equipe** é uma linha sem título; o iPhone não tem página de equipe. **Segurança** e **Privacidade** são uma página só. **Simples** e **Completo** ficam no controle segmentado do sistema, no fim da lista (`Mexerica/Settings/SettingsMode.swift` e `mexerica/settings/SettingsMode.kt`). No Simples, os ajustes pouco usados de cada página ficam em **Mostrar mais opções**, no fim dela; a página aberta pela busca mostra tudo. **Minhas páginas** continua na lista do celular, porque é ali que se denuncia uma página.
 
 ## 5.11 Modo privacidade para compartilhamento de tela (Broadcast Mode)
 

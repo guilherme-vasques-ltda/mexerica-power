@@ -78,7 +78,7 @@ in `WEBAUTHN_ORIGINS` (the website, and `android:apk-key-hash:…` for Android).
 
 A session counts as recently verified for 30 minutes after its sign-in, or
 after a code is entered on `POST /auth/mfa/reauth` (`{ code }`, 204). Deleting or
-transferring a team and deleting the account take a check from the last 10 minutes. With MFA
+transferring a team, deleting the account and adding a passkey take a check from the last 10 minutes. With MFA
 on, the sign-in itself took the second factor, so both are second-factor checks.
 An action that needs a recent check answers `403 reauth_required` otherwise;
 `error.details.method` is `mfa` (ask for a code, call `/auth/mfa/reauth`, then
