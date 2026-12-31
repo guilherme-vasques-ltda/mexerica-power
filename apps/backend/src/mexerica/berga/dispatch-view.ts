@@ -1,3 +1,6 @@
+import { config } from '@/config'
+
+import type { StoredConsultation } from './consultation'
 import type { CeilingWait } from './dispatch-ceiling'
 import type { MethodWait } from './dispatch-method'
 import type {
@@ -16,6 +19,17 @@ export type BergaStepOutcomeView = {
   evidence?: string
   remaining?: string
   at: string
+}
+
+export type BergaConsultationView = {
+  id: string
+  to: string
+  conversation: { id: string; title: string; kind: 'direct' | 'room' }
+  text: string
+  answerBy: string
+  approvedAt?: string
+  /** `late` when the step had already ended: it is kept there and nothing starts because of it. */
+  answer?: { text: string; at: string; late: boolean }
 }
 
 export type BergaRequestView = {
@@ -47,7 +61,28 @@ export type BergaRequestView = {
     held?: true
     usageHeld?: true
     route?: Omit<BergaRoute, 'receiptId'>
+    consultation?: BergaConsultationView
   }[]
+}
+
+/** For the person only: what an outsider wrote is never handed to Berga as its own context. */
+export function consultationView(consultation: StoredConsultation | undefined): {
+  consultation?: BergaConsultationView
+} {
+  if (!consultation || !config.mexericaBergaConsultation) return {}
+  const { id, to, channel, title, kind, text, answerBy, approvedAt, answer } = consultation
+
+  return {
+    consultation: {
+      id,
+      to,
+      conversation: { id: channel, title, kind },
+      text,
+      answerBy: answerBy.toISOString(),
+      ...(approvedAt ? { approvedAt: approvedAt.toISOString() } : {}),
+      ...(answer ? { answer: { ...answer, at: answer.at.toISOString() } } : {}),
+    },
+  }
 }
 
 export function ceilingView({ status, ceilingWait, startedAt }: StoredStep) {
