@@ -19,8 +19,16 @@ export const STOCK_OFFER = {
 
 /** A machine that has not reported for this long is not offered. */
 export const SIGNAL_MAX_AGE_MS = 90_000
+/** New sales stop seven calendar days before the provider's paid-through date. */
+export const EXPIRING_WITHIN_MS = 7 * 24 * 60 * 60_000
 
 export type MachineSize = { vcpus: number; memoryGb: number; diskGb: number }
+export type MachineTerms = {
+  costMinor: number
+  currency: 'brl' | 'usd' | 'eur'
+  paidUntil: Date
+}
+export type MachinePlace = { city: string; country: string }
 
 export type StockMachine = {
   _id: string
@@ -28,6 +36,8 @@ export type StockMachine = {
   provider: string
   providerRef: string
   region: string
+  place?: MachinePlace
+  terms?: MachineTerms
   /** Changes on each reinstall; a report from an earlier install is ignored. */
   generation: number
   renewedAt?: Date

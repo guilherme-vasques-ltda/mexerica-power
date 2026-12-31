@@ -86,7 +86,7 @@ export async function followFromLink(
   const now = deps.now?.() ?? Date.now()
   const version = versionOf(ts)!
   const authorId = typeof message.user === 'string' ? message.user : undefined
-  const activity = { channelId, threadTs, ts, version, authorId, mention: false }
+  const activity = { channelId, threadTs, ts, version, authorId, mention: false, create: true }
 
   if (!(await recordActivity(row, activity, now))) return { refused: 'missing' }
   await followThread(account.accountId, channelId, threadTs, true, now)

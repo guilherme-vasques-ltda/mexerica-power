@@ -90,6 +90,11 @@ Object.assign(dom, {
       return checked
     },
     mexericaPersonalInboxStart: async (...args: unknown[]) => void follows.push(args),
+    mexericaPersonalInboxResolveReply: async (_team: string, _operation: string, was: boolean) => {
+      follows.push(['resolve', was])
+
+      return was ? { state: 'sent' } : { state: 'failed', reason: 'not_found' }
+    },
     onPersonalInboxDeepLink: () => () => undefined,
   },
 })
@@ -219,7 +224,7 @@ test('pasting a link: the chosen account is sent and a refusal is said in words'
 
   await act(() => root.render(createElement(FollowLink, { teamId: 'team', accounts })))
   const input = container.querySelector('input') as unknown as HTMLInputElement
-  const select = container.querySelector('select') as unknown as HTMLSelectElement
+  const trigger = container.querySelector('[aria-label="Account"]') as unknown as HTMLElement
   const type = (element: HTMLElement, value: string, event: string) =>
     act(() => {
       const proto = Object.getPrototypeOf(element) as object
@@ -228,10 +233,18 @@ test('pasting a link: the chosen account is sent and a refusal is said in words'
       element.dispatchEvent(new dom.Event(event, { bubbles: true }) as unknown as Event)
     })
 
-  assert.equal(select.getAttribute('aria-label'), 'Account')
-  await type(select, 'a2', 'change')
+  await act(() => trigger.click())
+  await settle()
+  const option = [...dom.document.querySelectorAll('[role="option"]')].find((each) =>
+    each.textContent!.includes('ana · Outra'),
+  )
+
+  await act(() => (option as unknown as HTMLElement).click())
+  await settle()
   await type(input, 'https://t1.slack.com/archives/C1/p1798732800000100', 'input')
-  await act(() => (container.querySelector('button') as unknown as HTMLButtonElement).click())
+  await act(() =>
+    (container.querySelector('button[type="submit"]') as unknown as HTMLButtonElement).click(),
+  )
   await settle()
   assert.deepEqual(follows, [['team', 'a2', 'https://t1.slack.com/archives/C1/p1798732800000100']])
   assert.match(
@@ -291,7 +304,7 @@ test('a partial or lost account says so in one line', async () => {
 async function answering(accountId = 'a1', threads = [mention(1)], allowed = true) {
   target = { as: 'ana · Padaria', place: '#entregas', shared: false, allowed }
   const view = await render({
-    sources: [],
+    sources: [{ source: 'slack', available: true, canReply: true }],
     accounts: [{ ...account, id: accountId, source: 'slack' }],
     items: threads.map((item) => ({ ...item, accountId, key: `${accountId}:${item.key}` })),
   })
@@ -415,13 +428,13 @@ test('send returns late: no sending again until a check says what happened', asy
   assert.equal(view.field().readOnly, true)
   await view.press('Check if it was sent')
   assert.equal(view.button('Send'), undefined)
+  // A record that is not there never reads as "not sent".
   checked = { error: 'personal_inbox_reply_missing' }
   await view.press('Check if it was sent')
-  assert.equal(view.field().value, 'did it arrive?')
-  respond = async () => ({ state: 'sent' })
-  await view.press('Send')
-  // Never seen by the server, so it goes again as the same operation.
-  assert.equal(sent[1]!.operationId, sent[0]!.operationId)
+  assert.equal(view.button('Send'), undefined)
+  assert.match(said(view), /no record of this reply/)
+  // An older server offers no way to say what was found.
+  assert.equal(view.button('It is not there'), undefined)
   assert.deepEqual(follows[0], ['check', sent[0]!.operationId])
   await view.close()
 })
@@ -444,7 +457,11 @@ test('comment: says as whom, on which task, that it completes nothing, and posts
 test('comment: reading only, the button names comments and asks for that account', async () => {
   target = { as: 'ana@example.com', place: '', shared: false, allowed: false }
   follows.length = 0
-  const view = await render({ sources: [], accounts: [account], items: [row(1)] })
+  const view = await render({
+    sources: [{ source: 'asana', available: true, canReply: true }],
+    accounts: [account],
+    items: [row(1)],
+  })
 
   await act(() => view.rows()[0]!.click())
   await settle()
@@ -459,6 +476,44 @@ test('comment: reading only, the button names comments and asks for that account
   assert.deepEqual(follows, [['team', 'asana', { accountId: 'a1', write: true }]])
   await view.close()
 })
+
+for (const [choice, wasSent] of [
+  ['It is there', true],
+  ['It is not there', false],
+] as const)
+  test(`comment: still unsure after a check, "${choice}" settles it beside "Open in Asana"`, async () => {
+    target = { as: 'ana@example.com', place: '', shared: false, allowed: true }
+    respond = async () => ({ state: 'unknown' })
+    checked = { state: 'unknown', canResolve: true }
+    const view = await render({ sources: [], accounts: [account], items: [row(1)] })
+    const button = (label: string) =>
+      [...view.container.querySelectorAll('button')].find(
+        (each) => each.textContent === label,
+      ) as unknown as HTMLButtonElement | undefined
+    const press = async (label: string) => {
+      await act(() => button(label)!.click())
+      await settle()
+    }
+
+    await act(() => view.rows()[0]!.click())
+    await settle()
+    const field = view.container.querySelector('textarea') as unknown as HTMLTextAreaElement
+
+    await act(() => {
+      const proto = Object.getPrototypeOf(field) as object
+
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(field, 'on my way')
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    await press('Send')
+    await press('Check if it was sent')
+    assert.match(said(view), /Could not confirm that your comment arrived/)
+    assert.ok(button('Open in Asana'))
+    await press(choice)
+    assert.deepEqual(follows.at(-1), ['resolve', wasSent])
+    assert.equal(field.value, wasSent ? '' : 'on my way')
+    await view.close()
+  })
 
 test('with one source the label and the failure name only it', async () => {
   const view = await render({
@@ -563,5 +618,112 @@ test('a server without the open reply field: an empty draft just offers sending'
   assert.equal(view.button('Check if it was sent'), undefined)
   assert.equal(view.field().readOnly, false)
   assert.ok(view.button('Send'))
+  await view.close()
+})
+
+test('unfollowing a row that leaves the list keeps the focus in the section', async () => {
+  const inbox: Inbox = {
+    sources,
+    accounts: [{ ...account, source: 'slack' }],
+    items: [
+      { ...row(1), source: 'slack', reasons: ['following'], following: true },
+      { ...row(2), source: 'slack', following: false },
+    ],
+  }
+  const view = await render(inbox)
+  const button = control(view, 'Stop following Task 1')
+
+  button.focus()
+  answer = { ...inbox, items: [inbox.items[1]!] }
+  await act(() => button.click())
+  await settle()
+  await settle()
+  assert.equal(view.rows().length, 1)
+  assert.equal(dom.document.activeElement, view.rows()[0] as unknown)
+  await view.close()
+})
+
+test('a second read that fails keeps the open conversation and the field', async () => {
+  const api = (dom as unknown as { api: Record<string, unknown> }).api
+  const before = api.mexericaPersonalInboxContext
+  const view = await answering()
+
+  await view.type('half a sentence')
+  api.mexericaPersonalInboxContext = async () => {
+    throw new Error('429')
+  }
+  await act(() => control(view, 'Mark Task 1 as unread')?.click())
+  await act(() => control(view, 'Mark Task 1 as read')?.click())
+  await act(() => new Promise((resolve) => setTimeout(resolve, 8000)))
+  api.mexericaPersonalInboxContext = before
+  const field = view.field()
+
+  await view.close()
+  assert.equal(field.value, 'half a sentence')
+}, 20_000)
+
+test('after the repeat was sent, nothing says the reply was not sent', async () => {
+  const view = await answering()
+
+  respond = async () => ({ state: 'unknown' })
+  await view.type('on my way')
+  await view.press('Send')
+  checked = { state: 'failed', reason: 'not_found' }
+  await view.press('Check if it was sent')
+  assert.match(said(view), /was not sent. You can send it again/)
+  respond = async () => ({ state: 'sent' })
+  await view.press('Send')
+  assert.equal(sent.length, 2)
+  assert.equal(view.field().value, '')
+  assert.doesNotMatch(said(view), /was not sent/)
+  await view.close()
+})
+
+test('a check the server could not make keeps the reply unconfirmed', async () => {
+  const view = await answering()
+
+  respond = async () => ({ error: 'no_answer' })
+  await view.type('did it arrive?')
+  await view.press('Send')
+  checked = { error: 'personal_inbox_unavailable' }
+  await view.press('Check if it was sent')
+  assert.equal(view.button('Send'), undefined)
+  await view.close()
+})
+
+for (const [choice, wasSent] of [
+  ['It is there', true],
+  ['It is not there', false],
+] as const)
+  test(`still unsure after a check: "${choice}" settles it`, async () => {
+    const view = await answering()
+
+    respond = async () => ({ state: 'unknown' })
+    await view.type('on my way')
+    await view.press('Send')
+    assert.equal(view.button(choice), undefined)
+    checked = { state: 'unknown', canResolve: true }
+    await view.press('Check if it was sent')
+    await view.press(choice)
+    assert.deepEqual(follows.at(-1), ['resolve', wasSent])
+    assert.equal(view.field().value, wasSent ? '' : 'on my way')
+    assert.equal(view.button('It is there'), undefined)
+    assert.equal(!!view.button('Send'), true)
+    await view.close()
+  })
+
+test('a server that does not take replies is not told which account signs in again', async () => {
+  const view = await render({
+    sources: [{ source: 'slack', available: true, canReply: false }],
+    accounts: [{ ...account, source: 'slack', status: 'reconnect', coverage: 'unavailable' }],
+    items: [],
+  })
+  const button = [...view.container.querySelectorAll('button')].find(
+    (each) => each.textContent === 'Sign in again',
+  ) as unknown as HTMLButtonElement
+
+  await act(() => button.click())
+  await settle()
+  assert.deepEqual(follows, [['team', 'slack', {}]])
   await view.close()
 })

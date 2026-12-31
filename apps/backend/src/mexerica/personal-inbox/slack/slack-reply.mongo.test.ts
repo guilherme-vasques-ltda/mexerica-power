@@ -2,12 +2,18 @@
 // does not come back.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
+import { ObjectId } from 'mongodb'
+
 import { startSignIn } from '../flow'
 import { contextOf } from '../list'
+import { registerInboxProvider } from '../providers'
 import { checkReply, GRACE_MS, sendReply, STALE_MS } from '../replies'
+import { resolveReply } from '../reply-resolve'
 import { inboxReplies } from '../reply-store'
+import { inboxAccounts } from '../store'
 
-import { ana, initiator, slackSuite, teamA, who } from './slack-suite.fixture'
+import { slackInboxProvider } from './provider'
+import { ana, bia, initiator, slackSuite, teamA, who } from './slack-suite.fixture'
 
 const suite = slackSuite(process.env)
 const owner = who(ana)
@@ -31,11 +37,18 @@ async function thread(code = 'T1:UANA:w') {
 }
 
 const send = (
-  input: { accountId: string; key: string; operationId?: string; text?: string },
+  input: {
+    accountId: string
+    key: string
+    operationId?: string
+    text?: string
+    shared?: boolean
+  },
   deps = suite.deps(),
 ) => sendReply(owner, { operationId: operation(), text: 'on it', ...input }, deps)
 
-const check = (operationId: string) => checkReply(owner, operationId, suite.deps())
+const deps = () => suite.deps()
+const check = (operationId: string) => checkReply(owner, operationId, deps())
 const posts = () => suite.slack.count('chat.postMessage')
 
 /** A fetch that holds the post until released. */
@@ -262,6 +275,193 @@ describe('personal Inbox: replying on Slack', () => {
       shared: true,
       allowed: true,
     })
-    expect((await send({ accountId, key })).state).toBe('sent')
+    expect((await send({ accountId, key, shared: true })).state).toBe('sent')
+  })
+})
+
+/** Runs `before` once, just before the first call of a method. */
+const hooked = (method: string, before: () => void | Promise<void>) => {
+  let done = false
+
+  return {
+    now: () => suite.clock,
+    fetch: (async (url, init) => {
+      if (url.endsWith(method) && !done) {
+        done = true
+        await before()
+      }
+
+      return suite.slack.fetch(url, init)
+    }) as ReturnType<typeof suite.deps>['fetch'],
+  }
+}
+
+describe('personal Inbox: replies that must not be sent twice or unseen', () => {
+  test('a send concluded as not sent does not post afterwards', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+    let concluded: unknown
+    const slow = hooked('chat.getPermalink', async () => {
+      suite.clock += GRACE_MS
+      concluded = await checkReply(owner, operationId, deps())
+      await sendReply(owner, { accountId, key, operationId: operation(), text: 'on it' }, deps())
+    })
+
+    await sendReply(owner, { accountId, key, operationId, text: 'on it' }, slow)
+    expect(concluded).toMatchObject({ state: 'failed', reason: 'not_found' })
+    expect(suite.slack.posted).toHaveLength(1)
+  })
+
+  test('an earlier reply with the same words is not taken for this one', async () => {
+    const { accountId, key } = await thread()
+
+    await sendReply(owner, { accountId, key, operationId: operation(), text: 'ok' }, deps())
+    suite.clock += 20_000
+    const second = operation()
+
+    suite.slack.failing.set('chat.postMessage', 'network')
+    await sendReply(owner, { accountId, key, operationId: second, text: 'ok' }, deps())
+    expect(suite.slack.posted).toHaveLength(1)
+    expect((await checkReply(owner, second, deps())).state).not.toBe('sent')
+  })
+
+  test('a reply sent more than seven days ago is not called unsent', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+
+    await sendReply(owner, { accountId, key, operationId, text: 'ok' }, deps())
+    // What the TTL index does after seven days.
+    await inboxReplies().deleteMany({ operationId })
+    const code = await checkReply(owner, operationId, deps()).then(
+      () => 'known',
+      (error: { code?: string }) => error.code,
+    )
+
+    // The app reads this code as "Your reply was not sent. You can send it again."
+    if (code === 'personal_inbox_reply_missing')
+      await sendReply(owner, { accountId, key, operationId, text: 'ok' }, deps())
+    expect(suite.slack.posted).toHaveLength(1)
+  })
+
+  test('a network failure before posting is not told as lost access', async () => {
+    const { accountId, key } = await thread()
+
+    suite.slack.failing.set('conversations.info', 'network')
+    const result = await sendReply(
+      owner,
+      { accountId, key, operationId: operation(), text: 'ok' },
+      deps(),
+    )
+
+    expect(result.reason).not.toBe('access')
+  })
+
+  test('a channel shared with another company after the row opened is not written to unseen', async () => {
+    const { accountId, key } = await thread()
+    const seen = await contextOf(owner, accountId, key, deps())
+
+    expect(seen.reply!.shared).toBe(false)
+    suite.slack.channels.set('C1', { name: 'entregas', external: true })
+    const result = await sendReply(
+      owner,
+      { accountId, key, operationId: operation(), text: 'internal' },
+      deps(),
+    )
+
+    expect(result.state).not.toBe('sent')
+  })
+
+  test('a channel seen as shared is written to, and another send says why it was not', async () => {
+    const { accountId, key } = await thread()
+
+    suite.slack.channels.set('C1', { name: 'entregas', external: true })
+    expect(await send({ accountId, key })).toMatchObject({ state: 'failed', reason: 'shared' })
+    expect(posts()).toBe(0)
+    expect(await send({ accountId, key, shared: true })).toMatchObject({ state: 'sent' })
+  })
+
+  test('the person settles a reply only after a check that stays unsure', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+
+    suite.slack.failing.set('chat.postMessage', 'network')
+    await send({ accountId, key, operationId })
+    await expect(resolveReply(owner, operationId, false, suite.deps())).rejects.toMatchObject({
+      status: 409,
+    })
+    suite.slack.failing.clear()
+    // Before the send is over, a check offers nothing.
+    expect(await check(operationId)).not.toHaveProperty('canResolve')
+    suite.clock += STALE_MS
+    expect(await check(operationId)).toMatchObject({ state: 'unknown', canResolve: true })
+    const another = who(bia)
+
+    await resolveReply(another, operationId, true, suite.deps())
+    expect((await inboxReplies().findOne({ userId: owner.userId, operationId }))!.state).toBe(
+      'unknown',
+    )
+    expect(await resolveReply(owner, operationId, false, suite.deps())).toMatchObject({
+      state: 'failed',
+      reason: 'not_found',
+    })
+    expect(posts()).toBe(1)
+    expect(await send({ accountId, key })).toMatchObject({ state: 'sent' })
+  })
+
+  test('nothing settles a reply while it is being posted', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+    const { deps, arrived, release } = held()
+    const sending = send({ accountId, key, operationId }, deps)
+
+    await arrived
+    await expect(resolveReply(owner, operationId, false, suite.deps())).rejects.toMatchObject({
+      status: 409,
+    })
+    release()
+    expect((await sending).state).toBe('sent')
+  })
+
+  test('an operation with no record is settled, and its late request posts nothing', async () => {
+    const { accountId, key } = await thread()
+    const operationId = operation()
+
+    expect(await check(operationId)).toEqual({
+      operationId,
+      state: 'unknown',
+      reason: 'unrecorded',
+      canResolve: true,
+    })
+    await resolveReply(owner, operationId, false, suite.deps())
+    await expect(send({ accountId, key, operationId })).rejects.toMatchObject({ status: 409 })
+    expect(posts()).toBe(0)
+  })
+
+  test('a reply to a source other than Slack is settled the same way', async () => {
+    const { accountId } = await thread()
+
+    await inboxAccounts().updateOne({ _id: new ObjectId(accountId) }, { $set: { source: 'asana' } })
+    registerInboxProvider({
+      ...slackInboxProvider,
+      source: 'asana',
+      replies: {
+        allowed: () => true,
+        send: async (_account, { stillCurrent }) => {
+          await stillCurrent()
+
+          return { state: 'unknown' }
+        },
+        find: async () => ({ found: false, complete: false }),
+      },
+    })
+    const operationId = operation()
+
+    await send({ accountId, key: `${accountId}:task-1`, operationId })
+    suite.clock += STALE_MS
+    expect(await check(operationId)).toMatchObject({ state: 'unknown', canResolve: true })
+    expect(await resolveReply(owner, operationId, true, suite.deps())).toEqual({
+      operationId,
+      state: 'sent',
+    })
   })
 })

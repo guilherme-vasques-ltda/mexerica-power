@@ -1,6 +1,7 @@
 // Reading back what was missed, only in channels the account already has: history for channels,
 // replies for followed threads. One sweep per account at a time, and by default one request a
-// minute per method, fifteen messages a page, a day back and a few pages per target.
+// minute per method, fifteen messages a page, a day back and a few pages per target. Accounts are
+// swept side by side, a few at a time.
 import { randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
@@ -13,59 +14,23 @@ import { InboxError } from '../types'
 import { applyMessage, readMessage } from './apply'
 import { asAccount } from './client'
 import { channelOf } from './lookups'
-import { beat, noteFinished, recoveryReady, slackRecovery } from './recovery-store'
+import { planFor } from './recovery-plan'
+import { BEAT_MS, beat, noteFinished, recoveryReady, slackRecovery } from './recovery-store'
 import { slackThreads } from './store'
 
 import type { InboxAccountRow } from '../store'
 import type { InboxAccess, InboxDeps } from '../types'
 import type { RawMessage } from './apply'
-import type { RecoveryRow, SweepPlan, SweepTarget } from './recovery-store'
+import type { SweepTarget } from './recovery-store'
 
 export const INTERVAL_MS = 60_000
-export const WINDOW_MS = 24 * 60 * 60_000
 export const PAGE = 15
 export const MAX_PAGES = 8
 /** A target Slack keeps failing is given up, so it does not hold back the others. */
 export const MAX_FAILURES = 10
 const LEASE_MS = 60_000
-/** Read past both ends: Slack's clock is not this one, and a repeat changes nothing. */
-const MARGIN_MS = 60_000
-
-const tsOf = (at: number) => `${Math.floor(at / 1000)}.${String(at % 1000).padStart(3, '0')}000`
-
-/** Turns the unplanned intervals into cursors, one per known channel and followed thread. */
-async function planFor(row: RecoveryRow, since: Date, now: number): Promise<SweepPlan> {
-  const unfinished = row.plan?.targets.some((target) => !target.done) ? row.plan : undefined
-  const intervals = [...row.gaps, ...(unfinished ? [unfinished] : [])]
-  const start = Math.min(...intervals.map((each) => each.from.getTime()))
-  const end = Math.max(...intervals.map((each) => each.to.getTime()))
-  const from = Math.max(start, now - WINDOW_MS)
-  const threads = await slackThreads().find({ accountId: row.accountId }).toArray()
-  const target = (channelId: string, threadTs: string): SweepTarget => ({
-    channelId,
-    threadTs,
-    // Never before the account existed here.
-    oldest: tsOf(Math.max(from - MARGIN_MS, since.getTime())),
-    latest: tsOf(end + MARGIN_MS),
-    pages: 0,
-    // Nothing of the interval is inside the window.
-    done: end <= from,
-  })
-
-  return {
-    from: new Date(from),
-    to: new Date(end),
-    noticeFrom: new Date(Math.min(start, row.plan?.noticeFrom.getTime() ?? start)),
-    noticeTo: new Date(Math.max(end, row.plan?.noticeTo.getTime() ?? end)),
-    truncated: from > start || row.plan?.truncated === true,
-    targets: [
-      ...[...new Set(threads.map((each) => each.channelId))]
-        .sort((a, b) => a.localeCompare(b))
-        .map((id) => target(id, '')),
-      ...threads.filter((each) => each.following).map((t) => target(t.channelId, t.threadTs)),
-    ],
-  }
-}
+const CONCURRENCY = 16
+const CHECK_MS = 60 * 60_000
 
 /** `cut`: there was more, past the page cap. */
 type Page = { messages: RawMessage[]; next: SweepTarget; cut: boolean }
@@ -205,7 +170,7 @@ export async function sweepAccount(accountId: string, deps: InboxDeps = {}): Pro
       accountId,
       $or: [{ lease: { $exists: false } }, { 'lease.until': { $lte: new Date(now) } }],
     },
-    { $set: { lease } },
+    { $set: { lease, sweptAt: new Date(now) } },
     { returnDocument: 'after' },
   )
 
@@ -227,7 +192,7 @@ export async function sweepAccount(accountId: string, deps: InboxDeps = {}): Pro
       // Only the intervals planned here are taken: one that arrived meanwhile stays.
       await slackRecovery().updateOne(held, {
         $set: { plan },
-        $pull: { gaps: { to: { $lte: plan.to } } },
+        $pullAll: { gaps: leased.gaps },
       })
     }
     await sweepOne(account, lease.id, 'history', deps)
@@ -238,34 +203,80 @@ export async function sweepAccount(accountId: string, deps: InboxDeps = {}): Pro
   }
 }
 
-/** One turn: the sign of life, then a step for each account with something left to read. */
-export async function recoveryTick(deps: InboxDeps = {}): Promise<void> {
-  await recoveryReady()
-  await beat(deps.now?.() ?? Date.now())
+async function eachInParallel<T>(items: T[], work: (item: T) => Promise<unknown>) {
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      await work(items[next++]!).catch((error: unknown) => {
+        logError('mexerica.personal_inbox.slack.recovery', error)
+      })
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker))
+}
+
+/**
+ * An account with no thread has nothing that would ask Slack anything, so a token that ended
+ * without its event would go unnoticed: it is asked about now and then.
+ */
+async function checkToken(accountId: string, deps: InboxDeps) {
+  const now = new Date(deps.now?.() ?? Date.now())
+
+  await slackRecovery().updateOne({ accountId }, { $set: { checkedAt: now } })
+  if (await slackThreads().countDocuments({ accountId }, { limit: 1 })) return
+  const account = await inboxAccounts().findOne({ _id: new ObjectId(accountId) })
+
+  if (account?.status !== 'active') return
+  await withAccess(account._id, deps, (access) => asAccount(access, 'auth.test', {}, deps))
+}
+
+/** A step for each account with something left to read, longest waiting first. */
+async function sweep(deps: InboxDeps) {
   const pending = await slackRecovery()
     .find({ $or: [{ 'gaps.0': { $exists: true } }, { 'plan.targets.done': false }] })
+    .sort({ sweptAt: 1 })
     .project<{ accountId: string }>({ accountId: 1 })
     .toArray()
 
-  for (const { accountId } of pending) {
-    await sweepAccount(accountId, deps).catch((error: unknown) => {
-      logError('mexerica.personal_inbox.slack.recovery', error)
-    })
-  }
+  await eachInParallel(pending, ({ accountId }) => sweepAccount(accountId, deps))
+  const before = new Date((deps.now?.() ?? Date.now()) - CHECK_MS)
+  const unchecked = await slackRecovery()
+    .find({ $or: [{ checkedAt: { $exists: false } }, { checkedAt: { $lte: before } }] })
+    .project<{ accountId: string }>({ accountId: 1 })
+    .toArray()
+
+  await eachInParallel(unchecked, ({ accountId }) => checkToken(accountId, deps))
 }
 
-export function startSlackRecovery(): void {
+/** One turn of both, for the suites: the server runs each on a timer of its own. */
+export async function recoveryTick(deps: InboxDeps = {}): Promise<void> {
+  await recoveryReady()
+  await beat(deps.now?.() ?? Date.now())
+  await sweep(deps)
+}
+
+function every(ms: number, work: () => Promise<unknown>) {
   let running = false
   const turn = () => {
     if (running) return
     running = true
-    void recoveryTick()
+    void work()
       .catch((error: unknown) => logError('mexerica.personal_inbox.slack.recovery', error))
       .finally(() => {
         running = false
       })
   }
 
-  setInterval(turn, 15_000).unref()
+  setInterval(turn, ms).unref()
   setTimeout(turn, 0).unref()
+}
+
+export function startSlackRecovery(): void {
+  // The sign of life never waits for a sweep: a long one must not read as silence.
+  every(BEAT_MS, () => beat(Date.now()))
+  every(BEAT_MS, async () => {
+    await recoveryReady()
+    await sweep({})
+  })
 }

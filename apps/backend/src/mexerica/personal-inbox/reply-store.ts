@@ -1,4 +1,4 @@
-// What is kept of each reply: ids, a hash of the text and where it stands. It expires.
+// What is kept of each reply: ids, a hash of the text and where it stands. It expires once settled.
 import { db } from '@/lib/db'
 
 import type { Owner } from './store'
@@ -13,7 +13,13 @@ export type InboxReplyRow = Owner & {
   generation: number
   key: string
   textHash: string
-  state: 'sending' | 'sent' | 'unknown' | 'failed'
+  /** `posting`: it was let through to post, until `postBy`. */
+  state: 'sending' | 'posting' | 'sent' | 'unknown' | 'failed'
+  postBy?: Date
+  /** The source's id of the message, once known: it cannot stand for another reply. */
+  message?: string
+  /** Looked for after the send was over, and still not certain: the person may settle it. */
+  confirmable?: true
   /** Present while it is not settled: one at a time for each account and item. */
   open?: true
   reason?: InboxReplyRefusal
@@ -21,7 +27,7 @@ export type InboxReplyRow = Owner & {
   scannedTo?: string
   startedAt: Date
   updatedAt: Date
-  expiresAt: Date
+  expiresAt?: Date
 }
 
 export const inboxReplies = (): Collection<InboxReplyRow> =>

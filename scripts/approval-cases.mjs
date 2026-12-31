@@ -74,6 +74,30 @@ export const CHECKS = [
     NODE,
     'test/mexerica-opencode-call-first.test.mjs',
   ],
+  [
+    'who a call that goes through another tool really is',
+    'apps/backend',
+    BUN,
+    'src/mexerica/dispatched-tool/dispatched-tool.test.ts',
+  ],
+  [
+    'Enter sends nothing the person had no time to see',
+    'apps/desktop',
+    BUN,
+    'src/mexerica/skyberga/PointAndAskCard.test.tsx',
+  ],
+  [
+    'a yes given before the server changed',
+    'apps/backend',
+    BUN,
+    'src/mexerica/decision-cards/resumed-wait.mongo.test.ts',
+  ],
+  [
+    'a waiting skill update holds only its own files',
+    'apps/backend',
+    BUN,
+    'src/mexerica/skill-links/update-safety.mongo.test.ts',
+  ],
 ].map(([what, app, runner, file]) => ({ what, app, runner, file }))
 
 function run({ what, app, runner: [command, ...args], file }) {
@@ -98,8 +122,13 @@ function run({ what, app, runner: [command, ...args], file }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const failed = CHECKS.filter((check) => !run(check)).length
+  const checks = CHECKS.filter(
+    ({ file }) => process.env.TEST_MONGODB_URI || !file.includes('.mongo.'),
+  )
+  const failed = checks.filter((check) => !run(check)).length
+  const left = CHECKS.length - checks.length
 
-  console.log(`\n${CHECKS.length} checks, ${failed} failed.`)
+  console.log(`\n${checks.length} checks, ${failed} failed.`)
+  if (left > 0) console.log(`${left} more need TEST_MONGODB_URI and were not run. CI runs them.`)
   process.exit(failed ? 1 : 0)
 }

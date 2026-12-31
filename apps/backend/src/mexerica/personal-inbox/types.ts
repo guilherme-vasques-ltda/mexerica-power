@@ -74,11 +74,14 @@ export type InboxContext = {
 export type InboxReplyTarget = { place: string; person?: string; shared: boolean }
 
 /** Why a reply was not sent. */
-export type InboxReplyRefusal = 'access' | 'rate_limited' | 'changed' | 'rejected' | 'not_found'
+export type InboxReplyRefusal =
+  'access' | 'rate_limited' | 'unreachable' | 'changed' | 'shared' | 'rejected' | 'not_found'
 
 /** `unknown`: it may or may not be there, and only looking tells. */
 export type InboxSendOutcome =
-  { state: 'sent' } | { state: 'unknown' } | { state: 'failed'; reason: InboxReplyRefusal }
+  | { state: 'sent'; message?: string }
+  | { state: 'unknown' }
+  | { state: 'failed'; reason: InboxReplyRefusal }
 
 /** What a source that takes replies in the person's name provides. */
 export type InboxReplies = {
@@ -94,6 +97,8 @@ export type InboxReplies = {
       ref: string
       text: string
       operationId: string
+      /** The person saw that the destination is shared with another company. */
+      seenShared: boolean
       stillCurrent: () => Promise<boolean>
     },
     deps: InboxDeps,
@@ -105,11 +110,14 @@ export type InboxReplies = {
       ref: string
       since: number
       from?: string
-      matches: (text: string, mark?: string) => boolean
+      matches: (text: string, mark?: string, message?: string) => boolean
     },
     deps: InboxDeps,
-  ): Promise<{ found: boolean; complete: boolean; from?: string }>
+  ): Promise<{ found: boolean; message?: string; complete: boolean; from?: string }>
 }
+
+/** Whether the person already put this version of an item away. */
+export type InboxDismissed = (ref: string, version: number) => boolean
 
 /** Why a pasted link was refused, or the item it now follows. */
 export type InboxLinkResult =
@@ -147,7 +155,8 @@ export type InboxProvider = {
   refresh?(grant: InboxGrant, deps: InboxDeps): Promise<InboxGrant>
   /** Whether the source confirmed that the authorization ended. */
   revoke(grant: InboxGrant, deps: InboxDeps): Promise<boolean>
-  list(account: InboxAccess, deps: InboxDeps): Promise<InboxListing>
+  /** `dismissed` lets a source with a cap leave those out before cutting. */
+  list(account: InboxAccess, deps: InboxDeps, dismissed?: InboxDismissed): Promise<InboxListing>
   context(account: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext>
   /** Follows the thread of one item, or stops. */
   follow?(accountId: string, ref: string, following: boolean, deps: InboxDeps): Promise<void>

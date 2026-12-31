@@ -129,7 +129,7 @@ const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
 let inbox: PersonalInbox = {
   sources: [
     { source: 'slack', available: true, canReply: true, followsLinks: true },
-    { source: 'asana', available: true, canReply: false },
+    { source: 'asana', available: true, canReply: true },
   ],
   ...(scenes[scene] ?? scenes.full!),
 }
@@ -182,7 +182,13 @@ const known: Record<string, unknown> = {
   mexericaPersonalInboxReply: async () => ({
     state: scene.endsWith('late') ? 'unknown' : 'sent',
   }),
-  mexericaPersonalInboxCheckReply: async () => ({ state: 'unknown' }),
+  mexericaPersonalInboxCheckReply: async () => ({
+    state: 'unknown',
+    canResolve: scene === 'commentlate',
+  }),
+  mexericaPersonalInboxResolveReply: async (_team: string, _operation: string, sent: boolean) => ({
+    state: sent ? 'sent' : 'failed',
+  }),
   mexericaPersonalInboxStart: async () => undefined,
   mexericaPersonalInboxDisconnect: async () => ({ revoked: true }),
   agentListChannelMentions: async () => ({ mentions: [] }),

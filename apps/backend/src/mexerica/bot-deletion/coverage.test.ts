@@ -38,6 +38,10 @@ const OWN_STEP = [
 ]
 
 const STAYS: Record<string, string[]> = {
+  'channelId is a Slack channel, not a Mexerica conversation': [
+    'mexerica_inbox_slack_recovery',
+    'mexerica_inbox_slack_threads',
+  ],
   'the id is of something else: a sign-in, an outside chat, a card or an outside bot': [
     'agent_devices',
     'cost_panel_alerts',

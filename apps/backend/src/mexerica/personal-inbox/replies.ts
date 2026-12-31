@@ -10,32 +10,28 @@ import { logEvent } from '@/lib/observability'
 import { ownedAccount } from './accounts'
 import { inboxUnavailable, requireProvider } from './availability'
 import { refOf } from './marks'
+import {
+  abandon,
+  claimPost,
+  deadlineOf,
+  GRACE_MS,
+  POST_MS,
+  resultOf,
+  settle,
+  stale,
+} from './reply-state'
 import { inboxReplies, repliesReady } from './reply-store'
 import { inboxAccounts } from './store'
 import { withAccess } from './tokens'
 import { InboxError } from './types'
 
+import type { ReplyResult } from './reply-state'
 import type { InboxReplyRow } from './reply-store'
 import type { InboxAccountRow, Owner } from './store'
-import type { InboxDeps, InboxReplies, InboxReplyRefusal, InboxSendOutcome } from './types'
+import type { InboxDeps, InboxReplies, InboxSendOutcome } from './types'
 
-/** A send still marked `sending` this long after it started died with its process. */
-export const STALE_MS = 60_000
-/** Not finding a message only counts once the source had this long to show it. */
-export const GRACE_MS = 90_000
-const KEPT_MS = 7 * 24 * 60 * 60_000
-
-export type ReplyResult = {
-  operationId: string
-  state: InboxReplyRow['state']
-  reason?: InboxReplyRefusal
-}
-
-const resultOf = ({ operationId, state, reason }: InboxReplyRow): ReplyResult => ({
-  operationId,
-  state,
-  ...(reason && { reason }),
-})
+export { GRACE_MS, POST_MS, STALE_MS } from './reply-state'
+export type { ReplyResult } from './reply-state'
 
 const clean = (text: string) => text.replaceAll('\r\n', '\n').trim()
 
@@ -52,29 +48,14 @@ function repliesOf(row: InboxAccountRow): InboxReplies {
   return provider.replies
 }
 
-async function settle(
-  row: InboxReplyRow,
-  change: Pick<InboxReplyRow, 'state'> & { reason?: InboxReplyRefusal; scannedTo?: string },
-  now: number,
-): Promise<ReplyResult> {
-  const open = change.state === 'unknown'
-  const updated = await inboxReplies().findOneAndUpdate(
-    // What was seen sent is the truth, whatever was concluded meanwhile.
-    { _id: row._id, ...(change.state !== 'sent' && { open: true }) },
-    {
-      $set: { ...change, updatedAt: new Date(now), ...(open && { open }) },
-      ...(!open && { $unset: { open: '' as const } }),
-    },
-    { returnDocument: 'after' },
-  )
-
-  return resultOf(updated ?? (await inboxReplies().findOne({ _id: row._id })) ?? row)
+type ReplyInput = {
+  accountId: string
+  operationId: string
+  key: string
+  text: string
+  /** Whether the person saw that the destination is shared with another company. */
+  shared?: boolean
 }
-
-const stale = (row: InboxReplyRow, now: number) =>
-  row.state === 'sending' && now - row.startedAt.getTime() >= STALE_MS
-
-type ReplyInput = { accountId: string; operationId: string; key: string; text: string }
 
 /** The same id gives the same result; with another text or destination it is refused. */
 async function same(row: InboxReplyRow, input: ReplyInput, textHash: string, now: number) {
@@ -82,7 +63,9 @@ async function same(row: InboxReplyRow, input: ReplyInput, textHash: string, now
     throw new AppError(409, 'personal_inbox_reply_conflict', 'That operation was another reply')
   }
 
-  return stale(row, now) ? settle(row, { state: 'unknown' }, now) : resultOf(row)
+  if (stale(row, now)) return settle(row, { state: 'unknown' }, now)
+
+  return resultOf(row)
 }
 
 /** Records the operation, or gives back the one already recorded. */
@@ -105,13 +88,10 @@ async function open(
     open: true as const,
     startedAt: new Date(now),
     updatedAt: new Date(now),
-    expiresAt: new Date(now + KEPT_MS),
   }
+  const before = await inboxReplies().findOne({ accountId, key, open: true })
 
-  await inboxReplies().updateMany(
-    { accountId, key, state: 'sending', startedAt: { $lte: new Date(now - STALE_MS) } },
-    { $set: { state: 'unknown' } },
-  )
+  if (before && stale(before, now)) await settle(before, { state: 'unknown' }, now)
   try {
     const { insertedId } = await inboxReplies().insertOne({ ...row } as InboxReplyRow)
 
@@ -123,6 +103,12 @@ async function open(
 
   if (existing) return { done: await same(existing, input, textHash, now) }
   throw new AppError(409, 'personal_inbox_reply_busy', 'A reply to this item is not settled yet')
+}
+
+const refusalOf = ({ kind }: InboxError) => {
+  if (kind === 'failed') return 'unreachable' as const
+
+  return kind === 'rate_limited' ? ('rate_limited' as const) : ('access' as const)
 }
 
 export async function sendReply(
@@ -150,23 +136,27 @@ export async function sendReply(
   const opened = await open(owner, account, input, textHash, now())
 
   if ('done' in opened) return opened.done
+  // Asked right before posting: the last moment the send can still be stopped.
   const stillCurrent = async () => {
     const current = await inboxAccounts().findOne({ ...owner, _id: account._id })
+    const same = current?.status === 'active' && current.generation === account.generation
 
-    return current?.status === 'active' && current.generation === account.generation
+    return same && claimPost(opened.row, now())
   }
+  const seenShared = input.shared === true
   let outcome: InboxSendOutcome
 
   try {
-    const sent = await withAccess(account._id, deps, (access) =>
-      replies.send(access, { ref, text: clean(text), operationId, stillCurrent }, deps),
-    )
+    const reply = { ref, text: clean(text), operationId, seenShared, stillCurrent }
+    const sent = await withAccess(account._id, deps, (access) => replies.send(access, reply, deps))
 
     outcome = sent.value
   } catch (error) {
     // A source only throws before anything was posted; anything else is not known.
     outcome =
-      error instanceof InboxError ? { state: 'failed', reason: 'access' } : { state: 'unknown' }
+      error instanceof InboxError
+        ? { state: 'failed', reason: refusalOf(error) }
+        : { state: 'unknown' }
   }
   logEvent('info', 'mexerica.personal_inbox.reply', {
     source: account.source,
@@ -187,10 +177,12 @@ export async function openReplies(owner: Owner, now: number) {
     .toArray()
 
   return new Map(
-    rows.map((row) => [
-      row.key,
-      { operationId: row.operationId, state: stale(row, now) ? ('unknown' as const) : row.state },
-    ]),
+    rows.map((row) => {
+      const state = stale(row, now) ? ('unknown' as const) : resultOf(row).state
+      const canResolve = resultOf(row).canResolve
+
+      return [row.key, { operationId: row.operationId, state, ...(canResolve && { canResolve }) }]
+    }),
   )
 }
 
@@ -203,40 +195,80 @@ export async function checkReply(
   await repliesReady()
   const row = await inboxReplies().findOne({ ...owner, operationId })
 
-  if (!row) throw new AppError(404, 'personal_inbox_reply_missing', 'No such reply')
+  if (!row) return { operationId, state: 'unknown', reason: 'unrecorded', canResolve: true }
   const now = deps.now?.() ?? Date.now()
+  const onItsWay = row.state === 'sending' || row.state === 'posting'
 
-  if (!row.open || (row.state === 'sending' && !stale(row, now))) return resultOf(row)
+  if (!row.open || (onItsWay && !stale(row, now))) return resultOf(row)
+  // It started to post while this was being decided.
+  if (row.state === 'sending' && !(await abandon(row, now)))
+    return checkReply(owner, operationId, deps)
+
+  return lookFor(owner, row, deps, now)
+}
+
+/** Ids of messages already known to be other replies: none of them can stand for this one. */
+const takenBy = async ({ accountId, key, operationId }: InboxReplyRow) =>
+  new Set(
+    await inboxReplies().distinct('message', {
+      accountId,
+      key,
+      operationId: { $ne: operationId },
+      message: { $exists: true },
+    }),
+  )
+
+async function lookFor(
+  owner: Owner,
+  row: InboxReplyRow,
+  deps: InboxDeps,
+  now: number,
+): Promise<ReplyResult> {
+  const { operationId } = row
   const account = await ownedAccount(owner, row.accountId)
   const replies = repliesOf(account)
-  const matches = (text: string, mark?: string) =>
-    mark === operationId || hashOf(operationId, text) === row.textHash
+  const taken = await takenBy(row)
+  // A message carrying a mark is only ever the reply that mark names.
+  const matches = (text: string, mark?: string, message?: string) =>
+    mark !== undefined
+      ? mark === operationId
+      : !(message && taken.has(message)) && hashOf(operationId, text) === row.textHash
   const look = {
     ref: refOf(row.accountId, row.key),
     since: row.startedAt.getTime(),
     from: row.scannedTo,
     matches,
   }
+  const unsure = (scannedTo?: string) =>
+    settle(
+      row,
+      {
+        state: 'unknown',
+        ...(scannedTo && { scannedTo }),
+        ...(now >= deadlineOf(row) && { confirmable: true }),
+      },
+      now,
+    )
   let found: Awaited<ReturnType<InboxReplies['find']>>
 
   try {
-    if (account.status !== 'active') return await settle(row, { state: 'unknown' }, now)
+    if (account.status !== 'active') return await unsure()
     const read = await withAccess(account._id, deps, (access) => replies.find(access, look, deps))
 
     found = read.value
   } catch (error) {
     if (!(error instanceof InboxError)) throw error
 
-    return settle(row, { state: 'unknown' }, now)
+    return unsure()
   }
-  if (found.found) return settle(row, { state: 'sent' }, now)
-  if (found.complete && now - row.startedAt.getTime() >= GRACE_MS) {
+  if (found.found) {
+    return settle(row, { state: 'sent', ...(found.message && { message: found.message }) }, now)
+  }
+  const tried = row.postBy ? row.postBy.getTime() - POST_MS : row.startedAt.getTime()
+
+  if (found.complete && now - tried >= GRACE_MS) {
     return settle(row, { state: 'failed', reason: 'not_found' }, now)
   }
 
-  return settle(
-    row,
-    { state: 'unknown', ...(!found.complete && found.from && { scannedTo: found.from }) },
-    now,
-  )
+  return unsure(found.complete ? undefined : found.from)
 }

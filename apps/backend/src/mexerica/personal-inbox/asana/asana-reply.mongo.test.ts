@@ -3,7 +3,8 @@
 import { describe, expect, test } from 'bun:test'
 
 import { contextOf, inboxOf } from '../list'
-import { GRACE_MS } from '../replies'
+import { GRACE_MS, POST_MS, STALE_MS } from '../replies'
+import { resolveReply } from '../reply-resolve'
 import { inboxReplies } from '../reply-store'
 import { inboxAccounts } from '../store'
 
@@ -147,6 +148,69 @@ describe.skipIf(!testUri)('personal Inbox: commenting on Asana', () => {
 
     expect((await check(operationId)).state).toBe('unknown')
     expect((await inboxReplies().findOne({ operationId }))!.scannedTo).toBeUndefined()
+  })
+
+  for (const [choice, sent, settled] of [
+    ['Está lá', true, { state: 'sent' }],
+    ['Não está lá', false, { state: 'failed', reason: 'not_found' }],
+  ] as const) {
+    test(`“${choice}” settles a comment Asana leaves unconfirmed`, async () => {
+      const { accountId, key } = await task()
+      const operationId = operation()
+
+      asana.posting = 'lost'
+      await send({ accountId, key, operationId, text: 'Ver https://app.asana.com/0/0/11' })
+      asana.stories.get('11')![0]!.text = 'Ver Tarefa 11'
+      await expect(resolveReply(owner, operationId, sent, deps())).rejects.toMatchObject({
+        code: 'personal_inbox_reply_unsettled',
+      })
+      pass(POST_MS)
+      expect(await check(operationId)).toMatchObject({ state: 'unknown', canResolve: true })
+      expect(await resolveReply(owner, operationId, sent, deps())).toMatchObject(settled)
+      expect(posts()).toBe(1)
+      asana.posting = undefined
+      expect((await send({ accountId, key })).state).toBe('sent')
+    })
+  }
+
+  test('a comment already tied to another operation never proves this one', async () => {
+    const { accountId, key } = await task()
+
+    await send({ accountId, key })
+    expect((await inboxReplies().findOne({}))!.message).toBe(asana.stories.get('11')![0]!.gid)
+    const operationId = operation()
+
+    asana.posting = 'network'
+    await send({ accountId, key, operationId })
+
+    expect((await check(operationId)).state).toBe('unknown')
+  })
+
+  test('a task that cannot be read before posting is unreachable, and nothing is sent', async () => {
+    const { accountId, key } = await task()
+
+    asana.failures.set('/api/1.0/tasks/11?', { status: 500 })
+
+    expect(await send({ accountId, key })).toMatchObject({
+      state: 'failed',
+      reason: 'unreachable',
+    })
+    expect(posts()).toBe(0)
+  })
+
+  test('a send given up on while the task was being read posts nothing', async () => {
+    const { accountId, key } = await task()
+    const operationId = operation()
+    const slow = held('GET', '/api/1.0/tasks/11?')
+    const sending = send({ accountId, key, operationId }, slow.deps)
+
+    await slow.arrived
+    pass(STALE_MS)
+    await check(operationId)
+    slow.release()
+    await sending
+
+    expect(posts()).toBe(0)
   })
 
   test('aceite: conta trocada', async () => {

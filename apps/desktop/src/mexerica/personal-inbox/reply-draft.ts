@@ -52,18 +52,17 @@ export function useReplyDraft(itemKey: string): ReplyDraft {
 }
 
 /** What the server's answer, or the lack of one, leaves of the draft. */
-function after(draft: ReplyDraft, outcome: InboxReplyOutcome): ReplyDraft | null {
+function after(draft: ReplyDraft, outcome: InboxReplyOutcome, asking: boolean): ReplyDraft | null {
   const { text, operationId } = draft
+
+  // A question the server could not answer says nothing about the reply.
+  if (asking && 'error' in outcome) return { text, operationId, problem: UNCONFIRMED }
 
   if ('state' in outcome) {
     if (outcome.state === 'sent') return null
     if (outcome.state === 'failed') return { text, problem: outcome.reason ?? 'rejected' }
 
     return { text, operationId, problem: UNCONFIRMED }
-  }
-  // Never reached the server: the same operation goes again, in case it still arrives.
-  if (outcome.error === 'personal_inbox_reply_missing') {
-    return { text, operationId, problem: outcome.error }
   }
   // The server's own refusals send nothing; any other failure may have come after the send.
   if (outcome.error.startsWith('personal_inbox_')) return { text, problem: outcome.error }
@@ -72,8 +71,14 @@ function after(draft: ReplyDraft, outcome: InboxReplyOutcome): ReplyDraft | null
 }
 
 /** Applies an answer to the draft, unless the draft has moved on to another reply. */
-export function settleDraft(itemKey: string, operationId: string, outcome: InboxReplyOutcome) {
+export function settleDraft(
+  itemKey: string,
+  operationId: string,
+  outcome: InboxReplyOutcome,
+  /** The answer is to a check or to what the person said, not to a send. */
+  asking = false,
+) {
   const draft = readDraft(itemKey)
 
-  if (draft.operationId === operationId) writeDraft(itemKey, after(draft, outcome))
+  if (draft.operationId === operationId) writeDraft(itemKey, after(draft, outcome, asking))
 }

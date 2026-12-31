@@ -129,7 +129,6 @@ export const slackInboxProvider: InboxProvider = {
     if (!(await followThread(accountId, channelId, threadTs, following, now))) {
       throw new InboxError('access')
     }
-    forgetContexts(accountId)
   },
 
   acknowledgeGap,
