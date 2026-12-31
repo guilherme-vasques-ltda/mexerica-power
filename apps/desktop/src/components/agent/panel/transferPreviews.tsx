@@ -12,7 +12,7 @@ import { copyTransferImage } from './copyTransferImage'
 import { ImageLightbox } from './ImageLightbox'
 import { VideoThumb } from './MediaPreview'
 import { ImageAttachmentThumb } from './messageInline'
-import { MEDIA_BOX, previewKind, transferExpired } from './transferDownloads'
+import { MEDIA_BOX, previewKind, transferExpired, transferIsGone } from './transferDownloads'
 
 import type { FileTransferFile } from '../../../types'
 import type { TransferFailure } from './transferDownloads'
@@ -64,6 +64,7 @@ export function TransferPreviews({
           .catch((error: unknown) => {
             // An expired group has nothing to show; the others still do.
             if (transferExpired(error)) return null
+            if (transferIsGone(error)) return 'unavailable' as const
             throw error
           }),
       // Links that came stay until one breaks; a read that failed goes again on focus and reconnect.
@@ -100,7 +101,7 @@ export function TransferPreviews({
       if (Date.now() - read.dataUpdatedAt > 60_000) void read.refetch({ cancelRefetch: false })
   }
   const media = reads
-    .flatMap((read) => read.data ?? [])
+    .flatMap((read) => (Array.isArray(read.data) ? read.data : []))
     .flatMap((f): Media[] => {
       const kind = previewKind(f)
 
@@ -111,7 +112,7 @@ export function TransferPreviews({
       return [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
     })
   const open = media.findIndex((f) => f.id === preview)
-  const failed = reads.filter((read) => read.isError)
+  const failed = reads.filter((read) => read.isError || read.data === 'unavailable')
   const gone = reads.some((read) => read.data === null)
   const failure: TransferFailure | null = failed.length ? 'error' : gone ? 'gone' : null
   const reread = () => {
