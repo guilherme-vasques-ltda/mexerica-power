@@ -8,7 +8,7 @@ import { deliverableCorrectionsOn } from '../availability'
 import { mongoCommentStore } from '../comments/store'
 import { forbidden, notFound, seen, sourceOf } from '../service'
 
-import { CORRECTION_LIMITS } from './schema'
+import { CORRECTION_LIMITS, seenRevision } from './schema'
 import {
   confirmCorrection,
   corrections,
@@ -189,7 +189,7 @@ export async function decideCorrection(
 
   if (revision !== undefined) {
     await kept(deps, doc, revision)
-    if (revision < row.openedRevision)
+    if (revision < seenRevision(row))
       throw new AppError(409, 'version_before_problem', 'This version is older than the problem')
   }
   const saved =

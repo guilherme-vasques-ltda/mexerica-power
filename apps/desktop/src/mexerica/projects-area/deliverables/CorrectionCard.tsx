@@ -3,6 +3,7 @@ import { Check, RotateCcw } from 'lucide-react'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 
+import { seenRevision } from './corrections'
 import { commentDateLabel } from './labels'
 
 import type { DeliverableSource } from './contract'
@@ -49,7 +50,7 @@ export function CorrectionCard({
   onReopen: () => void
 }) {
   const open = row.status === 'open'
-  const readable = shown !== null && shown >= row.openedRevision ? shown : null
+  const readable = shown !== null && shown >= seenRevision(row) ? shown : null
 
   return (
     <li className="space-y-2 rounded-xl border border-line-control/60 bg-surface-raised p-3">

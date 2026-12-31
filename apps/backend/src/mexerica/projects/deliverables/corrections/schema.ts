@@ -36,6 +36,10 @@ export type CorrectionDoc = {
   sequence: number
 }
 
+/** The version the problem was last seen in: where it was reported or, later, reopened. */
+export const seenRevision = (row: Pick<CorrectionDoc, 'history' | 'openedRevision'>) =>
+  row.history.findLast((event) => event.action === 'reopened')?.revision ?? row.openedRevision
+
 const id = z.string().regex(DELIVERABLE_ID)
 const revision = z.number().int().positive().safe()
 const expectedSequence = z.number().int().positive().safe()
