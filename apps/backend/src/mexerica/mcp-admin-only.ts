@@ -1,29 +1,31 @@
-// A team MCP server holds the team's own secrets, so only its administrators select one. The role is
-// read again whenever a conversation uses it, for everyone the request acts for.
+// A team MCP server holds the team's own secrets, so only its administrators select one. The owner's
+// role is read again whenever a conversation uses it; whoever writes there only has to be in the team.
 import { getTeamMembership } from '@/lib/identity'
 
 /** Said to the Agent when a server is left out of its turn. */
 export const ADMIN_ONLY_REASON =
-  'the person sending the message and the owner of the conversation must both be team ' +
-  'administrators. The choice is kept, and the server comes back with the role.'
+  'the owner of the conversation must be a team administrator, and whoever writes must be in the ' +
+  'team. The choice is kept, and the server comes back with the role.'
 
 export async function mayUseTeamMcp(
   teamId: string,
-  principals: readonly string[],
+  ownerUserId: string,
+  senderUserId = ownerUserId,
 ): Promise<boolean> {
-  for (const userId of new Set(principals))
-    if ((await getTeamMembership(userId, teamId))?.role !== 'ADMINISTRATOR') return false
+  if ((await getTeamMembership(ownerUserId, teamId))?.role !== 'ADMINISTRATOR') return false
 
-  return true
+  return senderUserId === ownerUserId || (await getTeamMembership(senderUserId, teamId)) !== null
 }
 
-/** `access` without its team MCP servers unless everyone it acts for may use them now. */
+/** `access` without its team MCP servers unless `mayUseTeamMcp`. */
 export async function withAdminOnlyMcp<T extends { mcpServerIds?: string[] }>(
   access: T,
   teamId: string,
-  principals: readonly string[],
+  ownerUserId: string,
+  senderUserId: string,
 ): Promise<T> {
-  if (!access.mcpServerIds?.length || (await mayUseTeamMcp(teamId, principals))) return access
+  if (!access.mcpServerIds?.length || (await mayUseTeamMcp(teamId, ownerUserId, senderUserId)))
+    return access
 
   return { ...access, mcpServerIds: [] }
 }

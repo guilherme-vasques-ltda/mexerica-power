@@ -109,10 +109,12 @@ export async function getAgentCredentialAccess(agent: AgentRef, teamId: string) 
     ? limitCredentialAccess(access, agent.credentialLimit)
     : access
 
-  const allowed = await withAdminOnlyMcp(limited, teamId, [
-    agent.userId,
+  const allowed = await withAdminOnlyMcp(
+    limited,
+    teamId,
     agent.conversationOwnerUserId ?? agent.userId,
-  ])
+    agent.userId,
+  )
 
   return withoutHiddenMcp(allowed, agent.sessionId, teamId, agent.turnKey)
 }

@@ -160,7 +160,7 @@ export async function selectedConversationMcpServers(
   }
   const found = await registrations(args.teamId, selected)
 
-  if (!(await mayUseTeamMcp(args.teamId, [args.actorUserId ?? source.userId, source.userId]))) {
+  if (!(await mayUseTeamMcp(args.teamId, source.userId, args.actorUserId))) {
     if (attempt) discoveryRecovery.finish(attempt, new Map(), new Map())
 
     return {

@@ -33,7 +33,8 @@ export async function resolveMcpExtrasScope(
   const access = await withAdminOnlyMcp(
     normalizeCredentialAccess(source.credentialAccess),
     teamId,
-    [userId, conv.userId],
+    conv.userId,
+    userId,
   )
 
   return { teamId, botId: source.sessionId, mcpServerIds: access.mcpServerIds }
