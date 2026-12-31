@@ -266,7 +266,7 @@ export function ChannelMessages({
   ].sort((a, b) => a.at - b.at)
 
   return (
-    <div className="flex flex-col gap-3">
+    <div data-private-area="" className="flex flex-col gap-3">
       {bridge.failed && (
         <LoadFailed message={t('Could not load request status')} onRetry={bridge.retry} />
       )}

@@ -74,6 +74,7 @@ test('combines active sub-tasks, running commands, and recent done sub-tasks whi
     title: 'Finished recently',
     createdAt: new Date(NOW - 300_000).toISOString(),
     lastActiveAt: new Date(NOW - 60_000).toISOString(),
+    taskReport: { status: 'done', at: new Date(NOW - 60_000).toISOString() },
   })
   const staleDone = makeConversation({
     sessionId: 'sub-done-stale',
@@ -213,4 +214,20 @@ test('caps huge command output to OUTPUT_MAX_DISPLAY_LIMIT keeping tail', () => 
   assert.equal(commands[0].fullOutput.length, OUTPUT_MAX_DISPLAY_LIMIT + 1)
   assert.ok(commands[0].fullOutput.startsWith('…'))
   assert.ok(commands[0].fullOutput.endsWith('-END'))
+})
+
+test('a recent sub-task at rest with no record is listed as unconfirmed, not counted as done', () => {
+  const model = buildBackgroundWorkModel({
+    sessionId: 'parent-1',
+    conversations: [[makeConversation({ sessionId: 'no-record' })]],
+    runtimeStates: new Map([['no-record', makeRuntime({ state: 'idle', phase: 'idle' })]]),
+    commands: [],
+    now: NOW,
+  })
+
+  assert.equal(model.doneCount, 0)
+  assert.deepEqual(
+    model.items.map((item) => item.kind === 'subtask' && item.state),
+    ['unconfirmed'],
+  )
 })

@@ -43,18 +43,24 @@ export function viewsFor({ userId, teamId }: Person) {
     async view(row: SavedAnswer) {
       members ??= getTeamMembers(teamId)
       const [{ access, agent }, team] = await Promise.all([placeRead(row), members])
-      const author = team.find((member) => member.id === row.authorId)
+      const who = (userId: string) => {
+        const name = team.find((member) => member.id === userId)?.name
+
+        return { userId, ...(name ? { name } : {}) }
+      }
 
       return {
         id: row._id,
         question: row.question,
+        ...(row.body ? { body: row.body } : {}),
         options: row.options,
         multiSelect: row.multiSelect,
         answer: row.answer,
         scope: row.scope,
         ...(row.projectId ? { projectId: row.projectId } : {}),
         ...agent,
-        keptBy: { userId: row.authorId, ...(author ? { name: author.name } : {}) },
+        keptBy: who(row.authorId),
+        ...(row.editorId === undefined ? {} : { editedBy: who(row.editorId) }),
         version: row.version,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),

@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">나</string>
     <string name="mexerica_settings_agents">내 에이전트</string>
-    <string name="mexerica_settings_team">팀과 기기</string>
     <string name="mexerica_settings_help">도움말</string>
     <string name="mexerica_settings_security">개인정보 및 보안</string>
     <string name="mexerica_settings_mode">설정에 표시할 양</string>

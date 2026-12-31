@@ -64,6 +64,7 @@ function outcomeOf(action: ResultLine['action'], step: StepReport): ResultLine['
     return step.reason === 'notice_unavailable' ? 'noNotice' : 'cancelled'
   if (step.status === 'failed') return step.reason === 'already_handled' ? 'uncertain' : 'skipped'
   if (step.status !== 'done') return 'uncertain'
+  if (step.askedName) return 'skipped'
   if (step.sentItem === true && sending(action)) return 'sent'
   if (step.saved === true && saving(action)) return 'saved'
 

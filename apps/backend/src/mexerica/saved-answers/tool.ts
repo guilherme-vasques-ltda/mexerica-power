@@ -11,7 +11,7 @@ import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 import { toolError } from '@/lib/mcp/protocol'
 import { logError, logEvent } from '@/lib/observability'
 
-import { usableAnswers } from './turn'
+import { handOver, usableAnswers } from './turn'
 import { viewsFor } from './view'
 
 import type {
@@ -25,11 +25,17 @@ const input = z.object({ id: z.guid() }).strict()
 const UNAVAILABLE = 'That kept answer cannot be used here. Ask with request_user_decision.'
 
 async function used(ctx: PreviewToolContext, id: string) {
-  const [row] = await usableAnswers(ctx, { _id: id }).catch((error: unknown) => {
-    logError('mexerica.saved_answers.use_failed', error, { session_id: ctx.sessionId })
+  const [row] = await usableAnswers(ctx, { _id: id })
+    .then(async (rows) => {
+      await handOver(ctx, rows)
 
-    return []
-  })
+      return rows
+    })
+    .catch((error: unknown) => {
+      logError('mexerica.saved_answers.use_failed', error, { session_id: ctx.sessionId })
+
+      return []
+    })
 
   if (!row) throw new Error(UNAVAILABLE)
   const { canManage: _manage, ...savedAnswer } = await viewsFor(ctx).view(row)

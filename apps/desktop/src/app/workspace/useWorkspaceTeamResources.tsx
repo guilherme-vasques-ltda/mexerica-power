@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
+import { enterWorkTreeTeam } from '../../mexerica/work-tree/memory'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { useGitlabNamespaces, useTeamConnectors } from '../../mexerica/connectors/team-resources'
@@ -56,6 +57,7 @@ export function useWorkspaceTeamResources(a: WorkspaceTeamResourcesArgs) {
   // another read if it has gone stale since the last activation.
   useEffect(() => {
     if (teamId) {
+      enterWorkTreeTeam(teamId)
       void queryClient.refetchQueries(
         { queryKey: queryKeys.teamResources(teamId), type: 'active', stale: true },
         { cancelRefetch: false },

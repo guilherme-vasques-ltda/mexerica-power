@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import confetti from 'canvas-confetti'
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
@@ -71,6 +72,7 @@ export function ConfettiBurst({ onDone }: { onDone: () => void }) {
 
   return (
     <canvas
+      data-public-media=""
       ref={canvasRef}
       className="fixed inset-0 z-50 h-full w-full pointer-events-none"
       aria-hidden="true"

@@ -20,6 +20,7 @@ import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
+import type { QuickQuestionWindowApi } from '../../shared/mexerica/quick-question'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
@@ -218,6 +219,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
   ChatSummaryWindowApi &
+  QuickQuestionWindowApi &
   ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &

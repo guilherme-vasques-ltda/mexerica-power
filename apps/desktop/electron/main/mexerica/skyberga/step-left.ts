@@ -16,6 +16,8 @@ export type StepReport = {
   saved?: true
   savedOnDesktop?: true
   sentItem?: true
+  /** The app asked for a name instead of saving. */
+  askedName?: true
   ms: number
 }
 export type WorkReport = {
@@ -176,15 +178,16 @@ export function stepReport(
   began: number,
   status: StepReport['status'],
   reason?: StepReport['reason'],
-  proof?: { sentItem: boolean; savedOnDesktop?: true },
+  proof?: { sentItem: boolean; savedOnDesktop?: true; askedName?: true },
 ): StepReport {
   return {
     index,
     status,
     ...(reason && { reason }),
-    ...(status === 'done' && saves(step) && { saved: true }),
+    ...(status === 'done' && saves(step) && !proof?.askedName && { saved: true }),
     ...(status === 'done' && step.saveAs && proof?.savedOnDesktop && { savedOnDesktop: true }),
     ...(proof?.sentItem && { sentItem: true }),
+    ...(proof?.askedName && { askedName: true }),
     ms: Math.round(performance.now() - began),
   }
 }

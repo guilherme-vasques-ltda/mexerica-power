@@ -377,6 +377,7 @@ async function promptTurn(
       readChrome &&
       (await confirmChromeModel(client, session.openabSessionId, {
         provider: args.endpoint.provider,
+        runtimeId: args.endpoint.runtimeId,
         picked: nextContext.runtime.defaults?.model,
         locale: args.locale,
         restore: () => ({
@@ -435,6 +436,7 @@ async function promptTurn(
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
+          activeTurn.acceptedAt = Date.now()
           session.activeTurn = activeTurn
           fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)

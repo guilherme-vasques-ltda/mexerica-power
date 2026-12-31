@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PrivateMediaPosition } from '../broadcast-mode/mediaLabel'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import { MAX_REPORT_IMAGES } from '../../../shared/mexerica/support'
 import { prepareScreenshot } from './screenshots'
@@ -87,11 +89,15 @@ export function ScreenshotPicker({
               key={shot.id}
               className="flex w-[148px] flex-col gap-1 rounded-lg border border-main p-1.5"
             >
-              <img
-                src={shot.url}
-                alt={t('Screenshot {n}|support report', { n: index + 1 })}
-                className={`h-[84px] w-full rounded object-cover ${shot.marked ? '' : 'opacity-40'}`}
-              />
+              <PrivateMediaPosition value={shots.length > 1 ? index + 1 : undefined}>
+                <PrivateMedia itemKey={`support:${shot.id}`} className="block w-full">
+                  <img
+                    src={shot.url}
+                    alt={t('Screenshot {n}|support report', { n: index + 1 })}
+                    className={`h-[84px] w-full rounded object-cover ${shot.marked ? '' : 'opacity-40'}`}
+                  />
+                </PrivateMedia>
+              </PrivateMediaPosition>
               <label className="flex items-center gap-1.5 text-[12px] text-main">
                 <input
                   type="checkbox"

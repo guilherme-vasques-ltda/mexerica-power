@@ -1,10 +1,12 @@
 // Kept answers live beside the notebooks, under a kind and a target of their own, so no reader of a
 // notebook, a project note or a decision ever returns one. Only this folder reads them.
 import { db } from '@/lib/db'
+import { suggestionKey } from '@/mexerica/berga/answer-suggestions'
 import { digest } from '@/mexerica/memory-control/settings'
 
 import { onlyYesOrNo, sensitiveTexts } from './sensitive'
 
+import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { ObjectId } from 'mongodb'
 
 export type Scope = 'agent' | 'project' | 'team'
@@ -27,12 +29,14 @@ export type SavedAnswer = {
   /** Where the answer was given, and its Agent when that was a topic: ignoring either stops it. */
   source: { sessionId: string; rootSessionId?: string }
   authorId: string
+  /** Who last rewrote the answer, not who moved it; empty once that account is erased. */
   editorId?: string
   hashes: string[]
   question: string
+  body?: string
   options: string[]
   multiSelect: boolean
-  suggestionKey: string
+  keptKey: string
   answer: Answer
   version: number
   createdAt: Date
@@ -60,14 +64,25 @@ export function targetOf(teamId: string, place: Place): string {
   return `answer:${place.scope}:${teamId}:${owner}`
 }
 
+/** The same words over another body are another question: the body says what the options mean. */
+export function keptKey(request: InputRequest): string | null {
+  const key = suggestionKey(request)
+  const body = (request.body ?? '').normalize('NFKC').toLowerCase().split(/\s+/u).filter(Boolean)
+
+  return key && digest(key, body.join(' '))
+}
+
 /** One live answer per question and place; never built from what was answered. */
-export const answerHash = (target: string, suggestionKey: string) => digest(target, suggestionKey)
+export const answerHash = (target: string, key: string) => digest(target, key)
+
+/** Whether someone else wrote any of what this row would tell. */
+export const fromOthers = (row: Pick<SavedAnswer, 'authorId' | 'editorId'>, userId: string) =>
+  row.authorId !== userId || (row.editorId !== undefined && row.editorId !== userId)
 
 export function sensitiveAnswer(
-  row: Pick<SavedAnswer, 'question' | 'options' | 'answer'>,
-  body?: string,
+  row: Pick<SavedAnswer, 'question' | 'body' | 'options' | 'answer'>,
 ): boolean {
-  const { question, options, answer } = row
+  const { question, body, options, answer } = row
 
   const said = [...(answer.choices ?? []), ...(answer.text ? [answer.text] : [])]
 

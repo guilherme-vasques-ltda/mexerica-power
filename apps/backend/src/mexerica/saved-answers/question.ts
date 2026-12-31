@@ -36,7 +36,7 @@ async function placeState(
     teamId: person.teamId,
     kind: 'answer',
     target: targetOf(person.teamId, place),
-    suggestionKey: key,
+    keptKey: key,
   })
 
   return {

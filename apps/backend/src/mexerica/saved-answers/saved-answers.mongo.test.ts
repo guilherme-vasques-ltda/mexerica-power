@@ -14,9 +14,12 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { rememberAnswer } from '@/mexerica/berga/answer-suggestions'
+import { autoDeliveryRefusal } from '@/mexerica/berga/autopilot-auto-question'
+import { defaultGateDeps } from '@/mexerica/berga/autopilot-gate'
 import { settings, updatePreferences } from '@/mexerica/memory-control/settings'
 import { humanGrant } from '@/mexerica/notebooks/access'
 import { sweepOrphanNotebooks } from '@/mexerica/notebooks/cleanup'
+import * as mark from '@/mexerica/others-answer-mark'
 import { entries, search } from '@/mexerica/notebooks/store'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import { listDecisions } from '@/mexerica/projects/decision-store'
@@ -938,4 +941,152 @@ mongoSuite('answer once', () => {
       expect(JSON.stringify(view.history()[0])).toContain('used_saved_answer')
     },
   )
+
+  const LOGOS = { question: 'Which one do you prefer?', options: ['A', 'B'] }
+  const COLOURS = 'A: red logo. B: blue logo.'
+  const SCOPE_OF_WORK = 'A: rewrite the whole report. B: change one line.'
+
+  test('the same words over another body are only listed, with that body', async () => {
+    const task = await chat()
+    const item = await kept(task, 'team', { ...LOGOS, body: COLOURS }, 'A')
+    const same = await ask(await turn(await chat()), {
+      ...LOGOS,
+      body: ' a: RED logo.  B: blue logo. ',
+    })
+
+    expect(same.text).toStartWith('Not asked: the person already answered')
+
+    const ctx = await turn(await chat())
+    const other = await ask(ctx, { ...LOGOS, body: SCOPE_OF_WORK })
+
+    expect(other.text).toStartWith('Not asked: first check')
+    expect(JSON.parse(other.text.split('\n')[1]!)).toMatchObject([
+      { id: item.id, question: LOGOS.question, body: COLOURS, answer: { choices: ['A'] } },
+    ])
+    expect(await open(ctx)).toHaveLength(0)
+    expect(item).toMatchObject({ body: COLOURS })
+
+    const requestId = await answered(task, { ...LOGOS, body: SCOPE_OF_WORK }, { choices: ['B'] })
+    const state = (await send(ana, 'GET', `/question/${requestId}`)).body as {
+      places: { team: object }
+    }
+
+    expect(state.places.team).not.toHaveProperty('saved')
+    expect((await keep(ana, requestId, 'team')).status).toBe(201)
+
+    await savedAnswers().updateOne({ _id: item.id }, { $set: { body: 'Then I pay the invoice.' } })
+    expect((await use(await turn(await chat()), item.id)).error).toBe(true)
+  })
+
+  const listedFor = async () => {
+    const result = await ask(await turn(await chat()))
+    const [head, rows] = result.text.split('\n')
+
+    return { head: head!, row: (JSON.parse(rows!) as Record<string, unknown>[])[0] }
+  }
+
+  test("a colleague's words are never told as the person's own answer", async () => {
+    const theirs = await kept(await chat({ userId: bia }), 'team')
+    const listed = await listedFor()
+
+    expect(listed.head).toStartWith('Not asked: first check')
+    expect(listed.row).toMatchObject({ id: theirs.id, keptBy: { name: 'Example', you: false } })
+    await entries().deleteMany({ teamId })
+
+    const mine = await kept(await chat(), 'team')
+
+    expect((await listedFor()).head).toStartWith('Not asked: the person already answered')
+    const patch = (who: string, body: object) => send(who, 'PATCH', `/${mine.id}`, body)
+    const shared = await project('team', bia)
+    const moved = await patch(bia, { version: 1, where: { scope: 'project', projectId: shared } })
+
+    // Moving it, or saving it as it was, leaves whose words they are.
+    expect(moved.body).not.toHaveProperty('editedBy')
+    await patch(bia, { version: 2, where: { scope: 'team' }, answer: { choices: ['Warm'] } })
+    expect((await listedFor()).head).toStartWith('Not asked: the person already answered')
+
+    const edited = await patch(bia, { version: 3, answer: { choices: ['Cool'] } })
+
+    expect(edited.body).toMatchObject({ keptBy: { userId: ana }, editedBy: { userId: bia } })
+    const after = await listedFor()
+
+    expect(after.head).toStartWith('Not asked: first check')
+    expect(after.row).toMatchObject({ keptBy: { you: true }, changedBy: { you: false } })
+    const used = await use(await turn(await chat()), mine.id)
+
+    expect(JSON.parse(used.text).savedAnswer).toMatchObject({ editedBy: { userId: bia } })
+
+    // Erasing that account keeps the text, so it must keep saying someone else wrote it.
+    await NOTEBOOK_DATA[0]!.eraseAccount!(bia)
+    const [left] = ((await send(ana, 'GET', '/')).body as { items: SavedAnswerView[] }).items
+
+    expect(left).toMatchObject({ editedBy: { userId: '' } })
+    expect((await listedFor()).head).toStartWith('Not asked: first check')
+
+    await patch(ana, { version: 4, answer: { choices: ['Warm'] } })
+    expect((await listedFor()).head).toStartWith('Not asked: the person already answered')
+  })
+
+  /** Whether an automatic reply would answer for the person after what this turn took in. */
+  async function autoReplies(sessionId: string, since: Date, parts: unknown[] = []) {
+    const message = (role: string, content: unknown[]) =>
+      ({
+        sessionId,
+        userId: ana,
+        messageId: crypto.randomUUID(),
+        role,
+        parts: content,
+        createdAt: since,
+      }) as never
+    const span = [
+      message('user', [{ type: 'text', text: 'Make the chart' }]),
+      message('assistant', [...parts, { type: 'text', text: 'Which palette should I use?' }]),
+    ]
+    const refusal = await autoDeliveryRefusal(
+      { ...defaultGateDeps, hasTodoLoginWait: async () => false, readOwnerSpan: async () => span },
+      { userId: ana, teamId },
+      sessionId,
+      span,
+      'auto',
+    )
+
+    return refusal === undefined
+  }
+
+  test.each(['claude', 'codex completed', 'codex failed'] as const)(
+    "an automatic reply stops after a colleague's answer reached the Agent: %s",
+    async (runtime) => {
+      for (const [author, replies] of [
+        [ana, true],
+        [bia, false],
+      ] as const) {
+        await entries().deleteMany({ teamId })
+        await kept(await chat({ userId: author }), 'team')
+        const ctx = await turn(await chat())
+        const view = screen()
+        const since = new Date()
+
+        await askOn(view, runtime, ctx)
+        expect(view.history()).toEqual([])
+        expect(await autoReplies(ctx.sessionId, since)).toBe(replies)
+        // A later message of the person's starts over.
+        expect(await autoReplies(ctx.sessionId, new Date(Date.now() + 1000))).toBe(true)
+      }
+    },
+  )
+
+  test('an answer whose reach cannot be recorded is not handed over', async () => {
+    const theirs = await kept(await chat({ userId: bia }), 'team')
+    const broken = spyOn(mark, 'markOthersAnswer').mockRejectedValue(new Error('down'))
+
+    try {
+      const ctx = await turn(await chat())
+
+      expect((await ask(ctx)).error).toBe(false)
+      expect(await open(ctx)).toHaveLength(1)
+      expect((await use(await turn(await chat()), theirs.id)).error).toBe(true)
+    } finally {
+      broken.mockRestore()
+    }
+  })
 })
