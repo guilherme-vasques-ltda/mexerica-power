@@ -70,6 +70,8 @@ export type History = {
     id: string
     source: 'user' | 'assistant'
     text: string
+    /** Absent on older servers. */
+    clientKey?: string
     /** Only where the server offers files, and only with a message that delivered some. */
     files?: CapyFile[]
     at?: string
@@ -119,7 +121,13 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   }
 }
 
-export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
+export function useCapy<T>(
+  scope: Scope | null,
+  op: ReadOp,
+  enabled = true,
+  /** Whether something sent here is still waiting to show up or be followed. */
+  fast?: () => boolean,
+) {
   const key = [...root(scope), op]
 
   return useQuery<T>(
@@ -155,7 +163,9 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       staleTime: 0,
       refetchInterval: ({ state }) =>
         op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error))
-          ? 15_000
+          ? state.status !== 'error' && fast?.()
+            ? 5000
+            : 15_000
           : false,
       refetchOnWindowFocus: 'always',
       refetchOnReconnect: 'always',
