@@ -182,6 +182,8 @@ apps/desktop/electron/main/local-runtime/file-stream.ts
 apps/desktop/electron/main/local-runtime/index.ts
 apps/desktop/electron/main/local-runtime/login-target.ts
 apps/desktop/electron/main/local-runtime/mac-screen.ts
+apps/desktop/electron/main/local-runtime/agent-scope.ts
+apps/desktop/electron/main/local-runtime/openab-process.test.ts
 apps/desktop/electron/main/local-runtime/openab-process.ts
 apps/desktop/electron/main/local-runtime/shell-guard.ts
 apps/desktop/local-runtime/rtc-host/main_test.go

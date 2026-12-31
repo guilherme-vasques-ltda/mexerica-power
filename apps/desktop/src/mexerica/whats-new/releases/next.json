@@ -1951,6 +1951,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "Agents start again on connected Linux computers with an older version of systemd, such as Ubuntu 22.04.",
+        "pt-BR": "Os Agentes voltam a abrir em computadores Linux conectados com uma versão mais antiga do systemd, como o Ubuntu 22.04.",
+        "pt-PT": "Os Agentes voltam a abrir em computadores Linux ligados com uma versão mais antiga do systemd, como o Ubuntu 22.04.",
+        "es": "Los Agentes vuelven a abrirse en equipos Linux conectados con una versión antigua de systemd, como Ubuntu 22.04.",
+        "es-AR": "Los Agentes vuelven a abrirse en computadoras Linux conectadas con una versión antigua de systemd, como Ubuntu 22.04.",
+        "fr": "Les Agents démarrent de nouveau sur les ordinateurs Linux connectés dotés d’une ancienne version de systemd, comme Ubuntu 22.04.",
+        "it": "Gli Agenti si avviano di nuovo sui computer Linux collegati con una versione meno recente di systemd, come Ubuntu 22.04.",
+        "de": "Agenten starten wieder auf verbundenen Linux-Computern mit einer älteren systemd-Version, etwa Ubuntu 22.04.",
+        "pl": "Agenci znów uruchamiają się na podłączonych komputerach z Linuksem ze starszą wersją systemd, np. Ubuntu 22.04.",
+        "ru": "Агенты снова запускаются на подключённых компьютерах Linux с более старой версией systemd, например Ubuntu 22.04.",
+        "uk": "Агенти знову запускаються на підключених комп’ютерах Linux зі старішою версією systemd, наприклад Ubuntu 22.04.",
+        "id": "Agen kembali dapat dibuka di komputer Linux terhubung dengan versi systemd yang lebih lama, seperti Ubuntu 22.04.",
+        "ja": "Ubuntu 22.04 など、systemd が古い接続済みの Linux コンピューターで、エージェントが再び起動するようになりました。",
+        "ko": "Ubuntu 22.04처럼 systemd 버전이 오래된 연결된 Linux 컴퓨터에서 에이전트가 다시 시작됩니다.",
+        "zh-CN": "在使用较旧版本 systemd（例如 Ubuntu 22.04）的已连接 Linux 电脑上，智能体可以重新启动了。",
+        "zh-TW": "在使用較舊版本 systemd（例如 Ubuntu 22.04）的已連接 Linux 電腦上，智慧體可以重新啟動了。",
+        "th": "เอเจนต์กลับมาเริ่มทำงานได้บนคอมพิวเตอร์ Linux ที่เชื่อมต่อไว้ซึ่งใช้ systemd รุ่นเก่า เช่น Ubuntu 22.04",
+        "hi": "systemd के पुराने संस्करण वाले जुड़े हुए Linux कंप्यूटरों, जैसे Ubuntu 22.04, पर एजेंट फिर से शुरू होते हैं।",
+        "bn": "systemd-এর পুরোনো সংস্করণযুক্ত সংযুক্ত Linux কম্পিউটারে, যেমন Ubuntu 22.04-এ, এজেন্ট আবার চালু হয়।",
+        "ur": "systemd کے پرانے ورژن والے منسلک Linux کمپیوٹرز، جیسے Ubuntu 22.04، پر ایجنٹ دوبارہ شروع ہوتے ہیں۔",
+        "gn": "Agente-kuéra ombaʼapo jey mohendaha Linux ojoajúvape oguerekóva systemd tuichave ymaguare, Ubuntu 22.04 háicha."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "A shared Mac screen appears sooner, adapts to slow internet and recovers better from connection losses.",
