@@ -4,7 +4,7 @@ import { Checkbox } from '../../../components/ui/checkbox'
 import { t } from '../../../i18n'
 
 import { KIND_ICONS, authorName, folderLabel, kindLabel, updatedLabel } from './labels'
-import { byLastChange, byTitle } from './listView'
+import { byLastChange, byTitle, changedAt } from './listView'
 import { StatusBadge } from './StatusBadge'
 
 import type { DeliverableSummary } from './contract'
@@ -97,7 +97,7 @@ function DeliverableRow({
 }: RowProps & { item: DeliverableSummary; first: boolean; showFolder?: boolean }) {
   const Icon = KIND_ICONS[item.kind]
   const author = authorName(item.source, currentUserId, members)
-  const when = updatedLabel(item.updatedAt)
+  const when = updatedLabel(changedAt(item))
   const action = actionFor(item)
 
   return (
