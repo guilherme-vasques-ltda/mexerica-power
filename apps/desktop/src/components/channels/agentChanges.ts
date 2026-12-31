@@ -61,6 +61,8 @@ export function applyChange(
     } else {
       connected.delete(teamId)
       leavePace(teamId)
+      // Its next read may be half a minute away, and what changes until then is not heard.
+      void readNews(client, queryKeys.agentSessions(teamId))
     }
     for (const changed of watchers) changed()
   }
