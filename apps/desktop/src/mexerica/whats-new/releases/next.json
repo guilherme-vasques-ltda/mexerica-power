@@ -2131,6 +2131,32 @@
         "ur": "جب کسی درخواست کے بیچ میں ونڈو بدل جائے تو Skyberga اب بتاتی ہے کہ وہ اسی وجہ سے رکی۔",
         "gn": "Peteĩ ventana iñambuévo mba’ejerure mbytépe, Skyberga he’i ko’ág̃a upévare opyta hague."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, Skyberga now stops less often before filling in a Safari form when only the browser around the page has changed.",
+        "pt-BR": "No Mac, a Skyberga agora para menos antes de preencher um formulário no Safari quando só o navegador em volta da página mudou.",
+        "pt-PT": "No Mac, a Skyberga passa a parar menos antes de preencher um formulário no Safari quando só o navegador à volta da página mudou.",
+        "es": "En Mac, Skyberga ya se detiene menos antes de rellenar un formulario en Safari cuando solo ha cambiado el navegador alrededor de la página.",
+        "es-AR": "En Mac, Skyberga ahora se detiene menos antes de completar un formulario en Safari cuando solo cambió el navegador alrededor de la página.",
+        "fr": "Sur Mac, Skyberga s’arrête désormais moins souvent avant de remplir un formulaire dans Safari quand seul le navigateur autour de la page a changé.",
+        "it": "Su Mac, Skyberga ora si ferma meno spesso prima di compilare un modulo in Safari quando è cambiato solo il browser intorno alla pagina.",
+        "de": "Auf dem Mac hält Skyberga jetzt seltener an, bevor sie ein Formular in Safari ausfüllt, wenn sich nur der Browser rund um die Seite geändert hat.",
+        "pl": "Na Macu Skyberga rzadziej zatrzymuje się teraz przed wypełnieniem formularza w Safari, gdy zmieniła się tylko przeglądarka wokół strony.",
+        "ru": "На Mac Skyberga теперь реже останавливается перед заполнением формы в Safari, когда изменился только браузер вокруг страницы.",
+        "uk": "На Mac Skyberga тепер рідше зупиняється перед заповненням форми в Safari, коли змінився лише браузер навколо сторінки.",
+        "id": "Di Mac, Skyberga kini lebih jarang berhenti sebelum mengisi formulir di Safari ketika hanya peramban di sekitar halaman yang berubah.",
+        "ja": "Macで、ページの周りのブラウザ部分だけが変わった場合に、SkybergaがSafariのフォーム入力前に止まることが少なくなりました。",
+        "ko": "Mac에서 페이지 주변의 브라우저 부분만 바뀐 경우, Skyberga가 Safari 양식을 작성하기 전에 멈추는 일이 줄었습니다.",
+        "zh-CN": "在 Mac 上，如果只是页面周围的浏览器界面发生了变化，Skyberga 现在更少会在填写 Safari 表单前停下。",
+        "zh-TW": "在 Mac 上，如果只有頁面周圍的瀏覽器介面改變，Skyberga 現在較少在填寫 Safari 表單前停下。",
+        "th": "บน Mac ตอนนี้ Skyberga หยุดก่อนกรอกแบบฟอร์มใน Safari น้อยลง เมื่อมีเพียงส่วนของเบราว์เซอร์รอบหน้าเว็บที่เปลี่ยนไป",
+        "hi": "Mac पर, जब पेज के आसपास सिर्फ़ ब्राउज़र बदला हो, तो Skyberga अब Safari का फ़ॉर्म भरने से पहले कम बार रुकती है।",
+        "bn": "Mac-এ পেজের চারপাশে শুধু ব্রাউজার বদলালে Skyberga এখন Safari-র ফর্ম পূরণের আগে আগের চেয়ে কম থামে।",
+        "ur": "Mac پر جب صفحے کے اردگرد صرف براؤزر بدلا ہو تو Skyberga اب Safari کا فارم بھرنے سے پہلے کم رکتی ہے۔",
+        "gn": "Mac-pe, navegador añoite iñambuérõ página jerére, Skyberga sa’ive opyta ko’ág̃a omyenyhẽ mboyve formulario Safari-pe."
+      }
     }
   ]
 }
