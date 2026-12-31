@@ -88,6 +88,7 @@ import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-release
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaTodoistConfig } from './config/mexerica-todoist'
+import { mexericaPersonalInboxConfig } from './config/mexerica-personal-inbox'
 import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
@@ -230,6 +231,7 @@ export const config = {
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),
   mexericaTodoist: mexericaTodoistConfig(),
+  mexericaPersonalInbox: mexericaPersonalInboxConfig(),
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),

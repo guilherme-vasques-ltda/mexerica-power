@@ -5,6 +5,7 @@ import { MintlifySearchPage } from '../mintlify-search/MintlifySearchPage'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 import { OttoPage } from '../otto/OttoPage'
+import { PersonalInboxPage } from '../personal-inbox/PersonalInboxPage'
 import { TodoistScreen } from '../todoist/TodoistPage'
 
 import { nativeKeyOf, offersBothWays } from './catalog-dedupe'
@@ -41,6 +42,8 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
         <OttoPage teamId={grid.otto.teamId} state={grid.otto.state} />
       ) : grid.todoist.open ? (
         <TodoistScreen teamId={grid.todoist.teamId} onOpenPlugin={grid.openTodoistPlugin} />
+      ) : grid.inbox.open ? (
+        <PersonalInboxPage teamId={grid.inbox.teamId} />
       ) : grid.boxAccounts.open && grid.boxAccounts.state ? (
         <BoxAccountsPage teamId={grid.boxAccounts.teamId} state={grid.boxAccounts.state} />
       ) : grid.mintlify.open ? (

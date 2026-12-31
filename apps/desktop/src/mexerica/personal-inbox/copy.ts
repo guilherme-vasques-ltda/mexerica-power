@@ -1,0 +1,52 @@
+import { INBOX_SOURCE_NAMES } from '../../../shared/mexerica/personal-inbox'
+import { t } from '../../i18n'
+
+import type {
+  InboxAccount,
+  InboxItem,
+  InboxItemReason,
+} from '../../../shared/mexerica/personal-inbox'
+
+export function reasonText(reason: InboxItemReason): string {
+  if (reason === 'assigned') return t('Assigned to you')
+  if (reason === 'comment') return t('New comment')
+  if (reason === 'mention') return t('Mentioned you')
+
+  return t('Followed conversation')
+}
+
+export const openInText = (source: InboxItem['source']) =>
+  t('Open in {name}', { name: INBOX_SOURCE_NAMES[source] })
+
+/** The one line that says what is wrong with an account. */
+export function noticeText(account: InboxAccount): string {
+  const name = `${INBOX_SOURCE_NAMES[account.source]} (${account.name})`
+
+  if (account.status === 'reconnect') return t('{name} needs to be connected again.', { name })
+  if (account.reason === 'rate_limited')
+    return t('{name} asked to wait, so the list may be missing items.', { name })
+  if (account.coverage === 'partial')
+    return t('Only part of {name} could be read, so the list may be missing items.', { name })
+
+  return t('{name} could not be read now.', { name })
+}
+
+/** A day with no time stays that day wherever the person is. */
+export function dueText(due: NonNullable<InboxItem['due']>, locale: string): string {
+  const date = new Date('date' in due ? `${due.date}T00:00:00` : due.at)
+  const shown = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...('at' in due && { hour: '2-digit', minute: '2-digit' }),
+  }).format(date)
+
+  return t('Due {date}', { date: shown })
+}
+
+export function signInProblem(error: string): string {
+  if (error === 'access_denied') return t('The sign-in was canceled.')
+  if (error === 'personal_inbox_not_found' || error === 'personal_inbox_not_ready')
+    return t('The sign-in expired. Start it again.')
+
+  return t('The sign-in did not finish. Start it again.')
+}

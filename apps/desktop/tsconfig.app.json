@@ -43,6 +43,7 @@
     "test-fixtures/instruction-review/*.tsx",
     "test-fixtures/bot-interview/*.tsx",
     "test-fixtures/team-notice/*.tsx",
+    "test-fixtures/personal-inbox/*.tsx",
     "test-fixtures/about-preview/*.tsx",
     "test-fixtures/usage-data/*.tsx",
     "test-fixtures/meetings/*.tsx",

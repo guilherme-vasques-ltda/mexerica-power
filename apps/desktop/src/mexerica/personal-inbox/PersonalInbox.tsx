@@ -1,0 +1,117 @@
+import { useState } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+
+import { noticeText } from './copy'
+import { InboxRow } from './InboxRow'
+import { useInboxMark, useInboxReturn, usePersonalInbox, useStartInbox } from './queries'
+import { needsNotice, shownItems } from './view'
+
+import type { InboxItem, InboxMark } from '../../../shared/mexerica/personal-inbox'
+import type { KeyboardEvent } from 'react'
+
+/** ↑ and ↓ walk the rows, and do not reach the question below them. */
+function walk(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-inbox-row]')]
+  const at = rows.indexOf(event.target as HTMLElement)
+
+  if (at < 0) return
+  event.preventDefault()
+  rows[at + (event.key === 'ArrowDown' ? 1 : -1)]?.focus()
+}
+
+/** The person's own Slack and Asana in the Inbox: a line per account in trouble, a row per item. */
+export function PersonalInbox({ teamId }: { teamId: string }) {
+  const read = usePersonalInbox(teamId)
+  const mark = useInboxMark(teamId)
+  const start = useStartInbox(teamId)
+  const [open, setOpen] = useState<string>()
+
+  useInboxReturn(teamId)
+  const accounts = read.data?.accounts ?? []
+  const items = shownItems(read.data)
+  const notices = accounts.filter(needsNotice)
+
+  if (!read.isError && notices.length === 0 && items.length === 0) return null
+
+  const send = (item: InboxItem, action: InboxMark['action'], until?: Date) =>
+    mark.mutate({
+      accountId: item.accountId,
+      key: item.key,
+      version: item.version,
+      action,
+      ...(until && { until: until.toISOString() }),
+    })
+  const dismiss = (item: InboxItem) => {
+    send(item, 'dismiss')
+    toast.info(t('Item dismissed'), undefined, {
+      dedupe: false,
+      timeoutMs: 5_000,
+      action: { label: t('Undo'), onClick: () => send(item, 'restore') },
+    })
+  }
+
+  return (
+    <section
+      aria-label={t('Slack and Asana')}
+      className="flex-shrink-0 border-b border-line-control/70"
+      onKeyDown={walk}
+    >
+      <div className="px-4 pt-3 pb-1 text-[12px] font-medium text-tertiary">
+        {t('Slack and Asana')}
+      </div>
+      {read.isError && (
+        <div role="status" className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px]">
+          <span className="text-secondary">{t('Could not load Slack and Asana.')}</span>
+          <Button size="xs" variant="secondary" onClick={() => void read.refetch()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      )}
+      {notices.map((account) => (
+        <div
+          key={account.id}
+          role="status"
+          className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-secondary"
+        >
+          <span className="min-w-0 flex-1">{noticeText(account)}</span>
+          {account.status === 'reconnect' && (
+            <Button
+              size="xs"
+              variant="secondary"
+              disabled={start.isPending}
+              onClick={() => start.mutate(account.source)}
+            >
+              {t('Sign in again')}
+            </Button>
+          )}
+        </div>
+      ))}
+      <ul>
+        {items.map((item) => (
+          <InboxRow
+            key={item.key}
+            teamId={teamId}
+            item={item}
+            account={
+              accounts.length > 1
+                ? accounts.find(({ id }) => id === item.accountId)?.name
+                : undefined
+            }
+            open={open === item.key}
+            onToggle={() => {
+              if (open !== item.key && !item.read) send(item, 'read')
+              setOpen(open === item.key ? undefined : item.key)
+            }}
+            onRead={(seen) => send(item, seen ? 'read' : 'unread')}
+            onSnooze={(until) => send(item, 'snooze', until)}
+            onDismiss={() => dismiss(item)}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
