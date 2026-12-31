@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MarkerType } from '@xyflow/react'
 
 import { NODE_TYPE_OF } from './flowTypes'
@@ -49,7 +50,6 @@ function buildNode(o: DesignObject, selected: boolean): Node {
       // header (pointer-events: auto) selects and moves it.
       ...(o.type === 'section' ? { pointerEvents: 'none' as const } : {}),
     },
-    draggable: true,
     data: { object: o },
   }
 }
@@ -60,7 +60,7 @@ export function buildFlowNodes(page: DesignPage, selectedIds: ReadonlySet<string
 
 export function buildFlowEdges(
   page: DesignPage,
-  onLabelChange: (linkId: string, label: string) => void,
+  onLabelChange?: (linkId: string, label: string) => void,
 ): Edge[] {
   const frames = new Map(page.objects.filter((o) => o.type === 'frame').map((o) => [o.id, o]))
 
@@ -91,7 +91,7 @@ export function buildFlowEdges(
 
 export function toFlowEdge(
   l: DesignLink,
-  onLabelChange: (linkId: string, label: string) => void,
+  onLabelChange?: (linkId: string, label: string) => void,
 ): Edge {
   return {
     id: l.id,
@@ -104,6 +104,9 @@ export function toFlowEdge(
       height: 16,
       color: 'rgb(var(--color-text-primary))',
     },
-    data: { label: l.label ?? '', onLabelChange: (label: string) => onLabelChange(l.id, label) },
+    data: {
+      label: l.label ?? '',
+      onLabelChange: onLabelChange && ((label: string) => onLabelChange(l.id, label)),
+    },
   }
 }
