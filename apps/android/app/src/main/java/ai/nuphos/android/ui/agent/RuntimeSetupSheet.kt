@@ -126,7 +126,7 @@ fun RuntimeSetupSheet(store: RuntimeSetupStore, onDismiss: () -> Unit,
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (selection.reselectionRequired) Text(stringResource(R.string.agent_reselect_runtime))
                 if (!managing) {
-                    val ready = selection.catalog.filter { it.selectable && it.local?.online != false && quotas[it.id]?.needsSignIn != true }
+                    val ready = selection.catalog.filter { it.selectable && ai.nuphos.android.data.ComputerPresence.reachable(it.local, devices) && quotas[it.id]?.needsSignIn != true }
                     RuntimeChoiceList(ready, selection.selectedId, quotas,
                         enabled = !state.busy && state.catalogLoaded, devices = devices,
                         onDetail = { runtime -> detailId = runtime.id },
