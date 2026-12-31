@@ -1,14 +1,26 @@
-// Process-wide lifecycle state. Flipped on the first SIGTERM/SIGINT so the
-// readiness probe can return 503 before we actually stop accepting traffic,
-// giving the load balancer time to deregister this pod from the Service.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Process-wide lifecycle state. The first SIGTERM/SIGINT only makes the readiness probe answer 503,
+// so the load balancer sends new requests elsewhere. What still arrives until it does is served:
+// refusing it at once lost messages (MEP-2656). `isShuttingDown` turns true after that grace.
 
+let _leaving = false
 let _shuttingDown = false
+
+/** New traffic should go to another server; this one still takes what reaches it. */
+export function isLeaving(): boolean {
+  return _leaving
+}
+
+export function markLeaving(): void {
+  _leaving = true
+}
 
 export function isShuttingDown(): boolean {
   return _shuttingDown
 }
 
 export function markShuttingDown(): void {
+  _leaving = true
   _shuttingDown = true
 }
 

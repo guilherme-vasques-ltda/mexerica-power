@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { isStepUpRoute } from '@/lib/identity/step-up'
+import { isStepUpRoute, stepUpWindow } from '@/lib/identity/step-up'
 import routeAccess from '@/routes/route-access.json'
 
 // Run with: cd apps/backend && bun test src/lib/identity/step-up.test.ts
@@ -23,6 +23,8 @@ const SENSITIVE = [
   'DELETE /teams/:teamId',
   'PATCH /teams/:teamId/members/:memberId',
   'POST /teams/:teamId/transfer-ownership',
+  'POST /teams/:teamId/invitations',
+  'PUT /teams/:teamId/allowed-email-domains',
   'POST /auth/account-deletion',
 ]
 
@@ -39,6 +41,9 @@ const ORDINARY = [
   'POST /auth/mfa/totp/setup',
   'POST /teams/:teamId/database-connections/test',
   'DELETE /teams/:teamId/members/:memberId',
+  'DELETE /teams/:teamId/invitations/:invitationId',
+  'POST /vault/devices/:id/approve',
+  'POST /teams/:teamId/slack-installations/start-oauth',
 ]
 
 const concrete = (key: string) => {
@@ -55,6 +60,19 @@ describe('isStepUpRoute', () => {
 
   test.each(ORDINARY)('%s does not', (key) => {
     expect(isStepUpRoute(...concrete(key))).toBe(false)
+  })
+
+  test('a check lasts 30 minutes, and 10 for what cannot be undone', () => {
+    const short = SENSITIVE.filter((key) => stepUpWindow(...concrete(key)) === 10 * 60_000)
+
+    expect(new Set(short)).toEqual(
+      new Set([
+        'DELETE /teams/:teamId',
+        'POST /auth/account-deletion',
+        'POST /teams/:teamId/transfer-ownership',
+      ]),
+    )
+    expect(stepUpWindow(...concrete('POST /teams/:teamId/invitations'))).toBe(30 * 60_000)
   })
 
   test('no read anywhere needs one', () => {

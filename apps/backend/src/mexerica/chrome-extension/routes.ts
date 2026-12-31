@@ -8,6 +8,7 @@ import { isBarDestination } from '../../../../../packages/skyberga/src/bar.ts'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
+import { holdStream } from '@/mexerica/calm-shutdown/streams'
 import * as authMiddleware from '@/middleware/auth'
 
 import { countDown } from './countdown'
@@ -131,6 +132,7 @@ export function createChromeExtensionRoutes(
     const encoder = new TextEncoder()
     let heartbeat: ReturnType<typeof setInterval> | undefined
     let detach: (() => void) | null = null
+    let release: (() => void) | undefined
     let closed = false
 
     const body = new ReadableStream<Uint8Array>({
@@ -140,6 +142,7 @@ export function createChromeExtensionRoutes(
           closed = true
           if (heartbeat) clearInterval(heartbeat)
           detach?.()
+          release?.()
           try {
             controller.close()
           } catch {
@@ -171,6 +174,7 @@ export function createChromeExtensionRoutes(
           return
         }
 
+        release = holdStream(closeStream)
         heartbeat = setInterval(() => {
           if (closed) return
           touchExtensionLink(userId, linkId)
@@ -185,6 +189,7 @@ export function createChromeExtensionRoutes(
         closed = true
         if (heartbeat) clearInterval(heartbeat)
         detach?.()
+        release?.()
       },
     })
 

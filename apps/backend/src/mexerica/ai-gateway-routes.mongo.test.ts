@@ -16,6 +16,7 @@ import {
   MEXERICA_AI_MODELS_ENV,
   MEXERICA_AI_TOKEN_ENV,
   beginMexericaAiTurn,
+  mayStartMexericaAiTurn,
   mintMexericaAiTurnToken,
   turnCaller,
   verifyMexericaAiTurnToken,
@@ -377,6 +378,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
     expect(await callerOf(on.runtimeEnv[MEXERICA_AI_TOKEN_ENV] ?? '')).toMatchObject({
       userId: ALICE,
     })
+  })
+
+  test('a turn is offered only when whoever pays for it has the right', async () => {
+    const only = (id: string) => (userId: string) => Promise.resolve(userId === id)
+    const sent = { actorUserId: ALICE, ownerUserId: OWNER, humanTurn: true }
+
+    expect(await mayStartMexericaAiTurn({ ...sent, sessionId: SHARED }, true, only(ALICE))).toBe(
+      true,
+    )
+    expect(await mayStartMexericaAiTurn({ ...sent, sessionId: SHARED }, true, only(OWNER))).toBe(
+      false,
+    )
+    expect(await mayStartMexericaAiTurn({ ...sent, sessionId: BOT }, true, only(OWNER))).toBe(true)
+    expect(await mayStartMexericaAiTurn({ ...sent, sessionId: BOT }, true, only(ALICE))).toBe(false)
+    expect(await mayStartMexericaAiTurn({ ...sent, sessionId: SHARED }, false, only(ALICE))).toBe(
+      false,
+    )
+    expect(await mayStartMexericaAiTurn({ ...sent, sessionId: 'gone' }, true, only(ALICE))).toBe(
+      false,
+    )
   })
 
   test('refuses a token for another team, a stranger, a revoked turn or no turn at all', async () => {

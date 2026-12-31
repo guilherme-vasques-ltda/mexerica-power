@@ -67,7 +67,15 @@ let acquire: ReturnType<typeof spyOn>
 let retracted = false
 let workLost: string | null = null
 
+let revoked = false
+let revocationUnreadable = false
+
 useAgentDb({
+  isTurnRevoked: async () => {
+    if (revocationUnreadable) throw new Error('read failed')
+
+    return revoked
+  },
   getConversationPreviewAttachment: async () => attachment,
   markConversationWorkLost: async (_id: string, _team: string, reason: string) => {
     workLost = reason
@@ -112,6 +120,8 @@ useSessionExecutionState({
   },
 })
 beforeEach(() => {
+  revoked = false
+  revocationUnreadable = false
   retracted = false
   calls.length = 0
   loaded = false
@@ -148,6 +158,7 @@ const run = (systemPrompt?: string, signal = new AbortController().signal) =>
     locale: 'en-US',
     message: '',
     text: 'Continue',
+    turnKey: 'turn-1',
     systemPrompt,
     endpoint,
     signal,
@@ -445,6 +456,33 @@ for (const failure of [
     expect(retracted).toBe(false)
   })
 }
+
+test('a turn whose sender lost the computer while it was being set up is never sent', async () => {
+  revoked = true
+  expect(await run()).toEqual({ stopReason: 'cancelled', unsent: true })
+  expect(prompted).toBeUndefined()
+})
+
+test.each<[string, () => void]>([
+  [
+    'checking its state',
+    () => {
+      probeError = new Error('Runtime not found')
+    },
+  ],
+  ['connecting', () => acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Gone'))],
+])('a turn refused while %s after that is stopped, unsent', async (_step, fail) => {
+  revoked = true
+  fail()
+  expect(await run()).toEqual({ stopReason: 'cancelled', unsent: true })
+  expect(calls).not.toContain('prompt')
+})
+
+test('when that cannot be read, a lost connection stays one to send again', async () => {
+  revocationUnreadable = true
+  acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Gone'))
+  await expect(run()).rejects.toMatchObject({ code: 'runtime_offline' })
+})
 
 test('an accepted prompt losing its transport is not treated as unsent', async () => {
   workLost = 'session_lost'

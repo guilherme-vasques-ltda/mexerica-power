@@ -710,6 +710,14 @@ Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md
 
+Additional inherited files modified for where and how long a two-factor check
+counts, adapted from later Nuphos changes:
+
+- apps/backend/src/lib/cookie-auth.ts
+- apps/backend/src/lib/identity/step-up.test.ts
+- apps/backend/src/routes/device-approval.mongo.test.ts
+- apps/backend/src/routes/oauth/account-state.mongo.test.ts
+
 Additional inherited files modified so the Desktop shows and opens the
 Mexerica addresses:
 
@@ -761,6 +769,12 @@ collector and a Box installs only the configured Mexerica CLI installer:
 - apps/backend/src/test-preload.ts
 - apps/backend/src/lib/claude-code-preview/box-update.test.ts
 - apps/backend/src/lib/agent/devices/box-update-sweep.ts
+
+Inherited files modified so a runtime's state keeps a bounded size, adapted from
+later Nuphos changes:
+
+- apps/backend/src/lib/claude-code-preview/runtime-execution-snapshot.ts
+- apps/backend/src/lib/claude-code-preview/runtime-snapshot-limit.ts
 
 Additional inherited files modified to keep AWS by OIDC role and Tailscale by
 OIDC trust credential off until their setup names this server's issuer:
@@ -886,6 +900,12 @@ Inherited files modified to run actions of the connections a person added from
 the Composio catalog, through one route the Bot's permissions guard:
 
 - apps/backend/src/routes/teams/conversation-api-routes.ts
+
+Inherited files modified to say that signing out the other devices also
+disconnects connected apps:
+
+- apps/desktop/src/views/settings/SignedInDevicesSection.tsx
+- apps/ios/nuphos-ios/Views/SignedInDevicesView.swift
 
 Inherited files modified for databases limited to a list of people, when they
 are used in a conversation:
@@ -1939,6 +1959,35 @@ Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 - apps/backend/src/lib/personal-credentials/github.ts
 - apps/backend/src/routes/agent-sessions/plaud.test.ts
 - apps/backend/src/routes/agent-sessions/plaud.ts
+
+Files added or modified to stop the turns of people who may no longer use a
+computer, adapted from later Nuphos changes:
+
+- apps/backend/src/lib/agent/db.ts
+- apps/backend/src/lib/agent/db/conversations-runtime.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/devices/box-access.ts
+- apps/backend/src/lib/agent/devices/local-share-revoke.ts
+- apps/backend/src/lib/agent/devices/revoked-turns.ts
+- apps/backend/src/lib/claude-code-preview/agent-chat-runtime-reconnect.test.ts
+- apps/backend/src/lib/claude-code-preview/agent-chat-runtime.ts
+- apps/backend/src/lib/claude-code-preview/session-execution-state.ts
+- apps/backend/src/lib/claude-code-preview/turn-cancel.ts
+- apps/backend/src/lib/identity/directory-admin.ts
+- apps/backend/src/lib/identity/team-removal.ts
+- apps/backend/src/routes/admin/directory.ts
+- apps/backend/src/routes/agent/chat-preview-context.test.ts
+- apps/backend/src/routes/agent/chat-preview-handoff.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/chat-preview-turn-failure.test.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/backend/src/routes/agent/computer-access-turns.mongo.test.ts
+- apps/backend/src/routes/agent/routes-device-runtime.ts
+- apps/backend/src/routes/agent/routes-devices.ts
+- apps/backend/src/routes/teams/computers.ts
+- apps/backend/src/routes/teams/disband.ts
+- apps/backend/src/routes/teams/management.ts
+- docs/shared-computers.md
 
 Inherited files modified for the member roles behind shared connections, adapted
 from later Nuphos changes:

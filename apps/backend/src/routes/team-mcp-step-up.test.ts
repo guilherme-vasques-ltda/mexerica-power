@@ -18,7 +18,7 @@ const sessionId = '64b7f0c2a1b2c3d4e5f60001'
 const route = `/teams/${user.id}/mcp-servers`
 const item = `${route}/${sessionId}`
 const now = new Date('2026-12-15T12:00:00Z').getTime()
-const windowMs = 10 * 60 * 1000
+const windowMs = 30 * 60 * 1000
 let mfa: boolean
 let verified: Date | undefined
 let signedIn: Date
@@ -71,7 +71,7 @@ test.each([
   ['POST', route],
   ['PATCH', item],
 ])(
-  '%s reuses the existing MFA challenge and its 10-minute boundary without challenging non-MFA clients',
+  '%s reuses the existing MFA challenge and its 30-minute boundary without challenging non-MFA clients',
   async (method, path) => {
     using clock = spyOn(Date, 'now')
 
