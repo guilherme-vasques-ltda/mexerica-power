@@ -1015,6 +1015,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Draw on the page** in the built-in browser: mark what is visible with pencil, arrows and text, then add it with your note to the chat draft.",
+        "pt-BR": "**Desenhar na página** no navegador do app: marque o que está visível com lápis, setas e texto e leve ao rascunho da conversa com a sua nota.",
+        "pt-PT": "**Desenhar na página** no navegador da aplicação: marque o que está visível com lápis, setas e texto e leve para o rascunho da conversa com a sua nota.",
+        "es": "**Dibujar en la página** en el navegador de la app: marca lo visible con lápiz, flechas y texto y llévalo con tu nota al borrador del chat.",
+        "es-AR": "**Dibujar en la página** en el navegador de la app: marcá lo visible con lápiz, flechas y texto y llevalo con tu nota al borrador del chat.",
+        "fr": "**Dessiner sur la page** dans le navigateur intégré : marquez la partie visible au crayon, avec des flèches et du texte, puis ajoutez-la avec votre note au brouillon.",
+        "it": "**Disegna sulla pagina** nel browser dell’app: segna ciò che è visibile con matita, frecce e testo e aggiungilo con la tua nota alla bozza della chat.",
+        "de": "**Auf der Seite zeichnen** im integrierten Browser: Sichtbares mit Stift, Pfeilen und Text markieren und mit deiner Notiz in den Chat-Entwurf übernehmen.",
+        "pl": "**Rysuj na stronie** w przeglądarce aplikacji: zaznacz to, co widać, ołówkiem, strzałkami i tekstem, i dodaj z notatką do szkicu czatu.",
+        "ru": "**Рисовать на странице** во встроенном браузере: отметьте видимую часть карандашом, стрелками и текстом и добавьте с заметкой в черновик чата.",
+        "uk": "**Малювати на сторінці** у вбудованому браузері: позначте видиму частину олівцем, стрілками й текстом і додайте з нотаткою до чернетки чату.",
+        "id": "**Gambar di halaman** di peramban aplikasi: tandai bagian yang terlihat dengan pensil, panah, dan teks, lalu tambahkan beserta catatan Anda ke draf chat.",
+        "ja": "アプリ内ブラウザで**ページに描き込む**：表示中の範囲に鉛筆、矢印、テキストで印を付け、メモと一緒にチャットの下書きに追加できます。",
+        "ko": "앱 브라우저에서 **페이지에 그리기**: 보이는 영역에 연필, 화살표, 글자로 표시하고 메모와 함께 채팅 초안에 추가하세요.",
+        "zh-CN": "应用内浏览器支持**在页面上绘图**：用铅笔、箭头和文字标记可见区域，连同备注一起加入聊天草稿。",
+        "zh-TW": "應用程式內瀏覽器支援**在頁面上繪圖**：用鉛筆、箭頭和文字標記可見區域，連同備註一起加入聊天草稿。",
+        "th": "**วาดบนหน้าเว็บ**ในเบราว์เซอร์ของแอป: ทำเครื่องหมายส่วนที่มองเห็นด้วยดินสอ ลูกศร และข้อความ แล้วเพิ่มลงในร่างแชตพร้อมบันทึกของคุณ",
+        "hi": "ऐप के ब्राउज़र में **पेज पर ड्रॉ करें**: दिखाई दे रहे हिस्से पर पेंसिल, तीर और टेक्स्ट से निशान लगाएँ और अपने नोट के साथ चैट ड्राफ़्ट में जोड़ें।",
+        "bn": "অ্যাপের ব্রাউজারে **পেজে আঁকুন**: দৃশ্যমান অংশে পেনসিল, তীর ও লেখা দিয়ে চিহ্ন দিন এবং আপনার নোটসহ চ্যাটের খসড়ায় যোগ করুন।",
+        "ur": "ایپ کے براؤزر میں **صفحے پر ڈرائنگ کریں**: نظر آنے والے حصے پر پنسل، تیر اور متن سے نشان لگائیں اور اپنے نوٹ کے ساتھ چیٹ کے مسودے میں شامل کریں۔",
+        "gn": "**Embosa’y kuatiaroguépe** app navegador-pe: emongurusu pe ojehecháva lápiz, hu’y ha moñe’ẽrã reheve, ha embojuaju ne nota ndive chat borrador-pe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
@@ -3326,6 +3352,58 @@
         "bn": "আপনার Chrome-এর বিষয়বস্তু থাকা কথোপকথনে OpenCode-এর নিজস্ব মডেল, Hermes, Grok Build ও DeepSeek Harness এখন অন্য কোম্পানির কাছে অনুসন্ধান বা পৃষ্ঠার ঠিকানা না পাঠিয়েই উত্তর দেয়।",
         "ur": "آپ کے Chrome کے مواد والی گفتگو میں OpenCode کے اپنے ماڈل، Hermes، Grok Build اور DeepSeek Harness اب تلاشیں یا صفحات کے پتے دوسری کمپنیوں کو بھیجے بغیر جواب دیتے ہیں۔",
         "gn": "Peteĩ ñomongeta oguerekóva mba'e nde Chrome-gui, OpenCode modelo imba'eteéva, Hermes, Grok Build ha DeepSeek Harness ombohovái ko'ág̃a omondo'ỹre jeheka ni kuatiarogue renda ambue empresa-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation where an Agent read your Gmail, Google Drive or Google Calendar, the free web searches that come with OpenCode and Hermes are now off.",
+        "pt-BR": "Em uma conversa em que um Agente leu seu Gmail, Google Drive ou Google Agenda, as buscas gratuitas na internet que vêm com o OpenCode e o Hermes agora ficam desligadas.",
+        "pt-PT": "Numa conversa em que um Agente leu o seu Gmail, Google Drive ou Google Calendar, as pesquisas gratuitas na internet que vêm com o OpenCode e o Hermes ficam agora desligadas.",
+        "es": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas gratuitas en internet que incluyen OpenCode y Hermes ahora quedan desactivadas.",
+        "es-AR": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas gratuitas en internet que traen OpenCode y Hermes ahora quedan desactivadas.",
+        "fr": "Dans une conversation où un Agent a lu votre Gmail, Google Drive ou Google Agenda, les recherches web gratuites fournies avec OpenCode et Hermes sont désormais désactivées.",
+        "it": "In una conversazione in cui un Agente ha letto Gmail, Google Drive o Google Calendar, le ricerche web gratuite incluse in OpenCode e Hermes ora sono disattivate.",
+        "de": "In einer Unterhaltung, in der ein Agent dein Gmail, Google Drive oder deinen Google Kalender gelesen hat, sind die kostenlosen Websuchen von OpenCode und Hermes jetzt ausgeschaltet.",
+        "pl": "W rozmowie, w której Agent odczytał Twój Gmail, Dysk Google lub Kalendarz Google, darmowe wyszukiwania w internecie dostępne w OpenCode i Hermes są teraz wyłączone.",
+        "ru": "В разговоре, где Агент прочитал ваши Gmail, Google Диск или Google Календарь, бесплатный поиск в интернете, встроенный в OpenCode и Hermes, теперь отключён.",
+        "uk": "У розмові, де Агент прочитав ваші Gmail, Google Диск або Google Календар, безкоштовний пошук в інтернеті, вбудований в OpenCode і Hermes, тепер вимкнено.",
+        "id": "Dalam percakapan ketika Agen membaca Gmail, Google Drive, atau Google Kalender Anda, pencarian web gratis bawaan OpenCode dan Hermes kini dimatikan.",
+        "ja": "エージェントがあなたの Gmail、Google ドライブ、Google カレンダーを読んだ会話では、OpenCode と Hermes に付属する無料のウェブ検索がオフになりました。",
+        "ko": "에이전트가 내 Gmail, Google Drive 또는 Google Calendar를 읽은 대화에서는 이제 OpenCode와 Hermes에 포함된 무료 웹 검색이 꺼집니다.",
+        "zh-CN": "在智能体读取过你的 Gmail、Google 云端硬盘或 Google 日历的对话中，OpenCode 和 Hermes 自带的免费网页搜索现在会关闭。",
+        "zh-TW": "在智慧體讀取過你的 Gmail、Google 雲端硬碟或 Google 日曆的對話中，OpenCode 和 Hermes 內建的免費網頁搜尋現在會關閉。",
+        "th": "ในการสนทนาที่เอเจนต์อ่าน Gmail, Google ไดรฟ์ หรือ Google ปฏิทินของคุณ การค้นหาเว็บฟรีที่มากับ OpenCode และ Hermes จะถูกปิดแล้ว",
+        "hi": "जिस बातचीत में किसी एजेंट ने आपका Gmail, Google Drive या Google Calendar पढ़ा है, उसमें OpenCode और Hermes के साथ आने वाली मुफ़्त वेब खोजें अब बंद रहती हैं।",
+        "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে OpenCode ও Hermes-এর সঙ্গে আসা বিনামূল্যের ওয়েব অনুসন্ধান এখন বন্ধ থাকে।",
+        "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں OpenCode اور Hermes کے ساتھ آنے والی مفت ویب تلاشیں اب بند رہتی ہیں۔",
+        "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka reigua internet-pe oúva OpenCode ha Hermes ndive oñembogue ko'ág̃a."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation where an Agent read your Gmail, Google Drive or Google Calendar, searches through Exa, Parallel, Tavily and Keenable are now off, also with your own key. Their terms let them train models on searches. You can go on with another service, such as Firecrawl.",
+        "pt-BR": "Em uma conversa em que um Agente leu seu Gmail, Google Drive ou Google Agenda, as buscas pela Exa, Parallel, Tavily e Keenable agora ficam desligadas, mesmo com uma chave sua. Os termos delas permitem treinar modelos com as buscas. Você pode seguir com outro serviço, como a Firecrawl.",
+        "pt-PT": "Numa conversa em que um Agente leu o seu Gmail, Google Drive ou Google Calendar, as pesquisas pela Exa, Parallel, Tavily e Keenable ficam agora desligadas, mesmo com uma chave sua. Os termos delas permitem treinar modelos com as pesquisas. Pode continuar com outro serviço, como a Firecrawl.",
+        "es": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas con Exa, Parallel, Tavily y Keenable ahora quedan desactivadas, también con tu propia clave. Sus términos les permiten entrenar modelos con las búsquedas. Puedes seguir con otro servicio, como Firecrawl.",
+        "es-AR": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas con Exa, Parallel, Tavily y Keenable ahora quedan desactivadas, también con tu propia clave. Sus términos les permiten entrenar modelos con las búsquedas. Podés seguir con otro servicio, como Firecrawl.",
+        "fr": "Dans une conversation où un Agent a lu votre Gmail, Google Drive ou Google Agenda, les recherches via Exa, Parallel, Tavily et Keenable sont désormais désactivées, même avec votre propre clé. Leurs conditions leur permettent d’entraîner des modèles avec les recherches. Vous pouvez continuer avec un autre service, comme Firecrawl.",
+        "it": "In una conversazione in cui un Agente ha letto Gmail, Google Drive o Google Calendar, le ricerche con Exa, Parallel, Tavily e Keenable ora sono disattivate, anche con la tua chiave. I loro termini consentono di addestrare modelli con le ricerche. Puoi continuare con un altro servizio, come Firecrawl.",
+        "de": "In einer Unterhaltung, in der ein Agent dein Gmail, Google Drive oder deinen Google Kalender gelesen hat, sind Suchen über Exa, Parallel, Tavily und Keenable jetzt ausgeschaltet, auch mit deinem eigenen Schlüssel. Ihre Bedingungen erlauben es, Modelle mit den Suchen zu trainieren. Du kannst mit einem anderen Dienst wie Firecrawl weitermachen.",
+        "pl": "W rozmowie, w której Agent odczytał Twój Gmail, Dysk Google lub Kalendarz Google, wyszukiwania przez Exa, Parallel, Tavily i Keenable są teraz wyłączone, także z Twoim własnym kluczem. Ich warunki pozwalają trenować modele na wyszukiwaniach. Możesz kontynuować z inną usługą, na przykład Firecrawl.",
+        "ru": "В разговоре, где Агент прочитал ваши Gmail, Google Диск или Google Календарь, поиск через Exa, Parallel, Tavily и Keenable теперь отключён, даже с вашим собственным ключом. Их условия разрешают обучать модели на поисковых запросах. Можно продолжить с другим сервисом, например Firecrawl.",
+        "uk": "У розмові, де Агент прочитав ваші Gmail, Google Диск або Google Календар, пошук через Exa, Parallel, Tavily і Keenable тепер вимкнено, навіть із вашим власним ключем. Їхні умови дозволяють навчати моделі на пошукових запитах. Можна продовжити з іншим сервісом, наприклад Firecrawl.",
+        "id": "Dalam percakapan ketika Agen membaca Gmail, Google Drive, atau Google Kalender Anda, pencarian lewat Exa, Parallel, Tavily, dan Keenable kini dimatikan, juga dengan kunci Anda sendiri. Ketentuan mereka mengizinkan pelatihan model dengan pencarian. Anda dapat melanjutkan dengan layanan lain, seperti Firecrawl.",
+        "ja": "エージェントがあなたの Gmail、Google ドライブ、Google カレンダーを読んだ会話では、ご自身のキーを使う場合も含め、Exa、Parallel、Tavily、Keenable での検索がオフになりました。これらの規約では、検索内容をモデルの学習に使うことが認められています。Firecrawl など別のサービスで続けられます。",
+        "ko": "에이전트가 내 Gmail, Google Drive 또는 Google Calendar를 읽은 대화에서는 이제 내 키를 쓰더라도 Exa, Parallel, Tavily, Keenable 검색이 꺼집니다. 이 서비스들의 약관은 검색 내용을 모델 학습에 쓰는 것을 허용합니다. Firecrawl 같은 다른 서비스로 계속할 수 있습니다.",
+        "zh-CN": "在智能体读取过你的 Gmail、Google 云端硬盘或 Google 日历的对话中，通过 Exa、Parallel、Tavily 和 Keenable 的搜索现在会关闭，使用你自己的密钥时也一样。它们的条款允许用搜索内容训练模型。你可以改用其他服务，例如 Firecrawl。",
+        "zh-TW": "在智慧體讀取過你的 Gmail、Google 雲端硬碟或 Google 日曆的對話中，透過 Exa、Parallel、Tavily 和 Keenable 的搜尋現在會關閉，使用你自己的金鑰時也一樣。它們的條款允許用搜尋內容訓練模型。你可以改用其他服務，例如 Firecrawl。",
+        "th": "ในการสนทนาที่เอเจนต์อ่าน Gmail, Google ไดรฟ์ หรือ Google ปฏิทินของคุณ การค้นหาผ่าน Exa, Parallel, Tavily และ Keenable จะถูกปิดแล้ว แม้ใช้คีย์ของคุณเอง ข้อกำหนดของบริการเหล่านี้อนุญาตให้นำการค้นหาไปฝึกโมเดล คุณใช้บริการอื่นต่อได้ เช่น Firecrawl",
+        "hi": "जिस बातचीत में किसी एजेंट ने आपका Gmail, Google Drive या Google Calendar पढ़ा है, उसमें Exa, Parallel, Tavily और Keenable से होने वाली खोजें अब बंद रहती हैं, आपकी अपनी कुंजी के साथ भी। उनकी शर्तें खोजों से मॉडल को प्रशिक्षित करने की अनुमति देती हैं। आप Firecrawl जैसी किसी दूसरी सेवा से आगे बढ़ सकते हैं।",
+        "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে Exa, Parallel, Tavily ও Keenable দিয়ে অনুসন্ধান এখন বন্ধ থাকে, আপনার নিজের কী দিয়েও। তাদের শর্তে অনুসন্ধান দিয়ে মডেল প্রশিক্ষণের অনুমতি আছে। আপনি Firecrawl-এর মতো অন্য পরিষেবা দিয়ে চালিয়ে যেতে পারেন।",
+        "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں Exa، Parallel، Tavily اور Keenable کے ذریعے تلاش اب بند رہتی ہے، آپ کی اپنی کلید کے ساتھ بھی۔ ان کی شرائط تلاشوں سے ماڈلز کو تربیت دینے کی اجازت دیتی ہیں۔ آپ Firecrawl جیسی کسی دوسری سروس کے ساتھ جاری رکھ سکتے ہیں۔",
+        "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka Exa, Parallel, Tavily ha Keenable rupive oñembogue ko'ág̃a, nde clave tee reipurúramo jepe. Umi servicio términos oheja oñembokatupyry modelo umi jeheka reheve. Ikatu resegi ambue servicio ndive, Firecrawl-icha."
       }
     }
   ]
