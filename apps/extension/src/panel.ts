@@ -3,6 +3,7 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { chromeFilesNote, takenFromPage } from './mexerica/chrome-files'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { createMentionsNotice, mentionsNoticeDue } from './mexerica/mentions-notice'
 import { checkConversation, checkNewChat, REFUSED_CALL } from './mexerica/model-check'
@@ -87,6 +88,8 @@ type PendingAttachment = {
   size: number
   tag?: string
   previewUrl?: string
+  /** It shows, or came from, a page open in Chrome. */
+  fromChrome?: true
 }
 
 /** A message that never left for the server; `key` is the chat it was written in. */
@@ -557,6 +560,7 @@ async function finishAnnotationCapture(
         blob,
         size: blob.size,
         previewUrl: annotatedUrl,
+        fromChrome: true,
       })
       syncAttachmentTags()
     }
@@ -1587,6 +1591,7 @@ function bindShellEvents(): void {
   input.addEventListener('paste', async (ev) => {
     const items = Array.from(ev.clipboardData?.items ?? [])
     const pasted: File[] = []
+    const fromPage = takenFromPage(ev.clipboardData)
 
     for (const item of items) {
       if (item.kind === 'file') {
@@ -1601,7 +1606,7 @@ function bindShellEvents(): void {
         }
       }
     }
-    if (pasted.length > 0) await addPendingFiles(pasted)
+    if (pasted.length > 0) await addPendingFiles(pasted, fromPage)
   })
 
   const shellEl = root.querySelector('.panel-shell') as HTMLElement | null
@@ -1634,7 +1639,7 @@ function bindShellEvents(): void {
       dropOverlay.hidden = true
       const dropped = Array.from(ev.dataTransfer?.files ?? [])
 
-      if (dropped.length > 0) void addPendingFiles(dropped)
+      if (dropped.length > 0) void addPendingFiles(dropped, takenFromPage(ev.dataTransfer))
     })
   }
 
@@ -1700,7 +1705,7 @@ function syncAttachmentTags(): void {
   attachedFiles = assignAttachmentTags(attachedFiles)
 }
 
-async function addPendingFiles(files: File[]): Promise<void> {
+async function addPendingFiles(files: File[], fromPage = false): Promise<void> {
   const startClient = client
   const remaining = Math.max(0, MAX_ATTACHMENTS - attachedFiles.length)
 
@@ -1728,6 +1733,7 @@ async function addPendingFiles(files: File[]): Promise<void> {
       blob: file,
       size: file.size,
       previewUrl,
+      ...(fromPage ? { fromChrome: true as const } : {}),
     })
   }
   syncAttachmentTags()
@@ -2307,6 +2313,7 @@ async function handleSendOrStop(
       if (legend) textBlocks.push(legend)
     }
     if (userText) textBlocks.push(userText)
+    if (!capturedPage) textBlocks.push(...chromeFilesNote(capturedFiles))
     if (textBlocks.length > 0) parts.push({ type: 'text', text: textBlocks.join('\n\n') })
     if (transferPart) parts.push(transferPart)
 
