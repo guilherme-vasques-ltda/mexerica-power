@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -191,7 +192,10 @@ function wikiApp() {
 }
 
 describe.skipIf(!enabled)('project Wiki in Mongo', () => {
+  const switched = config.projectWiki
+
   beforeAll(async () => {
+    config.projectWiki = true
     await connectDb()
     await teams().insertOne({
       _id: new ObjectId(team),
@@ -215,6 +219,7 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
   })
 
   afterAll(async () => {
+    config.projectWiki = switched
     globalThis.fetch = realFetch
     await projectWikis().deleteMany({ teamId: team })
     await projectWikiVersions().deleteMany({ teamId: team })
@@ -248,6 +253,25 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
 
     expect(second?._id).toBe(id)
     expect(second?.lease?.id).not.toBe(first?.lease?.id)
+  })
+
+  test('switched off, nothing is marked, updated or answered', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne(wikiDoc(id))
+    config.projectWiki = false
+    try {
+      await markWikiDue(team, id, 'manual', NOW)
+      expect(await read(id)).not.toHaveProperty('pending')
+      const routes = new Hono<{ Variables: TeamAuthVariables }>()
+
+      routes.onError(errorHandler)
+      routes.route('/', createWikiRoutes())
+      for (const path of ['', '/versions', '/versions/1'])
+        expect((await routes.request(`/${id}/wiki${path}`)).status).toBe(404)
+    } finally {
+      config.projectWiki = true
+    }
   })
 
   test('a wait holds the work until its time, someone asking ends it, and news during a run stays', async () => {
