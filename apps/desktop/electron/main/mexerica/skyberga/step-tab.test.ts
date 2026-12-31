@@ -21,7 +21,7 @@ function kept(platform: NodeJS.Platform = 'darwin') {
   const steps = keepTabs(
     {
       subscribe(listener: (value: never) => void) {
-        report = listener
+        report = listener as typeof report
 
         return () => true
       },
@@ -29,7 +29,7 @@ function kept(platform: NodeJS.Platform = 'darwin') {
     },
     {
       subscribe(listener: (value: never) => void) {
-        session = listener
+        session = listener as typeof session
 
         return () => true
       },

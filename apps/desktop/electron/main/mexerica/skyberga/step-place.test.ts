@@ -270,6 +270,14 @@ test('a window that moved only around the page is looked at again before the fir
   assert.equal(await first(same('100:0/helper:2'), true), 'changed', 'another tab after a pause')
   assert.equal(await first(same()), 'here', 'no answer')
   assert.equal(await first(same('100:0/another:1')), 'here', 'another helper')
+  // Opened again, the browser is another process with another window, which stops as it always did.
+  const reopened = reading('as looked', (sight) => {
+    sight.tab = '200:0/another:1'
+    sight.window.appPid++
+    sight.window.windowId++
+  })
+
+  assert.equal(await first([reopened]), 'changed', 'Safari opened again')
 
   for (const send of [
     { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },

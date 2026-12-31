@@ -5,6 +5,7 @@ import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { display, fakeReading } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { readDisplayMessage } from './step-draft.ts'
@@ -80,8 +81,6 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   prepared?: (action: string) => void
 }
 
-const frame = { x: 0, y: 0, width: 800, height: 600 }
-const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function fakeMac(): FakeMac {
@@ -202,32 +201,7 @@ export async function fakeSession(
 
     readings.set(id, window)
 
-    return {
-      snapshot_id: id,
-      observedAt: performance.now(),
-      pid: window.pid,
-      window_id: window.id,
-      ...display,
-      surfaceIdentity: 'window-' + String(window.id) + ':' + window.title,
-      appName: window.app,
-      bundleId: window.bundle,
-      windowTitle: window.title,
-      site: window.site,
-      ...(window.tab && { tab: window.tab }),
-      nodes: window.controls.map(
-        ({ label, title, value, inside, row, frame, ...facts }, index) => ({
-          ...facts,
-          index,
-          parent_index: inside ?? null,
-          depth: inside === undefined ? 0 : 1,
-          // As the driver does: a field with no name of its own gets what was typed in it.
-          label: label ?? value,
-          title: title ?? (facts.role.startsWith('AXText') ? label : undefined),
-          frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
-          element_token: id + ':' + String(index),
-        }),
-      ),
-    }
+    return fakeReading(window, id)
   }
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()

@@ -4,7 +4,10 @@
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 
-/** Another tab or address, told by the one helper that saw both. Two helpers cannot be compared. */
+/**
+ * Another tab, address or load, told by the one helper that saw both. Numbers from two helpers, or
+ * from a browser opened again, cannot be compared: they say nothing, as a missing one.
+ */
 export function otherTab(shown: string | undefined, now: string | undefined) {
   const helper = (tab: string) => tab.slice(0, tab.lastIndexOf(':'))
 
