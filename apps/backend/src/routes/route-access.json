@@ -1084,6 +1084,7 @@
   "GET /teams/:teamId/mexerica-skill-packs/capabilities": "member",
   "GET /teams/:teamId/mexerica-skill-approval": "member",
   "GET /teams/:teamId/mexerica-skill-approval/capabilities": "member",
+  "GET /teams/:teamId/mexerica-skill-approval/proposals": "member",
   "GET /teams/:teamId/mexerica-skill-links": "member",
   "GET /teams/:teamId/mexerica-skill-links/capabilities": "member",
   "GET /teams/:teamId/mexerica-skills-discover/capabilities": "member",

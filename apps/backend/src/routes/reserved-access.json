@@ -1750,6 +1750,7 @@
     "GET /teams/:teamId/mexerica-shared-tasks/recipients",
     "GET /teams/:teamId/mexerica-skill-approval",
     "GET /teams/:teamId/mexerica-skill-approval/capabilities",
+    "GET /teams/:teamId/mexerica-skill-approval/proposals",
     "GET /teams/:teamId/mexerica-skill-links",
     "GET /teams/:teamId/mexerica-skill-links/capabilities",
     "GET /teams/:teamId/mexerica-skill-packs",
