@@ -151,6 +151,13 @@ export const FR: Record<MessageKey, string> = {
   optionsTitle: 'Réglages',
   optionsSubtitle: 'Personnalisez le fonctionnement de Mexerica dans Chrome.',
   diagnosticsTitle: 'Diagnostic technique',
+  showAll: 'Tout afficher',
+  showLess: 'Afficher moins',
+  copyCode: 'Copier',
+  codeCopied: 'Copié',
+  detectCodeLabel: 'Code dans les messages',
+  detectCodeDesc:
+    'Repère le code et les données dans les messages et les affiche indentés dans un bloc de code.',
   copyDiagnostics: 'Copier le diagnostic',
   copied: 'Copié !',
   save: 'Enregistrer',

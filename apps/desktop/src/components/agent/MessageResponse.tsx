@@ -25,6 +25,7 @@ import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTran
 import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
 import { createUiBlockRenderer } from '../../mexerica/chat-ui/uiBlockRenderer'
 import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
+import { DETECTED_CODE_RENDERER } from '../../mexerica/code-detect/renderer'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -33,8 +34,8 @@ import { standaloneLocalLink } from './localPreviewLink'
 import { useMessagePlugins } from './messagePlugins'
 import { MarkdownImage, ReplyImage } from './ReplyImage'
 
-import type { LinkRenderOptions } from './localPreviewLink'
 import type { ContextMenuItem } from '../ContextMenu'
+import type { LinkRenderOptions } from './localPreviewLink'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import type { PluginConfig } from 'streamdown'
 
@@ -276,8 +277,14 @@ function BlockFallback({ children }: { children: string }) {
   return <MessageResponse>{children}</MessageResponse>
 }
 const UI_BLOCK_RENDERER = createUiBlockRenderer(BlockFallback)
-const withUiBlocks = (plugins: PluginConfig, on: boolean): PluginConfig =>
-  on ? { ...plugins, renderers: [...(plugins.renderers ?? []), UI_BLOCK_RENDERER] } : plugins
+const withBlocks = (plugins: PluginConfig, ui: boolean): PluginConfig => ({
+  ...plugins,
+  renderers: [
+    ...(plugins.renderers ?? []),
+    DETECTED_CODE_RENDERER,
+    ...(ui ? [UI_BLOCK_RENDERER] : []),
+  ],
+})
 
 type Props = {
   conclusionText?: boolean
@@ -316,7 +323,7 @@ export const MessageResponse = memo(
       [teamId, onLinkClick, renderLink],
     )
     const basePlugins = useMessagePlugins(children, visualize, !disableDiagrams)
-    const plugins = useMemo(() => withUiBlocks(basePlugins, visualize), [basePlugins, visualize])
+    const plugins = useMemo(() => withBlocks(basePlugins, visualize), [basePlugins, visualize])
     const mermaid = useMermaidOptions()
     const translations = useMemo(
       () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),

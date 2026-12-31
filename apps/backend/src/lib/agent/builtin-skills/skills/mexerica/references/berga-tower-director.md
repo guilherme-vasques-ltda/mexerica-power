@@ -147,6 +147,8 @@ Turn on **Email** in Berga’s notices and use a Gmail account connected with di
 - On iPhone and Android, open **For you** in the Tower to see the same watches, open the email text, retry, snooze or dismiss. Set up and edit watches on Desktop. CLI and extension have no email follow-up controls.
 - Turning off Email or its notices, revoking the connection or removing the account ends the watches. Agents cannot read the list, use Sent or confirm a watch on your behalf. Email can be followed only after a person picks a source. Generic waits use their own scheduling.
 
+On Desktop, **Link a decision** is available for your reply or a reply you’re waiting for when the server offers it. If the project moves delivery from Friday to Monday, the promised reply stays due Friday at 17:00. When your reply is still open after the mail check, **Check deadline** appears on that private commitment. A reply confirmed in Sent closes it. The link only appears while you can open the project decision.
+
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Written replies on Desktop:** choose **Reply** on an optional notice under **For you**. “Not now” sets aside only that notice. “I don’t want this” offers a confirmation that names the subject. Confirm to hide future optional notices about it, or choose **Cancel**. To reverse it, use **What Berga learned → Undo** in **Notice settings**, or **What Berga learned** in the Tower on iPhone or Android. Required notices still appear. These replies do not grant or revoke permissions. The feature is on by default. Self-hosted servers can turn off new written replies.

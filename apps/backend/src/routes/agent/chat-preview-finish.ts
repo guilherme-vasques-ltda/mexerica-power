@@ -15,6 +15,7 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
+import { isChromeModelRefused, REFUSED_PART } from '@/mexerica/chrome-extension/model-refusal'
 import {
   LOCAL_TURN_DISCONNECT_NOTICE,
   localTurnDisconnectNotice,
@@ -194,6 +195,7 @@ export async function persistInterruptedPreviewTurn(args: {
     noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
   const part = {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
+    ...(isChromeModelRefused(args.error) ? REFUSED_PART : {}),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),
   }
 

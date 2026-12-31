@@ -35,6 +35,7 @@
     "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/turn-changes/*.tsx",
     "test-fixtures/activity-detail/*.tsx",
+    "test-fixtures/detected-code/*.tsx",
     "test-fixtures/cut-reply/*.tsx",
     "test-fixtures/whats-new/*.tsx",
     "test-fixtures/approval-default/*.tsx",

@@ -163,16 +163,18 @@ type CheckRun = { id: number; name: string; status: string; conclusion: string |
 type CommitStatus = { id: number; context: string; state: string }
 
 /**
- * Each check's newest run. GitHub's `filter=latest` keeps one per check suite,
- * so a run that a later workflow run replaced on the same commit, such as one
- * cancelled by `cancel-in-progress`, still comes back beside its replacement.
+ * Drops a cancelled run that a newer one of the same name replaced on the same
+ * commit, as `cancel-in-progress` does. Every other run counts: two workflows
+ * can name a job alike, and one passing says nothing about the other.
  */
-export function latestRuns<T extends { id: number; name: string }>(runs: T[]): T[] {
-  const newest = new Map<string, T>()
-
-  for (const run of runs) if (run.id > (newest.get(run.name)?.id ?? -1)) newest.set(run.name, run)
-
-  return [...newest.values()]
+export function countedRuns<T extends { id: number; name: string; conclusion: string | null }>(
+  runs: T[],
+): T[] {
+  return runs.filter(
+    (run) =>
+      run.conclusion !== 'cancelled' ||
+      !runs.some((other) => other.name === run.name && other.id > run.id),
+  )
 }
 
 export function settledCi(
@@ -180,7 +182,7 @@ export function settledCi(
   allRuns: CheckRun[],
   statuses: CommitStatus[],
 ): SettledCi | null {
-  const runs = latestRuns(allRuns)
+  const runs = countedRuns(allRuns)
 
   if (!runs.length && !statuses.length) return null
   if (runs.some((run) => run.status !== 'completed')) return null
@@ -202,6 +204,27 @@ export function settledCi(
   }
 }
 
+const CHECK_PAGES = 10
+
+/** Every entry of a counted list, given its first page; null when some are still missing. */
+async function wholeList<T>(
+  first: T[],
+  total: number,
+  read: (page: number) => Promise<T[] | undefined>,
+): Promise<T[] | null> {
+  if (first.length >= total) return first
+  const items: T[] = []
+
+  for (let page = 1; items.length < total && page <= CHECK_PAGES; page++) {
+    const batch = await read(page)
+
+    if (!batch?.length) break
+    items.push(...batch)
+  }
+
+  return items.length < total ? null : items
+}
+
 /**
  * Asks GitHub what blocks an open PR and whether its head's CI has settled.
  * Null when it is closed or unreadable. Pass `known` when the PR was just
@@ -219,15 +242,14 @@ export async function readPull(
 
   if (pull?.state !== 'open') return null
   const sha = pull.head.sha
+  const commit = `/repos/${repository}/commits/${sha}`
+  const runsPath = `${commit}/check-runs?filter=latest&per_page=100`
+
+  type Runs = { total_count?: number; check_runs: CheckRun[] }
+  type Statuses = { state: string; total_count: number; statuses?: CommitStatus[] }
   const [checks, status, reviews] = await Promise.all([
-    getJson<{ check_runs: CheckRun[] }>(
-      token,
-      `/repos/${repository}/commits/${sha}/check-runs?filter=latest&per_page=100`,
-    ),
-    getJson<{ state: string; total_count: number; statuses: CommitStatus[] }>(
-      token,
-      `/repos/${repository}/commits/${sha}/status`,
-    ),
+    getJson<Runs>(token, runsPath),
+    getJson<Statuses>(token, `${commit}/status`),
     // Oldest first, so a reviewer's later approval can sit past the first page.
     getPages<{ user: { login: string } | null; state: string }>(
       token,
@@ -235,9 +257,26 @@ export async function readPull(
     ),
   ])
 
+  const runs =
+    checks &&
+    (await wholeList(
+      checks.check_runs,
+      checks.total_count ?? checks.check_runs.length,
+      async (page) => (await getJson<Runs>(token, `${runsPath}&page=${String(page)}`))?.check_runs,
+    ))
+  const statuses =
+    status?.statuses &&
+    (await wholeList(
+      status.statuses,
+      status.total_count,
+      async (page) =>
+        (await getJson<Statuses>(token, `${commit}/status?per_page=100&page=${String(page)}`))
+          ?.statuses,
+    ))
+
   return {
     health: pullHealth({
-      checkConclusions: latestRuns(checks?.check_runs ?? []).map((run) => run.conclusion),
+      checkConclusions: countedRuns(runs ?? checks?.check_runs ?? []).map((run) => run.conclusion),
       // With no statuses at all GitHub still says "pending"; that blocks nothing.
       statusState: status && status.total_count > 0 ? status.state : undefined,
       mergeableState: pull.mergeable_state,
@@ -246,7 +285,7 @@ export async function readPull(
         state: review.state,
       })),
     }),
-    // Unreadable CI is never settled.
-    ci: checks && status ? settledCi(sha, checks.check_runs, status.statuses) : null,
+    // Unreadable or partly read CI is never settled.
+    ci: runs && statuses ? settledCi(sha, runs, statuses) : null,
   }
 }

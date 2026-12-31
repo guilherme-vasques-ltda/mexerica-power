@@ -60,6 +60,7 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { passOpening } from '@/mexerica/chrome-extension/model-lock'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { withAnswerAttachments } from '@/mexerica/decision-answer-files/wake'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
@@ -542,6 +543,8 @@ export async function preparePreviewTurn(
   ).catch((err: unknown) => {
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
   })
+
+  await passOpening(sessionId, delivered, args.run.channelIds)
 
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
