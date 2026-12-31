@@ -23,6 +23,7 @@ import { teamChannels } from '../electron/main/channels-team'
 import { webhooksChannels } from '../electron/main/channels-webhooks'
 import { mexericaAgentChannels } from '../electron/mexerica/agent-channels'
 import { mexericaChannels } from '../electron/mexerica/main-channels'
+import { reportWindowSurface, windowSurfaceChannels } from './window-surface.ts'
 
 /** What the computer answers in the Desktop, answered by the page. */
 const webChannels = {
@@ -36,7 +37,7 @@ const webChannels = {
   'app:openExternal': (_e: unknown, url: string) => {
     if (/^https?:/u.test(url)) window.open(url, '_blank', 'noopener,noreferrer')
   },
-  'window-session:take-surface': () => null,
+  ...windowSurfaceChannels,
   'window:take-page': () => null,
   // No page of the computer's own browser to show.
   'browser:live': () => ({ tabs: [] }),
@@ -68,3 +69,4 @@ const channels = {
 }
 
 for (const [name, handler] of Object.entries(channels)) ipcMain.handle(name, handler as never)
+ipcMain.on('window-session:report-surface', reportWindowSurface)

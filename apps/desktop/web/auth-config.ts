@@ -25,7 +25,10 @@ export async function readConfig(): Promise<Config> {
 }
 
 export function writeConfig(config: Config): Promise<void> {
+  const previous = user
+
   user = config.token ? (config.userInfo ?? null) : null
+  if (previous?.id !== user?.id) window.dispatchEvent(new Event('mexerica:account-changed'))
   useAccount(API_ORIGIN, user ? NO_TOKEN : null, user?.id ?? null)
 
   return Promise.resolve()
