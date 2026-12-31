@@ -171,6 +171,8 @@ export async function keepUndelivered(
   reason: string,
   /** The failure, which decides whether a signed-out Bot's owner is told; none uses reason. */
   error?: unknown,
+  /** The queue stopped waiting for the turn's usage limit. */
+  gaveUp = false,
 ): Promise<void> {
   if (
     reason !== LOST_TURN &&
@@ -191,7 +193,13 @@ export async function keepUndelivered(
       message_id: message.id,
       reason,
     })
-    await noteReplyFailed(channelId, data.targetSessionId, error ?? new Error(reason))
+    await noteReplyFailed(
+      channelId,
+      data.targetSessionId,
+      error ?? new Error(reason),
+      undefined,
+      gaveUp,
+    )
   }
   // A send held for its computer is said without its text, which its sender gets back as a draft.
   if (message.chat && message.computerWait)

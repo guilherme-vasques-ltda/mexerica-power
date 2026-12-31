@@ -79,6 +79,36 @@ const others = (compare: '$lt' | '$gt', version: number) => ({
   $filter: { input: messages, cond: { [compare]: ['$$this.version', version] } },
 })
 
+/** The latest ones, and every mention among the older: deleting a reply does not forget them. */
+const keptOf = (inOrder: object) => ({
+  $let: {
+    vars: { all: inOrder },
+    in: {
+      $let: {
+        vars: { latest: { $slice: ['$$all', -MESSAGES_KEPT] } },
+        in: {
+          $concatArrays: [
+            {
+              $filter: {
+                input: '$$all',
+                cond: {
+                  $and: [
+                    '$$this.mention',
+                    {
+                      $lt: ['$$this.version', { $arrayElemAt: ['$$latest.version', 0] }],
+                    },
+                  ],
+                },
+              },
+            },
+            '$$latest',
+          ],
+        },
+      },
+    },
+  },
+})
+
 /** Adds one message in its place. A repeat or a late delivery changes nothing that shows. */
 function withMessage(message: SlackThreadMessage, now: number) {
   const inOrder = {
@@ -92,7 +122,7 @@ function withMessage(message: SlackThreadMessage, now: number) {
   return [
     {
       $set: {
-        messages: { $slice: [inOrder, -MESSAGES_KEPT] },
+        messages: keptOf(inOrder),
         mentioned: { $or: [{ $ifNull: ['$mentioned', false] }, message.mention] },
         following: { $ifNull: ['$following', false] },
         updatedAt: new Date(now),
@@ -219,6 +249,10 @@ export async function followThread(
   now: number,
 ): Promise<boolean> {
   const where = { accountId, channelId, threadTs }
+
+  // Unfollowed: what was set aside only for the follow goes with it.
+  if (!following)
+    await slackThreads().updateOne(where, { $pull: { unconfirmed: { mention: false } } })
   const changed = await slackThreads().updateOne(
     where,
     following

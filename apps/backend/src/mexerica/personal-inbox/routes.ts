@@ -12,7 +12,7 @@ import { disconnect } from './accounts'
 import { inboxAvailable, inboxUnavailable } from './availability'
 import { reconcileInboxDepartures } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
-import { followLink, setFollow } from './follow'
+import { acknowledgeGap, followLink, setFollow } from './follow'
 import { contextOf, inboxOf } from './list'
 import { MARK_ACTIONS, setMark } from './marks'
 import { createSlackInboxEvents } from './slack/routes'
@@ -29,6 +29,7 @@ const oneTime = z.string().min(1).max(256)
 const startBody = z.object({ source: z.enum(INBOX_SOURCES), initiator }).strict()
 const completeBody = z.object({ state: oneTime, code: oneTime, initiator }).strict()
 const itemKey = z.string().min(1).max(512)
+const gapBody = z.object({ until: z.iso.datetime() }).strict()
 const linkBody = z.object({ link: z.string().min(1).max(2048) }).strict()
 const followBody = z.object({ key: itemKey, following: z.boolean() }).strict()
 const markBody = z
@@ -107,6 +108,14 @@ export function createPersonalInboxRoutes(deps: Parameters<typeof createSlackInb
     const input = { accountId: c.req.param('accountId')!, ...c.req.valid('json') }
 
     await followLink(await currentOwner(c), input, deps)
+
+    return c.json({ ok: true })
+  })
+
+  team.put('/accounts/:accountId/gap', zv('json', gapBody), async (c) => {
+    const { until } = c.req.valid('json')
+
+    await acknowledgeGap(await currentOwner(c), c.req.param('accountId')!, until)
 
     return c.json({ ok: true })
   })
