@@ -13,11 +13,12 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { bridgeDeps } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
-import { bridgeDeps, permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 
 import { chromeStepRefusal, markChromeRead, mayReadChrome } from './model-lock'
@@ -234,15 +235,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('the search and the helpers of OpenCode run as before, and stop with the mark', async () => {
       await on('opencode', OPENCODE_OWN)
-      for (const call of [SEARCH, HELPER])
+      for (const call of [SEARCH, HELPER]) {
         expect(await asked(call)).toEqual({ answer: 'once', cards: 0 })
+      }
       await markChromeRead(chat)
-      for (const call of [SEARCH, HELPER])
+      for (const call of [SEARCH, HELPER]) {
         expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
       // Full Access does not lift it.
       await setSessionBypass(chat, owner, true)
-      for (const call of [SEARCH, HELPER, page('https://a.example/')])
+      for (const call of [SEARCH, HELPER, page('https://a.example/')]) {
         expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
+      }
       // With no search to give a helper, it may start.
       await on('opencode', 'anthropic/claude-opus-5-6')
       expect(await asked(HELPER)).toEqual({ answer: 'once', cards: 0 })
