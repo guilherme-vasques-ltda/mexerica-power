@@ -16,6 +16,7 @@ import {
 
 import type { NuphosUserDoc } from '@/lib/identity/shared'
 import type { AuthenticatedIdentity, NuphosUser } from '@/lib/identity/types'
+import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
 import type { ClientSession } from 'mongodb'
 
 export { signNuphosToken } from '@/lib/identity/token'
@@ -55,13 +56,21 @@ export async function authenticateToken(
     : claims && { userId: claims.sub, issuedAt: new Date(claims.iat * 1000) }
 
   if (!credential) return null
-  const user = await credentialUser(credential.userId, credential.issuedAt, snapshot)
+  let legalConsent: StoredLegalConsent | undefined
+  const user = await getNuphosUserForCredential(
+    credential.userId,
+    credential.issuedAt,
+    snapshot,
+    (doc) => {
+      legalConsent = doc.legalConsent ?? {}
+    },
+  )
 
   if (!user) return null
 
   return {
-    user: mapUser(user),
-    legalConsent: user.legalConsent ?? {},
+    user,
+    ...(legalConsent ? { legalConsent } : {}),
     cacheHit: false,
     provider: 'nuphos',
     ...(session ? { sessionId: session._id.toHexString() } : {}),
@@ -212,17 +221,9 @@ export async function getNuphosUserForCredential(
   userId: string,
   issuedAt: Date,
   session?: ClientSession,
+  /** Given the account as stored, for what else the caller needs from this one read. */
+  onAccount?: (user: NuphosUserDoc) => void,
 ): Promise<NuphosUser | null> {
-  const user = await credentialUser(userId, issuedAt, session)
-
-  return user && mapUser(user)
-}
-
-async function credentialUser(
-  userId: string,
-  issuedAt: Date,
-  session?: ClientSession,
-): Promise<NuphosUserDoc | null> {
   if (!MongoObjectId.isValid(userId)) return null
   const user = await users().findOne(
     {
@@ -243,8 +244,9 @@ async function credentialUser(
       (!Number.isFinite(issued) || issued < user.sessionsInvalidBefore))
   )
     return null
+  onAccount?.(user)
 
-  return user
+  return mapUser(user)
 }
 
 export async function uniqueUsername(email: string): Promise<string> {
