@@ -155,15 +155,32 @@ export const casos = [
     passos: () => [C('AXImage', 'ação.txt'), C('AXImage', 'zebra.txt')],
     valeu: () => until(() => finderSel().length === 1 && finderSel()[0].includes('zebra')),
   },
-  {
+  ...[
+    ['na lista', 'Nlsv'],
+    ['nas colunas', 'clmv'],
+  ].map(([onde, modo]) => ({
     app: 'Finder',
-    nome: 'clicar em arquivo na lista',
+    nome: 'clicar em outro arquivo ' + onde,
     antes: async () => {
-      await vista('Nlsv')
+      await vista(modo)
       await pasta()
     },
-    passos: () => [C('AXTextField', 'zebra.txt')],
-    valeu: () => until(() => finderSel().some((s) => s.includes('zebra') || s === '')),
+    passos: () => [C('AXTextField', 'ação.txt'), C('AXTextField', 'zebra.txt')],
+    valeu: () =>
+      until(() => {
+        const s = finderSel()
+        return s.some((x) => x.includes('zebra')) && !s.some((x) => x.normalize('NFC').includes('ação'))
+      }),
+  })),
+  {
+    app: 'Finder',
+    nome: 'lateral não vira escolha',
+    antes: async () => {
+      await vista('icnv')
+      await pasta()
+    },
+    passos: () => [C('AXStaticText', 'Documentos')],
+    valeu: () => true,
   },
   {
     app: 'Finder',

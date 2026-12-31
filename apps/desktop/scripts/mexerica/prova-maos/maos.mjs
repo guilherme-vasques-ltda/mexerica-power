@@ -125,7 +125,9 @@ const DEFAULT = [
   'nova nota e escrever',
   'clicar em arquivo',
   'clicar em outro arquivo',
-  'clicar em arquivo na lista',
+  'clicar em outro arquivo na lista',
+  'clicar em outro arquivo nas colunas',
+  'lateral não vira escolha',
   'botão direito',
   'clicar em link',
   'rolar uma lista',
@@ -254,7 +256,6 @@ const so = process.env.LAB_SO
 for (const v of ['icnv', 'Nlsv', 'clmv']) {
   await vista(v)
   await pasta()
-  console.log(sh('/tmp/lab/sonda', v))
 }
 await vista('icnv')
 for (let r = 1; r <= RODADAS; r++)
