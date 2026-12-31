@@ -19,7 +19,6 @@
     <string name="vault_remove">Remove</string>
     <string name="vault_remove_title">Remove %1$s from your vault?</string>
     <string name="vault_remove_body">It stops receiving new items. Items it already opened may still be readable from a copy it kept.</string>
-    <string name="vault_items">Items</string>
     <string name="vault_empty">Your vault is empty.</string>
     <string name="vault_shared_with">Shared with %1$s</string>
     <string name="vault_add">Add item</string>

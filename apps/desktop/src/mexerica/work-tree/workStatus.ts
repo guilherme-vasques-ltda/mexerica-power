@@ -14,7 +14,13 @@ export type WorkStatus = SubAgentState | 'paused' | 'blocked' | 'failed' | 'revi
 
 type Conversation = Pick<
   AgentConversation,
-  'inputRequests' | 'botOnboarding' | 'checkpoint' | 'taskReport' | 'approvalCards' | 'readOnly'
+  | 'inputRequests'
+  | 'botOnboarding'
+  | 'checkpoint'
+  | 'taskReport'
+  | 'approvalCards'
+  | 'readOnly'
+  | 'workExecution'
 >
 
 type Outcome = { stopReason?: string; result?: { stopReason?: string } | null; error?: unknown }
@@ -62,12 +68,20 @@ const RECORDED = {
 } as const
 
 /** The newer of the two records the server keeps, which outlive the runtime's own state. */
-function recordOf({ taskReport, checkpoint }: Conversation): WorkStatus | undefined {
+function recordOf({ taskReport, checkpoint }: Conversation) {
   const later =
     checkpoint && (!taskReport || Date.parse(checkpoint.updatedAt) > Date.parse(taskReport.at))
   const status = later ? checkpoint.status : taskReport?.status
+  const at = later ? checkpoint.updatedAt : taskReport?.at
 
-  return status && RECORDED[status]
+  return status && at ? { status: RECORDED[status] as WorkStatus, at: Date.parse(at) } : undefined
+}
+
+/** A turn that ended badly after the record, which outlives the runtime's state too. */
+function endedBadlySince({ workExecution }: Conversation, at: number) {
+  const turn = workExecution?.lastTurn
+
+  return turn && turn.ended !== 'normal' && Date.parse(turn.at) > at ? turn.ended : undefined
 }
 
 export function workStatusOf(
@@ -91,7 +105,14 @@ export function workStatusOf(
   const recorded = recordOf(conversation)
   const cut = cutShort(runtime)
 
-  if (recorded) return recorded === 'done' && cut ? 'unconfirmed' : recorded
+  if (recorded) {
+    if (recorded.status !== 'done') return recorded.status
+    const ended = endedBadlySince(conversation, recorded.at)
+
+    if (ended === 'failed') return 'failed'
+
+    return ended || cut ? 'unconfirmed' : 'done'
+  }
   if (cut || ['disconnected', 'unknown', 'unsupported'].includes(runtime?.state ?? ''))
     return 'unconfirmed'
 
