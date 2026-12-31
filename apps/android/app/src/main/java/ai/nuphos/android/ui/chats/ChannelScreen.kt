@@ -6,6 +6,7 @@ import ai.nuphos.android.model.splitAtTables
 import ai.nuphos.android.model.TextSegment
 
 import ai.nuphos.android.mexerica.listchanges.ListChanges
+import ai.nuphos.android.mexerica.nuphosClearOfTopBar
 import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.mexerica.engineDescription
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
@@ -1092,7 +1093,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         // iOS TranscriptList: a filled, neutral capsule (secondarySystemBackground, label tint) with no shadow.
         if (!atLatest) Surface(
             onClick = { scope.launch { state.animateScrollToItem(0) } },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp).size(40.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp).nuphosClearOfTopBar().size(40.dp)
                 .semantics { contentDescription = scrollToLatest },
             shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface,
         ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.chat_lucide_arrow_down), null, Modifier.size(18.dp)) } }
