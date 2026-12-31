@@ -13,8 +13,8 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import type { SessionConfigSelection } from '@/lib/claude-code-preview/session-config-options'
 
-const SESSION_NOT_RUNNING = -32004
-const SESSION_BUSY = -32005
+export const SESSION_NOT_RUNNING = -32004
+export const SESSION_BUSY = -32005
 
 /** The runtime could not put the session on `dev.openab/requiredModel`; nothing was sent to it. */
 export const REQUIRED_MODEL_REFUSED = -32011
@@ -70,15 +70,25 @@ export async function readPromptModel(scope: Scope & { sessionId: string }) {
       $or: [
         { botTopicOf: { $exists: true }, botTopicModel: { $exists: true } },
         { 'delegation.requiredReviewer': { $exists: true } },
+        { mexericaChromeReadAt: { $exists: true } },
       ],
     },
-    { projection: { _id: 0, botTopicOf: 1, botTopicModel: 1, delegation: 1 } },
+    {
+      projection: {
+        _id: 0,
+        botTopicOf: 1,
+        botTopicModel: 1,
+        delegation: 1,
+        mexericaChromeReadAt: 1,
+      },
+    },
   )
   const reviewer = conversation?.delegation?.requiredReviewer
 
   return {
     pick: reviewer ?? (conversation?.botTopicOf ? conversation.botTopicModel : undefined),
     strict: Boolean(reviewer),
+    readChrome: Boolean(conversation?.mexericaChromeReadAt),
   }
 }
 

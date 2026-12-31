@@ -198,6 +198,7 @@ export async function summarizeChat(
       model:
         storedPick(liveAttachment(source) ?? undefined).model ?? source.initialSessionConfig?.model,
       scope: { teamId: scope.teamId, sessionId: source.sessionId },
+      about: conversation.sessionId,
       maxChars: ANSWER_CHARS,
       timeoutMs: TIMEOUT_MS,
       signal,

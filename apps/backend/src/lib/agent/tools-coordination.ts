@@ -2,6 +2,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { getTeamMembership } from '@/lib/identity'
+import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
 
 import { getConversationBySessionId, getConversations } from './db'
 import { openInputRequests } from './db/pending-decision'
@@ -69,15 +70,20 @@ export function createCoordinationTools(userId: string, sessionId: string, teamI
                 .toArray()
             : []
           const reportById = new Map(reports.map((report) => [report._id, report]))
+          const told = await mayReadChrome(
+            sessionId,
+            page.conversations.flatMap((task) => (task.taskReport ? [task.sessionId] : [])),
+          )
 
           return {
             tasks: page.conversations.map((task) => ({
               session_id: task.sessionId,
               title: task.title,
               reported_status: task.taskReport?.status ?? 'unknown',
-              report: task.taskReport
-                ? { summary: task.taskReport.summary, at: task.taskReport.at }
-                : null,
+              report:
+                told && task.taskReport
+                  ? { summary: task.taskReport.summary, at: task.taskReport.at }
+                  : null,
               open_questions: openInputRequests(task).length,
               archived: Boolean(task.archivedAt),
               report_delivery:

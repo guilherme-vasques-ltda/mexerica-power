@@ -6,7 +6,9 @@ import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 import { replyFailureReason } from '@/mexerica/reply-failure/reason'
 
@@ -124,6 +126,13 @@ export async function noteReplyFailed(
     )
   } catch {
     // The failure itself is already logged; a lost record must not fail the post.
+  }
+  if (isChromeModelRefused(error)) {
+    const { postModelRefusal } = await import('@/mexerica/chrome-extension/refusal-post')
+
+    await postModelRefusal(channelId, agentId).catch((cause: unknown) => {
+      logError('agent.channel.model_refusal_post_failed', cause, { channel_id: channelId })
+    })
   }
   // A CLI that cannot start is not a sign-in to renew.
   if (userSetupFailure(error) === 'agent_cli_unstartable' || turnFailureCause(error) !== 'auth')

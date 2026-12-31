@@ -24,6 +24,7 @@ export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
 import { METHOD_TOOL, runMethodAction } from './tools-method'
+import { toldRequests } from './told-requests'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
@@ -152,7 +153,7 @@ async function overview({ scope, actor }: Input) {
   return {
     bots,
     queues: await overviewQueues(scope, bots),
-    requests: requests.slice(0, 12),
+    requests: await toldRequests(actor.sessionId, requests.slice(0, 12)),
     recent: page.items.slice(0, 16).map(({ sessionId, title, status, botName, updatedAt }) => ({
       sessionId,
       title,

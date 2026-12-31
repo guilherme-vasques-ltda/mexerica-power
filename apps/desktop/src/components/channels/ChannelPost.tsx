@@ -6,7 +6,7 @@ import { memo } from 'react'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
-import { WhyThisMessage } from '../../mexerica/bot-initiative/WhyThisMessage'
+import { AgentPostNote } from '../../mexerica/chat/AgentPostNote'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { useStudioPost } from '../../mexerica/chat/useStudioPost'
@@ -281,7 +281,7 @@ export const ChannelMessage = memo(function ChannelMessage({
           )}
           {chips}
           {answered}
-          {agentId && <WhyThisMessage metadata={metadata} />}
+          {open && <AgentPostNote id={message.id} metadata={metadata} openBot={open} />}
         </div>
         {reply && (text ? room : <ReplyButton onReply={reply} />)}
         {!text && react()}
